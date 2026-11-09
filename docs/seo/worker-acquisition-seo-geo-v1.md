@@ -1,7 +1,7 @@
 # Worker Acquisition SEO / GEO v1 — RU + TR guides
 
 **Date:** 2026-11-09 · **Owner task:** "LabourMarket.ai Global Worker Acquisition SEO / GEO", P0
-**Status:** Phase A audited, Phase B built. Publishing waits on ONE owner decision (product gate, §6).
+**Status:** Phase A audited, Phase B built; owner approved finishing and merging PR #3178 (2026-11-09).
 
 ## 1. What already existed and is reused (nothing duplicated)
 
@@ -43,7 +43,7 @@ Route: `/{locale}/work-abroad/{guide}` (`app/[locale]/(marketing)/work-abroad/[g
 - **32 guides**: 10 country guides × 2 languages + 6 profession × country guides × 2 languages.
 - Countries: DE, NL, BE, LU, AT, PL, SE, DK, FI, FR.
 - Profession × country, only where a true country-specific note exists: electrician DE, electrician NL, plumber BE, construction DE, construction NL, welder SE.
-- Each page: direct short answer (search/AI friendly), who may work there (EU rules + the country route + TPD note in RU / Ankara Agreement note in TR), what is needed on site, profession notes, the 7-step worker journey, CTA to free sign-up and to the real job board, FAQ (free, no guarantee, visibility, UI language), official sources with check date, related guides, disclaimer, review state.
+- Each page: direct short answer (search/AI friendly), who may work there (EU rules + the country route + TPD note in RU / Ankara Agreement note in TR), what is needed on site, profession notes, the 7-step worker journey, CTA to free sign-up and to the real job board, FAQ (free, no guarantee, visibility, UI language), official sources with check date, related guides, disclaimer.
 - Copy: `content/worker-guides/countries.ts`, `content/worker-guides/professions.ts`. Logic: `lib/seo/worker-guides.ts`. Guard: `lib/seo/worker-guides.test.ts`.
 
 ### First RU / TR URLs
@@ -66,7 +66,7 @@ Route: `/{locale}/work-abroad/{guide}` (`app/[locale]/(marketing)/work-abroad/[g
 
 Unique title/description/H1/lede per page; SEO-7 length limits; ≥3 profession notes on a profession page; ≥2 official sources per country; RU in Cyrillic, TR in Latin; no "guarantee" in guide copy and the FAQ answers "no"; no pay figures or counts; no "demo"; the Turkish FAQ names the real UI languages and says there is no Turkish UI; hreflang reciprocal; sitemap and llms.txt list every guide by its real URL.
 
-**Review state:** copy is AI-drafted from the cited official sources and **pending native review** (doctrine §7.4). Each page says so. Keyword volumes were not measured: the query list in the task is treated as hypotheses.
+**Public copy carries no editorial-status labels** (owner rule 2026-11-09, guarded by `lib/guards/public-content-status-labels.test.ts`): no "draft", "pending review" or "AI-generated" markers on any public page. Accuracy rests on the cited official sources and their check date. Keyword volumes were not measured: the query list in the task is treated as hypotheses.
 
 ## 4. Distribution plan (prepared — nothing published)
 
@@ -107,7 +107,7 @@ The product gate (A-01) reports exactly ONE finding for the new route: `not_ai_c
 
 1. Owner waiver → merge → deploy → submit sitemap in GSC / Bing / Yandex.
 2. Live crawl of all 32 URLs at 375 px (status, canonical, hreflang, JSON-LD) once production is reachable.
-3. Native review of RU and TR copy.
+3. Language quality pass on RU and TR copy by a native speaker (internal; never shown as a page label).
 4. Phase C: Ukrainian, Romanian (acquisition-only, under `/en` like TR) and Polish (routed `/pl`).
 5. Expand profession × country combinations only where a real note exists and search data shows demand.
 6. IndexNow for guides; AEO-4 panel.

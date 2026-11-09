@@ -64,13 +64,6 @@ export const GUIDE_OG_LOCALE: Readonly<Record<GuideLanguage, string>> = {
   tr: "tr_TR",
 };
 
-/**
- * Review state, said out loud (doctrine §7.4): the copy is AI-drafted by the
- * editorial agent from the official sources it cites, and no native speaker
- * has reviewed it yet. The page shows this; it never claims HUMAN_APPROVED.
- */
-export const GUIDE_REVIEW_STATE = "AI_DRAFT_PENDING_NATIVE_REVIEW" as const;
-
 /** The base path every guide hangs under (the existing /work-abroad hub). */
 export const GUIDE_BASE_PATH = "/work-abroad";
 

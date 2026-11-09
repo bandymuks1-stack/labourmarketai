@@ -305,7 +305,6 @@ export interface GuideChrome {
   readonly disclaimer: string;
   /** Shown only where the guide language has no UI of its own (TR). */
   readonly uiLanguageNote: string | null;
-  readonly reviewNote: string;
 }
 
 export const GUIDE_CHROME: Readonly<Record<GuideLanguage, GuideChrome>> = {
@@ -366,7 +365,6 @@ export const GUIDE_CHROME: Readonly<Record<GuideLanguage, GuideChrome>> = {
     disclaimer:
       "Это общая информация, а не юридическая консультация. LabourMarket.ai не является государственным органом и не оформляет разрешения на работу.",
     uiLanguageNote: null,
-    reviewNote: "Текст подготовлен редакцией LabourMarket.ai и ожидает проверки носителем языка.",
   },
   tr: {
     eyebrow: "Avrupa'daki çalışanlar için rehber",
@@ -426,6 +424,5 @@ export const GUIDE_CHROME: Readonly<Record<GuideLanguage, GuideChrome>> = {
       "Bu genel bir bilgidir, hukuki danışmanlık değildir. LabourMarket.ai bir devlet kurumu değildir ve çalışma izni düzenlemez.",
     uiLanguageNote:
       "Bu rehber Türkçedir. Kayıt ve profil ekranları şu an İngilizce açılır; dili sayfanın üst kısmından değiştirebilirsiniz.",
-    reviewNote: "Bu metin LabourMarket.ai editörlüğü tarafından hazırlanmıştır ve anadili Türkçe olan bir kişinin kontrolünü beklemektedir.",
   },
 };

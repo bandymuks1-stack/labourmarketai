@@ -322,7 +322,6 @@ export default async function WorkerGuidePage({ params }: Params) {
 
         <footer className="mt-10 space-y-2 border-t border-border-subtle pt-6 text-xs leading-relaxed text-text-muted">
           <p>{chrome.disclaimer}</p>
-          <p>{chrome.reviewNote}</p>
         </footer>
       </article>
     </div>

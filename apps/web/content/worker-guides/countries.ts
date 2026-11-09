@@ -9,8 +9,7 @@
  * no vacancy counts, no promises — those would go stale or be invented.
  *
  * Every fact is backed by an official source listed with it and checked on
- * `GUIDE_SOURCES_CHECKED_AT`. Wording is AI-drafted and pending native review
- * (doctrine §7.4) — see `GUIDE_REVIEW_STATE` in lib/seo/worker-guides.ts.
+ * `GUIDE_SOURCES_CHECKED_AT`.
  */
 
 export type GuideCountry =
