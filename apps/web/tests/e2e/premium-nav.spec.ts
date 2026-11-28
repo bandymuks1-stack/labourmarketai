@@ -70,7 +70,7 @@ for (const width of [1024, 1280, 1440] as const) {
       ]);
       expect(response?.status() ?? 200).toBeLessThan(400);
       await expect(page).toHaveURL(/\/company-need$/);
-      await expect(page.getByTestId("intent-menu-panel")).toHaveCount(0);
+      await expect(page.getByTestId("goal-panel")).toHaveCount(0);
     });
 
     test("Escape closes the panel and returns focus to the intent that opened it", async ({ page }) => {
@@ -79,7 +79,7 @@ for (const width of [1024, 1280, 1440] as const) {
       await toggle.click();
       await expect(page.getByTestId("function-rail").locator('[data-card-id="jobs"]')).toBeFocused();
       await page.keyboard.press("Escape");
-      await expect(page.getByTestId("intent-menu-panel")).toHaveCount(0);
+      await expect(page.getByTestId("goal-panel")).toHaveCount(0);
       await expect(toggle).toBeFocused();
     });
 

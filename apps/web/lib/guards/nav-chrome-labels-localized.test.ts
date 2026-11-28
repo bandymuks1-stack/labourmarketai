@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { activeLocales } from "../i18n/config";
 
 /**
  * The authenticated navigation chrome names itself in the reader's language.
@@ -39,20 +40,26 @@ describe("authenticated nav chrome — accessible names are translated", () => {
     });
   }
 
-  it("the one header's nav landmark and its phone sheet are named from the catalogue", () => {
-    // RE-ANCHORED 2026-10-25: the phone bar and the desktop tabs were retired
-    // with the one header; both landmarks it renders are translated.
+  it("the header landmark, menu links, directory heading and Back link use translated names", () => {
     const header = readFileSync(resolve(ROOT, "components/app/conversation/chat/conversation-header.tsx"), "utf8");
     expect(header).toContain('aria-label={t("common.dashboardSections")}');
-    expect(header).toContain('sheetTitle={t("common.nav.areas")}');
-    expect(header).toContain('closeLabel={t("common.nav.close")}');
+    expect(header).toContain('label={t("common.nav.menu")}');
+    expect(header).toContain('label={t("common.nav.more")}');
+    expect(header).toMatch(/<h1\b[^>]*>\{t\("common\.nav\.areas"\)\}<\/h1>/);
+    expect(header).toMatch(/<NavigationBack\b[^>]*label=\{t\("auth\.onboarding\.back"\)\}/);
+    for (const locale of activeLocales) {
+      const { common, auth } = JSON.parse(readFileSync(resolve(ROOT, `messages/${locale}.json`), "utf8"));
+      for (const label of [common.dashboardSections, common.nav.menu, common.nav.more, common.nav.areas, auth.onboarding.back]) {
+        expect(label, locale).toMatch(/\S/);
+      }
+    }
   });
 
   it("the pending-navigation status reads common.loading in every active locale", () => {
     const src = readFileSync(resolve(ROOT, "components/app/nav-link-pending.tsx"), "utf8");
     expect(src).toContain('t("loading")');
     const en = JSON.parse(readFileSync(resolve(ROOT, "messages/en.json"), "utf8"));
-    for (const locale of ["lt", "ru", "nl", "de", "pl"]) {
+    for (const locale of activeLocales.filter((locale) => locale !== "en")) {
       const cat = JSON.parse(readFileSync(resolve(ROOT, `messages/${locale}.json`), "utf8"));
       expect(cat.common?.loading, `${locale} common.loading`).toBeTruthy();
       expect(cat.common.loading, `${locale} common.loading is not English`).not.toBe(en.common.loading);

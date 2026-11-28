@@ -416,10 +416,11 @@ test.describe("with scripts switched off", () => {
 test("when the scripts are alive there is exactly one panel, the live one", async ({ page }) => {
   await page.goto("/en#goal=work");
   await expect(page.getByTestId("goal-panel")).toBeVisible();
-  await expect(page.getByTestId("goal-panel-early")).toHaveCount(0);
+  await expect(page.getByTestId("goal-panel")).toHaveCount(1);
+  await expect(page.getByTestId("goal-rail")).toHaveCount(0);
   await page.getByTestId("goal-panel-close").click();
   await expect(page.getByTestId("goal-panel")).toHaveCount(0);
-  await expect(page.getByTestId("goal-panel-early")).toHaveCount(0);
+  await expect(page.getByRole("main")).toHaveCount(1);
 });
 
 test.describe("coming back to the landing", () => {

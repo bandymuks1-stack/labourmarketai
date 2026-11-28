@@ -211,7 +211,7 @@ describe("the disclosure button is accessible and 44px (real render)", () => {
     expect(menuSrc).toMatch(/min-h-11/);
     // The panel's Sign in link is a bare text link, so it needs the floor
     // stated explicitly — the button below it is already tall enough.
-    expect(navSrc).toMatch(/className="flex min-h-11 items-center whitespace-nowrap/);
+    expect(navSrc).toMatch(/className="flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap/);
   });
 });
 

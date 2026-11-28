@@ -252,7 +252,7 @@ export function ConversationHeader({
             />
           ))}
           {overflow.length > 0 && (
-            <AreaDirectoryLink items={overflow} activeItem={activeOverflow} label={t("common.nav.more")} labelOf={(item) => t(item.tabLabelKey)} badgeOf={badgeOf} />
+            <AreaDirectoryLink testId="header-nav-more" items={overflow} activeItem={activeOverflow} place={categoryLabel} label={t("common.nav.more")} labelOf={(item) => t(item.tabLabelKey)} badgeOf={badgeOf} />
           )}
         </nav>
       )}
@@ -273,6 +273,7 @@ export function ConversationHeader({
       {auth && (
         <AreaDirectoryLink
           phone
+          testId="header-nav-sheet-trigger"
           className={cn("order-5 min-w-0 flex-[1.4_1_0%]", !mobile && "md:hidden")}
           items={allItems} activeItem={active} place={place}
           labelOf={(item) => t(item.tabLabelKey)} badgeOf={badgeOf} label={t("common.nav.menu")}
@@ -450,7 +451,7 @@ function JournalShortcut({
   );
 }
 
-function AreaDirectoryLink({ items, activeItem, label, place, labelOf, badgeOf, phone, className }: {
+function AreaDirectoryLink({ items, activeItem, label, place, labelOf, badgeOf, phone, className, testId }: {
   items: readonly NavItem[];
   activeItem: NavItem | null;
   label: string;
@@ -459,6 +460,7 @@ function AreaDirectoryLink({ items, activeItem, label, place, labelOf, badgeOf, 
   badgeOf: (item: NavItem) => number;
   phone?: boolean;
   className?: string;
+  testId: string;
 }) {
   const current = place ?? (activeItem ? labelOf(activeItem) : null);
   const Icon = !place && activeItem ? NAV_ICONS[activeItem.iconKey] : phone ? LayoutGrid : MoreHorizontal;
@@ -466,7 +468,8 @@ function AreaDirectoryLink({ items, activeItem, label, place, labelOf, badgeOf, 
   return (
     <Link
       href={dashboardGoalHref("menu")}
-      data-testid={phone ? "header-nav-sheet-trigger" : "header-nav-more"}
+      data-testid={testId}
+      aria-current={activeItem || place ? "page" : undefined}
       aria-label={current ? `${current} · ${label}` : label}
       title={label}
       className={phone ? cn("relative flex min-h-11 items-center gap-1 rounded-full border border-ink-500 px-2.5 text-support font-medium text-text-primary", className) : navPill(Boolean(activeItem))}
