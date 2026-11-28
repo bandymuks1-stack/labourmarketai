@@ -167,7 +167,10 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
     // was a dead end rather than a door. (The month grid is the default view
     // since 2026-09-28; the agenda is one tap away.)
     await loginAsWorker(page);
-    await page.goto("/lt/dashboard/planning?view=agenda");
+    await page.goto("/lt/dashboard/planning");
+    await expect(page.getByTestId("planning-view-month")).toHaveAttribute("aria-current", "true");
+    await page.getByTestId("planning-view-agenda").click();
+    await expect(page.getByTestId("planning-view-agenda")).toHaveAttribute("aria-current", "true");
     const link = page.getByRole("main").locator('[data-testid="planning-past-link"]');
     await expect(link).toBeVisible();
 

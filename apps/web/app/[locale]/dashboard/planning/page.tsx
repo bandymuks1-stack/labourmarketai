@@ -113,7 +113,7 @@ const SOURCE_TONE: Record<PlanningSourceType, string> = {
   plan: "border-brand-blue/40 text-brand-blue",
 };
 
-/** Canonical href — omits defaults so the clean URL stays canonical. */
+/** Preserve an explicitly selected view while navigating dates and sources. */
 function planningHref(opts: {
   view?: PlanningView;
   date?: string | null;
@@ -121,7 +121,7 @@ function planningHref(opts: {
   today: string;
 }): string {
   const params = new URLSearchParams();
-  if (opts.view && opts.view !== "agenda") params.set("view", opts.view);
+  if (opts.view) params.set("view", opts.view);
   if (opts.date && opts.date !== opts.today) params.set("date", opts.date);
   if (opts.source) params.set("source", opts.source);
   const qs = params.toString();
@@ -611,7 +611,7 @@ export default async function PlanningPage({
           className="ml-auto flex items-center gap-2"
           data-testid="planning-date-picker"
         >
-          {view !== "agenda" ? <input type="hidden" name="view" value={view} /> : null}
+          <input type="hidden" name="view" value={view} />
           {sourceFilter ? <input type="hidden" name="source" value={sourceFilter} /> : null}
           <label className="sr-only" htmlFor="planning-date-input">
             {t("nav.dateLabel")}
