@@ -263,7 +263,7 @@ async function accountMenu(page: Page, link: "account-menu-profile-link" | "acco
 
 /** The phone's area sheet (the desktop nav is hidden below md): open it and take one door. */
 async function sheetTo(page: Page, id: string): Promise<void> {
-  const item = page.getByTestId(`header-nav-sheet-${id}`);
+  const item = page.getByTestId(`header-area-${id}`);
   await tapUntil(page.getByTestId("header-nav-sheet-trigger"), item);
   await item.tap();
 }
@@ -458,7 +458,7 @@ for (const phone of PHONES) {
 
       // The worker reaches messages through the phone's area sheet (the desktop nav is hidden) and reads it.
       const w2 = await signedInOnPhone(browser, phone, worker);
-      const sheetItem = w2.page.getByTestId("header-nav-sheet-communication");
+      const sheetItem = w2.page.getByTestId("header-area-communication");
       await tapUntil(w2.page.getByTestId("header-nav-sheet-trigger"), sheetItem);
       await sheetItem.tap();
       await w2.page.waitForURL(/\/en\/dashboard\/communication/, { timeout: 30_000 });

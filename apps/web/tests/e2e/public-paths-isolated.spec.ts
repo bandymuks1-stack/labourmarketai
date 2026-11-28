@@ -69,10 +69,12 @@ function sameDestination(next: string, href: string): void {
 
 /** A click that lands before hydration is a no-op: retry until it took. */
 async function openToggle(page: Page, toggle: Locator): Promise<void> {
-  await expect(async () => {
-    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click({ timeout: 5_000 });
-    await expect(toggle).toHaveAttribute("aria-expanded", "true", { timeout: 2_000 });
-  }).toPass({ timeout: 60_000 });
+  const href = await toggle.getAttribute("href");
+  expect(href).toBeTruthy();
+  await toggle.click();
+  await expect(page).toHaveURL(new URL(href!, page.url()).href, { timeout: 60_000 });
+  await expect(page.locator("main[data-navigation-screen]")).toBeVisible();
+  await expect(page.locator("footer, [role=dialog]")).toHaveCount(0);
 }
 
 /** The sign-up form the page is on (its `next` kept) → onboarding. */
@@ -151,11 +153,11 @@ async function goal(page: Page, id: string): Promise<void> {
   });
   await page.goto(INNER);
   await openToggle(page, page.getByTestId(`intent-toggle-${id}`));
-  const column = page.getByTestId(`intent-column-${id}`);
-  await expect(column).toHaveAttribute("data-active", "true");
+  const column = page.getByTestId("goal-panel");
+  await expect(column).toHaveAttribute("data-goal", id);
   const intent = PUBLIC_INTENTS.find((i) => i.id === id)!;
   for (const link of intent.links) {
-    await expect(page.getByTestId(`intent-link-${id}-${link.id}`)).toBeVisible();
+    await expect(column.locator(`[data-card-id="${link.id}"]`)).toBeVisible();
   }
   expectNoAuth(seen, `goal ${id}'s links`);
 }
@@ -165,7 +167,7 @@ async function panelLink(page: Page, intentId: string, link: PublicIntentLink): 
   await page.goto(INNER);
   await openToggle(page, page.getByTestId(`intent-toggle-${intentId}`));
   const beforeClick = seen.length;
-  await page.getByTestId(`intent-link-${intentId}-${link.id}`).click();
+  await page.getByTestId("goal-panel").locator(`[data-card-id="${link.id}"]`).click();
 
   if (link.account) {
     expectNoAuth(seen.slice(0, beforeClick), "the workspace link's click");
@@ -348,7 +350,7 @@ async function education(page: Page): Promise<void> {
   await page.goto(INNER);
   await openToggle(page, page.getByTestId("intent-toggle-more"));
   const beforeClick = seen.length;
-  await page.getByTestId("intent-more-link-education").click();
+  await page.getByTestId("mobile-nav-item-education").click();
   // An institution needs an account for its workspace: the link is its own
   // sign-up door, and sign-up returns it to the institution setup.
   expectNoAuth(seen.slice(0, beforeClick), "the education link's click");

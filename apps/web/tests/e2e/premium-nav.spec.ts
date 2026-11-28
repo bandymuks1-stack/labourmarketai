@@ -23,7 +23,7 @@ async function headerOverflow(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const vw = window.innerWidth;
     const out: string[] = [];
-    document.querySelectorAll("header *").forEach((el) => {
+    document.querySelectorAll("header *, main[data-navigation-screen] a").forEach((el) => {
       const r = el.getBoundingClientRect();
       if (r.width > 0 && (r.right > vw + 0.5 || r.left < -0.5)) {
         out.push(`${el.tagName.toLowerCase()} [${Math.round(r.left)}..${Math.round(r.right)}] vw=${vw}`);
@@ -45,7 +45,7 @@ for (const width of [1024, 1280, 1440] as const) {
         for (const id of INTENTS) {
           const t = page.getByTestId(`intent-toggle-${id}`);
           await expect(t).toBeVisible();
-          await expect(t).toHaveAttribute("aria-expanded", "false");
+          await expect(t).toHaveAttribute("href", `/${locale}/navigation/${id}`);
           // The name is not cut: its text box is as wide as its content.
           const cut = await t.locator("span").evaluate((el) => el.scrollWidth > el.clientWidth + 1);
           expect(cut, `${locale} ${id} label is cut at ${width}px`).toBe(false);
@@ -59,11 +59,10 @@ for (const width of [1024, 1280, 1440] as const) {
       const toggle = page.getByTestId("intent-toggle-workers");
       await toggle.focus();
       await page.keyboard.press("Enter"); // action 1
-      await expect(toggle).toHaveAttribute("aria-expanded", "true");
-      await expect(page.getByTestId("intent-menu-panel")).toBeVisible();
-      await expect(page.locator("[data-intent-column]")).toHaveCount(1);
-      await expect(page.getByTestId("intent-column-workers")).toHaveAttribute("data-active", "true");
-      const first = page.getByTestId("intent-link-workers-companyNeed");
+      await expect(page).toHaveURL(/\/en\/navigation\/workers$/);
+      await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "workers");
+      await expect(page.locator("footer, [role=dialog], [data-testid=goal-rail]")).toHaveCount(0);
+      const first = page.getByTestId("function-rail").locator('[data-card-id="companyNeed"]');
       await expect(first).toBeFocused();
       const [response] = await Promise.all([
         page.waitForNavigation(),
@@ -78,7 +77,7 @@ for (const width of [1024, 1280, 1440] as const) {
       await page.goto("/en/pricing");
       const toggle = page.getByTestId("intent-toggle-work");
       await toggle.click();
-      await expect(page.getByTestId("intent-link-work-jobs")).toBeFocused();
+      await expect(page.getByTestId("function-rail").locator('[data-card-id="jobs"]')).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(page.getByTestId("intent-menu-panel")).toHaveCount(0);
       await expect(toggle).toBeFocused();
@@ -88,7 +87,9 @@ for (const width of [1024, 1280, 1440] as const) {
       await page.goto("/en/pricing");
       for (const id of INTENTS) {
         await page.getByTestId(`intent-toggle-${id}`).click(); // action 1
-        const links = page.getByTestId(`intent-column-${id}`).locator("a");
+        const links = page.getByTestId("function-rail").locator("a");
+        await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", id);
+        await expect(links.first()).toBeVisible();
         expect(await links.count()).toBeGreaterThan(0);
         for (const link of await links.all()) {
           await expect(link).toBeVisible(); // action 2 would be this click
@@ -178,7 +179,7 @@ for (const width of [320, 375, 390, 768] as const) {
       await page.goto("/de/pricing");
       await page.getByTestId("mobile-nav-toggle").click();
       await page.getByTestId("mobile-intent-toggle-services").click();
-      const functions = page.getByTestId("mobile-nav-menu").locator('a[data-testid^="mobile-intent-link-services-"]');
+      const functions = page.getByTestId("function-rail").locator("a");
       await expect(functions.first()).toBeVisible();
       const clipped = await functions.locator("span").evaluateAll((spans) =>
         spans.filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1).length,
@@ -204,13 +205,13 @@ for (const width of [320, 375, 390, 768] as const) {
 
       const work = page.getByTestId("mobile-intent-toggle-work");
       await work.click();
-      await expect(work).toHaveAttribute("aria-expanded", "true");
+      await expect(page).toHaveURL(/\/lt\/navigation\/work$/);
       await expect(page.getByTestId("mobile-intent-toggle-services")).toHaveCount(0);
       await expect(page.getByTestId("mobile-nav-item-pricing")).toHaveCount(0);
-      await work.click();
+      await page.getByTestId("goal-panel-close").click();
       await expect(page.getByTestId("mobile-intent-toggle-services")).toBeVisible();
       await work.click();
-      const jobs = page.getByTestId("mobile-intent-link-work-jobs");
+      const jobs = page.getByTestId("function-rail").locator('[data-card-id="jobs"]');
       await expect(jobs).toBeVisible();
       expect((await jobs.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
       expect(await headerOverflow(page), "expanded header overflow").toEqual([]);
@@ -227,8 +228,10 @@ for (const width of [320, 375, 390, 768] as const) {
       await page.getByTestId("mobile-intent-toggle-services").focus();
       await page.keyboard.press("Enter");
       await expect(
-        page.getByTestId("mobile-intent-link-services-myServices"),
+        page.getByTestId("function-rail").locator('[data-card-id="myServices"]'),
       ).toHaveAttribute("href", /\/dashboard\/services$/);
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("mobile-intent-toggle-services")).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(page.getByTestId("mobile-nav-menu")).toHaveCount(0);
       await expect(toggle).toBeFocused();
@@ -242,7 +245,7 @@ test.describe("signed-out visitor follows an account link", () => {
   test("Set up your agency → login keeps the whole destination, query included", async ({ page }) => {
     await page.goto("/en/pricing");
     await page.getByTestId("intent-toggle-agencies").click();
-    await page.getByTestId("intent-link-agencies-setUpAgency").click();
+    await page.getByTestId("function-rail").locator('[data-card-id="setUpAgency"]').click();
     await page.waitForURL(/\/(auth\/login|dashboard\/start\/company)/);
     // The login redirect is the middleware's, and it needs the auth backend.
     // A server started without one (no Supabase environment) lets the request

@@ -398,6 +398,10 @@ to find an eligible function through its category using the existing public or
 signed-in navigation. A direct URL, search result or AI suggestion is insufficient
 evidence of discovery. Keep server-side authorization and canonical routes intact.
 
+Render a selected category and a selected function as separate, addressable
+views. The prior page must leave the screen and the keyboard reading order.
+Check the entry, function action and return path on both mobile and desktop.
+
 Before reporting completion, verify the affected paths by real interactions on
 the isolated stack using the [navigation design rules](DESIGN.md#navigation).
 Record click depth, the exact localized destination and any unverified matrix

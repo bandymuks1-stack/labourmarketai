@@ -387,23 +387,23 @@ for (const { slot, org, label, kinds } of [
     await expect(core).toBeVisible({ timeout: 30_000 });
     expect(await idsAfter(core.locator('[data-testid^="header-core-nav-"]'), "header-core-nav-")).toEqual(CORE_IDS);
     await page.getByTestId("header-nav-more").click();
-    const more = page.getByTestId("header-nav-more-menu");
+    const more = page.getByTestId("header-nav-directory");
     await expect(more).toBeVisible();
-    const leads = (await idsAfter(more.locator('[data-testid^="header-nav-more-"]'), "header-nav-more-")).slice(0, 3);
+    const leads = (await idsAfter(more.locator('[data-area-priority="more"]'), "header-area-")).slice(0, 3);
     const kind = kinds.find((k) => JSON.stringify(MORE_LEADS[k]) === JSON.stringify(leads));
     console.log(`[nav] ${slot}: More opens with ${leads.join(", ")} (${kind ?? "no match"})`);
     expect(kind, `More leads ${leads.join(", ")}`).toBeTruthy();
     // #3002: one door, one route — the calendar is the ONE calendar, "Rinka" is
     // the service/request loop, and no destination appears twice.
     await expect(core.getByTestId("header-core-nav-planning")).toHaveAttribute("href", "/lt/dashboard/planning");
-    await expect(more.getByTestId("header-nav-more-area:market")).toHaveAttribute("href", "/lt/dashboard/service-requests");
+    await expect(more.getByTestId("header-area-area:market")).toHaveAttribute("href", "/lt/dashboard/service-requests");
     const hrefs = [
       ...(await core.locator('[data-testid^="header-core-nav-"]').evaluateAll((els) => els.map((e) => e.getAttribute("href")))),
-      ...(await more.locator('[data-testid^="header-nav-more-"]').evaluateAll((els) => els.map((e) => e.getAttribute("href")))),
+      ...(await more.locator('[data-area-priority="more"]').evaluateAll((els) => els.map((e) => e.getAttribute("href")))),
     ];
     expect(new Set(hrefs).size, `duplicate destinations: ${hrefs.join(" ")}`).toBe(hrefs.length);
     // #3003: an organization workspace carries no customer door.
-    await expect(more.getByTestId("header-nav-more-area:buyer")).toHaveCount(0);
+    await expect(more.getByTestId("header-area-area:buyer")).toHaveCount(0);
     await ctx.close();
   });
 }
@@ -422,13 +422,13 @@ test("N-2 (P0-2). on the phone, Alfa's area sheet lists the core loop, then its 
   await useWorkspace(page, ALFA);
   await page.goto("/lt/dashboard/projects");
   await page.getByTestId("header-nav-sheet-trigger").click();
-  const sheet = page.getByTestId("header-nav-sheet");
+  const sheet = page.getByTestId("header-nav-directory");
   await expect(sheet).toBeVisible({ timeout: 30_000 });
-  const ids = await idsAfter(sheet.locator('[data-testid^="header-nav-sheet-"]'), "header-nav-sheet-");
+  const ids = await idsAfter(sheet.locator('[data-testid^="header-area-"]'), "header-area-");
   expect(ids.slice(0, 4)).toEqual(CORE_IDS);
   expect(ids.slice(4, 7)).toEqual([...MORE_LEADS.company]);
   const hrefs = await sheet
-    .locator('[data-testid^="header-nav-sheet-"]')
+    .locator('[data-testid^="header-area-"]')
     .evaluateAll((els) => els.map((e) => e.getAttribute("href")));
   expect(new Set(hrefs).size, `duplicate destinations: ${hrefs.join(" ")}`).toBe(hrefs.length);
   await ctx.close();

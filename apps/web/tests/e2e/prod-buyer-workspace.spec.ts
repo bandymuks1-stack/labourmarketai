@@ -203,11 +203,11 @@ test("B-3b (#3003). the customer finds \"Mano užklausos\" first in More and on 
     } else {
       await page.getByTestId("header-nav-more").click();
     }
-    const list = page.getByTestId(phone ? "header-nav-sheet" : "header-nav-more-menu");
+    const list = page.getByTestId("header-nav-directory");
     await expect(list).toBeVisible({ timeout: 30_000 });
-    const door = list.getByTestId(phone ? "header-nav-sheet-area:buyer" : "header-nav-more-area:buyer");
+    const door = list.getByTestId("header-area-area:buyer");
     const hrefs = await list
-      .locator(phone ? '[data-testid^="header-nav-sheet-"]' : '[data-testid^="header-nav-more-"]')
+      .locator('[data-testid^="header-area-"]:visible')
       .evaluateAll((els) => els.map((e) => e.getAttribute("href")));
     console.info(`[nav] buyer ${phone ? "sheet" : "More"}: ${hrefs.join(" ")}`);
     await expect(door).toHaveAttribute("href", "/lt/dashboard/buyer");

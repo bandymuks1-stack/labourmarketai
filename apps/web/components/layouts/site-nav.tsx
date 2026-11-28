@@ -160,7 +160,7 @@ export async function SiteNav({
     <HeaderAuthCtaLink
       relPath={`/${locale}/auth/login`}
       fromWorkerIntake={fromWorkerIntake}
-      className="flex min-h-11 items-center whitespace-nowrap rounded-control px-1 text-sm font-medium text-text-primary transition-colors hover:text-brand-blue sm:px-0 sm:font-normal sm:text-text-secondary sm:hover:text-text-primary"
+      className="flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-control px-1 text-sm font-medium text-text-primary transition-colors hover:text-brand-blue sm:px-0 sm:font-normal sm:text-text-secondary sm:hover:text-text-primary"
     >
       {t("login")}
     </HeaderAuthCtaLink>

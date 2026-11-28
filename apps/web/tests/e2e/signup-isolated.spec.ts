@@ -1295,7 +1295,7 @@ test("E-1. an institution trains people and invites a learner by link; a student
   const phoneNav = !(await more.isVisible().catch(() => false));
   await (phoneNav ? inst.getByTestId("header-nav-sheet-trigger") : more).click();
   await expect(
-    inst.getByTestId(phoneNav ? "header-nav-sheet-area:education" : "header-nav-more-area:education"),
+    inst.getByTestId(phoneNav ? "header-area-area:education" : "header-area-area:education"),
   ).toHaveAttribute("href", "/en/dashboard/company/education", { timeout: 30_000 });
   // UX_GAPS I-2: the institution's home leads with the learner invite, not "Describe a need".
   await inst.goto(`${BASE}/en/dashboard`);

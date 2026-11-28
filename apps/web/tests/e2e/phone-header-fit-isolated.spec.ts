@@ -265,9 +265,9 @@ for (const role of ROLES) {
         if (path === role.pages[0]) {
           // Two deliberate taps, with an exact localized landing from the role entry.
           const trigger = page.getByTestId("header-nav-sheet-trigger");
-          const sheet = page.getByTestId("header-nav-sheet");
+          const sheet = page.getByTestId("header-nav-directory");
           await trigger.tap();
-          const door = sheet.getByTestId(`header-nav-sheet-${role.door.id}`);
+          const door = sheet.getByTestId(`header-area-${role.door.id}`);
           const expectedPath = `/${lang}${role.door.path}`;
           await expect(door).toHaveAttribute("href", expectedPath);
           await door.evaluate((el) => el.scrollIntoView({ block: "center" }));

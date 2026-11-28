@@ -1056,6 +1056,9 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${BASE}/lt/dashboard/journal`);
     await page.getByTestId(trigger).click();
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
+    await expect(page.getByTestId("conversation-chat")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     const menu = page.getByTestId("header-goal-choices");
     await expect(menu.getByRole("heading", { name: "Ką norite padaryti?" })).toBeVisible();
     await expect(menu.getByRole("link")).toHaveCount(6);
@@ -1082,6 +1085,8 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
     await page.reload();
     await expect(panel).toHaveAttribute("data-goal", "workers");
     await page.goBack();
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
+    await page.getByTestId("navigation-back").click();
     await expect(page).toHaveURL(`${BASE}/lt/dashboard/journal`);
   }
 

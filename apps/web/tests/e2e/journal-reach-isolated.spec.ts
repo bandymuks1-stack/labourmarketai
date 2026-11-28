@@ -65,7 +65,7 @@ async function wayToJournal(page: Page, what: string): Promise<1 | 2> {
   const trigger = page.getByTestId("header-nav-sheet-trigger").filter({ visible: true }).first();
   await expect(trigger, `${what}: the header's area button`).toBeVisible({ timeout: 30_000 });
   await trigger.click();
-  const inSheet = page.getByTestId("header-nav-sheet").locator('a[href^="/en/dashboard/journal"]');
+  const inSheet = page.getByTestId("header-nav-directory").locator('a[href^="/en/dashboard/journal"]');
   await expect(inSheet.first(), `${what}: the journal is in the area sheet`).toBeVisible({ timeout: 30_000 });
   return 2;
 }
@@ -103,7 +103,7 @@ for (const size of SIZES) {
     test.info().annotations.push({ type: "evidence", description: `${size.label} taps to the journal: ${JSON.stringify(taps)}` });
     await page.goto(`${BASE}/en/dashboard/opportunities`);
     if ((await wayToJournal(page, `${size.label} opportunities`)) === 2) {
-      await page.getByTestId("header-nav-sheet").locator('a[href^="/en/dashboard/journal"]').first().click();
+      await page.getByTestId("header-nav-directory").locator('a[href^="/en/dashboard/journal"]').first().click();
     } else {
       await page.locator('a[href^="/en/dashboard/journal"]').filter({ visible: true }).first().click();
     }

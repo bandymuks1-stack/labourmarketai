@@ -315,10 +315,11 @@ Primary product areas:
 - Opportunities / Requests
 - Company / Team context where applicable
 
-Use the existing navigation, card, rail and sheet primitives. Show current and
-expanded states, support touch and keyboard, and return focus when a disclosure
-closes. On phones a rail may scroll within its own bounds. Keep the primary
-action fully visible within the initial viewport.
+Use the existing navigation and card components. Give each category an address
+and show its functions in full, wrapping cards. Open a function in its own view.
+Keep the primary action within the initial viewport. Back and Escape return
+to the invoking link. Preserve local form drafts. Keep consent choices in the
+document flow, in the same visual and keyboard order.
 
 Navigation controls need a usable hit area of at least 44 × 44 CSS px. Check
 both dimensions and that the target actually receives input. Normal text needs
