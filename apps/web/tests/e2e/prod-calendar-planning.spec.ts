@@ -2,8 +2,8 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { test, expect, type Browser, type Locator, type Page } from "./prod-walk";
-import { bearerOf, qaApi } from "./prod-qa-api";
-import { PROD_QA_OWNER_EMAIL, PROD_QA_SECOND_WORKER_EMAIL } from "../../lib/testing/prod-qa-guard";
+import { bearerOf, qaApi, qaAppOrigin } from "./prod-qa-api";
+import { PROD_QA_AGENCY_EMAIL, PROD_QA_OWNER_EMAIL, PROD_QA_SECOND_WORKER_EMAIL } from "../../lib/testing/prod-qa-guard";
 import { navAnchors } from "../../lib/planning/planning-model";
 
 /**
@@ -15,7 +15,7 @@ import { navAnchors } from "../../lib/planning/planning-model";
  * with the synthetic cast:
  *   worker   qa.worker+multiw   — Vytas Darbininkas, employee of QA-SYNTHETIC Alfa
  *   owner    qa.owner+multiw    — owns QA-SYNTHETIC Alfa
- *   manager  qa.manager+multiw  — owns QA-SYNTHETIC Gama (another organization)
+ *   agency                      — independently verified, read-only agency session
  *
  * The current run writes one marked pair and cancels it in afterAll. An
  * explicitly resumed run must already have one recent, approved fixture pair
@@ -26,6 +26,7 @@ const RUN = RESUME_RUN ?? process.env.GITHUB_RUN_ID ?? `local${Date.now().toStri
 const ABSENCE_NOTE = `QA-SYNTHETIC ${RUN}`;
 const NOTE = ABSENCE_NOTE + " planas";
 const ALFA = "QA-SYNTHETIC Alfa";
+const AGENCY = "QA-SYNTHETIC Agentūra";
 const WORKER_NAME = /Vytas Darbininkas/;
 const state = (slot: string) => resolve(__dirname, `.storage-state.prod-qa.${slot}.json`);
 const ENABLED = process.env.PROD_QA_WALK === "1" && ["worker", "owner"].every((s) => existsSync(state(s)));
@@ -54,6 +55,7 @@ type Absence = DatedFixture & { reviewed_by: string | null };
 type Plan = DatedFixture & { cancelled_by: string | null };
 
 let fixture: Fixture | undefined;
+let agencyScope: Awaited<ReturnType<typeof qualifyAgency>> | undefined;
 let absenceId: string | undefined;
 let planId: string | undefined;
 
@@ -65,15 +67,43 @@ async function qaRows<Row>(token: string, table: string, query: Record<string, s
   return data as Row[];
 }
 
-async function actor(slot: "worker" | "owner", expectedEmail: string): Promise<Actor> {
+async function actor(slot: "worker" | "owner" | "agency", expectedEmail: string): Promise<Actor> {
   const token = bearerOf(slot);
   const response = await qaApi("/auth/v1/user", token);
   expect(response.ok, "QA actor can read their own identity").toBe(true);
   const user = await response.json();
-  expect(user.email === expectedEmail && user.app_metadata?.qa_synthetic === true,
-    "the expected allowlisted synthetic actor is signed in").toBe(true);
-  expect(UUID.test(user.id), "synthetic profile ID is valid").toBe(true);
+  expect(user.email === expectedEmail, "the expected allowlisted QA actor is signed in").toBe(true);
+  if (slot !== "agency") {
+    expect(user.app_metadata?.qa_synthetic === true, "the fixture writer is marked synthetic").toBe(true);
+  }
+  expect(typeof user.id === "string" && UUID.test(user.id), "QA profile ID is valid").toBe(true);
   return { token, id: user.id };
+}
+
+async function readOutsiderFlag(
+  outsider: Actor,
+  name: "manages_organization" | "is_org_member_or_engaged_v1" | "is_admin",
+  body: Record<string, string>,
+) {
+  const response = await qaApi(`/rest/v1/rpc/${name}`, outsider.token, { method: "POST", body });
+  expect(response.ok, "the agency's own authority check succeeded").toBe(true);
+  expect(await response.json() === false, `agency authority check ${name} is false`).toBe(true);
+}
+
+async function qualifyAgency(ctx: Fixture) {
+  const outsider = await actor("agency", PROD_QA_AGENCY_EMAIL);
+  expect(outsider.id !== ctx.owner.id && outsider.id !== ctx.worker.id, "the agency is independent of both fixture actors").toBe(true);
+  const agencyOrgs = await qaRows<{ id: string }>(outsider.token, "organizations", {
+    select: "id", owner_profile_id: `eq.${outsider.id}`, display_name: `eq.${AGENCY}`, limit: "2",
+  });
+  const outsiderOrgId = onlyRow(agencyOrgs, "one named QA workspace belongs to the signed-in agency").id;
+  expect(outsiderOrgId !== ctx.orgId, "the agency owns a separate QA workspace").toBe(true);
+  await Promise.all([
+    readOutsiderFlag(outsider, "manages_organization", { org: ctx.orgId }),
+    readOutsiderFlag(outsider, "is_org_member_or_engaged_v1", { p_organization_id: ctx.orgId }),
+    readOutsiderFlag(outsider, "is_admin", {}),
+  ]);
+  return { outsider, outsiderOrgId };
 }
 
 function absenceFixture(ctx: Fixture) {
@@ -151,7 +181,9 @@ test.beforeAll(async () => {
     expect(absences.length + plans.length, "this run marker has no existing records").toBe(0);
     expect((await activeAbsences(ctx)).length, "the synthetic worker has no existing active leave on the fixture day").toBe(0);
   }
+  // A verified resumed pair still needs cleanup if the read-only agency preflight fails.
   fixture = ctx;
+  agencyScope = await qualifyAgency(ctx);
 });
 
 function currentFixture(): Fixture {
@@ -396,15 +428,38 @@ test("4b. the month and year views carry the same day, and the year says what it
   });
 });
 
-test("5. another organization's owner sees neither the plan nor the leave", async ({ browser }) => {
-  test.skip(!existsSync(state("manager")), "no manager session");
+test("5. an independent agency sees neither the exact plan nor the exact leave in its planning views", async ({ browser }) => {
   if (!planId || !absenceId) throw new Error("The exact calendar fixture pair was not found");
-  await as(browser, "manager", async (page) => {
-    await page.goto("/lt/dashboard/company/planning#work-plan");
-    await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+  if (!agencyScope) throw new Error("The independent QA agency scope was not verified");
+  const { outsider, outsiderOrgId } = agencyScope;
+  const [plans, absences] = await Promise.all([
+    qaRows<{ id: string }>(outsider.token, "work_plan_entries", { select: "id", id: `eq.${planId}` }),
+    qaRows<{ id: string }>(outsider.token, "worker_absences", { select: "id", id: `eq.${absenceId}` }),
+  ]);
+  expect(plans.length, "the agency's exact plan read returned no rows").toBe(0);
+  expect(absences.length, "the agency's exact approved leave read returned no rows").toBe(0);
+
+  await as(browser, "agency", async (page) => {
+    const companyHref = "/lt/dashboard/company/planning#work-plan";
+    await page.goto(companyHref);
+    await expect(page).toHaveURL(new URL(companyHref, qaAppOrigin()).href, TRANSITION);
+    const section = page.getByTestId("work-plan-section");
+    await expect(section).toBeVisible(TRANSITION);
+    // Read the active workspace from the menu without selecting another one.
+    await page.getByTestId("workspace-chip").getByRole("button").click();
+    const menu = page.getByTestId("workspace-chip-menu");
+    await expect(menu.getByTestId(`workspace-option-${outsiderOrgId}`)).toHaveAttribute("aria-current", "true", TRANSITION);
+    await page.keyboard.press("Escape");
+    await expect(section.getByTestId("work-plan-list").or(section.getByTestId("work-plan-empty"))).toBeVisible(TRANSITION);
+    await expect(section.getByTestId("work-plan-unavailable")).toHaveCount(0);
     await expect(page.locator(`#work-plan-${planId}`)).toHaveCount(0);
-    await page.goto(calendarHref("day"));
+
+    const dayHref = calendarHref("day");
+    await page.goto(dayHref);
+    await expect(page).toHaveURL(new URL(dayHref, qaAppOrigin()).href, TRANSITION);
     await expect(page.getByTestId("planning-day-view")).toBeVisible(TRANSITION);
+    await expect(page.getByTestId("planning-date-picker").locator('input[type="date"]')).toHaveValue(DAY);
+    await expect(page.getByTestId("planning-source-note-absence-error")).toHaveCount(0);
     await expect(page.getByTestId(`planning-item-plan:${planId}`)).toHaveCount(0);
     await expect(page.getByTestId(`planning-item-absence:${absenceId}`)).toHaveCount(0);
   });

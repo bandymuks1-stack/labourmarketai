@@ -82,6 +82,18 @@ describe("2 + 5. only the production API over HTTPS; the address is not an input
     expect(walk).toMatch(/PROD_QA_CALENDAR_RESUME_RUN: \$\{\{ github\.event_name == 'workflow_dispatch' && needs\.debounce\.outputs\.spec == 'calendar-planning' && github\.event\.inputs\.calendar_resume_run \|\| '' \}\}/);
     expect(workflow.match(/inputs\.calendar_resume_run/g)).toHaveLength(1);
   });
+  it("calendar denial uses the allowlisted agency's own session and checks its independence", () => {
+    const spec = read(join(APP, "tests/e2e/prod-calendar-planning.spec.ts"));
+    expect(spec).toContain('actor("agency", PROD_QA_AGENCY_EMAIL)');
+    expect(spec).toContain('user.email === expectedEmail');
+    expect(spec).toContain('readOutsiderFlag(outsider, "manages_organization", { org: ctx.orgId })');
+    expect(spec).toContain('readOutsiderFlag(outsider, "is_org_member_or_engaged_v1", { p_organization_id: ctx.orgId })');
+    expect(spec).toContain('readOutsiderFlag(outsider, "is_admin", {})');
+    expect(spec).toMatch(/fixture = ctx;\s*agencyScope = await qualifyAgency\(ctx\)/);
+    const denial = spec.slice(spec.indexOf('test("5. '), spec.indexOf('test("6. '));
+    expect(denial).toContain('as(browser, "agency"');
+    expect(denial).not.toMatch(/test\.skip|workspace\(page|cancelFixture\(/);
+  });
   it("no production walk sends a bearer token except through the shared helper", () => {
     const dir = join(APP, "tests/e2e");
     const offenders = readdirSync(dir)
