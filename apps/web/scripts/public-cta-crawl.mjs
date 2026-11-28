@@ -207,13 +207,16 @@ async function authActionCount(context, start, locale, kind) {
     'main[data-navigation-screen="more"] a[data-testid="navigation-back"]:visible',
   ].join(",");
   const timeout = 10_000;
+  let stage = "open starting page";
   try {
     await probe.goto(start, { waitUntil: "domcontentloaded" });
     if (new URL(probe.url()).origin !== ORIGIN || localeOf(new URL(probe.url()).pathname) !== locale) return null;
+    stage = "find entry";
     await probe.locator(`${selector}, ${menuSelector}`).first().waitFor({ state: "visible", timeout });
     let link = probe.locator(selector).first();
     let actions = 1;
     if (!(await link.isVisible())) {
+      stage = "open menu or return link";
       const toggle = probe.locator(menuSelector).first();
       await toggle.waitFor({ state: "visible", timeout });
       const href = await toggle.getAttribute("href");
@@ -223,7 +226,7 @@ async function authActionCount(context, start, locale, kind) {
         const toHome = menu.pathname === `/${locale}` && await toggle.getAttribute("data-testid") === "navigation-back";
         if (menu.origin !== ORIGIN || !(toDirectory || toHome)) return null;
         await toggle.click({ timeout });
-        await probe.waitForURL(url => url.origin === menu.origin && url.pathname === menu.pathname, { timeout });
+        await probe.waitForURL(url => url.origin === menu.origin && url.pathname === menu.pathname, { waitUntil: "commit", timeout });
         if (toDirectory) {
           const directory = probe.locator('main[data-navigation-screen="menu"]');
           await directory.waitFor({ state: "visible", timeout });
@@ -234,16 +237,20 @@ async function authActionCount(context, start, locale, kind) {
       }
       actions = 2;
     }
+    stage = "find credential link";
     await link.waitFor({ state: "visible", timeout });
     const target = new URL(await link.getAttribute("href"), start);
     if (target.origin !== ORIGIN || !paths.includes(target.pathname)) return null;
+    stage = "open credential URL";
     await link.click({ timeout });
     await probe.waitForURL(url => url.origin === ORIGIN && url.pathname === paths[0] &&
-      (!target.searchParams.has("next") || url.searchParams.get("next") === target.searchParams.get("next")), { timeout });
+      (!target.searchParams.has("next") || url.searchParams.get("next") === target.searchParams.get("next")), { waitUntil: "commit", timeout });
     const passwordPurpose = kind === "signup" ? "new-password" : "current-password";
+    stage = "find credential form";
     await probe.locator(`form:has(input[type="email"]:visible) input[name="password"][autocomplete="${passwordPurpose}"]:visible`).first().waitFor({ timeout });
     return actions;
-  } catch {
+  } catch (error) {
+    console.warn(`  auth probe ${locale}/${kind}: ${stage} (${error?.name ?? "Error"})`);
     return null;
   } finally {
     await probe.close();
