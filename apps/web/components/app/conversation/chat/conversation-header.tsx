@@ -153,6 +153,7 @@ export function ConversationHeader({
       data-testid="app-header"
       className={cn(
         "flex flex-none flex-wrap items-center gap-x-2 gap-y-2 border-b border-ink-600 bg-ink-900/80 px-4 py-2 backdrop-blur",
+        "max-md:gap-y-1",
         !mobile && "md:py-2.5",
         !mobile && "md:flex-nowrap md:gap-x-3",
       )}
@@ -474,7 +475,7 @@ function AreaDirectoryLink({ items, activeItem, label, place, labelOf, badgeOf, 
       title={label}
       className={phone ? cn("relative flex min-h-11 items-center gap-1 rounded-full border border-ink-500 px-2.5 text-support font-medium text-text-primary", className) : navPill(Boolean(activeItem))}
     >
-      <span className="relative flex">
+      <span className={cn("relative flex", phone && "max-sm:hidden")}>
         <Icon {...iconControl(phone ? "flex-none text-brand-blue max-sm:hidden" : "")} aria-hidden />
         {!phone && !activeItem && <NavBadge id="more" count={count} />}
       </span>

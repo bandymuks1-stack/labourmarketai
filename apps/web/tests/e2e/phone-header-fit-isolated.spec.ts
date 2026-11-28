@@ -138,8 +138,17 @@ async function measure(page: Page): Promise<Fit> {
       const span = el ? [...el.querySelectorAll("span")].find((s) => getComputedStyle(s).webkitLineClamp === "2") : null;
       return span && span.scrollHeight > span.clientHeight + 1 ? `"${(span.textContent ?? "").trim()}"` : null;
     };
-    const trigger = clampCut(document.querySelector('[data-testid="header-nav-sheet-trigger"]'));
+    const entry = document.querySelector('[data-testid="header-nav-sheet-trigger"]');
+    const trigger = clampCut(entry);
     if (trigger) headerOut.push(`area button label cut: ${trigger}`);
+    const label = entry?.querySelector("span.break-words");
+    if (entry && label) {
+      const bounds = entry.getBoundingClientRect();
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      if (Array.from(text.getClientRects()).some(rect => rect.left < bounds.left - 1 || rect.right > bounds.right + 1 ||
+        rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1)) headerOut.push("area label exceeds its button");
+    }
     const chipEl = document.querySelector('[data-testid="workspace-chip"]');
     if (chipEl && !chipEl.querySelector("[data-relationship]")) {
       const chip = clampCut(chipEl);
