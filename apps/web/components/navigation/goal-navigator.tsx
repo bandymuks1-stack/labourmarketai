@@ -101,7 +101,7 @@ export function GoalNavigator({
     <section
       id={NAVIGATOR_ID}
       data-testid="goal-navigator"
-      className="relative flex min-w-0 scroll-mt-32 flex-col gap-4"
+      className={cn("relative flex min-w-0 scroll-mt-32 flex-col", !selectedGoal && lead ? "gap-1 sm:gap-4" : "gap-4")}
     >
       {!selectedGoal && (
         <>
@@ -111,7 +111,7 @@ export function GoalNavigator({
           {lead && (
             <p
               data-testid="goal-lead"
-              className="-mt-2 max-w-3xl text-sm leading-snug text-text-secondary sm:text-base"
+              className="max-w-3xl text-sm leading-snug text-text-secondary sm:-mt-2 sm:text-base"
             >
               {lead}
             </p>

@@ -66,16 +66,21 @@ describe("mobile layout invariants", () => {
   // header: the phone's destinations open in a safe-area-aware bottom sheet,
   // every control keeps the 44px floor, and the workspace chip is the element
   // that gives width back (never a control squeezed into illegibility).
-  describe("phone navigation (the one header's bottom sheet)", () => {
+  describe("phone navigation directory", () => {
     const header = read("components/app/conversation/chat/conversation-header.tsx");
 
-
-      it("the phone menu opens a dedicated screen, with safe-area padding supplied by the shell", () => {
+    it("the phone menu opens a dedicated screen, with safe-area padding supplied by the shell", () => {
       expect(header).toContain('href={dashboardGoalHref("menu")}');
       expect(header).toContain('"header-nav-sheet-trigger"');
       expect(header).not.toContain("<MobileSheet");
       expect(read("components/app/dashboard-chrome.tsx")).toContain("env(safe-area-inset-bottom)");
       expect(header).toContain('!mobile && "md:hidden"');
+    });
+
+    it("the retired phone bar and role switcher do not come back", () => {
+      expect(existsSync(resolve(REPO_ROOT, "components/app/bottom-nav.tsx"))).toBe(false);
+      expect(existsSync(resolve(REPO_ROOT, "components/app/role-switcher.tsx"))).toBe(false);
+    });
   });
 
   describe("account menu (apps/web/components/app/account-menu.tsx)", () => {
