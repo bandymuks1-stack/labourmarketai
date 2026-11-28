@@ -197,8 +197,7 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
     for (const width of [320, 360, 375, 390, 412]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/lt/dashboard/planning?view=month");
-      // Scoped to <main> for the same streaming reason as above; the height
-      // probe below skips hidden (zero-height) copies on its own.
+      // The browser measurement skips hidden controls.
       await expect(
         page.getByRole("main").locator('[data-testid="planning-views"]'),
       ).toBeVisible();
@@ -213,10 +212,11 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
           '[data-testid="planning-filters"] a',
         ].join(",");
         for (const el of document.querySelectorAll(sel)) {
+          if (!el.getClientRects().length) continue;
           const r = el.getBoundingClientRect();
-          if (r.height > 0 && r.height < 44) {
+          if (r.height < 44 || r.width < 44) {
             bad.push(
-              `${el.getAttribute("data-testid") ?? el.tagName}:${Math.round(r.height)}`,
+              `${el.getAttribute("data-testid") ?? el.tagName}:${r.width.toFixed(1)}x${r.height.toFixed(1)}`,
             );
           }
         }

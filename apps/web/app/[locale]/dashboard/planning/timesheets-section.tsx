@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { Link } from "@/lib/i18n/navigation";
+import { PageTitle } from "@/components/app/premium/page-title";
 import { WorkflowTimeline } from "@/components/app/workflow-timeline";
 import {
   createTimesheetAction,
@@ -43,7 +44,7 @@ import { getWorkspaceContext } from "@/lib/company/active-organization";
  * surface (the network #approvals precedent); the calendar is the
  * time-and-periods surface, a timesheet is a period document over the same
  * journal-derived time facts the calendar already renders, so the area
- * lives here under the #timesheets anchor.
+ * lives here in its own addressed view.
  *
  * DERIVED, NEVER A SECOND HOURS STORE: every number shown is a frozen or
  * recomputed COPY of journal work-item hours. Editing hours happens in the
@@ -79,9 +80,11 @@ const SUCCESS_NOTICES: readonly TimesheetNotice[] = [
 export async function TimesheetsSection({
   locale,
   notice,
+  calendarOrigin = "",
 }: {
   locale: string;
   notice: TimesheetNotice | null;
+  calendarOrigin?: string;
 }) {
   const t = await getTranslations("timesheets");
   const dateFmt = createUtcFormatter(locale, { dateStyle: "medium" });
@@ -91,12 +94,14 @@ export async function TimesheetsSection({
 
   const header = (
     <div className="flex flex-col gap-1">
-      <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
-        {t("title")}
-      </h2>
+      <PageTitle>{t("title")}</PageTitle>
       <p className="text-xs text-text-muted">{t("intro")}</p>
     </div>
   );
+
+  const calendarOriginField = calendarOrigin
+    ? <input type="hidden" name="calendarOrigin" value={calendarOrigin} />
+    : null;
 
   const noticeBanner = notice ? (
     <p
@@ -115,7 +120,6 @@ export async function TimesheetsSection({
   if (overview.status === "needs-migration") {
     return (
       <section
-        id="timesheets"
         className="flex flex-col gap-3"
         data-testid="timesheets-section"
       >
@@ -233,7 +237,6 @@ export async function TimesheetsSection({
 
   return (
     <section
-      id="timesheets"
       className="flex flex-col gap-4"
       data-testid="timesheets-section"
     >
@@ -247,9 +250,9 @@ export async function TimesheetsSection({
 
       {/* ── My documents (worker side) ─────────────────────────────────── */}
       <div className="flex flex-col gap-3">
-        <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
+        <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("mine.title")}
-        </h3>
+        </h2>
         <p className="text-xs text-text-muted">{t("mine.derivedNote")}</p>
 
         {overview.orgOptions.length > 0 ? (
@@ -259,6 +262,7 @@ export async function TimesheetsSection({
             data-testid="timesheet-create-form"
           >
             <input type="hidden" name="locale" value={locale} />
+            {calendarOriginField}
             <div className="flex flex-col gap-1">
               <Label htmlFor="timesheet-org">{t("create.organization")}</Label>
               <Select
@@ -335,10 +339,11 @@ export async function TimesheetsSection({
                       action={saveTimesheetScheduleAction}
                       className="flex flex-wrap items-end gap-3 rounded-md border border-ink-600 p-3"
                     >
-                      <h4 className="w-full text-sm font-semibold">
+                      <h3 className="w-full text-sm font-semibold">
                         {org.name ?? t("create.unnamedOrganization")}
-                      </h4>
+                      </h3>
                       <input type="hidden" name="locale" value={locale} />
+                      {calendarOriginField}
                       <input
                         type="hidden"
                         name="organizationId"
@@ -525,6 +530,7 @@ export async function TimesheetsSection({
                       <>
                         <form action={refreshTimesheetAction}>
                           <input type="hidden" name="locale" value={locale} />
+                          {calendarOriginField}
                           <input
                             type="hidden"
                             name="timesheetId"
@@ -541,6 +547,7 @@ export async function TimesheetsSection({
                         {template?.published ? (
                           <form action={submitTimesheetAction}>
                             <input type="hidden" name="locale" value={locale} />
+                            {calendarOriginField}
                             <input
                               type="hidden"
                               name="timesheetId"
@@ -566,6 +573,7 @@ export async function TimesheetsSection({
                     {sheet.status === "submitted" ? (
                       <form action={syncTimesheetDecisionAction}>
                         <input type="hidden" name="locale" value={locale} />
+                        {calendarOriginField}
                         <input
                           type="hidden"
                           name="timesheetId"
@@ -601,9 +609,9 @@ export async function TimesheetsSection({
         (o) => !templateFor(o.organizationId)?.published,
       ) ? (
         <div className="flex flex-col gap-3">
-          <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
+          <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
             {t("org.title")}
-          </h3>
+          </h2>
           <p className="text-xs text-text-muted">{t("org.decideNote")}</p>
 
           {/* Honest template state. The install offer is rendered ONLY for
@@ -633,6 +641,7 @@ export async function TimesheetsSection({
                   data-testid={`timesheet-template-offer-${o.organizationId}`}
                 >
                   <input type="hidden" name="locale" value={locale} />
+                  {calendarOriginField}
                   <input
                     type="hidden"
                     name="organizationId"
@@ -722,6 +731,7 @@ export async function TimesheetsSection({
                           data-testid={`timesheet-reopen-form-${sheet.id}`}
                         >
                           <input type="hidden" name="locale" value={locale} />
+                          {calendarOriginField}
                           <input
                             type="hidden"
                             name="timesheetId"

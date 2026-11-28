@@ -56,6 +56,14 @@ describe("own report scheduling action", () => {
       p_enabled: true,
     });
   });
+  it("preserves only valid calendar choices on the schedule-save redirect", async () => {
+    await expect(saveTimesheetScheduleAction(form({
+      calendarOrigin: "view=week&date=2026-02-31&source=journal&ts=approved&next=//elsewhere.example",
+    }))).rejects.toThrow(
+      "/lt/dashboard/planning?ts=schedule_saved&view=week&source=journal#timesheets",
+    );
+  });
+
   it.each([
     { localTime: "25:00" },
     { timeZone: "Invalid/Zone" },

@@ -129,8 +129,25 @@ test("worker chooses a delivery time; the existing cron submits journal hours to
 
     }
 
-    await page.goto("/lt/dashboard/planning#timesheets");
-    await main.getByTestId("planning-timesheets-fold").locator(":scope > summary").click();
+    const origin = `/lt/dashboard/planning?view=agenda&date=${day}&source=journal`;
+    await page.goto(origin);
+    const originUrl = new URL(origin, page.url()).toString();
+    const timesheetsLink = main.getByTestId("planning-timesheets-link");
+    await expect(timesheetsLink).toBeInViewport({ ratio: 1 });
+    await timesheetsLink.click();
+    await expect(page).toHaveURL(/section=timesheets/);
+    await expect(main.getByTestId("timesheets-section")).toBeVisible();
+    await expect(main.getByTestId("planning-views")).toHaveCount(0);
+    await expect(main.getByTestId("planning-timesheets-back")).toHaveAttribute("href", origin);
+    await page.goBack();
+    await expect(page).toHaveURL(originUrl);
+    await expect(main.getByTestId("planning-view-agenda")).toHaveAttribute("aria-current", "true");
+    await expect(main.getByTestId("timesheets-section")).toHaveCount(0);
+    await timesheetsLink.click();
+    await main.getByTestId("planning-timesheets-back").click();
+    await expect(page).toHaveURL(originUrl);
+    await expect(main.getByTestId("planning-view-agenda")).toHaveAttribute("aria-current", "true");
+    await timesheetsLink.click();
     const settings = main.getByTestId("timesheet-schedule-settings");
     await settings.locator("summary").click();
     const form = settings.locator("form").filter({ has: page.locator(`input[name="organizationId"][value="${org}"]`) });
@@ -147,6 +164,8 @@ test("worker chooses a delivery time; the existing cron submits journal hours to
     optedIn = true; // Also clean up when the response is lost after a successful save.
     await form.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/ts=schedule_saved/);
+    await expect(main.getByTestId("timesheets-notice-schedule_saved")).toBeVisible();
+    await expect(main.getByTestId("planning-timesheets-back")).toHaveAttribute("href", origin);
     const schedulePath = `/rest/v1/timesheet_schedules?select=id,enabled,next_run_at,last_outcome,last_timesheet_id,pending_instance_id&organization_id=eq.${org}&profile_id=eq.${worker}` as const;
     const saved = await rows(schedulePath, workerToken);
     expect(saved).toHaveLength(1);
@@ -183,13 +202,13 @@ test("worker chooses a delivery time; the existing cron submits journal hours to
     expect(await rows(`/rest/v1/timesheets?select=id&id=eq.${report[0].id}`, otherToken)).toHaveLength(0);
     await expect.poll(async () => (await rows(schedulePath, workerToken))[0]?.pending_instance_id, { timeout: 65_000, intervals: [5_000] }).toBeNull();
     await page.goto("/lt/dashboard/planning#timesheets");
-    await main.getByTestId("planning-timesheets-fold").locator(":scope > summary").click();
+    await expect(page).toHaveURL(/section=timesheets#timesheets$/);
     await expect(main.locator(`[data-testid="timesheet-${report[0].id}"]`)).toBeVisible({ timeout: 30_000 });
     const employer = await browser.newContext({ storageState: state("owner"), locale: "lt-LT" });
     try {
       const employerPage = await employer.newPage();
       await employerPage.goto("/lt/dashboard/planning#timesheets");
-      await employerPage.getByRole("main").getByTestId("planning-timesheets-fold").locator(":scope > summary").click();
+      await expect(employerPage).toHaveURL(/section=timesheets#timesheets$/);
       await expect(employerPage.getByRole("main").locator(`[data-testid="timesheet-org-${report[0].id}"]`)).toBeVisible({ timeout: 30_000 });
     } finally { await employer.close(); }
     console.info("[timesheet-schedule] journalHours=2 naturalCron=true freshSubmission=" + !repeat + " existingReportPreserved=" + repeat + " chosenQaApprover=true approvalPending=true crossOrgDenied=true");

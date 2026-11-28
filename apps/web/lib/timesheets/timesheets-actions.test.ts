@@ -189,6 +189,17 @@ describe("timesheet submission uses a published template, not a window of recent
     expect(emitWorkflowStepPendingNotifications).toHaveBeenCalledWith(INSTANCE);
   });
 
+  it("preserves the calendar context through a successful submit", async () => {
+    const input = form();
+    input.set("calendarOrigin", "view=agenda&source=journal&date=2026-11-26&next=//elsewhere.example");
+    await expect(submitTimesheetAction(input)).rejects.toThrow(
+      "/lt/dashboard/planning?ts=submitted&view=agenda&date=2026-11-26&source=journal#timesheets",
+    );
+    expect(rpcCalls.map((call) => call.name)).toEqual([
+      "start_workflow_instance_v1", "submit_timesheet_v1",
+    ]);
+  });
+
   it("chooses the newest eligible published definition, ignoring other organizations, contexts and inactive templates", async () => {
     definitions.push(
       definition("new-published", 20, true),
