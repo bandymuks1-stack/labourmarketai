@@ -58,7 +58,7 @@ test("superadmin opens drafts from the demand category", async ({ page }) => {
   await page.getByTestId("admin-area-demand").click();
   await expect(page).toHaveURL(/\/lt\/dashboard\/admin\?area=demand$/);
   await expect(page.getByTestId("admin-pilot-drafts")).toHaveCount(0);
-  await page.getByTestId("admin-function-draft-demand").click();
+  await page.getByTestId("admin-area-functions").locator('a[href="/lt/dashboard/admin?view=draft-demand"]').click();
   await expect(page).toHaveURL(/\/lt\/dashboard\/admin\?view=draft-demand$/);
   await expect(page.getByTestId("admin-drafts-summary")).toBeVisible();
   await expect(page.getByTestId("admin-recent-users")).toHaveCount(0);

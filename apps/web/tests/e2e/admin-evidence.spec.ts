@@ -66,7 +66,7 @@ test("admin pilot panel renders + per-user inspect works", async ({
   await page.getByTestId("admin-area-people").click();
   await expect(page).toHaveURL(/\/lt\/dashboard\/admin\?area=people$/);
   await expect(page.getByTestId("admin-control-areas")).toHaveCount(0);
-  await page.getByTestId("admin-function-people").click();
+  await page.getByTestId("admin-area-functions").locator('a[href="/lt/dashboard/admin?view=people"]').click();
   await expect(page).toHaveURL(/\/lt\/dashboard\/admin\?view=people$/);
   await expect(page.getByTestId("admin-area-functions")).toHaveCount(0);
   await expect(page.getByTestId("admin-recent-users")).toBeVisible();

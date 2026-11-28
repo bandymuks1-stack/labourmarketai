@@ -185,11 +185,11 @@ function selectedAdminArea(value: unknown) {
 
 export async function generateMetadata(props: AdminPageProps) {
   const query = (await props.searchParams) ?? {};
-  const titleKey = selectedExperienceQueue(query.view)?.labelKey
-    ?? selectedAdminFunction(query)?.link.labelKey
-    ?? (query.area === OVERVIEW_LINK.view ? OVERVIEW_LINK.labelKey : selectedAdminArea(query.area)?.labelKey)
-    ?? "admin.title";
-  return dashboardPageMetadata(ADMIN_PATH, titleKey)(props);
+  const view = selectedExperienceQueue(query.view)
+    ?? selectedAdminFunction(query)?.link
+    ?? (query.area === OVERVIEW_LINK.view ? OVERVIEW_LINK : selectedAdminArea(query.area))
+    ?? { labelKey: "admin.title" };
+  return dashboardPageMetadata("/dashboard/admin", view?.labelKey)(props);
 }
 
 /** Stable display order for the file-readiness summary. */
