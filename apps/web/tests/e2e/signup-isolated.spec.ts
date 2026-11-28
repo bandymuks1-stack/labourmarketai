@@ -1328,6 +1328,7 @@ test("E-1. an institution trains people and invites a learner by link; a student
   const again = await c.newPage();
   await signIn(again, EDU.institution, PASSWORD);
   await again.goto(`${BASE}/en/dashboard/company/education`);
+  await again.locator('a[href$="?view=learners"]').click();
   await expect(again.getByTestId("institution-learners-counts")).toContainText("1 connected", { timeout: 30_000 });
   await c.close();
 });
@@ -1489,22 +1490,12 @@ test("E-4. the institution ends the student link: it loses access, the learner k
   const inst = await a.newPage();
   await signIn(inst, EDU.institution, PASSWORD);
   await inst.goto(`${BASE}/en/dashboard/company/people`);
-  await inst.waitForLoadState("networkidle").catch(() => undefined);
+  await inst.getByRole("main").getByTestId("company-people-employment-card").click();
+  await expect(inst).toHaveURL(/\/dashboard\/company\/people\?view=employment$/);
   const member = inst.getByRole("main").getByTestId("lifecycle-member").filter({ hasText: "Student" });
   await expect(member, "the institution's learner is in its people lifecycle").toHaveCount(1, { timeout: 30_000 });
-  // Each member's controls sit in that member's own fold, and the list itself
-  // may sit in folded sections. Open exactly the folds that hold this learner's
-  // controls (its ancestors and its own), by setting `open`: a click on a
-  // summary toggles, so it can close a fold the page has already opened.
-  await member.evaluate((li) => {
-    for (let el: Element | null = li; el; el = el.parentElement) {
-      if (el instanceof HTMLDetailsElement) el.open = true;
-    }
-    li.querySelectorAll("details").forEach((d) => {
-      (d as HTMLDetailsElement).open = true;
-    });
-  });
   const end = member.getByRole("button", { name: "End employment" });
+  if (!(await end.isVisible())) await member.locator("details:not([open]) > summary").click();
   await expect(end, "the institution is offered an end control for its learner").toBeVisible({ timeout: 30_000 });
   await end.click();
 
@@ -1513,7 +1504,7 @@ test("E-4. the institution ends the student link: it loses access, the learner k
   await expect
     .poll(
       async () => {
-        await inst.goto(`${BASE}/en/dashboard/company/education`);
+        await inst.goto(`${BASE}/en/dashboard/company/education?view=learners`);
         return (await inst.getByTestId("institution-learners-counts").innerText().catch(() => "")).trim();
       },
       { message: "no connected learner remains", timeout: 60_000, intervals: [1_000, 2_000, 5_000] },

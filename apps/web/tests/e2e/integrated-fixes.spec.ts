@@ -772,6 +772,7 @@ test.describe("INTEGRATED FIXES", () => {
       await go(boPage, "/en/dashboard/inbox", '[data-testid="inbox-summary"]');
       out.inbox = confirmLines(await bodyText(boPage)).join(" | ");
       await go(boPage, "/en/dashboard/reports");
+      await boPage.getByRole("main").locator('a[href$="?view=journal"]').click();
       out.reports = confirmLines(await bodyText(boPage)).join(" | ");
       await go(tm3Page, "/en/cv", '[data-testid="cv-skills"]');
       out.cvConfirmed = await tm3Page.getByTestId("cv-confirmed-work").count();
@@ -1240,6 +1241,7 @@ test.describe("INTEGRATED FIXES", () => {
     const owner = await loginUi(browser, "bo");
     await pickOrg(owner, S.BO_ORG);
     await go(owner, "/en/dashboard/reports");
+    await owner.getByRole("main").locator('a[href$="?view=tasks"]').click();
     const rt = await bodyText(owner);
     await shot(owner, "b9-reports");
     expect(rt).toMatch(/Your tasks/);
@@ -1443,6 +1445,7 @@ test.describe("INTEGRATED FIXES", () => {
     const page = await loginUi(browser, "bo");
     await pickOrg(page, S.BO_ORG);
     await go(page, "/en/dashboard/reports");
+    await page.getByRole("main").locator('a[href$="?view=projects"]').click();
     const t = await bodyText(page);
     await shot(page, "c-r8-reports");
     save({ C_R8: { by, total: all.length, snippet: (/.{0,100}\b1\d\d\b.{0,100}/.exec(t)?.[0] ?? "") } });

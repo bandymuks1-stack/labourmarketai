@@ -710,6 +710,8 @@ test("EX-4. A's company surfaces: R1 opens W1's own page (confirmed), R2 stays a
   });
   await expect(o.getByRole("main").getByTestId(`organization-roster-person-${s.r2}`).locator('[data-link-state="unlinked"]')).toBeAttached();
   await expect(o.getByRole("main").getByTestId(`organization-roster-person-${s.r2}`)).toContainText(R2_NAME);
+  await o.getByRole("main").getByTestId("company-people-team-card").click();
+  await expect(o.getByRole("main").getByTestId("company-workers-section")).toBeVisible({ timeout: 60_000 });
   const roster = o.getByRole("main");
   await expect(roster, "W1 is A's person").toContainText(W1_NAME);
   await expect(roster, "W2 is A's person").toContainText(W2_NAME);
