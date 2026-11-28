@@ -18967,7 +18967,7 @@
           "since": "Zarezerwowano od {date}",
           "unnamed": "Imię nieudostępnione",
           "memberState": "Członek organizacji. Ustawieniami przeglądu dziennika zarządza się w panelu członków.",
-          "notReviewableState": "Dziennik nie jest jeszcze dostępny do przeglądu: rezerwacja nie tworzy kontekstu pracy. Proszę zaprosić tę osobę do dołączenia jako pracownik — z chwilą akceptacji kontekst powstaje i mogą Państwo włączyć przegląd. Nie mogą Państwo utworzyć go za tę osobę.",
+          "notReviewableState": "Weryfikację dziennika pracy można włączyć po przyjęciu zaproszenia przez pracownika.",
           "inviteExit": "Zaproś do dołączenia jako pracownik",
           "error": "Nie udało się teraz odczytać zarezerwowanych osób. Nic tutaj nie oznacza, że nikt nie jest zarezerwowany."
         },

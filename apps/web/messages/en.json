@@ -18967,7 +18967,7 @@
           "since": "Booked since {date}",
           "unnamed": "Name not shared",
           "memberState": "Organization member. Journal review is managed in the members panel.",
-          "notReviewableState": "Journal not reviewable yet: a booking does not create a work context. Invite this person to join as an employee — the moment they accept, the context exists and you can enable review. You cannot create it for them.",
+          "notReviewableState": "Journal review can be enabled after the worker accepts the invitation.",
           "inviteExit": "Invite to join as an employee",
           "error": "The booked people could not be read right now. Nothing here is a claim that nobody is booked."
         },

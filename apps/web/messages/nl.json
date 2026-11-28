@@ -18967,7 +18967,7 @@
           "since": "Geboekt sinds {date}",
           "unnamed": "Naam niet gedeeld",
           "memberState": "Organisatielid. De journaalbeoordeling wordt beheerd in het ledenpaneel.",
-          "notReviewableState": "Journaal nog niet te beoordelen: een boeking maakt geen werkcontext aan. Nodig deze persoon uit om als medewerker toe te treden — zodra hij of zij accepteert, bestaat de context en kunt u beoordeling inschakelen. U kunt die niet namens hem of haar aanmaken.",
+          "notReviewableState": "Het werklogboek kan worden beoordeeld zodra de medewerker de uitnodiging heeft geaccepteerd en de beoordeling is ingeschakeld.",
           "inviteExit": "Uitnodigen om als medewerker toe te treden",
           "error": "De geboekte mensen konden nu niet worden gelezen. Dit betekent niet dat niemand geboekt is."
         },

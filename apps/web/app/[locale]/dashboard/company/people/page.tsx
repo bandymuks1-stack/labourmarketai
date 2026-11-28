@@ -59,7 +59,7 @@ import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
 import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
-import { WORKER_INVITE_HREF } from "@/lib/navigation/work-areas";
+import { workerInviteHref } from "@/lib/navigation/work-areas";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/people", "organizationDoors.pages.people.title");
@@ -311,11 +311,12 @@ export default async function CompanyPeoplePage({
       getTranslations("managerEvidence"),
     ]);
   const inviteLeads = isStaffingAgency && canManageInvitations;
-  const inviteCard = canManageInvitations ? {
+  const inviteHref = canManageInvitations && employerCtx.kind === "ok" ? workerInviteHref(employerCtx.organizationId) : null;
+  const inviteCard = inviteHref ? {
     key: "invite",
     icon: UserPlus,
     label: tNetwork("invite.title"),
-    href: WORKER_INVITE_HREF,
+    href: inviteHref,
     emphasis: isStaffingAgency ? "primary" as const : "default" as const,
     testId: "company-invite-link",
   } : null;
@@ -481,7 +482,7 @@ export default async function CompanyPeoplePage({
           {/* People the company BOOKED directly: a real work relationship that no
               roster section shows, with the truthful reason its journal is not
               reviewable and the one legitimate way to change that. */}
-          {bookedPeople && <BookedPeopleSection result={bookedPeople} />}
+          {bookedPeople && <BookedPeopleSection result={bookedPeople} inviteHref={inviteHref} />}
 
           {/* WHO NEEDS ATTENTION — daily information, always open. */}
           <WorkerReadinessSummary rows={readinessRows} />

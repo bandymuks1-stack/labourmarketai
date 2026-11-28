@@ -18967,7 +18967,7 @@
           "since": "Užsakyta nuo {date}",
           "unnamed": "Vardas nepasidalintas",
           "memberState": "Organizacijos narys. Žurnalo peržiūra valdoma narių skydelyje.",
-          "notReviewableState": "Žurnalas dar neperžiūrimas: užsakymas nesukuria darbo konteksto. Pakvieskite šį žmogų prisijungti kaip darbuotoją — vos jam priėmus kvietimą, kontekstas atsiranda ir galėsite įjungti peržiūrą. Sukurti jo už žmogų negalite.",
+          "notReviewableState": "Žurnalo peržiūrą galima įjungti darbuotojui priėmus kvietimą.",
           "inviteExit": "Pakviesti prisijungti kaip darbuotoją",
           "error": "Užsakytų žmonių dabar nepavyko nuskaityti. Tai nereiškia, kad niekas neužsakytas."
         },
