@@ -68,6 +68,8 @@ export const PERSONAL_WORK_AREAS: readonly WorkArea[] = TODAY_STATIONS.map((s) =
   labelKey: `todayScreen.home.stations.${s.id}`,
 }));
 
+export const PEOPLE_MENU_HREF = "/dashboard/company/people?view=menu";
+
 /** The organization workspace: the company model's doors, by priority. The
  *  calendar entry is the ONE calendar; "capacity" is the workforce zone. */
 export const ORGANIZATION_WORK_AREAS: readonly WorkArea[] = [

@@ -55,11 +55,13 @@ import { OrgMembersPanel } from "@/components/app/org-members-panel";
 import { LifecycleSection } from "../lifecycle-section";
 import { CompanyNoProfileGuide } from "@/components/app/company-next-actions";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { PageBack } from "@/components/app/premium/page-back";
 import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
 import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
-import { workerInviteHref } from "@/lib/navigation/work-areas";
+import { dashboardGoalHref } from "@/lib/navigation/dashboard-goal";
+import { PEOPLE_MENU_HREF, workerInviteHref } from "@/lib/navigation/work-areas";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/people", "organizationDoors.pages.people.title");
@@ -85,7 +87,7 @@ export default async function CompanyPeoplePage({
   const rawLc = typeof sp.lc === "string" ? sp.lc : "";
   const lifecycleNotice = isLifecycleNotice(rawLc) ? rawLc : null;
   const requestedView = typeof sp.view === "string" ? sp.view : lifecycleNotice ? "employment" : "team";
-  const wantsTeam = !["import", "members", "employment", "more"].includes(requestedView);
+  const wantsTeam = !["menu", "import", "members", "employment", "more"].includes(requestedView);
   await requireRoleOrRedirect(locale, "company");
 
   const t = await getTranslations("organizationDoors.pages.people");
@@ -139,8 +141,8 @@ export default async function CompanyPeoplePage({
   ] = await Promise.all([
     getActiveOrganizationContext(),
     Promise.all([
-      listActiveCompanyWorkers(companyRow.id),
-      canManageInvitations ? listCompanyWorkerInvitations(companyRow.id) : null,
+      requestedView === "menu" ? null : listActiveCompanyWorkers(companyRow.id),
+      canManageInvitations && requestedView !== "menu" ? listCompanyWorkerInvitations(companyRow.id) : null,
       getOrgMembersData("company", companyRow.id),
       wantsTeam ? getTeamBrigadesData() : null,
       getManagerEvidence(),
@@ -155,6 +157,7 @@ export default async function CompanyPeoplePage({
   const invitationsResult = rInvitations ?? ({ kind: "ok", rows: [] } as const);
   const activeWorkerRows = workersResult.kind === "ok" ? workersResult.rows : [];
   const availableViews = {
+    menu: true,
     team: true,
     import: Boolean(capabilityOrgId),
     members: Boolean(orgMembers || managerEvidence),
@@ -300,7 +303,7 @@ export default async function CompanyPeoplePage({
   const memberCount = orgMembers?.members.length ?? 0;
   const reviewCount = orgMembers?.members.filter((m) => m.reviewEnabled).length ?? 0;
 
-  const [workersLabels, orgMembersLabels, tImport, tRoster, tBrigades, tLifecycle, tManagerEvidence] =
+  const [workersLabels, orgMembersLabels, tImport, tRoster, tBrigades, tLifecycle, tManagerEvidence, tNav] =
     await Promise.all([
       readWorkersLabels(),
       readOrgMembersLabels(),
@@ -309,7 +312,16 @@ export default async function CompanyPeoplePage({
       getTranslations("teamBrigades"),
       getTranslations("lifecycle"),
       getTranslations("managerEvidence"),
+      getTranslations("common.nav"),
     ]);
+  const titles = {
+    menu: t("title"),
+    team: workersLabels.title,
+    import: tImport("title"),
+    members: orgMembers ? orgMembersLabels.title : tManagerEvidence("title"),
+    employment: tLifecycle("title"),
+    more: t("title"),
+  };
   const inviteLeads = isStaffingAgency && canManageInvitations;
   const inviteHref = canManageInvitations && employerCtx.kind === "ok" ? workerInviteHref(employerCtx.organizationId) : null;
   const inviteCard = inviteHref ? {
@@ -337,9 +349,13 @@ export default async function CompanyPeoplePage({
   return (
     <div className="flex flex-col gap-6" data-testid="company-people">
       <header className="flex flex-col gap-1">
-        <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
-        <p
+        {view === "menu" ? (
+          <PageBack href={dashboardGoalHref("menu")}>{tNav("areas")}</PageBack>
+        ) : (
+          <PageBack href={PEOPLE_MENU_HREF} data-testid="company-people-back">{t("title")}</PageBack>
+        )}
+        <PageTitle>{titles[view]}</PageTitle>
+        {showTeam && <p
           className="font-mono text-meta text-text-muted tabular-nums"
           data-testid="company-people-summary"
         >
@@ -361,10 +377,10 @@ export default async function CompanyPeoplePage({
                 members: memberCount,
                 review: reviewCount,
               })}
-        </p>
+        </p>}
       </header>
 
-      <PremiumActionDeck
+      {view === "menu" && <PremiumActionDeck
         ariaLabel={t("title")}
         testId="company-people-functions"
         items={[
@@ -375,7 +391,6 @@ export default async function CompanyPeoplePage({
             label: workersLabels.title,
             href: PEOPLE_HREF,
             prefetch: false,
-            active: view === "team",
             emphasis: inviteLeads ? "default" : "primary",
             testId: "company-people-team-card",
           },
@@ -396,7 +411,6 @@ export default async function CompanyPeoplePage({
             hintAlways: true,
             href: `${PEOPLE_HREF}?view=import`,
             prefetch: false,
-            active: view === "import",
             testId: "company-people-import-card",
           }] : []),
           ...(availableViews.members ? [{
@@ -405,7 +419,6 @@ export default async function CompanyPeoplePage({
             label: orgMembers ? orgMembersLabels.title : tManagerEvidence("title"),
             href: `${PEOPLE_HREF}?view=members`,
             prefetch: false,
-            active: view === "members",
             testId: "company-people-members-card",
           }] : []),
           ...(availableViews.employment ? [{
@@ -414,12 +427,13 @@ export default async function CompanyPeoplePage({
             label: tLifecycle("title"),
             href: `${PEOPLE_HREF}?view=employment`,
             prefetch: false,
-            active: view === "employment",
             testId: "company-people-employment-card",
           }] : []),
         ]}
-      />
+      />}
       <HashTabRedirect tabByAnchor={tabByAnchor} current={view} param="view" />
+
+      {showTeam && inviteLeads && inviteCard && <PremiumActionDeck ariaLabel={workersLabels.title} items={[inviteCard]} />}
 
       {showTeam ? (
         <div className="flex flex-col gap-6" data-testid="company-people-team-view">
@@ -515,7 +529,7 @@ export default async function CompanyPeoplePage({
             <TeamDemandOfferForm teamId={employerCtx.organizationId} memberCount={memberCount} kind="organization" />
           ) : null}
         </div>
-      ) : (
+      ) : view !== "menu" ? (
         <div id={view === "more" ? "people-more" : undefined} className="flex scroll-mt-20 flex-col gap-6">
           {/* BRINGING PEOPLE IN. The relationship that LEADS follows what the
               workspace declared; every other truthful relationship stays
@@ -573,7 +587,7 @@ export default async function CompanyPeoplePage({
             <LifecycleSection locale={locale} orgId={orgMembers.orgId} notice={lifecycleNotice} />
           )}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

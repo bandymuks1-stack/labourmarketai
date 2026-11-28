@@ -8,7 +8,7 @@ import {
   getHeaderOverflowNavItems,
   type NavItem,
 } from "@/lib/config/navigation";
-import { customerHeaderDoors, organizationHeaderAreas, personalHeaderDoors } from "@/lib/navigation/work-areas";
+import { customerHeaderDoors, organizationHeaderAreas, personalHeaderDoors, PEOPLE_MENU_HREF } from "@/lib/navigation/work-areas";
 import { isEducationInstitution } from "@/lib/organizations/capabilities";
 import { isEducationFirstWorkspace } from "@/lib/conversation/education-home";
 import { actingRoleForWorkspace } from "@/lib/company/organization-switch";
@@ -503,7 +503,7 @@ export function DashboardAreaDirectory({ children }: { children?: React.ReactNod
           const Icon = NAV_ICONS[item.iconKey];
           return (
             <li key={item.id} className={primary.includes(item) ? "md:hidden" : undefined}>
-              <Link data-area-priority={primary.includes(item) ? "core" : "more"} href={item.href} prefetch={false} data-testid={`header-area-${item.id}`}
+              <Link data-area-priority={primary.includes(item) ? "core" : "more"} href={item.id === "area:people" ? PEOPLE_MENU_HREF : item.href} prefetch={false} data-testid={`header-area-${item.id}`}
                 onClick={item.iconKey === "journal" ? openJournal : undefined}
                 className="relative flex h-full min-h-20 items-center gap-2 rounded-lg border border-ink-600 bg-ink-800 p-3 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue">
                 <Icon {...iconControl("shrink-0 text-brand-blue")} aria-hidden />

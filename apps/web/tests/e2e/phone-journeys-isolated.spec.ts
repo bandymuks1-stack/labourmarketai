@@ -1246,6 +1246,8 @@ for (const phone of PHONES) {
       await sheetTo(page, "area:people");
       await page.waitForURL(/\/en\/dashboard\/company\/people/, { timeout: 30_000 });
       const main = page.getByRole("main");
+      await expect(main.getByTestId("company-people-functions")).toBeVisible();
+      await main.getByTestId("company-people-team-card").tap();
       await expect(main.getByTestId("company-workers-invite-email")).toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the agency's people page");
       const rostered = email(`rostered${phone.name}`);
@@ -1697,19 +1699,25 @@ for (const phone of PHONES) {
       const membersCard = main.getByTestId("company-people-members-card");
       const teamView = main.getByTestId("company-people-team-view");
       const members = main.locator("#org-members");
-      await expect(teamView).toBeVisible({ timeout: 30_000 });
+      await expect(page).toHaveURL(/\/dashboard\/company\/people\?view=menu$/);
+      await expect(main.getByTestId("company-people-functions")).toBeVisible();
+      await expect(teamView).toHaveCount(0);
       await thumbSized(membersCard, "the members card");
       await membersCard.tap();
       await expect(page).toHaveURL(/\/dashboard\/company\/people\?view=members$/);
       await expect(members).toBeVisible({ timeout: 30_000 });
-      await expect(membersCard).toHaveAttribute("aria-current", "page");
+      await expect(main.getByTestId("company-people-back")).toHaveAttribute("href", "/en/dashboard/company/people?view=menu");
+      await expect(main.getByTestId("company-people-functions")).toHaveCount(0);
       await expect(teamView).toHaveCount(0);
       await fitsTheScreen(page, "the institution's people page");
       await page.reload();
       await expect(members).toBeVisible({ timeout: 30_000 });
       await page.goBack();
-      await expect(teamView).toBeVisible({ timeout: 30_000 });
+      await expect(membersCard).toBeVisible({ timeout: 30_000 });
       await expect(members).toHaveCount(0);
+      await main.getByTestId("company-people-team-card").tap();
+      await expect(teamView).toBeVisible();
+      await expect(main.getByTestId("company-people-functions")).toHaveCount(0);
       await done();
     });
     test(`T-5 (${phone.name}). messages from the area sheet`, async ({ browser }) => {
