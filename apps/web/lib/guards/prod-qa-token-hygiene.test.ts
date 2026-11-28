@@ -75,6 +75,13 @@ describe("2 + 5. only the production API over HTTPS; the address is not an input
     const inputs = workflow.slice(workflow.indexOf("workflow_dispatch:"), workflow.indexOf("\n  push:"));
     expect(inputs).not.toMatch(/url|supabase|origin|host/i);
   });
+  it("an interrupted calendar run is selected by a numeric input scoped to that walk", () => {
+    const input = workflow.match(/calendar_resume_run:\s*\n(?:[^\n]*\n){0,4}?\s+type: number\s*\n\s+required: false/);
+    expect(input).not.toBeNull();
+    const walk = workflow.slice(workflow.indexOf("- name: Walk\n"), workflow.indexOf("- name: Revoke and delete the synthetic sessions"));
+    expect(walk).toMatch(/PROD_QA_CALENDAR_RESUME_RUN: \$\{\{ github\.event_name == 'workflow_dispatch' && needs\.debounce\.outputs\.spec == 'calendar-planning' && github\.event\.inputs\.calendar_resume_run \|\| '' \}\}/);
+    expect(workflow.match(/inputs\.calendar_resume_run/g)).toHaveLength(1);
+  });
   it("no production walk sends a bearer token except through the shared helper", () => {
     const dir = join(APP, "tests/e2e");
     const offenders = readdirSync(dir)
