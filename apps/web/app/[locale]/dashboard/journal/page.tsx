@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { CalendarDays, Images, NotebookPen } from "lucide-react";
 import { withHistoricalOrgNames } from "@/lib/company/historical-org-names";
 import { orgDisplayName } from "@/lib/company/org-display";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -130,6 +131,7 @@ import {
 import { Card } from "@/components/ui/Card";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import { chipLinkClassName } from "@/components/ui/Chip";
+import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { DominantLead } from "@/components/app/work-in-numbers/dominant-lead";
 import { scopeText } from "@/components/app/work-in-numbers/period-nav";
 import {
@@ -241,6 +243,10 @@ export default async function JournalPage({
   // narrows the records to ONE day — the day the person tapped on the
   // calendar. Anything that is not a real ISO day is ignored.
   const selectedDate = isIsoDay(sp.date) ? sp.date : null;
+  const selectedDateLabel = selectedDate ? formatUtcDate(selectedDate, locale) ?? selectedDate : "";
+  const selectedDayGalleryHref = selectedDate
+    ? `/dashboard/gallery?fromJournalDay=${selectedDate}`
+    : "/dashboard/gallery";
   // The calendar's own two params: the scale (`month` default, `week`) and
   // the anchored period. Both are URL state — no client store, no second
   // source of "which day am I looking at".
@@ -263,7 +269,10 @@ export default async function JournalPage({
       ? (sp.period as WorkPeriodKey)
       : "all";
   setRequestLocale(locale);
-  const t = await getTranslations("journal");
+  const [t, tGallery] = await Promise.all([
+    getTranslations("journal"),
+    getTranslations("personalGallery"),
+  ]);
   const tSpaces = await getTranslations("spaces");
   const tRel = await getTranslations("relationshipTypes");
   const tUnit = await getTranslations("productivityUnits");
@@ -1680,35 +1689,45 @@ export default async function JournalPage({
           carry={calendarCarry}
           quietWhenEmpty={journalHasNoEntries}
         />
-        {/* THE SELECTED DAY'S ACTIONS. What a person wants on a day they
-            tapped: record work on that day, and see that same day on the one
-            canonical calendar beside bookings, projects and tasks. Both are
-            existing destinations — nothing new is introduced here. */}
+        {/* The selected day links to its recorder, the calendar and the
+            personal gallery, with the date carried through each link. */}
         {dayFilterActive && selectedDate && (
           <div
-            className="flex flex-wrap items-center gap-2"
+            id="journal-day-actions"
+            className="flex scroll-mt-20 flex-col gap-2"
             data-testid="journal-day-actions"
             data-day={selectedDate}
           >
-            <span className="mr-auto font-display text-sm font-semibold text-text-primary">
-              {formatUtcDate(selectedDate, locale)}
-            </span>
-            <Link
-              href={journalComposerHref(selectedDate, false) as "/dashboard"}
-              data-testid="journal-day-record"
-              className={buttonLinkClassName("secondary", "sm")}
-            >
-              {t("dayNav.recordOnDay")}
-            </Link>
-            <Link
-              href={
-                `/dashboard/planning?view=day&date=${selectedDate}` as "/dashboard"
-              }
-              data-testid="journal-day-open-calendar"
-              className={buttonLinkClassName("secondary", "sm")}
-            >
-              {t("dayNav.openInCalendar")} →
-            </Link>
+            <time dateTime={selectedDate} className="font-display text-sm font-semibold text-text-primary">
+              {selectedDateLabel}
+            </time>
+            <PremiumActionDeck
+              ariaLabel={selectedDateLabel}
+              size="compact"
+              items={[
+                {
+                  key: "record",
+                  href: journalComposerHref(selectedDate, false),
+                  icon: NotebookPen,
+                  label: t("dayNav.recordOnDay"),
+                  testId: "journal-day-record",
+                },
+                {
+                  key: "calendar",
+                  href: `/dashboard/planning?view=day&date=${selectedDate}`,
+                  icon: CalendarDays,
+                  label: t("dayNav.openInCalendar"),
+                  testId: "journal-day-open-calendar",
+                },
+                {
+                  key: "gallery",
+                  href: selectedDayGalleryHref,
+                  icon: Images,
+                  label: tGallery("title"),
+                  testId: "journal-day-open-gallery",
+                },
+              ]}
+            />
           </div>
         )}
         {dayObject && selectedDate ? (
@@ -1717,6 +1736,7 @@ export default async function JournalPage({
             iso={selectedDate}
             locale={locale}
             photos={dayPhotos}
+            galleryHref={selectedDayGalleryHref}
           />
         ) : null}
         {/* Wagon 5 first view: the status/legend/count lines are REAL and

@@ -16,7 +16,7 @@ import { join } from "node:path";
  */
 
 const expect = baseExpect.configure({ timeout: 15_000 });
-const MIN_TOUCH_PX = 43.5;
+const MIN_TOUCH_PX = 44;
 const INTENTS = ["work", "workers", "services", "contractors", "partners", "agencies"] as const;
 
 async function headerOverflow(page: Page): Promise<string[]> {
@@ -61,9 +61,7 @@ for (const width of [1024, 1280, 1440] as const) {
       await page.keyboard.press("Enter"); // action 1
       await expect(toggle).toHaveAttribute("aria-expanded", "true");
       await expect(page.getByTestId("intent-menu-panel")).toBeVisible();
-      for (const id of INTENTS) {
-        await expect(page.getByTestId(`intent-column-${id}`)).toBeVisible();
-      }
+      await expect(page.locator("[data-intent-column]")).toHaveCount(1);
       await expect(page.getByTestId("intent-column-workers")).toHaveAttribute("data-active", "true");
       const first = page.getByTestId("intent-link-workers-companyNeed");
       await expect(first).toBeFocused();
@@ -160,9 +158,33 @@ for (const width of [768, 1023] as const) {
   });
 }
 
-for (const width of [320, 375, 768] as const) {
+for (const width of [320, 375, 390, 768] as const) {
   test.describe(`mobile menu @${width}px`, () => {
     test.use({ viewport: { width, height: 800 } });
+
+    test("the job board and employer form each open in two taps from an inner page", async ({ page }) => {
+      for (const [id, path] of [["jobs", "/lt/jobs"], ["companyNeed", "/lt/company-need"]] as const) {
+        await page.goto("/lt/pricing");
+        await page.getByTestId("mobile-nav-toggle").click();
+        const shortcut = page.getByTestId(`mobile-nav-item-${id}`);
+        await expect(shortcut).toHaveAttribute("href", path);
+        await expect(shortcut).toBeInViewport({ ratio: 1 });
+        await shortcut.click();
+        await expect(page).toHaveURL(new RegExp(path + "$"));
+      }
+    });
+
+    test("long function names fit inside the open German category", async ({ page }) => {
+      await page.goto("/de/pricing");
+      await page.getByTestId("mobile-nav-toggle").click();
+      await page.getByTestId("mobile-intent-toggle-services").click();
+      const functions = page.getByTestId("mobile-nav-menu").locator('a[data-testid^="mobile-intent-link-services-"]');
+      await expect(functions.first()).toBeVisible();
+      const clipped = await functions.locator("span").evaluateAll((spans) =>
+        spans.filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1).length,
+      );
+      expect(clipped).toBe(0);
+    });
 
     test("the hamburger carries the six intents and their links", async ({ page }) => {
       await page.goto("/lt/pricing");
@@ -183,6 +205,11 @@ for (const width of [320, 375, 768] as const) {
       const work = page.getByTestId("mobile-intent-toggle-work");
       await work.click();
       await expect(work).toHaveAttribute("aria-expanded", "true");
+      await expect(page.getByTestId("mobile-intent-toggle-services")).toHaveCount(0);
+      await expect(page.getByTestId("mobile-nav-item-pricing")).toHaveCount(0);
+      await work.click();
+      await expect(page.getByTestId("mobile-intent-toggle-services")).toBeVisible();
+      await work.click();
       const jobs = page.getByTestId("mobile-intent-link-work-jobs");
       await expect(jobs).toBeVisible();
       expect((await jobs.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH_PX);

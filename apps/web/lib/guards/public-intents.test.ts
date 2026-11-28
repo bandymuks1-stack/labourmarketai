@@ -208,7 +208,7 @@ describe("desktop and mobile render ONE list", () => {
   it("the phone menu's assistant entry does the same, with no sign-in note (N1)", () => {
     const mobile = read("components/layouts/mobile-nav-menu.tsx");
     expect(mobile).toMatch(/useSignedInHint\(\)/);
-    const entry = mobile.slice(mobile.indexOf("{assistant && ("), mobile.indexOf('data-testid="mobile-nav-assistant"') + 400);
+    const entry = mobile.slice(mobile.indexOf("&& assistant && ("), mobile.indexOf('data-testid="mobile-nav-assistant"') + 400);
     expect(entry).toMatch(/href=\{signedIn \? assistant\.href : assistant\.guestHref\}/);
     const link = mobile.slice(mobile.indexOf('data-testid="mobile-nav-assistant"'), mobile.indexOf("</Link>", mobile.indexOf('data-testid="mobile-nav-assistant"')));
     expect(link).not.toMatch(/accountLabel/);
@@ -262,7 +262,11 @@ describe("the disclosure is accessible", () => {
     expect(mega).not.toMatch(/<h[1-6]\b/);
     expect(mega).toMatch(/data-testid="intent-bar-assistant"[\s\S]{0,120}min-h-11 min-w-11/);
     expect(mega).toMatch(/prefetch=\{link\.account \? false : undefined\}/);
-    expect(mobile).toMatch(/prefetch=\{link\.account \? false : undefined\}/);
+    const functions = read("components/layouts/public-intent-functions.tsx");
+    expect(mega).toContain("<PublicIntentFunctions");
+    expect(mobile).toContain("<PublicIntentFunctions");
+    expect(functions).toMatch(/prefetch=\{link\.account \? false : undefined\}/);
+    expect(mobile).toMatch(/prefetch=\{item\.account \? false : undefined\}/);
     expect(mega.match(/prefetch=\{false\}/g)).toHaveLength(1);
   });
 

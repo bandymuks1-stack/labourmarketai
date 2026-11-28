@@ -102,6 +102,10 @@ export async function SiteNav({
   // "My space" already exists as the dashboard's own tab label; reusing it keeps
   // the frozen `nav` namespace untouched.
   const tSpace = await getTranslations("auth.dashboard.tabs");
+  const [tActions, tPlaces] = await Promise.all([
+    getTranslations("auth.onboarding"),
+    getTranslations("todayScreen.home.stations"),
+  ]);
   const locale = await getLocale();
   const links = visibleLinks();
   // Premium navigation (owner P0 2026-11-12): the six intents, labels resolved
@@ -291,6 +295,9 @@ export async function SiteNav({
             className="lg:hidden"
             items={moreLinks}
             openLabel={t("menuOpen")}
+            backLabel={tActions("back")}
+            placesLabel={tPlaces("title")}
+            goalsLabel={tIntent("nav.heading")}
             closeLabel={t("menuClose")}
             intents={intents}
             accountLabel={tIntent("account")}

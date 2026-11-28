@@ -138,6 +138,7 @@ async function attachSmallPhoto(page: Page, selector: string): Promise<void> {
 }
 
 let entryRecorded = false;
+let recordedWorkDay: string;
 
 // ─────────────────────────────────────────────── 2.22 photo evidence (P)
 
@@ -156,6 +157,7 @@ test("P-1 (2.22). the worker records the day with a photo, and the upload's outc
   }).toPass({ timeout: 90_000 });
   await chooseWorkContextIfAsked(page);
   await answerNoProjectIfAsked(page);
+  recordedWorkDay = await main.getByTestId("worklog-date").inputValue();
 
   const field = main.getByTestId("worklog-photo-field");
   await expect(field, "the work log offers a photo").toBeVisible({ timeout: 30_000 });
@@ -184,10 +186,24 @@ test("P-1 (2.22). the worker records the day with a photo, and the upload's outc
 
 // ────────────────────────────────────────────────────── 2.33 gallery (G)
 
-test("G-1 (2.33). the photo is in the worker's own gallery with its entry, on the phone", async ({ browser }) => {
+test("G-1 (2.33). the worker opens the photo gallery and returns to the same journal day on a phone", async ({ browser }) => {
   test.skip(!entryRecorded, "P-1 did not record this run's entry");
   const { ctx, page } = await as(browser, "worker2", { phone: true });
-  await page.goto("/lt/dashboard/gallery");
+  const dayUrl = `/lt/dashboard/journal?date=${recordedWorkDay}`;
+  const galleryUrl = `/lt/dashboard/gallery?fromJournalDay=${recordedWorkDay}`;
+  await page.goto(dayUrl);
+  const dayActions = inMain(page).getByTestId("journal-day-actions");
+  const cards = dayActions.getByRole("navigation").getByRole("link");
+  await expect(cards).toHaveCount(3);
+  for (const card of await cards.all()) {
+    const bounds = await card.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  }
+  const galleryCard = dayActions.getByTestId("journal-day-open-gallery");
+  await expect(galleryCard).toHaveAttribute("href", galleryUrl);
+  await galleryCard.click();
+  await expect(page).toHaveURL(galleryUrl);
   await rendered(page, "gallery (390 px)");
   await expect(inMain(page).getByTestId("personal-gallery")).toBeVisible({ timeout: 30_000 });
   const photo = inMain(page).getByTestId("personal-gallery-photo").filter({ hasText: RUN });
@@ -202,6 +218,14 @@ test("G-1 (2.33). the photo is in the worker's own gallery with its entry, on th
     console.info("[gallery] preview unavailable (signed URL not issued) — the page says so");
   }
   await fitsPhone(page, "gallery");
+  await page.reload();
+  const back = inMain(page).getByTestId("personal-gallery-journal-day-back");
+  await expect(back).toHaveAttribute("href", `${dayUrl}#journal-day-actions`);
+  await back.click();
+  await expect(page).toHaveURL(`${dayUrl}#journal-day-actions`);
+  await expect(dayActions).toHaveAttribute("data-day", recordedWorkDay);
+  await expect(inMain(page).getByTestId("journal-day-object")).toHaveAttribute("data-day", recordedWorkDay);
+  await expect(inMain(page).locator('[data-testid^="journal-entry-card-"]', { hasText: RUN })).toHaveCount(1);
   await ctx.close();
 });
 
@@ -211,6 +235,7 @@ test("G-2 (2.33). in English the gallery keeps the same photo (locale pass)", as
   await page.goto("/en/dashboard/gallery");
   await rendered(page, "gallery (en)");
   expect((await page.locator("html").getAttribute("lang"))?.slice(0, 2)).toBe("en");
+  await expect(inMain(page).getByTestId("personal-gallery-journal-day-back")).toHaveCount(0);
   await expect(inMain(page).getByTestId("personal-gallery-photo").filter({ hasText: RUN })).toHaveCount(1, {
     timeout: 30_000,
   });

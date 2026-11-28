@@ -182,6 +182,9 @@ describe("the disclosure button is accessible and 44px (real render)", () => {
         ],
         openLabel: "Meniu",
         closeLabel: "Uždaryti meniu",
+        backLabel: "Atgal",
+        goalsLabel: "Ką norite padaryti?",
+        placesLabel: "Kitos vietos",
         className: "lg:hidden",
       }),
     );
