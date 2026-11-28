@@ -14,7 +14,27 @@ describe("buyer workspace: one screen per block", () => {
   it("has the four blocks, each with its own ?tab= address", () => {
     expect(PAGE).toMatch(/const BUYER_TABS = \["requests", "new", "profile", "notes"\] as const/);
     expect(PAGE).toContain("`/dashboard/buyer?tab=${id}`");
-    expect(PAGE).toContain('data-testid="buyer-tabs"');
+    expect(PAGE).toContain('testId="buyer-tabs"');
+    expect(PAGE).toContain('`buyer-tab-${id}`');
+  });
+
+  it("the directory offers a wrapping deck before any private reads and each function has a named return", () => {
+    expect(PAGE).toMatch(/if \(tab === "menu"\) \{[\s\S]*?<PremiumActionDeck[\s\S]*?testId="buyer-tabs"/);
+    const admission = PAGE.indexOf('await requireRoleOrRedirect(locale, "customer")');
+    expect(admission).toBeGreaterThanOrEqual(0);
+    expect(admission).toBeLessThan(PAGE.indexOf('if (tab === "menu")'));
+    for (const read of ["getDemandDraft", "getOwnCustomer", "listOwnCustomerRequests", "listOwnAttachments"]) {
+      expect(PAGE, read).toMatch(new RegExp("await " + read + "\\("));
+      expect(PAGE.indexOf("await " + read), read).toBeGreaterThan(PAGE.indexOf('testId="buyer-tabs"'));
+    }
+    expect(PAGE).toMatch(/documentLink: true/);
+    expect(PAGE).not.toContain("overflow-x-auto");
+    expect(PAGE).toMatch(/<PageBack href=\{BUYER_MENU_HREF\}[^>]*data-testid="buyer-back-to-menu"[^>]*>\s*\{menuTitle\}/);
+    expect(PAGE).toContain("<PageTitle>{functions[tab].label}</PageTitle>");
+  });
+
+  it("keeps a direct create action in the requests view", () => {
+    expect(PAGE).toMatch(/<LocalizedDocumentLink[\s\S]*?href="\/dashboard\/buyer\?tab=new"[\s\S]*?data-testid="buyer-requests-new-link"/);
   });
 
   it("an unknown tab falls back to the requests block", () => {

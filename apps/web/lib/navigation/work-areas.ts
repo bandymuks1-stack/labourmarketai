@@ -69,6 +69,7 @@ export const PERSONAL_WORK_AREAS: readonly WorkArea[] = TODAY_STATIONS.map((s) =
 }));
 
 export const PEOPLE_MENU_HREF = "/dashboard/company/people?view=menu";
+export const BUYER_MENU_HREF = "/dashboard/buyer?tab=menu";
 
 /** The organization workspace: the company model's doors, by priority. The
  *  calendar entry is the ONE calendar; "capacity" is the workforce zone. */
@@ -201,12 +202,14 @@ export const AGENCY_NEED_AREA_LABEL_KEY = "organizationDoors.needsAgency";
  * THE CUSTOMER'S OWN DOOR in the one header (owner P0-2, coordinator ruling
  * 2026-11-03): a person who HOLDS the customer role, outside an organization
  * workspace, finds "Mano užklausos" (/dashboard/buyer — the customer role's
- * home) first in "More" and the phone sheet. Same rule as the
+ * home) first in "More" and the phone sheet, with a separate buyer category.
+ * Same rule as the
  * organization doors: the primary row stays the A-03 core loop, this adds no
  * primary item, and the page re-checks the customer role itself.
  */
 export const CUSTOMER_HEADER_DOORS: readonly NavItem[] = [
   { id: "area:buyer", href: "/dashboard/buyer", tabLabelKey: "roleDashboards.buyer.title", iconKey: "package" },
+  { id: "area:buyer-menu", href: BUYER_MENU_HREF, tabLabelKey: "activitySetupHub.buyer", iconKey: "package" },
 ];
 
 /**
