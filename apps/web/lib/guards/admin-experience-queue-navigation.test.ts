@@ -12,8 +12,9 @@ vi.mock("@/lib/trust/experience-records", () => read);
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
 vi.mock("@/components/navigation/card-rail", () => ({
-  CardRail: ({ cards }: { cards: { id: string; href: string; label: string }[] }) =>
-    cards.map((c) => createElement("a", { key: c.id, href: c.href }, c.label)),
+  CardRail: ({ cards, layout }: { cards: { id: string; href: string; label: string }[]; layout?: string }) =>
+    createElement("div", { "data-layout": layout },
+      cards.map((c) => createElement("a", { key: c.id, href: c.href }, c.label))),
 }));
 vi.mock("@/components/app/experience-moderation-item", () => ({ ExperienceModerationItem: () => null }));
 vi.mock("@/components/app/experience-response-moderation-item", () => ({ ExperienceResponseModerationItem: () => null }));
@@ -43,6 +44,7 @@ beforeEach(() => {
 describe("the existing operator console addresses individual moderation functions", () => {
   it("offers the three queues without reading a case", async () => {
     const home = await html(createElement(ExperienceQueueLinks, {}));
+    expect(home).toContain('data-layout="grid"');
     for (const id of ["experience-disputes", "experience-responses", "experience-records"]) {
       expect(home).toContain(`href="/dashboard/admin?view=${id}"`);
     }

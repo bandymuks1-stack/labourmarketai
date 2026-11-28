@@ -46,7 +46,8 @@ describe("1+2. counters navigate or are covered by monitoring-only notes", () =>
   it("admin attention band: every counter IS a queue door; non-queue numbers are a sentence, not tiles", () => {
     // Owner directive 2026-09-16 §8/§10: no monitoring-only prose — a number
     // that leads nowhere is not rendered as a tile at all.
-    expect(adminPage).toMatch(/href: "#request-review"/);
+    expect(adminPage).toMatch(/href: "\/dashboard\/admin\?view=request-review#request-review"/);
+    expect(adminPage).toMatch(/href: "\/dashboard\/admin\?view=people#admin-recent-users"/);
     expect(adminPage).toMatch(/dashboard\/admin\/need-structuring/);
     expect(adminPage).not.toMatch(/monitoringNote/);
     expect(adminPage).toMatch(/data-testid="admin-platform-summary"/);

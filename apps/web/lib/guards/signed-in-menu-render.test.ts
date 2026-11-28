@@ -19,8 +19,11 @@ vi.mock("@/lib/company/organization-doors", async (importOriginal) => ({
 vi.mock("@/lib/auth/context", () => ({ useAuthOptional: () => auth }));
 vi.mock("@/lib/navigation/signed-in-goals-server", () => ({ loadGoalAdmission: admission }));
 vi.mock("@/components/layouts/nav-auth-ctas", () => ({ useSignedInHint: () => true }));
-vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: "a",
+  getPathname: ({ href, locale }: { href: string; locale: string }) => `/${locale}${href}`,
+}));
+vi.mock("next-intl", () => ({ useLocale: () => "lt", useTranslations: () => (key: string) => key }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "lt",
   getTranslations: async () => Object.assign((key: string) => key, { has: () => false }),
@@ -70,7 +73,7 @@ describe("the shared authenticated category navigation", () => {
     const directory = await OrganizationDoorsServer({ presentation: "directory" });
     if (!shortcut || !directory) throw new Error("Expected an admitted organization");
     const entry = await markup(shortcut);
-    expect(entry).toContain('href="/dashboard?category=organization"');
+    expect(entry).toContain('href="/lt/dashboard?category=organization"');
     expect(entry).not.toContain('href="/dashboard/projects"');
     const screen = await markup(directory);
     expect(screen).toContain('href="/dashboard/projects"');
@@ -85,8 +88,8 @@ describe("the shared authenticated category navigation", () => {
     const home = await markup(inDashboard(createElement(DashboardGoalRail)));
     const header = await markup(inDashboard(createElement(DashboardMenuGoals)));
     for (const card of menu.cards) {
-      expect(home).toContain(`href="${card.href}"`);
-      expect(header).toContain(`href="${card.href}"`);
+      expect(home).toContain(`href="/lt${card.href}"`);
+      expect(header).toContain(`href="/lt${card.href}"`);
     }
     expect(header).toContain(menu.heading);
     expect(header).toContain(menu.otherPlaces);

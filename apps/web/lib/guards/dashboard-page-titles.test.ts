@@ -56,8 +56,16 @@ const all = pages(DASH).map((file) => {
   // The operator page sets the title of the selected queue on the same route.
   const m = route === "/dashboard/admin"
     ? contents.match(/export async function generateMetadata\([^)]*\)[\s\S]*?return dashboardPageMetadata\("([^"]+)", view\?\.labelKey\)\(props\);/)
-    : contents.match(WIRED);
-  return { file, route, wired: m?.[1] ?? null, heading: m?.[2] };
+    : route === "/dashboard/planning"
+      ? contents.match(/export async function generateMetadata\([^)]*\)[\s\S]*?return dashboardPageMetadata\("(\/dashboard\/planning)", selected \? "(timesheets\.title)" : "(planning\.title)"\)\(props\);/)
+      : contents.match(WIRED);
+  return {
+    file,
+    route,
+    wired: m?.[1] ?? null,
+    heading: route === "/dashboard/planning" ? m?.[3] : m?.[2],
+    alternateHeading: route === "/dashboard/planning" ? m?.[2] : undefined,
+  };
 });
 
 describe("every dashboard page names itself in the document title", () => {
@@ -79,11 +87,13 @@ describe("every dashboard page names itself in the document title", () => {
   it.each(ACTIVE.map((l) => [l] as const))("every title resolves to real copy in %s", (locale) => {
     const messages = catalogue(locale);
     for (const p of all) {
-      const key = dashboardTitleKey(p.route, p.heading);
-      const value = lookup(messages, key);
-      expect(typeof value, `${locale}: ${p.route} → ${key}`).toBe("string");
-      expect((value as string).trim(), `${locale}: ${p.route} → ${key}`).not.toBe("");
-      expect(value as string, `${locale}: ${p.route} → ${key} has a placeholder`).not.toMatch(/[{}]|\[EN\]/);
+      const heading = dashboardTitleKey(p.route, p.heading);
+      for (const key of p.alternateHeading ? [heading, p.alternateHeading] : [heading]) {
+        const value = lookup(messages, key);
+        expect(typeof value, `${locale}: ${p.route} → ${key}`).toBe("string");
+        expect((value as string).trim(), `${locale}: ${p.route} → ${key}`).not.toBe("");
+        expect(value as string, `${locale}: ${p.route} → ${key} has a placeholder`).not.toMatch(/[{}]|\[EN\]/);
+      }
     }
   });
 

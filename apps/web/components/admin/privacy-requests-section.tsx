@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 
+import { PageTitle } from "@/components/app/premium/page-title";
 import { reviewPrivacyRequestAction } from "@/lib/admin/privacy-request-actions";
 import {
   listPrivacyRequestQueue,
@@ -20,7 +21,7 @@ import { formatUtcDateTime } from "@/lib/time/display";
  * review statuses with an optional note (plain form post — no client JS;
  * the audit entry is appended into the row's payload by the lib). Phase 2
  * adds the read-only deletion-plan PREVIEW, expanded same-page via
- * `?deletionPlanFor=<requestId>` — a design projection, never execution.
+ * `?view=privacy&deletionPlanFor=<requestId>` — a design projection, never execution.
  *
  * The honest boundary stands: NOTHING here deletes anything. The only
  * mutating control is the review verb; destructive execution stays
@@ -53,13 +54,13 @@ export async function PrivacyRequestsSection(props: PrivacyRequestsProps) {
       aria-labelledby="admin-privacy-requests-heading"
     >
       <header className="flex flex-col gap-1">
-        <h2
+        <PageTitle
           id="admin-privacy-requests-heading"
           tabIndex={-1}
-          className="scroll-mt-20 font-display text-xl font-bold tracking-tightest text-text-primary"
+          className="scroll-mt-20"
         >
           {t("title")}
-        </h2>
+        </PageTitle>
         <p className="text-sm text-text-secondary">{t("subtitle")}</p>
       </header>
       <Suspense fallback={null}>
@@ -219,7 +220,7 @@ async function PrivacyRequestRows({
                 /* Relative query link — same page, locale-preserving, no
                    admin path literal outside the admin tree. */
                 <a
-                  href={`?deletionPlanFor=${r.id}#admin-privacy-requests-heading`}
+                  href={`?view=privacy&deletionPlanFor=${r.id}#admin-privacy-requests-heading`}
                   className="w-fit text-xs font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                   data-testid={`admin-privacy-plan-link-${r.id}`}
                 >
@@ -287,7 +288,7 @@ async function PlanPreviewBlock({
       )}
 
       <a
-        href="?#admin-privacy-requests-heading"
+        href="?view=privacy#admin-privacy-requests-heading"
         className="w-fit text-xs font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
         data-testid="admin-privacy-plan-collapse"
       >

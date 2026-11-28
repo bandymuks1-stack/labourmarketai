@@ -203,6 +203,10 @@ on:
         options:
           - light
           - dark
+      calendar_resume_run:
+        description: "Calendar planning only: previous run ID whose marked synthetic pair to resume"
+        type: number
+        required: false
       budget_override:
         description: "Run even if the 24 h production-walk budget is used up (owner only)"
         type: boolean
@@ -569,6 +573,7 @@ jobs:
           PROD_QA_DEVICE: ${{ github.event_name == 'workflow_dispatch' && inputs.device || 'desktop' }}
           # light unless a person dispatched the walk in the dark scheme (a choice input: no free text).
           PROD_QA_THEME: ${{ github.event_name == 'workflow_dispatch' && inputs.theme || 'light' }}
+          PROD_QA_CALENDAR_RESUME_RUN: ${{ github.event_name == 'workflow_dispatch' && needs.debounce.outputs.spec == 'calendar-planning' && github.event.inputs.calendar_resume_run || '' }}
           SR1_READINGS_FILE: ${{ github.workspace }}/sr1-readings.jsonl
           # living-cv-screens only: the plaintext screens, outside the repository, destroyed below.
           PROD_QA_LCV_DIR: ${{ runner.temp }}/lcv

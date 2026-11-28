@@ -13,15 +13,16 @@ import {
 import { ChevronLeft, ChevronRight, Pin, PinOff } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
+import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
 import { NAV_CARD_ICONS } from "@/components/navigation/nav-card-icon";
 import type { NavCardIconKey } from "@/lib/navigation/nav-card-icons";
 import { cn } from "@/lib/utils";
 import { useSignedInHint } from "@/components/layouts/nav-auth-ctas";
 
-/** A fragment (`#…`) stays on the page, so it is a plain anchor; everything
- *  else goes through the locale-aware Link. */
-const CardLink = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<"a"> & { href: string }>(
-  function CardLink({ href, ...rest }, ref) {
+/** Fragments stay on the page. Signed-in category entries open a separate document. */
+const CardLink = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<"a"> & { href: string; documentLink?: boolean }>(
+  function CardLink({ href, documentLink, ...rest }, ref) {
+    if (documentLink) return <LocalizedDocumentLink ref={ref} href={href} {...rest} />;
     return href.startsWith("#") ? (
       <a ref={ref} href={href} {...rest} />
     ) : (
@@ -85,6 +86,7 @@ export type RailCard = {
 export function CardRail({
   label,
   cards,
+  documentLinks = false,
   size = "regular",
   layout = "rail",
   activeId,
@@ -96,6 +98,7 @@ export function CardRail({
   /** Accessible name of the rail. */
   label: string;
   cards: readonly RailCard[];
+  documentLinks?: boolean;
   /** `compact`: the phone goal card (no description below `sm`). */
   size?: "compact" | "regular";
   layout?: "rail" | "grid";
@@ -212,6 +215,7 @@ export function CardRail({
               >
                 <CardLink
                   href={!signedIn && card.guestHref ? card.guestHref : card.href}
+                  documentLink={documentLinks}
                   data-rail-card
                   data-card-id={card.id}
                   aria-current={active ? "true" : undefined}

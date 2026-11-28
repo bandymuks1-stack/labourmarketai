@@ -42,7 +42,7 @@ export async function OrganizationDoorsServer({
   const label = ariaLabel ?? t("label");
   if (presentation === "menu") {
     return <PremiumActionCard href={dashboardGoalHref("organization")} label={label} icon={Building2}
-      size="compact" testId="organization-areas-link" prefetch={false} />;
+      size="compact" testId="organization-areas-link" documentLink />;
   }
   // SEP-4 (DEMAND ≠ SUPPLY): a staffing agency's intake declares what it
   // OFFERS (`agency_offer`), so its door is named for supply, not for need.

@@ -1085,12 +1085,19 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
     await expect(page).toHaveURL(`${BASE}/lt${destination}`);
     await page.goBack();
     await expect(page).toHaveURL(categoryUrl);
+    await expect(panel).toHaveAttribute("data-goal", "workers");
     await page.reload();
     await expect(panel).toHaveAttribute("data-goal", "workers");
     await page.goBack();
     await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
-    await page.getByTestId("navigation-back").click();
+    const actor = address === CO ? "employer" : "worker";
+    await expect(menu, `${actor} at ${width}px sees the restored menu after Back and reload`).toBeVisible({ timeout: 10_000 });
+    const back = page.getByTestId("navigation-back");
+    await expect(back, `${actor} at ${width}px can return to the journal`).toHaveAccessibleName("Atgal");
+    await back.click({ timeout: 10_000 });
     await expect(page).toHaveURL(`${BASE}/lt/dashboard/journal`);
+    await expect(page.getByRole("main").getByRole("heading", { name: "Darbo žurnalas", exact: true })).toBeVisible();
+    await expect(menu).toHaveCount(0);
   }
 
   const worker = as(EMP);

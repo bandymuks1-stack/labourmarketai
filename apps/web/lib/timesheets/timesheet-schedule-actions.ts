@@ -3,6 +3,8 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { timesheetNoticeHref } from "@/lib/planning/timesheets-navigation";
+import type { TimesheetNotice } from "@/lib/timesheets/timesheets-model";
 import { createClient } from "@/lib/supabase/server";
 import { isValidTimeZone } from "@/lib/time/local-day";
 
@@ -12,8 +14,8 @@ export async function saveTimesheetScheduleAction(
 ): Promise<never> {
   const rawLocale = String(form.get("locale") ?? "lt");
   const locale = /^[a-z]{2}$/.test(rawLocale) ? rawLocale : "lt";
-  const finish = (notice: string): never =>
-    redirect("/" + locale + "/dashboard/planning?ts=" + notice + "#timesheets");
+  const finish = (notice: TimesheetNotice): never =>
+    redirect("/" + locale + timesheetNoticeHref(notice, form));
   const id = String(form.get("organizationId") ?? "");
   const definition = String(form.get("definitionId") ?? "");
   const enabled = form.get("enabled") === "true";
