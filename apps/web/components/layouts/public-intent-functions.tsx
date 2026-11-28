@@ -14,7 +14,7 @@ export function PublicIntentFunctions({
   onNavigate: () => void;
 }) {
   return (
-    <ul aria-label={intent.title} className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+    <ul aria-label={intent.title} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-2">
       {intent.links.map((link) => {
         const icon = FUNCTION_ICONS[link.id as keyof typeof FUNCTION_ICONS];
         const guestHref = !signedIn ? link.guestHref : undefined;

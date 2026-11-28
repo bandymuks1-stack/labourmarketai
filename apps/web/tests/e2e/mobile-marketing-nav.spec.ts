@@ -159,16 +159,15 @@ for (const width of MOBILE_WIDTHS) {
         ).toBeVisible();
       }
 
-      // Every marketing row is a >= 44px touch target, measured live. Scoped
-      // to DIRECT children: the auth section below is a nested div that is
-      // display:none from `sm` up, and a hidden element has no box to measure.
-      const rows = await menu.locator("> a").all();
+      // Measure every destination, including the two primary shortcuts.
+      const rows = await menu.locator('a[data-testid^="mobile-nav-item-"]').all();
       expect(rows.length, "menu row count").toBeGreaterThanOrEqual(
         EXPECTED_LINKS.length + EXPECTED_ANCHORS.length,
       );
       for (const row of rows) {
         const rb = await row.boundingBox();
         expect(rb, "row bounding box").not.toBeNull();
+        expect(rb!.width).toBeGreaterThanOrEqual(44);
         expect(
           rb!.height,
           `row "${(await row.textContent())?.trim()}" height at ${width}px`,

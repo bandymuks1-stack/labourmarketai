@@ -6,6 +6,9 @@ import { Link } from "@/lib/i18n/navigation";
 import { useSignedInHint } from "@/components/layouts/nav-auth-ctas";
 import { cn } from "@/lib/utils";
 import { PublicIntentFunctions } from "./public-intent-functions";
+import { PremiumActionCard } from "@/components/ui/premium-action-card";
+import { NAV_CARD_ICONS } from "@/components/navigation/nav-card-icon";
+import { FUNCTION_ICONS } from "@/lib/navigation/nav-card-icons";
 import { INTENT_ICONS, type NavLeadLink, type RenderedIntent } from "@/components/layouts/intent-icons";
 
 export type MobileNavItem = {
@@ -109,6 +112,10 @@ export function MobileNavMenu({
   }, [open]);
 
   const label = open ? closeLabel : openLabel;
+  const shortcuts = intents.flatMap((intent) => intent.links).filter(
+    (link) => !link.account && (link.id === "jobs" || link.id === "companyNeed"),
+  );
+  const otherItems = items.filter((item) => item.account || !shortcuts.some((link) => link.href === item.href));
 
   return (
     <div ref={ref} className={cn("relative", className)}>
@@ -151,6 +158,22 @@ export function MobileNavMenu({
               2026-11-12): on a 360px phone sign in / sign up were below the
               fold of the panel, after five links nobody came for. */}
           {!expanded && authSection}
+          {!expanded && shortcuts.length > 0 && (
+            <ul className="mb-2 grid grid-cols-2 gap-2">
+              {shortcuts.map((link) => (
+                <li key={link.id} className="flex min-w-0">
+                  <PremiumActionCard
+                    href={link.href}
+                    label={link.label}
+                    icon={NAV_CARD_ICONS[link.id === "jobs" ? FUNCTION_ICONS.jobs : FUNCTION_ICONS.companyNeed]}
+                    size="compact"
+                    testId={`mobile-nav-item-${link.id}`}
+                    onNavigate={() => setOpen(false)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
           {!expanded && lead.length > 0 && (
             <ul data-testid="mobile-nav-lead" className="mb-1.5 border-b border-ink-600 pb-1.5">
               {lead.map((link) => (
@@ -211,7 +234,7 @@ export function MobileNavMenu({
               })}
             </ul>
           )}
-          {!expanded && items.length > 0 && <p className="px-2 py-2 text-sm font-semibold text-text-primary">{placesLabel}</p>}
+          {!expanded && otherItems.length > 0 && <p className="px-2 py-2 text-sm font-semibold text-text-primary">{placesLabel}</p>}
           {!expanded && assistant && (
             <Link
               href={signedIn ? assistant.href : assistant.guestHref}
@@ -224,7 +247,7 @@ export function MobileNavMenu({
               <span className="min-w-0 flex-1">{assistant.label}</span>
             </Link>
           )}
-          {!expanded && items.map((item) => (
+          {!expanded && otherItems.map((item) => (
             <Link
               key={item.key}
               href={item.href}

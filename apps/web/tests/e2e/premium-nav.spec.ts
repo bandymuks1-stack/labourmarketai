@@ -158,9 +158,33 @@ for (const width of [768, 1023] as const) {
   });
 }
 
-for (const width of [320, 375, 768] as const) {
+for (const width of [320, 375, 390, 768] as const) {
   test.describe(`mobile menu @${width}px`, () => {
     test.use({ viewport: { width, height: 800 } });
+
+    test("the job board and employer form each open in two taps from an inner page", async ({ page }) => {
+      for (const [id, path] of [["jobs", "/lt/jobs"], ["companyNeed", "/lt/company-need"]] as const) {
+        await page.goto("/lt/pricing");
+        await page.getByTestId("mobile-nav-toggle").click();
+        const shortcut = page.getByTestId(`mobile-nav-item-${id}`);
+        await expect(shortcut).toHaveAttribute("href", path);
+        await expect(shortcut).toBeInViewport({ ratio: 1 });
+        await shortcut.click();
+        await expect(page).toHaveURL(new RegExp(path + "$"));
+      }
+    });
+
+    test("long function names fit inside the open German category", async ({ page }) => {
+      await page.goto("/de/pricing");
+      await page.getByTestId("mobile-nav-toggle").click();
+      await page.getByTestId("mobile-intent-toggle-services").click();
+      const functions = page.getByTestId("mobile-nav-menu").locator('a[data-testid^="mobile-intent-link-services-"]');
+      await expect(functions.first()).toBeVisible();
+      const clipped = await functions.locator("span").evaluateAll((spans) =>
+        spans.filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1).length,
+      );
+      expect(clipped).toBe(0);
+    });
 
     test("the hamburger carries the six intents and their links", async ({ page }) => {
       await page.goto("/lt/pricing");

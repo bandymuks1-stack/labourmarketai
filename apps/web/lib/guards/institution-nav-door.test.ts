@@ -48,7 +48,8 @@ describe("institution door in the header and phone menu", () => {
     const more = mega.slice(mega.indexOf('data-testid="intent-more-links"'));
     expect(more).toMatch(/\{link\.account && \([\s\S]*?\{link\.accountNote \?\? accountLabel\}/);
     const mobile = read("components/layouts/mobile-nav-menu.tsx");
-    const items = mobile.slice(mobile.indexOf("items.map((item) =>"));
+    expect(mobile).toContain("items.filter((item) => item.account ||");
+    const items = mobile.slice(mobile.indexOf("otherItems.map((item) =>"));
     expect(items).toMatch(/\{item\.account && \([\s\S]*?\{item\.accountNote \?\? accountLabel\}/);
   });
 
