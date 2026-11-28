@@ -187,6 +187,10 @@ test("R-3. the entry survives a validation error, in the readback, after a reloa
   await page.goto(`${BASE}/en/dashboard/journal?compose=full&date=${future}`);
   const form = main.getByTestId("journal-compose-full");
   await expect(form).toBeVisible({ timeout: 60_000 });
+  await expect(main.getByTestId("journal-focused-recorder")).toBeVisible();
+  await expect(main.getByTestId("journal-entries")).toHaveCount(0);
+  await expect(main.getByTestId("mano-cv-player-card-lead")).toHaveCount(0);
+  await expect(main.getByTestId("journal-compose-full-back")).toHaveAttribute("href", `/en/dashboard/journal?date=${future}#journal-composer`);
   const text = form.locator("textarea").first();
   await text.fill(WORDS);
   await main.getByTestId("journal-save-entry").first().click();

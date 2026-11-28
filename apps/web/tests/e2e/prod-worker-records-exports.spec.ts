@@ -147,6 +147,12 @@ test("P-1 (2.22). the worker records the day with a photo, and the upload's outc
   await page.goto("/lt/dashboard/journal");
   await rendered(page, "journal");
   const main = inMain(page);
+  await main.getByTestId("journal-compose-full-link").click();
+  await expect(main.getByTestId("journal-focused-recorder")).toBeVisible();
+  await expect(main.getByTestId("journal-compose-full")).toBeVisible();
+  await expect(main.getByTestId("journal-entries")).toHaveCount(0);
+  await main.getByTestId("journal-compose-full-back").click();
+  await expect(main.getByTestId("journal-quick-record-text")).toBeVisible();
   // Hydration-safe: text typed before React attaches is not in its state, and
   // the click then does nothing — retype until the work-log form opens.
   await expect(async () => {
