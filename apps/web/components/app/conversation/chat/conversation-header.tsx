@@ -487,7 +487,7 @@ function AreaDirectoryLink({ items, activeItem, label, place, labelOf, badgeOf, 
 }
 
 /** Rendered by the signed-in page in place of the previous function. */
-export function DashboardAreaDirectory() {
+export function DashboardAreaDirectory({ children }: { children?: React.ReactNode }) {
   const t = useTranslations();
   const { primary, allItems } = useHeaderPlaces();
   const auth = useAuthOptional();
@@ -497,6 +497,7 @@ export function DashboardAreaDirectory() {
       <NavigationBack href="/dashboard" label={t("auth.onboarding.back")} testId="navigation-back" />
       <h1 className="font-display text-2xl font-bold">{t("common.nav.areas")}</h1>
       <DashboardMenuGoals />
+      {children}
       <ul data-testid="header-nav-directory" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
         {allItems.map(item => {
           const Icon = NAV_ICONS[item.iconKey];
