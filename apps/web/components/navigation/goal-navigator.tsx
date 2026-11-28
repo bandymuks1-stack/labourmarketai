@@ -160,6 +160,7 @@ export function GoalNavigator({
               label={labels.functions}
               testId="function-rail"
               layout="grid"
+              size={publicDirectory ? "regular" : "compact"}
               cards={active.functions}
               prevLabel={labels.previous}
               nextLabel={labels.next}
