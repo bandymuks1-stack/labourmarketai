@@ -141,11 +141,11 @@ async function measure(page: Page): Promise<Fit> {
     const entry = document.querySelector('[data-testid="header-nav-sheet-trigger"]');
     const trigger = clampCut(entry);
     if (trigger) headerOut.push(`area button label cut: ${trigger}`);
-    const label = entry?.querySelector("span.break-words");
-    if (entry && label) {
+    const areaLabel = entry?.querySelector("span.break-words");
+    if (entry && areaLabel) {
       const bounds = entry.getBoundingClientRect();
       const text = document.createRange();
-      text.selectNodeContents(label);
+      text.selectNodeContents(areaLabel);
       if (Array.from(text.getClientRects()).some(rect => rect.left < bounds.left - 1 || rect.right > bounds.right + 1 ||
         rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1)) headerOut.push("area label exceeds its button");
     }
