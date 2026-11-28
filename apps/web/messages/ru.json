@@ -16503,6 +16503,7 @@
       "disputeReasonLabel": "Причина спора",
       "responseQueueTitle": "Ответы, ожидающие модерации",
       "responseQueueEmpty": "Ни один ответ не ожидает модерации.",
+      "itemNotListed": "Этой записи нет в показанной очереди.",
       "replyToLabel": "Ответ на это описание",
       "disputeOpenedLabel": "Спор открыт",
       "disputeReviewStartedLabel": "Рассмотрение начато",

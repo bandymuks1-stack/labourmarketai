@@ -5247,6 +5247,7 @@
       "disputeReasonLabel": "Begrundelse for tvisten",
       "responseQueueTitle": "Svar, der venter på moderation",
       "responseQueueEmpty": "Ingen svar venter på moderation.",
+      "itemNotListed": "Denne post findes ikke i den viste kø.",
       "replyToLabel": "Svar på denne erfaring",
       "disputeOpenedLabel": "Tvist åbnet",
       "disputeReviewStartedLabel": "Behandling påbegyndt",

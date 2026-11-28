@@ -1,185 +1,205 @@
-"use client";
-
-import { useTranslations } from "next-intl";
+import { ArrowLeft, ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
+import { getTranslations } from "next-intl/server";
 
 import { ExperienceDisputeItem } from "@/components/app/experience-dispute-item";
 import { ExperienceModerationItem } from "@/components/app/experience-moderation-item";
 import { ExperienceResponseModerationItem } from "@/components/app/experience-response-moderation-item";
-import type {
-  ExperienceListState,
-  ExperienceResponseQueueState,
-} from "@/lib/trust/experience-records";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { CardRail } from "@/components/navigation/card-rail";
+import { Link } from "@/lib/i18n/navigation";
+import { listDisputeQueue, listModerationQueue, listResponseQueue } from "@/lib/trust/experience-records";
 
-/**
- * W6 slice 3 — the experience moderator queue, as a BAND on the EXISTING
- * `/dashboard/admin` control room.
- *
- * WHY A BAND AND NOT A PAGE. Slice 3B put this at
- * `/dashboard/admin/experience-moderation` and the Product Gate refused it
- * (A-09, undeclared surface). The control room already models exactly this
- * shape: band 1 overview KPIs, band 2 ACTION QUEUES — the live operational
- * signals that need a decision — and band 3 grouped navigation. A queue of
- * items awaiting a moderator decision is a band-2 action queue, the same slot
- * `FollowUpQueuePanel` and `SalesIntakePanel` occupy. It needed a home, not a
- * route.
- *
- * A THIRD QUEUE for REPLIES (register 2.24): a subject's reply has its own
- * moderation state and its own decision; it never rides on the record's.
- *
- * TWO QUEUES, NOT ONE LIST, because moderation and disputes are separate
- * dimensions: a record can be sitting in the dispute queue while its
- * moderation state is `published`, and merging them would invent a single
- * lifecycle the domain deliberately does not have.
- *
- * AUTHORIZATION IS NEVER THIS COMPONENT. `/dashboard/admin` is gated by
- * `requireSuperadmin` in its layout and again in its page, and every write
- * these items trigger goes through an RPC that re-checks `is_admin()` itself.
- * Rendering is not permission.
- *
- * Pre-apply (the owner-gated domain migration is not applied) the panel shows
- * an honest unavailable state — never an empty queue, which would read as
- * "nothing needs moderating".
- */
-export function ExperienceModerationPanel({
-  queue,
-  disputes,
-  responses,
-  now,
-}: {
-  queue: ExperienceListState;
-  disputes: ExperienceListState;
-  responses: ExperienceResponseQueueState;
-  /** The server's clock at render (ISO), for the age of each dispute. */
-  now: string;
-}) {
-  const t = useTranslations("experience");
+export const EXPERIENCE_QUEUES = [
+  { id: "experience-disputes", labelKey: "experience.moderation.disputeQueueTitle", iconKey: "shieldCheck" },
+  { id: "experience-responses", labelKey: "experience.moderation.responseQueueTitle", iconKey: "messagesSquare" },
+  { id: "experience-records", labelKey: "experience.moderation.queueTitle", iconKey: "clipboardList" },
+] as const;
 
-  const unavailable = queue.state !== "list";
+type ExperienceQueue = (typeof EXPERIENCE_QUEUES)[number];
 
+export function selectedExperienceQueue(value: unknown): ExperienceQueue | undefined {
+  return EXPERIENCE_QUEUES.find((queue) => queue.id === value);
+}
+
+/** The same home cards link to each independently readable queue, including empty queues. */
+export async function ExperienceQueueLinks({ current }: { current?: ExperienceQueue }) {
+  const t = await getTranslations();
+  const title = t("experience.panel.title");
+  const cards = EXPERIENCE_QUEUES.filter((queue) => queue.id !== current?.id).map((queue) => ({
+    id: queue.id,
+    label: t(queue.labelKey),
+    iconKey: queue.iconKey,
+    href: `/dashboard/admin?view=${queue.id}`,
+  }));
   return (
-    <section className="flex flex-col gap-3" data-testid="admin-experience-moderation">
-      <div className="flex flex-col gap-0.5">
-        <h2 className="font-display text-lg font-semibold text-text-primary">
-          {t("panel.title")}
-        </h2>
-        <p className="text-xs text-text-secondary">{t("panel.help")}</p>
-      </div>
+    <nav id="experience-queues" aria-label={title} className="flex min-w-0 scroll-mt-20 flex-col gap-3">
+      <h2 className="font-display text-lg font-semibold text-text-primary">{title}</h2>
+      <CardRail
+        label={title}
+        cards={cards}
+        size="compact"
+        prevLabel={t("common.nav.previous")}
+        nextLabel={t("common.nav.next")}
+        testId="admin-experience-queue-links"
+      />
+    </nav>
+  );
+}
 
-      {unavailable ? (
-        <div
-          className="rounded-md border border-border-subtle bg-surface-1/40 p-4"
-          data-testid="experience-moderation-unavailable"
-          data-readiness={queue.state}
-          role="status"
-        >
-          {/* Admin/diagnostic surface: a controlled readiness CODE is allowed
-              here (never raw SQL, never DB internals). */}
-          <p className="text-basis text-text-primary">{t("moderation.unavailable")}</p>
-          <p className="font-mono text-meta text-text-muted">readiness: {queue.state}</p>
-        </div>
-      ) : (
-        <>
-          <div className="flex flex-col gap-3" data-testid="experience-moderation-queue">
-            <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
-              {t("moderation.queueTitle")}
-            </h3>
-            {queue.aboutMe.length === 0 ? (
-              <p className="text-meta leading-relaxed text-text-secondary">
-                {t("moderation.queueEmpty")}
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {queue.aboutMe.map((r) => (
-                  <li key={r.id}>
-                    <ExperienceModerationItem
-                      id={r.id}
-                      sentiment={r.sentiment}
-                      body={r.body}
-                      moderationStatus={r.moderationStatus}
-                      disputeStatus={r.disputeStatus}
-                      interactionKind={r.interactionKind}
-                      subjectType={r.subjectType}
-                      authorSide={r.authorSide}
-                      conflict={r.conflict}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+type ItemQuery = string | string[] | undefined;
 
-          <div className="flex flex-col gap-3" data-testid="experience-dispute-queue">
-            <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
-              {t("moderation.disputeQueueTitle")}
-            </h3>
-            {disputes.state !== "list" ? (
-              // A failed read is never shown as "no open disputes".
-              <p
-                className="text-meta leading-relaxed text-text-secondary"
-                role="status"
-                data-testid="experience-dispute-queue-unavailable"
-              >
-                {t("moderation.unavailable")}
-              </p>
-            ) : disputes.aboutMe.length === 0 ? (
-              <p className="text-meta leading-relaxed text-text-secondary">
-                {t("moderation.disputeQueueEmpty")}
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {disputes.aboutMe.map((r) => (
-                  <li key={r.id}>
-                    <ExperienceDisputeItem
-                      id={r.id}
-                      sentiment={r.sentiment}
-                      body={r.body}
-                      moderationStatus={r.moderationStatus}
-                      disputeStatus={r.disputeStatus}
-                      disputeReason={r.disputeReason}
-                      stepAt={r.disputeStepAt}
-                      now={now}
-                      conflict={r.conflict}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+export async function ExperienceModerationPanel({ view, item }: { view: ExperienceQueue; item?: ItemQuery }) {
+  const t = await getTranslations();
+  const backHref = item === undefined ? "/dashboard/admin#experience-queues" : `/dashboard/admin?view=${view.id}`;
+  const backLabel = t(item === undefined ? "auth.dashboard.tabs.adminPlatform" : view.labelKey);
+  return (
+    <div className="flex min-w-0 flex-col gap-5" data-testid="admin-experience-moderation">
+      <Link
+        href={backHref}
+        data-testid="admin-experience-back"
+        className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md px-2 text-sm font-medium text-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue"
+      >
+        <ArrowLeft aria-hidden className="size-4" />
+        {backLabel}
+      </Link>
+      <PageTitle>{t(view.labelKey)}</PageTitle>
+      {view.id === "experience-disputes" && <DisputeQueue item={item} />}
+      {view.id === "experience-responses" && <ResponseQueue item={item} />}
+      {view.id === "experience-records" && <RecordQueue item={item} />}
+      <ExperienceQueueLinks current={view} />
+    </div>
+  );
+}
 
-          <div
-            className="flex flex-col gap-3"
-            data-testid="experience-response-queue"
-            data-readiness={responses.state}
+/** Item links select only from the bounded queue the operator has already been allowed to read. */
+async function QueueItems<Row extends { id: string; body: string }>({
+  rows, item, view, emptyLabel, render,
+}: {
+  rows: readonly Row[];
+  item: ItemQuery;
+  view: ExperienceQueue["id"];
+  emptyLabel: string;
+  render: (row: Row) => ReactNode;
+}) {
+  const t = await getTranslations();
+  if (item !== undefined) {
+    const id = typeof item === "string" ? item.toLowerCase() : null;
+    const row = rows.find((candidate) => candidate.id === id);
+    return row ? render(row) : (
+      <p role="status" data-testid="experience-queue-item-not-listed">{t("experience.moderation.itemNotListed")}</p>
+    );
+  }
+  if (!rows.length) return <p className="text-sm text-text-secondary">{emptyLabel}</p>;
+  return (
+    <ul className="flex flex-col gap-2">
+      {rows.map((row) => (
+        <li key={row.id}>
+          <Link
+            href={`/dashboard/admin?view=${view}&item=${row.id}`}
+            data-testid="experience-queue-item-link"
+            className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-border-subtle px-3 py-2 text-sm text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue"
           >
-            <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
-              {t("moderation.responseQueueTitle")}
-            </h3>
-            {responses.state !== "list" ? (
-              // A failed read is never shown as an empty queue.
-              <p className="text-meta leading-relaxed text-text-secondary" role="status">
-                {t("moderation.unavailable")}
-              </p>
-            ) : responses.items.length === 0 ? (
-              <p className="text-meta leading-relaxed text-text-secondary">
-                {t("moderation.responseQueueEmpty")}
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {responses.items.map((r) => (
-                  <li key={r.id}>
-                    <ExperienceResponseModerationItem
-                      id={r.id}
-                      body={r.body}
-                      moderationStatus={r.moderationStatus}
-                      recordBody={r.recordBody}
-                      conflict={r.conflict}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </>
+            <span className="break-words [overflow-wrap:anywhere]">
+              {row.body.length > 120 ? `${row.body.slice(0, 120)}…` : row.body}
+            </span>
+            <ChevronRight aria-hidden className="size-4 shrink-0" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function RecordQueue({ item }: { item: ItemQuery }) {
+  const [queue, t] = await Promise.all([listModerationQueue(), getTranslations("experience")]);
+  return (
+    <section aria-label={t("moderation.queueTitle")} data-testid="experience-moderation-queue">
+      {queue.state !== "list" ? (
+        <p role="status" data-readiness={queue.state} data-testid="experience-moderation-unavailable">
+          {t("moderation.unavailable")}
+        </p>
+      ) : (
+        <QueueItems
+          view="experience-records"
+          rows={queue.aboutMe}
+          item={item}
+          emptyLabel={t("moderation.queueEmpty")}
+          render={(r) => (
+            <ExperienceModerationItem
+              id={r.id}
+              sentiment={r.sentiment}
+              body={r.body}
+              moderationStatus={r.moderationStatus}
+              disputeStatus={r.disputeStatus}
+              interactionKind={r.interactionKind}
+              subjectType={r.subjectType}
+              authorSide={r.authorSide}
+              conflict={r.conflict}
+            />
+          )}
+        />
+      )}
+    </section>
+  );
+}
+
+async function DisputeQueue({ item }: { item: ItemQuery }) {
+  const [disputes, t] = await Promise.all([listDisputeQueue(), getTranslations("experience")]);
+  const now = new Date().toISOString();
+  return (
+    <section aria-label={t("moderation.disputeQueueTitle")} data-testid="experience-dispute-queue">
+      {disputes.state !== "list" ? (
+        <p role="status" data-readiness={disputes.state} data-testid="experience-dispute-queue-unavailable">
+          {t("moderation.unavailable")}
+        </p>
+      ) : (
+        <QueueItems
+          view="experience-disputes"
+          rows={disputes.aboutMe}
+          item={item}
+          emptyLabel={t("moderation.disputeQueueEmpty")}
+          render={(r) => (
+            <ExperienceDisputeItem
+              id={r.id}
+              sentiment={r.sentiment}
+              body={r.body}
+              moderationStatus={r.moderationStatus}
+              disputeStatus={r.disputeStatus}
+              disputeReason={r.disputeReason}
+              stepAt={r.disputeStepAt}
+              now={now}
+              conflict={r.conflict}
+            />
+          )}
+        />
+      )}
+    </section>
+  );
+}
+
+async function ResponseQueue({ item }: { item: ItemQuery }) {
+  const [responses, t] = await Promise.all([listResponseQueue(), getTranslations("experience")]);
+  return (
+    <section aria-label={t("moderation.responseQueueTitle")} data-testid="experience-response-queue" data-readiness={responses.state}>
+      {responses.state !== "list" ? (
+        <p role="status">{t("moderation.unavailable")}</p>
+      ) : (
+        <QueueItems
+          view="experience-responses"
+          rows={responses.items}
+          item={item}
+          emptyLabel={t("moderation.responseQueueEmpty")}
+          render={(r) => (
+            <ExperienceResponseModerationItem
+              id={r.id}
+              body={r.body}
+              moderationStatus={r.moderationStatus}
+              recordBody={r.recordBody}
+              conflict={r.conflict}
+            />
+          )}
+        />
       )}
     </section>
   );

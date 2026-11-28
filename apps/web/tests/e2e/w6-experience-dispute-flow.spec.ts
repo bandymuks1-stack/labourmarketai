@@ -185,6 +185,8 @@ test.describe("3 — the administrator reviews, decides and moderates", () => {
 
   test("a record the administrator wrote offers no control", async ({ page }) => {
     await page.goto(ADMIN);
+    await page.locator('[data-card-id="experience-disputes"]').click();
+    await page.locator(`a[href$="item=${ownId}"]`).click();
     const own = page.locator(`[data-testid="experience-dispute-item"][data-experience-id="${ownId}"]`);
     await expect(own).toBeVisible({ timeout: 90_000 });
     await expect(own.getByTestId("experience-dispute-conflict")).toBeVisible();
@@ -193,7 +195,7 @@ test.describe("3 — the administrator reviews, decides and moderates", () => {
   });
 
   test("sees the reason and the age, reviews, and decides with a reason", async ({ page }) => {
-    await page.goto(ADMIN);
+    await page.goto(`${ADMIN}?view=experience-disputes&item=${independentId}`);
     const item = page.locator(
       `[data-testid="experience-dispute-item"][data-experience-id="${independentId}"]`,
     );
@@ -231,7 +233,8 @@ test.describe("3 — the administrator reviews, decides and moderates", () => {
         { timeout: 60_000 },
       )
       .toBe("resolved_removed");
-    await page.goto(ADMIN);
+    await page.reload();
+    await expect(page.getByTestId("experience-queue-item-not-listed")).toBeVisible({ timeout: 90_000 });
     await expect(page.getByTestId("experience-dispute-queue")).toBeVisible({ timeout: 90_000 });
     await expect(item).toHaveCount(0);
 
@@ -266,9 +269,11 @@ test.describe("3 — the administrator reviews, decides and moderates", () => {
   });
 
   test("publishes the subject's reply from the reply queue", async ({ page }) => {
-    await page.goto(ADMIN);
+    await page.goto(`${ADMIN}?view=experience-disputes`);
+    await page.locator('[data-card-id="experience-responses"]').click();
     const queue = page.getByTestId("experience-response-queue");
     await expect(queue).toBeVisible({ timeout: 90_000 });
+    await queue.getByRole("link").filter({ hasText: REPLY }).click();
     const item = queue.getByTestId("experience-response-moderation-item").filter({ hasText: REPLY });
     await expect(item).toBeVisible();
     await item.getByTestId("experience-response-moderation-reason").fill(`${MARK} atitinka taisykles.`);

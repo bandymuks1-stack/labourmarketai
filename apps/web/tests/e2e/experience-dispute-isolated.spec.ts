@@ -126,6 +126,9 @@ test("D-0. three people sign up through the product; two published records about
 
 test("D-1. S disputes with a reason; the record stays visible and marked; S's reply waits", async ({ browser }) => {
   const page = await as(browser, S);
+  await page.goto(`${ADMIN}?view=experience-disputes&item=${s.independentId}`);
+  await expect(page).toHaveURL((url) => url.pathname === "/en/dashboard" && url.searchParams.get("notice") === "needs_operator_access");
+  await expect(page.getByTestId("admin-experience-moderation")).toHaveCount(0);
   await page.goto(EXPERIENCES);
   await openPanelFold(page);
   const card = page.locator('[data-testid="experience-about-me-item"]').filter({ hasText: INDEPENDENT });
@@ -170,6 +173,8 @@ test("D-2. A sees the dispute marker, not the unpublished reply", async ({ brows
 test("D-3. on a record the administrator wrote, the administrator gets no control", async ({ browser }) => {
   const page = await as(browser, M);
   await page.goto(ADMIN);
+  await page.locator('[data-card-id="experience-disputes"]').click();
+  await page.locator(`a[href$="item=${s.ownId}"]`).click();
   const own = page.locator(`[data-testid="experience-dispute-item"][data-experience-id="${s.ownId}"]`);
   await expect(own).toBeVisible({ timeout: 90_000 });
   await expect(own.getByTestId("experience-dispute-conflict")).toBeVisible();
@@ -180,7 +185,7 @@ test("D-3. on a record the administrator wrote, the administrator gets no contro
 
 test("D-4. the administrator sees reason and age, reviews, and decides with a reason; nothing is rewritten; every step is audited", async ({ browser }) => {
   const page = await as(browser, M);
-  await page.goto(ADMIN);
+  await page.goto(`${ADMIN}?view=experience-disputes&item=${s.independentId}`);
   const item = page.locator(`[data-testid="experience-dispute-item"][data-experience-id="${s.independentId}"]`);
   await expect(item).toBeVisible({ timeout: 90_000 });
   await expect(item).toHaveAttribute("data-dispute", "opened");
@@ -202,7 +207,8 @@ test("D-4. the administrator sees reason and age, reviews, and decides with a re
   expect(row.moderation_status, "the decision rewrote nothing").toBe("published");
   expect(row.body).toBe(INDEPENDENT);
 
-  await page.goto(ADMIN);
+  await page.reload();
+  await expect(page.getByTestId("experience-queue-item-not-listed")).toBeVisible({ timeout: 90_000 });
   await expect(page.getByTestId("experience-dispute-queue")).toBeVisible({ timeout: 90_000 });
   await expect(item, "a decided dispute leaves the queue").toHaveCount(0);
 
@@ -216,9 +222,11 @@ test("D-4. the administrator sees reason and age, reviews, and decides with a re
 
 test("D-5. the administrator publishes S's reply from the reply queue", async ({ browser }) => {
   const page = await as(browser, M);
-  await page.goto(ADMIN);
+  await page.goto(`${ADMIN}?view=experience-disputes`);
+  await page.locator('[data-card-id="experience-responses"]').click();
   const queue = page.getByTestId("experience-response-queue");
   await expect(queue).toBeVisible({ timeout: 90_000 });
+  await queue.getByRole("link").filter({ hasText: REPLY }).click();
   const item = queue.getByTestId("experience-response-moderation-item").filter({ hasText: REPLY });
   await expect(item).toBeVisible();
   await item.getByTestId("experience-response-moderation-reason").fill(`${MARK} within the rules.`);

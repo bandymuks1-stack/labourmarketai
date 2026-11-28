@@ -51,37 +51,40 @@ test.afterAll(async () => {
   await db("DELETE", `profile_roles?profile_id=eq.${ACTOR}&role=eq.admin`);
 });
 
-test("the moderator queue renders as a band on the EXISTING control room", async ({
-  page,
-}) => {
-  await page.goto("/lt/dashboard/admin");
-
-  // It is ON the control room, not on a route of its own — the control room's
-  // own surface must be present in the same document.
+test("each moderator card opens only its queue, with a stable address and a way back", async ({ page }) => {
+  const home = "/lt/dashboard/admin";
+  const cases = [
+    ["experience-disputes", "experience-dispute-queue"],
+    ["experience-responses", "experience-response-queue"],
+    ["experience-records", "experience-moderation-queue"],
+  ] as const;
+  await page.goto(home);
   await expect(page.getByTestId("admin-attention")).toBeVisible({ timeout: 60_000 });
-  const panel = page.getByTestId("admin-experience-moderation");
-  await expect(panel).toBeVisible();
-
-  // Two queues, because moderation and dispute are two dimensions. Both must
-  // exist as distinct lists even when one of them is empty.
-  await expect(page.getByTestId("experience-moderation-queue")).toBeVisible();
-  await expect(page.getByTestId("experience-dispute-queue")).toBeVisible();
-
-  // The band sits with the other action queues, not off in the navigation
-  // area — the follow-up queue is its declared neighbour.
   await expect(page.getByTestId("admin-control-areas")).toBeVisible();
-
-  // And the deleted route is still deleted: the queue rendering here must not
-  // mean it quietly came back.
-  const gone = await page.goto("/lt/dashboard/admin/experience-moderation");
+  for (const [view, testId] of cases) {
+    const card = page.getByTestId("admin-experience-queue-links").locator(`a[data-card-id="${view}"]`);
+    const title = (await card.innerText()).trim();
+    await card.click();
+    await expect(page).toHaveURL(new RegExp(`/dashboard/admin\\?view=${view}$`));
+    await expect(page.getByRole("heading", { name: title, exact: true, level: 1 })).toBeVisible();
+    await expect(page).toHaveTitle(`${title} · LabourMarket.ai`);
+    await expect(page.getByTestId(testId)).toBeVisible();
+    for (const [other, id] of cases) {
+      if (other !== view) await expect(page.getByTestId(id)).toHaveCount(0);
+    }
+    await expect(page.getByTestId("admin-attention")).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId(testId)).toBeVisible();
+    await page.getByTestId("admin-experience-back").click();
+    await expect(page.getByTestId("admin-experience-queue-links")).toBeVisible();
+  }
+  const gone = await page.goto(`${home}/experience-moderation`);
   expect(gone?.status()).toBe(404);
 });
 
 test("no score, no stars anywhere on the moderator surface", async ({ page }) => {
-  await page.goto("/lt/dashboard/admin");
-  await expect(page.getByTestId("admin-experience-moderation")).toBeVisible({
-    timeout: 60_000,
-  });
+  await page.goto("/lt/dashboard/admin?view=experience-disputes");
+  await expect(page.getByTestId("experience-dispute-queue")).toBeVisible({ timeout: 60_000 });
   await expect(page.locator("text=/★|⭐|☆/")).toHaveCount(0);
   // Structural, not lexical — the product's honest "this is NOT a rating"
   // copy would flag itself under a word search.

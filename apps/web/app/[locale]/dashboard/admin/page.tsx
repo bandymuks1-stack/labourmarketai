@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Link } from "@/lib/i18n/navigation";
@@ -10,13 +11,12 @@ import { listRequestsForAdminReview } from "@/lib/buyer/admin-request-review";
 import { getFollowUpQueue } from "@/lib/followup/follow-up-tasks";
 import { getLeadIntakeOverview } from "@/lib/sales/lead-intake";
 import { getLaunchSignals } from "@/lib/admin/launch-signals";
-import {
-  listDisputeQueue,
-  listModerationQueue,
-  listResponseQueue,
-} from "@/lib/trust/experience-records";
 import { AdminLaunchBoard } from "@/components/app/admin-launch-board";
-import { ExperienceModerationPanel } from "@/components/app/experience-moderation-panel";
+import {
+  ExperienceModerationPanel,
+  ExperienceQueueLinks,
+  selectedExperienceQueue,
+} from "@/components/app/experience-moderation-panel";
 import { FollowUpQueuePanel } from "@/components/app/follow-up-queue-panel";
 import { SalesIntakePanel } from "@/components/app/sales-intake-panel";
 import type { AdminReviewPriorityStatus } from "@/lib/buyer/admin-review-priority";
@@ -24,8 +24,22 @@ import type { ExtractionReadiness } from "@/lib/buyer/attachment-readiness";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
-// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
-export const generateMetadata = dashboardPageMetadata("/dashboard/admin");
+type AdminQuery = {
+  view?: string | string[];
+  item?: string | string[];
+  deletionPlanFor?: string;
+  privacyReviewNotice?: string;
+};
+
+type AdminPageProps = {
+  params: Promise<{ locale: string }>;
+  searchParams?: Promise<AdminQuery>;
+};
+
+export async function generateMetadata(props: AdminPageProps) {
+  const view = selectedExperienceQueue((await props.searchParams)?.view);
+  return dashboardPageMetadata("/dashboard/admin", view?.labelKey)(props);
+}
 
 
 /** Stable display order for the file-readiness summary. */
@@ -77,25 +91,31 @@ function claims(supabase: SupabaseClient) {
  * user-scoped client — admin RLS (`is_admin()`) allows the broad SELECTs.
  * No mutations from this surface; every count is real or shown as "—".
  */
-export default async function AdminDashboardPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string }>;
-  /** `?deletionPlanFor=` / `?privacyReviewNotice=` — the privacy section's
-   *  same-page plan preview and review-outcome banner (V9 phases 1–2).
-   *  Query state, not routes. */
-  searchParams?: Promise<{
-    deletionPlanFor?: string;
-    privacyReviewNotice?: string;
-  }>;
-}) {
+export default async function AdminDashboardPage({ params, searchParams }: AdminPageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
-
   await requireSuperadmin(locale);
   const sp = (await searchParams) ?? {};
+  const view = selectedExperienceQueue(sp.view);
+  if (view) return <ExperienceModerationPanel view={view} item={sp.item} />;
 
+  const t = await getTranslations("admin");
+  return (
+    <div className="flex min-w-0 flex-col gap-6" data-testid="admin-dashboard">
+      <header className="flex flex-col gap-1">
+        <p className="font-mono text-meta uppercase tracking-label text-text-muted">{t("eyebrow")}</p>
+        <PageTitle>{t("title")}</PageTitle>
+        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
+      </header>
+      <ExperienceQueueLinks />
+      <Suspense fallback={null}>
+        <AdminOverview locale={locale} sp={sp} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function AdminOverview({ locale, sp }: { locale: string; sp: AdminQuery }) {
   const t = await getTranslations("admin");
   const tReview = await getTranslations("admin.requestReview");
   const tNeed = await getTranslations("needStructuring");
@@ -150,14 +170,6 @@ export default async function AdminDashboardPage({
   // states) — read-only, honest per-source availability, no CRM writes.
   const leadIntake = await getLeadIntakeOverview();
 
-  // W6 slice 3 — the experience moderator queues. Two separate reads because
-  // moderation and disputes are separate dimensions (a published record can be
-  // under dispute). Both fail closed to an honest unavailable state while the
-  // owner-gated domain migration is unapplied — never an empty queue, which
-  // would read as "nothing needs a decision".
-  const experienceQueue = await listModerationQueue();
-  const experienceDisputes = await listDisputeQueue();
-  const experienceResponses = await listResponseQueue();
 
   // 10 most recent profile rows.
   const { data: recent } = await supabase
@@ -490,14 +502,7 @@ export default async function AdminDashboardPage({
   };
 
   return (
-    <div className="flex flex-col gap-6" data-testid="admin-dashboard">
-      <header className="flex flex-col gap-1">
-        <p className="font-mono text-meta uppercase tracking-label text-text-muted">
-          {t("eyebrow")}
-        </p>
-        <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
-      </header>
+    <>
 
       {/* THE PLATFORM'S SIZE — one sentence, no tiles. */}
       <p
@@ -614,17 +619,6 @@ export default async function AdminDashboardPage({
           follow-up task — nothing here contacts anyone. */}
       <SalesIntakePanel data={leadIntake} />
 
-      {/* BAND 2d — Experience moderation (W6 slice 3). An action queue in the
-          band-2 slot, NOT a route: the Product Gate refused
-          /dashboard/admin/experience-moderation as an undeclared screen, and
-          the control room already models "items awaiting a decision". Every
-          decision needs a reason and lands in the audit trail. */}
-      <ExperienceModerationPanel
-        queue={experienceQueue}
-        disputes={experienceDisputes}
-        responses={experienceResponses}
-        now={new Date().toISOString()}
-      />
 
       <section className="flex flex-col gap-3" data-testid="admin-pilot-drafts">
         <div className="flex flex-col gap-0.5">
@@ -723,6 +717,6 @@ export default async function AdminDashboardPage({
           ))}
         </div>
       </section>
-    </div>
+    </>
   );
 }
