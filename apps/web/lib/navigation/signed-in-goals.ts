@@ -139,13 +139,16 @@ const customerRequests: SignedInFunction = {
   source: "customer",
 };
 
+const workPublicFunctions = publicFunctions("work");
+
 /**
- * WHAT EACH GOAL OPENS, signed in — the person's own steps first, then the
- * goal's public functions. Order follows the chain: find → agree → work →
- * record → the Living CV.
+ * WHAT EACH GOAL OPENS, signed in. The Work goal starts with the job board.
+ * The remaining steps follow the chain: find → agree → work → record →
+ * the Living CV.
  */
 export const SIGNED_IN_GOAL_FUNCTIONS: Readonly<Record<PublicIntentId, readonly SignedInFunction[]>> = {
   work: [
+    ...workPublicFunctions.filter((fn) => fn.id === "jobs"),
     personal("world"),
     personal("journal"),
     personal("cv"),
@@ -180,7 +183,7 @@ export const SIGNED_IN_GOAL_FUNCTIONS: Readonly<Record<PublicIntentId, readonly 
     personal("profile"),
     personal("numbers"),
     personal("gallery"),
-    ...publicFunctions("work"),
+    ...workPublicFunctions.filter((fn) => fn.id !== "jobs"),
   ],
   workers: [
     org("need"),

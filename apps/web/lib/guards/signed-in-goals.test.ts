@@ -70,6 +70,12 @@ describe("functions adapted to the role, never a page that turns the person away
     }
   });
 
+  it("puts the canonical job board first in the worker's Work category", () => {
+    const functions = signedInGoals(WORKER).find((goal) => goal.id === "work")!.functions;
+    expect(functions[0]).toMatchObject({ id: "jobs", href: "/jobs" });
+    expect(functions.filter((fn) => fn.id === "jobs")).toHaveLength(1);
+  });
+
   it("the opportunities station is the worker's (its route is worker-gated)", () => {
     expect(ids(EMPLOYER, "work")).not.toContain("area-world");
   });
