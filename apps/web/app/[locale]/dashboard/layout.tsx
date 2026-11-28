@@ -334,17 +334,14 @@ export default async function DashboardLayout({
             label: tMenu(`siteNav.intents.${id}.short`),
           })),
         }}>
-          <DashboardChrome
-            nav={nav}
-            headerTitle={tChat("headerTitle")}
-          >
-            {/* Same reason: after a switch the shell and the chip commit as soon
-                as the layout's own reads finish; the page streams in under the
-                section skeleton. Same workspace = same key = navigation as before. */}
-            <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
-              {children}
-            </Suspense>
-          </DashboardChrome>
+          <Suspense fallback={<DashboardSectionLoading />}>
+            <DashboardChrome nav={nav} headerTitle={tChat("headerTitle")}>
+              {/* Keep the page's existing workspace-switch boundary inside the header. */}
+              <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
+                {children}
+              </Suspense>
+            </DashboardChrome>
+          </Suspense>
         </DashboardGoalMenuProvider>
         {/* v1 tester language-feedback widget — authenticated sessions only. */}
         <LanguageFeedbackWidget />
