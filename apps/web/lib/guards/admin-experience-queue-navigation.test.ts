@@ -21,7 +21,7 @@ vi.mock("@/components/app/experience-dispute-item", () => ({
   ExperienceDisputeItem: ({ body }: { body: string }) => createElement("article", null, body),
 }));
 
-import { ExperienceModerationPanel, ExperienceQueueLinks, selectedExperienceQueue } from "@/components/app/experience-moderation-panel";
+import { ExperienceModerationPanel, ExperienceQueueLinks, selectedExperienceQueue } from "@/app/[locale]/dashboard/admin/experience-moderation-panel";
 
 async function html(element: React.ReactElement) {
   const { prelude } = await prerenderToNodeStream(element);

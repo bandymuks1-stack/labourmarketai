@@ -16,7 +16,7 @@ import {
   ExperienceModerationPanel,
   ExperienceQueueLinks,
   selectedExperienceQueue,
-} from "@/components/app/experience-moderation-panel";
+} from "./experience-moderation-panel";
 import { FollowUpQueuePanel } from "@/components/app/follow-up-queue-panel";
 import { SalesIntakePanel } from "@/components/app/sales-intake-panel";
 import type { AdminReviewPriorityStatus } from "@/lib/buyer/admin-review-priority";

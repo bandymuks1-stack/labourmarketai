@@ -25,7 +25,7 @@ const records = read("lib", "trust", "experience-records.ts");
 const actions = read("lib", "trust", "experience-actions.ts");
 const disputeItem = read("components", "app", "experience-dispute-item.tsx");
 const replyItem = read("components", "app", "experience-response-moderation-item.tsx");
-const panel = read("components", "app", "experience-moderation-panel.tsx");
+const panel = read("app", "[locale]", "dashboard", "admin", "experience-moderation-panel.tsx");
 
 describe("the database contract this wiring follows (unchanged v1 schema)", () => {
   it("a decision is accepted only from under_review, and review only from opened", () => {

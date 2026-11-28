@@ -22,7 +22,7 @@ export function selectedExperienceQueue(value: unknown): ExperienceQueue | undef
   return EXPERIENCE_QUEUES.find((queue) => queue.id === value);
 }
 
-/** The same home cards link to each independently readable queue, including empty queues. */
+/** Home and queue screens use the same links inside the guarded admin route. */
 export async function ExperienceQueueLinks({ current }: { current?: ExperienceQueue }) {
   const t = await getTranslations();
   const title = t("experience.panel.title");
