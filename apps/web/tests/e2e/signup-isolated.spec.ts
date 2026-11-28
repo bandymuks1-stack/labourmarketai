@@ -668,9 +668,6 @@ test("M-3. seed: an employee with one journal entry waiting for the company's re
   if (!(await reviewOn())) {
     await co.goto(`${BASE}/en/dashboard/company/people#org-members`);
     const main = co.getByRole("main");
-    const fold = main.getByTestId("people-more").first();
-    await expect(fold).toBeAttached({ timeout: 30_000 });
-    if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
     const toggle = main.getByTestId(`toggle-review-${engagementId}`);
     await expect(toggle, "journal review is offered for the employee").toBeVisible({ timeout: 30_000 });
     await toggle.click();

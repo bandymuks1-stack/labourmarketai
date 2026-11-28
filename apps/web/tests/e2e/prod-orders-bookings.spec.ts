@@ -501,10 +501,9 @@ test("O-9a (HIRE-5). the new hire carries work to company confirmation and Livin
   try {
     await useWorkspace(company.page, GAMA);
     if (!relationship.journal_review_enabled) {
-      const fold = company.page.getByRole("main").getByTestId("people-more").first();
-      await expect(fold).toBeAttached({ timeout: 60_000 });
-      if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
-      await company.page.getByRole("main").getByTestId(`toggle-review-${relationship.id}`).click();
+      const people = company.page.getByRole("main");
+      await people.getByTestId("company-people-members-card").click({ timeout: 60_000 });
+      await people.getByTestId(`toggle-review-${relationship.id}`).click();
       await expect.poll(async () => {
         const res = await qaApi(`/rest/v1/engagement_contexts?select=journal_review_enabled&id=eq.${relationship.id}`, bearerOf("worker"));
         expect(res.status).toBe(200);

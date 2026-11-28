@@ -319,12 +319,10 @@ async function mainText(page: Page): Promise<string> {
   return text;
 }
 
-/** Open a page's folded "more tools" section (`<details>`) when the hash did
- *  not: the member list (#org-members) lives in the People fold, the sites
- *  (#company-locations) in the Projects fold. */
-async function openFold(page: Page, which: "people" | "projects"): Promise<void> {
+/** Open the Projects tools disclosure if the sites hash has not opened it. */
+async function openProjectsFold(page: Page): Promise<void> {
   const main = page.getByRole("main");
-  const fold = (which === "people" ? main.getByTestId("people-more") : main.getByTestId("projects-more")).first();
+  const fold = main.getByTestId("projects-more").first();
   await expect(fold).toBeAttached({ timeout: 30_000 });
   if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
   await expect(fold).toHaveAttribute("open", /.*/);
@@ -772,7 +770,6 @@ test("J-WRK. the placed worker records work on the company's project; the compan
 
   // The company opens that relationship's journal for review.
   await co.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  await openFold(co, "people");
   const toggle = co.getByRole("main").getByTestId(`toggle-review-${s.collabEngagementId}`);
   await expect(toggle, "journal review is offered for the placed worker").toBeVisible({ timeout: 30_000 });
   await toggle.click();
@@ -946,7 +943,7 @@ test("J-ISO. an unrelated company sees nothing of it; ending the employee's memb
   // (work_objects_select → is_org_member_or_engaged_v1). The company adds one.
   const coPage = as(CO);
   await coPage.goto(`${BASE}/en/dashboard/projects#company-locations`);
-  await openFold(coPage, "projects");
+  await openProjectsFold(coPage);
   const add = coPage.getByRole("main").getByTestId("work-object-add-form");
   await expect(add, "the company's site form").toBeVisible({ timeout: 30_000 });
   await add.locator('input[name="name"]').fill(SITE);
@@ -973,7 +970,6 @@ test("J-ISO. an unrelated company sees nothing of it; ending the employee's memb
 
   const co = as(CO);
   await co.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  await openFold(co, "people");
   const main = co.getByRole("main");
   await main.getByTestId(`remove-member-${s.empEngagementId}`).click();
   await main.getByTestId(`remove-reason-${s.empEngagementId}`).fill(`QA-SYNTHETIC ${RUN}: contract ended`);

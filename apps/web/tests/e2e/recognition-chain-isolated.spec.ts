@@ -313,10 +313,6 @@ test("I-2. the institution invites a person as a learner by link; they register 
 test("I-3. the institution switches review on for the learner through the audited manual door", async ({ browser }) => {
   const { page, close } = await as(browser, SCHOOL);
   await page.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  // The members panel sits in the page's "more tools" fold; open it as a person would.
-  const fold = page.getByTestId("people-more");
-  await expect(fold).toBeAttached({ timeout: 30_000 });
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
   // The row is the learning relationship itself (engagement_contexts.id from I-2).
   const row = page.getByTestId(`org-member-${s.engagementId}`);
   await expect(row, "the learner is listed among the institution's people").toBeVisible({ timeout: 30_000 });
@@ -623,9 +619,6 @@ test("I-9. a separate employer signs up and invites the same person as an intern
 test("I-10. the employer switches review on for the intern through the audited manual door", async ({ browser }) => {
   const { page, close } = await as(browser, EMPLOYER);
   await page.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  const fold = page.getByTestId("people-more");
-  await expect(fold).toBeAttached({ timeout: 30_000 });
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
   const row = page.getByTestId(`org-member-${s.internEngagementId}`);
   await expect(row, "the intern is listed among the employer's people").toBeVisible({ timeout: 30_000 });
   await expect(row).toHaveAttribute("data-role", "intern");

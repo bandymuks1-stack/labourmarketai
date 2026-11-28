@@ -510,5 +510,6 @@ const BOUNDS: Record<"layout" | PagePath, { calls: number; waves: number }> = {
   // its queue, skills, links, metrics and exception reads run only when something waits.
   // It skips the default page's reads, so it costs less than the page it lives on.
   "/dashboard/company?view=today": { calls: 40, waves: 5 },
-  "/dashboard/company/people": { calls: 48, waves: 7 },
+  // The default team view defers import readback and employment until selected.
+  "/dashboard/company/people": { calls: 41, waves: 6 },
 };

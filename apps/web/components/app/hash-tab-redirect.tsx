@@ -14,9 +14,14 @@ export function tabForHash(
   current: string,
 ): string | null {
   if (!hash || hash.length < 2) return null;
-  const tab = tabByAnchor[decodeURIComponent(hash.slice(1))];
-  if (!tab || tab === current) return null;
-  return tab;
+  try {
+    const anchor = decodeURIComponent(hash.slice(1));
+    if (!Object.hasOwn(tabByAnchor, anchor)) return null;
+    const tab = tabByAnchor[anchor];
+    return tab && tab !== current ? tab : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
