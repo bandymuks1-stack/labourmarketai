@@ -27,10 +27,11 @@ export function DashboardGoalMenuProvider({ menu, children }: PropsWithChildren<
 
 export function useDashboardGoalLabel(id: string | null): string | null {
   const menu = useContext(MenuContext);
+  if (id === "menu") return menu?.otherPlaces ?? null;
   return menu?.cards.find((card) => card.id === id)?.label ?? null;
 }
 
-function MenuCardList({ cards, onNavigate }: { cards: readonly RailCard[]; onNavigate: () => void }) {
+function MenuCardList({ cards }: { cards: readonly RailCard[] }) {
   return (
     <ul className="grid grid-cols-2 gap-1.5">
       {cards.map((card) => {
@@ -40,7 +41,6 @@ function MenuCardList({ cards, onNavigate }: { cards: readonly RailCard[]; onNav
             <Link
               href={card.href}
               prefetch={false}
-              onClick={onNavigate}
               data-card-id={card.id}
               className="flex h-full min-h-11 items-center gap-2 rounded-lg border border-ink-600 px-2 py-1.5 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue"
             >
@@ -55,7 +55,7 @@ function MenuCardList({ cards, onNavigate }: { cards: readonly RailCard[]; onNav
 }
 
 /** The same category links are reachable through the existing wide and phone menus. */
-export function DashboardMenuGoals({ onNavigate }: { onNavigate: () => void }) {
+export function DashboardMenuGoals() {
   const menu = useContext(MenuContext);
   const t = useTranslations();
   if (!menu) return null;
@@ -70,11 +70,11 @@ export function DashboardMenuGoals({ onNavigate }: { onNavigate: () => void }) {
     <>
       <nav aria-label={menu.heading} className="mb-3" data-testid="header-goal-choices">
         <h2 className="mb-2 text-sm font-semibold text-text-primary">{menu.heading}</h2>
-        <MenuCardList cards={menu.cards} onNavigate={onNavigate} />
+        <MenuCardList cards={menu.cards} />
       </nav>
       <nav aria-label={menu.otherPlaces} className="mb-2" data-testid="header-shared-places">
         <h2 className="mb-2 text-sm font-semibold text-text-primary">{menu.otherPlaces}</h2>
-        <MenuCardList cards={sharedPlaces} onNavigate={onNavigate} />
+        <MenuCardList cards={sharedPlaces} />
       </nav>
     </>
   );
@@ -103,7 +103,7 @@ export function DashboardGoalRail() {
           </Link>
         )}
       </div>
-      <CardRail label={menu.heading} cards={menu.cards} size="compact" prevLabel={menu.previous} nextLabel={menu.next} testId="goal-rail" />
+      <CardRail layout="grid" label={menu.heading} cards={menu.cards} size="compact" prevLabel={menu.previous} nextLabel={menu.next} testId="goal-rail" />
     </section>
   );
 }

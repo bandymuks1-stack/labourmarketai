@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { GoalNavigator } from "@/components/navigation/goal-navigator";
-import { PUBLIC_INTENTS, goalHref, type PublicIntentId } from "@/lib/navigation/public-intents";
+import { PUBLIC_INTENTS, publicNavigationHref, type PublicIntentId } from "@/lib/navigation/public-intents";
 import {
   FUNCTION_ICONS,
   GOAL_ICONS,
@@ -34,9 +34,11 @@ export async function GoalNavigation({
   lead,
   ownFunctions,
   selectedGoal,
+  publicDirectory = !ownFunctions,
 }: {
   headingLevel?: "h1" | "h2";
   selectedGoal?: PublicIntentId;
+  publicDirectory?: boolean;
   lead?: string;
   /**
    * SIGNED IN (CAROUSEL_NAVIGATION_SPEC N4, owner P0 2026-11-23): the same
@@ -48,16 +50,17 @@ export async function GoalNavigation({
    */
   ownFunctions?: ReadonlyMap<string, readonly OwnGoalFunction[]>;
 }) {
-  const [t, tNav, tProf, locale] = await Promise.all([
+  const [t, tNav, tProf, tOnboarding, locale] = await Promise.all([
     getTranslations("siteNav"),
     getTranslations("common.nav"),
     getTranslations("professions"),
+    getTranslations("auth.onboarding"),
     getLocale(),
   ]);
   const sectorLabel = new Map(
     WORK_CATEGORIES.map((c) => [c.key as string, c[locale as keyof WorkLabel] ?? c.en]),
   );
-  const cards = !selectedGoal || CATALOGUE_GOALS.has(selectedGoal) ? professionCards() : [];
+  const cards = selectedGoal && CATALOGUE_GOALS.has(selectedGoal) ? professionCards() : [];
   const usedSectors = [...new Set(cards.map((c) => c.sector as string))];
 
   return (
@@ -66,31 +69,31 @@ export async function GoalNavigation({
       locale={locale}
       headingLevel={headingLevel}
       selectedGoal={selectedGoal}
+      publicDirectory={publicDirectory}
+      backLabel={tOnboarding("back")}
       lead={lead}
       goals={withOwnFunctions(
-        PUBLIC_INTENTS.map((intent) => ({
-        id: intent.id,
-        href: goalHref(intent.id),
-        label: t(`intents.${intent.id}.short`),
-        title: t(`intents.${intent.id}.title`),
-        iconKey: GOAL_ICONS[intent.id],
-        hasCatalogue: CATALOGUE_GOALS.has(intent.id),
-        functions: intent.links.map((link) => ({
-          id: link.id,
-          // A link to a fragment of the landing is a fragment of THIS page
-          // here: a plain in-page link, announced by the browser.
-          href: link.href.startsWith("/#") ? link.href.slice(1) : link.href,
-          guestHref: link.guestHref,
-          label: t(`links.${link.id}`),
-          // Only a card that asks for sign-in carries a note. The "No account
-          // required" badge on every other card was removed as interface noise
-          // (owner decision 0032, 2026-11-15).
-          note: link.account ? t("nav.signInWhenOpen") : undefined,
-          // Signed out, a card with a guest door opens SIGN-UP: the existing
-          // "Sign up", not "Sign-in required".
-          guestNote: link.account && link.guestHref ? t("signUp") : undefined,
-          iconKey: FUNCTION_ICONS[link.id as keyof typeof FUNCTION_ICONS],
-        })),
+        PUBLIC_INTENTS.filter((intent) => !selectedGoal || intent.id === selectedGoal).map((intent) => ({
+          id: intent.id,
+          href: publicNavigationHref(intent.id),
+          label: t(`intents.${intent.id}.short`),
+          title: t(`intents.${intent.id}.title`),
+          iconKey: GOAL_ICONS[intent.id],
+          hasCatalogue: CATALOGUE_GOALS.has(intent.id),
+          functions: intent.links.map((link) => ({
+            id: link.id,
+            href: link.href,
+            guestHref: link.guestHref,
+            label: t(`links.${link.id}`),
+            // Only a card that asks for sign-in carries a note. The "No account
+            // required" badge on every other card was removed as interface noise
+            // (owner decision 0032, 2026-11-15).
+            note: link.account ? t("nav.signInWhenOpen") : undefined,
+            // Signed out, a card with a guest door opens SIGN-UP: the existing
+            // "Sign up", not "Sign-in required".
+            guestNote: link.account && link.guestHref ? t("signUp") : undefined,
+            iconKey: FUNCTION_ICONS[link.id as keyof typeof FUNCTION_ICONS],
+          })),
       })),
         ownFunctions,
       )}

@@ -41,7 +41,7 @@ const landing = read("app/[locale]/focus-landing/focus-landing.tsx");
 const choice = read("components/marketing/landing-intent-choice.tsx");
 const navigator = read("components/navigation/goal-navigator.tsx");
 /** CardRail mounts in the navigator: goals, functions, professions. */
-const navigatorRails = 4;
+const directory = read("app/[locale]/navigation/[section]/page.tsx");
 const server = read("components/navigation/goal-navigation.tsx");
 const rail = read("components/navigation/card-rail.tsx");
 
@@ -104,7 +104,7 @@ describe("one rail, one panel", () => {
   it("goals, functions and professions all use the one card rail", () => {
     // Goals, the live panel's functions and professions, and the functions of
     // the early (pre-script) panels.
-    expect(navigator.match(/<CardRail\b/g)).toHaveLength(4);
+    expect(navigator.match(/<CardRail\b/g)).toHaveLength(3);
     expect(navigator).toMatch(/testId="goal-rail"/);
     expect(navigator).toMatch(/testId="function-rail"/);
     expect(navigator).toMatch(/testId="profession-rail"/);
@@ -123,7 +123,7 @@ describe("one rail, one panel", () => {
 
   it("the switch appears only for a goal with a catalogue; Close is a named button", () => {
     expect(navigator).toMatch(/\{active\.hasCatalogue && \(/);
-    expect(navigator).toMatch(/data-testid="goal-panel-close"/);
+    expect(navigator).toMatch(/<NavigationBack[^>]+testId="goal-panel-close"/);
     expect(navigator).toMatch(/aria-pressed=\{tab === key\}/);
   });
 
@@ -151,69 +151,32 @@ describe("one rail, one panel", () => {
   });
 });
 
-describe("the URL is the state — a fragment, not a page", () => {
-  it("the active goal is read from the fragment; choosing pushes it without a jump", () => {
-    expect(navigator).toMatch(/useSyncExternalStore\(subscribeToFragment, readFragment, readServerFragment\)/);
-    // The fragment names a card of THIS navigator, or nothing opens.
-    // A goal id that no longer exists (`orders`) resolves to the goal that
-    // now holds what it held, so an old link never opens nothing.
-    expect(navigator).toMatch(
-      /goals\.find\(\(g\) => g\.id === canonicalGoalId\(goalIdFromFragment\(fragment\)\)\) \?\? null/,
-    );
-    expect(navigator).toMatch(/window\.history\.pushState\(\s*(?:\/\/[^\n]*\n\s*)*\{ \[GOAL_DEPTH_KEY\]: goalDepth\(\) \+ 1 \},/);
-    // Close reads the depth from the CURRENT history entry (Codex P2 on
-    // c1caca4): a running count of selections went too far after Back.
-    expect(navigator).toMatch(/const depth = goalDepth\(\);/);
-    expect(navigator).toMatch(/window\.history\.go\(-depth\)/);
-    // Close always ends with NO goal open, even when the origin entry is a
-    // shared goal link (Codex P2 on ecd546d).
-    expect(navigator).toMatch(/window\.addEventListener\("popstate", clearGoal, \{ once: true \}\);\s*window\.history\.go\(-depth\)/);
-    expect(navigator).toMatch(/if \(depth === 0\) \{[\s\S]{0,120}clearGoal\(\)/);
-    expect(navigator).not.toMatch(/useRef|pushed\.current/);
-    expect(navigator).toMatch(/addEventListener\("popstate", onChange\)/);
+describe("standalone categories and existing shared addresses", () => {
+  it("the category URL selects one goal without rendering the home behind it", () => {
+    expect(directory).toContain("<GoalNavigation selectedGoal={section}");
+    expect(server).toContain("!selectedGoal || intent.id === selectedGoal");
+    expect(navigator).toContain("goals.find(goal => goal.id === selectedGoal)");
+    expect(navigator).toContain("{!selectedGoal && (");
+    expect(directory).not.toMatch(/SiteFooter|FocusLanding|PricingPage/);
   });
 
-  it("a goal chosen while the page is starting is kept", () => {
-    // The fragment the person last asked for is put back if the router drops
-    // it silently — only during start-up, and never after a Close or Back.
-    expect(navigator).toMatch(/const \[bootFragment\] = useState\(\(\) =>/);
-    expect(navigator).toMatch(/askedFragment = goalIdFromFragment\(now\) \? now : "";/);
-    // …read from the navigation itself, so a router rewrite that lands
-    // between the navigation and its event cannot erase the choice.
-    expect(navigator).toMatch(/const now = went \? new URL\(went\)\.hash : window\.location\.hash;/);
-    expect(navigator).toMatch(/const wanted = askedFragment \?\? \(goalIdFromFragment\(bootFragment\) \? bootFragment : ""\);/);
-    // …and only on the page it was asked on — never written onto the next
-    // page while the router is moving there.
-    expect(navigator).toMatch(/const \[bootPath\] = useState\(\(\) =>/);
-    expect(navigator).toMatch(/if \(window\.location\.pathname !== bootPath\) return;/);
-    expect(navigator).toMatch(/if \(!wanted \|\| window\.location\.hash !== ""\) return;/);
-    // The other way round: a goal closed during start-up stays closed even
-    // if the router writes its remembered address back.
-    expect(navigator).toMatch(/if \(askedFragment === "" && goalIdFromFragment\(window\.location\.hash\)\) \{/);
-    // One-off checks during start-up only — no repeating timer.
-    expect(navigator).toMatch(/STARTUP_CHECKS_MS\.map\(\(ms\) => window\.setTimeout\(restore, ms\)\)/);
-    expect(navigator).toMatch(/STARTUP_CHECKS_MS = \[[^\]]*5000\] as const/);
+  it("keeps earlier links to valid goals, including the previous name for services", () => {
+    expect(goalFromFragment("#goal=orders")).toBe("services");
+    expect(navigator).toContain("goalFromFragment(window.location.hash)");
+    expect(navigator).toContain("window.location.replace(");
+    expect(navigator).toContain('addEventListener("hashchange", openLegacyLink)');
   });
 
-  it("the first tap does not wait for the scripts: every goal's panel is sent, shown by :target", () => {
-    // An anchor carrying the goal's fragment as its id, directly followed by
-    // that goal's panel, hidden until the address targets the anchor.
-    expect(navigator).toMatch(/id=\{`\$\{GOAL_FRAGMENT_PREFIX\.slice\(1\)\}\$\{goal\.id\}`\}\s+data-goal-anchor=""/);
-    expect(navigator).toMatch(/data-testid="goal-panel-early"/);
-    expect(navigator).toMatch(/"hidden \[\[data-goal-anchor\]:target\+&\]:flex"/);
-    // Close works with no script: a plain link to the navigator's own
-    // anchor, which targets no goal (and is not a dead `#`).
-    expect(navigator).toMatch(/const NAVIGATOR_ID = "goals";/);
-    expect(navigator).toMatch(/id=\{NAVIGATOR_ID\}/);
-    expect(navigator).toMatch(/href=\{`#\$\{NAVIGATOR_ID\}`\}\s+data-testid="goal-panel-early-close"/);
-    // Taken out for good once the component is alive, and never beside the
-    // live panel.
-    expect(navigator).toMatch(/\{!started &&\s+!active &&\s+goals\.map\(/);
-    expect(navigator).toMatch(/const \[started, setStarted\] = useState\(false\);/);
+  it("the first tap works before scripts attach, with a plain link and an independently rendered return link", () => {
+    expect(server).toContain("href: publicNavigationHref(intent.id)");
+    expect(navigator).toContain("<NavigationBack");
+    expect(navigator).not.toContain("goal-panel-early");
+    expect(directory).toContain("export function generateStaticParams");
+    expect(directory).toContain('["menu", "more", ...PUBLIC_INTENT_IDS]');
   });
 
   it("goal cards are real links to that fragment; only known goals open a panel", () => {
-    expect(server).toMatch(/href: goalHref\(intent\.id\)/);
+    expect(server).toContain("href: publicNavigationHref(intent.id)");
     for (const id of PUBLIC_INTENT_IDS) {
       expect(goalHref(id)).toBe(`#goal=${id}`);
       expect(goalFromFragment(goalHref(id))).toBe(id);
@@ -231,15 +194,15 @@ describe("the URL is the state — a fragment, not a page", () => {
   });
 
   it("the server renders the rail alone, so the landing stays one static page", () => {
-    expect(navigator).toMatch(/const readServerFragment = \(\) => "";/);
+    expect(navigator).toContain("{!selectedGoal && (");
     expect(server).not.toMatch(/cookies\(|headers\(|searchParams/);
   });
 });
 
 describe("two actions to a function", () => {
   it("a function card is the function itself, built from the one intent list", () => {
-    expect(server).toMatch(/PUBLIC_INTENTS\.map\(/);
-    expect(server).toMatch(/functions: intent\.links\.map\(\(link\) => \(\{[\s\S]{0,260}href: link\.href\.startsWith\("\/#"\) \? link\.href\.slice\(1\) : link\.href/);
+    expect(server).toContain("PUBLIC_INTENTS.filter(");
+    expect(server).toMatch(/functions: intent\.links\.map\([\s\S]{0,150}href: link\.href,/);
     expect(server + navigator).not.toMatch(/href[=:]\s*["'`]\/(?!jobs["'`]|["'`])/);
   });
 
@@ -256,15 +219,11 @@ describe("two actions to a function", () => {
 });
 
 describe("an optional More card (signed-in homes: the areas that belong to no goal)", () => {
-  it("is one extra card after the goals with the fixed id, opened by its own fragment", () => {
-    expect(navigator).toMatch(/more\?: Omit<NavigatorGoal, "id" \| "hasCatalogue">;/);
-    expect(navigator).toMatch(
-      /more \? \[\.\.\.ownGoals, \{ \.\.\.more, id: MORE_GOAL_ID, hasCatalogue: false \}\] : ownGoals/,
-    );
+  it("More opens the existing list separately on desktop and mobile", () => {
+    expect(directory).toContain("<SiteNav directory={section}");
+    expect(read("components/layouts/intent-mega-menu.tsx")).toContain('publicNavigationHref("more")');
     expect(MORE_GOAL_ID).toBe("more");
     expect(goalHref(MORE_GOAL_ID)).toBe("#goal=more");
-    // Still one rail and one panel: the card goes through the same list.
-    expect(navigator.match(/<CardRail/g)!.length).toBe(navigatorRails);
   });
 
   it("the public landing passes none: its remaining links sit behind the header's More", () => {

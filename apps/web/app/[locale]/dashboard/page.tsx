@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { DashboardAreaDirectory } from "@/components/app/conversation/chat/conversation-header";
 import { selectedDashboardGoal } from "@/lib/navigation/dashboard-goal";
 import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
 
@@ -124,6 +125,7 @@ export default async function DashboardHomePage({
 
   const query = await searchParams;
   const category = selectedDashboardGoal(query);
+  if (category === "menu") return <DashboardAreaDirectory />;
   if (category) return <SignedInGoalNavigation selectedGoal={category} />;
 
   const session = await getSessionProfile();

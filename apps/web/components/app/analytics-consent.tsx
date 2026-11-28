@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { selectedDashboardGoal } from "@/lib/navigation/dashboard-goal";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/lib/i18n/navigation";
 import {
@@ -73,6 +74,25 @@ const AUTH_PATH = /^\/(?:[a-z]{2}\/)?auth(?:\/|$)/;
 
 export function isAuthPath(pathname: string | null): boolean {
   return AUTH_PATH.test(pathname ?? "");
+}
+
+type ConsentContent = { banner: ReactNode; children: ReactNode };
+
+function OrderedContent({ banner, children, after }: ConsentContent & { after: boolean }) {
+  return <>{!after && banner}<Fragment key="content">{children}</Fragment>{after && banner}</>;
+}
+
+function DashboardConsentOrder(props: ConsentContent) {
+  const search = useSearchParams();
+  const after = search.size === 1 && !!selectedDashboardGoal({ category: search.get("category") ?? undefined });
+  return <OrderedContent {...props} after={after} />;
+}
+
+/** Reading and keyboard order follow the visible content, including on first paint. */
+export function ConsentPageOrder(props: ConsentContent) {
+  const path = usePathname();
+  if (/^\/(?:[a-z]{2}\/)?dashboard\/?$/.test(path ?? "")) return <DashboardConsentOrder {...props} />;
+  return <OrderedContent {...props} after={/^\/(?:[a-z]{2}\/)?navigation\//.test(path ?? "")} />;
 }
 
 export function AnalyticsConsentBanner({

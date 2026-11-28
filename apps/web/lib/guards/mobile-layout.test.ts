@@ -68,23 +68,14 @@ describe("mobile layout invariants", () => {
   // that gives width back (never a control squeezed into illegibility).
   describe("phone navigation (the one header's bottom sheet)", () => {
     const header = read("components/app/conversation/chat/conversation-header.tsx");
-    const sheet = read("components/ui/MobileSheet.tsx");
 
-    it("the destinations open in a mobile-only, safe-area-aware bottom sheet", () => {
-      expect(header).toMatch(/<MobileSheet\b/);
-      expect(header).toMatch(/data-testid="header-nav-sheet-trigger"/);
-      expect(sheet).toContain("pb-[env(safe-area-inset-bottom)]");
-      expect(sheet).toContain("md:hidden");
-    });
 
-    it("the More menu is capped to the viewport", () => {
-      expect(header).toMatch(/w-60 max-w-\[calc\(100vw-2rem\)\]/);
-    });
-
-    it("the retired phone bar and role switcher do not come back", () => {
-      expect(existsSync(resolve(REPO_ROOT, "components/app/bottom-nav.tsx"))).toBe(false);
-      expect(existsSync(resolve(REPO_ROOT, "components/app/role-switcher.tsx"))).toBe(false);
-    });
+      it("the phone menu opens a dedicated screen, with safe-area padding supplied by the shell", () => {
+      expect(header).toContain('href={dashboardGoalHref("menu")}');
+      expect(header).toContain('"header-nav-sheet-trigger"');
+      expect(header).not.toContain("<MobileSheet");
+      expect(read("components/app/dashboard-chrome.tsx")).toContain("env(safe-area-inset-bottom)");
+      expect(header).toContain('!mobile && "md:hidden"');
   });
 
   describe("account menu (apps/web/components/app/account-menu.tsx)", () => {

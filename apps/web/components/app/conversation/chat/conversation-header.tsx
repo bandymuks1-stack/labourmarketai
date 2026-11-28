@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, LayoutGrid, MoreHorizontal } from "lucide-react";
+import { ArrowLeft, ChevronRight, LayoutGrid, MoreHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
 import {
@@ -26,9 +25,9 @@ import { NotificationPanel } from "@/components/app/notification-panel";
 import { AccountMenu } from "@/components/app/account-menu";
 import { LocaleSwitcher } from "@/components/marketing/locale-switcher";
 import { LmLogo } from "@/components/ui/lm-logo";
-import { AnchoredOverlay } from "@/components/ui/anchored-overlay";
+import { dashboardGoalHref } from "@/lib/navigation/dashboard-goal";
+import { NavigationBack } from "@/components/navigation/navigation-back";
 import { DashboardMenuGoals } from "@/components/navigation/dashboard-goal-choices";
-import { MobileSheet } from "@/components/ui/MobileSheet";
 import { WorkspaceChip } from "./workspace-chip";
 import { iconControl } from "./icon-scale";
 
@@ -69,34 +68,13 @@ export type ConversationNavLabels = {
  *     Below that the mark alone is the logo — never a cut wordmark.
  *   · below `md` two rows: identity + utilities, then the workspace chip and
  *     ONE area button that names where the person is and opens every
- *     destination in a bottom sheet.
+ *     destination in a separate directory.
  * The workspace chip is the one element allowed to give width back — it
  * truncates a long organization name (full name in its tooltip) instead of
  * pushing anything else out of the row.
  */
-export function ConversationHeader({
-  title,
-  nav,
-  mobile = false,
-  journalDay,
-  categoryLabel,
-}: {
-  title: string;
-  nav: ConversationNavLabels;
-  categoryLabel?: string | null;
-  /** Force the phone layout (used by the mobile design preview). */
-  mobile?: boolean;
-  /** The chat's live answer to "which work day did the person name?" (the
-   *  conversation passes it; other pages read the goal the chat kept). */
-  journalDay?: () => string | null;
-}) {
+function useHeaderPlaces() {
   const auth = useAuthOptional();
-  const pathname = usePathname();
-  const t = useTranslations();
-  // Any simple-shell screen that is not the conversation itself is a
-  // projection — it gets the one honest way back to the operating center.
-  const isProjection = pathname !== "/dashboard" || Boolean(categoryLabel);
-
   // THE NAV MODEL — one source (`lib/config/navigation.ts`), split by priority.
   // Admin is a permission dimension, not a catalogue feature: the admin
   // console joins "More" only for an admin who has not hidden admin chrome.
@@ -129,6 +107,33 @@ export function ConversationHeader({
     actingRole === "company" || actingRole === "agency" ? [] : personalHeaderDoors(auth?.roles ?? [], activeWorkspace);
   const overflow = [...personalDoors, ...organizationAreas, ...customerDoors, ...getHeaderOverflowNavItems({ isAdmin })];
   const allItems = [...primary, ...overflow];
+  return { primary, overflow, allItems, actingRole };
+}
+
+export function ConversationHeader({
+  title,
+  nav,
+  mobile = false,
+  journalDay,
+  categoryLabel,
+}: {
+  title: string;
+  nav: ConversationNavLabels;
+  categoryLabel?: string | null;
+  /** Force the phone layout (used by the mobile design preview). */
+  mobile?: boolean;
+  /** The chat's live answer to "which work day did the person name?" (the
+   *  conversation passes it; other pages read the goal the chat kept). */
+  journalDay?: () => string | null;
+}) {
+  const auth = useAuthOptional();
+  const pathname = usePathname();
+  const t = useTranslations();
+  // Any simple-shell screen that is not the conversation itself is a
+  // projection — it gets the one honest way back to the operating center.
+  const isProjection = pathname !== "/dashboard" || Boolean(categoryLabel);
+
+  const { primary, overflow, allItems, actingRole } = useHeaderPlaces();
   const active = categoryLabel ? null : activeNavItem(pathname, allItems);
   const activeOverflow = active && overflow.some((i) => i.id === active.id) ? active : null;
   const placeKey = headerPlaceLabelKey(pathname, allItems);
@@ -247,13 +252,7 @@ export function ConversationHeader({
             />
           ))}
           {overflow.length > 0 && (
-            <HeaderMoreMenu
-              items={overflow}
-              activeItem={activeOverflow}
-              label={t("common.nav.more")}
-              labelOf={(item) => t(item.tabLabelKey)}
-              badgeOf={badgeOf}
-            />
+            <AreaDirectoryLink items={overflow} activeItem={activeOverflow} label={t("common.nav.more")} labelOf={(item) => t(item.tabLabelKey)} badgeOf={badgeOf} />
           )}
         </nav>
       )}
@@ -262,7 +261,7 @@ export function ConversationHeader({
       <span aria-hidden className={cn("order-3 h-0 basis-full", !mobile && "md:hidden")} />
 
       {/* Phone: ONE area button — names where the person is, opens every
-          destination they may reach in a bottom sheet. It SHARES the row with
+          destination they may reach in a separate directory. It SHARES the row with
           the workspace chip (owner phone report 2026-11-20): as `flex-none`
           with a one-line label it took the whole row ("Смотреть возможности"
           at 320px) and squeezed the chip to a dot. Both now start from zero
@@ -272,17 +271,11 @@ export function ConversationHeader({
           phone draws Cyrillic with: "возможности" needs 99px in DejaVu Sans,
           and the button leaves 107px for it at 320px. */}
       {auth && (
-        <HeaderAreaSheet
+        <AreaDirectoryLink
+          phone
           className={cn("order-5 min-w-0 flex-[1.4_1_0%]", !mobile && "md:hidden")}
-          items={allItems}
-          activeItem={active}
-          place={place}
-          labelOf={(item) => t(item.tabLabelKey)}
-          badgeOf={badgeOf}
-          menuLabel={t("common.nav.menu")}
-          sheetTitle={t("common.nav.areas")}
-          closeLabel={t("common.nav.close")}
-          hereLabel={t("common.nav.youAreHere")}
+          items={allItems} activeItem={active} place={place}
+          labelOf={(item) => t(item.tabLabelKey)} badgeOf={badgeOf} label={t("common.nav.menu")}
         />
       )}
 
@@ -457,226 +450,66 @@ function JournalShortcut({
   );
 }
 
-/**
- * "More" — every destination beyond the core loop, by priority. When the
- * person stands in one of them (the map, the network, the admin console) the
- * trigger itself takes that destination's icon, label and active state, so
- * the bar still says where they are without opening anything.
- */
-function HeaderMoreMenu({
-  items,
-  activeItem,
-  label,
-  labelOf,
-  badgeOf,
-}: {
+function AreaDirectoryLink({ items, activeItem, label, place, labelOf, badgeOf, phone, className }: {
   items: readonly NavItem[];
   activeItem: NavItem | null;
   label: string;
+  place?: string | null;
   labelOf: (item: NavItem) => string;
   badgeOf: (item: NavItem) => number;
+  phone?: boolean;
+  className?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const pathname = usePathname();
-  const total = items.reduce((n, i) => n + badgeOf(i), 0);
-
-  // A navigation closes the menu.
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
-
-  // Keyboard: the panel is portalled to <body>, so focus moves INTO it on
-  // open and returns to the trigger on Escape / Tab-out.
-  useEffect(() => {
-    if (!open) return;
-    const id = requestAnimationFrame(() => {
-      panelRef.current?.querySelector<HTMLElement>("a")?.focus();
-    });
-    return () => cancelAnimationFrame(id);
-  }, [open]);
-  const close = () => {
-    setOpen(false);
-    triggerRef.current?.focus();
-  };
-
-  const TriggerIcon = activeItem ? NAV_ICONS[activeItem.iconKey] : MoreHorizontal;
-  const triggerLabel = activeItem ? labelOf(activeItem) : label;
+  const current = place ?? (activeItem ? labelOf(activeItem) : null);
+  const Icon = !place && activeItem ? NAV_ICONS[activeItem.iconKey] : phone ? LayoutGrid : MoreHorizontal;
+  const count = items.reduce((sum, item) => sum + badgeOf(item), 0);
   return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        data-testid="header-nav-more"
-        aria-expanded={open}
-        aria-haspopup="true"
-        aria-label={activeItem ? `${triggerLabel} · ${label}` : label}
-        aria-current={activeItem ? "page" : undefined}
-        title={label}
-        onClick={() => setOpen((v) => !v)}
-        className={navPill(Boolean(activeItem))}
-      >
-        <span className="relative flex">
-          <TriggerIcon {...iconControl()} aria-hidden />
-          {!activeItem && <NavBadge id="more" count={total} />}
-        </span>
-        <span className={activeItem ? OVERFLOW_ACTIVE_LABEL : WIDE_LABEL}>{triggerLabel}</span>
-        <ChevronDown
-          {...iconControl(cn("hidden transition-transform duration-150 motion-reduce:transition-none lg:block", open && "rotate-180"))}
-          aria-hidden
-        />
-      </button>
-      <AnchoredOverlay anchorRef={triggerRef} open={open} onClose={() => setOpen(false)} align="left">
-        <div
-          ref={panelRef}
-          data-testid="header-nav-more-menu"
-          onKeyDown={(e) => {
-            if (e.key === "Escape") close();
-            if (e.key !== "Tab") return;
-            const links = [...(panelRef.current?.querySelectorAll<HTMLElement>("a") ?? [])];
-            const edge = e.shiftKey ? links[0] : links[links.length - 1];
-            if (document.activeElement === edge) {
-              e.preventDefault();
-              close();
-            }
-          }}
-          className="w-80 max-w-[calc(100vw-2rem)] rounded-md border border-ink-600 bg-ink-800 p-3 shadow-lg"
-        >
-          <DashboardMenuGoals onNavigate={() => setOpen(false)} />
-          <ul className="flex flex-col gap-0.5">
-            {items.map((item) => {
-              const Icon = NAV_ICONS[item.iconKey];
-              const isActive = activeItem?.id === item.id;
-              const badge = badgeOf(item);
-              return (
-                <li key={item.id}>
-                  <Link
-                    href={item.href as "/dashboard"}
-                    aria-current={isActive ? "page" : undefined}
-                    data-testid={`header-nav-more-${item.id}`}
-                    onClick={() => setOpen(false)}
-                    className={cn(
-                      "flex min-h-11 items-center gap-2.5 rounded px-2.5 text-support outline-none focus-visible:ring-2 focus-visible:ring-brand-blue",
-                      isActive
-                        ? "bg-brand-blue/10 text-text-primary"
-                        : "text-text-secondary hover:bg-ink-700 hover:text-text-primary",
-                    )}
-                  >
-                    <Icon {...iconControl(isActive ? "text-brand-blue" : "")} aria-hidden />
-                    <span className="flex-1">{labelOf(item)}</span>
-                    {badge > 0 && (
-                      <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-blue px-1 text-meta font-bold leading-none text-text-on-brand">
-                        {badge > 9 ? "9+" : badge}
-                      </span>
-                    )}
-                    <NavLinkPending />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </AnchoredOverlay>
-    </>
+    <Link
+      href={dashboardGoalHref("menu")}
+      data-testid={phone ? "header-nav-sheet-trigger" : "header-nav-more"}
+      aria-label={current ? `${current} · ${label}` : label}
+      title={label}
+      className={phone ? cn("relative flex min-h-11 items-center gap-1 rounded-full border border-ink-500 px-2.5 text-support font-medium text-text-primary", className) : navPill(Boolean(activeItem))}
+    >
+      <span className="relative flex">
+        <Icon {...iconControl(phone ? "flex-none text-brand-blue max-sm:hidden" : "")} aria-hidden />
+        {!phone && !activeItem && <NavBadge id="more" count={count} />}
+      </span>
+      <span className={phone ? "min-w-0 flex-1 break-words text-left leading-tight" : activeItem ? OVERFLOW_ACTIVE_LABEL : WIDE_LABEL}>{current ?? label}</span>
+      <ChevronRight {...iconControl(phone ? "flex-none text-text-muted" : "hidden lg:block")} aria-hidden />
+      {phone && <NavBadge id="sheet" count={count} />}
+    </Link>
   );
 }
 
-/**
- * Phone: one button that NAMES where the person is (the place crumb, the
- * active destination, or "Menu") and opens every destination they may reach
- * in a bottom sheet — large tiles, the current one marked.
- */
-function HeaderAreaSheet({
-  className,
-  items,
-  activeItem,
-  place,
-  labelOf,
-  badgeOf,
-  menuLabel,
-  sheetTitle,
-  closeLabel,
-  hereLabel,
-}: {
-  className?: string;
-  items: readonly NavItem[];
-  activeItem: NavItem | null;
-  place: string | null;
-  labelOf: (item: NavItem) => string;
-  badgeOf: (item: NavItem) => number;
-  menuLabel: string;
-  sheetTitle: string;
-  closeLabel: string;
-  hereLabel: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
-  const current = place ?? (activeItem ? labelOf(activeItem) : null);
-  const Icon = !place && activeItem ? NAV_ICONS[activeItem.iconKey] : LayoutGrid;
-  const total = items.reduce((n, i) => n + badgeOf(i), 0);
+/** Rendered by the signed-in page in place of the previous function. */
+export function DashboardAreaDirectory() {
+  const t = useTranslations();
+  const { primary, allItems } = useHeaderPlaces();
+  const auth = useAuthOptional();
+  const openJournal = useJournalTap(undefined, `${auth?.user?.id ?? ""}:${auth?.activeWorkspaceId ?? ""}`);
   return (
-    <>
-      <button
-        type="button"
-        data-testid="header-nav-sheet-trigger"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={current ? `${current} · ${menuLabel}` : menuLabel}
-        onClick={() => setOpen(true)}
-        className={cn(
-          "relative flex min-h-11 items-center gap-1 rounded-full border border-ink-500 px-2.5 text-support font-medium text-text-primary transition-colors hover:border-brand-blue sm:gap-1.5 sm:px-3",
-          className,
-        )}
-      >
-        {/* On a phone the label needs the icon's width: "Смотреть возможности"
-            at 320px and "Моё пространство" at 360px were cut beside it. The
-            sheet itself shows every area with its icon. */}
-        <Icon {...iconControl("flex-none text-brand-blue max-sm:hidden")} aria-hidden />
-        <span className="line-clamp-2 min-w-0 flex-1 break-words text-left leading-tight">{current ?? menuLabel}</span>
-        <ChevronDown {...iconControl("flex-none text-text-muted")} aria-hidden />
-        <NavBadge id="sheet" count={total} />
-      </button>
-      <MobileSheet open={open} onClose={() => setOpen(false)} title={sheetTitle} closeLabel={closeLabel}>
-        <DashboardMenuGoals onNavigate={() => setOpen(false)} />
-        <ul data-testid="header-nav-sheet" className="grid grid-cols-2 gap-2 pb-2">
-          {items.map((item) => {
-            const ItemIcon = NAV_ICONS[item.iconKey];
-            const isActive = activeItem?.id === item.id;
-            const badge = badgeOf(item);
-            return (
-              <li key={item.id}>
-                <Link
-                  href={item.href as "/dashboard"}
-                  aria-current={isActive ? "page" : undefined}
-                  data-testid={`header-nav-sheet-${item.id}`}
-                  onClick={() => setOpen(false)}
-                  className={cn(
-                    "relative flex min-h-20 flex-col justify-between gap-2 rounded-lg border p-3 text-support font-medium transition-colors",
-                    isActive
-                      ? "border-brand-blue/60 bg-brand-blue/10 text-text-primary"
-                      : "border-ink-600 bg-ink-800 text-text-secondary hover:border-ink-500 hover:text-text-primary",
-                  )}
-                >
-                  <span className="flex items-center justify-between">
-                    <ItemIcon {...iconControl(isActive ? "text-brand-blue" : "")} aria-hidden />
-                    {isActive ? (
-                      <span className="text-meta font-semibold uppercase tracking-wide text-brand-blue">{hereLabel}</span>
-                    ) : (
-                      <NavBadge id={`sheet-${item.id}`} count={badge} />
-                    )}
-                  </span>
-                  <span>{labelOf(item)}</span>
-                  <NavLinkPending className="absolute bottom-3 right-3" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </MobileSheet>
-    </>
+    <section data-navigation-screen="menu" className="mx-auto grid max-w-5xl gap-4">
+      <NavigationBack href="/dashboard" label={t("auth.onboarding.back")} testId="navigation-back" />
+      <h1 className="font-display text-2xl font-bold">{t("common.nav.areas")}</h1>
+      <DashboardMenuGoals />
+      <ul data-testid="header-nav-directory" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
+        {allItems.map(item => {
+          const Icon = NAV_ICONS[item.iconKey];
+          return (
+            <li key={item.id} className={primary.includes(item) ? "md:hidden" : undefined}>
+              <Link data-area-priority={primary.includes(item) ? "core" : "more"} href={item.href} prefetch={false} data-testid={`header-area-${item.id}`}
+                onClick={item.iconKey === "journal" ? openJournal : undefined}
+                className="relative flex h-full min-h-20 items-center gap-2 rounded-lg border border-ink-600 bg-ink-800 p-3 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue">
+                <Icon {...iconControl("shrink-0 text-brand-blue")} aria-hidden />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{t(item.tabLabelKey)}</span>
+                <NavBadge id={item.id} count={item.id === "admin" ? 0 : auth?.badges?.[item.id] ?? 0} />
+                <NavLinkPending />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

@@ -50,7 +50,7 @@ beforeEach(() => {
 describe("the shared authenticated category navigation", () => {
   it("puts the same six real category URLs in the menu and on the home rail", async () => {
     const home = await markup(inDashboard(createElement(DashboardGoalRail)));
-    const header = await markup(inDashboard(createElement(DashboardMenuGoals, { onNavigate: () => {} })));
+    const header = await markup(inDashboard(createElement(DashboardMenuGoals)));
     for (const card of menu.cards) {
       expect(home).toContain(`href="${card.href}"`);
       expect(header).toContain(`href="${card.href}"`);

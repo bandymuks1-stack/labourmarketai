@@ -42,11 +42,9 @@ describe("Create a free CV in the menu", () => {
 
   it("every menu renders the guest door for a signed-out visitor only", () => {
     for (const menu of ["intent-mega-menu", "mobile-nav-menu"]) {
-      expect(readFileSync(join(web, `components/layouts/${menu}.tsx`), "utf8")).toMatch(/<PublicIntentFunctions\s+intent=\{intent\}\s+signedIn=\{signedIn\}/);
+      expect(readFileSync(join(web, `components/layouts/${menu}.tsx`), "utf8")).toContain("publicNavigationHref(intent.id)");
     }
-    const cards = readFileSync(join(web, "components/layouts/public-intent-functions.tsx"), "utf8");
-    expect(cards).toContain("const guestHref = !signedIn ? link.guestHref : undefined");
-    expect(cards).toContain("href={guestHref ?? link.href}");
+    expect(readFileSync(join(web, "app/[locale]/navigation/[section]/page.tsx"), "utf8")).toContain("<GoalNavigation selectedGoal={section}");
     expect(readFileSync(join(web, "components/navigation/card-rail.tsx"), "utf8")).toContain(
       "!signedIn && card.guestHref ? card.guestHref : card.href",
     );
@@ -56,13 +54,7 @@ describe("Create a free CV in the menu", () => {
 
   it("a signed-out guest door is labelled with the existing sign-up note, never a sign-in one", () => {
     const read = (f: string) => readFileSync(join(web, f), "utf8");
-    // Both menus: the goal link's note follows the same signed-in hint as its href.
-    for (const menu of ["intent-mega-menu", "mobile-nav-menu"]) {
-      expect(read(`components/layouts/${menu}.tsx`)).toMatch(/<PublicIntentFunctions[\s\S]*?accountLabel=\{accountLabel\}\s+signUpLabel=\{signUpLabel\}/);
-    }
-    expect(read("components/layouts/public-intent-functions.tsx")).toContain("hint={link.account ? (guestHref && signUpLabel) || accountLabel : undefined}");
-    // The label is the existing siteNav.signUp string, handed to both menus.
-    expect(read("components/layouts/site-nav.tsx").match(/signUpLabel=\{tIntent\("signUp"\)\}/g)).toHaveLength(2);
+    expect(read("components/layouts/site-nav.tsx")).toContain('accountNote: tIntent("signUp")');
     // The goal panel card: "Sign-in required" only when it really opens sign-in.
     expect(read("components/navigation/goal-navigation.tsx")).toContain(
       'guestNote: link.account && link.guestHref ? t("signUp") : undefined',

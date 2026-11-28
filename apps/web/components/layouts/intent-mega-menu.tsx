@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { LogIn, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
-import { PublicIntentFunctions } from "./public-intent-functions";
+import { publicNavigationHref } from "@/lib/navigation/public-intents";
 import { cn } from "@/lib/utils";
 import { useSignedInHint } from "@/components/layouts/nav-auth-ctas";
 import {
@@ -13,35 +12,11 @@ import {
   type RenderedIntent,
 } from "@/components/layouts/intent-icons";
 
-/**
- * THE INTENT BAR + MEGA-MENU of the public header (desktop, `lg` and up) —
- * owner P0 2026-11-12.
- *
- * The six intents (`lib/navigation/public-intents.ts`) are the FIRST LEVEL of
- * the header: a row of six plainly named buttons, always visible, so a first
- * visitor reads the main choices without opening anything. Pressing one opens
- * the chosen category and moves focus
- * to its first destination — so the start of a function is two actions away
- * (intent, destination), by mouse or by keyboard (Enter, Enter).
- *
- * It is the disclosure-navigation pattern (buttons with aria-expanded
- * controlling a region of plain links), NOT an ARIA `menu`: links stay links,
- * Tab walks them in reading order, screen readers announce navigation.
- *
- * Closing: Escape (focus returns to the intent that opened it), an outside
- * click, a link click, pressing the open intent again, and focus leaving the
- * widget with Tab.
- *
- * Every href arrives as data from the server-side SiteNav; this component
- * spells no route of its own.
- */
 export function IntentMegaMenu({
   intents: allIntents,
   goalsOnPage = false,
   lead = [],
   navLabel,
-  accountLabel,
-  signUpLabel,
   assistant,
   more,
   className,
@@ -81,55 +56,9 @@ export function IntentMegaMenu({
   className?: string;
 }) {
   const intents = goalsOnPage ? [] : allIntents;
-  const [active, setActive] = useState<string | null>(null);
   const signedIn = useSignedInHint();
-  const rootRef = useRef<HTMLElement>(null);
-  const openerRef = useRef<HTMLButtonElement | null>(null);
-  const panelId = useId();
-  const open = active !== null;
-
-  useEffect(() => {
-    if (!open) return;
-    const onDocClick = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setActive(null);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setActive(null);
-        openerRef.current?.focus();
-      }
-    };
-    document.addEventListener("mousedown", onDocClick);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDocClick);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  // Opening an intent puts focus on its first destination: the second action
-  // is then one key press (or one click) away.
-  useEffect(() => {
-    if (!active) return;
-    rootRef.current
-      ?.querySelector<HTMLAnchorElement>(`[data-intent-column="${active}"] a`)
-      ?.focus();
-  }, [active]);
-
   return (
-    <nav
-      ref={rootRef}
-      aria-label={navLabel}
-      data-testid="intent-bar"
-      // Inner pages: the goal bar is the header's second row. The landing has
-      // no goal bar (its cards carry the goals), so "More" and the assistant
-      // sit in the header's first row and no second row is drawn.
-      className={cn(className, !goalsOnPage && "border-t border-ink-600/60")}
-      onBlur={(e) => {
-        const next = e.relatedTarget as Node | null;
-        if (next && rootRef.current && !rootRef.current.contains(next)) setActive(null);
-      }}
-    >
+    <nav aria-label={navLabel} data-testid="intent-bar" className={cn(className, !goalsOnPage && "border-t border-ink-600/60")}>
       <div
         className={cn(
           "flex items-center gap-1",
@@ -150,7 +79,6 @@ export function IntentMegaMenu({
                 href={link.href}
                 aria-current={link.current ? "page" : undefined}
                 data-testid={`intent-lead-${link.key}`}
-                onClick={() => setActive(null)}
                 className={cn(
                   "inline-flex min-h-11 items-center whitespace-nowrap rounded-control px-2 text-sm font-medium transition-colors motion-reduce:transition-none xl:px-3",
                   link.current
@@ -164,51 +92,28 @@ export function IntentMegaMenu({
           ))}
           {intents.map((intent) => {
             const Icon = INTENT_ICONS[intent.iconKey];
-            const isActive = active === intent.id;
             return (
               <li key={intent.id} className="min-w-0">
-                <button
-                  type="button"
-                  aria-expanded={isActive}
-                  aria-controls={panelId}
+                <Link
+                  href={publicNavigationHref(intent.id)}
                   data-testid={`intent-toggle-${intent.id}`}
-                  onClick={(e) => {
-                    openerRef.current = e.currentTarget;
-                    setActive(isActive ? null : intent.id);
-                  }}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-sm font-medium transition-colors motion-reduce:transition-none xl:px-3",
-                    isActive
-                      ? "bg-ink-800 text-text-primary"
-                      : "text-text-secondary hover:bg-ink-800/60 hover:text-text-primary",
-                  )}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-sm font-medium text-text-secondary hover:bg-ink-800 hover:text-text-primary focus-visible:ring-2 focus-visible:ring-brand-blue xl:px-3"
                 >
                   <Icon aria-hidden className="h-4 w-4 shrink-0 text-brand-blue" />
                   <span className="whitespace-nowrap">{intent.short}</span>
-                </button>
+                </Link>
               </li>
             );
           })}
           {more && more.links.length > 0 && (
             <li>
-              <button
-                type="button"
-                aria-expanded={active === "more"}
-                aria-controls={panelId}
+              <Link
+                href={publicNavigationHref("more")}
                 data-testid="intent-toggle-more"
-                onClick={(e) => {
-                  openerRef.current = e.currentTarget;
-                  setActive(active === "more" ? null : "more");
-                }}
-                className={cn(
-                  "inline-flex min-h-11 items-center rounded-control px-2 text-sm font-medium transition-colors motion-reduce:transition-none xl:px-3",
-                  active === "more"
-                    ? "bg-ink-800 text-text-primary"
-                    : "text-text-muted hover:bg-ink-800/60 hover:text-text-primary",
-                )}
+                className="inline-flex min-h-11 min-w-11 items-center rounded-control px-2 text-sm font-medium text-text-secondary hover:bg-ink-800 hover:text-text-primary focus-visible:ring-2 focus-visible:ring-brand-blue xl:px-3"
               >
                 <span className="whitespace-nowrap">{more.label}</span>
-              </button>
+              </Link>
             </li>
           )}
         </ul>
@@ -227,62 +132,6 @@ export function IntentMegaMenu({
         )}
       </div>
 
-      {open && (
-        <div
-          id={panelId}
-          data-testid="intent-menu-panel"
-          className="absolute inset-x-0 top-full z-50 border-b border-ink-600 bg-ink-900/95 shadow-xl backdrop-blur-md"
-        >
-          {intents.filter((intent) => intent.id === active).map((intent) => (
-            <div
-              key={intent.id}
-              data-testid={`intent-column-${intent.id}`}
-              data-intent-column={intent.id}
-              data-active
-              className="mx-auto max-w-container px-12 py-5"
-            >
-              <p className="mb-3 font-display text-base font-semibold text-text-primary">
-                {intent.title}
-              </p>
-              <PublicIntentFunctions
-                intent={intent}
-                signedIn={signedIn}
-                accountLabel={accountLabel}
-                signUpLabel={signUpLabel}
-                testIdPrefix="intent-link"
-                onNavigate={() => setActive(null)}
-              />
-            </div>
-          ))}
-          {active === "more" && more && more.links.length > 0 && (
-            <ul
-              data-testid="intent-more-links"
-              data-intent-column="more"
-              className="mx-auto flex max-w-container flex-wrap gap-x-2 border-t border-ink-600/70 px-12 py-3"
-            >
-              {more.links.map((link) => (
-                <li key={link.key}>
-                  <Link
-                    href={link.href}
-                    prefetch={link.account ? false : undefined}
-                    onClick={() => setActive(null)}
-                    data-testid={`intent-more-link-${link.key}`}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-text-secondary transition-colors hover:bg-ink-800 hover:text-text-primary motion-reduce:transition-none"
-                  >
-                    {link.label}
-                    {link.account && (
-                      <span className="inline-flex shrink-0 items-center gap-1 font-mono text-meta uppercase tracking-label text-text-muted">
-                        <LogIn aria-hidden className="h-3.5 w-3.5" />
-                        {link.accountNote ?? accountLabel}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
     </nav>
   );
 }
