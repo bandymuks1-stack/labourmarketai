@@ -26,17 +26,20 @@ export function PageBack({
   "data-testid": testId,
   className,
   onClick,
+  prefetch,
 }: {
   readonly href: string;
   readonly children: ReactNode;
   /** Passed through as the link's own test id (existing anchors keep working). */
   readonly "data-testid"?: string;
   readonly className?: string;
+  readonly prefetch?: boolean;
   readonly onClick?: MouseEventHandler<HTMLAnchorElement>;
 }) {
   return (
     <Link
       href={href as "/dashboard"}
+      prefetch={prefetch}
       data-testid={testId}
       onClick={onClick}
       className={cn(

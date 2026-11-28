@@ -44,7 +44,7 @@ test("non-superadmin is redirected away from /dashboard/admin", async ({
   ).toBe(0);
 });
 
-test("superadmin sees the pilot panel", async ({ page }) => {
+test("superadmin opens drafts from the demand category", async ({ page }) => {
   test.skip(
     process.env.E2E_EXPECT_ADMIN !== "1",
     "Set E2E_EXPECT_ADMIN=1 after granting the test user superadmin to run this branch.",
@@ -54,5 +54,31 @@ test("superadmin sees the pilot panel", async ({ page }) => {
   await page.goto("/lt/dashboard/admin", { waitUntil: "networkidle" });
   await expect(page).toHaveURL(/\/lt\/dashboard\/admin/);
   await expect(page.getByTestId("admin-dashboard")).toBeVisible();
-  await expect(page.getByTestId("admin-recent-users")).toBeVisible();
+  await expect(page.getByTestId("admin-pilot-drafts")).toHaveCount(0);
+  await page.getByTestId("admin-area-demand").click();
+  await expect(page).toHaveURL(/\/lt\/dashboard\/admin\?area=demand$/);
+  await expect(page.getByTestId("admin-pilot-drafts")).toHaveCount(0);
+  await page.getByTestId("admin-function-draft-demand").click();
+  await expect(page).toHaveURL(/\/lt\/dashboard\/admin\?view=draft-demand$/);
+  await expect(page.getByTestId("admin-drafts-summary")).toBeVisible();
+  await expect(page.getByTestId("admin-recent-users")).toHaveCount(0);
+  await page.getByTestId("admin-function-back").click();
+  await expect(page).toHaveURL(/\/lt\/dashboard\/admin\?area=demand$/);
+});
+
+test("superadmin bookmarks route to the selected operator function", async ({ page }) => {
+  test.skip(process.env.E2E_EXPECT_ADMIN !== "1", "Requires an existing admitted operator session.");
+  test.setTimeout(60_000);
+  const cases = [
+    ["request-review", "request-review", "admin-request-review"],
+    ["admin-recent-users", "people", "admin-recent-users"],
+    ["admin-privacy-requests-heading", "privacy", "admin-privacy-requests"],
+  ] as const;
+  for (const [anchor, view, testId] of cases) {
+    await page.goto(`/lt/dashboard/admin#${anchor}`);
+    await expect(page).toHaveURL(new RegExp(`/dashboard/admin\\?view=${view}#${anchor}$`));
+    await expect(page.locator(`#${anchor}`)).toBeVisible();
+    await expect(page.getByTestId(testId)).toBeVisible();
+    await expect(page.getByTestId("admin-control-areas")).toHaveCount(0);
+  }
 });

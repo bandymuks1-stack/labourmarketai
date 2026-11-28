@@ -39,6 +39,7 @@ export async function ExperienceQueueLinks({ current }: { current?: ExperienceQu
         label={title}
         cards={cards}
         size="compact"
+        layout="grid"
         prevLabel={t("common.nav.previous")}
         nextLabel={t("common.nav.next")}
         testId="admin-experience-queue-links"
@@ -57,6 +58,7 @@ export async function ExperienceModerationPanel({ view, item }: { view: Experien
     <div className="flex min-w-0 flex-col gap-5" data-testid="admin-experience-moderation">
       <Link
         href={backHref}
+        prefetch={false}
         data-testid="admin-experience-back"
         className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md px-2 text-sm font-medium text-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue"
       >
@@ -97,6 +99,7 @@ async function QueueItems<Row extends { id: string; body: string }>({
         <li key={row.id}>
           <Link
             href={`/dashboard/admin?view=${view}&item=${row.id}`}
+            prefetch={false}
             data-testid="experience-queue-item-link"
             className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-border-subtle px-3 py-2 text-sm text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue"
           >
