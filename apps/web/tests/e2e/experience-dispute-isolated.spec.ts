@@ -174,7 +174,12 @@ test("D-3. on a record the administrator wrote, the administrator gets no contro
   const page = await as(browser, M);
   await page.goto(ADMIN);
   await page.locator('[data-card-id="experience-disputes"]').click();
-  await page.locator(`a[href$="item=${s.ownId}"]`).click();
+  const ownLink = page.locator(`a[href$="item=${s.ownId}"]`);
+  await ownLink.click();
+  await expect(page).toHaveURL((url) => url.searchParams.get("item") === s.ownId);
+  await page.goBack();
+  await expect(ownLink).toBeVisible();
+  await ownLink.click();
   const own = page.locator(`[data-testid="experience-dispute-item"][data-experience-id="${s.ownId}"]`);
   await expect(own).toBeVisible({ timeout: 90_000 });
   await expect(own.getByTestId("experience-dispute-conflict")).toBeVisible();

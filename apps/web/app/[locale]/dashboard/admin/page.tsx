@@ -89,7 +89,7 @@ function claims(supabase: SupabaseClient) {
  * Server-side gate: the admin layout runs `requireSuperadmin` for the whole
  * subtree; the per-page call here is defense-in-depth. All reads use the
  * user-scoped client — admin RLS (`is_admin()`) allows the broad SELECTs.
- * No mutations from this surface; every count is real or shown as "—".
+ * Each moderation decision remains in its existing guarded action.
  */
 export default async function AdminDashboardPage({ params, searchParams }: AdminPageProps) {
   const { locale } = await params;
@@ -108,9 +108,14 @@ export default async function AdminDashboardPage({ params, searchParams }: Admin
         <p className="text-sm text-text-secondary">{t("subtitle")}</p>
       </header>
       <ExperienceQueueLinks />
-      <Suspense fallback={null}>
+      {sp.deletionPlanFor || sp.privacyReviewNotice ? (
+        // A privacy review returns directly to its existing plan or status anchor.
         <AdminOverview locale={locale} sp={sp} />
-      </Suspense>
+      ) : (
+        <Suspense fallback={null}>
+          <AdminOverview locale={locale} sp={sp} />
+        </Suspense>
+      )}
     </div>
   );
 }
