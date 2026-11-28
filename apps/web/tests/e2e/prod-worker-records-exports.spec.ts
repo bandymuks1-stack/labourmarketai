@@ -255,6 +255,7 @@ test("E-1 (2.34). the journal CSV from the reports page carries this run's day",
   const { ctx, page } = await as(browser, "worker2", { locale: "en-GB" });
   await page.goto("/en/dashboard/reports");
   await rendered(page, "reports (en)");
+  await page.getByRole("main").locator('a[href$="?view=exports"]').click();
   const link = inMain(page).getByTestId("reports-export-journal-csv");
   await expect(link, "the worker's reports offer the journal file").toBeVisible({ timeout: 30_000 });
   const { name, text } = await downloadText(page, link);
@@ -410,6 +411,7 @@ test("F-1. another worker's export and gallery never carry this worker's day; an
     await expect(inMain(page).getByTestId("personal-gallery")).toBeVisible({ timeout: 30_000 });
     await expect(inMain(page).getByTestId("personal-gallery-photo").filter({ hasText: RUN }), "no foreign photo").toHaveCount(0);
     await page.goto("/lt/dashboard/reports");
+    await page.getByRole("main").locator('a[href$="?view=exports"]').click();
     const link = inMain(page).getByTestId("reports-export-journal-csv");
     if (await link.isVisible().catch(() => false)) {
       const { text } = await downloadText(page, link);

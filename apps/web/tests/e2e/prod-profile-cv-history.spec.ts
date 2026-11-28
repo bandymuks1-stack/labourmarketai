@@ -989,7 +989,10 @@ test("P-21 (3.31). the company report opens and its export downloads as a file",
   await useWorkspace(page, ALFA);
   await page.goto("/lt/dashboard/reports");
   await expect(inMain(page).getByTestId("reports-hub")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("main").locator('a[href$="?view=journal"]').click();
   await expect(inMain(page).getByTestId("reports-org-journal")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("reports-back").click();
+  await page.getByRole("main").locator('a[href$="?view=finance"]').click();
   const exportLink = inMain(page).getByTestId("reports-export-finance-csv");
   if ((await exportLink.count()) === 0) {
     console.info("[report] finance export not offered (finance read unavailable for this workspace)");
