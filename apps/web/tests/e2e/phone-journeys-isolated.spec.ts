@@ -1880,45 +1880,42 @@ test.describe("popups on a short phone screen", () => {
   });
 });
 
-// ── THE ORGANISATION DOORS ARE ONE ROW ON A PHONE (2026-11-22) ──────────────
-// Coordinator decision on the owner's orders of 2026-11-21/22: horizontal
-// card rows with the next card peeking. Wrapped, 8–9 doors took three or four
-// rows (150–200 px) above every organisation page (UX gap SH-6).
+// The organization directory keeps every eligible destination available on a phone.
 test.describe("organisation doors on a phone", () => {
   test.describe.configure({ mode: "serial" });
   const phone = PHONES.find((p) => p.viewport.width === 390) ?? PHONES[0]!;
   const OWNER = email("doors-agency");
 
-  test("one row that scrolls sideways, the next door peeking, every door reachable", async ({ browser }) => {
+  test("one compact entry opens the whole organization directory and every door is reachable", async ({ browser }) => {
     await newOrganisation(browser, OWNER, "agency", `Synthetic Doors Owner ${RUN}`, `Synthetic Doors Staffing ${RUN}`);
     const { page, done } = await signedInOnPhone(browser, phone, OWNER);
     await page.goto(`${BASE}/en/dashboard/company`);
-    const nav = page.getByTestId("organization-doors");
-    await expect(nav).toBeVisible({ timeout: 60_000 });
-    const row = await nav.evaluate((el) => {
-      const doors = [...el.querySelectorAll<HTMLElement>('[data-testid^="organization-door-"]')];
-      const r = el.getBoundingClientRect();
-      return {
-        count: doors.length,
-        tops: new Set(doors.map((d) => Math.round(d.getBoundingClientRect().top))).size,
-        height: r.height,
-        scrolls: el.scrollWidth > el.clientWidth,
-        peek: doors.some((d) => { const b = d.getBoundingClientRect(); return b.left < r.right - 8 && b.right > r.right + 2; }),
-        minHeight: Math.min(...doors.map((d) => d.getBoundingClientRect().height)),
-      };
-    });
-    expect(row.count, "the doors render").toBeGreaterThan(5);
-    expect(row.tops, "all doors sit in one row").toBe(1);
-    expect(row.height, "the row is one door high").toBeLessThanOrEqual(60);
-    expect(row.scrolls, "the row scrolls sideways inside itself").toBe(true);
-    expect(row.peek, "the next door shows at the edge").toBe(true);
-    expect(row.minHeight, "doors keep the 44 px floor").toBeGreaterThanOrEqual(43.5);
-    await fitsTheScreen(page, "the organisation doors row");
-    const last = nav.locator('[data-testid^="organization-door-"]').last();
+    const entry = page.getByTestId("organization-areas-link");
+    await expect(entry).toBeVisible({ timeout: 60_000 });
+    const bounds = await entry.boundingBox();
+    expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    expect(bounds!.height).toBeLessThanOrEqual(60);
+    await entry.tap();
+    await expect(page).toHaveURL(/category=organization$/);
+    const nav = page.getByTestId("organization-door-directory");
+    await expect(nav).toBeVisible();
+    await expect(page.getByTestId("company-dashboard")).toHaveCount(0);
+    const links = nav.locator("a[data-rail-card]");
+    expect(await links.count()).toBeGreaterThan(5);
+    const fit = await links.evaluateAll(cards => cards.every(card => {
+      const box = card.getBoundingClientRect();
+      return box.width >= 44 && box.height >= 44 && box.left >= 0 &&
+        box.right <= document.documentElement.clientWidth + 1 && card.scrollWidth <= card.clientWidth + 1;
+    }));
+    expect(fit).toBe(true);
+    await fitsTheScreen(page, "the organization directory");
+    const last = links.last();
     const href = await last.getAttribute("href");
-    await last.scrollIntoViewIfNeeded();
     await last.tap();
-    await page.waitForURL((u) => !!href && u.pathname === href, { timeout: 30_000 });
+    await page.waitForURL(u => !!href && u.pathname === href, { timeout: 30_000 });
+    await page.goBack();
+    await nav.getByTestId("navigation-back").click();
+    await expect(entry).toBeFocused();
     await done();
   });
 });

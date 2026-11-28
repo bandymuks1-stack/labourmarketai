@@ -412,8 +412,17 @@ test("N-3 (#3002). Alfa's door strip: Kalendorius opens the one calendar, Rinka 
   const { ctx, page } = await as(browser, "owner");
   await useWorkspace(page, ALFA);
   await page.goto("/lt/dashboard/company");
-  await expect(page.getByTestId("organization-door-calendar").first()).toHaveAttribute("href", "/lt/dashboard/planning", { timeout: 30_000 });
-  await expect(page.getByTestId("organization-door-market").first()).toHaveAttribute("href", "/lt/dashboard/service-requests");
+  const mobileEntry = page.getByTestId("organization-areas-link");
+  await expect(page.getByTestId("company-dashboard")).toBeVisible({ timeout: 30_000 });
+  if (await mobileEntry.isVisible()) {
+    await mobileEntry.click();
+    const directory = page.getByTestId("organization-door-directory");
+    await expect(directory.locator('[data-card-id="calendar"]')).toHaveAttribute("href", "/lt/dashboard/planning");
+    await expect(directory.locator('[data-card-id="market"]')).toHaveAttribute("href", "/lt/dashboard/service-requests");
+  } else {
+    await expect(page.getByTestId("organization-door-calendar")).toHaveAttribute("href", "/lt/dashboard/planning");
+    await expect(page.getByTestId("organization-door-market")).toHaveAttribute("href", "/lt/dashboard/service-requests");
+  }
   await ctx.close();
 });
 

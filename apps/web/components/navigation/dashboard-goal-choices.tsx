@@ -14,6 +14,7 @@ import { Link } from "@/lib/i18n/navigation";
 type GoalMenu = {
   heading: string;
   otherPlaces: string;
+  organization: string;
   previous: string;
   next: string;
   cards: readonly RailCard[];
@@ -27,6 +28,7 @@ export function DashboardGoalMenuProvider({ menu, children }: PropsWithChildren<
 
 export function useDashboardGoalLabel(id: string | null): string | null {
   const menu = useContext(MenuContext);
+  if (id === "organization") return menu?.organization ?? null;
   if (id === "menu") return menu?.otherPlaces ?? null;
   return menu?.cards.find((card) => card.id === id)?.label ?? null;
 }

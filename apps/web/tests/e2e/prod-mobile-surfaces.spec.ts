@@ -317,24 +317,28 @@ async function navReading(page: Page, where: string): Promise<{ strips: string[]
   return r;
 }
 
-const DOORS_STRIP = "organization-doors";
-
-/** The approved doors row on a phone, measured: one row, the next door
- *  peeking past the edge, 44 px targets, focusable links, and the page itself
- *  not wider than the phone. */
-async function doorsRow(page: Page): Promise<{ rows: number; peeks: boolean; minTarget: number; keyboard: boolean; pageScrollsSideways: boolean }> {
-  return page.getByTestId(DOORS_STRIP).first().evaluate((nav) => {
-    const doors = [...nav.querySelectorAll<HTMLElement>('[data-testid^="organization-door-"]')];
-    const box = nav.getBoundingClientRect();
-    const rects = doors.map((d) => d.getBoundingClientRect());
-    return {
-      rows: new Set(rects.map((r) => Math.round(r.top))).size,
-      peeks: rects.some((r) => r.left < box.right - 8 && r.right > box.right + 2),
-      minTarget: Math.min(...rects.map((r) => Math.min(r.height, r.width))),
-      keyboard: doors.length > 0 && doors.every((d) => d.tagName === "A" && d.hasAttribute("href") && d.tabIndex >= 0),
-      pageScrollsSideways: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-    };
-  });
+async function verifyOrganizationDirectory(page: Page, path: string) {
+  const entry = page.getByTestId("organization-areas-link");
+  await entry.click();
+  const directory = page.getByTestId("organization-door-directory");
+  await expect(directory).toBeVisible();
+  const cards = directory.locator("a[data-rail-card]");
+  expect(await cards.count()).toBeGreaterThan(1);
+  const complete = await cards.evaluateAll(links => links.every(link => {
+    const box = link.getBoundingClientRect();
+    return link.hasAttribute("href") && link.tabIndex >= 0 && box.width >= 44 && box.height >= 44 &&
+      box.left >= -1 && box.right <= document.documentElement.clientWidth + 1 &&
+      link.scrollWidth <= link.clientWidth + 1;
+  }));
+  expect(complete, "all organization destinations are fully visible keyboard and touch targets").toBe(true);
+  await expectNoSidewaysScroll(page, "organization directory");
+  const calendar = directory.locator('[data-card-id="calendar"]');
+  await calendar.click();
+  await expect(page.getByTestId("planning-page")).toBeVisible({ timeout: 30_000 });
+  await page.goBack();
+  await directory.getByTestId("navigation-back").click();
+  await expect(page).toHaveURL(url => url.pathname === path);
+  await expect(entry).toBeFocused();
 }
 
 test("M-6. one navigation system: no sideways strips, no header overlap, labels at 1280, the area switcher links", async ({ browser }) => {
@@ -356,15 +360,9 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
         await settle(page);
         const r = await navReading(page, `${slot} ${path} @${vp.width}`);
         const phone = vp.width < 640;
-        const others = phone ? r.strips.filter((s) => s !== DOORS_STRIP) : r.strips;
-        expect(others, `${path} @${vp.width}: no sideways-scrolling navigation strip`).toEqual([]);
-        if (phone && r.strips.includes(DOORS_STRIP)) {
-          const d = await doorsRow(page);
-          expect(d.rows, `${path} @${vp.width}: the doors are one row`).toBe(1);
-          expect(d.peeks, `${path} @${vp.width}: the next door visibly peeks at the edge`).toBe(true);
-          expect(d.minTarget, `${path} @${vp.width}: every door is at least 44 px`).toBeGreaterThanOrEqual(43.5);
-          expect(d.keyboard, `${path} @${vp.width}: every door is a focusable link`).toBe(true);
-          expect(d.pageScrollsSideways, `${path} @${vp.width}: the page itself does not scroll sideways`).toBe(false);
+        expect(r.strips, `${path} @${vp.width}: no sideways-scrolling navigation strip`).toEqual([]);
+        if (phone && slot === "owner" && (path.endsWith("/company") || path.endsWith("/projects"))) {
+          await verifyOrganizationDirectory(page, path);
         }
         expect(r.overlaps, `${path} @${vp.width}: no overlapping header controls`).toBe(0);
         if (vp.width >= 1280) expect(r.labels.length, `${path} @1280: the core nav items carry visible names`).toBeGreaterThanOrEqual(4);

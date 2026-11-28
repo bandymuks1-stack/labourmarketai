@@ -324,6 +324,7 @@ export default async function DashboardLayout({
         <AmbientGlow />
         <DashboardGoalMenuProvider menu={{
           heading: tMenu("siteNav.nav.heading"),
+          organization: tMenu("organizationDoors.label"),
           otherPlaces: tMenu("todayScreen.home.stations.title"),
           previous: tMenu("common.nav.previous"),
           next: tMenu("common.nav.next"),

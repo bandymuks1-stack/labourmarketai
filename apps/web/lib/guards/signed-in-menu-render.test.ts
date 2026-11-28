@@ -11,6 +11,11 @@ import { PUBLIC_INTENT_IDS } from "@/lib/navigation/public-intents";
 
 const auth = vi.hoisted(() => ({ isAdmin: false, adminUiHidden: false }));
 const admission = vi.hoisted(() => vi.fn());
+const organizationDoors = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/company/organization-doors", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/company/organization-doors")>(),
+  loadOrganizationDoors: organizationDoors,
+}));
 vi.mock("@/lib/auth/context", () => ({ useAuthOptional: () => auth }));
 vi.mock("@/lib/navigation/signed-in-goals-server", () => ({ loadGoalAdmission: admission }));
 vi.mock("@/components/layouts/nav-auth-ctas", () => ({ useSignedInHint: () => true }));
@@ -23,10 +28,12 @@ vi.mock("next-intl/server", () => ({
 
 import { DashboardGoalMenuProvider, DashboardGoalRail, DashboardMenuGoals } from "@/components/navigation/dashboard-goal-choices";
 import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
+import { OrganizationDoorsServer } from "@/components/app/organization/organization-doors-server";
 
 const menu = {
   heading: "Ką norite padaryti?",
   otherPlaces: "Kitos vietos",
+  organization: "Organizacijos erdvės",
   previous: "Atgal",
   next: "Pirmyn",
   cards: PUBLIC_INTENT_IDS.map((id) => ({ id, label: id, href: dashboardGoalHref(id), iconKey: GOAL_ICONS[id] })),
@@ -45,9 +52,35 @@ beforeEach(() => {
   auth.isAdmin = false;
   auth.adminUiHidden = false;
   admission.mockReset();
+  organizationDoors.mockReset();
 });
 
 describe("the shared authenticated category navigation", () => {
+  it("omits the organization card without an admitted organization and redirects direct visits", async () => {
+    organizationDoors.mockResolvedValue({ organizationId: null, doors: [] });
+    expect(await OrganizationDoorsServer({ presentation: "menu" })).toBeNull();
+    await expect(OrganizationDoorsServer({ presentation: "directory" })).rejects.toMatchObject({
+      digest: expect.stringContaining("/lt/dashboard?category=menu"),
+    });
+  });
+
+  it("links the menu to a separate directory containing only the organization's admitted destinations", async () => {
+    organizationDoors.mockResolvedValue({ organizationId: "qa", isStaffingAgency: true, doors: ["work", "needs", "calendar"] });
+    const shortcut = await OrganizationDoorsServer({ presentation: "menu" });
+    const directory = await OrganizationDoorsServer({ presentation: "directory" });
+    if (!shortcut || !directory) throw new Error("Expected an admitted organization");
+    const entry = await markup(shortcut);
+    expect(entry).toContain('href="/dashboard?category=organization"');
+    expect(entry).not.toContain('href="/dashboard/projects"');
+    const screen = await markup(directory);
+    expect(screen).toContain('href="/dashboard/projects"');
+    expect(screen).toContain('href="/dashboard/company/needs"');
+    expect(screen).toContain('href="/dashboard/planning"');
+    expect(screen).toContain("needsAgency");
+    expect(screen).not.toContain('href="/dashboard/company/education"');
+    expect(screen).not.toContain('data-testid="goal-rail"');
+  });
+
   it("puts the same six real category URLs in the menu and on the home rail", async () => {
     const home = await markup(inDashboard(createElement(DashboardGoalRail)));
     const header = await markup(inDashboard(createElement(DashboardMenuGoals)));

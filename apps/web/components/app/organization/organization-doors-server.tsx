@@ -1,4 +1,11 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
+import { Building2 } from "lucide-react";
+import { CardRail } from "@/components/navigation/card-rail";
+import { NavigationBack } from "@/components/navigation/navigation-back";
+import { PremiumActionCard } from "@/components/ui/premium-action-card";
+import { dashboardGoalHref } from "@/lib/navigation/dashboard-goal";
+import { ORGANIZATION_DOOR_ICONS } from "@/lib/navigation/nav-card-icons";
 
 import {
   loadOrganizationDoors,
@@ -12,21 +19,31 @@ import {
 /**
  * Server half of the organization doors: resolves WHICH doors this
  * organization has (request-cached) and their labels in the active locale,
- * then hands a plain list to the client strip. Rendered by the company
- * layout and by the manager branch of `/dashboard/projects`.
+ * and presents the same admitted destinations in the dashboard directory
+ * and the contextual navigation on organization screens.
  */
 export async function OrganizationDoorsServer({
   ariaLabel,
   className,
+  presentation = "context",
 }: {
-  ariaLabel: string;
+  presentation?: "context" | "menu" | "directory";
+  ariaLabel?: string;
   className?: string;
 }) {
   const [state, t] = await Promise.all([
     loadOrganizationDoors(),
     getTranslations("organizationDoors"),
   ]);
-  if (state.organizationId === null) return null;
+  if (state.organizationId === null) {
+    if (presentation === "directory") redirect(`/${await getLocale()}${dashboardGoalHref("menu")}`);
+    return null;
+  }
+  const label = ariaLabel ?? t("label");
+  if (presentation === "menu") {
+    return <PremiumActionCard href={dashboardGoalHref("organization")} label={label} icon={Building2}
+      size="compact" testId="organization-areas-link" prefetch={false} />;
+  }
   // SEP-4 (DEMAND ≠ SUPPLY): a staffing agency's intake declares what it
   // OFFERS (`agency_offer`), so its door is named for supply, not for need.
   const doors: OrganizationDoorItem[] = state.doors.map((id) => ({
@@ -34,10 +51,22 @@ export async function OrganizationDoorsServer({
     href: ORGANIZATION_DOOR_ROUTES[id],
     label: id === "needs" && state.isStaffingAgency ? t("needsAgency") : t(id),
   }));
+  if (presentation === "directory") {
+    const nav = await getTranslations();
+    return (
+      <section data-navigation-screen="organization" data-testid="organization-door-directory" className="mx-auto grid w-full max-w-5xl gap-4">
+        <NavigationBack href={dashboardGoalHref("menu")} label={nav("auth.onboarding.back")} testId="navigation-back" />
+        <h1 className="font-display text-2xl font-bold">{label}</h1>
+        <CardRail layout="grid" size="compact" label={label} testId="function-rail"
+          prevLabel={nav("common.nav.previous")} nextLabel={nav("common.nav.next")}
+          cards={doors.map(door => ({ ...door, iconKey: ORGANIZATION_DOOR_ICONS[door.id] }))} />
+      </section>
+    );
+  }
   return (
     <OrganizationDoors
       doors={doors}
-      ariaLabel={ariaLabel}
+      ariaLabel={label}
       className={className}
     />
   );

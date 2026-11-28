@@ -40,7 +40,7 @@ const ids = (a: GoalAdmission, goal: string) =>
 
 describe("addressed signed-in categories", () => {
   it("resolves every real category and leaves existing query views in control", () => {
-    for (const id of PUBLIC_INTENT_IDS) {
+    for (const id of [...PUBLIC_INTENT_IDS, "menu", "organization"] as const) {
       expect(dashboardGoalHref(id)).toBe(`/dashboard?category=${id}`);
       expect(selectedDashboardGoal({ category: id })).toBe(id);
     }
