@@ -379,20 +379,31 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
         console.info(`[nav] ${slot} home @${vp.width}: no area switcher on this home`);
       }
       if (vp.width < 640) {
-        const category = slot === "owner" ? "workers" : "work";
-        const entry = page.getByTestId("goal-rail").locator(`a[data-card-id="${category}"]`);
-        await entry.click();
-        const functions = page.getByTestId("function-rail").locator("a[data-rail-card]");
-        await expect(functions.nth(1)).toBeVisible();
-        const [first, second] = await Promise.all([functions.first().boundingBox(), functions.nth(1).boundingBox()]);
-        expect(first).not.toBeNull();
-        expect(second).not.toBeNull();
-        expect(Math.abs(first!.y - second!.y), "two complete choices fit side by side").toBeLessThan(2);
-        expect(second!.x).toBeGreaterThanOrEqual(first!.x + first!.width - 1);
-        await expectNoSidewaysScroll(page, `${slot} function directory`);
-        await page.getByTestId("goal-panel-close").click();
-        await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" && !url.search);
-        await expect(entry).toBeFocused();
+        const categoryViewports = slot === "worker" ? [vp, { width: 375, height: 667 }] : [vp];
+        for (const categoryViewport of categoryViewports) {
+          await page.setViewportSize(categoryViewport);
+          const category = slot === "owner" ? "workers" : "work";
+          const entry = page.getByTestId("goal-rail").locator(`a[data-card-id="${category}"]`);
+          await entry.click();
+          const functions = page.getByTestId("function-rail").locator("a[data-rail-card]");
+          await expect(functions.nth(1)).toBeVisible();
+          if (slot === "worker") {
+            const jobs = functions.first();
+            await expect(jobs).toHaveAttribute("data-card-id", "jobs");
+            await expect(jobs).toHaveAttribute("href", "/lt/jobs");
+            await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+            await expect(jobs).toBeInViewport({ ratio: 1 });
+          }
+          const [first, second] = await Promise.all([functions.first().boundingBox(), functions.nth(1).boundingBox()]);
+          expect(first).not.toBeNull();
+          expect(second).not.toBeNull();
+          expect(Math.abs(first!.y - second!.y), "two complete choices fit side by side").toBeLessThan(2);
+          expect(second!.x).toBeGreaterThanOrEqual(first!.x + first!.width - 1);
+          await expectNoSidewaysScroll(page, `${slot} function directory`);
+          await page.getByTestId("goal-panel-close").click();
+          await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" && !url.search);
+          await expect(entry).toBeFocused();
+        }
       }
       await ctx.close();
     }

@@ -81,7 +81,10 @@ describe("the header follows the acting role, the primary row stays the core loo
 
   it("a customer finds their requests first in More — by the HELD role, like the page's gate", () => {
     expect(header).toMatch(/const customerDoors = customerHeaderDoors\(auth\?\.roles \?\? \[\], activeWorkspace\);/);
-    expect(CUSTOMER_HEADER_DOORS.map((d) => d.href)).toEqual(["/dashboard/buyer"]);
+    expect(CUSTOMER_HEADER_DOORS.map(({ href, tabLabelKey }) => [href, tabLabelKey])).toEqual([
+      ["/dashboard/buyer", "roleDashboards.buyer.title"],
+      ["/dashboard/buyer?tab=menu", "activitySetupHub.buyer"],
+    ]);
     expect(existsSync(join(__dirname, "../../app/[locale]/dashboard/buyer/page.tsx"))).toBe(true);
     const coreHrefs = new Set(getCoreNavItems().map((i) => i.href));
     for (const d of CUSTOMER_HEADER_DOORS) expect(coreHrefs.has(d.href)).toBe(false);
