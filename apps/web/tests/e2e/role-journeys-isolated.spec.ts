@@ -1028,7 +1028,10 @@ test("J-RPT. the employer's report counts the work it confirmed; its hours sheet
   expect(s.entryId, "J-WRK recorded and confirmed work").toBeTruthy();
   const co = as(CO);
   await co.goto(`${BASE}/en/dashboard/reports`);
+  await expect(co.getByTestId("reports-org-journal")).toHaveCount(0);
+  await co.getByRole("main").locator('a[href$="?view=journal"]').click();
   const journal = co.getByTestId("reports-org-journal");
+  await expect(co.getByTestId("reports-org-finance")).toHaveCount(0);
   await expect(journal, "the organization's journal report is on the reports page").toBeVisible({ timeout: 30_000 });
   const tile = (label: string) =>
     journal.locator("div").filter({ has: co.locator("dt", { hasText: label }) }).locator("dd").first();
