@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
 import {
+  ASSISTANT_HREF,
   GOAL_FRAGMENT_PREFIX,
   MORE_GOAL_ID,
   canonicalGoalId,
@@ -117,6 +118,7 @@ const readServerFragment = () => "";
  */
 export function GoalNavigator({
   goals: ownGoals,
+  selectedGoal,
   more,
   professions,
   sectors,
@@ -126,6 +128,7 @@ export function GoalNavigator({
   lead,
 }: {
   goals: readonly NavigatorGoal[];
+  selectedGoal?: string;
   /**
    * One extra card after the goals: "More" — the areas that belong to no
    * goal (signed-in: work in numbers, profile, gallery …). It behaves like a
@@ -149,8 +152,9 @@ export function GoalNavigator({
     [ownGoals, more],
   );
   // The fragment names a card of THIS navigator, or nothing is open.
-  const active =
-    goals.find((g) => g.id === canonicalGoalId(goalIdFromFragment(fragment))) ?? null;
+  const active = selectedGoal
+    ? goals.find((g) => g.id === selectedGoal) ?? null
+    : goals.find((g) => g.id === canonicalGoalId(goalIdFromFragment(fragment))) ?? null;
   const activeId = active?.id ?? null;
   // A GOAL CHOSEN WHILE THE PAGE IS STARTING IS NOT LOST. The goal cards are
   // real links, so a tap before the scripts attach sets the fragment
@@ -183,6 +187,7 @@ export function GoalNavigator({
     setStarted(true);
   }, []);
   useEffect(() => {
+    if (selectedGoal) return;
     mountedNavigators += 1;
     const restore = () => {
       // What the person last asked for; before any announcement, the address
@@ -221,12 +226,13 @@ export function GoalNavigator({
         if (mountedNavigators === 0) askedFragment = null;
       }, 0);
     };
-  }, [bootFragment, bootPath]);
+  }, [bootFragment, bootPath, selectedGoal]);
 
   const [tab, setTab] = useState<"functions" | "professions">("functions");
   const [sector, setSector] = useState<string | null>(null);
   const [fullList, setFullList] = useState(false);
   const Heading = headingLevel;
+  const PanelHeading = selectedGoal ? "h1" : "h2";
 
   const select = (card: RailCard) => {
     if (card.id === activeId) return;
@@ -290,28 +296,32 @@ export function GoalNavigator({
       data-testid="goal-navigator"
       className="relative flex min-w-0 scroll-mt-32 flex-col gap-4"
     >
-      <Heading className="font-display text-xl font-bold tracking-tightest text-text-primary sm:text-2xl">
-        {labels.heading}
-      </Heading>
-      {lead && (
-        <p
-          data-testid="goal-lead"
-          className="-mt-2 max-w-3xl text-sm leading-snug text-text-secondary sm:text-base"
-        >
-          {lead}
-        </p>
-      )}
+      {!selectedGoal && (
+        <>
+          <Heading className="font-display text-xl font-bold tracking-tightest text-text-primary sm:text-2xl">
+            {labels.heading}
+          </Heading>
+          {lead && (
+            <p
+              data-testid="goal-lead"
+              className="-mt-2 max-w-3xl text-sm leading-snug text-text-secondary sm:text-base"
+            >
+              {lead}
+            </p>
+          )}
 
-      <CardRail
-        label={labels.heading}
-        testId="goal-rail"
-        size="compact"
-        cards={goals}
-        activeId={activeId}
-        onSelect={select}
-        prevLabel={labels.previous}
-        nextLabel={labels.next}
-      />
+          <CardRail
+            label={labels.heading}
+            testId="goal-rail"
+            size="compact"
+            cards={goals}
+            activeId={activeId}
+            onSelect={select}
+            prevLabel={labels.previous}
+            nextLabel={labels.next}
+          />
+        </>
+      )}
 
       {/* Before the scripts are alive: one hidden panel per goal, shown by
           `:target` alone. The anchor sits at the top of the navigator so the
@@ -376,18 +386,25 @@ export function GoalNavigator({
       {active && (
         <div data-testid="goal-panel" data-goal={active.id} className={cn("flex", PANEL_CLASS)}>
           <div className="flex items-start justify-between gap-3">
-            <h2 aria-live="polite" className={PANEL_TITLE_CLASS}>
+            <PanelHeading aria-live="polite" className={PANEL_TITLE_CLASS}>
               {active.title}
-            </h2>
-            <button
-              type="button"
-              onClick={close}
-              data-testid="goal-panel-close"
-              className={PANEL_CLOSE_CLASS}
-            >
-              <X aria-hidden className="size-4" />
-              {labels.close}
-            </button>
+            </PanelHeading>
+            {selectedGoal ? (
+              <Link href={ASSISTANT_HREF} data-testid="goal-panel-close" className={PANEL_CLOSE_CLASS}>
+                <X aria-hidden className="size-4" />
+                {labels.close}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={close}
+                data-testid="goal-panel-close"
+                className={PANEL_CLOSE_CLASS}
+              >
+                <X aria-hidden className="size-4" />
+                {labels.close}
+              </button>
+            )}
           </div>
 
           {active.hasCatalogue && (

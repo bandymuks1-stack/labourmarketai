@@ -27,6 +27,7 @@ import { AccountMenu } from "@/components/app/account-menu";
 import { LocaleSwitcher } from "@/components/marketing/locale-switcher";
 import { LmLogo } from "@/components/ui/lm-logo";
 import { AnchoredOverlay } from "@/components/ui/anchored-overlay";
+import { DashboardMenuGoals } from "@/components/navigation/dashboard-goal-choices";
 import { MobileSheet } from "@/components/ui/MobileSheet";
 import { WorkspaceChip } from "./workspace-chip";
 import { iconControl } from "./icon-scale";
@@ -78,9 +79,11 @@ export function ConversationHeader({
   nav,
   mobile = false,
   journalDay,
+  categoryLabel,
 }: {
   title: string;
   nav: ConversationNavLabels;
+  categoryLabel?: string | null;
   /** Force the phone layout (used by the mobile design preview). */
   mobile?: boolean;
   /** The chat's live answer to "which work day did the person name?" (the
@@ -92,7 +95,7 @@ export function ConversationHeader({
   const t = useTranslations();
   // Any simple-shell screen that is not the conversation itself is a
   // projection — it gets the one honest way back to the operating center.
-  const isProjection = pathname !== "/dashboard";
+  const isProjection = pathname !== "/dashboard" || Boolean(categoryLabel);
 
   // THE NAV MODEL — one source (`lib/config/navigation.ts`), split by priority.
   // Admin is a permission dimension, not a catalogue feature: the admin
@@ -126,10 +129,10 @@ export function ConversationHeader({
     actingRole === "company" || actingRole === "agency" ? [] : personalHeaderDoors(auth?.roles ?? [], activeWorkspace);
   const overflow = [...personalDoors, ...organizationAreas, ...customerDoors, ...getHeaderOverflowNavItems({ isAdmin })];
   const allItems = [...primary, ...overflow];
-  const active = activeNavItem(pathname, allItems);
+  const active = categoryLabel ? null : activeNavItem(pathname, allItems);
   const activeOverflow = active && overflow.some((i) => i.id === active.id) ? active : null;
   const placeKey = headerPlaceLabelKey(pathname, allItems);
-  const place = placeKey ? t(placeKey) : null;
+  const place = categoryLabel ?? (placeKey ? t(placeKey) : null);
   const badges = auth?.badges ?? {};
   const badgeOf = (item: NavItem) => (item.id === "admin" ? 0 : (badges[item.id] ?? 0));
   const openJournal = useJournalTap(journalDay, `${auth?.user?.id ?? ""}:${auth?.activeWorkspaceId ?? ""}`);
@@ -538,8 +541,9 @@ function HeaderMoreMenu({
               close();
             }
           }}
-          className="w-60 max-w-[calc(100vw-2rem)] rounded-md border border-ink-600 bg-ink-800 p-1.5 shadow-lg"
+          className="w-80 max-w-[calc(100vw-2rem)] rounded-md border border-ink-600 bg-ink-800 p-3 shadow-lg"
         >
+          <DashboardMenuGoals onNavigate={() => setOpen(false)} />
           <ul className="flex flex-col gap-0.5">
             {items.map((item) => {
               const Icon = NAV_ICONS[item.iconKey];
@@ -637,6 +641,7 @@ function HeaderAreaSheet({
         <NavBadge id="sheet" count={total} />
       </button>
       <MobileSheet open={open} onClose={() => setOpen(false)} title={sheetTitle} closeLabel={closeLabel}>
+        <DashboardMenuGoals onNavigate={() => setOpen(false)} />
         <ul data-testid="header-nav-sheet" className="grid grid-cols-2 gap-2 pb-2">
           {items.map((item) => {
             const ItemIcon = NAV_ICONS[item.iconKey];

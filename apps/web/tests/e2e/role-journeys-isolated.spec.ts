@@ -1046,3 +1046,47 @@ test("J-RPT. the employer's report counts the work it confirmed; its hours sheet
   await expect(co.getByRole("main")).toBeVisible({ timeout: 30_000 });
   await expect(co.locator('[data-testid^="hours-state-"]'), "the hours sheet is usable for the company").toHaveCount(0);
 });
+
+test("J-NAV. one category from a projection shows only the worker's or employer's admitted functions", async () => {
+  for (const [address, width, trigger, cardId, destination] of [
+    [EMP, 375, "header-nav-sheet-trigger", "companyNeed", "/company-need"],
+    [CO, 1440, "header-nav-more", "area-people", "/dashboard/company/people"],
+  ] as const) {
+    const page = as(address);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${BASE}/lt/dashboard/journal`);
+    await page.getByTestId(trigger).click();
+    const menu = page.getByTestId("header-goal-choices");
+    await expect(menu.getByRole("heading", { name: "Ką norite padaryti?" })).toBeVisible();
+    await expect(menu.getByRole("link")).toHaveCount(6);
+    const places = page.getByTestId("header-shared-places");
+    await expect(places.getByRole("heading", { name: "Kitos vietos", exact: true })).toBeVisible();
+    for (const id of ["tasks", "documents"]) {
+      await expect(places.locator(`[data-card-id="${id}"]`)).toHaveAttribute("href", `/lt/dashboard/${id}`);
+    }
+    await menu.locator('[data-card-id="workers"]').click();
+    const categoryUrl = `${BASE}/lt/dashboard?category=workers`;
+    await expect(page).toHaveURL(categoryUrl);
+    const panel = page.getByTestId("goal-panel");
+    await expect(panel).toHaveAttribute("data-goal", "workers");
+    await expect(page.getByTestId("goal-rail")).toHaveCount(0);
+    await expect(page.getByTestId("conversation-chat")).toHaveCount(0);
+    await expect(page.getByTestId("app-header")).toHaveCount(1);
+    await expect(panel.locator('[data-card-id="area-people"]')).toHaveCount(address === CO ? 1 : 0);
+    const target = panel.locator(`[data-card-id="${cardId}"]`);
+    await expect(target).toHaveAttribute("href", `/lt${destination}`);
+    await target.click();
+    await expect(page).toHaveURL(`${BASE}/lt${destination}`);
+    await page.goBack();
+    await expect(page).toHaveURL(categoryUrl);
+    await page.reload();
+    await expect(panel).toHaveAttribute("data-goal", "workers");
+    await page.goBack();
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard/journal`);
+  }
+
+  const worker = as(EMP);
+  await worker.goto(`${BASE}/lt/dashboard#goal=orders`);
+  await expect(worker).toHaveURL(`${BASE}/lt/dashboard?category=services`);
+  await expect(worker.getByTestId("goal-panel")).toHaveAttribute("data-goal", "services");
+});

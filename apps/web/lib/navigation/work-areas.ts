@@ -128,6 +128,12 @@ export const ORGANIZATION_EDUCATION_AREA: WorkArea = {
  */
 /** "Invite a worker / an employee": the invitation panel, employee type. */
 export const WORKER_INVITE_HREF = "/dashboard/network?invite=1&type=join_as_employee";
+
+/** Open the existing worker invitation form for the organization the caller is viewing. */
+export function workerInviteHref(organizationId: string): string {
+  return `${WORKER_INVITE_HREF}&org=${encodeURIComponent(organizationId)}`;
+}
+
 /** "Add / create an organisation": the setup form in CREATE mode. Without
  *  `new=1` the form EDITS the active or single owned company, so "+ Add
  *  company" used to open the existing company's profile. `new=1` still

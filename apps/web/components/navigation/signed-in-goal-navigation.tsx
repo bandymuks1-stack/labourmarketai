@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
+import { DashboardGoalRail } from "./dashboard-goal-choices";
+import type { PublicIntentId } from "@/lib/navigation/public-intents";
 import { GoalNavigation, type OwnGoalFunction } from "@/components/navigation/goal-navigation";
 import { signedInGoals } from "@/lib/navigation/signed-in-goals";
 import { loadGoalAdmission } from "@/lib/navigation/signed-in-goals-server";
@@ -11,10 +13,11 @@ import { loadGoalAdmission } from "@/lib/navigation/signed-in-goals-server";
  * read goes through the request-cached readers the layout gate already ran;
  * the labels are the keys those functions already carry elsewhere.
  */
-export async function SignedInGoalNavigation() {
-  const [admission, t] = await Promise.all([loadGoalAdmission(), getTranslations()]);
+export async function SignedInGoalNavigation({ selectedGoal }: { selectedGoal?: PublicIntentId } = {}) {
+  if (!selectedGoal) return <DashboardGoalRail />;
+  const [admission, t] = await Promise.all([loadGoalAdmission(selectedGoal), getTranslations()]);
   const own = new Map<string, readonly OwnGoalFunction[]>(
-    signedInGoals(admission).map((goal) => [
+    signedInGoals(admission).filter((goal) => goal.id === selectedGoal).map((goal) => [
       goal.id,
       goal.functions.map((fn) => ({
         id: fn.id,
@@ -24,5 +27,5 @@ export async function SignedInGoalNavigation() {
       })),
     ]),
   );
-  return <GoalNavigation ownFunctions={own} />;
+  return <GoalNavigation ownFunctions={own} selectedGoal={selectedGoal} />;
 }

@@ -10,6 +10,10 @@ import { AmbientGlow } from "@/components/decor/ambient-glow";
 import { LanguageFeedbackWidget } from "@/components/app/language-feedback-widget";
 import { SessionTelemetry } from "@/components/app/session-telemetry";
 import { SpineStream } from "@/components/app/spine-stream";
+import { DashboardGoalMenuProvider } from "@/components/navigation/dashboard-goal-choices";
+import { dashboardGoalHref } from "@/lib/navigation/dashboard-goal";
+import { PUBLIC_INTENTS } from "@/lib/navigation/public-intents";
+import { GOAL_ICONS } from "@/lib/navigation/nav-card-icons";
 import { DashboardChrome } from "@/components/app/dashboard-chrome";
 import type { ConversationNavLabels } from "@/components/app/conversation/chat/conversation-header";
 import { AuthProvider } from "@/lib/auth/context";
@@ -264,8 +268,9 @@ export default async function DashboardLayout({
   // The active organization's declared capabilities name the education area
   // in the header (UX_GAPS I-1). Request-cached: the organization pages read
   // the same rows in the same render. Read beside the labels, not after them.
-  const [tChat, activeOrganizationCapabilities] = await Promise.all([
+  const [tChat, tMenu, activeOrganizationCapabilities] = await Promise.all([
     getTranslations("conversation.chat"),
+    getTranslations(),
     activeOrganizationId
       ? readOrganizationCapabilities(activeOrganizationId)
       : Promise.resolve<readonly string[]>([]),
@@ -317,17 +322,30 @@ export default async function DashboardLayout({
             failing its next action ("Failed to find Server Action"). */}
         <StaleBuildRecovery />
         <AmbientGlow />
-        <DashboardChrome
-          nav={nav}
-          headerTitle={tChat("headerTitle")}
-        >
-          {/* Same reason: after a switch the shell and the chip commit as soon
-              as the layout's own reads finish; the page streams in under the
-              section skeleton. Same workspace = same key = navigation as before. */}
-          <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
-            {children}
-          </Suspense>
-        </DashboardChrome>
+        <DashboardGoalMenuProvider menu={{
+          heading: tMenu("siteNav.nav.heading"),
+          otherPlaces: tMenu("todayScreen.home.stations.title"),
+          previous: tMenu("common.nav.previous"),
+          next: tMenu("common.nav.next"),
+          cards: PUBLIC_INTENTS.map(({ id }) => ({
+            id,
+            href: dashboardGoalHref(id),
+            iconKey: GOAL_ICONS[id],
+            label: tMenu(`siteNav.intents.${id}.short`),
+          })),
+        }}>
+          <DashboardChrome
+            nav={nav}
+            headerTitle={tChat("headerTitle")}
+          >
+            {/* Same reason: after a switch the shell and the chip commit as soon
+                as the layout's own reads finish; the page streams in under the
+                section skeleton. Same workspace = same key = navigation as before. */}
+            <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
+              {children}
+            </Suspense>
+          </DashboardChrome>
+        </DashboardGoalMenuProvider>
         {/* v1 tester language-feedback widget — authenticated sessions only. */}
         <LanguageFeedbackWidget />
       </AuthProvider>

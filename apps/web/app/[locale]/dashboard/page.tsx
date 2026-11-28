@@ -1,4 +1,7 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { selectedDashboardGoal } from "@/lib/navigation/dashboard-goal";
+import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
 
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -118,6 +121,10 @@ export default async function DashboardHomePage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
+
+  const query = await searchParams;
+  const category = selectedDashboardGoal(query);
+  if (category) return <SignedInGoalNavigation selectedGoal={category} />;
 
   const session = await getSessionProfile();
   // WHICH ROLE OPENS THIS SCREEN (W6 honesty, 2026-09-06). The old null-to-
@@ -298,7 +305,7 @@ export default async function DashboardHomePage({
   // so no message namespace is added to the client bundle and the internal
   // token never travels to the browser. An unknown `?notice=` yields null and
   // renders nothing, rather than echoing whatever was typed into the URL.
-  const noticeParam = (await searchParams).notice;
+  const noticeParam = query.notice;
   const refusedRole = parseAccessNotice(
     typeof noticeParam === "string" ? noticeParam : null,
   );
@@ -462,6 +469,11 @@ export default async function DashboardHomePage({
         // chat's own opening composition (the worker's "now" above the
         // greeting and the composer). One home, one conversation.
         openingContext={workerToday ? <TodayScreen locale={locale as ActiveLocale} /> : companyOpeningContext}
+        openingNavigation={!workerToday && !companyModel ? (
+          <Suspense fallback={<div className="min-h-[13rem]" aria-hidden />}>
+            <SignedInGoalNavigation />
+          </Suspense>
+        ) : undefined}
         openingContextWide={Boolean(workerToday)}
         countryLabels={countryLabels}
         educationWorkspace={educationWorkspace}

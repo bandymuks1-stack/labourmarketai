@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { dashboardGoalHref, selectedDashboardGoal } from "@/lib/navigation/dashboard-goal";
 import { PUBLIC_INTENT_IDS } from "@/lib/navigation/public-intents";
 import {
   SIGNED_IN_GOAL_FUNCTIONS,
@@ -31,11 +32,24 @@ const messageAt = (key: string): unknown =>
 
 const WORKER: GoalAdmission = { heldRoles: ["worker"], opensCompanySpace: false, education: false };
 const EMPLOYER: GoalAdmission = { heldRoles: ["company"], opensCompanySpace: true, education: false };
-const INSTITUTION: GoalAdmission = { heldRoles: [], opensCompanySpace: true, education: true };
+const INSTITUTION: GoalAdmission = { heldRoles: [], opensCompanySpace: true, education: true, canOpenEducation: true };
 const CUSTOMER: GoalAdmission = { heldRoles: ["customer"], opensCompanySpace: false, education: false };
 const NOBODY: GoalAdmission = { heldRoles: [], opensCompanySpace: false, education: false };
 const ids = (a: GoalAdmission, goal: string) =>
   signedInGoals(a).find((g) => g.id === goal)!.functions.map((f) => f.id);
+
+describe("addressed signed-in categories", () => {
+  it("resolves every real category and leaves existing query views in control", () => {
+    for (const id of PUBLIC_INTENT_IDS) {
+      expect(dashboardGoalHref(id)).toBe(`/dashboard?category=${id}`);
+      expect(selectedDashboardGoal({ category: id })).toBe(id);
+    }
+    for (const query of [
+      {}, { category: "admin" }, { category: ["work", "workers"] },
+      { category: "work", result: "experiences" }, { category: "workers", notice: "needs_company_role" },
+    ]) expect(selectedDashboardGoal(query)).toBeNull();
+  });
+});
 
 describe("all six goals for every role", () => {
   it.each([["worker", WORKER], ["employer", EMPLOYER], ["institution", INSTITUTION], ["customer", CUSTOMER], ["nobody", NOBODY]] as const)(
@@ -71,12 +85,12 @@ describe("functions adapted to the role, never a page that turns the person away
     expect(ids(CUSTOMER, "contractors")[0]).toBe("area-buyer");
   });
 
-  it("no operator route, and each route once per goal", () => {
+  it("keeps operator routes private and offers each addressed function once per goal", () => {
     for (const a of [WORKER, EMPLOYER, INSTITUTION, CUSTOMER]) {
       for (const g of signedInGoals(a)) {
         expect(g.functions.some((f) => f.href.startsWith("/dashboard/admin"))).toBe(false);
-        const paths = g.functions.map((f) => (f.href.startsWith("/#") ? f.href : f.href.split(/[?#]/)[0]));
-        expect(new Set(paths).size, g.id).toBe(paths.length);
+        const destinations = g.functions.map((f) => f.href);
+        expect(new Set(destinations).size, g.id).toBe(destinations.length);
       }
     }
   });
@@ -97,8 +111,11 @@ describe("every card is a real, existing step with a real label", () => {
     const company = read("components/app/organization/company-model-screen.tsx");
     expect(screen).toMatch(/<SignedInGoalNavigation \/>/);
     expect(company).toMatch(/<SignedInGoalNavigation \/>/);
+    const dashboard = read("app/[locale]/dashboard/page.tsx");
+    expect(dashboard).toMatch(/openingNavigation=\{!workerToday && !companyModel[\s\S]*?<SignedInGoalNavigation \/>/);
     const wrapper = read("components/navigation/signed-in-goal-navigation.tsx");
-    expect(wrapper).toMatch(/<GoalNavigation ownFunctions=\{own\} \/>/);
+    expect(wrapper).toMatch(/<DashboardGoalRail \/>/);
+    expect(wrapper).toMatch(/<GoalNavigation ownFunctions=\{own\} selectedGoal=\{selectedGoal\} \/>/);
     expect(read("lib/navigation/signed-in-goals.ts")).not.toMatch(/PUBLIC_INTENT_IDS = |const .*GOAL_IDS/);
   });
 });

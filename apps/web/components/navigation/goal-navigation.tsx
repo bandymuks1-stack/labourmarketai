@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { GoalNavigator } from "@/components/navigation/goal-navigator";
-import { PUBLIC_INTENTS, goalHref } from "@/lib/navigation/public-intents";
+import { PUBLIC_INTENTS, goalHref, type PublicIntentId } from "@/lib/navigation/public-intents";
 import {
   FUNCTION_ICONS,
   GOAL_ICONS,
@@ -33,16 +33,18 @@ export async function GoalNavigation({
   headingLevel = "h2",
   lead,
   ownFunctions,
+  selectedGoal,
 }: {
   headingLevel?: "h1" | "h2";
+  selectedGoal?: PublicIntentId;
   lead?: string;
   /**
    * SIGNED IN (CAROUSEL_NAVIGATION_SPEC N4, owner P0 2026-11-23): the same
    * six goals, each opening the functions THIS person may use
    * (`components/navigation/signed-in-goal-navigation.tsx` builds the map
    * from `lib/navigation/signed-in-goals.ts`). Same navigator, same cards,
-   * same `#goal=` state as the public home. Kept as plain data so the public
-   * landing's import graph never reaches the signed-in modules.
+   * same profession catalogue. The authenticated URL selects one entry.
+   * Plain data keeps signed-in modules out of the public landing.
    */
   ownFunctions?: ReadonlyMap<string, readonly OwnGoalFunction[]>;
 }) {
@@ -55,13 +57,15 @@ export async function GoalNavigation({
   const sectorLabel = new Map(
     WORK_CATEGORIES.map((c) => [c.key as string, c[locale as keyof WorkLabel] ?? c.en]),
   );
-  const cards = professionCards();
+  const cards = !selectedGoal || CATALOGUE_GOALS.has(selectedGoal) ? professionCards() : [];
   const usedSectors = [...new Set(cards.map((c) => c.sector as string))];
 
   return (
     <GoalNavigator
+      key={selectedGoal}
       locale={locale}
       headingLevel={headingLevel}
+      selectedGoal={selectedGoal}
       lead={lead}
       goals={withOwnFunctions(
         PUBLIC_INTENTS.map((intent) => ({
@@ -124,5 +128,8 @@ function withOwnFunctions<G extends { readonly id: string; readonly functions: r
   own: ReadonlyMap<string, readonly OwnGoalFunction[]> | undefined,
 ): readonly G[] {
   if (!own) return goals;
-  return goals.map((goal) => ({ ...goal, functions: own.get(goal.id) ?? goal.functions }));
+  return goals.flatMap((goal) => {
+    const functions = own.get(goal.id);
+    return functions ? [{ ...goal, functions }] : [];
+  });
 }

@@ -31,6 +31,7 @@
  * PURE: no IO, no React.
  */
 
+import { getDashboardModule, getModuleRoute } from "@/lib/dashboard/dashboard-module-registry";
 import { routeRequirement } from "@/lib/auth/role-gated-routes";
 import { FUNCTION_ICONS, type NavCardIconKey } from "@/lib/navigation/nav-card-icons";
 import {
@@ -43,6 +44,8 @@ import {
   ORGANIZATION_EDUCATION_AREA,
   ORGANIZATION_WORK_AREAS,
   PERSONAL_WORK_AREAS,
+  workerInviteHref,
+  learnerInviteHref,
   type WorkArea,
   type WorkAreaIconKey,
 } from "@/lib/navigation/work-areas";
@@ -56,6 +59,13 @@ export type GoalAdmission = {
   readonly opensCompanySpace: boolean;
   /** The active organization holds the education capability. */
   readonly education: boolean;
+  /** The education page admits the governed active organization. A delegated
+   *  invitation to a school does not grant access to its institution screen. */
+  readonly canOpenEducation?: boolean;
+  /** The acting organization has the staffing capability and permits operations. */
+  readonly operatesAgency?: boolean;
+  /** Supplied only for a validated active workspace where this person can invite. */
+  readonly invitationOrganizationId?: string;
 };
 
 export type SignedInFunction = {
@@ -66,7 +76,7 @@ export type SignedInFunction = {
   /** Full message key (root translator). */
   readonly labelKey: string;
   /** Where the card comes from — decides its admission rule. */
-  readonly source: "personal" | "organization" | "education" | "customer" | "public";
+  readonly source: "personal" | "organization" | "education" | "agency" | "invitation" | "customer" | "public";
 };
 
 /** A work area's icon in the card system (one icon set per surface). */
@@ -139,6 +149,34 @@ export const SIGNED_IN_GOAL_FUNCTIONS: Readonly<Record<PublicIntentId, readonly 
     personal("world"),
     personal("journal"),
     personal("cv"),
+    {
+      id: "bookings",
+      href: getModuleRoute("bookings"),
+      labelKey: getDashboardModule("bookings").labelKey,
+      iconKey: "handshake",
+      source: "personal",
+    },
+    {
+      id: "skills",
+      href: "/dashboard/profile?tab=skills",
+      labelKey: "quickNav.capabilities",
+      iconKey: "clipboardCheck",
+      source: "personal",
+    },
+    {
+      id: "background",
+      href: "/dashboard/profile?tab=background",
+      labelKey: "quickNav.background",
+      iconKey: "graduationCap",
+      source: "personal",
+    },
+    {
+      id: "my-experiences",
+      href: "/dashboard?result=experiences&full=1",
+      labelKey: "conversation.results.experiences.title",
+      iconKey: "messagesSquare",
+      source: "personal",
+    },
     personal("profile"),
     personal("numbers"),
     personal("gallery"),
@@ -148,9 +186,23 @@ export const SIGNED_IN_GOAL_FUNCTIONS: Readonly<Record<PublicIntentId, readonly 
     org("need"),
     org("candidates"),
     org("people"),
+    {
+      id: "candidate-drafts",
+      href: "/dashboard/candidates",
+      labelKey: "candidates.title",
+      iconKey: "fileText",
+      source: "organization",
+    },
     org("projects"),
     org("work"),
     org("capacity"),
+    {
+      id: "review-inbox",
+      href: "/dashboard/inbox",
+      labelKey: "journal.inbox.title",
+      iconKey: "inbox",
+      source: "organization",
+    },
     ...publicFunctions("workers"),
   ],
   services: [org("offer"), org("market"), ...publicFunctions("services")],
@@ -160,7 +212,24 @@ export const SIGNED_IN_GOAL_FUNCTIONS: Readonly<Record<PublicIntentId, readonly 
     fromArea(ORGANIZATION_EDUCATION_AREA, "education"),
     ...publicFunctions("partners"),
   ],
-  agencies: [org("clients"), ...publicFunctions("agencies")],
+  agencies: [
+    org("clients"),
+    {
+      id: "agency-roster",
+      href: `${org("people").href}#company-team`,
+      labelKey: "companyModel.people",
+      iconKey: "users",
+      source: "agency",
+    },
+    {
+      id: "agency-offer",
+      href: `${org("need").href}?audience=offer#demand-intake`,
+      labelKey: "roleDashboards.company.agencyMode.actions.offer.label",
+      iconKey: "briefcase",
+      source: "agency",
+    },
+    ...publicFunctions("agencies"),
+  ],
 };
 
 /** A route without its query and hash — what a gate and a page are keyed on. */
@@ -186,8 +255,12 @@ export function functionIsAdmitted(fn: SignedInFunction, admission: GoalAdmissio
   switch (fn.source) {
     case "organization":
       return admission.opensCompanySpace || admission.heldRoles.includes("company");
+    case "agency":
+      return admission.opensCompanySpace && admission.operatesAgency === true;
+    case "invitation":
+      return admission.opensCompanySpace && Boolean(admission.invitationOrganizationId);
     case "education":
-      return admission.opensCompanySpace && admission.education;
+      return admission.opensCompanySpace && admission.education && admission.canOpenEducation === true;
     case "customer":
       return admission.heldRoles.includes("customer");
     default:
@@ -202,8 +275,8 @@ export type SignedInGoal = {
 
 /**
  * ALL SIX GOALS, in the public order, each with the cards this person may
- * open — every route once per goal (a public function and an area can name
- * the same page). A goal never ends up empty: its public functions are open
+ * open. Query views and fragments can open different functions of one page.
+ * Each exact destination appears once. The goal's public functions are open
  * to every signed-in person.
  */
 export function signedInGoals(admission: GoalAdmission): readonly SignedInGoal[] {
@@ -211,11 +284,29 @@ export function signedInGoals(admission: GoalAdmission): readonly SignedInGoal[]
     const seen = new Set<string>();
     const functions = SIGNED_IN_GOAL_FUNCTIONS[id].filter((fn) => {
       if (!functionIsAdmitted(fn, admission)) return false;
-      const key = fn.href.startsWith("/#") ? fn.href : routePath(fn.href);
-      if (seen.has(key)) return false;
-      seen.add(key);
+      if (seen.has(fn.href)) return false;
+      seen.add(fn.href);
       return true;
     });
+    const orgId = admission.invitationOrganizationId;
+    if (admission.opensCompanySpace && orgId) {
+      // The invitation panel otherwise selects the first organization in its list.
+      // A navigation from this workspace must open the form for this organization.
+      if (id === "workers") functions.push({
+        id: "invite-worker",
+        href: workerInviteHref(orgId),
+        labelKey: "conversation.actions.company.inviteWorker.label",
+        iconKey: "userSearch",
+        source: "invitation",
+      });
+      if (id === "partners" && admission.education) functions.push({
+        id: "invite-learner",
+        href: learnerInviteHref(orgId),
+        labelKey: "roleDashboards.company.learners.invite",
+        iconKey: "graduationCap",
+        source: "invitation",
+      });
+    }
     return { id, functions };
   });
 }

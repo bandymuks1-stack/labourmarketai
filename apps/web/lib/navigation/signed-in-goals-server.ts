@@ -1,8 +1,11 @@
 import "server-only";
 
 import { readActiveRoleRows } from "@/lib/auth/profile-roles";
-import { getWorkspaceContext } from "@/lib/company/active-organization";
-import { workspaceOpensCompanySpace } from "@/lib/company/organization-authority";
+import { getWorkspaceContext, governedActiveOrganizationId } from "@/lib/company/active-organization";
+import { actsAsAgency } from "@/lib/company/agency-capability";
+import { getInvitationOrganizations } from "@/lib/company/managed-organizations";
+import type { PublicIntentId } from "@/lib/navigation/public-intents";
+import { activeOrganizationAuthority } from "@/lib/company/organization-authority";
 import type { GoalAdmission } from "@/lib/navigation/signed-in-goals";
 import { EDUCATION_ROLE } from "@/lib/organizations/capabilities";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
@@ -20,7 +23,7 @@ import { createClient } from "@/lib/supabase/server";
  * (the reader's own rule) — an unknown role state is never drawn as a
  * confident set of cards.
  */
-export async function loadGoalAdmission(): Promise<GoalAdmission> {
+export async function loadGoalAdmission(goal: PublicIntentId): Promise<GoalAdmission> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -30,17 +33,37 @@ export async function loadGoalAdmission(): Promise<GoalAdmission> {
     readActiveRoleRows(supabase, user.id),
     getWorkspaceContext(),
   ]);
-  const opensCompanySpace = workspaceOpensCompanySpace(workspace);
+  const { authority, organizationId } = activeOrganizationAuthority(workspace);
+  const opensCompanySpace = authority.canOpen;
   const active = workspace.workspaces.find(
     (w) => w.kind === "organization" && w.id === workspace.activeWorkspaceId,
   );
-  let education = false;
-  if (opensCompanySpace && active) {
-    try {
-      education = (await readOrganizationCapabilities(active.id)).includes(EDUCATION_ROLE);
-    } catch {
-      education = false;
-    }
+  const capabilities = opensCompanySpace && active
+    ? await readOrganizationCapabilities(active.id).catch(() => [])
+    : [];
+  const education = capabilities.includes(EDUCATION_ROLE);
+  const educationOrg = active && education ? governedActiveOrganizationId({
+    activeOrganization: {
+      ...active,
+      organizationType: active.organizationType ?? "other",
+      relationship: active.relationship ?? "other",
+    },
+  }) : null;
+  const offersInvitation = goal === "workers" || (goal === "partners" && education);
+  let invitationOrganizationId: string | undefined;
+  if (offersInvitation && opensCompanySpace && organizationId) {
+    // The workspace role covers owners/admins. The invite panel's own reader
+    // also knows per-member delegation, including institutions without a company.
+    const mayInvite = authority.canManageInvitations || (await getInvitationOrganizations().catch(() => []))
+      .some((organization) => organization.id === organizationId);
+    if (mayInvite) invitationOrganizationId = organizationId;
   }
-  return { heldRoles: roleRows.map((r) => r.role), opensCompanySpace, education };
+  return {
+    heldRoles: roleRows.map((r) => r.role),
+    opensCompanySpace,
+    education,
+    canOpenEducation: Boolean(educationOrg && educationOrg === organizationId),
+    operatesAgency: active?.companyBound === true && authority.canOperate && actsAsAgency(active.companyType, capabilities),
+    invitationOrganizationId,
+  };
 }
