@@ -1,0 +1,130 @@
+import { text } from "node:stream/consumers";
+import { createElement, type ReactElement } from "react";
+import { prerenderToNodeStream } from "react-dom/static";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { COMMAND_REGISTRY } from "@/lib/navigation/command-registry";
+import { ADMIN_NAV_ITEM } from "@/lib/config/navigation";
+import { dashboardGoalHref } from "@/lib/navigation/dashboard-goal";
+import { GOAL_ICONS } from "@/lib/navigation/nav-card-icons";
+import { PUBLIC_INTENT_IDS } from "@/lib/navigation/public-intents";
+
+const auth = vi.hoisted(() => ({ isAdmin: false, adminUiHidden: false }));
+const admission = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth/context", () => ({ useAuthOptional: () => auth }));
+vi.mock("@/lib/navigation/signed-in-goals-server", () => ({ loadGoalAdmission: admission }));
+vi.mock("@/components/layouts/nav-auth-ctas", () => ({ useSignedInHint: () => true }));
+vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl/server", () => ({
+  getLocale: async () => "lt",
+  getTranslations: async () => Object.assign((key: string) => key, { has: () => false }),
+}));
+
+import { DashboardGoalMenuProvider, DashboardGoalRail, DashboardMenuGoals } from "@/components/navigation/dashboard-goal-choices";
+import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
+
+const menu = {
+  heading: "Ką norite padaryti?",
+  otherPlaces: "Kitos vietos",
+  previous: "Atgal",
+  next: "Pirmyn",
+  cards: PUBLIC_INTENT_IDS.map((id) => ({ id, label: id, href: dashboardGoalHref(id), iconKey: GOAL_ICONS[id] })),
+};
+
+async function markup(element: ReactElement) {
+  const { prelude } = await prerenderToNodeStream(element);
+  return text(prelude);
+}
+
+function inDashboard(children: ReactElement) {
+  return createElement(DashboardGoalMenuProvider, { menu }, children);
+}
+
+beforeEach(() => {
+  auth.isAdmin = false;
+  auth.adminUiHidden = false;
+  admission.mockReset();
+});
+
+describe("the shared authenticated category navigation", () => {
+  it("puts the same six real category URLs in the menu and on the home rail", async () => {
+    const home = await markup(inDashboard(createElement(DashboardGoalRail)));
+    const header = await markup(inDashboard(createElement(DashboardMenuGoals)));
+    for (const card of menu.cards) {
+      expect(home).toContain(`href="${card.href}"`);
+      expect(header).toContain(`href="${card.href}"`);
+    }
+    expect(header).toContain(menu.heading);
+    expect(header).toContain(menu.otherPlaces);
+    for (const id of ["tasks", "documents"]) {
+      const command = COMMAND_REGISTRY.find((entry) => entry.id === id)!;
+      expect(header.match(new RegExp(`href="${command.route}"`, "g"))).toHaveLength(1);
+    }
+    expect(home).not.toContain(ADMIN_NAV_ITEM.href);
+    expect(admission).not.toHaveBeenCalled();
+  });
+
+  it("shows the canonical operator card immediately and respects the operator's opt-out", async () => {
+    auth.isAdmin = true;
+    expect(await markup(inDashboard(createElement(DashboardGoalRail)))).toContain(`href="${ADMIN_NAV_ITEM.href}"`);
+    auth.adminUiHidden = true;
+    expect(await markup(inDashboard(createElement(DashboardGoalRail)))).not.toContain(ADMIN_NAV_ITEM.href);
+  });
+
+  it("opens the existing work records, bookings and scoped review functions", async () => {
+    admission.mockResolvedValue({ heldRoles: ["worker"], opensCompanySpace: false, education: false });
+    const work = await markup(await SignedInGoalNavigation({ selectedGoal: "work" }));
+    const booking = COMMAND_REGISTRY.find((entry) => entry.id === "bookings")!;
+    for (const href of [booking.route, "/dashboard/profile?tab=background", "/dashboard/profile?tab=skills"]) {
+      expect(work).toContain(`href="${href}"`);
+    }
+    const reviewInbox = COMMAND_REGISTRY.find((entry) => entry.id === "review_inbox")!;
+    expect(work).not.toContain(`href="${reviewInbox.route}"`);
+
+    const workers = async () => markup(await SignedInGoalNavigation({ selectedGoal: "workers" }));
+    expect(await workers()).not.toContain('data-card-id="invite-worker"');
+    admission.mockResolvedValue({ heldRoles: ["company"], opensCompanySpace: true, education: false });
+    const employer = await workers();
+    expect(employer).toContain(`href="${reviewInbox.route}"`);
+    const drafts = COMMAND_REGISTRY.find((entry) => entry.id === "candidates")!;
+    expect(employer).toContain(`href="${drafts.route}"`);
+    expect(await workers()).not.toContain('data-card-id="invite-worker"');
+    admission.mockResolvedValue({ heldRoles: [], opensCompanySpace: true, education: false, invitationOrganizationId: "current-org" });
+    expect(await workers()).toContain('href="/dashboard/network?invite=1&amp;type=join_as_employee&amp;org=current-org"');
+  });
+
+  it("offers roster and supply only inside an operating agency; scopes the learner invitation to the active institution", async () => {
+    const agency = async () => markup(await SignedInGoalNavigation({ selectedGoal: "agencies" }));
+    const partners = async () => markup(await SignedInGoalNavigation({ selectedGoal: "partners" }));
+    const ordinary = { heldRoles: ["agency"], opensCompanySpace: true, education: false };
+    admission.mockResolvedValue(ordinary);
+    expect(await agency()).not.toContain('data-card-id="agency-offer"');
+    expect(await partners()).not.toContain('data-card-id="invite-learner"');
+    admission.mockResolvedValue({ ...ordinary, operatesAgency: true });
+    const operating = await agency();
+    expect(operating).toContain('href="/dashboard/company/people#company-team"');
+    expect(operating).toContain('href="/dashboard/company/needs?audience=offer#demand-intake"');
+
+    admission.mockResolvedValue({ ...ordinary, education: true, canOpenEducation: true });
+    expect(await partners()).toContain('href="/dashboard/company/education"');
+    expect(await partners()).not.toContain('data-card-id="invite-learner"');
+    admission.mockResolvedValue({ ...ordinary, education: true, canOpenEducation: true, invitationOrganizationId: "current-org" });
+    expect(await partners()).toContain('href="/dashboard/network?invite=1&amp;type=join_organization&amp;org=current-org&amp;relationship=student"');
+    admission.mockResolvedValue({ ...ordinary, opensCompanySpace: false, education: true, operatesAgency: true, invitationOrganizationId: "stale" });
+    expect(await partners()).not.toContain('data-card-id="invite-learner"');
+    expect(await agency()).not.toContain('data-card-id="agency-roster"');
+  });
+
+  it.each([false, true])("server-renders only the selected functions with company membership %s", async (opensCompanySpace) => {
+    admission.mockResolvedValue({ heldRoles: ["worker"], opensCompanySpace, education: false });
+    const html = await markup(await SignedInGoalNavigation({ selectedGoal: "workers" }));
+    expect(html).toContain('data-testid="goal-panel" data-goal="workers"');
+    expect(html).toContain('href="/company-need"');
+    expect(html.includes('href="/dashboard/company/people"')).toBe(opensCompanySpace);
+    expect(html).not.toContain('data-testid="goal-rail"');
+    expect(html).not.toContain('data-card-id="area-journal"');
+    expect(html).not.toContain('data-testid="profession-box"');
+    expect(html).not.toContain(ADMIN_NAV_ITEM.href);
+  });
+});

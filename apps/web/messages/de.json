@@ -18967,8 +18967,8 @@
           "intro": "Personen, die Sie direkt gebucht haben. Eine Buchung ist eine echte Arbeitsbeziehung, öffnet aber allein kein Journal zur Prüfung.",
           "since": "Gebucht seit {date}",
           "unnamed": "Name nicht geteilt",
-          "memberState": "Organisationsmitglied — die Journalprüfung wird im Mitgliederbereich unten verwaltet.",
-          "notReviewableState": "Journal noch nicht prüfbar: eine Buchung erzeugt keinen Arbeitskontext. Laden Sie diese Person ein, als Mitarbeiter beizutreten — sobald sie annimmt, existiert der Kontext und Sie können die Prüfung aktivieren. Sie können ihn nicht für die Person anlegen.",
+          "memberState": "Organisationsmitglied. Die Journalprüfung wird im Mitgliederbereich verwaltet.",
+          "notReviewableState": "Die Prüfung des Arbeitsjournals kann freigeschaltet werden, sobald die Arbeitskraft die Einladung angenommen hat.",
           "inviteExit": "Einladen, als Mitarbeiter beizutreten",
           "error": "Die gebuchten Personen konnten gerade nicht gelesen werden. Das ist keine Aussage, dass niemand gebucht ist."
         },

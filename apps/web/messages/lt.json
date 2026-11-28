@@ -18967,8 +18967,8 @@
           "intro": "Žmonės, kuriuos užsakėte tiesiogiai. Užsakymas yra tikras darbo ryšys, tačiau pats savaime jis neatveria žurnalo peržiūrai.",
           "since": "Užsakyta nuo {date}",
           "unnamed": "Vardas nepasidalintas",
-          "memberState": "Organizacijos narys — žurnalo peržiūra valdoma narių skydelyje žemiau.",
-          "notReviewableState": "Žurnalas dar neperžiūrimas: užsakymas nesukuria darbo konteksto. Pakvieskite šį žmogų prisijungti kaip darbuotoją — vos jam priėmus kvietimą, kontekstas atsiranda ir galėsite įjungti peržiūrą. Sukurti jo už žmogų negalite.",
+          "memberState": "Organizacijos narys. Žurnalo peržiūra valdoma narių skydelyje.",
+          "notReviewableState": "Žurnalo peržiūrą galima įjungti darbuotojui priėmus kvietimą.",
           "inviteExit": "Pakviesti prisijungti kaip darbuotoją",
           "error": "Užsakytų žmonių dabar nepavyko nuskaityti. Tai nereiškia, kad niekas neužsakytas."
         },

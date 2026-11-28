@@ -52,11 +52,17 @@ describe("MANO DARBAS — the records live on a calendar, not in a list of dates
     expect(cal).toMatch(/date: null, month: grid\.anchor/);
   });
 
-  it("a selected day carries its own actions: record, and the one canonical calendar", () => {
+  it("a selected day offers icon cards for its recorder, calendar and gallery", () => {
     expect(page).toMatch(/data-testid="journal-day-actions"/);
-    expect(page).toMatch(/data-testid="journal-day-record"/);
-    expect(page).toMatch(/data-testid="journal-day-open-calendar"/);
+    expect(page).toMatch(/<PremiumActionDeck\s+ariaLabel=\{selectedDateLabel\}\s+size="compact"/);
+    expect(page).toMatch(/testId: "journal-day-record"/);
+    expect(page).toMatch(/testId: "journal-day-open-calendar"/);
+    expect(page).toMatch(/testId: "journal-day-open-gallery"/);
     expect(page).toMatch(/dashboard\/planning\?view=day&date=\$\{selectedDate\}/);
+    expect(page).toMatch(/dashboard\/gallery\?fromJournalDay=\$\{selectedDate\}/);
+    const gallery = read("app/[locale]/dashboard/gallery/page.tsx");
+    expect(gallery).toMatch(/isIsoDay\(query\?\.fromJournalDay\)/);
+    expect(gallery).toMatch(/dashboard\/journal\?date=\$\{fromJournalDay\}#journal-day-actions/);
   });
 
   it("the diary is bounded with an honest count of the days it is not stacking", () => {

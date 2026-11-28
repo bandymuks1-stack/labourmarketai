@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { CalendarDays, Images, NotebookPen } from "lucide-react";
 import { withHistoricalOrgNames } from "@/lib/company/historical-org-names";
 import { orgDisplayName } from "@/lib/company/org-display";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -130,6 +131,7 @@ import {
 import { Card } from "@/components/ui/Card";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import { chipLinkClassName } from "@/components/ui/Chip";
+import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { DominantLead } from "@/components/app/work-in-numbers/dominant-lead";
 import { scopeText } from "@/components/app/work-in-numbers/period-nav";
 import {
@@ -241,6 +243,10 @@ export default async function JournalPage({
   // narrows the records to ONE day — the day the person tapped on the
   // calendar. Anything that is not a real ISO day is ignored.
   const selectedDate = isIsoDay(sp.date) ? sp.date : null;
+  const selectedDateLabel = selectedDate ? formatUtcDate(selectedDate, locale) ?? selectedDate : "";
+  const selectedDayGalleryHref = selectedDate
+    ? `/dashboard/gallery?fromJournalDay=${selectedDate}`
+    : "/dashboard/gallery";
   // The calendar's own two params: the scale (`month` default, `week`) and
   // the anchored period. Both are URL state — no client store, no second
   // source of "which day am I looking at".
@@ -263,7 +269,10 @@ export default async function JournalPage({
       ? (sp.period as WorkPeriodKey)
       : "all";
   setRequestLocale(locale);
-  const t = await getTranslations("journal");
+  const [t, tGallery] = await Promise.all([
+    getTranslations("journal"),
+    getTranslations("personalGallery"),
+  ]);
   const tSpaces = await getTranslations("spaces");
   const tRel = await getTranslations("relationshipTypes");
   const tUnit = await getTranslations("productivityUnits");
@@ -897,6 +906,158 @@ export default async function JournalPage({
       })
     : null;
 
+
+  const focusedRecorder = composeFull || Boolean(editingEntry);
+  const journalView = (
+    <TelemetryView
+      event={FUNNEL_EVENTS.journalViewed}
+      metadata={{ surface: "journal" }}
+    />
+  );
+  const privacyNotice = (
+    <p className="order-6 text-meta leading-relaxed text-text-muted">
+      {t("pilotBackboneNote")}
+    </p>
+  );
+  const reviewNotice = anyOrganizationContext && !anyReviewEnabled && (
+    <p className="order-5 text-meta leading-relaxed text-text-muted" data-testid="journal-review-not-enabled-note">
+      {t("reviewNotEnabledNote")}
+    </p>
+  );
+  const organizationNotice = actingOrgName ? (
+    <p
+      className="mt-1 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2 text-xs leading-relaxed text-text-secondary"
+      data-testid="journal-org-context-notice"
+    >
+      {t("orgContextNotice", { org: actingOrgName })}{" "}
+      <Link href="/dashboard/projects" className="font-medium text-brand-blue underline-offset-2 hover:underline">
+        {t("orgContextCta")}
+      </Link>
+    </p>
+  ) : null;
+  const recorder = (
+    <div id="journal-composer" className="order-1">
+      <div className="flex flex-col gap-3">
+      {focusedRecorder && (
+        <header className="flex flex-col items-start gap-2">
+          <Link
+            href={journalComposerHref(selectedDate ?? editingEntry?.workDate ?? null, false) as "/dashboard"}
+            className="inline-flex min-h-11 items-center self-start text-support font-medium text-brand-blue underline-offset-4 hover:underline"
+            data-testid="journal-compose-full-back"
+          >
+            ← {t("record.detailedBack")}
+          </Link>
+          <PageTitle>{t("navTitle")}</PageTitle>
+          {organizationNotice}
+        </header>
+      )}
+      {/* THE WORK DAY FIRST (owner P1 2026-11-21): today, yesterday, a week
+          ago, the calendar, or the earlier entries — the same `?date=` the
+          calendar sets. An edit keeps its own saved date, so no choice. */}
+      {!editingEntry && (
+        <JournalDayChoice
+          today={todayIsoKey}
+          selected={selectedDate}
+          full={composeFull}
+        />
+      )}
+      {editingEntry ? (
+        <div className="flex flex-col gap-2">
+          <JournalEntryComposer
+            // Remount the composer whenever the edit target changes (see
+            // git history: stale create-mode text on client-side ?editing
+            // navigation).
+            key={editingId ?? "new"}
+            engagements={composerEngagements}
+            contextResolution={contextResolution}
+            activeWorkspaceNotice={activeWorkspaceNotice}
+            contextCandidates={contextCandidates}
+            activeOrganizationId={activeOrganizationId}
+            directions={directions}
+            workerSkills={workerSkills}
+            editingEntry={editingEntry}
+            templates={journalTemplates}
+          />
+        </div>
+      ) : composeFull ? (
+        <div className="flex flex-col gap-2" data-testid="journal-compose-full">
+          <JournalEntryComposer
+            key={selectedDate ?? "new"}
+            defaultWorkDate={selectedDate}
+            draftOwner={quickRecordDraftOwner(user.id, activeOrganizationId)}
+            engagements={composerEngagements}
+            contextResolution={contextResolution}
+            activeWorkspaceNotice={activeWorkspaceNotice}
+            contextCandidates={contextCandidates}
+            activeOrganizationId={activeOrganizationId}
+            directions={directions}
+            workerSkills={workerSkills}
+            templates={journalTemplates}
+          />
+        </div>
+      ) : (
+        <JournalQuickRecord
+          key={selectedDate ?? "today"}
+          locale={locale}
+          labels={workLogLabels}
+          selectedDay={selectedDate}
+          draftOwner={quickRecordDraftOwner(user.id, activeOrganizationId)}
+          selectedDayLabel={
+            selectedDate && selectedDate !== todayIsoKey
+              ? formatUtcDate(selectedDate, locale)
+              : null
+          }
+          otherDoors={
+            <p
+              className="flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-text-muted"
+              data-testid="journal-log-via-chat"
+            >
+              <span>{t("logViaChatBody")}</span>
+              <Link
+                // `?intent=log-work` — the chat opens the work-log flow on
+                // arrival, never the generic greeting.
+                href={"/dashboard?intent=log-work" as "/dashboard"}
+                className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
+                data-testid="journal-log-via-chat-cta"
+              >
+                {t("logViaChatCta")} →
+              </Link>
+              {/* W5 slice 2: the voice surface keeps its door. */}
+              <Link
+                href="/dashboard/journal/voice"
+                className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
+                data-testid="journal-log-via-voice-cta"
+              >
+                {t("logViaVoiceCta")} →
+              </Link>
+              <Link
+                href={journalComposerHref(selectedDate, true) as "/dashboard"}
+                className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
+                data-testid="journal-compose-full-link"
+              >
+                {t("record.detailed")} →
+              </Link>
+            </p>
+          }
+        />
+      )}
+      </div>
+    </div>
+  );
+
+  // The existing detailed-entry and edit URLs open the recorder on its own.
+  // Date selection, evidence, disclosure and save rules belong to that form.
+  if (focusedRecorder) {
+    return (
+      <div className="flex flex-col gap-4" data-testid="journal-focused-recorder">
+        {journalView}
+        {recorder}
+        {privacyNotice}
+        {reviewNotice}
+      </div>
+    );
+  }
+
   // Evidence Status Strip (v1) for the list status zone — a compact legend
   // showing which honest states the worker's entries are actually in. Derived
   // purely from the existing review result; "confirmed" lights up ONLY when a
@@ -1315,10 +1476,7 @@ export default async function JournalPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <TelemetryView
-        event={FUNNEL_EVENTS.journalViewed}
-        metadata={{ surface: "journal" }}
-      />
+      {journalView}
       <header id="mano-cv-top" className="flex flex-col gap-1 scroll-mt-20">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <PageTitle>{t("navTitle")}</PageTitle>
@@ -1336,25 +1494,7 @@ export default async function JournalPage({
         >
           {t("navSubtitle")}
         </p>
-        {actingOrgName ? (
-          // WHOSE journal this is, said plainly (owner order 2026-10-01:
-          // company context is company management, not the owner's personal
-          // CV). The core nav is deliberately the same in every context, so
-          // the page itself says it is the PERSON's diary and points at the
-          // organization's own work — never a silent mix of the two.
-          <p
-            className="mt-1 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2 text-xs leading-relaxed text-text-secondary"
-            data-testid="journal-org-context-notice"
-          >
-            {t("orgContextNotice", { org: actingOrgName })}{" "}
-            <Link
-              href="/dashboard/projects"
-              className="font-medium text-brand-blue underline-offset-2 hover:underline"
-            >
-              {t("orgContextCta")}
-            </Link>
-          </p>
-        ) : null}
+        {organizationNotice}
       </header>
 
 {/* The page-local quick-nav strip is gone (target worker IA 2026-09-13
@@ -1426,9 +1566,7 @@ export default async function JournalPage({
           kept but demoted to ONE compact footnote — it is guard-required
           (journal-evidence-clarity + product-readiness) and stays honest
           (private + not yet externally confirmed). */}
-      <p className="order-6 text-meta leading-relaxed text-text-muted">
-        {t("pilotBackboneNote")}
-      </p>
+      {privacyNotice}
 
       {/* v4 — when the worker arrived via ?editing=<id> from the entries
           list, prefill the composer with that entry's original_text and
@@ -1437,14 +1575,7 @@ export default async function JournalPage({
           a confirmed-id is silently ignored so the worker can't be tricked
           into "editing" a confirmed entry — they would need the explicit
           correction-request UI for that. */}
-      {anyOrganizationContext && !anyReviewEnabled && (
-        <p
-          className="order-5 text-meta leading-relaxed text-text-muted"
-          data-testid="journal-review-not-enabled-note"
-        >
-          {t("reviewNotEnabledNote")}
-        </p>
-      )}
+      {reviewNotice}
       {/* RECORDING FIRST (target worker IA 2026-09-13 §2, "Mano darbas"):
           the compact text-first flow is the default — one sentence (what ·
           where · how long · optional photo) → the readback of what was
@@ -1455,107 +1586,7 @@ export default async function JournalPage({
           (?compose=full); it is never the first thing a worker sees. The
           conversation and the voice door stay reachable as text links inside
           the recorder (§1.5: nothing removed). */}
-      <div id="journal-composer" className="order-1">
-        <div className="flex flex-col gap-3">
-        {/* THE WORK DAY FIRST (owner P1 2026-11-21): today, yesterday, a week
-            ago, the calendar, or the earlier entries — the same `?date=` the
-            calendar sets. An edit keeps its own saved date, so no choice. */}
-        {!editingEntry && (
-          <JournalDayChoice
-            today={todayIsoKey}
-            selected={selectedDate}
-            full={composeFull}
-          />
-        )}
-        {editingEntry ? (
-          <div className="flex flex-col gap-2">
-            <JournalEntryComposer
-              // Remount the composer whenever the edit target changes (see
-              // git history: stale create-mode text on client-side ?editing
-              // navigation).
-              key={editingId ?? "new"}
-              engagements={composerEngagements}
-              contextResolution={contextResolution}
-              activeWorkspaceNotice={activeWorkspaceNotice}
-              contextCandidates={contextCandidates}
-              activeOrganizationId={activeOrganizationId}
-              directions={directions}
-              workerSkills={workerSkills}
-              editingEntry={editingEntry}
-              templates={journalTemplates}
-            />
-          </div>
-        ) : composeFull ? (
-          <div className="flex flex-col gap-2" data-testid="journal-compose-full">
-            <JournalEntryComposer
-              key={selectedDate ?? "new"}
-              defaultWorkDate={selectedDate}
-              draftOwner={quickRecordDraftOwner(user.id, activeOrganizationId)}
-              engagements={composerEngagements}
-              contextResolution={contextResolution}
-              activeWorkspaceNotice={activeWorkspaceNotice}
-              contextCandidates={contextCandidates}
-              activeOrganizationId={activeOrganizationId}
-              directions={directions}
-              workerSkills={workerSkills}
-              templates={journalTemplates}
-            />
-            <Link
-              href={journalComposerHref(selectedDate, false) as "/dashboard"}
-              className="inline-flex min-h-11 items-center self-start text-support font-medium text-brand-blue underline-offset-4 hover:underline"
-              data-testid="journal-compose-full-back"
-            >
-              ← {t("record.detailedBack")}
-            </Link>
-          </div>
-        ) : (
-          <JournalQuickRecord
-            key={selectedDate ?? "today"}
-            locale={locale}
-            labels={workLogLabels}
-            selectedDay={selectedDate}
-            draftOwner={quickRecordDraftOwner(user.id, activeOrganizationId)}
-            selectedDayLabel={
-              selectedDate && selectedDate !== todayIsoKey
-                ? formatUtcDate(selectedDate, locale)
-                : null
-            }
-            otherDoors={
-              <p
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-text-muted"
-                data-testid="journal-log-via-chat"
-              >
-                <span>{t("logViaChatBody")}</span>
-                <Link
-                  // `?intent=log-work` — the chat opens the work-log flow on
-                  // arrival, never the generic greeting.
-                  href={"/dashboard?intent=log-work" as "/dashboard"}
-                  className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
-                  data-testid="journal-log-via-chat-cta"
-                >
-                  {t("logViaChatCta")} →
-                </Link>
-                {/* W5 slice 2: the voice surface keeps its door. */}
-                <Link
-                  href="/dashboard/journal/voice"
-                  className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
-                  data-testid="journal-log-via-voice-cta"
-                >
-                  {t("logViaVoiceCta")} →
-                </Link>
-                <Link
-                  href={journalComposerHref(selectedDate, true) as "/dashboard"}
-                  className="inline-flex min-h-11 items-center font-medium text-text-primary underline-offset-4 hover:underline"
-                  data-testid="journal-compose-full-link"
-                >
-                  {t("record.detailed")} →
-                </Link>
-              </p>
-            }
-          />
-        )}
-        </div>
-      </div>
+      {recorder}
 
       {/* MANO VEIKLA SKAIČIAIS — one compact card (target IA §2): the
           dominant-skill sentence and this period's hours, from the SAME
@@ -1680,35 +1711,45 @@ export default async function JournalPage({
           carry={calendarCarry}
           quietWhenEmpty={journalHasNoEntries}
         />
-        {/* THE SELECTED DAY'S ACTIONS. What a person wants on a day they
-            tapped: record work on that day, and see that same day on the one
-            canonical calendar beside bookings, projects and tasks. Both are
-            existing destinations — nothing new is introduced here. */}
+        {/* The selected day links to its recorder, the calendar and the
+            personal gallery, with the date carried through each link. */}
         {dayFilterActive && selectedDate && (
           <div
-            className="flex flex-wrap items-center gap-2"
+            id="journal-day-actions"
+            className="flex scroll-mt-20 flex-col gap-2"
             data-testid="journal-day-actions"
             data-day={selectedDate}
           >
-            <span className="mr-auto font-display text-sm font-semibold text-text-primary">
-              {formatUtcDate(selectedDate, locale)}
-            </span>
-            <Link
-              href={journalComposerHref(selectedDate, false) as "/dashboard"}
-              data-testid="journal-day-record"
-              className={buttonLinkClassName("secondary", "sm")}
-            >
-              {t("dayNav.recordOnDay")}
-            </Link>
-            <Link
-              href={
-                `/dashboard/planning?view=day&date=${selectedDate}` as "/dashboard"
-              }
-              data-testid="journal-day-open-calendar"
-              className={buttonLinkClassName("secondary", "sm")}
-            >
-              {t("dayNav.openInCalendar")} →
-            </Link>
+            <time dateTime={selectedDate} className="font-display text-sm font-semibold text-text-primary">
+              {selectedDateLabel}
+            </time>
+            <PremiumActionDeck
+              ariaLabel={selectedDateLabel}
+              size="compact"
+              items={[
+                {
+                  key: "record",
+                  href: journalComposerHref(selectedDate, false),
+                  icon: NotebookPen,
+                  label: t("dayNav.recordOnDay"),
+                  testId: "journal-day-record",
+                },
+                {
+                  key: "calendar",
+                  href: `/dashboard/planning?view=day&date=${selectedDate}`,
+                  icon: CalendarDays,
+                  label: t("dayNav.openInCalendar"),
+                  testId: "journal-day-open-calendar",
+                },
+                {
+                  key: "gallery",
+                  href: selectedDayGalleryHref,
+                  icon: Images,
+                  label: tGallery("title"),
+                  testId: "journal-day-open-gallery",
+                },
+              ]}
+            />
           </div>
         )}
         {dayObject && selectedDate ? (
@@ -1717,6 +1758,7 @@ export default async function JournalPage({
             iso={selectedDate}
             locale={locale}
             photos={dayPhotos}
+            galleryHref={selectedDayGalleryHref}
           />
         ) : null}
         {/* Wagon 5 first view: the status/legend/count lines are REAL and

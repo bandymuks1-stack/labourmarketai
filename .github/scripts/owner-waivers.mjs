@@ -1169,6 +1169,24 @@ export const SCOPED_OWNER_WAIVERS = [
     owner:
       "Owner commercial-priority instruction 2026-11-25: real public service-search results before registration, with existing privacy and access permissions preserved (implementation: PR #3818).",
   },
+  {
+    id: "public-navigation-directory",
+    axioms: ["A-01", "A-09"],
+    scope: "The public navigation directory, which lists links to existing functions.",
+    pullRequests: [3845],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: ["/navigation/[section]", "apps/web/app/[locale]/navigation/[section]/page.tsx"],
+    expectedFindings: [
+      { code: "not_ai_controlled", file: "/navigation/[section]" },
+      { code: "not_entity_based", file: "/navigation/[section]" },
+      { code: "ai_cannot_work_with_entity", file: "/navigation/[section]" },
+    ],
+    reason: "An unauthenticated visitor follows navigation links. This screen owns no entity, reads no user records and dispatches no assistant action.",
+    resolvedBy: "Owner decision on the classification of a public navigation-only directory or retirement of this route.",
+    approvedAt: "2026-11-28",
+    owner: "Project owner approved only PR #3845 and these three criteria on /navigation/[section].",
+  },
 ];
 
 /**

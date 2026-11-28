@@ -186,6 +186,10 @@ export function canonicalGoalId(id: string | null): string | null {
  * landing stays one static page) without adding a new public screen, which
  * the product constitution (A-09) reserves for an owner decision.
  */
+export function publicNavigationHref(section: string): string {
+  return "/navigation/" + encodeURIComponent(section);
+}
+
 export const GOAL_FRAGMENT_PREFIX = "#goal=";
 
 export function goalHref(id: PublicIntentId | typeof MORE_GOAL_ID): string {

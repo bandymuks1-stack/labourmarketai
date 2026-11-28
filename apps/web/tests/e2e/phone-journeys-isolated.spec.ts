@@ -263,7 +263,7 @@ async function accountMenu(page: Page, link: "account-menu-profile-link" | "acco
 
 /** The phone's area sheet (the desktop nav is hidden below md): open it and take one door. */
 async function sheetTo(page: Page, id: string): Promise<void> {
-  const item = page.getByTestId(`header-nav-sheet-${id}`);
+  const item = page.getByTestId(`header-area-${id}`);
   await tapUntil(page.getByTestId("header-nav-sheet-trigger"), item);
   await item.tap();
 }
@@ -458,7 +458,7 @@ for (const phone of PHONES) {
 
       // The worker reaches messages through the phone's area sheet (the desktop nav is hidden) and reads it.
       const w2 = await signedInOnPhone(browser, phone, worker);
-      const sheetItem = w2.page.getByTestId("header-nav-sheet-communication");
+      const sheetItem = w2.page.getByTestId("header-area-communication");
       await tapUntil(w2.page.getByTestId("header-nav-sheet-trigger"), sheetItem);
       await sheetItem.tap();
       await w2.page.waitForURL(/\/en\/dashboard\/communication/, { timeout: 30_000 });
@@ -1405,9 +1405,6 @@ for (const phone of PHONES) {
       const { page, done } = await signedInOnPhone(browser, phone, CONFIRMER);
       await page.goto(`${BASE}/en/dashboard/company/people#org-members`);
       const main = page.getByRole("main");
-      const fold = main.getByTestId("people-more").first();
-      await expect(fold).toBeAttached({ timeout: 30_000 });
-      if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().tap();
       const toggle = main.getByTestId(`toggle-review-${c.engagementId}`);
       await expect(toggle, "journal review is offered for the worker").toBeVisible({ timeout: 30_000 });
       await thumbSized(toggle, "the journal review toggle");
@@ -1686,15 +1683,27 @@ for (const phone of PHONES) {
       expect(rows.length, "the invitation is stored").toBeGreaterThan(0);
       await done();
     });
-    test(`T-4 (${phone.name}). organisation management: the people page from the sheet, its members in the fold`, async ({ browser }) => {
+    test(`T-4 (${phone.name}). organisation management: the people page from the sheet and the members card`, async ({ browser }) => {
       const { page, done } = await signedInOnPhone(browser, phone, SCHOOL);
       await sheetTo(page, "area:people");
       await page.waitForURL(/\/en\/dashboard\/company\/people/, { timeout: 30_000 });
-      const fold = page.getByTestId("people-more");
-      await expect(fold).toBeAttached({ timeout: 30_000 });
-      if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().tap();
-      await expect(page.locator("#org-members"), "the members panel").toBeVisible({ timeout: 30_000 });
+      const main = page.getByRole("main");
+      const membersCard = main.getByTestId("company-people-members-card");
+      const teamView = main.getByTestId("company-people-team-view");
+      const members = main.locator("#org-members");
+      await expect(teamView).toBeVisible({ timeout: 30_000 });
+      await thumbSized(membersCard, "the members card");
+      await membersCard.tap();
+      await expect(page).toHaveURL(/\/dashboard\/company\/people\?view=members$/);
+      await expect(members).toBeVisible({ timeout: 30_000 });
+      await expect(membersCard).toHaveAttribute("aria-current", "page");
+      await expect(teamView).toHaveCount(0);
       await fitsTheScreen(page, "the institution's people page");
+      await page.reload();
+      await expect(members).toBeVisible({ timeout: 30_000 });
+      await page.goBack();
+      await expect(teamView).toBeVisible({ timeout: 30_000 });
+      await expect(members).toHaveCount(0);
       await done();
     });
     test(`T-5 (${phone.name}). messages from the area sheet`, async ({ browser }) => {

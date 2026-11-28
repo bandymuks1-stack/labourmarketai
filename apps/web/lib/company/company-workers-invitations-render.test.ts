@@ -128,6 +128,7 @@ describe("People page wiring", () => {
     expect(page).toContain("canManageInvitations ? listCompanyWorkerInvitations(companyRow.id) : null");
     expect(page).toMatch(/canManageInvitations\s*\?\s*t\("summary"/);
     expect(page).toMatch(/t\("summaryWithoutInvitations"/);
-    expect(page).toMatch(/\{canManageInvitations \? \(\s*<Link[\s\S]*?data-testid="company-invite-link"/);
+    expect(page).toContain('canManageInvitations && employerCtx.kind === "ok" ? workerInviteHref(employerCtx.organizationId) : null');
+    expect(page).toMatch(/const inviteCard = inviteHref \? \{[^}]*href: inviteHref,[^}]*testId: "company-invite-link",\s*\} : null;/);
   });
 });

@@ -14,6 +14,7 @@ export const KNOWN_FIRST_SEGMENTS: ReadonlyMap<string, number> = new Map([
   ["dashboard", Infinity],
   ["focus-landing", 0],
   ["invite", 2],
+  ["navigation", 2],
   ["oauth", 2],
   ["onboarding", 1],
   ["opengraph-image", 1],

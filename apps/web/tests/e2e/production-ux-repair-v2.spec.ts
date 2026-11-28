@@ -127,7 +127,7 @@ test.describe("authenticated F-flows (local stack only)", () => {
     await page.goto("/lt/dashboard");
     await expect(page.getByTestId("header-core-nav-planning")).toBeVisible();
     await page.getByTestId("header-nav-more").click();
-    await expect(page.getByTestId("header-nav-more-network")).toBeVisible();
+    await expect(page.getByTestId("header-area-network")).toBeVisible();
   });
 
   test("F4 — notification empty state has no placeholder copy", async ({

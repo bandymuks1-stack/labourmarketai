@@ -435,9 +435,6 @@ for (const w of WIDTHS) {
 
       const co = await open(browser, w, COMPANY);
       await co.page.goto(`${BASE}/en/dashboard/company/people#org-members`);
-      const fold = co.page.getByRole("main").getByTestId("people-more").first();
-      await expect(fold).toBeAttached({ timeout: 60_000 });
-      if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
       const toggle = co.page.getByRole("main").getByTestId(`toggle-review-${s.engagementId}`);
       await expect(toggle, "the company can review the hired worker's journal").toBeVisible({ timeout: 60_000 });
       await toggle.click();

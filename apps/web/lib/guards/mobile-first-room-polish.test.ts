@@ -87,9 +87,12 @@ describe("ŠIANDIEN reads as one clear page on a phone (IA 2026-09-13 §5)", () 
   });
 
   it("the phone navigation keeps a generous tap height", () => {
-    // The bottom bar (h-16 tabs) was retired with the one header (2026-10-25);
-    // its phone destinations are now sheet tiles at least 80px tall.
-    expect(read("components/app/conversation/chat/conversation-header.tsx")).toMatch(/relative flex min-h-20 flex-col/);
+    const header = read("components/app/conversation/chat/conversation-header.tsx");
+    const opener = header.match(/<Link\b[^>]*href=\{dashboardGoalHref\("menu"\)\}[^>]*>/)?.[0];
+    expect(opener).toMatch(/className=\{phone \? cn\("[^"]*\bmin-h-11\b/);
+    const tile = header.match(/<Link\b[^>]*data-area-priority=[^>]*>/)?.[0];
+    expect(tile).toContain("href={item.href}");
+    expect(tile).toMatch(/className="[^"]*\bmin-h-20\b/);
   });
 });
 

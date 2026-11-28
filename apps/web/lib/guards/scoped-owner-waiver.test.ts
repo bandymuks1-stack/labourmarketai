@@ -308,7 +308,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // "no" answers and refused to waive itself; the waiver record arrived
     // WITH the owner approval, in the same commit that carries the
     // @human-gate-approved annotation on the RED migration.
-    expect(SCOPED_OWNER_WAIVERS).toHaveLength(8);
+    expect(SCOPED_OWNER_WAIVERS).toHaveLength(9);
     expect(SCOPED_OWNER_WAIVERS.map((r) => r.id)).toEqual([
       "public-acquisition-route-create-cv",
       "public-acquisition-route-jobs",
@@ -318,6 +318,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
       "work-hours-allocation-surface",
       "journal-photo-viewer-modal",
       "public-acquisition-route-services",
+      "public-navigation-directory",
     ]);
 
     // The 2026-08-31 boundary, executable rather than trusted: three codes,
@@ -867,6 +868,27 @@ describe("scoped waiver — the run context", () => {
 
   it("is not a PR when nothing says so", () => {
     expect(waiverContextFromEnv({}, new Date("2026-08-01T00:00:00Z")).pullRequest).toBeNull();
+  });
+});
+
+describe("public navigation directory — owner approval for #3845", () => {
+  const route = "/navigation/[section]";
+  const record = SCOPED_OWNER_WAIVERS.find(w => w.id === "public-navigation-directory")!;
+  const context = { pullRequest: 3845, headSha: null, today: "2026-11-28", changedFiles: record.files };
+  const findings = [
+    { code: "not_ai_controlled", axiom: "A-01", what: route },
+    { code: "not_entity_based", axiom: "A-09", what: route },
+    { code: "ai_cannot_work_with_entity", axiom: "A-09", what: route },
+  ];
+  it("admits only the three approved results on the directory", () => {
+    expect(record.pullRequests).toEqual([3845]);
+    expect(record.files).toEqual([route, "apps/web/app/[locale]/navigation/[section]/page.tsx"]);
+    expect(record.expectedFindings).toEqual(findings.map(f => ({ code: f.code, file: f.what })));
+    expect(evaluateFindings(findings, context, [record]).pass).toBe(true);
+    expect(evaluateFindings(findings, { ...context, pullRequest: 3846 }, [record]).pass).toBe(false);
+    for (const other of [{ ...findings[0], what: "/dashboard" }, { ...findings[0], code: "duplicate_action" }]) {
+      expect(evaluateFindings([...findings, other], context, [record]).pass).toBe(false);
+    }
   });
 });
 

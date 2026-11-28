@@ -668,9 +668,6 @@ test("M-3. seed: an employee with one journal entry waiting for the company's re
   if (!(await reviewOn())) {
     await co.goto(`${BASE}/en/dashboard/company/people#org-members`);
     const main = co.getByRole("main");
-    const fold = main.getByTestId("people-more").first();
-    await expect(fold).toBeAttached({ timeout: 30_000 });
-    if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
     const toggle = main.getByTestId(`toggle-review-${engagementId}`);
     await expect(toggle, "journal review is offered for the employee").toBeVisible({ timeout: 30_000 });
     await toggle.click();
@@ -1298,7 +1295,7 @@ test("E-1. an institution trains people and invites a learner by link; a student
   const phoneNav = !(await more.isVisible().catch(() => false));
   await (phoneNav ? inst.getByTestId("header-nav-sheet-trigger") : more).click();
   await expect(
-    inst.getByTestId(phoneNav ? "header-nav-sheet-area:education" : "header-nav-more-area:education"),
+    inst.getByTestId(phoneNav ? "header-area-area:education" : "header-area-area:education"),
   ).toHaveAttribute("href", "/en/dashboard/company/education", { timeout: 30_000 });
   // UX_GAPS I-2: the institution's home leads with the learner invite, not "Describe a need".
   await inst.goto(`${BASE}/en/dashboard`);

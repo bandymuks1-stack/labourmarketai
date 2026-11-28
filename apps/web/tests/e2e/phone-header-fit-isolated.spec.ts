@@ -1,6 +1,8 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
+import { activeLocales } from "../../lib/i18n/config";
 import { BASE, isolatedStack, onboard, PASSWORD, setUpCompany, signIn, signUp } from "./isolated-web-a-helpers";
+import { expectNavigationHitArea } from "./ux-probes";
 
 /**
  * THE SIGNED-IN HEADER AND MAIN SCREENS FIT A PHONE, IN EVERY LANGUAGE.
@@ -34,17 +36,41 @@ test.describe.configure({ mode: "serial" });
 
 const RUN = Date.now().toString(36);
 const email = (who: string) => `headerfit.${who}.${RUN}@local.test`;
-const LANGS = ["lt", "en", "ru", "pl", "de", "nl", "sv"] as const;
 const WIDTHS = [320, 360, 375, 390] as const;
 const USER_AGENT =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 
-type Role = { name: string; address: string; pages: readonly string[] };
+type Role = {
+  name: string;
+  address: string;
+  pages: readonly string[];
+  door: { id: string; path: string; destination: string };
+};
 const ROLES: readonly Role[] = [
-  { name: "worker", address: email("worker"), pages: ["/dashboard", "/dashboard/journal", "/dashboard/opportunities"] },
-  { name: "company", address: email("company"), pages: ["/dashboard", "/dashboard/company/needs", "/dashboard/company/people"] },
-  { name: "agency", address: email("agency"), pages: ["/dashboard", "/dashboard/company/partners"] },
-  { name: "institution", address: email("school"), pages: ["/dashboard/company/education"] },
+  {
+    name: "worker",
+    address: email("worker"),
+    pages: ["/dashboard", "/dashboard/journal", "/dashboard/opportunities"],
+    door: { id: "communication", path: "/dashboard/communication", destination: "communication-workspace" },
+  },
+  {
+    name: "company",
+    address: email("company"),
+    pages: ["/dashboard", "/dashboard/company/needs", "/dashboard/company/people"],
+    door: { id: "area:need", path: "/dashboard/company/needs", destination: "demand-role" },
+  },
+  {
+    name: "agency",
+    address: email("agency"),
+    pages: ["/dashboard", "/dashboard/company/partners"],
+    door: { id: "area:clients", path: "/dashboard/company/partners", destination: "company-agency-mode" },
+  },
+  {
+    name: "institution",
+    address: email("school"),
+    pages: ["/dashboard/company/education"],
+    door: { id: "planning", path: "/dashboard/planning", destination: "planning-views" },
+  },
 ];
 
 /** One sign-in per person per run; the local auth server limits sign-ins per IP. */
@@ -140,7 +166,7 @@ async function measure(page: Page): Promise<Fit> {
       if (clipped.length >= 6) break;
     }
     return {
-      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - vw,
       headerHeight: header ? Math.round(header.getBoundingClientRect().height) : 0,
       headerOut: headerOut.slice(0, 6),
       headerSmall: headerSmall.slice(0, 6),
@@ -198,8 +224,8 @@ test("setup at a desktop: a worker, a company, a staffing agency and a training 
 });
 
 for (const role of ROLES) {
-  for (const lang of LANGS) {
-    test(`${role.name} · ${lang}: header and main screens fit 320–390 px`, async ({ browser }) => {
+  for (const lang of activeLocales) {
+    test(`${role.name} · ${lang}: header fits 320–390 px and a function opens from the sheet`, async ({ browser }) => {
       test.setTimeout(180_000);
       const { ctx, page } = await onPhone(browser, role.address);
       const problems: string[] = [];
@@ -211,7 +237,7 @@ for (const role of ROLES) {
         // One-tap journal (owner 2026-11-22): a worker's phone header carries
         // the journal itself; an organization workspace keeps its own doors.
         const shortcut = page.getByTestId("header-journal-shortcut");
-        if (role.name === "worker") await expect(shortcut, `${lang}${path}: the journal is one tap away`).toBeVisible();
+        if (role.name === "worker") await expect(shortcut, `${lang}${path}: the journal is one tap away`).toHaveAttribute("href", `/${lang}/dashboard/journal`);
         else if (role.name === "company" || role.name === "agency") await expect(shortcut).toHaveCount(0);
         for (const width of WIDTHS) {
           await page.setViewportSize({ width, height: 760 });
@@ -219,6 +245,15 @@ for (const role of ROLES) {
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
           const fit = await measure(page);
           const at = `${lang}${path} at ${width}px`;
+          if (width === 375 || width === 390) {
+            const trigger = page.getByTestId("header-nav-sheet-trigger");
+            await expect(trigger, `${at}: the navigation entry is on the initial screen`).toBeInViewport({ ratio: 1 });
+            await expectNavigationHitArea(trigger, `${at}: navigation entry`);
+            if (role.name === "worker") {
+              await expect(shortcut, `${at}: the primary journal action is on the initial screen`).toBeInViewport({ ratio: 1 });
+              await expectNavigationHitArea(shortcut, `${at}: journal shortcut`);
+            }
+          }
           if (fit.overflow > 1) problems.push(`${at}: the page scrolls ${fit.overflow}px sideways`);
           // Two rows of 44px controls: a third row means the area button
           // wrapped under the chip instead of sharing the row.
@@ -226,6 +261,21 @@ for (const role of ROLES) {
           for (const h of fit.headerOut) problems.push(`${at}: header element off screen: ${h}`);
           for (const h of fit.headerSmall) problems.push(`${at}: header control under 44px: ${h}`);
           for (const c of fit.clipped) problems.push(`${at}: clipped past the right edge: ${c}`);
+        }
+        if (path === role.pages[0]) {
+          // Two deliberate taps, with an exact localized landing from the role entry.
+          const trigger = page.getByTestId("header-nav-sheet-trigger");
+          const sheet = page.getByTestId("header-nav-directory");
+          await trigger.tap();
+          const door = sheet.getByTestId(`header-area-${role.door.id}`);
+          const expectedPath = `/${lang}${role.door.path}`;
+          await expect(door).toHaveAttribute("href", expectedPath);
+          await door.evaluate((el) => el.scrollIntoView({ block: "center" }));
+          await expectNavigationHitArea(door, `${lang}${path}: ${role.door.id} door`);
+          await door.tap();
+          await expect(page).toHaveURL(`${BASE}${expectedPath}`, { timeout: 30_000 });
+          await expect(page.getByTestId(role.door.destination)).toBeVisible({ timeout: 30_000 });
+          await expect(sheet).toBeHidden();
         }
       }
       await ctx.close();

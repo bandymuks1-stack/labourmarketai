@@ -4,6 +4,11 @@ Owner: lane A2. Status: SUPPORTING document under
 `docs/OWNER_TARGET_ARCHITECTURE_V1.md`. It is not a competing architecture.
 Date: 2026-11-23. Base: `main` at `125e21827`.
 
+The owner's November 28 navigation instruction supersedes the inline category
+panels and partially visible navigation cards described below. Follow the
+current [navigation rules](../../DESIGN.md#navigation) for public and signed-in
+directories. Use a carousel for browsing related content within a function.
+
 The spec covers the three-level horizontal carousel that should serve every
 public and signed-in surface:
 - what has been decided;

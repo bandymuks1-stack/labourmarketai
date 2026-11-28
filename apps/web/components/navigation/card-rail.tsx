@@ -86,6 +86,7 @@ export function CardRail({
   label,
   cards,
   size = "regular",
+  layout = "rail",
   activeId,
   onSelect,
   prevLabel,
@@ -97,6 +98,7 @@ export function CardRail({
   cards: readonly RailCard[];
   /** `compact`: the phone goal card (no description below `sm`). */
   size?: "compact" | "regular";
+  layout?: "rail" | "grid";
   activeId?: string | null;
   onSelect?: (card: RailCard) => void;
   prevLabel: string;
@@ -124,7 +126,7 @@ export function CardRail({
 
   useEffect(() => {
     const el = trackRef.current;
-    if (!el) return;
+    if (!el || layout === "grid") return;
     measure();
     el.addEventListener("scroll", measure, { passive: true });
     const ro = new ResizeObserver(measure);
@@ -133,9 +135,9 @@ export function CardRail({
       el.removeEventListener("scroll", measure);
       ro.disconnect();
     };
-  }, [measure, cards.length]);
+  }, [measure, cards.length, layout]);
 
-  const overflows = !(edge.start && edge.end);
+  const overflows = layout === "rail" && !(edge.start && edge.end);
 
   const scrollByView = (dir: 1 | -1) => {
     const el = trackRef.current;
@@ -186,10 +188,13 @@ export function CardRail({
           ref={trackRef}
           aria-label={label}
           data-rail-part="track"
-          data-more={!edge.end || undefined}
+          data-more={(layout === "rail" && !edge.end) || undefined}
           className={cn(
-            "min-w-0 flex-1 snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain py-1 [scrollbar-width:none] sm:gap-3 [&::-webkit-scrollbar]:hidden",
-            "flex",
+            "min-w-0 flex-1 gap-2 py-1 sm:gap-3",
+            layout === "grid" ? (compact
+              ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6"
+              : "grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]") :
+              "flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
             // The right edge fades while there is more to the right.
             "data-[more]:[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]",
           )}
@@ -202,7 +207,7 @@ export function CardRail({
                 key={card.id}
                 className={cn(
                   "relative shrink-0 snap-start",
-                  compact ? "w-[6rem] min-w-min sm:w-auto sm:min-w-40 sm:flex-1" : "w-36 sm:w-44",
+                  layout === "grid" ? "min-w-0" : compact ? "w-[6rem] min-w-min sm:w-auto sm:min-w-40 sm:flex-1" : "w-36 sm:w-44",
                 )}
               >
                 <CardLink
@@ -214,7 +219,9 @@ export function CardRail({
                   onKeyDown={(e) => onKey(e, index)}
                   className={cn(
                     "flex h-full flex-col gap-2 rounded-xl border p-3 outline-none transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-brand-blue motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-                    compact ? "min-h-[6.5rem] items-center text-center max-sm:px-2 sm:items-start sm:p-4 sm:text-left" : "min-h-[7.5rem] sm:p-4",
+                    compact ? (layout === "grid"
+                      ? "min-h-14 flex-row items-center gap-2 px-2 text-left sm:min-h-20 sm:flex-col sm:items-start sm:p-3"
+                      : "min-h-[6.5rem] items-center text-center max-sm:px-2 sm:items-start sm:p-4 sm:text-left") : "min-h-[7.5rem] sm:p-4",
                     active
                       ? "border-brand-blue bg-ink-800"
                       : "border-ink-600 bg-ink-800/50 hover:border-ink-500",
@@ -238,7 +245,7 @@ export function CardRail({
                     <span
                       className={cn(
                         "text-sm font-semibold leading-snug text-text-primary",
-                        compact ? "whitespace-normal break-normal hyphens-none" : "line-clamp-3 hyphens-auto [overflow-wrap:anywhere]",
+                        layout === "grid" ? "whitespace-normal hyphens-auto [overflow-wrap:anywhere]" : compact ? "whitespace-normal break-normal hyphens-none" : "line-clamp-3 hyphens-auto [overflow-wrap:anywhere]",
                       )}
                     >
                       {card.label}

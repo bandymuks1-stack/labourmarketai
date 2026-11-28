@@ -299,7 +299,11 @@ Badges must not overpromise verification.
 
 ### Navigation
 
-Navigation should be capability-aware and profile-centred.
+Navigation is capability-aware, profile-centred and specific to the active
+workspace. Keep one canonical destination for each function. Use the existing
+public or signed-in shell to present the function under a plain-language
+category. Give the user an obvious next action on entry and preserve familiar
+direct shortcuts for frequent work.
 
 Primary product areas:
 
@@ -311,7 +315,21 @@ Primary product areas:
 - Opportunities / Requests
 - Company / Team context where applicable
 
-Avoid duplicate pages and duplicate navigation paths that lead to similar screens with different names.
+Use the existing navigation and card components. Give each category an address
+and show its functions in full, wrapping cards. Open a function in its own view.
+Keep the primary action within the initial viewport. Back and Escape return
+to the invoking link. Preserve local form drafts. Keep consent choices in the
+document flow, in the same visual and keyboard order.
+
+Navigation controls need a usable hit area of at least 44 × 44 CSS px. Check
+both dimensions and that the target actually receives input. Normal text needs
+at least 4.5:1 contrast against its painted background in light and dark themes.
+Resolve inconclusive automated contrast results against the actual rendered
+surface. Check the initial and expanded states at 375, 390, 768 and 1440 CSS px
+in every routed locale for the affected role flows. Keep the 320 px reflow
+check for the narrowest phone layout. Check both document overflow and clipped
+controls. See the [role-aware navigation contract](docs/launch/role-aware-navigation-contract-v1.md)
+for interaction evidence.
 
 ---
 
