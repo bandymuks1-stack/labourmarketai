@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { NAV_ICONS } from "@/components/app/nav-icons";
 import { CardRail, type RailCard } from "@/components/navigation/card-rail";
+import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
 import { NAV_CARD_ICONS } from "@/components/navigation/nav-card-icon";
 import { useAuthOptional } from "@/lib/auth/context";
 import { getDashboardModule, getModuleRoute } from "@/lib/dashboard/dashboard-module-registry";
@@ -33,22 +34,23 @@ export function useDashboardGoalLabel(id: string | null): string | null {
   return menu?.cards.find((card) => card.id === id)?.label ?? null;
 }
 
-function MenuCardList({ cards }: { cards: readonly RailCard[] }) {
+function MenuCardList({ cards, documentLinks = false }: { cards: readonly RailCard[]; documentLinks?: boolean }) {
+  const CardLink = documentLinks ? LocalizedDocumentLink : Link;
   return (
     <ul className="grid grid-cols-2 gap-1.5">
       {cards.map((card) => {
         const Icon = NAV_CARD_ICONS[card.iconKey];
         return (
           <li key={card.id}>
-            <Link
+            <CardLink
               href={card.href}
-              prefetch={false}
+              {...(documentLinks ? {} : { prefetch: false })}
               data-card-id={card.id}
               className="flex h-full min-h-11 items-center gap-2 rounded-lg border border-ink-600 px-2 py-1.5 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue"
             >
               <Icon className="size-4 shrink-0 text-brand-blue" aria-hidden />
               <span className="min-w-0 [overflow-wrap:anywhere]">{card.label}</span>
-            </Link>
+            </CardLink>
           </li>
         );
       })}
@@ -72,7 +74,7 @@ export function DashboardMenuGoals() {
     <>
       <nav aria-label={menu.heading} className="mb-3" data-testid="header-goal-choices">
         <h2 className="mb-2 text-sm font-semibold text-text-primary">{menu.heading}</h2>
-        <MenuCardList cards={menu.cards} />
+        <MenuCardList cards={menu.cards} documentLinks />
       </nav>
       <nav aria-label={menu.otherPlaces} className="mb-2" data-testid="header-shared-places">
         <h2 className="mb-2 text-sm font-semibold text-text-primary">{menu.otherPlaces}</h2>
@@ -105,7 +107,7 @@ export function DashboardGoalRail() {
           </Link>
         )}
       </div>
-      <CardRail layout="grid" label={menu.heading} cards={menu.cards} size="compact" prevLabel={menu.previous} nextLabel={menu.next} testId="goal-rail" />
+      <CardRail layout="grid" label={menu.heading} cards={menu.cards} documentLinks size="compact" prevLabel={menu.previous} nextLabel={menu.next} testId="goal-rail" />
     </section>
   );
 }

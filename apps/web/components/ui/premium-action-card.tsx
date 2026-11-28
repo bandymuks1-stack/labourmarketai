@@ -1,7 +1,8 @@
 import type { ComponentType } from "react";
 import { Check } from "lucide-react";
 
-import { Link } from "@/lib/i18n/navigation";
+import { Link as ClientLink } from "@/lib/i18n/navigation";
+import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
 import { cn } from "@/lib/utils";
 
 /**
@@ -36,6 +37,7 @@ export type PremiumActionIcon = ComponentType<{
 
 export interface PremiumActionCardProps {
   readonly href: string;
+  readonly documentLink?: boolean;
   readonly prefetch?: boolean;
   readonly onNavigate?: () => void;
   readonly icon: PremiumActionIcon;
@@ -57,6 +59,7 @@ export interface PremiumActionCardProps {
 
 export function PremiumActionCard({
   href,
+  documentLink = false,
   prefetch,
   onNavigate,
   icon: Icon,
@@ -72,11 +75,11 @@ export function PremiumActionCard({
 }: PremiumActionCardProps) {
   const primary = emphasis === "primary";
   const compact = size === "compact";
+  const Link = documentLink ? LocalizedDocumentLink : ClientLink;
   return (
     <Link
       href={href as "/dashboard"}
-      prefetch={prefetch}
-      onNavigate={onNavigate}
+      {...(documentLink ? {} : { prefetch, onNavigate })}
       aria-current={active ? "page" : undefined}
       data-testid={testId}
       data-emphasis={emphasis}
