@@ -16503,6 +16503,7 @@
       "disputeReasonLabel": "Reason for the dispute",
       "responseQueueTitle": "Replies awaiting moderation",
       "responseQueueEmpty": "No reply is waiting for moderation.",
+      "itemNotListed": "This item is not in the displayed queue.",
       "replyToLabel": "Reply to this experience",
       "disputeOpenedLabel": "Dispute opened",
       "disputeReviewStartedLabel": "Review started",

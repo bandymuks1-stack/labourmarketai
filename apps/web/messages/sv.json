@@ -16503,6 +16503,7 @@
       "disputeReasonLabel": "Skäl för invändningen",
       "responseQueueTitle": "Svar som väntar på moderering",
       "responseQueueEmpty": "Inget svar väntar på moderering.",
+      "itemNotListed": "Det här ärendet finns inte i den kö som visas.",
       "replyToLabel": "Svar på denna upplevelse",
       "disputeOpenedLabel": "Invändning öppnad",
       "disputeReviewStartedLabel": "Granskning påbörjad",

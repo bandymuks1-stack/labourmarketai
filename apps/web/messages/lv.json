@@ -5247,6 +5247,7 @@
       "disputeReasonLabel": "[EN] Reason for the dispute",
       "responseQueueTitle": "[EN] Replies awaiting moderation",
       "responseQueueEmpty": "[EN] No reply is waiting for moderation.",
+      "itemNotListed": "Šī ieraksta nav parādītajā rindā.",
       "replyToLabel": "[EN] Reply to this experience",
       "disputeOpenedLabel": "[EN] Dispute opened",
       "disputeReviewStartedLabel": "[EN] Review started",

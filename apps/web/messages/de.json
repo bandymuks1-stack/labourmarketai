@@ -16503,6 +16503,7 @@
       "disputeReasonLabel": "Begründung des Streitfalls",
       "responseQueueTitle": "Antworten, die auf Moderation warten",
       "responseQueueEmpty": "Keine Antwort wartet auf Moderation.",
+      "itemNotListed": "Dieser Eintrag ist nicht in der angezeigten Warteschlange.",
       "replyToLabel": "Antwort auf diese Erfahrung",
       "disputeOpenedLabel": "Streitfall eröffnet",
       "disputeReviewStartedLabel": "Prüfung begonnen",
