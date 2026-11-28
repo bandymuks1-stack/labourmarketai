@@ -139,8 +139,23 @@ test("4. the worker's own calendar shows the leave, the plan and the conflict", 
   const { page, close } = await as(browser, "worker");
   await page.goto(`/lt/dashboard/planning?view=day&date=${DAY}`);
   await expect(page.locator('[data-testid^="planning-item-absence:"]').first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('[data-testid^="planning-item-plan:"]').first()).toBeVisible();
+  const plan = page.locator('[data-testid^="planning-item-plan:"]').first();
+  await expect(plan).toBeVisible();
+  const planId = await plan.getAttribute("data-testid");
+  if (!planId) throw new Error("The calendar plan is missing its identifier");
   await expect(page.locator('[data-testid^="planning-conflict-"]').first()).toBeVisible();
+  await page.getByTestId("planning-view-agenda").click();
+  await expect(page.getByTestId("planning-view-agenda")).toHaveAttribute("aria-current", "true");
+  await page.getByTestId("planning-filter-plan").click();
+  await expect(page.getByTestId("planning-filter-plan")).toHaveAttribute("aria-current", "true");
+  await page.getByTestId("planning-nav-next").click();
+  const picker = page.getByTestId("planning-date-picker");
+  await expect(picker.locator('input[type="date"]')).not.toHaveValue(DAY);
+  await picker.locator('input[type="date"]').fill(DAY);
+  await picker.getByRole("button").click();
+  await expect(page).toHaveURL(url => url.searchParams.get("view") === "agenda" &&
+    url.searchParams.get("source") === "plan" && url.searchParams.get("date") === DAY);
+  await expect(page.getByTestId("planning-agenda").getByTestId(planId)).toBeVisible();
   await close();
 });
 
