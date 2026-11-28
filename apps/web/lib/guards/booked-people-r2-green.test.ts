@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * R-2, GREEN half (2026-09-19 completion window).
@@ -81,8 +82,7 @@ describe("R-2 GREEN — the section on the people page", () => {
 });
 
 describe("R-2 GREEN — copy in every active locale says the same true thing", () => {
-  const locales = ["en", "lt", "ru", "nl", "de"] as const;
-  for (const loc of locales) {
+  for (const loc of activeLocales) {
     it(`${loc}: the not-reviewable state names the worker's acceptance as the only way in`, () => {
       const json = JSON.parse(read(`messages/${loc}.json`));
       const booked = json.organizationDoors.pages.people.booked;
@@ -92,6 +92,7 @@ describe("R-2 GREEN — copy in every active locale says the same true thing", (
         expect(booked[k], `${loc}.${k}`).not.toMatch(/\[EN\]|demo/i);
       }
       expect(booked.since).toMatch(/\{date\}/);
+      expect(booked.memberState).not.toMatch(/below|žemiau|ниже|hieronder|unten|poniżej|nedan/i);
     });
   }
 });

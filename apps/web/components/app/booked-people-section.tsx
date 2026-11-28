@@ -24,8 +24,8 @@ import { WORKER_INVITE_HREF } from "@/lib/navigation/work-areas";
  *                        not open a journal. Invite them to join as an
  *                        employee; the moment THEY accept, the context exists
  *                        and you can enable review."
- *   isMember = true   → "Organization member — journal review is governed in
- *                        the members panel below."
+ *   isMember = true   → "Organization member. Journal review is managed in
+ *                        the members panel."
  *
  * The exit is the ONE canonical invitation surface (/dashboard/network,
  * type=join_as_employee). Acceptance provisions the `employee` engagement

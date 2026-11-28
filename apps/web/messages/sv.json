@@ -18966,7 +18966,7 @@
           "intro": "Personer som du har bokat direkt. En bokning är en verklig arbetsrelation, men den öppnar inte i sig en journal för granskning.",
           "since": "Bokad sedan {date}",
           "unnamed": "Namnet delas inte",
-          "memberState": "Medlem i organisationen – journalgranskning styrs i medlemspanelen nedan.",
+          "memberState": "Medlem i organisationen. Journalgranskningen hanteras i medlemspanelen.",
           "notReviewableState": "Journalen kan inte granskas ännu: en bokning skapar inget arbetssammanhang. Bjud in personen att ansluta som anställd – i samma stund som hen accepterar finns sammanhanget och du kan aktivera granskning. Du kan inte skapa det åt hen.",
           "inviteExit": "Bjud in att ansluta som anställd",
           "error": "De bokade personerna kunde inte läsas just nu. Inget här påstår att ingen är bokad."
