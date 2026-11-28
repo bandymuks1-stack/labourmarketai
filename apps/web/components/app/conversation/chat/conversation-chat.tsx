@@ -7874,11 +7874,11 @@ export function ConversationChat({
             },
           ]),
         // "Parodyk mano tabelį" — the timesheet documents live under the
-        // planning page's #timesheets anchor; same one-canonical-surface rule.
+        // planning page's dedicated timesheets view.
         timesheets: () =>
           assistant(labels.adminRouteHint, [
             {
-              id: "link:/dashboard/planning#timesheets",
+              id: "link:/dashboard/planning?section=timesheets",
               label: labels.timesheetsChip,
             },
           ]),

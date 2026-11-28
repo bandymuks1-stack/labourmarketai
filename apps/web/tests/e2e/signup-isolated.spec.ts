@@ -1490,6 +1490,7 @@ test("E-4. the institution ends the student link: it loses access, the learner k
   const inst = await a.newPage();
   await signIn(inst, EDU.institution, PASSWORD);
   await inst.goto(`${BASE}/en/dashboard/company/people`);
+  await inst.getByRole("main").getByTestId("company-people-back").click();
   await inst.getByRole("main").getByTestId("company-people-employment-card").click();
   await expect(inst).toHaveURL(/\/dashboard\/company\/people\?view=employment$/);
   const member = inst.getByRole("main").getByTestId("lifecycle-member").filter({ hasText: "Student" });

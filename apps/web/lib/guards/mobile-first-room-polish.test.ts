@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { PEOPLE_MENU_HREF } from "@/lib/navigation/work-areas";
 
 /**
  * Mobile-first room polish (v1). After the room-based IA reset, each room must
@@ -91,7 +92,8 @@ describe("ŠIANDIEN reads as one clear page on a phone (IA 2026-09-13 §5)", () 
     const opener = header.match(/<Link\b[^>]*href=\{dashboardGoalHref\("menu"\)\}[^>]*>/)?.[0];
     expect(opener).toMatch(/className=\{phone \? cn\("[^"]*\bmin-h-11\b/);
     const tile = header.match(/<Link\b[^>]*data-area-priority=[^>]*>/)?.[0];
-    expect(tile).toContain("href={item.href}");
+    expect(PEOPLE_MENU_HREF).toBe("/dashboard/company/people?view=menu");
+    expect(tile).toContain('href={item.id === "area:people" ? PEOPLE_MENU_HREF : item.href}');
     expect(tile).toMatch(/className="[^"]*\bmin-h-20\b/);
   });
 });

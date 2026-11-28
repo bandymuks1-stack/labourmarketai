@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { timesheetNoticeHref } from "@/lib/planning/timesheets-navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
   TIMESHEET_REOPEN_NOTE_MAX,
@@ -58,11 +59,11 @@ const UUID_RX =
 const LOCALE_RX = /^[a-z]{2}$/;
 const DAY_RX = /^\d{4}-\d{2}-\d{2}$/;
 
-type FormContext = { locale: string };
+type FormContext = { locale: string; formData: FormData };
 
 function readContext(formData: FormData): FormContext {
   const rawLocale = String(formData.get("locale") ?? "lt");
-  return { locale: LOCALE_RX.test(rawLocale) ? rawLocale : "lt" };
+  return { locale: LOCALE_RX.test(rawLocale) ? rawLocale : "lt", formData };
 }
 
 const SUCCESS_NOTICES: readonly TimesheetNotice[] = [
@@ -79,7 +80,7 @@ function finish(ctx: FormContext, notice: TimesheetNotice): never {
   if ((SUCCESS_NOTICES as readonly string[]).includes(notice)) {
     revalidatePath("/", "layout");
   }
-  redirect(`/${ctx.locale}/dashboard/planning?ts=${notice}#timesheets`);
+  redirect(`/${ctx.locale}${timesheetNoticeHref(notice, ctx.formData)}`);
 }
 
 function noticeForRpcError(error: { code?: string }): TimesheetNotice {

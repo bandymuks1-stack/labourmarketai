@@ -125,7 +125,7 @@ describe("People page wiring", () => {
   });
 
   it("does not read invitations, count them, or offer Pakviesti without it", () => {
-    expect(page).toContain("canManageInvitations ? listCompanyWorkerInvitations(companyRow.id) : null");
+    expect(page).toContain('canManageInvitations && requestedView !== "menu" ? listCompanyWorkerInvitations(companyRow.id) : null');
     expect(page).toMatch(/canManageInvitations\s*\?\s*t\("summary"/);
     expect(page).toMatch(/t\("summaryWithoutInvitations"/);
     expect(page).toContain('canManageInvitations && employerCtx.kind === "ok" ? workerInviteHref(employerCtx.organizationId) : null');
