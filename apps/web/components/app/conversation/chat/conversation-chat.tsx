@@ -5481,7 +5481,7 @@ export function ConversationChat({
             }
             if (res.kind !== "ok") {
               assistant(res.line, [
-                { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
               ]);
               return;
             }
@@ -5490,7 +5490,7 @@ export function ConversationChat({
           .catch(() => {
             setTyping(false);
             assistant(labels.eduUnavailable, [
-              { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+              { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
             ]);
           });
         return;
@@ -5531,7 +5531,7 @@ export function ConversationChat({
           }
           if (res.kind !== "ok") {
             assistant(labels.eduUnavailable, [
-              { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+              { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
             ]);
             return;
           }
@@ -5567,7 +5567,7 @@ export function ConversationChat({
             // membership — say so instead of "no learners yet".
             if (!res.membersVisible) {
               assistant(labels.eduMembersNotForRole, [
-                { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
               ]);
               return;
             }
@@ -5604,7 +5604,7 @@ export function ConversationChat({
         .catch(() => {
           setTyping(false);
           assistant(labels.eduUnavailable, [
-            { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+            { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
           ]);
         });
     },

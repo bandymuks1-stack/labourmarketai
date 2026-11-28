@@ -1649,11 +1649,17 @@ for (const phone of PHONES) {
     });
     test(`T-2 (${phone.name}). the education home opens on the phone`, async ({ browser }) => {
       const { page, done } = await signedInOnPhone(browser, phone, SCHOOL);
-      // No header or area-sheet door leads here (only the setup form and chat): reached by address.
-      test.info().annotations.push({ type: "education-home-door", description: "no header or area-sheet entry; reached by address" });
-      await page.goto(`${BASE}/en/dashboard/company/education`);
+      await page.goto(`${BASE}/en/dashboard`);
+      await page.getByTestId("header-nav-sheet-trigger").tap();
+      await page.getByTestId("header-area-area:education").tap();
       await expect(page.getByTestId("company-education")).toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the education home");
+      await page.locator('a[href$="?view=learners"]').tap();
+      await expect(page.getByTestId("institution-learners")).toBeVisible();
+      await expect(page.getByTestId("institution-programs")).toHaveCount(0);
+      await fitsTheScreen(page, "the institution's learner list");
+      await page.getByTestId("education-back").tap();
+      await expect(page.getByTestId("institution-learners-invite")).toBeVisible();
       await done();
     });
     test(`T-3 (${phone.name}). the institution invites a learner by link`, async ({ browser }) => {

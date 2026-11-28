@@ -1328,6 +1328,7 @@ test("E-1. an institution trains people and invites a learner by link; a student
   const again = await c.newPage();
   await signIn(again, EDU.institution, PASSWORD);
   await again.goto(`${BASE}/en/dashboard/company/education`);
+  await again.locator('a[href$="?view=learners"]').click();
   await expect(again.getByTestId("institution-learners-counts")).toContainText("1 connected", { timeout: 30_000 });
   await c.close();
 });
@@ -1513,7 +1514,7 @@ test("E-4. the institution ends the student link: it loses access, the learner k
   await expect
     .poll(
       async () => {
-        await inst.goto(`${BASE}/en/dashboard/company/education`);
+        await inst.goto(`${BASE}/en/dashboard/company/education?view=learners`);
         return (await inst.getByTestId("institution-learners-counts").innerText().catch(() => "")).trim();
       },
       { message: "no connected learner remains", timeout: 60_000, intervals: [1_000, 2_000, 5_000] },
