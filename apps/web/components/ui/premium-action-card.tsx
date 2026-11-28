@@ -36,6 +36,8 @@ export type PremiumActionIcon = ComponentType<{
 
 export interface PremiumActionCardProps {
   readonly href: string;
+  readonly prefetch?: boolean;
+  readonly onNavigate?: () => void;
   readonly icon: PremiumActionIcon;
   /** Two or three words. */
   readonly label: string;
@@ -55,6 +57,8 @@ export interface PremiumActionCardProps {
 
 export function PremiumActionCard({
   href,
+  prefetch,
+  onNavigate,
   icon: Icon,
   label,
   hint,
@@ -71,6 +75,8 @@ export function PremiumActionCard({
   return (
     <Link
       href={href as "/dashboard"}
+      prefetch={prefetch}
+      onNavigate={onNavigate}
       aria-current={active ? "page" : undefined}
       data-testid={testId}
       data-emphasis={emphasis}

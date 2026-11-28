@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, LogIn, Menu, MessageCircle, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, LogIn, Menu, MessageCircle, X } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
 import { useSignedInHint } from "@/components/layouts/nav-auth-ctas";
 import { cn } from "@/lib/utils";
+import { PublicIntentFunctions } from "./public-intent-functions";
 import { INTENT_ICONS, type NavLeadLink, type RenderedIntent } from "@/components/layouts/intent-icons";
 
 export type MobileNavItem = {
@@ -45,6 +46,9 @@ export function MobileNavMenu({
   items,
   openLabel,
   closeLabel,
+  backLabel,
+  goalsLabel,
+  placesLabel,
   className,
   authSection,
   intents = [],
@@ -56,6 +60,9 @@ export function MobileNavMenu({
   items: readonly MobileNavItem[];
   openLabel: string;
   closeLabel: string;
+  backLabel: string;
+  goalsLabel: string;
+  placesLabel: string;
   className?: string;
   /** Server-rendered auth CTAs shown below `sm`, where the header row has no
    *  room for them. Passed in (not built here) so the destinations stay
@@ -108,7 +115,7 @@ export function MobileNavMenu({
       <button
         ref={buttonRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => { setExpanded(null); setOpen((v) => !v); }}
         data-testid="mobile-nav-toggle"
         aria-expanded={open}
         aria-controls="mobile-nav-menu"
@@ -143,8 +150,8 @@ export function MobileNavMenu({
               It sits ABOVE the secondary links (first-visitor finding
               2026-11-12): on a 360px phone sign in / sign up were below the
               fold of the panel, after five links nobody came for. */}
-          {authSection}
-          {lead.length > 0 && (
+          {!expanded && authSection}
+          {!expanded && lead.length > 0 && (
             <ul data-testid="mobile-nav-lead" className="mb-1.5 border-b border-ink-600 pb-1.5">
               {lead.map((link) => (
                 <li key={link.key}>
@@ -163,9 +170,12 @@ export function MobileNavMenu({
               ))}
             </ul>
           )}
+          {!expanded && intents.length > 0 && (
+            <p className="px-2 py-2 text-sm font-semibold text-text-primary">{goalsLabel}</p>
+          )}
           {intents.length > 0 && (
-            <ul data-testid="mobile-nav-intents" className="mb-1.5 border-b border-ink-600 pb-1.5">
-              {intents.map((intent) => {
+            <ul data-testid="mobile-nav-intents" className={cn("mb-1.5 grid gap-2 border-b border-ink-600 pb-2", expanded ? "grid-cols-1" : "grid-cols-2")}>
+              {intents.filter((intent) => !expanded || intent.id === expanded).map((intent) => {
                 const Icon = INTENT_ICONS[intent.iconKey];
                 const isOpen = expanded === intent.id;
                 const regionId = `mobile-intent-${intent.id}`;
@@ -177,41 +187,23 @@ export function MobileNavMenu({
                       aria-controls={regionId}
                       data-testid={`mobile-intent-toggle-${intent.id}`}
                       onClick={() => setExpanded(isOpen ? null : intent.id)}
-                      className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-text-primary transition-colors hover:bg-ink-800"
+                      className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-ink-600 bg-ink-800 px-3 py-3 text-left text-sm font-medium text-text-primary motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                     >
-                      <Icon aria-hidden className="h-4 w-4 shrink-0 text-brand-blue" />
-                      <span className="min-w-0 flex-1">{intent.title}</span>
-                      <ChevronDown
-                        aria-hidden
-                        className={cn(
-                          "h-4 w-4 shrink-0 text-text-muted transition-transform motion-reduce:transition-none",
-                          isOpen && "rotate-180",
-                        )}
-                      />
+                      {isOpen ? <ArrowLeft aria-hidden className="size-4 shrink-0" /> : <Icon aria-hidden className="size-4 shrink-0 text-brand-blue" />}
+                      <span className="min-w-0 flex-1">{isOpen ? backLabel : intent.short}</span>
+                      {!isOpen && <ChevronRight aria-hidden className="size-4 shrink-0 text-text-muted" />}
                     </button>
                     {isOpen && (
-                      <div id={regionId} className="pb-1 pl-10 pr-1">
-                        <p className="px-2 pb-1 text-xs leading-snug text-text-muted">
-                          {intent.description}
-                        </p>
-                        {intent.links.map((link) => (
-                          <Link
-                            key={link.id}
-                            href={!signedIn && link.guestHref ? link.guestHref : link.href}
-                            prefetch={link.account ? false : undefined}
-                            onClick={() => setOpen(false)}
-                            data-testid={`mobile-intent-link-${intent.id}-${link.id}`}
-                            className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 py-2 text-sm text-text-secondary transition-colors hover:bg-ink-800 hover:text-text-primary"
-                          >
-                            <span>{link.label}</span>
-                            {link.account && (
-                              <span className="inline-flex shrink-0 items-center gap-1 font-mono text-meta uppercase tracking-label text-text-muted">
-                                <LogIn aria-hidden className="h-3.5 w-3.5" />
-                                {(!signedIn && link.guestHref && signUpLabel) || accountLabel}
-                              </span>
-                            )}
-                          </Link>
-                        ))}
+                      <div id={regionId} className="pt-2">
+                        <p className="px-2 pb-2 text-sm font-semibold text-text-primary">{intent.title}</p>
+                        <PublicIntentFunctions
+                          intent={intent}
+                          signedIn={signedIn}
+                          accountLabel={accountLabel}
+                          signUpLabel={signUpLabel}
+                          testIdPrefix="mobile-intent-link"
+                          onNavigate={() => setOpen(false)}
+                        />
                       </div>
                     )}
                   </li>
@@ -219,7 +211,8 @@ export function MobileNavMenu({
               })}
             </ul>
           )}
-          {assistant && (
+          {!expanded && items.length > 0 && <p className="px-2 py-2 text-sm font-semibold text-text-primary">{placesLabel}</p>}
+          {!expanded && assistant && (
             <Link
               href={signedIn ? assistant.href : assistant.guestHref}
               prefetch={false}
@@ -231,7 +224,7 @@ export function MobileNavMenu({
               <span className="min-w-0 flex-1">{assistant.label}</span>
             </Link>
           )}
-          {items.map((item) => (
+          {!expanded && items.map((item) => (
             <Link
               key={item.key}
               href={item.href}

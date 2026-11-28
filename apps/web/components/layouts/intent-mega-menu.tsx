@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { LogIn, MessageCircle } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
+import { PublicIntentFunctions } from "./public-intent-functions";
 import { cn } from "@/lib/utils";
 import { useSignedInHint } from "@/components/layouts/nav-auth-ctas";
 import {
@@ -19,7 +20,7 @@ import {
  * The six intents (`lib/navigation/public-intents.ts`) are the FIRST LEVEL of
  * the header: a row of six plainly named buttons, always visible, so a first
  * visitor reads the main choices without opening anything. Pressing one opens
- * the panel with all six columns, marks that intent's column and moves focus
+ * the chosen category and moves focus
  * to its first destination — so the start of a function is two actions away
  * (intent, destination), by mouse or by keyboard (Enter, Enter).
  *
@@ -232,71 +233,28 @@ export function IntentMegaMenu({
           data-testid="intent-menu-panel"
           className="absolute inset-x-0 top-full z-50 border-b border-ink-600 bg-ink-900/95 shadow-xl backdrop-blur-md"
         >
-          <ul
-            className={cn(
-              "mx-auto grid max-w-container grid-cols-3 gap-3 px-12 py-6",
-              intents.length === 0 && "hidden",
-            )}
-          >
-            {intents.map((intent) => {
-              const Icon = INTENT_ICONS[intent.iconKey];
-              return (
-                <li
-                  key={intent.id}
-                  data-testid={`intent-column-${intent.id}`}
-                  data-intent-column={intent.id}
-                  data-active={active === intent.id || undefined}
-                  className={cn(
-                    "rounded-xl border p-4",
-                    active === intent.id
-                      ? "border-brand-blue/60 bg-ink-800/70"
-                      : "border-ink-600/70 bg-ink-800/40",
-                  )}
-                >
-                  <div className="flex items-start gap-3">
-                    <span
-                      aria-hidden
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-ink-500 bg-ink-900 text-brand-blue"
-                    >
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0">
-                      {/* Not a heading: this sits in the site header, before the
-                          page's own h1, and must not enter the page outline. */}
-                      <p className="font-display text-base font-semibold text-text-primary">
-                        {intent.title}
-                      </p>
-                      <p className="mt-0.5 text-sm leading-snug text-text-secondary">
-                        {intent.description}
-                      </p>
-                    </div>
-                  </div>
-                  <ul className="mt-3 flex flex-col">
-                    {intent.links.map((link) => (
-                      <li key={link.id}>
-                        <Link
-                          href={!signedIn && link.guestHref ? link.guestHref : link.href}
-                          prefetch={link.account ? false : undefined}
-                          onClick={() => setActive(null)}
-                          data-testid={`intent-link-${intent.id}-${link.id}`}
-                          className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 text-sm text-text-secondary transition-colors hover:bg-ink-800 hover:text-text-primary motion-reduce:transition-none"
-                        >
-                          <span>{link.label}</span>
-                          {link.account && (
-                            <span className="inline-flex shrink-0 items-center gap-1 font-mono text-meta uppercase tracking-label text-text-muted">
-                              <LogIn aria-hidden className="h-3.5 w-3.5" />
-                              {(!signedIn && link.guestHref && signUpLabel) || accountLabel}
-                            </span>
-                          )}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              );
-            })}
-          </ul>
-          {more && more.links.length > 0 && (
+          {intents.filter((intent) => intent.id === active).map((intent) => (
+            <div
+              key={intent.id}
+              data-testid={`intent-column-${intent.id}`}
+              data-intent-column={intent.id}
+              data-active
+              className="mx-auto max-w-container px-12 py-5"
+            >
+              <p className="mb-3 font-display text-base font-semibold text-text-primary">
+                {intent.title}
+              </p>
+              <PublicIntentFunctions
+                intent={intent}
+                signedIn={signedIn}
+                accountLabel={accountLabel}
+                signUpLabel={signUpLabel}
+                testIdPrefix="intent-link"
+                onNavigate={() => setActive(null)}
+              />
+            </div>
+          ))}
+          {active === "more" && more && more.links.length > 0 && (
             <ul
               data-testid="intent-more-links"
               data-intent-column="more"

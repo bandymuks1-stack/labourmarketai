@@ -41,9 +41,12 @@ describe("Create a free CV in the menu", () => {
   });
 
   it("every menu renders the guest door for a signed-out visitor only", () => {
-    const uses = "!signedIn && link.guestHref ? link.guestHref : link.href";
-    expect(readFileSync(join(web, "components/layouts/intent-mega-menu.tsx"), "utf8")).toContain(uses);
-    expect(readFileSync(join(web, "components/layouts/mobile-nav-menu.tsx"), "utf8")).toContain(uses);
+    for (const menu of ["intent-mega-menu", "mobile-nav-menu"]) {
+      expect(readFileSync(join(web, `components/layouts/${menu}.tsx`), "utf8")).toMatch(/<PublicIntentFunctions\s+intent=\{intent\}\s+signedIn=\{signedIn\}/);
+    }
+    const cards = readFileSync(join(web, "components/layouts/public-intent-functions.tsx"), "utf8");
+    expect(cards).toContain("const guestHref = !signedIn ? link.guestHref : undefined");
+    expect(cards).toContain("href={guestHref ?? link.href}");
     expect(readFileSync(join(web, "components/navigation/card-rail.tsx"), "utf8")).toContain(
       "!signedIn && card.guestHref ? card.guestHref : card.href",
     );
@@ -54,9 +57,10 @@ describe("Create a free CV in the menu", () => {
   it("a signed-out guest door is labelled with the existing sign-up note, never a sign-in one", () => {
     const read = (f: string) => readFileSync(join(web, f), "utf8");
     // Both menus: the goal link's note follows the same signed-in hint as its href.
-    const note = "{(!signedIn && link.guestHref && signUpLabel) || accountLabel}";
-    expect(read("components/layouts/intent-mega-menu.tsx")).toContain(note);
-    expect(read("components/layouts/mobile-nav-menu.tsx")).toContain(note);
+    for (const menu of ["intent-mega-menu", "mobile-nav-menu"]) {
+      expect(read(`components/layouts/${menu}.tsx`)).toMatch(/<PublicIntentFunctions[\s\S]*?accountLabel=\{accountLabel\}\s+signUpLabel=\{signUpLabel\}/);
+    }
+    expect(read("components/layouts/public-intent-functions.tsx")).toContain("hint={link.account ? (guestHref && signUpLabel) || accountLabel : undefined}");
     // The label is the existing siteNav.signUp string, handed to both menus.
     expect(read("components/layouts/site-nav.tsx").match(/signUpLabel=\{tIntent\("signUp"\)\}/g)).toHaveLength(2);
     // The goal panel card: "Sign-in required" only when it really opens sign-in.

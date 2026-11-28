@@ -16,7 +16,7 @@ import { join } from "node:path";
  */
 
 const expect = baseExpect.configure({ timeout: 15_000 });
-const MIN_TOUCH_PX = 43.5;
+const MIN_TOUCH_PX = 44;
 const INTENTS = ["work", "workers", "services", "contractors", "partners", "agencies"] as const;
 
 async function headerOverflow(page: Page): Promise<string[]> {
@@ -61,9 +61,7 @@ for (const width of [1024, 1280, 1440] as const) {
       await page.keyboard.press("Enter"); // action 1
       await expect(toggle).toHaveAttribute("aria-expanded", "true");
       await expect(page.getByTestId("intent-menu-panel")).toBeVisible();
-      for (const id of INTENTS) {
-        await expect(page.getByTestId(`intent-column-${id}`)).toBeVisible();
-      }
+      await expect(page.locator("[data-intent-column]")).toHaveCount(1);
       await expect(page.getByTestId("intent-column-workers")).toHaveAttribute("data-active", "true");
       const first = page.getByTestId("intent-link-workers-companyNeed");
       await expect(first).toBeFocused();
@@ -183,6 +181,11 @@ for (const width of [320, 375, 768] as const) {
       const work = page.getByTestId("mobile-intent-toggle-work");
       await work.click();
       await expect(work).toHaveAttribute("aria-expanded", "true");
+      await expect(page.getByTestId("mobile-intent-toggle-services")).toHaveCount(0);
+      await expect(page.getByTestId("mobile-nav-item-pricing")).toHaveCount(0);
+      await work.click();
+      await expect(page.getByTestId("mobile-intent-toggle-services")).toBeVisible();
+      await work.click();
       const jobs = page.getByTestId("mobile-intent-link-work-jobs");
       await expect(jobs).toBeVisible();
       expect((await jobs.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
