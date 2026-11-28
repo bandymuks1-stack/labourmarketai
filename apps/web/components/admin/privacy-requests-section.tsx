@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 
 import { reviewPrivacyRequestAction } from "@/lib/admin/privacy-request-actions";
@@ -35,18 +36,45 @@ const REVIEW_NOTICES = [
   "error",
 ] as const;
 
-export async function PrivacyRequestsSection({
+type PrivacyRequestsProps = {
+  locale: string;
+  deletionPlanFor?: string | null;
+  reviewNotice?: string | null;
+};
+
+export async function PrivacyRequestsSection(props: PrivacyRequestsProps) {
+  const t = await getTranslations("admin.privacyRequests");
+  // The browser never sends the fragment to the server. Its real focus target
+  // must be in the first paint even when Close clears the preview query.
+  return (
+    <section
+      className="flex flex-col gap-3"
+      data-testid="admin-privacy-requests"
+      aria-labelledby="admin-privacy-requests-heading"
+    >
+      <header className="flex flex-col gap-1">
+        <h2
+          id="admin-privacy-requests-heading"
+          tabIndex={-1}
+          className="scroll-mt-20 font-display text-xl font-bold tracking-tightest text-text-primary"
+        >
+          {t("title")}
+        </h2>
+        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
+      </header>
+      <Suspense fallback={null}>
+        <PrivacyRequestRows {...props} t={t} />
+      </Suspense>
+    </section>
+  );
+}
+
+async function PrivacyRequestRows({
   locale,
   deletionPlanFor = null,
   reviewNotice = null,
-}: {
-  locale: string;
-  /** `?deletionPlanFor=` — which request row's plan preview is expanded. */
-  deletionPlanFor?: string | null;
-  /** `?privacyReviewNotice=` — the review action's redirect outcome. */
-  reviewNotice?: string | null;
-}) {
-  const t = await getTranslations("admin.privacyRequests");
+  t,
+}: PrivacyRequestsProps & { t: Awaited<ReturnType<typeof getTranslations>> }) {
   const result = await listPrivacyRequestQueue();
   const notice =
     reviewNotice && (REVIEW_NOTICES as readonly string[]).includes(reviewNotice)
@@ -64,21 +92,7 @@ export async function PrivacyRequestsSection({
     : null;
 
   return (
-    <section
-      className="flex flex-col gap-3"
-      data-testid="admin-privacy-requests"
-      aria-labelledby="admin-privacy-requests-heading"
-    >
-      <header className="flex flex-col gap-1">
-        <h2
-          id="admin-privacy-requests-heading"
-          className="scroll-mt-20 font-display text-xl font-bold tracking-tightest text-text-primary"
-        >
-          {t("title")}
-        </h2>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
-      </header>
-
+    <>
       {/* The review action's redirect outcome — feedback via navigation. */}
       {notice ? (
         <p
@@ -221,7 +235,7 @@ export async function PrivacyRequestsSection({
       <p className="text-meta text-text-muted" data-testid="admin-privacy-requests-note">
         {t("review.honesty")} {t("manualNote")}
       </p>
-    </section>
+    </>
   );
 }
 

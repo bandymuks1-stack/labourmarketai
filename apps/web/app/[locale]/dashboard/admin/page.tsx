@@ -108,19 +108,19 @@ export default async function AdminDashboardPage({ params, searchParams }: Admin
         <p className="text-sm text-text-secondary">{t("subtitle")}</p>
       </header>
       <ExperienceQueueLinks />
-      {sp.deletionPlanFor || sp.privacyReviewNotice ? (
-        // A privacy review returns directly to its existing plan or status anchor.
-        <AdminOverview locale={locale} sp={sp} />
-      ) : (
-        <Suspense fallback={null}>
-          <AdminOverview locale={locale} sp={sp} />
-        </Suspense>
-      )}
+      <PrivacyRequestsSection
+        locale={locale}
+        deletionPlanFor={sp.deletionPlanFor ?? null}
+        reviewNotice={sp.privacyReviewNotice ?? null}
+      />
+      <Suspense fallback={null}>
+        <AdminOverview locale={locale} />
+      </Suspense>
     </div>
   );
 }
 
-async function AdminOverview({ locale, sp }: { locale: string; sp: AdminQuery }) {
+async function AdminOverview({ locale }: { locale: string }) {
   const t = await getTranslations("admin");
   const tReview = await getTranslations("admin.requestReview");
   const tNeed = await getTranslations("needStructuring");
@@ -604,16 +604,6 @@ async function AdminOverview({ locale, sp }: { locale: string; sp: AdminQuery })
         )}
       </section>
 
-      {/* BAND 2a½ — Privacy requests (V8 W4-C item 2). Export/deletion
-          requests used to surface ONLY inside the matching workbench, mixed
-          with hiring demand. A queue in the band-2 slot, NOT a route (the
-          same Product Gate reasoning as experience moderation below):
-          visibility only, processing stays manual — no executor is faked. */}
-      <PrivacyRequestsSection
-        locale={locale}
-        deletionPlanFor={sp.deletionPlanFor ?? null}
-        reviewNotice={sp.privacyReviewNotice ?? null}
-      />
 
       {/* BAND 2b — Internal follow-up task queue (§8.13, branch 24). The
           platform's memory of next actions: internal only, contacts nobody. */}
