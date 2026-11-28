@@ -200,10 +200,16 @@ async function authActionCount(context, start, locale, kind) {
   const selector = paths.flatMap(pathname => [pathname, ORIGIN + pathname].flatMap(href =>
     [`a[href="${href}"]:visible`, `a[href^="${href}?"]:visible`, `a[href^="${href}#"]:visible`],
   )).join(",");
-  const menuSelector = '[data-testid="mobile-nav-toggle"]:visible, header button[aria-controls][aria-expanded="false"]:visible';
+  const menuSelector = [
+    '[data-testid="mobile-nav-toggle"]:visible',
+    'header button[aria-controls][aria-expanded="false"]:visible',
+    'main[data-navigation-screen] a[data-testid="goal-panel-close"]:visible',
+    'main[data-navigation-screen="more"] a[data-testid="navigation-back"]:visible',
+  ].join(",");
   const timeout = 10_000;
   try {
     await probe.goto(start, { waitUntil: "domcontentloaded" });
+    if (new URL(probe.url()).origin !== ORIGIN || localeOf(new URL(probe.url()).pathname) !== locale) return null;
     await probe.locator(`${selector}, ${menuSelector}`).first().waitFor({ state: "visible", timeout });
     let link = probe.locator(selector).first();
     let actions = 1;
@@ -213,12 +219,16 @@ async function authActionCount(context, start, locale, kind) {
       const href = await toggle.getAttribute("href");
       if (href !== null) {
         const menu = new URL(href, start);
-        if (menu.origin !== ORIGIN || menu.pathname !== `/${locale}/navigation/menu`) return null;
+        const toDirectory = menu.pathname === `/${locale}/navigation/menu`;
+        const toHome = menu.pathname === `/${locale}` && await toggle.getAttribute("data-testid") === "navigation-back";
+        if (menu.origin !== ORIGIN || !(toDirectory || toHome)) return null;
         await toggle.click({ timeout });
         await probe.waitForURL(url => url.origin === menu.origin && url.pathname === menu.pathname, { timeout });
-        const directory = probe.locator('main[data-navigation-screen="menu"]');
-        await directory.waitFor({ state: "visible", timeout });
-        link = directory.locator(selector).first();
+        if (toDirectory) {
+          const directory = probe.locator('main[data-navigation-screen="menu"]');
+          await directory.waitFor({ state: "visible", timeout });
+          link = directory.locator(selector).first();
+        }
       } else {
         await toggle.click({ timeout });
       }
@@ -230,7 +240,8 @@ async function authActionCount(context, start, locale, kind) {
     await link.click({ timeout });
     await probe.waitForURL(url => url.origin === ORIGIN && url.pathname === paths[0] &&
       (!target.searchParams.has("next") || url.searchParams.get("next") === target.searchParams.get("next")), { timeout });
-    await probe.locator('form input[type="email"]:visible').first().waitFor({ timeout });
+    const passwordPurpose = kind === "signup" ? "new-password" : "current-password";
+    await probe.locator(`form:has(input[type="email"]:visible) input[name="password"][autocomplete="${passwordPurpose}"]:visible`).first().waitFor({ timeout });
     return actions;
   } catch {
     return null;
@@ -317,10 +328,10 @@ async function crawlPage(context, path, width, discovered, firstFailure = null) 
 
   // ---- acceptance: sign-in and sign-up within two actions; one main menu ------
   if (!/\/auth\//.test(path)) {
-    const locale = localeOf(new URL(page.url()).pathname);
+    const locale = localeOf(new URL(url).pathname);
     let maximum = 0;
     for (const kind of ["login", "signup"]) {
-      const actions = await authActionCount(context, page.url(), locale, kind);
+      const actions = await authActionCount(context, url, locale, kind);
       if (actions === null) {
         const name = kind === "login" ? "sign-in" : "sign-up";
         report("auth-not-findable", path, width, `${name} is not reachable within 2 actions`);
