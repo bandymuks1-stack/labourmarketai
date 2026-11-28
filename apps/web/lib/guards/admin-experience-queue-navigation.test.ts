@@ -1,3 +1,4 @@
+import { text } from "node:stream/consumers";
 import { createElement } from "react";
 import { prerenderToNodeStream } from "react-dom/static";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,9 +25,7 @@ import { ExperienceModerationPanel, ExperienceQueueLinks, selectedExperienceQueu
 
 async function html(element: React.ReactElement) {
   const { prelude } = await prerenderToNodeStream(element);
-  const chunks = [];
-  for await (const chunk of prelude) chunks.push(chunk);
-  return Buffer.concat(chunks).toString();
+  return text(prelude);
 }
 
 const FIRST = "48c0085f-e009-4ed4-a449-000000000001";
