@@ -99,6 +99,7 @@ export default async function CompanyEducationPage({
       ) : (
         <>
           <header className="flex flex-col gap-1">
+            <PageBack href="/dashboard">{labels("companyActionRooms.backToActions")}</PageBack>
             <PageTitle>{t("title")}</PageTitle>
             {/* The page's one primary action, under its title: a deep link into
                 the ONE invitation panel with type, organisation and relationship

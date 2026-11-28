@@ -174,9 +174,11 @@ export default async function ReportsHubPage({
   const requested = sp.view ?? (journalWindowKey ? "journal" : undefined);
   const section = sections.find(item => item.key === requested);
   if (!section) {
+    const tRooms = await getTranslations("companyActionRooms");
     return (
       <div className="flex flex-col gap-6" data-testid="reports-hub">
         {role !== "worker" && <HashTabRedirect tabByAnchor={journalAnchor} current="menu" param="view" />}
+        <PageBack href="/dashboard">{tRooms("backToActions")}</PageBack>
         <PageTitle>{t("title")}</PageTitle>
         <PremiumActionDeck
           ariaLabel={t("title")}
