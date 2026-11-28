@@ -502,6 +502,7 @@ test("O-9a (HIRE-5). the new hire carries work to company confirmation and Livin
     await useWorkspace(company.page, GAMA);
     if (!relationship.journal_review_enabled) {
       const people = company.page.getByRole("main");
+      await people.getByTestId("company-people-back").click({ timeout: 60_000 });
       await people.getByTestId("company-people-members-card").click({ timeout: 60_000 });
       await people.getByTestId(`toggle-review-${relationship.id}`).click();
       await expect.poll(async () => {

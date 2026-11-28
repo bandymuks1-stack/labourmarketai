@@ -407,7 +407,7 @@ describe("one /dashboard/company/people render, 1 vs 15 brigades", () => {
     expect(rpcCount("get_team_capability_summary_v1")).toBe(15);
   });
 
-  it.each(["import", "members", "employment", "more"])(
+  it.each(["menu", "import", "members", "employment", "more"])(
     "%s loads without reading any brigade capabilities",
     async (view) => {
       await beginRequest(15);
