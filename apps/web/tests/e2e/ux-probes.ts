@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
-import type { Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * IN-PAGE PROBES of the ux-metrics production walk (`prod-ux-metrics.spec.ts`).
@@ -31,6 +31,27 @@ export const AXE_SOURCE: string | null = (() => {
 })();
 
 // ── In-page probes ───────────────────────────────────────────────────────────
+
+/** Samples both axes of a 44 × 44 CSS px target, including rounded controls. */
+function navigationHitArea(el: Element): { width: number; height: number; receivesInput: boolean } {
+  const { left, top, width, height } = el.getBoundingClientRect();
+  const points = [[0, 0], [-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5]];
+  const receivesInput = points.every(([dx, dy]) => {
+    const hit = document.elementFromPoint(left + width / 2 + dx, top + height / 2 + dy);
+    return hit !== null && el.contains(hit);
+  });
+  return { width, height, receivesInput };
+}
+
+export async function expectNavigationHitArea(target: Locator, label: string): Promise<void> {
+  await expect(target, label).toBeVisible();
+  const { width, height } = await target.evaluate(navigationHitArea);
+  expect(width, `${label}: width`).toBeGreaterThanOrEqual(44);
+  expect(height, `${label}: height`).toBeGreaterThanOrEqual(44);
+  await expect.poll(async () => (await target.evaluate(navigationHitArea)).receivesInput, {
+    message: `${label}: receives input across the 44 × 44 CSS px hit area`,
+  }).toBe(true);
+}
 
 /** Performance buffers, installed before any page script runs. */
 export function installObservers(): void {

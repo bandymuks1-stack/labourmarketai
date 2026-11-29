@@ -138,6 +138,20 @@ export interface ServiceRequestsNewCounts {
   readonly buyerNew: number;
 }
 
+function happenedAfter(value: string | null, seenAt: string): boolean {
+  return value !== null && Date.parse(value) > Date.parse(seenAt);
+}
+
+export function outgoingServiceResponsesSince<T extends { status: RequestStatus; respondedAt: string | null }>(
+  rows: readonly T[],
+  seenAt: string | null,
+): T[] {
+  if (!seenAt) return [];
+  return rows.filter((row) =>
+    (row.status === "accepted" || row.status === "declined") && happenedAfter(row.respondedAt, seenAt),
+  );
+}
+
 /**
  * Pure "new since last seen" compute (no I/O — unit-testable).
  *   providerNew = incoming requests a BUYER sent (status 'sent') AFTER seenAt —
@@ -154,17 +168,9 @@ export function computeNewCounts(
   outgoing: ReadonlyArray<{ status: RequestStatus; respondedAt: string | null }>,
 ): ServiceRequestsNewCounts {
   if (!seenAt) return { providerNew: 0, buyerNew: 0 };
-  const seen = Date.parse(seenAt);
-  const after = (ts: string | null): boolean => {
-    if (!ts) return false;
-    const t = Date.parse(ts);
-    return Number.isFinite(t) && Number.isFinite(seen) && t > seen;
-  };
   return {
-    providerNew: incoming.filter((r) => r.status === "sent" && after(r.createdAt)).length,
-    buyerNew: outgoing.filter(
-      (r) => (r.status === "accepted" || r.status === "declined") && after(r.respondedAt),
-    ).length,
+    providerNew: incoming.filter((r) => r.status === "sent" && happenedAfter(r.createdAt, seenAt)).length,
+    buyerNew: outgoingServiceResponsesSince(outgoing, seenAt).length,
   };
 }
 

@@ -170,6 +170,9 @@ export const CLIENT_MESSAGE_ROOTS = [
  *  provider in scope — so `errorBoundary` must stay at the root. (~0.1 KB) */
 export const BASE_CLIENT_MESSAGE_ROOTS = ["errorBoundary"] as const;
 
+/** Public navigation passes its category labels from the server. Shared controls read common. */
+export const NAVIGATION_CLIENT_MESSAGE_ROOTS = ["common"] as const;
+
 /** Shipped by `app/[locale]/(marketing)/layout.tsx` — public site chrome
  *  (locale switcher, funnel beacon) + the public demo widgets (draft board,
  *  live map, player cards, market pulse) + the waitlist form. (~4 KB) */
