@@ -14,7 +14,7 @@ import { VIP_ORGANIZATIONS, VIP_PLAN_LABEL, isVipOrganization } from "./vip-orga
  *
  * The owner's organizations hold the highest organization plan, at €0, with no
  * end, no return to FREE, no card and no Stripe subscription — and keep it after
- * UAB „Nonstop Group"'s 1 € pilot pass ends on 2026-11-22. These tests pin the
+ * any earlier pilot pass or subscription ends. These tests pin the
  * resolver, the plan rule, and every surface that could ask a VIP for money.
  */
 
@@ -82,10 +82,10 @@ describe("the resolver: VIP comes before any subscription row", () => {
     expect(ctx).toMatchObject({ effectivePlanKey: highestOrganizationPlanKey(), source: "vip", active: true, grace: false });
   });
 
-  it("a VIP whose 1 € pilot pass has ended does NOT fall to FREE (2026-11-22)", () => {
-    const afterEnd = new Date("2026-11-22T05:34:49Z");
+  it("a VIP whose pilot pass has ended does NOT fall to FREE", () => {
+    const afterEnd = new Date("2030-01-15T10:00:01Z");
     const status = effectivePilotPassStatus(
-      { provider_subscription_id: "pilotpass_x", status: "active", current_period_end: "2026-11-22T05:34:48Z" },
+      { provider_subscription_id: "pilotpass_x", status: "active", current_period_end: "2030-01-15T10:00:00Z" },
       afterEnd,
     );
     expect(status).toBe("expired");
@@ -144,7 +144,7 @@ describe("the server wiring", () => {
     expect(src).toMatch(/reason: "vip_organization"/);
   });
 
-  it("the 1 € pilot pass is neither offered to nor sold to a VIP organization", () => {
+  it("the pilot pass is neither offered to nor sold to a VIP organization", () => {
     for (const p of ["lib/billing/pilot-pass-offer.ts", "app/api/billing/pilot-pass/route.ts"]) {
       expect(read(p), p).toMatch(/ent\.source === "subscription" \|\| ent\.source === "vip"\) && ent\.active/);
     }

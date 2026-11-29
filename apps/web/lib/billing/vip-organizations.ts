@@ -11,15 +11,14 @@
  * It grants a PLAN, never access: membership, roles, RLS and every other
  * organization's data are decided exactly as before.
  *
- * ONLY identities verified against production are listed (read 2026-11-15):
+ * ONLY identities verified against production are listed (evidence in the private record):
  * exact legal name, country, and an active owner membership. An organization
  * the owner named but which does not exist on the platform is NOT listed and
  * nothing is created for it; it is added here by id once it exists and its
  * identity is confirmed. Never list a similarly named organization.
  *
- *   - UAB „Nonstop Group" (LT, VAT LT100010790613) — the platform operator.
- *     Its 1 € pilot pass ends 2026-11-22; from then on this entry alone keeps
- *     the plan.
+ *   - UAB „Nonstop Group" (LT) — the platform operator. Whatever any earlier
+ *     subscription or pilot pass says, this entry alone keeps the plan.
  *   - Labour market ai Sp. z o.o. (PL) — the owner of the software and IP.
  *
  * Owner-named, NOT on the platform on 2026-11-15 (no grant):
