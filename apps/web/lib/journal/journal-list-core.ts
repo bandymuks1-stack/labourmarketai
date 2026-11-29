@@ -2,7 +2,7 @@ import "server-only";
 
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import type { DomainCaller } from "@/lib/domain/caller";
-import { countedOnce } from "@/lib/journal/counted-once";
+import { countedOnce, correctedOriginalIds } from "@/lib/journal/counted-once";
 import {
   deriveCorrectionProvenance,
   type CorrectionProvenanceStep,
@@ -212,6 +212,40 @@ const V3_SELECT = `id, original_text, created_at, deleted_at, superseded_by, cor
 
 const LEGACY_SELECT = `id, original_text, created_at, engagement_context_id, ${JOURNAL_ENTRY_METRICS_EMBED}, ${JOURNAL_ENTRY_CONFIRMATIONS_EMBED}`;
 
+function ownJournalQuery(caller: DomainCaller, workerId: string, select: string) {
+  // Lifecycle columns are runtime-present but may be missing from generated types.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (caller.supabase.from("journal_entries") as any).select(select).eq("worker_id", workerId);
+}
+
+/** A bounded diary may omit an older, live notice target. The worker was
+ * already resolved from the caller's session before requesting these IDs. */
+export async function listOwnJournalEntriesByIds(
+  caller: DomainCaller,
+  workerId: string,
+  entryIds: readonly string[],
+): Promise<JournalEntryListRow[] | null> {
+  const entries: JournalEntryListRow[] = [];
+  // UUID batches stay below the PostgREST URL limit.
+  for (let offset = 0; offset < entryIds.length; offset += 75) {
+    const ids = entryIds.slice(offset, offset + 75);
+    const [targetRows, corrections] = await Promise.all([
+      liveJournalEntriesOnly(ownJournalQuery(caller, workerId, V3_SELECT)).in("id", ids),
+      // A live correction may replace an original outside the bounded diary.
+      // Only its reference is needed and both reads have the same worker scope.
+      readAllPages<Pick<JournalEntryListRow, "id" | "correction_of">>(() =>
+        liveJournalEntriesOnly(ownJournalQuery(caller, workerId, "id, correction_of"))
+          .in("correction_of", ids)
+          .order("id"),
+      ),
+    ]);
+    if (targetRows.error || corrections.error || corrections.truncated) return null;
+    const replaced = correctedOriginalIds(corrections.rows);
+    entries.push(...((targetRows.data ?? []) as JournalEntryListRow[]).filter((row) => !replaced.has(row.id)));
+  }
+  return entries;
+}
+
 export async function listJournalEntries(
   caller: DomainCaller,
   opts: {
@@ -241,8 +275,7 @@ export async function listJournalEntries(
   // the same pattern the page used inline. Newest first, `id` as the total-
   // order tiebreaker so `.range()` pages never repeat or skip a row.
   const build = (select: string) => () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let q = (caller.supabase.from("journal_entries") as any).select(select).eq("worker_id", workerId);
+    let q = ownJournalQuery(caller, workerId, select);
     if (opts.projectId) q = q.eq("project_id", opts.projectId);
     return q.order("created_at", { ascending: false }).order("id", { ascending: false });
   };

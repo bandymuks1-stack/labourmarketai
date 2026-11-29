@@ -5,9 +5,64 @@ import {
   markAllNotificationEventsRead,
   markNotificationEventRead,
   notificationDedupeKey,
+  notificationEventHref,
   NOTIFICATION_EVENT_TYPES,
   readMyNotificationEvents,
 } from "./events";
+
+describe("durable entity destinations", () => {
+  const id = "f02b8d6b-4f8f-494b-99c3-284af789de6c";
+
+  it("opens the specific task and approval from the persisted ID", () => {
+    expect(notificationEventHref("work_task", {}, id.toUpperCase()))
+      .toBe(`/dashboard/tasks?task=${id}#task-${id}`);
+    expect(notificationEventHref("workflow_instance", {}, id))
+      .toBe(`/dashboard/network?area=approvals&instance=${id}#approvals`);
+  });
+
+  it.each([undefined, "", "../x", `${id}&instance=other`])("keeps the lawful lists for an invalid ID (%s)", (invalid) => {
+    expect(notificationEventHref("work_task", {}, invalid)).toBe("/dashboard/tasks");
+    expect(notificationEventHref("workflow_instance", {}, invalid)).toBe("/dashboard/network?area=approvals#approvals");
+  });
+
+  it("opens the need associated with an interest signal and never treats the signal ID as a need", () => {
+    const signal = "19d717bf-a45c-41af-b86d-7764a4bc796b";
+    expect(notificationEventHref("demand_interest_signal", { requestId: id }, signal))
+      .toBe(`/dashboard/company/scouting?interestNotice=${signal}&request=${id}#scouting-interest-notice`);
+    expect(notificationEventHref("demand_interest_signal", {}, signal))
+      .toBe(`/dashboard/company/scouting?interestNotice=${signal}#scouting-interest-notice`);
+    expect(notificationEventHref("demand_interest_signal", { requestId: "../x" }, signal))
+      .toBe(`/dashboard/company/scouting?interestNotice=${signal}#scouting-interest-notice`);
+    expect(notificationEventHref("demand_interest_response", { requestId: id }, signal))
+      .toBe(`/dashboard/opportunities?interestNotice=${signal}&request=${id}#worker-interest-notice`);
+    expect(notificationEventHref("demand_interest_response", {}, signal))
+      .toBe(`/dashboard/opportunities?interestNotice=${signal}#worker-interest-notice`);
+  });
+
+  it("opens the journal entry rather than the review decision's deduplication ID", () => {
+    const decisionId = "19d717bf-a45c-41af-b86d-7764a4bc796b";
+    expect(notificationEventHref("journal_entry", { journalEntryId: id }, decisionId))
+      .toBe(`/dashboard/journal?entry=${id}#journal-focused-records`);
+    expect(notificationEventHref("journal_entry", { decision: "approved" }, decisionId))
+      .toBe(`/dashboard/journal?reviewNotice=${decisionId}&decision=approved#journal-focused-records`);
+    expect(notificationEventHref("journal_entry", { journalEntryId: "../x" }, decisionId))
+      .toBe(`/dashboard/journal?reviewNotice=${decisionId}#journal-focused-records`);
+    expect(notificationEventHref("journal_entry", {}, "../x"))
+      .toBe("/dashboard/journal?reviewNotice=unavailable#journal-focused-records");
+  });
+
+  it("opens the exact saved search or takes a historical ID to recipient-scoped recovery", () => {
+    const legacy = "19d717bf-a45c-41af-b86d-7764a4bc796b";
+    expect(notificationEventHref("saved_search", { savedSearchId: id.toUpperCase() }, legacy))
+      .toBe(`/dashboard/opportunities?savedSearch=${id}#saved-search-results`);
+    expect(notificationEventHref("saved_search", { savedSearchId: "../x" }, legacy))
+      .toBe(`/dashboard/opportunities?savedSearchNotice=${legacy}#saved-search-results`);
+    expect(notificationEventHref("saved_search", { savedSearchId: [id] } as never, legacy))
+      .toBe(`/dashboard/opportunities?savedSearchNotice=${legacy}#saved-search-results`);
+    expect(notificationEventHref("saved_search", {}, "../x"))
+      .toBe("/dashboard/opportunities?savedSearchNotice=unavailable#saved-search-results");
+  });
+});
 
 /**
  * Durable notification events — adapter behaviour.
@@ -136,6 +191,18 @@ describe("emitNotificationEvent", () => {
       kind: "unexpected_error",
       code: "thrown",
     });
+  });
+
+  it("only accepts an opaque valid search UUID from saved-search metadata", async () => {
+    for (const savedSearchId of [INPUT.entityId, "../x"]) {
+      const { client, ops } = fakeDb();
+      await emitNotificationEvent(client, {
+        ...INPUT, eventType: "saved_search_match", entityType: "saved_search",
+        metadata: { savedSearchId, criteria: { country: "SE" }, matchCount: "1" } as never,
+      });
+      const inserted = ops.find((op) => op.kind === "insert")?.payload as Record<string, unknown>;
+      expect(inserted.metadata).toEqual(savedSearchId === INPUT.entityId ? { savedSearchId } : {});
+    }
   });
 });
 
@@ -294,6 +361,10 @@ describe("NOTIFICATION_EVENT_TYPES (runtime list)", () => {
     expect(NOTIFICATION_EVENT_TYPES).toContain("journal_review_decided");
     // v11: an organization's offer to link its recorded history to the recipient.
     expect(NOTIFICATION_EVENT_TYPES).toContain("history_link_offered");
-    expect(NOTIFICATION_EVENT_TYPES.length).toBe(26);
+    // v12: the four B2B offer events (team / candidate, received / answered).
+    for (const t of ["team_offer_received", "team_offer_answered", "candidate_offer_received", "candidate_offer_answered"]) {
+      expect(NOTIFICATION_EVENT_TYPES).toContain(t);
+    }
+    expect(NOTIFICATION_EVENT_TYPES.length).toBe(30);
   });
 });
