@@ -133,7 +133,7 @@ describe("Guard: admin tools hub is fully i18n-driven (no hardcoded link)", () =
   }
   it("admin page renders the project-truth link via t(), not hardcoded text", () => {
     const src = read(`${ADMIN_DIR}/page.tsx`);
-    expect(src).toMatch(/t\("hub\.projectTruth"\)/);
+    expect(src).toMatch(/labelKey: "admin\.hub\.projectTruth"/);
     // The old hardcoded label must be gone from the hub link.
     expect(src).not.toMatch(/>\s*Project truth · P0\s*</);
   });

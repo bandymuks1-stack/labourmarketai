@@ -16,6 +16,7 @@ export function SectionHead({
   title,
   trailing,
   className,
+  as: Heading = "h2",
 }: {
   /** The heading id the section's `aria-labelledby` points at. */
   readonly id: string;
@@ -23,6 +24,7 @@ export function SectionHead({
   readonly title: string;
   readonly trailing?: ReactNode;
   readonly className?: string;
+  readonly as?: "h1" | "h2";
 }) {
   return (
     <header className={cn("flex items-center gap-2.5", className)}>
@@ -32,9 +34,9 @@ export function SectionHead({
       >
         <Icon {...iconControl()} />
       </span>
-      <h2 id={id} className="min-w-0 flex-1 font-display text-base font-semibold text-text-primary">
+      <Heading id={id} className="min-w-0 flex-1 font-display text-base font-semibold text-text-primary">
         {title}
-      </h2>
+      </Heading>
       {trailing}
     </header>
   );
