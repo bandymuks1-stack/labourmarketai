@@ -79,7 +79,7 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
   return (
     <Card compact>
       <section className="flex flex-col gap-4" data-testid="institution-programs" aria-labelledby="institution-programs-title">
-        <SectionHead id="institution-programs-title" icon={BookOpen} title={t("title")} />
+        <SectionHead as="h1" id="institution-programs-title" icon={BookOpen} title={t("title")} />
 
         {read.status === "unavailable" ? (
           <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-unavailable">{t("unavailable")}</p>

@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { getGovernedOrganizations } from "@/lib/company/managed-organizations";
 
 /**
  * Workflow & Approval Engine read service (canonical engine v1).
@@ -29,6 +30,7 @@ import {
   isValidWorkflowInstanceStatus,
   isValidWorkflowStepStatus,
   isWorkflowMigrationMissingCode,
+  parseWorkflowInstanceId,
   parseWorkflowApproverRule,
   parseWorkflowEscalationEnabled,
   resolveApproverCount,
@@ -133,6 +135,89 @@ function toTransition(r: RawRow): WorkflowTransitionRow {
   };
 }
 
+async function readWorkflowTimeline(supabase: SupabaseClient, instanceIds: readonly string[]) {
+  const [stepRes, slotRes, transitionRes] = await Promise.all([
+    asAny(supabase)
+      .from("workflow_instance_steps")
+      .select(STEP_COLUMNS)
+      .in("instance_id", instanceIds)
+      .order("step_order", { ascending: true })
+      .limit(WORKFLOW_READ_LIMIT * 5),
+    asAny(supabase)
+      .from("workflow_instance_approvers")
+      .select(SLOT_COLUMNS)
+      .in("instance_id", instanceIds)
+      .limit(WORKFLOW_READ_LIMIT * 10),
+    asAny(supabase)
+      .from("workflow_transitions")
+      .select(TRANSITION_COLUMNS)
+      .in("instance_id", instanceIds)
+      .order("created_at", { ascending: true })
+      .limit(WORKFLOW_READ_LIMIT * 10),
+  ]);
+  return {
+    steps: ((stepRes.error ? [] : stepRes.data ?? []) as RawRow[])
+      .map(toStep).filter((row): row is WorkflowInstanceStepRow => row !== null),
+    slots: ((slotRes.error ? [] : slotRes.data ?? []) as RawRow[]).map(toSlot),
+    transitions: ((transitionRes.error ? [] : transitionRes.data ?? []) as RawRow[]).map(toTransition),
+    error: Boolean(stepRes.error || slotRes.error || transitionRes.error),
+  };
+}
+
+function activeInboxStep(
+  instance: WorkflowInstanceRow,
+  slot: WorkflowApproverSlotRow,
+  steps: readonly WorkflowInstanceStepRow[],
+) {
+  if (instance.status !== "pending" || slot.decision !== null) return;
+  return steps.find((step) =>
+    step.id === slot.instanceStepId &&
+    step.stepOrder === instance.currentStepOrder &&
+    (step.status === "active" || step.status === "escalated"));
+}
+
+/** Read the requested record under the same signed-in instance-family RLS. */
+export async function getApprovalInstance(instanceId: string) {
+  const id = parseWorkflowInstanceId(instanceId);
+  if (!id) return { status: "unavailable" } as const;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { status: "unavailable" } as const;
+
+  const result = await asAny(supabase)
+    .from("workflow_instances")
+    .select(INSTANCE_COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+  if (result.error) {
+    return { status: isWorkflowMigrationMissingCode(result.error.code) ? "needs-migration" : "error" } as const;
+  }
+  const instance = result.data ? toInstance(result.data as RawRow) : null;
+  // An absent row and a row hidden by RLS have the same public answer.
+  if (!instance) return { status: "unavailable" } as const;
+
+  const timeline = await readWorkflowTimeline(supabase, [instance.id]);
+  if (timeline.error) return { status: "error" } as const;
+  const decisionStep = timeline.slots
+    .filter((slot) => slot.approverProfileId === user.id || slot.delegatedToProfileId === user.id)
+    .map((slot) => activeInboxStep(instance, slot, timeline.steps))
+    .find((step) => step !== undefined);
+  const ownRequest = instance.requesterProfileId === user.id;
+  const canDelegate = Boolean(decisionStep && timeline.slots.some((slot) =>
+    slot.approverProfileId === user.id && activeInboxStep(instance, slot, timeline.steps)?.id === decisionStep.id));
+  const canCancel = instance.status === "pending" && !ownRequest && !decisionStep &&
+    (await getGovernedOrganizations()).some((organization) => organization.id === instance.organizationId);
+  return {
+    status: "ok",
+    instance,
+    timeline,
+    decisionStep,
+    canDelegate,
+    canWithdraw: instance.status === "pending" && ownRequest,
+    canCancel,
+  } as const;
+}
+
 export type ApprovalsOverviewResult =
   | { readonly status: "not-authed" }
   | { readonly status: "needs-migration" }
@@ -144,6 +229,7 @@ export type ApprovalsOverviewResult =
         readonly instance: WorkflowInstanceRow;
         readonly step: WorkflowInstanceStepRow;
         readonly mySlot: WorkflowApproverSlotRow;
+        readonly canDelegate: boolean;
       }[];
       /** Instances I requested (newest first). */
       readonly myRequests: readonly WorkflowInstanceRow[];
@@ -260,40 +346,18 @@ export async function getApprovalsOverview(
   const slots = new Map<string, WorkflowApproverSlotRow[]>();
   const transitions = new Map<string, WorkflowTransitionRow[]>();
   if (allIds.length > 0) {
-    const [stepRes, allSlotRes, trRes] = await Promise.all([
-      asAny(supabase)
-        .from("workflow_instance_steps")
-        .select(STEP_COLUMNS)
-        .in("instance_id", allIds)
-        .order("step_order", { ascending: true })
-        .limit(WORKFLOW_READ_LIMIT * 5),
-      asAny(supabase)
-        .from("workflow_instance_approvers")
-        .select(SLOT_COLUMNS)
-        .in("instance_id", allIds)
-        .limit(WORKFLOW_READ_LIMIT * 10),
-      asAny(supabase)
-        .from("workflow_transitions")
-        .select(TRANSITION_COLUMNS)
-        .in("instance_id", allIds)
-        .order("created_at", { ascending: true })
-        .limit(WORKFLOW_READ_LIMIT * 10),
-    ]);
-    for (const raw of (stepRes.error ? [] : stepRes.data ?? []) as RawRow[]) {
-      const row = toStep(raw);
-      if (!row) continue;
+    const timeline = await readWorkflowTimeline(supabase, allIds);
+    for (const row of timeline.steps) {
       const list = steps.get(row.instanceId) ?? [];
       list.push(row);
       steps.set(row.instanceId, list);
     }
-    for (const raw of (allSlotRes.error ? [] : allSlotRes.data ?? []) as RawRow[]) {
-      const row = toSlot(raw);
+    for (const row of timeline.slots) {
       const list = slots.get(row.instanceId) ?? [];
       list.push(row);
       slots.set(row.instanceId, list);
     }
-    for (const raw of (trRes.error ? [] : trRes.data ?? []) as RawRow[]) {
-      const row = toTransition(raw);
+    for (const row of timeline.transitions) {
       const list = transitions.get(row.instanceId) ?? [];
       list.push(row);
       transitions.set(row.instanceId, list);
@@ -306,17 +370,14 @@ export async function getApprovalsOverview(
     instance: WorkflowInstanceRow;
     step: WorkflowInstanceStepRow;
     mySlot: WorkflowApproverSlotRow;
+    canDelegate: boolean;
   }[] = [];
   for (const slot of mySlots) {
     const instance = instanceById.get(slot.instanceId);
-    if (!instance || instance.status !== "pending") continue;
-    const step = (steps.get(slot.instanceId) ?? []).find(
-      (s) => s.id === slot.instanceStepId,
-    );
+    if (!instance) continue;
+    const step = activeInboxStep(instance, slot, steps.get(slot.instanceId) ?? []);
     if (!step) continue;
-    if (step.status !== "active" && step.status !== "escalated") continue;
-    if (step.stepOrder !== instance.currentStepOrder) continue;
-    inbox.push({ instance, step, mySlot: slot });
+    inbox.push({ instance, step, mySlot: slot, canDelegate: slot.approverProfileId === user.id });
   }
 
   const inboxIds = new Set(inbox.map((e) => e.instance.id));

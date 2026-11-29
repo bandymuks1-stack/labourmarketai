@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/app/premium/page-title";
 import { getTranslations } from "next-intl/server";
 
 import { LAUNCH_BOARD, type LaunchStatus } from "@/lib/admin/launch-board";
@@ -36,9 +37,7 @@ export async function AdminLaunchBoard({ signals }: { signals: LaunchSignals }) 
   return (
     <section className="flex flex-col gap-4" data-testid="admin-launch-band">
       <header className="flex flex-col gap-0.5">
-        <h2 className="font-display text-lg font-semibold text-text-primary">
-          {t("title")}
-        </h2>
+        <PageTitle>{t("title")}</PageTitle>
         <p className="text-xs leading-relaxed text-text-secondary">{t("intro")}</p>
       </header>
 
