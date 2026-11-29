@@ -75,7 +75,7 @@ describe("the shared authenticated category navigation", () => {
     if (!shortcut || !directory) throw new Error("Expected an admitted organization");
     const entry = await markup(shortcut);
     expect(entry).toContain('href="/lt/dashboard?category=organization"');
-    expect(entry).toContain('id="organization-areas-link"');
+    expect(entry).toMatch(/<a\b[^>]*\sid="organization-areas-link"/);
     expect(entry).not.toContain('href="/dashboard/projects"');
     const screen = await markup(directory);
     expect(screen).toContain('href="/dashboard?category=menu#organization-areas-link"');
