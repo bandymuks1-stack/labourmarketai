@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import {
+  ASSISTANT_GUEST_HREF,
   ASSISTANT_HREF,
   PUBLIC_INTENTS,
   PUBLIC_INTENT_IDS,
@@ -78,6 +79,7 @@ describe("the six intents", () => {
       ["commercial", "/dashboard/commercial", true],
     ]);
     expect(links("contractors")).toEqual([
+      ["findServices", "/services", false],
       ["b2bEnquiry", "/#request=b2b", false],
       ["projectEnquiry", "/#request=project", false],
     ]);
@@ -167,28 +169,50 @@ describe("desktop and mobile render ONE list", () => {
     expect(mega).not.toMatch(/triggerLabel/);
   });
 
-  it("opening an intent moves focus to its first destination (two actions to start)", () => {
-    expect(mega).toMatch(/\[data-intent-column="\$\{active\}"\] a/);
-    expect(mega).toMatch(/\?\.focus\(\)/);
+  it("each goal opens a real category whose first function is reachable with a keyboard", () => {
+    expect(mega).toContain("href={publicNavigationHref(intent.id)}");
+    expect(read("components/navigation/navigation-back.tsx")).toContain("entry.focus(");
+    expect(read("components/navigation/card-rail.tsx")).toContain("<CardLink");
   });
 
   it("ONE navigation: the older links sit behind the bar's More, not in a second row", () => {
     expect(nav).not.toMatch(/<nav className="hidden[^"]*:flex/);
     expect(nav).toMatch(/more=\{\{\s*label: tIntent\("more"\),\s*links: moreLinks,/);
     expect(nav).toMatch(/const moreLinks = \[\s*\.\.\.links\.map\(/);
-    // Education institutions have a door behind More — the existing
-    // institution setup, derived, not a seventh goal.
-    expect(nav).toMatch(/\{ key: "education", href: INSTITUTION_DOOR_NEXT, label: tIntent\("education"\) \}/);
+    // Education institutions have a door behind More — the landing's own
+    // sign-up door into the institution setup, with the account note; not a
+    // seventh goal (lib/guards/institution-nav-door.test.ts).
+    expect(nav).toMatch(/\{ key: "education", href: INSTITUTION_DOOR, label: tIntent\("education"\), account: true, accountNote: tIntent\("signUp"\) \}/);
     expect(PUBLIC_INTENT_IDS).toHaveLength(6);
     expect(mega).toMatch(/data-testid="intent-toggle-more"/);
-    expect(mega).toMatch(/data-testid="intent-more-links"/);
+    expect(mobile).toContain('"intent-more-links"');
   });
 
   it("the assistant entry is the existing conversation home, on both menus", () => {
-    expect(nav).toMatch(/href: ASSISTANT_HREF, label: tIntent\("assistant"\)/);
+    expect(nav).toMatch(/const assistant = \{ href: ASSISTANT_HREF,/);
     expect(ASSISTANT_HREF).toBe(CANONICAL_HOME);
     expect(routeRequirement(ASSISTANT_HREF)).toBeNull();
     expect(nav.match(/assistant=\{assistant\}/g)).toHaveLength(2);
+ 
+  });
+
+  it("a signed-out visitor's desktop assistant entry opens the landing's question box, not sign-in (F8)", () => {
+    expect(nav).toMatch(/href: ASSISTANT_HREF, guestHref: ASSISTANT_GUEST_HREF, label: tIntent\("assistant"\)/);
+    // The box needs no account and is a real anchor on the landing.
+    expect(ASSISTANT_GUEST_HREF).toBe("/#find");
+    expect(read("app/[locale]/focus-landing/focus-landing.tsx")).toMatch(/id="find"[^>]*>\s*(\{[^}]*\}\s*)*<PublicEntry/);
+    // The bar picks the destination from the same signed-in hint as the header's auth slot.
+    expect(mega).toMatch(/useSignedInHint\(\)/);
+    expect(mega).toMatch(/href=\{signedIn \? assistant\.href : assistant\.guestHref\}/);
+  });
+
+  it("the phone menu's assistant entry does the same, with no sign-in note (N1)", () => {
+    const mobile = read("components/layouts/mobile-nav-menu.tsx");
+    expect(mobile).toMatch(/useSignedInHint\(\)/);
+    const entry = mobile.slice(mobile.indexOf("{assistant &&"), mobile.indexOf('data-testid="mobile-nav-assistant"') + 400);
+    expect(entry).toMatch(/href=\{signedIn \? assistant\.href : assistant\.guestHref\}/);
+    const link = mobile.slice(mobile.indexOf('data-testid="mobile-nav-assistant"'), mobile.indexOf("</Link>", mobile.indexOf('data-testid="mobile-nav-assistant"')));
+    expect(link).not.toMatch(/accountLabel/);
   });
 
   it("the landing shows the goals once: its bar drops them, inner pages keep them", () => {
@@ -223,31 +247,32 @@ describe("the disclosure is accessible", () => {
   const mega = read("components/layouts/intent-mega-menu.tsx");
   const mobile = read("components/layouts/mobile-nav-menu.tsx");
 
-  it("mega-menu: Escape returns focus, outside click and Tab-away close", () => {
-    expect(mega).toMatch(/e\.key === "Escape"/);
-    expect(mega).toMatch(/openerRef\.current\?\.focus\(\)/);
-    expect(mega).toMatch(/mousedown/);
-    expect(mega).toMatch(/onBlur=/);
-    expect(mega).toMatch(/onClick=\{\(\)\s*=>\s*setActive\(null\)\}/);
-    // Disclosure navigation, not an ARIA menu: links stay links.
-    expect(mega).not.toMatch(/role="menu"/);
-    expect(mega).not.toMatch(/role="menuitem"/);
+  it("Escape restores the source link and Tab remains native on standalone pages", () => {
+    const back = read("components/navigation/navigation-back.tsx");
+    expect(back).toContain('event.key !== "Escape"');
+    expect(back).toContain("returnToOpener()");
+    expect(back).toContain("focusWhenRendered(() =>");
+    expect(read("lib/navigation/goal-focus.ts")).toContain("target.focus({ preventScroll: true })");
+    expect(mega + mobile).not.toMatch(/role="menu"|role="dialog"|aria-haspopup|onBlur=/);
   });
 
   it("panel titles are not headings, the icon-only assistant is 44px, account links are not prefetched", () => {
     // Independent review of e251185 (P3 x3).
     expect(mega).not.toMatch(/<h[1-6]\b/);
     expect(mega).toMatch(/data-testid="intent-bar-assistant"[\s\S]{0,120}min-h-11 min-w-11/);
-    expect(mega).toMatch(/prefetch=\{link\.account \? false : undefined\}/);
-    expect(mobile).toMatch(/prefetch=\{link\.account \? false : undefined\}/);
+    const cards = read("components/navigation/card-rail.tsx");
+    expect(cards).toContain('prefetch={href.startsWith("/dashboard") ? false : undefined}');
+    for (const menu of [mega, mobile]) expect(menu).toContain("publicNavigationHref(intent.id)");
+    expect(mobile).toMatch(/prefetch=\{item\.account \? false : undefined\}/);
     expect(mega.match(/prefetch=\{false\}/g)).toHaveLength(1);
   });
 
   it("rows are 44px touch targets and motion respects reduced motion", () => {
     expect(mega).toMatch(/min-h-11/);
-    expect(mobile).toMatch(/mobile-intent-toggle-[\s\S]{0,400}min-h-11/);
+    expect(mobile).toContain("<PremiumActionCard");
+    expect(mobile).toContain("min-h-11");
     expect(mega).toMatch(/motion-reduce:transition-none/);
-    expect(mobile).toMatch(/motion-reduce:transition-none/);
+    expect(read("app/globals.css")).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
   });
 
   it("a shell may put a first group of direct links before the goals, on both menus", async () => {
@@ -299,8 +324,8 @@ describe("the disclosure is accessible", () => {
         accountLabel: "After sign-in",
       }),
     );
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toMatch(/aria-controls="[^"]+"/);
+    expect(html).toContain('href="/navigation/work"');
+    expect(html).not.toContain("aria-haspopup");
     expect(html).toContain('aria-label="Main choices"');
     expect(html).toContain(">Find work<");
     expect(html).not.toContain('data-testid="intent-menu-panel"');

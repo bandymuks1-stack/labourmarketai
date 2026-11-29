@@ -225,7 +225,7 @@ describe("company overview decisions strip", () => {
 
   it("every decision chip links a real destination", () => {
     expect(page).toMatch(/dashboard\/inbox/);
-    expect(page).toMatch(/dashboard\/company\/people#company-invitations/);
+    expect(page).toContain("/dashboard/company/people?view=team#company-invitations");
     expect(page).toMatch(/dashboard\/company\/needs#company-claims/);
     // The claims anchor lives on the Needs door (IA 2026-09-16).
     expect(read("app/[locale]/dashboard/company/needs/page.tsx")).toMatch(/id="company-claims"/);

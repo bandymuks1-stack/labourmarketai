@@ -411,6 +411,7 @@ describe("demand interest (already fact-carrying since #1761) answers the same w
   it("the demand owner hears it, keyed on the signal row", async () => {
     const result = await emitDemandInterestNotification({
       signalId: SIGNAL,
+      requestId: BOOKING,
       ownerProfileId: OWNER,
       actorProfileId: WORKER_PROFILE,
       country: "NL",
@@ -421,7 +422,7 @@ describe("demand interest (already fact-carrying since #1761) answers the same w
       eventType: "demand_interest_expressed",
       entityType: "demand_interest_signal",
       entityId: SIGNAL,
-      metadata: { country: "NL" },
+      metadata: { country: "NL", requestId: BOOKING },
     });
   });
 

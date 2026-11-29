@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
+import { onboardInvited } from "./isolated-web-a-helpers";
 
 /**
  * CROSS-ROLE INTEGRATION JOURNEYS, end to end, on a THROWAWAY LOCAL Supabase
@@ -142,6 +143,25 @@ async function readAs<T>(address: string, path: string): Promise<T[]> {
   if (r.status === 401 || r.status === 403) return [];
   if (!r.ok) throw new Error(`rls read ${path.split("?")[0]} → ${r.status}`);
   return (await r.json()) as T[];
+}
+
+/** A database function called AS a signed-in person (their own token): the same door the app calls. */
+async function rpcAs<T>(address: string, fn: string, args: Record<string, unknown>): Promise<T> {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: SB_ANON, Authorization: `Bearer ${await tokenOf(address)}`, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  if (!r.ok) throw new Error(`rpc ${fn} as a person → ${r.status}`);
+  const body = await r.text();
+  return (body ? JSON.parse(body) : null) as T;
+}
+
+/** The entry ids a set-returning uuid function answered with, whichever row shape PostgREST used. */
+function entryIds(rows: unknown): string[] {
+  return ((rows as unknown[] | null) ?? []).map((r) =>
+    typeof r === "string" ? r : String(Object.values(r as Record<string, unknown>)[0] ?? ""),
+  );
 }
 
 const MAIL = "http://127.0.0.1:54324"; // the local stack's mail catcher (Mailpit)
@@ -299,12 +319,10 @@ async function mainText(page: Page): Promise<string> {
   return text;
 }
 
-/** Open a page's folded "more tools" section (`<details>`) when the hash did
- *  not: the member list (#org-members) lives in the People fold, the sites
- *  (#company-locations) in the Projects fold. */
-async function openFold(page: Page, which: "people" | "projects"): Promise<void> {
+/** Open the Projects tools disclosure if the sites hash has not opened it. */
+async function openProjectsFold(page: Page): Promise<void> {
   const main = page.getByRole("main");
-  const fold = (which === "people" ? main.getByTestId("people-more") : main.getByTestId("projects-more")).first();
+  const fold = main.getByTestId("projects-more").first();
   await expect(fold).toBeAttached({ timeout: 30_000 });
   if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
   await expect(fold).toHaveAttribute("open", /.*/);
@@ -416,7 +434,7 @@ test("J-EMP. a company signs up, invites a worker by link, the worker joins; the
   if (await confirm.count()) await confirm.fill(PASSWORD);
   await emp.locator('form button[type="submit"]').click();
   await emp.waitForURL(/\/en\/(onboarding|invite|dashboard)/, { timeout: 60_000 });
-  if (/\/onboarding/.test(emp.url())) await onboard(emp, "work", EMP_NAME);
+  if (/\/onboarding/.test(emp.url())) await onboardInvited(emp, EMP_NAME);
   await emp.waitForURL(/\/en\/(dashboard|invite)/, { timeout: 60_000 });
   if (/\/invite\//.test(emp.url())) {
     const accept = emp.getByTestId("invite-accept");
@@ -590,9 +608,43 @@ test("J-AGY. an agency sees the shared need, proposes its worker; the company ac
   );
   s.offerId = offer!.id;
 
+  // N-1 (Swedish employer audit 2026-11-11): the proposal REACHES the company.
+  // Exactly one notification, for the need's owner and nobody else, keyed on
+  // the offer and carrying only the need's id (no name, contact or CV field).
+  await expect
+    .poll(
+      async () =>
+        (
+          await db<Array<{ recipient_profile_id: string; metadata: Record<string, unknown> }>>(
+            `notification_events?event_type=eq.candidate_offer_received&entity_id=eq.${s.offerId}&select=recipient_profile_id,metadata`,
+          )
+        ).map((r) => `${r.recipient_profile_id}:${JSON.stringify(r.metadata)}`),
+      { message: "one notification, to the need's owner, ids only", timeout: 30_000 },
+    )
+    .toEqual([`${s.coId}:${JSON.stringify({ requestId: s.needId })}`]);
+
+  // The aggregate notice's destination shows the same actionable offer
+  // without selecting a default need or opening the unrelated scouting list.
+  await co.goto(`${BASE}/en/dashboard/company/scouting?pendingOffers=candidates`);
+  const pendingCandidates = co.getByRole("main").getByTestId("scouting-pending-offers-candidates");
+  await expect(pendingCandidates.getByTestId(`offer-accept-${s.offerId}`)).toBeVisible({ timeout: 30_000 });
+  await expect(co.getByRole("main").getByTestId("scouting-agency-offers")).toHaveCount(0);
+
+  // The company opens it from the bell and lands on THAT need's scouting page.
+  await co.goto(`${BASE}/en/dashboard`);
+  await co.getByTestId("notification-bell").first().click();
+  const bellRow = co
+    .locator('[data-testid="notification-row"][data-notification-type="event_candidate_offer_received"]')
+    .first();
+  await expect(bellRow, "the bell shows the agency's proposal").toBeVisible({ timeout: 30_000 });
+  await bellRow.locator('[data-testid^="notification-signal-"]').click();
+  await co.waitForURL(`${BASE}/en/dashboard/company/scouting?offerNotice=candidate&offer=${s.offerId}&request=${s.needId}`, { timeout: 30_000 });
+  await expect(co.getByRole("main").getByTestId("offer-notice-target")).toBeVisible();
+
   // The company sees the proposal on the need's scouting page and accepts it.
-  await co.goto(`${BASE}/en/dashboard/company/scouting?request=${s.needId}`);
-  const offers = co.getByTestId("scouting-agency-offers");
+  // Scoped to <main>: while a section streams in, React can briefly hold a
+  // second, hidden copy outside it (CI 2026-11-16, strict-mode match of two).
+  const offers = co.getByRole("main").getByTestId("scouting-agency-offers");
   await expect(offers, "the company sees the agency's proposal").toBeVisible({ timeout: 30_000 });
   await expect(offers.getByTestId("scout-offer-status-offered")).toBeVisible();
   await offers.getByTestId(`offer-accept-${s.offerId}`).click();
@@ -641,6 +693,30 @@ test("J-AGY. an agency sees the shared need, proposes its worker; the company ac
   // The agency sees the outcome of its proposal.
   await ag.goto(`${BASE}/en/dashboard/company/partners`);
   await expect(ag.getByTestId("agency-bridge-decision-accepted").first()).toBeVisible({ timeout: 30_000 });
+
+  // N-2: the answer reaches the agency: one row, to the person who proposed,
+  // naming only the decision.
+  await expect
+    .poll(
+      async () =>
+        (
+          await db<Array<{ recipient_profile_id: string; metadata: Record<string, unknown> }>>(
+            `notification_events?event_type=eq.candidate_offer_answered&entity_id=eq.${s.offerId}&select=recipient_profile_id,metadata`,
+          )
+        ).map((r) => `${r.recipient_profile_id}:${JSON.stringify(r.metadata)}`),
+      { message: "one answer notification, to the agency's proposer", timeout: 30_000 },
+    )
+    .toEqual([`${agId}:${JSON.stringify({ decision: "accepted" })}`]);
+
+  // And the company can talk to the partner about it: the connection's thread
+  // opens from the partners page and a message is sent.
+  await co.goto(`${BASE}/en/dashboard/company/partners`);
+  await co.getByTestId(`client-bridge-message-${s.connectionId}`).click();
+  await co.waitForURL(/\/dashboard\/communication\//, { timeout: 30_000 });
+  const input = co.getByTestId("communication-composer-input");
+  await input.fill(`Synthetic journey ${RUN}: thank you, the worker starts Monday.`);
+  await input.locator("xpath=ancestor::form").locator('button[type="submit"]').click();
+  await expect(input, "the company's message is sent").toHaveValue("", { timeout: 30_000 });
 });
 
 // ── J-WRK ───────────────────────────────────────────────────────────────────
@@ -702,7 +778,6 @@ test("J-WRK. the placed worker records work on the company's project; the compan
 
   // The company opens that relationship's journal for review.
   await co.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  await openFold(co, "people");
   const toggle = co.getByRole("main").getByTestId(`toggle-review-${s.collabEngagementId}`);
   await expect(toggle, "journal review is offered for the placed worker").toBeVisible({ timeout: 30_000 });
   await toggle.click();
@@ -729,22 +804,90 @@ test("J-WRK. the placed worker records work on the company's project; the compan
     worker_id: s.pwWorkerId,
   });
 
+  // An active work relationship outside the education category keeps the
+  // employer review basis (20261115120000 narrows only learning links): the
+  // entry is in the company's review queue and readable through the definer
+  // mirror, called with the company's own token.
+  expect(
+    entryIds(await rpcAs<unknown>(CO, "reviewable_journal_entry_ids", {})),
+    "active work relationship: the entry is in the employer's review queue",
+  ).toContain(s.entryId);
+  expect(await rpcAs<boolean>(CO, "can_read_journal_entry_v1", { p_entry_id: s.entryId }), "and can_read_journal_entry_v1 is true").toBe(true);
+
   // The company confirms it from its review queue.
   await approveEntry(co, s.entryId);
   const confirmations = await db<Array<{ confirmer_id: string }>>(
     `journal_entry_confirmations?entry_id=eq.${s.entryId}&select=confirmer_id`,
   );
   expect(confirmations.map((c) => c.confirmer_id), "confirmed once, by the company owner").toEqual([s.coId]);
+  // Under the company's OWN row-level security, while the relationship is
+  // active: the employer still reads the entry it confirmed and its
+  // confirmation (20261115120000 narrows only learning relationships).
+  expect(
+    (await readAs(CO, `journal_entries?id=eq.${s.entryId}&select=id`)).length,
+    "the employer still reads the entry it confirmed",
+  ).toBe(1);
+  expect(
+    (await readAs(CO, `journal_entry_confirmations?entry_id=eq.${s.entryId}&select=id`)).length,
+    "and its confirmation",
+  ).toBe(1);
 
   // The worker sees it confirmed; the Living CV door counts confirmed work.
   await pw.goto(`${BASE}/en/dashboard/journal`);
   await expect(
     pw.getByRole("main").getByTestId(`journal-entry-status-${s.entryId}`).locator('li[data-step="approved"]'),
   ).toHaveCount(1, { timeout: 30_000 });
-  await pw.goto(`${BASE}/en/cv`);
+  await pw.goto(`${BASE}/en/cv?tab=experience`);
   const confirmed = pw.getByTestId("cv-confirmed-work").filter({ visible: true });
   await expect(confirmed, "the Living CV shows confirmed work").toBeVisible({ timeout: 30_000 });
   expect(Number(await confirmed.getAttribute("data-entries"))).toBeGreaterThan(0);
+});
+
+// ── J-DEC ───────────────────────────────────────────────────────────────────
+
+test("J-DEC. the company sees the need's history, closes it as filled, and the hire decision shows (4.30)", async () => {
+  expect(s.needId && s.pwWorkerId && s.bookingId, "J-AGY placed the worker on this need").toBeTruthy();
+  const co = as(CO);
+  await co.goto(`${BASE}/en/dashboard/company/scouting?request=${s.needId}`);
+  // Scoped to <main>, like `after` below: while the page streams in, React holds a
+  // hidden second copy outside it (div#S:n[hidden]); a whole-page strict locator
+  // then resolves to 2 elements (signup-isolated job 134697905062).
+  const history = co.getByRole("main").getByTestId("demand-history");
+  await expect(history, "the need's history is on its page").toBeVisible({ timeout: 30_000 });
+  await expect(history.getByTestId("demand-history-created")).toHaveCount(1);
+  // The company proposed the booking (by accepting the agency's offer); the worker answered it.
+  await expect(history.getByTestId(`demand-history-proposed-${s.pwWorkerId}`)).toHaveAttribute("data-actor", "you");
+  await expect(history.getByTestId(`demand-history-accepted-${s.pwWorkerId}`)).toHaveAttribute("data-actor", "candidate");
+  await expect(history.getByTestId(`demand-history-accepted-${s.pwWorkerId}`).locator("time")).toHaveAttribute(
+    "datetime",
+    /^\d{4}-\d{2}-\d{2}T/,
+  );
+  await expect(history).toHaveAttribute("data-decided", "false");
+  // Once the page has hydrated, no streamed segment is left behind: a hidden copy
+  // that stays means a context update forced the boundary into client rendering
+  // (components/app/spine-hydrator.tsx applies the spine as a transition).
+  await expect(co.locator('div[hidden][id^="S:"]'), "no leftover hidden copy of the page").toHaveCount(0, {
+    timeout: 15_000,
+  });
+
+  // The decision: the company closes the need as filled.
+  await co.getByRole("main").getByTestId("demand-close").click();
+  await expect
+    .poll(
+      async () =>
+        (await db<Array<{ status: string; closed_outcome: string | null }>>(
+          `customer_requests?id=eq.${s.needId}&select=status,closed_outcome`,
+        )).map((r) => `${r.status}:${r.closed_outcome}`),
+      { message: "the need is closed as filled", timeout: 30_000 },
+    )
+    .toEqual(["closed:completed"]);
+
+  await co.goto(`${BASE}/en/dashboard/company/scouting?request=${s.needId}`);
+  // Scoped to <main>: while the page streams in, React can briefly hold a second copy outside it.
+  const after = co.getByRole("main").getByTestId("demand-history");
+  await expect(after).toHaveAttribute("data-decided", "true", { timeout: 30_000 });
+  await expect(after.getByTestId("demand-history-closed")).toHaveAttribute("data-outcome", "completed");
+  await expect(after.getByTestId("demand-history-decision"), "the hire decision names the accepted candidate").toBeVisible();
 });
 
 // ── J-ISO ───────────────────────────────────────────────────────────────────
@@ -808,7 +951,7 @@ test("J-ISO. an unrelated company sees nothing of it; ending the employee's memb
   // (work_objects_select → is_org_member_or_engaged_v1). The company adds one.
   const coPage = as(CO);
   await coPage.goto(`${BASE}/en/dashboard/projects#company-locations`);
-  await openFold(coPage, "projects");
+  await openProjectsFold(coPage);
   const add = coPage.getByRole("main").getByTestId("work-object-add-form");
   await expect(add, "the company's site form").toBeVisible({ timeout: 30_000 });
   await add.locator('input[name="name"]').fill(SITE);
@@ -835,7 +978,6 @@ test("J-ISO. an unrelated company sees nothing of it; ending the employee's memb
 
   const co = as(CO);
   await co.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  await openFold(co, "people");
   const main = co.getByRole("main");
   await main.getByTestId(`remove-member-${s.empEngagementId}`).click();
   await main.getByTestId(`remove-reason-${s.empEngagementId}`).fill(`QA-SYNTHETIC ${RUN}: contract ended`);
@@ -886,4 +1028,118 @@ test("J-DUP. a double-submitted need and a double-clicked confirmation each stor
   await co.waitForTimeout(3_000); // let a second decision, if any, land
   const confirmations = await db<Array<{ id: string }>>(`journal_entry_confirmations?entry_id=eq.${second}&select=id`);
   expect(confirmations.length, "a double-clicked confirmation is stored once").toBe(1);
+});
+
+// ── J-RPT ───────────────────────────────────────────────────────────────────
+
+test("J-RPT. the employer's report counts the work it confirmed; its hours sheet opens", async () => {
+  expect(s.entryId, "J-WRK recorded and confirmed work").toBeTruthy();
+  const co = as(CO);
+  await co.goto(`${BASE}/en/dashboard/reports`);
+  await expect(co.getByTestId("reports-org-journal")).toHaveCount(0);
+  await co.getByRole("main").locator('a[href$="?view=journal"]').click();
+  const journal = co.getByTestId("reports-org-journal");
+  await expect(co.getByTestId("reports-org-finance")).toHaveCount(0);
+  await expect(journal, "the organization's journal report is on the reports page").toBeVisible({ timeout: 30_000 });
+  const tile = (label: string) =>
+    journal.locator("div").filter({ has: co.locator("dt", { hasText: label }) }).locator("dd").first();
+  // J-WRK's work was recorded today and confirmed by this company: inside the seven-day window.
+  await expect
+    .poll(async () => Number((await tile("Entries recorded").textContent())?.trim()), {
+      message: "the recorded work is counted",
+      timeout: 30_000,
+    })
+    .toBeGreaterThanOrEqual(1);
+  expect(Number((await tile("Confirmed").textContent())?.trim()), "the confirmed work is counted").toBeGreaterThanOrEqual(1);
+
+  // The employer's hours sheet opens in its working state, not a setup or error panel.
+  await co.goto(`${BASE}/en/dashboard/hours`);
+  await expect(co.getByRole("main")).toBeVisible({ timeout: 30_000 });
+  await expect(co.locator('[data-testid^="hours-state-"]'), "the hours sheet is usable for the company").toHaveCount(0);
+});
+
+test("J-NAV. one category from a projection shows only the worker's or employer's admitted functions", async () => {
+  for (const [address, width, trigger, cardId, destination] of [
+    [EMP, 375, "header-nav-sheet-trigger", "companyNeed", "/company-need"],
+    [CO, 1440, "header-nav-more", "area-people", "/dashboard/company/people"],
+  ] as const) {
+    const page = as(address);
+    await page.setViewportSize({ width, height: width === 375 ? 667 : 900 });
+    await page.goto(`${BASE}/lt/dashboard/journal`);
+    await page.getByTestId(trigger).click();
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
+    await expect(page.getByTestId("conversation-chat")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const menu = page.getByTestId("header-goal-choices");
+    await expect(menu.getByRole("heading", { name: "Ką norite padaryti?" })).toBeVisible();
+    const categories = menu.locator("a[data-card-id]");
+    await expect(categories).toHaveCount(6);
+    const shortcuts = menu.locator("a[data-goal-group]");
+    if (width === 375) {
+      await expect(shortcuts).toHaveCount(1);
+      await expect(menu.locator('a[data-goal-id="work"][data-goal-group="2"]')).toHaveAttribute("href", "/lt/dashboard?category=work&group=2");
+      for (const link of await categories.or(shortcuts).all()) await expect(link).toBeInViewport({ ratio: 1 });
+    } else {
+      const workersGroup = menu.locator('a[data-goal-id="workers"][data-goal-group="2"]');
+      await expect(workersGroup).toHaveCount(1);
+      await expect(workersGroup).toBeHidden();
+      await expect(shortcuts.filter({ visible: true })).toHaveCount(0);
+    }
+    const places = page.getByTestId("header-shared-places");
+    if (width === 375) {
+      const trigger = page.locator('a[data-menu-group="places"]');
+      await expect(trigger).toBeInViewport({ ratio: 1 });
+      await trigger.click();
+      await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu&group=places`);
+      await expect(menu).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Kitos vietos", exact: true })).toBeVisible();
+    } else {
+      await expect(places.getByRole("heading", { name: "Kitos vietos", exact: true })).toBeVisible();
+    }
+    for (const id of ["tasks", "documents"]) {
+      const link = places.locator(`[data-card-id="${id}"]`);
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", `/lt/dashboard/${id}`);
+    }
+    if (width === 375) {
+      await page.reload();
+      await expect(places).toBeVisible();
+      await page.getByTestId("navigation-back").click();
+      await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
+      await expect(page.locator('a[data-menu-group="places"]')).toBeFocused();
+    }
+    await menu.locator('[data-card-id="workers"]').click();
+    const categoryUrl = `${BASE}/lt/dashboard?category=workers`;
+    await expect(page).toHaveURL(categoryUrl);
+    const panel = page.getByTestId("goal-panel");
+    await expect(panel).toHaveAttribute("data-goal", "workers");
+    await expect(page.getByTestId("goal-rail")).toHaveCount(0);
+    await expect(page.getByTestId("conversation-chat")).toHaveCount(0);
+    await expect(page.getByTestId("app-header")).toHaveCount(1);
+    await expect(panel.locator('[data-card-id="area-people"]')).toHaveCount(address === CO ? 1 : 0);
+    const target = panel.locator(`[data-card-id="${cardId}"]`);
+    await expect(target).toHaveAttribute("href", `/lt${destination}`);
+    await target.click();
+    await expect(page).toHaveURL(`${BASE}/lt${destination}`);
+    await page.goBack();
+    await expect(page).toHaveURL(categoryUrl);
+    await expect(panel).toHaveAttribute("data-goal", "workers");
+    await page.reload();
+    await expect(panel).toHaveAttribute("data-goal", "workers");
+    await page.goBack();
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
+    const actor = address === CO ? "employer" : "worker";
+    await expect(menu, `${actor} at ${width}px sees the restored menu after Back and reload`).toBeVisible({ timeout: 10_000 });
+    const back = page.getByTestId("navigation-back");
+    await expect(back, `${actor} at ${width}px can return to the journal`).toHaveAccessibleName("Atgal");
+    await back.click({ timeout: 10_000 });
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard/journal`);
+    await expect(page.getByRole("main").getByRole("heading", { name: "Darbo žurnalas", exact: true })).toBeVisible();
+    await expect(menu).toHaveCount(0);
+  }
+
+  const worker = as(EMP);
+  await worker.goto(`${BASE}/lt/dashboard#goal=orders`);
+  await expect(worker).toHaveURL(`${BASE}/lt/dashboard?category=services`);
+  await expect(worker.getByTestId("goal-panel")).toHaveAttribute("data-goal", "services");
 });
