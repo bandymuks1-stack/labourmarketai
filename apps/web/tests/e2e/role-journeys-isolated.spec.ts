@@ -1056,7 +1056,7 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
     [CO, 1440, "header-nav-more", "area-people", "/dashboard/company/people"],
   ] as const) {
     const page = as(address);
-    await page.setViewportSize({ width, height: 900 });
+    await page.setViewportSize({ width, height: width === 375 ? 667 : 900 });
     await page.goto(`${BASE}/lt/dashboard/journal`);
     await page.getByTestId(trigger).click();
     await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
@@ -1064,7 +1064,19 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
     await expect(page.getByRole("dialog")).toHaveCount(0);
     const menu = page.getByTestId("header-goal-choices");
     await expect(menu.getByRole("heading", { name: "Ką norite padaryti?" })).toBeVisible();
-    await expect(menu.getByRole("link")).toHaveCount(6);
+    const categories = menu.locator("a[data-card-id]");
+    await expect(categories).toHaveCount(6);
+    const shortcuts = menu.locator("a[data-goal-group]");
+    if (width === 375) {
+      await expect(shortcuts).toHaveCount(1);
+      await expect(menu.locator('a[data-goal-id="work"][data-goal-group="2"]')).toHaveAttribute("href", "/lt/dashboard?category=work&group=2");
+      for (const link of await categories.or(shortcuts).all()) await expect(link).toBeInViewport({ ratio: 1 });
+    } else {
+      const workersGroup = menu.locator('a[data-goal-id="workers"][data-goal-group="2"]');
+      await expect(workersGroup).toHaveCount(1);
+      await expect(workersGroup).toBeHidden();
+      await expect(shortcuts.filter({ visible: true })).toHaveCount(0);
+    }
     const places = page.getByTestId("header-shared-places");
     await expect(places.getByRole("heading", { name: "Kitos vietos", exact: true })).toBeVisible();
     for (const id of ["tasks", "documents"]) {

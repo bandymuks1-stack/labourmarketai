@@ -19,6 +19,7 @@ import { LocalizedDocumentLink } from "@/components/navigation/localized-documen
 import { NAV_CARD_ICONS } from "@/components/navigation/nav-card-icon";
 import type { NavCardIconKey } from "@/lib/navigation/nav-card-icons";
 import { cn } from "@/lib/utils";
+import { GOAL_CARD_GROUP_SIZE, goalCardGroups, goalCardGroupHref } from "@/lib/navigation/goal-card-groups";
 import { rememberGoalOpener } from "@/lib/navigation/goal-focus";
 import { useSignedInHint } from "@/components/layouts/nav-auth-ctas";
 
@@ -64,9 +65,6 @@ export type RailCard = {
     readonly onToggle: () => void;
   };
 };
-
-// Four compact rows fit on the phone alongside the category heading and group links.
-const MOBILE_GROUP_SIZE = 8;
 
 function groupIndex(raw: string | string[] | undefined, groupCount: number): number {
   if (typeof raw !== "string" || !/^[1-9]\d*$/.test(raw)) return 0;
@@ -150,7 +148,8 @@ export function CardRail({
   const trackId = useId();
   const groupHref = mobileGroups?.href;
   const requestedGroup = mobileGroups?.requestedGroup;
-  const groupCount = groupHref ? Math.ceil(cards.length / MOBILE_GROUP_SIZE) : 1;
+  const groups = groupHref ? goalCardGroups(cards) : [];
+  const groupCount = groupHref ? groups.length : 1;
   const group = useSyncExternalStore(
     groupCount > 1 ? subscribeToGoalLocation : noGoalLocation,
     () => browserGroup(groupCount),
@@ -293,16 +292,12 @@ export function CardRail({
     <div data-testid={testId} className="flex min-w-0 flex-col gap-2">
       {groupHref && groupCount > 1 && (
         <nav aria-label={label} data-rail-part="groups" className="flex flex-wrap gap-1 sm:hidden">
-          {Array.from({ length: groupCount }, (_, index) => {
-            const start = index * MOBILE_GROUP_SIZE;
-            const end = Math.min(start + MOBILE_GROUP_SIZE, cards.length);
-            const range = end === start + 1 ? String(end) : `${start + 1}–${end}`;
-            const groupLabel = cards.slice(start, end).map(card => card.label).join(", ");
-            const name = `${range}, ${groupLabel}`;
+          {groups.map(({ page, range, firstLabel, labels }, index) => {
+            const name = `${range}, ${labels}`;
             return (
               <LocalizedDocumentLink
                 key={index}
-                href={index === 0 ? groupHref : `${groupHref}&group=${index + 1}`}
+                href={goalCardGroupHref(groupHref, page)}
                 aria-label={name}
                 aria-current={index === group ? "page" : undefined}
                 aria-controls={trackId}
@@ -314,7 +309,7 @@ export function CardRail({
                 )}
               >
                 <span className="shrink-0 rounded-sm bg-ink-700/70 px-1 tabular-nums" data-rail-part="range">{range}</span>
-                <span className="min-w-0 hyphens-auto [overflow-wrap:anywhere]">{cards[start].label}</span>
+                <span className="min-w-0 hyphens-auto [overflow-wrap:anywhere]">{firstLabel}</span>
               </LocalizedDocumentLink>
             );
           })}
@@ -357,7 +352,7 @@ export function CardRail({
                 key={card.id}
                 className={cn(
                   "relative shrink-0 snap-start",
-                  groupCount > 1 && Math.floor(index / MOBILE_GROUP_SIZE) !== group && "max-sm:hidden",
+                  groupCount > 1 && Math.floor(index / GOAL_CARD_GROUP_SIZE) !== group && "max-sm:hidden",
                   layout === "grid" ? "min-w-0" : compact ? "w-[6rem] min-w-min sm:w-auto sm:min-w-40 sm:flex-1" : "w-36 sm:w-44",
                 )}
               >

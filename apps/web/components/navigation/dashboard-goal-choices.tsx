@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, type PropsWithChildren } from "react";
+import { createContext, useContext, useEffect, type MouseEvent, type PropsWithChildren } from "react";
 import { useTranslations } from "next-intl";
 
 import { NAV_ICONS } from "@/components/app/nav-icons";
@@ -11,6 +11,8 @@ import { useAuthOptional } from "@/lib/auth/context";
 import { getDashboardModule, getModuleRoute } from "@/lib/dashboard/dashboard-module-registry";
 import { ADMIN_NAV_ITEM } from "@/lib/config/navigation";
 import { Link } from "@/lib/i18n/navigation";
+import { cn } from "@/lib/utils";
+import { goalCardGroupHref, type GoalCardGroup } from "@/lib/navigation/goal-card-groups";
 import { focusWhenRendered, rememberGoalOpener } from "@/lib/navigation/goal-focus";
 
 type GoalMenu = {
@@ -21,6 +23,8 @@ type GoalMenu = {
   next: string;
   cards: readonly RailCard[];
 };
+
+export type DashboardGoalMenuGroups = Readonly<Record<string, readonly GoalCardGroup[]>>;
 
 const MenuContext = createContext<GoalMenu | null>(null);
 
@@ -35,9 +39,12 @@ export function DashboardGoalMenuProvider({ menu, children }: PropsWithChildren<
       const surface = opener.location === "home" ? "goal-rail" : "header-goal-choices";
       stop = focusWhenRendered(() => {
         const current = window.history.state;
-        if (current?.goalOpener?.id !== opener.id || current?.goalOpener?.location !== opener.location) return;
-        const entry = Array.from(document.querySelectorAll<HTMLAnchorElement>(`[data-testid="${surface}"] a[data-card-id]`))
-          .find(link => link.dataset.cardId === opener.id && link.getClientRects().length > 0);
+        if (current?.goalOpener?.id !== opener.id || current?.goalOpener?.location !== opener.location ||
+          current?.goalOpener?.page !== opener.page) return;
+        const visible = Array.from(document.querySelectorAll<HTMLAnchorElement>(`[data-testid="${surface}"] a`))
+          .filter(link => (link.dataset.cardId ?? link.dataset.goalId) === opener.id && link.getClientRects().length > 0);
+        const entry = visible.find(link => link.dataset.goalGroup === (opener.page ? String(opener.page) : undefined)) ??
+          visible.find(link => !link.dataset.goalGroup);
         if (entry) {
           const state = { ...current };
           delete state.goalOpener;
@@ -71,28 +78,52 @@ export function useDashboardGoalLabel(id: string | null): string | null {
   return menu?.cards.find((card) => card.id === id)?.label ?? null;
 }
 
-function MenuCardList({ cards, documentLinks = false }: { cards: readonly RailCard[]; documentLinks?: boolean }) {
+function rememberMenuOpener(event: MouseEvent<HTMLAnchorElement>, id: string, page?: number) {
+  if (!event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    rememberGoalOpener(id, "menu", page);
+  }
+}
+
+function MenuCardList({ cards, documentLinks = false, groups }: {
+  cards: readonly RailCard[];
+  documentLinks?: boolean;
+  groups?: DashboardGoalMenuGroups;
+}) {
   const CardLink = documentLinks ? LocalizedDocumentLink : Link;
   return (
     <ul className="grid grid-cols-2 gap-1.5">
       {cards.map((card) => {
         const Icon = NAV_CARD_ICONS[card.iconKey];
+        const overflow = groups?.[card.id];
         return (
-          <li key={card.id}>
+          <li key={card.id} className={cn(overflow && "min-w-0 max-sm:flex max-sm:flex-col max-sm:gap-1")}>
             <CardLink
               href={card.href}
               {...(documentLinks ? {} : { prefetch: false })}
               data-card-id={card.id}
-              onClick={documentLinks ? event => {
-                if (!event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-                  rememberGoalOpener(card.id, "menu");
-                }
-              } : undefined}
-              className="flex h-full min-h-11 items-center gap-2 rounded-lg border border-ink-600 px-2 py-1.5 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue"
+              onClick={documentLinks ? event => rememberMenuOpener(event, card.id) : undefined}
+              className={cn(
+                "flex h-full min-h-11 items-center gap-2 rounded-lg border border-ink-600 px-2 py-1.5 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue",
+                overflow && "max-sm:h-auto max-sm:flex-1",
+              )}
             >
               <Icon className="size-4 shrink-0 text-brand-blue" aria-hidden />
               <span className="min-w-0 [overflow-wrap:anywhere]">{card.label}</span>
             </CardLink>
+            {overflow?.map(group => (
+              <LocalizedDocumentLink
+                key={group.page}
+                href={goalCardGroupHref(card.href, group.page)}
+                data-goal-id={card.id}
+                data-goal-group={group.page}
+                aria-label={`${group.range}, ${group.labels} · ${card.label}`}
+                onClick={event => rememberMenuOpener(event, card.id, group.page)}
+                className="flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg border border-ink-600 px-2 py-1 font-medium text-xs text-text-secondary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue sm:hidden"
+              >
+                <span className="shrink-0 rounded-sm bg-ink-700/70 px-1 tabular-nums">{group.range}</span>
+                <span className="min-w-0 hyphens-auto [overflow-wrap:anywhere]">{group.firstLabel}</span>
+              </LocalizedDocumentLink>
+            ))}
           </li>
         );
       })}
@@ -101,7 +132,7 @@ function MenuCardList({ cards, documentLinks = false }: { cards: readonly RailCa
 }
 
 /** The same category links are reachable through the existing wide and phone menus. */
-export function DashboardMenuGoals() {
+export function DashboardMenuGoals({ groups }: { groups?: DashboardGoalMenuGroups }) {
   const menu = useContext(MenuContext);
   const t = useTranslations();
   if (!menu) return null;
@@ -116,7 +147,7 @@ export function DashboardMenuGoals() {
     <>
       <nav aria-label={menu.heading} className="mb-3" data-testid="header-goal-choices">
         <h2 className="mb-2 text-sm font-semibold text-text-primary">{menu.heading}</h2>
-        <MenuCardList cards={menu.cards} documentLinks />
+        <MenuCardList cards={menu.cards} documentLinks groups={groups} />
       </nav>
       <nav aria-label={menu.otherPlaces} className="mb-2" data-testid="header-shared-places">
         <h2 className="mb-2 text-sm font-semibold text-text-primary">{menu.otherPlaces}</h2>

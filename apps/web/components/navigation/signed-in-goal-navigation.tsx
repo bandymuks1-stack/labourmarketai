@@ -4,7 +4,17 @@ import { DashboardGoalRail } from "./dashboard-goal-choices";
 import type { PublicIntentId } from "@/lib/navigation/public-intents";
 import { GoalNavigation, type OwnGoalFunction } from "@/components/navigation/goal-navigation";
 import { signedInGoals } from "@/lib/navigation/signed-in-goals";
+import { goalCardGroups } from "@/lib/navigation/goal-card-groups";
 import { loadGoalAdmission } from "@/lib/navigation/signed-in-goals-server";
+
+/** Menu summaries use the same admitted, ordered functions as the category. */
+export async function loadSignedInGoalGroups() {
+  const [admission, t] = await Promise.all([loadGoalAdmission(), getTranslations()]);
+  return Object.fromEntries(signedInGoals(admission).flatMap(goal => {
+    const overflow = goalCardGroups(goal.functions.map(fn => ({ label: t(fn.labelKey as never) }))).slice(1);
+    return overflow.length ? [[goal.id, overflow] as const] : [];
+  }));
+}
 
 /**
  * THE SIGNED-IN HOMES' GOALS (owner P0 2026-11-23; CAROUSEL_NAVIGATION_SPEC

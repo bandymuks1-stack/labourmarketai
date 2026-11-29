@@ -23,7 +23,7 @@ import { createClient } from "@/lib/supabase/server";
  * (the reader's own rule) — an unknown role state is never drawn as a
  * confident set of cards.
  */
-export async function loadGoalAdmission(goal: PublicIntentId): Promise<GoalAdmission> {
+export async function loadGoalAdmission(goal?: PublicIntentId): Promise<GoalAdmission> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -49,7 +49,7 @@ export async function loadGoalAdmission(goal: PublicIntentId): Promise<GoalAdmis
       relationship: active.relationship ?? "other",
     },
   }) : null;
-  const offersInvitation = goal === "workers" || (goal === "partners" && education);
+  const offersInvitation = goal === undefined || goal === "workers" || (goal === "partners" && education);
   let invitationOrganizationId: string | undefined;
   if (offersInvitation && opensCompanySpace && organizationId) {
     // The workspace role covers owners/admins. The invite panel's own reader

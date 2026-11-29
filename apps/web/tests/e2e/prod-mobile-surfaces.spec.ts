@@ -463,6 +463,34 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
             await expect(entry).toBeFocused();
           }
         }
+
+        await page.setViewportSize({ width: 375, height: 667 });
+        await page.goto("/lt/dashboard/journal");
+        await page.getByTestId("header-nav-sheet-trigger").click();
+        const goal = slot === "owner" ? "workers" : "work";
+        const menu = page.getByTestId("header-goal-choices");
+        await expect(menu.locator("a[data-card-id]")).toHaveCount(6);
+        for (const link of await menu.locator("a:visible").all()) {
+          await expect(link).toBeInViewport({ ratio: 1 });
+          const box = (await link.boundingBox())!;
+          expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        }
+        const group = menu.locator(`a[data-goal-id="${goal}"][data-goal-group="2"]`);
+        await expect(group).toHaveAttribute("href", `/lt/dashboard?category=${goal}&group=2`);
+        await expect(group).toBeInViewport({ ratio: 1 });
+        await group.click();
+        await expect(page).toHaveURL(url => url.searchParams.get("category") === goal && url.searchParams.get("group") === "2");
+        const [card, href] = slot === "owner" ? ["companyNeed", "/lt/company-need"] : ["forWorkers", "/lt/for-workers"];
+        const choice = page.getByTestId("function-rail").locator(`a[data-card-id="${card}"]`);
+        await expect(choice).toHaveAttribute("href", href);
+        await expect(choice).toBeInViewport({ ratio: 1 });
+        await choice.click();
+        await expect(page).toHaveURL(url => url.pathname === href);
+        await page.goBack({ waitUntil: "commit" });
+        await expect(choice).toBeInViewport({ ratio: 1 });
+        await page.getByTestId("goal-panel-close").click();
+        await expect(page).toHaveURL(url => url.searchParams.get("category") === "menu");
+        await expect(group).toBeFocused();
       }
       await ctx.close();
     }

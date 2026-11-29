@@ -27,7 +27,7 @@ import { LocaleSwitcher } from "@/components/marketing/locale-switcher";
 import { LmLogo } from "@/components/ui/lm-logo";
 import { dashboardGoalHref } from "@/lib/navigation/dashboard-goal";
 import { NavigationBack } from "@/components/navigation/navigation-back";
-import { DashboardMenuGoals } from "@/components/navigation/dashboard-goal-choices";
+import { DashboardMenuGoals, type DashboardGoalMenuGroups } from "@/components/navigation/dashboard-goal-choices";
 import { WorkspaceChip } from "./workspace-chip";
 import { iconControl } from "./icon-scale";
 
@@ -487,7 +487,10 @@ function AreaDirectoryLink({ items, activeItem, label, place, labelOf, badgeOf, 
 }
 
 /** Rendered by the signed-in page in place of the previous function. */
-export function DashboardAreaDirectory({ children }: { children?: React.ReactNode }) {
+export function DashboardAreaDirectory({ children, goalGroups }: {
+  children?: React.ReactNode;
+  goalGroups?: DashboardGoalMenuGroups;
+}) {
   const t = useTranslations();
   const { primary, allItems } = useHeaderPlaces();
   const auth = useAuthOptional();
@@ -496,7 +499,7 @@ export function DashboardAreaDirectory({ children }: { children?: React.ReactNod
     <section data-navigation-screen="menu" className="mx-auto grid max-w-5xl gap-4">
       <NavigationBack href="/dashboard" label={t("auth.onboarding.back")} testId="navigation-back" />
       <h1 className="font-display text-2xl font-bold">{t("common.nav.areas")}</h1>
-      <DashboardMenuGoals />
+      <DashboardMenuGoals groups={goalGroups} />
       {children}
       <ul data-testid="header-nav-directory" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
         {allItems.map(item => {

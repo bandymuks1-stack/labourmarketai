@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { OrganizationDoorsServer } from "@/components/app/organization/organization-doors-server";
 import { DashboardAreaDirectory } from "@/components/app/conversation/chat/conversation-header";
 import { selectedDashboardGoal } from "@/lib/navigation/dashboard-goal";
-import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
+import { loadSignedInGoalGroups, SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
 
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -127,7 +127,9 @@ export default async function DashboardHomePage({
   const query = await searchParams;
   const category = selectedDashboardGoal(query);
   if (category === "menu") return (
-    <DashboardAreaDirectory><OrganizationDoorsServer presentation="menu" /></DashboardAreaDirectory>
+    <DashboardAreaDirectory goalGroups={await loadSignedInGoalGroups()}>
+      <OrganizationDoorsServer presentation="menu" />
+    </DashboardAreaDirectory>
   );
   if (category === "organization") return <OrganizationDoorsServer presentation="directory" />;
   if (category) return <SignedInGoalNavigation selectedGoal={category} requestedGroup={query.group} />;
