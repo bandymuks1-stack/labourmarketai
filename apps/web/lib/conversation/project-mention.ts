@@ -13,6 +13,7 @@
  */
 
 import { foldText } from "@/lib/structuring/normalize";
+
 function coreWords(title: string): string[] {
   const core = title.replace(/\[[^\]]*\]/g, " ").split(/\s[-–—]\s/u)[0] ?? "";
   return foldText(core)

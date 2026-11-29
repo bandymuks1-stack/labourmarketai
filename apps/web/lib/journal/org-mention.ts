@@ -19,6 +19,7 @@
  */
 
 import { foldText } from "@/lib/structuring/normalize";
+
 const GENERIC = new Set([
   "qa", "synthetic", "testinis", "subjektas", "test", "uab", "mb", "ab", "vsi",
   "gmbh", "ag", "kg", "ltd", "limited", "llc", "inc", "sia", "as", "oy", "oyj", "bv", "nv",
