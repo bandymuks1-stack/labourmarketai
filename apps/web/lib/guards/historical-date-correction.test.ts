@@ -29,7 +29,7 @@ describe("historical date correction v1 is held evidence, kept private (owner op
   it("the README names both private files' hashes and the held decision", () => {
     expect(README).toContain(CORRECTION_SHA256);
     expect(README).toContain(ROLLBACK_SHA256);
-    expect(README).toMatch(/option C: hold all 165 dates/);
+    expect(README).toMatch(/option C: hold all dates/);
     expect(README).toMatch(/not in this repository/);
     expect(README).toMatch(/new, separately approved proposal/);
   });
@@ -44,6 +44,8 @@ describe("historical date correction v1 is held evidence, kept private (owner op
       expect(text, `${f}: a 2023 date`).not.toMatch(/\b2023-\d{2}-\d{2}\b/);
       expect(text, `${f}: a workbook file name`).not.toMatch(/\.xlsx?\b/i);
       expect(text, `${f}: an approval marker`).not.toMatch(/@human-gate-approved/);
+      expect(text, `${f}: production dry-run output`).not.toMatch(/DRYRUN_OK/);
+      expect(text, `${f}: a production volume`).not.toMatch(/\b\d[\d ]*\s?(records|people|person-days)\b/);
     }
   });
 
