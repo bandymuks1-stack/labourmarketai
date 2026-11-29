@@ -21,6 +21,7 @@ import type { DomainCaller } from "@/lib/domain/caller";
 import type { BusinessHistoryIdentity } from "./business-history-header";
 import { resolveHistoryReadOrganization } from "./history-read-grant";
 import { untypedClient } from "./evidence-store";
+import { recordProjectId } from "./professional-history-context";
 import {
   CLIENT_PARTY_ROLE,
   listEvidenceRecords,
@@ -116,6 +117,10 @@ export async function loadCompanyWorkHistory(
   /** An organization the caller names (`?org=`), checked against the caller's
    *  OWN memberships by `resolveEvidenceOrganization`; absent → the active one. */
   requestedOrganizationId: string | null = null,
+  /** How many projects the summary lists (its counts always cover all). The
+   *  history page keeps the default preview; the organization's Living CV
+   *  asks for its whole Projects block. */
+  options: { readonly projectLimit?: number } = {},
 ): Promise<CompanyWorkHistoryLoad> {
   const supabase = await createClient();
   const {
@@ -192,6 +197,7 @@ export async function loadCompanyWorkHistory(
           status: r.status,
           createdAt: r.created_at,
         })),
+        options.projectLimit,
       )
     : null;
 
@@ -495,7 +501,7 @@ async function readBusinessHistory(
         id: r.id,
         personId: r.personId,
         workObjectId: r.workObjectId,
-        projectId: r.projectId ?? (r.workObjectId ? (projectOfObject.get(r.workObjectId) ?? null) : null),
+        projectId: recordProjectId(r, projectOfObject),
         activityDate: r.activityDate,
         periodStart: r.periodStart,
         periodEnd: r.periodEnd,

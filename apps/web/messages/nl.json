@@ -10,6 +10,14 @@
   },
   "companyModel": {
     "today": {
+      "unknownOrganization": "Voor sommige openstaande registraties kon de organisatie niet worden bepaald.",
+      "unassignedAction": "Bekijk registraties met onbekende organisatie",
+      "otherPending": "Openstaande registraties bij andere organisaties",
+      "reviewTitle": "Werkuren goedkeuren",
+      "reviewHelp": "Hulp bij het goedkeuren van werkuren",
+      "workspaceChanged": "Uw actieve werkruimte is gewijzigd. Kies de organisatie waar u deze melding hebt geopend.",
+      "workspaceUnavailable": "Deze werkruimte is niet beschikbaar voor uw account.",
+      "openWorkspace": "Deze werkruimte openen",
       "goApprove": "Bekijken en goedkeuren",
       "amount": {
         "hours": "{n} u",
@@ -22,7 +30,7 @@
       "noHours": "Zonder uren: {n}",
       "noFigure": "Geen uren vermeld",
       "elsewhere": "Elders wachten nog {n} op uw goedkeuring.",
-      "notReviewer": "U keurt in deze organisatie geen uren goed: daarvoor is een relatie als manager of eigenaar nodig.",
+      "notReviewer": "U mag in deze organisatie geen werkuren goedkeuren. Neem voor deze bevoegdheid contact op met de geregistreerde eigenaar.",
       "decisionsClear": "Er wachten nu geen andere beslissingen.",
       "doors": "Mensen en projecten"
     },
@@ -180,7 +188,43 @@
       "actionPhone": "Bellen",
       "actionWebsite": "Website van het bedrijf openen",
       "heroContact": "Hoe u contact opneemt",
-      "provenance": "Het bedrijf heeft deze pagina zelf ingevuld."
+      "provenance": "Het bedrijf heeft deze pagina zelf ingevuld.",
+      "living": {
+        "activityTitle": "Werkregistraties per periode",
+        "eyebrow": "Levend cv",
+        "figures": {
+          "years": "periode gedekt door registraties (jaren)",
+          "hours": "geregistreerde uren",
+          "people": "{count, plural, one {persoon werkte hier} other {personen werkten hier}}",
+          "projects": "{count, plural, one {project} other {projecten}}",
+          "places": "{count, plural, one {werklocatie} other {werklocaties}}",
+          "team": "{count, plural, one {teamlid} other {teamleden}}"
+        },
+        "doTitle": "Competenties",
+        "team": "{count, plural, one {# persoon in het team} other {# personen in het team}}",
+        "experienceTitle": "Gewerkte uren",
+        "confirmedLabel": "Bevestigd",
+        "confirmedSource": "Vastgelegd door de werknemer, goedgekeurd door de organisatie",
+        "recordedLabel": "Eigen registraties",
+        "recordedSource": "Registraties van de organisatie, niet bevestigd door een andere partij",
+        "pending": "{hours} wachten op goedkeuring",
+        "hours": "{hours} u",
+        "running": "Lopend",
+        "completed": "Afgerond",
+        "clients": "Werk uitgevoerd voor: {names}",
+        "tabs": {
+          "overview": "Overzicht",
+          "projects": "Projecten",
+          "experience": "Ervaring",
+          "gallery": "Galerij",
+          "team": "Medewerkers"
+        },
+        "pendingLabel": "Wacht op goedkeuring",
+        "ringLabel": "{share}% van de journaaluren bevestigd",
+        "open": "Levend cv openen",
+        "clientsMore": "Werk uitgevoerd voor: {names} en nog {count}",
+        "currentTeamTitle": "Huidig team"
+      }
     }
   },
   "marketplaceListings": {
@@ -833,7 +877,7 @@
       "incoming_service_requests": "Verdwijnt wanneer u de aanvraag beantwoordt.",
       "service_request_responses": "Verdwijnt wanneer u de pagina met dienstaanvragen opent.",
       "pending_bookings": "Verdwijnt wanneer u op het boekingsvoorstel reageert.",
-      "booking_responses": "Verdwijnt wanneer u de boekingenpagina opent.",
+      "booking_responses": "Verdwijnt wanneer u de volledige lijst met boekingen opent.",
       "open_task_attention": "Verdwijnt zodra de taak is afgerond, gedeblokkeerd of opnieuw ingepland op de takenpagina.",
       "pending_absence_reviews": "Verdwijnt zodra u de aanvraag op de pagina Verlof & afwezigheid goedkeurt of afwijst.",
       "new_job_matches": "Verdwijnt zodra u het vacaturebord opent (of de banen op de overzichtskaart ziet).",
@@ -1152,6 +1196,7 @@
     "calendar": "Kalender",
     "addEntry": "Invoer toevoegen",
     "details": "Persoonsgegevens",
+    "background": "Talen & opleiding",
     "improve": "Wat te verbeteren",
     "capabilities": "Vaardigheden & werkgeschiedenis",
     "fullRecordsInCv": "Alle werkregistraties",
@@ -1839,7 +1884,9 @@
       "errorName": "Voer een projectnaam in (minimaal 2 tekens).",
       "errorNoCompany": "Alleen een bedrijfsaccount kan een projectcontext aanmaken.",
       "errorNotAuthorized": "Projecten aanmaken is hier voorbehouden aan de eigenaar of beheerder van de organisatie. Vraag hen het project aan te maken of uw rol dat recht te geven.",
-      "error": "Aanmaken is niet gelukt. Probeer het opnieuw."
+      "error": "Aanmaken is niet gelukt. Probeer het opnieuw.",
+      "countryLabel": "Land",
+      "errorCountry": "Kies het land waar de projectlocatie ligt."
     },
     "needsTitle": "Aanvragen",
     "needsBody": "Dien een gestructureerde aanvraag in en volg de status.",
@@ -5038,6 +5085,11 @@
       "onboarding_required": "Rond eerst het instellen van uw profiel af."
     },
     "notifications": {
+      "recordUnavailable": "Dit item is niet beschikbaar voor uw account. Het is mogelijk verwijderd of uw toegang is gewijzigd.",
+      "recordReadFailed": "Het item kon niet worden geladen.",
+      "openMyBookings": "Mijn boekingen bekijken",
+      "openMyAbsences": "Mijn afwezigheden bekijken",
+      "absenceReviewerRequired": "De werkgever of het bureau dat de werknemer begeleidt kan afwezigheidsaanvragen beoordelen. Controleer uw gekozen rol.",
       "types": {
         "generic": "Melding",
         "pending_invitations": "Uitnodigingen die op uw reactie wachten",
@@ -5098,6 +5150,7 @@
       "emptyTitle": "Er is nu niets dat uw aandacht nodig heeft.",
       "emptyBody": "Als er iets belangrijks gebeurt, ziet u het hier.",
       "switchRoleCta": "Schakel over naar {role} om te bekijken",
+      "switchFailed": "De werkruimte kon niet worden gewisseld. Probeer het opnieuw.",
       "markAllRead": "Markeer alles als gelezen",
       "close": "Sluiten",
       "viewAll": "Alle activiteit bekijken",
@@ -6352,7 +6405,10 @@
       "title": "Vraagt uw aandacht",
       "subtitle": "Nieuwe instructies die het bekijken waard zijn.",
       "from": "van {name}",
-      "viewCta": "Instructie bekijken"
+      "viewCta": "Instructie bekijken",
+      "empty": "Geen ongelezen werkinstructies.",
+      "readFailed": "De werkinstructies konden niet worden geladen.",
+      "recordUnavailable": "Deze werkinstructie is niet meer beschikbaar."
     },
     "worker": {
       "empty": "Nog geen instructies. Wanneer uw manager er een stuurt, ziet u die hier."
@@ -6479,7 +6535,9 @@
       "cityLabel": "Stad (optioneel)",
       "cityPlaceholder": "bijv. Vilnius",
       "submit": "Project aanmaken",
-      "noCompany": "Maak eerst een bedrijfsprofiel aan."
+      "noCompany": "Maak eerst een bedrijfsprofiel aan.",
+      "countryLabel": "Land",
+      "errorCountry": "Kies het land waar de projectlocatie ligt."
     },
     "assign": {
       "title": "Een werknemer aan een project toewijzen",
@@ -7173,7 +7231,9 @@
       "countryPlaceholder": "bijv. LT",
       "remoteLabel": "Kan op afstand worden gedaan",
       "rateLabel": "Tarief (optioneel)",
-      "rateHint": "Alleen vrije tekst — bijvoorbeeld een indicatief uurtarief."
+      "rateHint": "Alleen vrije tekst — bijvoorbeeld een indicatief uurtarief.",
+      "publicLabel": "Deze persoonlijke dienst openbaar tonen",
+      "publicHint": "Als de dienst actief en niet verlopen is, zijn titel, beschrijving, categorie, land, uitvoering op afstand en tarief zichtbaar zonder inloggen. Vermeld geen privécontactgegevens. Vink uit en sla op om de openbare weergave uit te schakelen."
     },
     "save": "Opslaan",
     "saving": "Opslaan...",
@@ -7199,7 +7259,9 @@
     "linkToRequests": "Bekijk aanvragen voor uw diensten",
     "errorHasRequests": "Dit aanbod heeft aanvragen en kan daarom niet worden verwijderd – hun geschiedenis moet blijven. U kunt het pauzeren.",
     "removeQuestion": "Deze dienst definitief verwijderen? Dit kan niet ongedaan worden gemaakt. Wilt u hem alleen uit de zoekresultaten halen, pauzeer hem dan.",
-    "removeYes": "Ja, verwijderen"
+    "removeYes": "Ja, verwijderen",
+    "publicAudience": "Openbare zoekweergave gekozen",
+    "memberAudience": "Ingelogde leden gekozen"
   },
   "communication": {
     "origin": {
@@ -8843,13 +8905,32 @@
     "durationPendingUnnamed": "een organisatie",
     "durationPendingUndated": "data niet vastgelegd",
     "premium": {
+      "analytics": {
+        "evidenceTitle": "Verdeling van de uren",
+        "states": {
+          "actual": "Als werkelijk vastgelegd",
+          "reported": "Door de organisatie opgegeven",
+          "estimated": "Geschat",
+          "confirmed": "Ondersteund door een registratie van een andere partij"
+        },
+        "skillBasis": "Tijd uit het werkjournaal die aan afzonderlijke vaardigheden is toegerekend.",
+        "workTitle": "Werk en vaardigheden",
+        "attributedTime": "Aan deze vaardigheid toegewezen",
+        "confirmedTime": "Door de leidinggevende bevestigd: {hours}",
+        "activityLabel": "Fragment uit de registratie",
+        "contextLabel": "Werkcontext",
+        "mapTitle": "Vaardighedenkaart",
+        "workNodes": "Werk"
+      },
       "eyebrowFallback": "Levend cv",
       "facts": {
         "recorded": "vastgelegd in uw werkjournaal",
         "confirmed": "met registratie van een leidinggevende",
         "organization": "in registraties van organisaties",
         "experienceTotal": "beroepservaring in totaal",
-        "languages": "talen"
+        "languages": "talen",
+        "projects": "projecten",
+        "span": "eerste en laatste registratie"
       },
       "capEyebrow": "Vaardigheden",
       "capEyebrowHours": "{hours} u vastgelegd werk",
@@ -8967,7 +9048,15 @@
         "unknown": "Kon nu niet worden gelezen."
       }
     },
-    "educationSelfStated": "Opleiding zoals opgegeven door de werknemer."
+    "educationSelfStated": "Opleiding zoals opgegeven door de werknemer.",
+    "blocks": {
+      "overview": "Overzicht",
+      "experience": "Ervaring",
+      "projects": "Projecten",
+      "photos": "Foto's",
+      "documents": "Documenten",
+      "reviews": "Beoordelingen"
+    }
   },
   "todayScreen": {
     "eyebrow": "Vandaag",
@@ -10518,6 +10607,10 @@
       "sourcesIncomplete": "Sommige vacaturebronnen zijn tijdelijk niet beschikbaar, dus deze lijst kan onvolledig zijn."
     },
     "savedSearches": {
+      "noticeNewMatches": "Nieuw sinds u deze zoekopdracht voor het laatst opende · {count}",
+      "noticeNewUnknown": "We konden niet vaststellen welke resultaten nieuw zijn.",
+      "noticeUnavailable": "Deze opgeslagen zoekopdracht is niet meer beschikbaar.",
+      "noticeReadFailed": "De resultaten van de opgeslagen zoekopdracht konden niet worden geladen.",
       "title": "Opgeslagen zoekopdrachten",
       "intro": "Een vraag die u bewaart — het antwoord wordt elke keer opnieuw berekend.",
       "empty": "Nog geen opgeslagen zoekopdrachten. Verfijn het overzicht en bewaar de vraag.",
@@ -11131,11 +11224,11 @@
   },
   "about": {
     "metaTitle": "Wat is LabourMarket.ai",
-    "metaDescription": "LabourMarket.ai is een internationaal platform voor werk, specialisten en diensten. Echt werk wordt professionele geschiedenis, bewijs en een levend cv.",
+    "metaDescription": "LabourMarket.ai is een op een patent gebaseerd platform, ontwikkeld vanuit een uniek idee voor het organiseren en beheren van arbeidsrelaties. In elke sector.",
     "navLabel": "Over LabourMarket.ai",
     "eyebrow": "Over het platform",
     "title": "Wat is LabourMarket.ai",
-    "lede": "LabourMarket.ai is een internationaal platform voor werk, specialisten en diensten. Het verbindt mensen, werkgevers, bureaus, teams, projecten, opleidingen en arbeidsmarktdiensten rond echt werk — van het eerste gesprek tot de volgende kans.",
+    "lede": "LabourMarket.ai is een op een patent gebaseerd platform, ontwikkeld vanuit een uniek idee voor het organiseren en beheren van arbeidsrelaties. Het verbindt mensen, werkgevers, bureaus, teams, projecten, opleidingen en arbeidsmarktdiensten rond echt werk — van het eerste gesprek tot de volgende kans.",
     "hero": {
       "lead": "De professionele waarde van een persoon mag niet verdwijnen telkens wanneer die van werkgever wisselt. Echt werk kan blijvende professionele geschiedenis worden: wat de persoon deed, waar, wanneer, hoe lang, in welke rol, met welke vaardigheden en welk bewijs en welke bevestiging dat ondersteunt.",
       "leadOrg": "Voor organisaties bouwt datzelfde echte werk het overzicht op van wat het bedrijf werkelijk heeft gedaan: projecten, teams, uitgevoerd werk, uren, competenties en bewijs.",
@@ -12654,7 +12747,7 @@
       },
       "verify": {
         "title": "Bevestig uw e-mail om uitnodigingen te zien die ernaar zijn gestuurd",
-        "body": "Uitnodigingen die aan een e-mailadres zijn gericht, worden alleen getoond aan wie dat postvak kan openen. Al het andere in uw account werkt zoals het werkte; dit is alleen nodig om deze uitnodigingen te zien of te accepteren.",
+        "body": "Uitnodigingen die aan een e-mailadres zijn gericht, worden alleen getoond aan wie dat postvak kan openen.",
         "send": "Stuur me een eenmalige link",
         "sending": "Bezig met verzenden…",
         "sent": "We hebben een eenmalige link naar {email} gestuurd. Open hem op dit apparaat om af te ronden.",
@@ -12943,6 +13036,7 @@
     "available": "Beschikbaar",
     "availableFrom": "Vanaf {date}",
     "experienceYears": "{n} jr ervaring",
+    "recordedExperienceHours": "Toegankelijke werkregistraties: {hours} u",
     "skillsTitle": "Vaardigheden",
     "skillsEmpty": "Geen vaardigheden die u mag zien.",
     "skillVerified": "Bevestigd door een managersvermelding",
@@ -14361,7 +14455,9 @@
         "supplyTeamSize": "Hoeveel mensen u heeft",
         "supplyLocation": "Waar zij kunnen werken",
         "demandCountry": "Land waar het werk plaatsvindt",
-        "demandCountryPlaceholder": "bijv. Zweden of SE"
+        "demandCountryPlaceholder": "bijv. Zweden of SE",
+        "projectCountry": "Land",
+        "projectCountryPlaceholder": "bijv. Zweden of SE"
       },
       "availability": {
         "available": "Beschikbaar",
@@ -14397,7 +14493,8 @@
         "errorStale": "Tijdens het controleren is er iets veranderd (bijvoorbeeld de actieve werkruimte). Er is niets opgeslagen — begin opnieuw.",
         "errorConflict": "Deze waarde verschilt al. Open geavanceerde modus om te vervangen.",
         "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan Organisatie (€99/maand) in uw organisatieaccount.",
-        "errorOpenNeedLimitIndividual": "Deze organisatie heeft de limiet voor actieve posities van haar plan bereikt. Er is niets afgeschreven of gewijzigd. Neem contact met ons op."
+        "errorOpenNeedLimitIndividual": "Deze organisatie heeft de limiet voor actieve posities van haar plan bereikt. Er is niets afgeschreven of gewijzigd. Neem contact met ons op.",
+        "errorCountryRequired": "Vul het land van de locatie in (naam of code, bijv. Zweden of SE)."
       },
       "urgency": {
         "flexible": "Flexibel",
@@ -14462,7 +14559,7 @@
       "navCalendar": "Agenda",
       "navProfile": "Profiel",
       "clarifyWorkLog": "Op welke dag en hoe lang heeft u gewerkt? Bijvoorbeeld: “Vandaag van 8 tot 17, 30 min pauze, ramen gemonteerd”.",
-      "calendarHint": "Uw plan vindt u in het tabblad “Agenda”. Hier kan ik helpen met werktijd vastleggen of aanbiedingen tonen.",
+      "calendarHint": "Uw plan vindt u in het tabblad “Agenda”.",
       "messagesHint": "Hier zijn uw berichten — de link hieronder opent ze.",
       "reminderBlocked": "Ik kan nog geen herinneringen sturen — daarvoor is geen mechanisme, dus ik maak geen nep-herinnering. Ik voeg het toe zodra het is ingeschakeld.",
       "switchContextPersonal": "persoonlijke ruimte",
@@ -14718,6 +14815,14 @@
       "findWorkInCompanyContext": "Werk zoeken is uw eigen handeling — in de bedrijfsruimte voer ik die niet uit. Schakel over naar uw persoonlijke ruimte en vraag het opnieuw.",
       "findWorkInCompanyWhy": "Een persoon zoekt werk, geen bedrijf — ik antwoord vanuit uw persoonlijke ruimte.",
       "personalOnlyInCompany": "Dat is een persoonlijke actie — in een bedrijfsomgeving voer ik die niet uit. Schakel over naar uw persoonlijke ruimte en ga daar verder.",
+      "needsOrganization": "Dat gebeurt voor een organisatie, en geen van uw ruimtes kan dat nog.",
+      "readFailed": "Dat kon ik nu niet lezen — de fout ligt bij ons. Er is niets gewijzigd. Probeer het zo opnieuw.",
+      "taskStatusAsk": "Welke status moet de taak krijgen: gestart, klaar of geblokkeerd?",
+      "stageStatusAsk": "Welke status moet de fase krijgen: gestart, klaar of geblokkeerd?",
+      "chipStatusStarted": "Gestart",
+      "chipStatusDone": "Klaar",
+      "chipStatusBlocked": "Geblokkeerd",
+      "professionAsk": "Welk beroep of vak bedoelt u?",
       "crossSpace": {
         "personal": {
           "cv": "Uw cv staat in uw persoonlijke ruimte, niet in de organisatie.",
@@ -15997,7 +16102,7 @@
       "lasting": "Uw ervaring en kansen blijven bereikbaar — als u van baan, project of land wisselt."
     },
     "v3": {
-      "lead": "Voor werkenden, werkgevers en dienstverleners in alle beroepen en sectoren. Registreren en de basisplaatsing van een behoefte zijn gratis.",
+      "lead": "LabourMarket.ai is een op een patent gebaseerd platform, ontwikkeld vanuit een uniek idee voor het organiseren en beheren van arbeidsrelaties. Registreren en de basisplaatsing van een behoefte zijn gratis.",
       "or": "of beschrijf het in uw eigen woorden",
       "needFree": "U kunt zonder registratie een aanvraag indienen. Indienen is gratis; de voorwaarden en de prijs van de diensten worden apart afgesproken.",
       "market": {
@@ -16415,6 +16520,17 @@
       "queueEmpty": "Er wacht niets op moderatie.",
       "disputeQueueTitle": "Geschillen",
       "disputeQueueEmpty": "Geen open geschillen.",
+      "takeDispute": "Geschil in behandeling nemen",
+      "disputeReasonLabel": "Reden voor het geschil",
+      "responseQueueTitle": "Reacties die op moderatie wachten",
+      "responseQueueEmpty": "Er wacht geen reactie op moderatie.",
+      "itemNotListed": "Dit item staat niet in de getoonde wachtrij.",
+      "replyToLabel": "Reactie op deze ervaring",
+      "disputeOpenedLabel": "Geschil geopend",
+      "disputeReviewStartedLabel": "Behandeling gestart",
+      "conflictNotice": "U bent partij bij deze ervaring en kunt hier niet beslissen. Een andere moderator moet dit overnemen.",
+      "conflictUnknown": "Er kon niet worden nagegaan of u partij bent bij deze ervaring. Beslissen is nu niet mogelijk.",
+      "disputeReasonShared": "De reden wordt aan beide partijen getoond en vastgelegd in het auditspoor.",
       "take": "In moderatie nemen",
       "publish": "Publiceren",
       "reject": "Afwijzen",
@@ -16440,6 +16556,7 @@
         "dispute_exists": "Er loopt al een geschil.",
         "reason_required": "Een reden is verplicht.",
         "invalid_transition": "Die stap is vanuit de huidige status niet mogelijk.",
+        "conflict_of_interest": "U bent partij bij deze ervaring. Een andere moderator moet beslissen.",
         "not_found": "Niet gevonden.",
         "error": "Er ging iets mis. Er is niets opgeslagen."
       }
@@ -16456,6 +16573,7 @@
       "cta": "Geschil openen",
       "sending": "Bezig…",
       "openedNote": "Geschil geopend. De ervaring blijft gepubliceerd tot een moderator beslist.",
+      "decisionReasonLabel": "Reden voor het besluit",
       "errors": {
         "needs_migration": "Momenteel niet beschikbaar. Er is niets opgeslagen.",
         "not_authenticated": "Log eerst in.",
@@ -16470,6 +16588,7 @@
         "dispute_exists": "Er loopt al een geschil.",
         "reason_required": "Een reden is verplicht.",
         "invalid_transition": "Die stap is vanuit de huidige status niet mogelijk.",
+        "conflict_of_interest": "U bent partij bij deze ervaring. Een andere moderator moet beslissen.",
         "not_found": "Niet gevonden.",
         "error": "Er ging iets mis. Er is niets opgeslagen."
       }
@@ -16494,6 +16613,7 @@
         "dispute_exists": "Er loopt al een geschil.",
         "reason_required": "Een reden is verplicht.",
         "invalid_transition": "Die stap is vanuit de huidige status niet mogelijk.",
+        "conflict_of_interest": "U bent partij bij deze ervaring. Een andere moderator moet beslissen.",
         "not_found": "Niet gevonden.",
         "error": "Er ging iets mis. Er is niets opgeslagen."
       },
@@ -16528,6 +16648,7 @@
         "dispute_exists": "Er loopt al een geschil.",
         "reason_required": "Een reden is verplicht.",
         "invalid_transition": "Die stap is vanuit de huidige status niet mogelijk.",
+        "conflict_of_interest": "U bent partij bij deze ervaring. Een andere moderator moet beslissen.",
         "not_found": "Niet gevonden.",
         "error": "Er ging iets mis. Er is niets opgeslagen."
       }
@@ -16962,9 +17083,36 @@
       "not_authorized": "U mag dit niet doen.",
       "not_found": "Urenstaat niet gevonden.",
       "limit_reached": "Te veel open urenstaten — dien eerst bestaande in of ruim ze op.",
-      "error": "Er is iets misgegaan. Er is niets opgeslagen."
+      "error": "Er is iets misgegaan. Er is niets opgeslagen.",
+      "schedule_saved": "Planning opgeslagen."
     },
-    "taskAmbiguous": "{count} taken gekoppeld — uren niet aan één toegewezen"
+    "taskAmbiguous": "{count} taken gekoppeld — uren niet aan één toegewezen",
+    "schedule": {
+      "title": "Automatische urenstaten",
+      "consent": "Dien mijn geregistreerde werk van de vorige dag, zeven dagen of kalendermaand in via de gekozen goedkeuringsprocedure. Werk wordt niet automatisch goedgekeurd.",
+      "enabled": "Ingeschakeld",
+      "frequency": "Frequentie",
+      "daily": "Dagelijks",
+      "weekly": "Wekelijks",
+      "monthly": "Maandelijks · op de 1e",
+      "weekday": "Wekelijkse indieningsdag",
+      "time": "Indieningstijd",
+      "zone": "Tijdzone",
+      "recipients": "Ontvangers voor goedkeuring",
+      "selectTemplate": "Selecteer een goedkeuringssjabloon",
+      "save": "Opslaan",
+      "next": "Volgende indiening: {date} ({zone})",
+      "manageRecipients": "Goedkeuringsontvangers beheren",
+      "outcome": {
+        "submitted": "Ingediend ter goedkeuring.",
+        "already_submitted": "Deze periode is al ingediend.",
+        "empty": "Geen geregistreerd werk in deze periode.",
+        "overlap": "Gepauzeerd: de periode overlapt een bestaande urenstaat.",
+        "not_allowed": "Gepauzeerd: toegang tot de organisatie is vervallen.",
+        "no_template": "Gepauzeerd: het goedkeuringssjabloon is niet beschikbaar.",
+        "error": "Indienen mislukt; er volgt een nieuwe poging."
+      }
+    }
   },
   "workObjects": {
     "title": "Objecten en locaties",
@@ -18840,8 +18988,8 @@
           "intro": "Mensen die u rechtstreeks hebt geboekt. Een boeking is een echte werkrelatie, maar opent op zichzelf geen journaal voor beoordeling.",
           "since": "Geboekt sinds {date}",
           "unnamed": "Naam niet gedeeld",
-          "memberState": "Organisatielid — journaalbeoordeling wordt beheerd in het ledenpaneel hieronder.",
-          "notReviewableState": "Journaal nog niet te beoordelen: een boeking maakt geen werkcontext aan. Nodig deze persoon uit om als medewerker toe te treden — zodra hij of zij accepteert, bestaat de context en kunt u beoordeling inschakelen. U kunt die niet namens hem of haar aanmaken.",
+          "memberState": "Organisatielid. De journaalbeoordeling wordt beheerd in het ledenpaneel.",
+          "notReviewableState": "Het werklogboek kan worden beoordeeld zodra de medewerker de uitnodiging heeft geaccepteerd en de beoordeling is ingeschakeld.",
           "inviteExit": "Uitnodigen om als medewerker toe te treden",
           "error": "De geboekte mensen konden nu niet worden gelezen. Dit betekent niet dat niemand geboekt is."
         },
@@ -18939,7 +19087,8 @@
       "heading": "Uitnodigingen van organisaties",
       "explainer": "Bestuursuitnodigingen die aan u zijn gericht. Na acceptatie verschijnt de organisatie in uw werkruimtekiezer.",
       "accept": "Accepteren",
-      "decline": "Afwijzen"
+      "decline": "Afwijzen",
+      "invitedBy": "Uitgenodigd door {name}"
     },
     "members": {
       "heading": "Leden van de organisatie",
@@ -19670,6 +19819,14 @@
     "noDemand": "Er is nu geen openstaande vraag om een aanbod op te doen.",
     "demandLabel": "Vraag",
     "demandPlaceholder": "Kies een vraag",
+    "need": {
+      "people": "Mensen",
+      "start": "Aanvang",
+      "duration": "Duur",
+      "language": "Taal",
+      "skills": "Vaardigheden",
+      "tools": "Gereedschap"
+    },
     "alreadyOffered": "al aangeboden",
     "noteLabel": "Bericht aan het bedrijf (optioneel)",
     "notePlaceholder": "Bijvoorbeeld: ploeg van 3, kan over twee weken starten",
@@ -19918,7 +20075,7 @@
     },
     "noHours": "Records zonder opgegeven uren: {count}. Onbekende uren tellen niet als nul.",
     "undated": "Records zonder opgegeven datum: {count}. Ze blijven in de geschiedenis hieronder.",
-    "periodApart": "{hours} u van het totaal zijn periodetotalen, apart gehouden en nooit verdeeld over dagen of maanden.",
+    "periodApart": "Daarnaast: {hours} u opgegeven als periodetotalen — niet meegeteld in de uren hierboven en nooit verdeeld over dagen of maanden.",
     "noWorkObject": "Records die niet aan een bij het platform bekend project of bekende plek zijn gekoppeld: {count}. Ze blijven in deze geschiedenis onder hun bronlabel.",
     "places": {
       "title": "Per project of plek",
@@ -20778,7 +20935,8 @@
       "setUpAgency": "Bureau registreren",
       "setUpInstitution": "Voor opleidingsinstellingen",
       "b2bEnquiry": "Aanvraag zakelijke diensten (B2B)",
-      "projectEnquiry": "Aanvraag individueel project"
+      "projectEnquiry": "Aanvraag individueel project",
+      "findServices": "Persoonlijke diensten zoeken"
     },
     "assistant": "Vraag de assistent",
     "start": {
@@ -20798,5 +20956,36 @@
       "fullList": "Volledige lijst"
     },
     "more": "Meer"
+  },
+  "publicServices": {
+    "title": "Persoonlijke diensten zoeken",
+    "lead": "Diensten die door personen openbaar zijn gepubliceerd.",
+    "search": "Zoeken",
+    "query": "Dienst of trefwoord",
+    "country": "Land",
+    "category": "Categorie",
+    "clear": "Filters wissen",
+    "unavailable": "Diensten zoeken is niet beschikbaar",
+    "unavailableHint": "Probeer het later opnieuw.",
+    "retry": "Opnieuw proberen",
+    "emptyFiltered": "Geen diensten gevonden met deze filters",
+    "empty": "Er zijn nog geen persoonlijke diensten openbaar gepubliceerd",
+    "results": "Diensten",
+    "remote": "Op afstand",
+    "pagination": "Zoekpagina’s",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "page": "Pagina {page}",
+    "refine": "Verfijn uw zoekopdracht om relevantere diensten te vinden.",
+    "back": "Alle diensten",
+    "delivery": "Uitvoering",
+    "rate": "Tarief",
+    "personalService": "Persoonlijke dienst",
+    "signInToRequest": "Inloggen om aan te vragen",
+    "manage": "Deze dienst beheren",
+    "contactUnavailable": "Aanvragen is niet beschikbaar. Probeer het later opnieuw.",
+    "notFound": "Dienst niet gevonden",
+    "notFoundHint": "Deze dienst is niet meer openbaar beschikbaar.",
+    "allCountries": "Alle landen"
   }
 }

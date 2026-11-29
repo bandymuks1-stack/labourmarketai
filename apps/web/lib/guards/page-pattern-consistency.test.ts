@@ -52,24 +52,19 @@ describe("navigation strips wrap instead of scrolling sideways", () => {
   }
 });
 
-/**
- * THE ORGANISATION DOORS ARE ONE ROW ON A PHONE (coordinator decision of
- * 2026-11-22 on the owner's orders of 2026-11-21/22: horizontal card rows with
- * the next card peeking on phones). Wrapped, 8–9 doors took three or four rows
- * (150–200 px) above every organisation page. This replaces, for this strip
- * only, the 2026-10-25 rule above; from `sm` the doors still wrap.
- */
-describe("organisation doors: one sideways row on a phone, wrapped from sm", () => {
-  const src = read("components/app/organization/organization-doors.tsx");
-  it("scrolls sideways below sm and wraps from sm (no snap: the one rail is CardRail)", () => {
-    expect(src).toMatch(/max-sm:overflow-x-auto/);
-    expect(src).toMatch(/max-sm:flex-nowrap/);
-    expect(src).not.toMatch(/snap-x/);
-    expect(src).toMatch(/sm:flex-wrap/);
+describe("organization navigation on a phone", () => {
+  const bar = read("components/app/organization/organization-doors.tsx");
+  const directory = read("components/app/organization/organization-doors-server.tsx");
+  it("opens a separate directory of complete cards and keeps desktop links", () => {
+    expect(bar).toContain('dashboardGoalHref("organization")');
+    expect(bar).not.toMatch(/overflow-x-(auto|scroll)/);
+    expect(bar).toContain("sm:flex");
+    expect(directory).toContain('<CardRail layout="grid"');
+    expect(directory).toContain("loadOrganizationDoors()");
   });
-  it("keeps 44 px door targets and brings the current door into view", () => {
-    expect(src).toMatch(/min-h-11 shrink-0/);
-    expect(src).toMatch(/aria-current="page"/);
+  it("keeps the current desktop door and touch targets", () => {
+    expect(bar).toContain('aria-current={active ? "page" : undefined}');
+    expect(bar).toContain("min-h-11");
   });
 });
 

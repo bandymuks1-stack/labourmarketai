@@ -10,6 +10,14 @@
   },
   "companyModel": {
     "today": {
+      "unknownOrganization": "Nie udało się ustalić organizacji dla części wpisów oczekujących na zatwierdzenie.",
+      "unassignedAction": "Pokaż wpisy o nieznanej organizacji",
+      "otherPending": "Oczekujące wpisy w innych organizacjach",
+      "reviewTitle": "Zatwierdzanie godzin pracy",
+      "reviewHelp": "Pomoc w sprawie zatwierdzania godzin",
+      "workspaceChanged": "Aktywny obszar roboczy się zmienił. Wybierz organizację, w której otwarto to powiadomienie.",
+      "workspaceUnavailable": "To konto nie ma dostępu do tego obszaru roboczego.",
+      "openWorkspace": "Otwórz ten obszar roboczy",
       "goApprove": "Sprawdź i zatwierdź",
       "amount": {
         "hours": "{n} godz.",
@@ -22,7 +30,7 @@
       "noHours": "Bez godzin: {n}",
       "noFigure": "Nie podano godzin",
       "elsewhere": "Gdzie indziej na Państwa zatwierdzenie czeka jeszcze: {n}.",
-      "notReviewer": "W tej organizacji nie zatwierdzają Państwo godzin: wymaga to relacji kierownika lub właściciela.",
+      "notReviewer": "Brak uprawnień do zatwierdzania godzin w tej organizacji. W sprawie uprawnień prosimy o kontakt z jej zarejestrowanym właścicielem.",
       "decisionsClear": "Teraz nie czekają żadne inne decyzje.",
       "doors": "Ludzie i projekty"
     },
@@ -180,7 +188,43 @@
       "actionPhone": "Zadzwoń",
       "actionWebsite": "Otwórz stronę firmy",
       "heroContact": "Jak się skontaktować",
-      "provenance": "Firma sama wypełniła tę stronę."
+      "provenance": "Firma sama wypełniła tę stronę.",
+      "living": {
+        "activityTitle": "Wpisy pracy według okresu",
+        "eyebrow": "Żywe CV",
+        "figures": {
+          "years": "okres objęty wpisami (lata)",
+          "hours": "zapisane godziny",
+          "people": "{count, plural, one {osoba pracowała} few {osoby pracowały} many {osób pracowało} other {osób pracowało}}",
+          "projects": "{count, plural, one {projekt} few {projekty} many {projektów} other {projektów}}",
+          "places": "{count, plural, one {obiekt} few {obiekty} many {obiektów} other {obiektów}}",
+          "team": "{count, plural, one {członek zespołu} few {członków zespołu} many {członków zespołu} other {członków zespołu}}"
+        },
+        "doTitle": "Kompetencje",
+        "team": "{count, plural, one {W zespole # osoba} few {W zespole # osoby} many {W zespole # osób} other {W zespole # osób}}",
+        "experienceTitle": "Przepracowane godziny",
+        "confirmedLabel": "Potwierdzone",
+        "confirmedSource": "Zapisane przez pracownika, zatwierdzone przez organizację",
+        "recordedLabel": "Własne zapisy",
+        "recordedSource": "Zapisy organizacji, niepotwierdzone przez drugą stronę",
+        "pending": "{hours} czeka na zatwierdzenie",
+        "hours": "{hours} godz.",
+        "running": "W toku",
+        "completed": "Zakończone",
+        "clients": "Prace wykonane dla: {names}",
+        "tabs": {
+          "overview": "Przegląd",
+          "projects": "Projekty",
+          "experience": "Doświadczenie",
+          "gallery": "Galeria",
+          "team": "Zespół"
+        },
+        "pendingLabel": "Czeka na zatwierdzenie",
+        "ringLabel": "Potwierdzono {share}% godzin z dziennika",
+        "open": "Otwórz Żywe CV",
+        "clientsMore": "Prace wykonane dla: {names} i {count} więcej",
+        "currentTeamTitle": "Obecny zespół"
+      }
     }
   },
   "marketplaceListings": {
@@ -833,7 +877,7 @@
       "incoming_service_requests": "Znika, gdy odpowiedzą Państwo na zapytanie.",
       "service_request_responses": "Znika, gdy otworzą Państwo stronę zapytań o usługi.",
       "pending_bookings": "Znika, gdy odpowiedzą Państwo na propozycję rezerwacji.",
-      "booking_responses": "Znika, gdy otworzą Państwo stronę rezerwacji.",
+      "booking_responses": "Znika po otwarciu pełnej listy rezerwacji.",
       "open_task_attention": "Znika, gdy zadanie zostanie zakończone, odblokowane lub przełożone na stronie zadań.",
       "pending_absence_reviews": "Znika, gdy zatwierdzą lub odrzucą Państwo wniosek na stronie urlopów i nieobecności.",
       "new_job_matches": "Znika, gdy otworzą Państwo tablicę możliwości (lub zobaczą oferty na karcie przeglądu).",
@@ -1152,6 +1196,7 @@
     "calendar": "Kalendarz",
     "addEntry": "Dodaj wpis",
     "details": "Dane osobowe",
+    "background": "Języki i wykształcenie",
     "improve": "Co poprawić",
     "capabilities": "Umiejętności i historia pracy",
     "fullRecordsInCv": "Wszystkie dowody z pracy",
@@ -1839,7 +1884,9 @@
       "errorName": "Proszę wprowadzić nazwę projektu (co najmniej 2 znaki).",
       "errorNoCompany": "Tylko konto firmowe może utworzyć kontekst projektu.",
       "errorNotAuthorized": "Tworzenie projektów jest tu zastrzeżone dla właściciela lub administratora organizacji. Można poprosić ich o utworzenie projektu albo o przyznanie Państwa roli tego prawa.",
-      "error": "Nie udało się utworzyć. Proszę spróbować ponownie."
+      "error": "Nie udało się utworzyć. Proszę spróbować ponownie.",
+      "countryLabel": "Kraj",
+      "errorCountry": "Wybierz kraj, w którym jest miejsce projektu."
     },
     "needsTitle": "Zapytania",
     "needsBody": "Złóż ustrukturyzowane zapytanie i śledź jego status.",
@@ -5038,6 +5085,11 @@
       "onboarding_required": "Najpierw proszę dokończyć konfigurację swojego profilu."
     },
     "notifications": {
+      "recordUnavailable": "Wpis jest niedostępny na tym koncie. Mógł zostać usunięty lub uprawnienia do niego mogły się zmienić.",
+      "recordReadFailed": "Nie udało się wczytać wpisu.",
+      "openMyBookings": "Zobacz moje rezerwacje",
+      "openMyAbsences": "Zobacz moje nieobecności",
+      "absenceReviewerRequired": "Wnioski o nieobecność może rozpatrywać pracodawca lub agencja zarządzająca pracą tej osoby. Sprawdź wybraną rolę.",
       "types": {
         "generic": "Powiadomienie",
         "pending_invitations": "Zaproszenia czekają na Państwa odpowiedź",
@@ -5098,6 +5150,7 @@
       "emptyTitle": "Nic nie wymaga teraz Państwa uwagi.",
       "emptyBody": "Jeśli pojawi się coś ważnego, zobaczą to Państwo tutaj.",
       "switchRoleCta": "Przełącz na rolę {role}, aby zobaczyć",
+      "switchFailed": "Nie udało się zmienić obszaru roboczego. Spróbuj ponownie.",
       "markAllRead": "Oznacz wszystkie jako przeczytane",
       "close": "Zamknij",
       "viewAll": "Zobacz całą aktywność",
@@ -6352,7 +6405,10 @@
       "title": "Wymaga Państwa uwagi",
       "subtitle": "Nowe instrukcje warte sprawdzenia.",
       "from": "od {name}",
-      "viewCta": "Zobacz instrukcję"
+      "viewCta": "Zobacz instrukcję",
+      "empty": "Brak nieprzeczytanych instrukcji pracy.",
+      "readFailed": "Nie udało się wczytać instrukcji pracy.",
+      "recordUnavailable": "Ta instrukcja pracy nie jest już dostępna."
     },
     "worker": {
       "empty": "Jeszcze brak instrukcji. Gdy Państwa kierownik ją wyśle, zobaczą ją Państwo tutaj."
@@ -6479,7 +6535,9 @@
       "cityLabel": "Miasto (opcjonalnie)",
       "cityPlaceholder": "np. Wilno",
       "submit": "Utwórz projekt",
-      "noCompany": "Najpierw proszę utworzyć profil firmy."
+      "noCompany": "Najpierw proszę utworzyć profil firmy.",
+      "countryLabel": "Kraj",
+      "errorCountry": "Wybierz kraj, w którym jest miejsce projektu."
     },
     "assign": {
       "title": "Przypisz pracownika do projektu",
@@ -7173,7 +7231,9 @@
       "countryPlaceholder": "np. LT",
       "remoteLabel": "Można wykonać zdalnie",
       "rateLabel": "Stawka (opcjonalnie)",
-      "rateHint": "Tylko dowolny tekst — na przykład orientacyjna stawka godzinowa."
+      "rateHint": "Tylko dowolny tekst — na przykład orientacyjna stawka godzinowa.",
+      "publicLabel": "Pokazuj tę osobistą usługę publicznie",
+      "publicHint": "Gdy usługa jest aktywna i nie wygasła, jej tytuł, opis, kategoria, kraj, możliwość pracy zdalnej i stawka są widoczne bez logowania. Nie wpisuj prywatnych danych kontaktowych. Odznacz i zapisz, aby wyłączyć widoczność publiczną."
     },
     "save": "Zapisz",
     "saving": "Zapisywanie…",
@@ -7199,7 +7259,9 @@
     "linkToRequests": "Zapytania o Państwa usługi",
     "errorHasRequests": "Ta oferta ma zapytania, więc nie można jej usunąć – ich historia musi zostać zachowana. Mogą ją Państwo wstrzymać.",
     "removeQuestion": "Usunąć tę usługę na zawsze? Tego nie da się cofnąć. Aby tylko ukryć ją w wyszukiwaniu, proszę ją wstrzymać.",
-    "removeYes": "Tak, usuń"
+    "removeYes": "Tak, usuń",
+    "publicAudience": "Wybrano wyszukiwanie publiczne",
+    "memberAudience": "Wybrano zalogowanych użytkowników"
   },
   "communication": {
     "origin": {
@@ -8844,13 +8906,32 @@
     "durationPendingUnnamed": "organizacja",
     "durationPendingUndated": "daty nie zapisane",
     "premium": {
+      "analytics": {
+        "evidenceTitle": "Struktura godzin",
+        "states": {
+          "actual": "Zapisane jako rzeczywiste",
+          "reported": "Podane przez organizację",
+          "estimated": "Szacunkowe",
+          "confirmed": "Poparte wpisem drugiej strony"
+        },
+        "skillBasis": "Czas z dziennika pracy przypisany do poszczególnych umiejętności.",
+        "workTitle": "Prace i umiejętności",
+        "attributedTime": "Przypisane tej umiejętności",
+        "confirmedTime": "Potwierdzone przez przełożonego: {hours}",
+        "activityLabel": "Fragment wpisu",
+        "contextLabel": "Kontekst pracy",
+        "mapTitle": "Mapa umiejętności",
+        "workNodes": "Prace"
+      },
       "eyebrowFallback": "Żywe CV",
       "facts": {
         "recorded": "zapisane w dzienniku pracy",
         "confirmed": "z wpisem kierownika",
         "organization": "w zapisach organizacji",
         "experienceTotal": "doświadczenia zawodowego łącznie",
-        "languages": "języki"
+        "languages": "języki",
+        "projects": "projekty",
+        "span": "pierwszy i ostatni wpis"
       },
       "capEyebrow": "Umiejętności",
       "capEyebrowHours": "{hours} godz. zapisanej pracy",
@@ -8967,6 +9048,14 @@
         "none": "Nie ma jeszcze następnego kroku do pokazania. Więcej zapisanej pracy da więcej podstaw.",
         "unknown": "Nie udało się teraz odczytać."
       }
+    },
+    "blocks": {
+      "overview": "Przegląd",
+      "experience": "Doświadczenie",
+      "projects": "Projekty",
+      "photos": "Zdjęcia",
+      "documents": "Dokumenty",
+      "reviews": "Opinie"
     }
   },
   "todayScreen": {
@@ -10518,6 +10607,10 @@
       "sourcesIncomplete": "Część źródeł ofert jest chwilowo niedostępna, więc ta lista może być niepełna."
     },
     "savedSearches": {
+      "noticeNewMatches": "Nowe od ostatniego otwarcia tego wyszukiwania · {count}",
+      "noticeNewUnknown": "Nie udało się ustalić, które wyniki są nowe.",
+      "noticeUnavailable": "To zapisane wyszukiwanie nie jest już dostępne.",
+      "noticeReadFailed": "Nie udało się wczytać wyników zapisanego wyszukiwania.",
       "title": "Zapisane wyszukiwania",
       "intro": "Pytanie, które Państwo zachowują, odpowiadane na żywo przy każdym otwarciu.",
       "empty": "Brak zapisanych wyszukiwań. Można zawęzić tablicę, a potem zapisać pytanie.",
@@ -11131,11 +11224,11 @@
   },
   "about": {
     "metaTitle": "Czym jest LabourMarket.ai",
-    "metaDescription": "LabourMarket.ai to międzynarodowa platforma pracy, specjalistów i usług. Prawdziwa praca staje się historią zawodową, dowodami i żywym CV.",
+    "metaDescription": "LabourMarket.ai to platforma oparta na patencie i unikalnej idei organizacji i zarządzania relacjami zawodowymi. W każdej branży.",
     "navLabel": "O LabourMarket.ai",
     "eyebrow": "O platformie",
     "title": "Czym jest LabourMarket.ai",
-    "lede": "LabourMarket.ai to międzynarodowa platforma pracy, specjalistów i usług. Łączy ludzi, pracodawców, agencje, zespoły, projekty, szkolenia i usługi rynku pracy wokół prawdziwej pracy — od pierwszej rozmowy do następnej szansy.",
+    "lede": "LabourMarket.ai to platforma oparta na patencie, stworzona w oparciu o unikalną ideę organizowania i zarządzania relacjami zawodowymi. Łączy ludzi, pracodawców, agencje, zespoły, projekty, szkolenia i usługi rynku pracy wokół prawdziwej pracy — od pierwszej rozmowy do następnej szansy.",
     "hero": {
       "lead": "Zawodowa wartość człowieka nie powinna znikać za każdym razem, gdy zmienia pracodawcę. Prawdziwa praca może stać się trwałą historią zawodową: co osoba robiła, gdzie, kiedy, jak długo, w jakiej roli, z jakimi umiejętnościami i jakie dowody oraz potwierdzenia to wspierają.",
       "leadOrg": "Dla organizacji ta sama prawdziwa praca buduje historię tego, co firma faktycznie zrobiła: projekty, zespoły, wykonane prace, godziny, kompetencje i dowody.",
@@ -12654,7 +12747,7 @@
       },
       "verify": {
         "title": "Proszę potwierdzić e-mail, aby zobaczyć zaproszenia wysłane na ten adres",
-        "body": "Zaproszenia zaadresowane na adres e-mail są pokazywane tylko osobie, która może otworzyć tę skrzynkę. Wszystko inne na koncie działa jak dotąd; potwierdzenie jest potrzebne tylko do zobaczenia lub przyjęcia tych zaproszeń.",
+        "body": "Zaproszenia zaadresowane na adres e-mail są pokazywane tylko osobie, która może otworzyć tę skrzynkę.",
         "send": "Wyślij mi jednorazowy link",
         "sending": "Wysyłanie…",
         "sent": "Wysłaliśmy jednorazowy link na {email}. Proszę go otworzyć na tym urządzeniu, aby dokończyć.",
@@ -12943,6 +13036,7 @@
     "available": "Dostępny",
     "availableFrom": "Od {date}",
     "experienceYears": "{n} lat doświadczenia",
+    "recordedExperienceHours": "Dostępne zapisy pracy: {hours} godz.",
     "skillsTitle": "Umiejętności",
     "skillsEmpty": "Brak umiejętności, które mogą Państwo zobaczyć.",
     "skillVerified": "Potwierdzone zapisem kierownika",
@@ -14361,7 +14455,9 @@
         "supplyTeamSize": "Ilu macie ludzi",
         "supplyLocation": "Gdzie mogą pracować",
         "demandCountry": "Kraj, w którym będzie praca",
-        "demandCountryPlaceholder": "np. Szwecja lub SE"
+        "demandCountryPlaceholder": "np. Szwecja lub SE",
+        "projectCountry": "Kraj",
+        "projectCountryPlaceholder": "np. Szwecja lub SE"
       },
       "availability": {
         "available": "Dostępny/a",
@@ -14397,7 +14493,8 @@
         "errorStale": "Podczas sprawdzania coś się zmieniło (na przykład aktywna przestrzeń robocza). Nic nie zostało zapisane — proszę zacząć od nowa.",
         "errorConflict": "Ta wartość jest już inna. Proszę otworzyć tryb zaawansowany, aby ją zastąpić.",
         "errorOpenNeedLimitUpgrade": "Plan bezpłatny tej organizacji pozwala na 1 aktywną pozycję. Proszę zamknąć jedną lub aktywować plan Organizacja (99 €/mies.) na koncie organizacji.",
-        "errorOpenNeedLimitIndividual": "Ta organizacja osiągnęła limit aktywnych pozycji swojego planu. Nic nie pobrano ani nie zmieniono. Proszę skontaktować się z nami."
+        "errorOpenNeedLimitIndividual": "Ta organizacja osiągnęła limit aktywnych pozycji swojego planu. Nic nie pobrano ani nie zmieniono. Proszę skontaktować się z nami.",
+        "errorCountryRequired": "Podaj kraj miejsca (nazwę lub kod, np. Szwecja lub SE)."
       },
       "urgency": {
         "flexible": "Elastycznie",
@@ -14462,7 +14559,7 @@
       "navCalendar": "Kalendarz",
       "navProfile": "Profil",
       "clarifyWorkLog": "Którego dnia i jak długo Państwo pracowali? Na przykład: „Dziś od 8 do 17, 30 minut przerwy, montaż okien”.",
-      "calendarHint": "Swój plan znajdą Państwo w zakładce „Kalendarz”. Tutaj mogę pomóc zapisać czas pracy lub przejrzeć oferty.",
+      "calendarHint": "Swój plan znajdą Państwo w zakładce „Kalendarz”.",
       "messagesHint": "Oto Państwa wiadomości — poniższy link je otwiera.",
       "reminderBlocked": "Nie mogę jeszcze wysyłać przypomnień — nie ma mechanizmu przypomnień, więc nie stworzę fałszywego. Dodam tę funkcję, gdy zostanie włączona.",
       "switchContextPersonal": "przestrzeń osobista",
@@ -14718,6 +14815,14 @@
       "findWorkInCompanyContext": "Szukanie pracy to Państwa własne działanie — w przestrzeni firmy go nie uruchamiam. Proszę przełączyć się na przestrzeń osobistą i zapytać ponownie.",
       "findWorkInCompanyWhy": "Pracy szuka człowiek, nie firma — odpowiadam z Państwa przestrzeni osobistej.",
       "personalOnlyInCompany": "To działanie osobiste — w przestrzeni firmy go nie wykonuję. Proszę przełączyć się na przestrzeń osobistą i kontynuować tam.",
+      "needsOrganization": "To wykonuje się dla organizacji, a żadna z przestrzeni nie może tego jeszcze zrobić.",
+      "readFailed": "Nie udało się tego teraz odczytać — błąd po naszej stronie. Nic nie zmieniono. Proszę spróbować za chwilę.",
+      "taskStatusAsk": "Jaki stan ustawić dla zadania: rozpoczęte, wykonane czy zablokowane?",
+      "stageStatusAsk": "Jaki stan ustawić dla etapu: rozpoczęty, wykonany czy zablokowany?",
+      "chipStatusStarted": "Rozpoczęte",
+      "chipStatusDone": "Wykonane",
+      "chipStatusBlocked": "Zablokowane",
+      "professionAsk": "O jaki zawód lub fach chodzi?",
       "crossSpace": {
         "personal": {
           "cv": "CV znajduje się w przestrzeni osobistej, nie w organizacji.",
@@ -15997,7 +16102,7 @@
       "lasting": "Państwa doświadczenie i możliwości pozostają stale dostępne — przy zmianie pracy, projektu czy kraju."
     },
     "v3": {
-      "lead": "Dla pracowników, pracodawców i usługodawców – ze wszystkich zawodów i branż. Rejestracja i podstawowe zgłoszenie zapotrzebowania są bezpłatne.",
+      "lead": "LabourMarket.ai to platforma oparta na patencie, stworzona w oparciu o unikalną ideę organizowania i zarządzania relacjami zawodowymi. Rejestracja i podstawowe zgłoszenie zapotrzebowania są bezpłatne.",
       "or": "lub proszę opisać własnymi słowami",
       "needFree": "Zapytanie można wysłać bez rejestracji. Wysłanie jest bezpłatne; warunki i cena usług są uzgadniane osobno.",
       "market": {
@@ -16415,6 +16520,17 @@
       "queueEmpty": "Nic nie oczekuje na moderację.",
       "disputeQueueTitle": "Spory",
       "disputeQueueEmpty": "Brak otwartych sporów.",
+      "takeDispute": "Weź spór do rozpatrzenia",
+      "disputeReasonLabel": "Uzasadnienie sporu",
+      "responseQueueTitle": "Odpowiedzi oczekujące na moderację",
+      "responseQueueEmpty": "Żadna odpowiedź nie oczekuje na moderację.",
+      "itemNotListed": "Tego wpisu nie ma w wyświetlanej kolejce.",
+      "replyToLabel": "Odpowiedź na to doświadczenie",
+      "disputeOpenedLabel": "Spór otwarty",
+      "disputeReviewStartedLabel": "Rozpatrywanie rozpoczęte",
+      "conflictNotice": "Są Państwo stroną tego doświadczenia, więc nie mogą Państwo tu decydować. Musi je przejąć inny moderator.",
+      "conflictUnknown": "Nie udało się sprawdzić, czy są Państwo stroną tego doświadczenia. Decyzja nie jest teraz możliwa.",
+      "disputeReasonShared": "Uzasadnienie jest pokazywane obu stronom i zapisywane w dzienniku audytu.",
       "take": "Weź do moderacji",
       "publish": "Opublikuj",
       "reject": "Odrzuć",
@@ -16440,6 +16556,7 @@
         "dispute_exists": "Spór jest już otwarty.",
         "reason_required": "Uzasadnienie jest wymagane.",
         "invalid_transition": "Ten krok nie jest możliwy z obecnego stanu.",
+        "conflict_of_interest": "Są Państwo stroną tego doświadczenia. Decyzję musi podjąć inny moderator.",
         "not_found": "Nie znaleziono.",
         "error": "Coś poszło nie tak. Nic nie zostało zapisane."
       }
@@ -16456,6 +16573,7 @@
       "cta": "Otwórz spór",
       "sending": "Otwieranie…",
       "openedNote": "Spór otwarty. Doświadczenie pozostaje opublikowane do czasu decyzji moderatora.",
+      "decisionReasonLabel": "Uzasadnienie decyzji",
       "errors": {
         "needs_migration": "Chwilowo niedostępne. Nic nie zapisano.",
         "not_authenticated": "Proszę się najpierw zalogować.",
@@ -16470,6 +16588,7 @@
         "dispute_exists": "Spór jest już otwarty.",
         "reason_required": "Uzasadnienie jest wymagane.",
         "invalid_transition": "Ten krok nie jest możliwy z obecnego stanu.",
+        "conflict_of_interest": "Są Państwo stroną tego doświadczenia. Decyzję musi podjąć inny moderator.",
         "not_found": "Nie znaleziono.",
         "error": "Coś poszło nie tak. Nic nie zostało zapisane."
       }
@@ -16494,6 +16613,7 @@
         "dispute_exists": "Spór jest już otwarty.",
         "reason_required": "Uzasadnienie jest wymagane.",
         "invalid_transition": "Ten krok nie jest możliwy z obecnego stanu.",
+        "conflict_of_interest": "Są Państwo stroną tego doświadczenia. Decyzję musi podjąć inny moderator.",
         "not_found": "Nie znaleziono.",
         "error": "Coś poszło nie tak. Nic nie zostało zapisane."
       },
@@ -16528,6 +16648,7 @@
         "dispute_exists": "Spór jest już otwarty.",
         "reason_required": "Uzasadnienie jest wymagane.",
         "invalid_transition": "Ten krok nie jest możliwy z obecnego stanu.",
+        "conflict_of_interest": "Są Państwo stroną tego doświadczenia. Decyzję musi podjąć inny moderator.",
         "not_found": "Nie znaleziono.",
         "error": "Coś poszło nie tak. Nic nie zostało zapisane."
       }
@@ -16962,9 +17083,36 @@
       "not_authorized": "Nie mają Państwo do tego uprawnień.",
       "not_found": "Karty nie znaleziono.",
       "limit_reached": "Za dużo otwartych kart — najpierw proszę wysłać lub uporządkować istniejące.",
-      "error": "Coś poszło nie tak. Nic nie zostało zapisane."
+      "error": "Coś poszło nie tak. Nic nie zostało zapisane.",
+      "schedule_saved": "Harmonogram zapisany."
     },
-    "taskAmbiguous": "powiązane zadania: {count} — godziny nieprzypisane do jednego"
+    "taskAmbiguous": "powiązane zadania: {count} — godziny nieprzypisane do jednego",
+    "schedule": {
+      "title": "Automatyczne ewidencje czasu",
+      "consent": "Przekazuj moją zarejestrowaną pracę z poprzedniego dnia, siedmiu dni lub miesiąca kalendarzowego do wybranego procesu zatwierdzania. Praca nie jest zatwierdzana automatycznie.",
+      "enabled": "Włączone",
+      "frequency": "Częstotliwość",
+      "daily": "Codziennie",
+      "weekly": "Co tydzień",
+      "monthly": "Co miesiąc · 1. dnia",
+      "weekday": "Dzień wysyłki tygodniowej",
+      "time": "Godzina wysyłki",
+      "zone": "Strefa czasowa",
+      "recipients": "Odbiorcy zatwierdzenia",
+      "selectTemplate": "Wybierz szablon zatwierdzania",
+      "save": "Zapisz",
+      "next": "Następna wysyłka: {date} ({zone})",
+      "manageRecipients": "Zarządzaj odbiorcami",
+      "outcome": {
+        "submitted": "Przekazano do zatwierdzenia.",
+        "already_submitted": "Ten okres został już przekazany.",
+        "empty": "Brak zarejestrowanej pracy w tym okresie.",
+        "overlap": "Wstrzymano: okres pokrywa się z istniejącą ewidencją.",
+        "not_allowed": "Wstrzymano: dostęp do organizacji wygasł.",
+        "no_template": "Wstrzymano: szablon zatwierdzania jest niedostępny.",
+        "error": "Wysyłka nie powiodła się; nastąpi ponowna próba."
+      }
+    }
   },
   "workObjects": {
     "title": "Obiekty i budowy",
@@ -18840,8 +18988,8 @@
           "intro": "Osoby, które Państwo zarezerwowali bezpośrednio. Rezerwacja to realna relacja robocza, ale sama w sobie nie otwiera dziennika do przeglądu.",
           "since": "Zarezerwowano od {date}",
           "unnamed": "Imię nieudostępnione",
-          "memberState": "Członek organizacji — przegląd dziennika jest zarządzany w panelu członków poniżej.",
-          "notReviewableState": "Dziennik nie jest jeszcze dostępny do przeglądu: rezerwacja nie tworzy kontekstu pracy. Proszę zaprosić tę osobę do dołączenia jako pracownik — z chwilą akceptacji kontekst powstaje i mogą Państwo włączyć przegląd. Nie mogą Państwo utworzyć go za tę osobę.",
+          "memberState": "Członek organizacji. Ustawieniami przeglądu dziennika zarządza się w panelu członków.",
+          "notReviewableState": "Weryfikację dziennika pracy można włączyć po przyjęciu zaproszenia przez pracownika.",
           "inviteExit": "Zaproś do dołączenia jako pracownik",
           "error": "Nie udało się teraz odczytać zarezerwowanych osób. Nic tutaj nie oznacza, że nikt nie jest zarezerwowany."
         },
@@ -18939,7 +19087,8 @@
       "heading": "Zaproszenia od organizacji",
       "explainer": "Skierowane do Państwa zaproszenia do zarządu. Po przyjęciu organizacja pojawi się w przełączniku przestrzeni.",
       "accept": "Przyjmij",
-      "decline": "Odrzuć"
+      "decline": "Odrzuć",
+      "invitedBy": "Zaproszenie od {name}"
     },
     "members": {
       "heading": "Członkowie organizacji",
@@ -19670,6 +19819,14 @@
     "noDemand": "Obecnie nie ma otwartego zapotrzebowania, do którego można złożyć ofertę.",
     "demandLabel": "Zapotrzebowanie",
     "demandPlaceholder": "Wybierz zapotrzebowanie",
+    "need": {
+      "people": "Osoby",
+      "start": "Początek",
+      "duration": "Czas trwania",
+      "language": "Język",
+      "skills": "Umiejętności",
+      "tools": "Narzędzia"
+    },
     "alreadyOffered": "już zaproponowano",
     "noteLabel": "Wiadomość do firmy (opcjonalnie)",
     "notePlaceholder": "Na przykład: brygada 3 osób, start za dwa tygodnie",
@@ -19918,7 +20075,7 @@
     },
     "noHours": "Wpisy bez podanych godzin: {count}. Nieznane godziny nie są liczone jako zero.",
     "undated": "Wpisy bez podanej daty: {count}. Zostają w historii poniżej.",
-    "periodApart": "{hours} godz. z sumy to sumy za okres, trzymane osobno i nigdy nierozdzielane na dni ani miesiące.",
+    "periodApart": "Ponadto: {hours} godz. podane jako sumy za okres — niewliczone w godziny powyżej i nigdy nierozdzielane na dni ani miesiące.",
     "noWorkObject": "Wpisy niepowiązane z projektem ani miejscem znanym platformie: {count}. Zostają w tej historii pod nazwą źródła.",
     "places": {
       "title": "Według projektu lub miejsca",
@@ -20778,7 +20935,8 @@
       "setUpAgency": "Rejestracja agencji",
       "setUpInstitution": "Dla instytucji szkoleniowych",
       "b2bEnquiry": "Zapytanie o usługi dla firm (B2B)",
-      "projectEnquiry": "Zapytanie o projekt indywidualny"
+      "projectEnquiry": "Zapytanie o projekt indywidualny",
+      "findServices": "Znajdź usługi osób prywatnych"
     },
     "assistant": "Zapytaj asystenta",
     "start": {
@@ -20798,5 +20956,36 @@
       "fullList": "Pełna lista"
     },
     "more": "Więcej"
+  },
+  "publicServices": {
+    "title": "Znajdź usługi osób prywatnych",
+    "lead": "Usługi opublikowane publicznie przez osoby prywatne.",
+    "search": "Szukaj",
+    "query": "Usługa lub słowo kluczowe",
+    "country": "Kraj",
+    "category": "Kategoria",
+    "clear": "Wyczyść filtry",
+    "unavailable": "Wyszukiwanie usług jest niedostępne",
+    "unavailableHint": "Spróbuj ponownie później.",
+    "retry": "Spróbuj ponownie",
+    "emptyFiltered": "Brak usług pasujących do tych filtrów",
+    "empty": "Nie opublikowano jeszcze publicznie usług osób prywatnych",
+    "results": "Usługi",
+    "remote": "Zdalnie",
+    "pagination": "Strony wyszukiwania",
+    "previous": "Poprzednia",
+    "next": "Następna",
+    "page": "Strona {page}",
+    "refine": "Zawęź wyszukiwanie, aby znaleźć bardziej odpowiednie usługi.",
+    "back": "Wszystkie usługi",
+    "delivery": "Realizacja",
+    "rate": "Stawka",
+    "personalService": "Usługa osoby prywatnej",
+    "signInToRequest": "Zaloguj się i wyślij zapytanie",
+    "manage": "Zarządzaj tą usługą",
+    "contactUnavailable": "Wysłanie zapytania jest niedostępne. Spróbuj później.",
+    "notFound": "Nie znaleziono usługi",
+    "notFoundHint": "Ta usługa nie jest już publicznie dostępna.",
+    "allCountries": "Wszystkie kraje"
   }
 }
