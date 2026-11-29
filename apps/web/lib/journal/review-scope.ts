@@ -14,10 +14,34 @@
  *    nothing is claimed for an organization that the row does not state;
  *  - no organization is active → every reviewable entry, each labelled by its
  *    organization, never one unlabelled pile.
- * Nothing is dropped: whatever a scope leaves out is counted as waiting elsewhere.
+ * Rows with an unknown organization are kept separate from known outside rows.
  */
 
 export type ReviewScope = { readonly kind: "organization"; readonly organizationId: string } | { readonly kind: "all" };
+
+export const REVIEW_ACCESS_HELP = "/dashboard/communication?support=work-review" as const;
+export const UNKNOWN_REVIEW_ORGANIZATION = "/dashboard/inbox?coverage=unassigned" as const;
+
+export function ownUnconfirmedJournalHref(organizationId: string) {
+  return `/dashboard/journal?ownUnconfirmed=${encodeURIComponent(organizationId)}`;
+}
+
+export function outsideOrganizationQueueHref(organizationId: string) {
+  return `/dashboard/inbox?outside=${encodeURIComponent(organizationId)}`;
+}
+
+export function membersWithoutReviewHref(organizationId: string | null, review: "off" | "recorded") {
+  const params = new URLSearchParams({ view: "members", review });
+  if (organizationId) params.set("organization", organizationId);
+  return `/dashboard/company/people?${params}#org-members`;
+}
+
+/** Keep an organization's count tied to the same workspace after a tab switch or reload. */
+export function organizationQueueHref(organizationId: string | null) {
+  return organizationId
+    ? `/dashboard/inbox/quick?organization=${encodeURIComponent(organizationId)}`
+    : "/dashboard/inbox/quick";
+}
 
 export function reviewScopeOf(activeOrganizationId: string | null | undefined): ReviewScope {
   return activeOrganizationId ? { kind: "organization", organizationId: activeOrganizationId } : { kind: "all" };
@@ -35,10 +59,11 @@ export function countInScope(organizationByEntry: ReadonlyMap<string, string | n
 export function rowsInScope<R extends { readonly organizationId: string | null }>(
   rows: readonly R[],
   scope: ReviewScope,
-): { readonly rows: readonly R[]; readonly elsewhere: number } {
-  if (scope.kind === "all") return { rows, elsewhere: 0 };
+): { readonly rows: readonly R[]; readonly elsewhere: number; readonly unassigned: number } {
+  if (scope.kind === "all") return { rows, elsewhere: 0, unassigned: 0 };
   const own = rows.filter((row) => row.organizationId === scope.organizationId);
-  return { rows: own, elsewhere: rows.length - own.length };
+  const unassigned = rows.filter((row) => row.organizationId === null).length;
+  return { rows: own, elsewhere: rows.length - own.length - unassigned, unassigned };
 }
 
 export type ReviewOrganizationGroup<R> = {

@@ -104,7 +104,8 @@ export function SavedSearchesStrip({
 
   return (
     <details
-      className="group rounded-md border border-ink-600 bg-ink-800/30"
+      id="saved-searches"
+      className="group scroll-mt-20 rounded-md border border-ink-600 bg-ink-800/30"
       data-testid="saved-searches"
       open={readings.length > 0 || msg !== null}
     >

@@ -37,24 +37,22 @@ the `can_view_worker` RLS function (migration `20260711130000`):
   visibility of their contacts;
 - entry points: company-workers-section rows, stadium player cards.
 
-## Primary navigation — the six-item contract
+## Primary navigation and function discovery
 
-Primary nav (bottom-nav on mobile + dashboard-tabs) is exactly these
-items, defined in `apps/web/lib/config/navigation.ts` and sourced from the
-feature catalogue `lib/config/feature-availability.ts`:
+The public site uses the existing public header and mobile menu. Signed-in
+views use the shared dashboard header. The signed-in core is the operating
+centre, Work Journal, Calendar and Messages. Shared core items come from
+`apps/web/lib/config/navigation.ts`. The active workspace contributes eligible
+function doors through `apps/web/lib/navigation/work-areas.ts`. The signed-in
+header adapts its disclosure to the viewport. Admin navigation remains subject
+to the existing authorization and presentation gates.
 
-1. `overview`
-2. `market_map`
-3. `journal_text_first`
-4. `communication`
-5. `planning` (Kalendorius — the ONE canonical calendar,
-   `/dashboard/planning`)
-6. `network`
-
-Plus `admin` — visible ONLY to admins. The guard
-`apps/web/lib/guards/compact-nav-marketplace-ia.test.ts` pins this
-six-item contract; adding a seventh tab requires changing the guard
-deliberately, with justification.
+For every eligible function, provide a visible path from the relevant entry
+through a meaningful category to its canonical localized destination. Reuse the
+existing navigation owners and keep workspace context across the path. Keep
+frequent direct actions visible, including the worker's one-tap Work Journal.
+Support deep links and browser back and forward. The server still checks every
+destination using the caller's real role, workspace and relationship.
 
 ## What does NOT go in the top bar
 
@@ -85,5 +83,22 @@ object, with at most one CTA that the user can actually perform. It never:
 2. Is access decided by RLS/server, with UI branching only on the
    server-resolved relationship?
 3. Does the no-relationship case render the honest no-access state?
-4. Does the route belong in primary nav (almost never) or inside an
-   existing workspace context (almost always)?
+4. Which existing category lets each eligible role discover the function,
+   and which action should be visible on entry?
+5. Follow the route from that entry in the browser. Record the number of
+   activations, including opening a menu, and verify the exact localized
+   pathname, any required query or anchor, and destination content. Verify
+   unavailable or unauthorized destinations follow their access rules.
+6. Use every routed locale and the four navigation viewports in both themes
+   for the affected flow. Check the initial and expanded states for clipping,
+   overflow, 44 × 44 CSS px hit areas, normal-text contrast, keyboard activation,
+   visible focus and focus return. The thresholds and viewport rules are in
+   [DESIGN.md](../../DESIGN.md#navigation).
+
+Reuse the static guards `one-header-navigation`, `unified-navigation`,
+`public-intents` and `role-gated-routes` for source contracts. The isolated
+`phone-header-fit-isolated`, `header-desktop-fit-isolated`,
+`phone-journeys-isolated` and `role-journeys-isolated` specs are the existing
+signed-in browser gates. The isolated workflow's `core-journeys` job aggregates
+their verdict. Public interaction precedents include `premium-nav` and
+`mobile-marketing-nav`. Report the views and journeys actually exercised.

@@ -1,4 +1,5 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
+import { OfferNoticePanel } from "../offer-notice-panel";
 
 import { actsAsClient } from "@/lib/company/agency-capability";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
@@ -9,6 +10,7 @@ import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-co
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
 import { listAgencyClients, listAgencyDemands } from "@/lib/agency/clients";
+import { sharedNeedsAwaitingWorker } from "@/lib/agency/bridge-model";
 import {
   listAgencyConnections,
   listMyClientBridgeConnections,
@@ -68,10 +70,11 @@ export default async function CompanyPartnersPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{ notice?: string; view?: string; offerNotice?: string | string[]; offer?: string | string[] }>;
 }) {
   const { locale } = await params;
-  const { notice } = await searchParams;
+  const { notice, view, offerNotice, offer } = await searchParams;
+  const awaitingOfferOnly = view === "awaiting-offer";
   const safeNotice = notice && NOTICES.has(notice) ? notice : null;
   setRequestLocale(locale);
   await requireRoleOrRedirect(locale, "company");
@@ -104,6 +107,10 @@ export default async function CompanyPartnersPage({
     employerCtx.kind === "ok" ? await getAccessibleCompanyById(employerCtx.companyId) : null;
   const companyRow =
     companyProfile && companyProfile.kind === "ok" ? companyProfile.row : null;
+  if (offerNotice !== undefined && !companyRow) {
+    return <OfferNoticePanel employer={null} surface="partners" rawKind={offerNotice}
+      rawOfferId={offer} backLabel={t("title")} />;
+  }
   if (!companyRow) {
     return (
       <div className="flex flex-col gap-6" data-testid="company-partners">
@@ -121,6 +128,10 @@ export default async function CompanyPartnersPage({
     companyRow.companyType,
     employerCtx.kind === "ok" ? employerCtx.organizationId : null,
   );
+  if (offerNotice !== undefined) {
+    return <OfferNoticePanel employer={isStaffingAgency ? employerCtx : null}
+      surface="partners" rawKind={offerNotice} rawOfferId={offer} backLabel={t("title")} />;
+  }
   // ORG-2: also a client unless agency-ONLY (a staffing type that did not
   // declare the employer role); every other organization buys people too.
   const alsoClient = actsAsClient(
@@ -197,6 +208,21 @@ export default async function CompanyPartnersPage({
     const requestTitles: Record<string, string> = {};
     if (bridgeShared.kind === "ok") for (const r of bridgeShared.rows) requestTitles[r.requestId] = r.title;
     if (delegatedDrafts.kind === "ok") for (const d of delegatedDrafts.rows) requestTitles[d.requestId] = d.title;
+    const awaitingOfferIds = awaitingOfferOnly
+      ? new Set(sharedNeedsAwaitingWorker(bridgeShared, bridgeProgress, delegatedPlacements).map((row) => row.requestId))
+      : null;
+    const visibleShared = awaitingOfferIds && bridgeShared.kind === "ok"
+      ? {
+          ...bridgeShared,
+          rows: bridgeShared.rows.filter((row) =>
+            row.status !== "closed" && row.status !== "draft" && awaitingOfferIds.delete(row.requestId),
+          ),
+        }
+      : bridgeShared;
+    const sharedReadUnavailable = awaitingOfferOnly && (bridgeShared.kind !== "ok" || bridgeProgress.kind !== "ok");
+    const sharedReadMessage = sharedReadUnavailable
+      ? (await getTranslations("homeRegions"))("availability.totalTitle")
+      : null;
     const bridgeRosterOptions =
       workersResult.kind === "ok"
         ? workersResult.rows
@@ -217,6 +243,55 @@ export default async function CompanyPartnersPage({
             three actions are the agency's doors: its people, its offer, its
             scouting. */}
         <div id="company-agency" className="flex flex-col gap-6 scroll-mt-20">
+          {/* THE AGENCY'S WORK FIRST (owner P0 2026-11-24, decision 0034): the
+              needs real clients share and the candidate it offers lead; its
+              drafts for clients follow; its private client records and the
+              mode's doors come after. */}
+          {/* REAL two-subject bridge (issue #859) — agency side. */}
+          <AgencyBridgeSection
+            workerOutcomeByOffer={
+              delegatedPlacements.kind === "ok"
+                ? Object.fromEntries(
+                    delegatedPlacements.rows
+                      .filter((pl) => pl.bookingStatus && pl.bookingStatus !== "accepted" && pl.bookingStatus !== "proposed")
+                      .map((pl) => [
+                        pl.offerId,
+                        {
+                          label: tDelegation(
+                            `lifecycle.${pl.bookingStatus === "declined" ? "workerDeclined" : `booking_${pl.bookingStatus}`}` as never,
+                          ),
+                          closed: true,
+                        },
+                      ]),
+                  )
+                : {}
+            }
+            agencyCompanyId={ownCompany.id}
+            connections={bridgeConnections}
+            shared={localizeTitles(visibleShared) as typeof bridgeShared}
+            sharedReadMessage={sharedReadMessage}
+            progress={bridgeProgress}
+            roster={bridgeRosterOptions}
+            deliveries={bridgeDeliveries}
+            labels={agencyBridgeLabels}
+            locale={locale}
+          />
+          <AgencyDelegationPanel
+            connections={activeClientConnections}
+            drafts={delegatedDrafts}
+            placements={delegatedPlacements}
+            requestTitles={requestTitles}
+            labels={readDelegationLabels(tDelegation)}
+            locale={locale}
+            countryOptions={countryOptionsForLocale(locale)}
+          />
+          {/* P5 "Klientai": client → need → candidates path for the agency. */}
+          <AgencyClientsSection
+            clients={agencyClientsState}
+            demands={localizeTitles(agencyDemandsState) as typeof agencyDemandsState}
+            locale={locale}
+            labels={agencyClientsLabels}
+          />
           <section
             className="card-border flex flex-col gap-3 p-5"
             data-testid="company-agency-mode"
@@ -248,57 +323,7 @@ export default async function CompanyPartnersPage({
                 </Link>
               ))}
             </div>
-            <p
-              className="text-meta leading-relaxed text-text-muted"
-              data-testid="company-agency-mode-legacy-note"
-            >
-              {tCompany("agencyMode.legacyNote")}
-            </p>
           </section>
-          {/* P5 "Klientai": client → need → candidates path for the agency. */}
-          <AgencyClientsSection
-            clients={agencyClientsState}
-            demands={localizeTitles(agencyDemandsState) as typeof agencyDemandsState}
-            locale={locale}
-            labels={agencyClientsLabels}
-          />
-          {/* REAL two-subject bridge (issue #859) — agency side. */}
-          <AgencyBridgeSection
-            workerOutcomeByOffer={
-              delegatedPlacements.kind === "ok"
-                ? Object.fromEntries(
-                    delegatedPlacements.rows
-                      .filter((pl) => pl.bookingStatus && pl.bookingStatus !== "accepted" && pl.bookingStatus !== "proposed")
-                      .map((pl) => [
-                        pl.offerId,
-                        {
-                          label: tDelegation(
-                            `lifecycle.${pl.bookingStatus === "declined" ? "workerDeclined" : `booking_${pl.bookingStatus}`}` as never,
-                          ),
-                          closed: true,
-                        },
-                      ]),
-                  )
-                : {}
-            }
-            agencyCompanyId={ownCompany.id}
-            connections={bridgeConnections}
-            shared={localizeTitles(bridgeShared) as typeof bridgeShared}
-            progress={bridgeProgress}
-            roster={bridgeRosterOptions}
-            deliveries={bridgeDeliveries}
-            labels={agencyBridgeLabels}
-            locale={locale}
-          />
-          <AgencyDelegationPanel
-            connections={activeClientConnections}
-            drafts={delegatedDrafts}
-            placements={delegatedPlacements}
-            requestTitles={requestTitles}
-            labels={readDelegationLabels(tDelegation)}
-            locale={locale}
-            countryOptions={countryOptionsForLocale(locale)}
-          />
         </div>
         {/* The same organization as a CLIENT of other agencies — shown only
             when such a connection exists. */}

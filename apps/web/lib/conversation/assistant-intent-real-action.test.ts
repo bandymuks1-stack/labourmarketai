@@ -229,3 +229,96 @@ describe("the second owner list reaches its real action, in LT, EN and RU", () =
     expect(classifyIntent("Ищу работу").intent).toBe("find-work");
   });
 });
+
+/**
+ * CLOSE VARIANTS (2026-11-22). The acceptance phrases are not the only way
+ * people say them: singular / plural, a digit for the number, "me", another
+ * verb. Each still reaches the SAME door, with AI off.
+ */
+describe("close LT/EN/RU variants reach the same doors", () => {
+  it.each([
+    ["ieškau subrangovo", "find-partners"],
+    ["reikia subrangovų", "find-partners"],
+    ["looking for a subcontractor", "find-partners"],
+    ["find me subcontractors", "find-partners"],
+    ["ищу субподрядчика", "find-partners"],
+    ["нужны субподрядчики", "find-partners"],
+    ["reikia 5 darbuotojų", "need-workers"],
+    ["I need 5 workers", "need-workers"],
+    ["нужно 5 работников", "need-workers"],
+    ["find me candidates", "candidates"],
+    ["surask man kandidatų", "candidates"],
+    ["show candidates", "candidates"],
+    ["найди мне кандидатов", "candidates"],
+    ["noriu pasiūlyti komandą", "offer-team"],
+    ["offer my team", "offer-team"],
+    ["padėk man susisiekti", "open-conversation"],
+    ["help me contact someone", "open-conversation"],
+    ["помоги мне связаться", "open-conversation"],
+    ["noriu rasti darbą", "find-work"],
+    ["find me a job", "find-work"],
+    ["найди мне работу", "find-work"],
+    ["užpildyk vakar dienos žurnalą", "log-work"],
+    ["fill yesterday's journal", "log-work"],
+    ["заполни журнал за вчера", "log-work"],
+  ])('"%s" → %s', (phrase, intent) => {
+    expect(classifyIntent(phrase).intent).toBe(intent);
+  });
+
+  it.each(["reikia 5 darbuotojų", "I need 5 workers", "нужно 5 работников"])('"%s" → headcount 5 (a digit, as said)', (phrase) => {
+    expect(structureValueStatement(phrase).headcount).toBe(5);
+  });
+
+  it.each(["užpildyk vakar dienos žurnalą", "fill yesterday's journal", "заполни журнал за вчера"])(
+    '"%s" → a draft dated yesterday',
+    (phrase) => {
+      expect(extractWorkLog(phrase, TODAY).date).toBe(YESTERDAY);
+    },
+  );
+});
+
+/**
+ * FIND WORK / POST A NEED / LOG WORK IN SEVEN LOCALES (owner P0 2026-11-23:
+ * "the AI assistant must answer real actions"). Measured on main before this
+ * slice: nl "werk zoeken", de "Arbeit finden" and en "post a need" were
+ * `unknown`. Each phrase below must reach the ONE existing handler.
+ */
+describe("the three real-use goals reach their handler in every active locale", () => {
+  it.each([
+    ["find work", "find-work"],
+    ["ieškau darbo", "find-work"],
+    ["найти работу", "find-work"],
+    ["werk zoeken", "find-work"],
+    ["een baan vinden", "find-work"],
+    ["Arbeit finden", "find-work"],
+    ["einen Job suchen", "find-work"],
+    ["szukam pracy", "find-work"],
+    ["hitta jobb", "find-work"],
+    ["post a need", "need-workers"],
+    ["publish a vacancy", "need-workers"],
+    ["create a new job ad", "need-workers"],
+    ["I want to post a job ad for 3 welders", "need-workers"],
+    ["I want to publish a new vacancy", "need-workers"],
+    ["I need 3 welders", "need-workers"],
+    ["reikia 3 suvirintojų", "need-workers"],
+    ["нужны 3 сварщика", "need-workers"],
+    ["ik heb 3 lassers nodig", "need-workers"],
+    ["ich brauche 3 Schweißer", "need-workers"],
+    ["potrzebuję 3 spawaczy", "need-workers"],
+    ["vi behöver 3 svetsare", "need-workers"],
+    ["log work", "log-work"],
+    ["I worked 8 hours today", "log-work"],
+    ["šiandien dirbau 8 valandas", "log-work"],
+    ["сегодня работал 8 часов", "log-work"],
+    ["vandaag 8 uur gewerkt", "log-work"],
+    ["heute 8 Stunden gearbeitet", "log-work"],
+    ["dziś pracowałem 8 godzin", "log-work"],
+    ["idag jobbade jag 8 timmar", "log-work"],
+  ])('"%s" → %s', (phrase, intent) => {
+    expect(classifyIntent(phrase).intent).toBe(intent);
+  });
+
+  it.each(["post my work", "submit my work report", "find a new job ad"])('"%s" does not publish a need', (phrase) => {
+    expect(classifyIntent(phrase).intent).not.toBe("need-workers");
+  });
+});

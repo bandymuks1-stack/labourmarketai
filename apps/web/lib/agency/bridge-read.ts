@@ -5,7 +5,6 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import {
   ZERO_BRIDGE_SPINE_COUNTS,
-  countDecidableCandidateOffers,
   countPendingConnectionInvites,
   countSharesAwaitingOffer,
   isMissingRpcCode,
@@ -23,7 +22,7 @@ import {
   type SharedRequestRow,
   type SharedRequestsState,
 } from "@/lib/agency/bridge-model";
-import { listCompanyDemands } from "@/lib/scouting/scouting";
+import { readCompanyDemandsResult } from "@/lib/scouting/scouting";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getOwnedCompanyById } from "@/lib/company/company-setup";
 import { readActsAsAgency } from "@/lib/company/agency-capability-read";
@@ -424,56 +423,80 @@ export async function listMyClientInviteDeliveries(): Promise<ClientInviteDelive
 
 /** Bound on the offer rows read for the per-need count. */
 const OPEN_CANDIDATE_OFFER_SCAN_LIMIT = 500;
+// Both versions of the receiver RPC return at most 100 rows per request.
+export const RECEIVER_CANDIDATE_OFFER_LIMIT = 100;
 
-/**
- * CLIENT side: agency offers still `offered`, counted per request. Same
- * table and the same SELECT policy (`owns_company(client_company_id)`,
- * migration 20260723180000 §3) the scouting page reads offers through.
- * Empty on any failure — a spine count never fabricates attention from an
- * unknown.
- */
-export async function countOpenCandidateOffersByRequest(
-  clientCompanyId: string,
-): Promise<Map<string, number>> {
-  const out = new Map<string, number>();
-  const supabase = await createClient();
+/** Cheap index, gated by the caller's SELECT policy and active client company. */
+const readOpenCandidateOfferIndex = cache(async (clientCompanyId: string) => {
   try {
+    const supabase = await createClient();
     const { data, error } = await asAny(supabase)
       .from("agency_candidate_offers")
-      .select("request_id")
+      .select("id,request_id")
       .eq("client_company_id", clientCompanyId)
       .eq("status", "offered")
-      .limit(OPEN_CANDIDATE_OFFER_SCAN_LIMIT);
-    if (error || !Array.isArray(data)) return out;
-    for (const r of data as { request_id?: unknown }[]) {
-      if (typeof r.request_id !== "string") continue;
-      out.set(r.request_id, (out.get(r.request_id) ?? 0) + 1);
+      .order("created_at", { ascending: false })
+      .order("id")
+      .limit(OPEN_CANDIDATE_OFFER_SCAN_LIMIT + 1);
+    if (error || !Array.isArray(data)) return null;
+    const byRequest = new Map<string, Set<string>>();
+    const rows = data.slice(0, OPEN_CANDIDATE_OFFER_SCAN_LIMIT) as { id: string; request_id: string }[];
+    for (const row of rows) {
+      const ids = byRequest.get(row.request_id) ?? new Set<string>();
+      ids.add(row.id);
+      byRequest.set(row.request_id, ids);
     }
-    return out;
+    return { byRequest, truncated: data.length > OPEN_CANDIDATE_OFFER_SCAN_LIMIT };
   } catch {
-    return out;
+    return null;
   }
+});
+
+/** The ordinary request picker uses the cheap per-request counts. */
+export async function countOpenCandidateOffersByRequest(clientCompanyId: string): Promise<Map<string, number>> {
+  const index = await readOpenCandidateOfferIndex(clientCompanyId);
+  return new Map([...(index?.byRequest ?? [])].map(([id, offers]) => [id, offers.size]));
 }
 
-/**
- * CLIENT side: how many agency offers on this company's requests still wait
- * for its decision. Offers on a need the caller's own list says is closed
- * are left out: they can no longer be decided, so counting them would keep
- * the bell lit for good (`countDecidableCandidateOffers`).
- */
-export async function countOpenCandidateOffersForClient(
-  clientCompanyId: string,
-): Promise<number> {
-  try {
-    const [byRequest, demands] = await Promise.all([
-      countOpenCandidateOffersByRequest(clientCompanyId),
-      listCompanyDemands(),
-    ]);
-    const closed = new Set(demands.filter((d) => d.status === "closed").map((d) => d.id));
-    return countDecidableCandidateOffers(byRequest, closed);
-  } catch {
-    return 0;
+/** The same currently decidable offers feed the signal and its focused destination. */
+const readPendingCandidateOffersForClient = cache(async (clientCompanyId: string) => {
+  const [index, demands] = await Promise.all([
+    readOpenCandidateOfferIndex(clientCompanyId),
+    readCompanyDemandsResult(),
+  ]);
+  if (index === null || demands === null) return { groups: [], unreadable: true };
+  const pendingNeeds = demands.rows.filter(
+    (demand) => demand.ownedByCaller && demand.status !== "closed" && index.byRequest.has(demand.id),
+  );
+  const reads = await Promise.all(pendingNeeds.map(async (demand) => ({
+    demand,
+    offers: await readOfferedCandidatesForRequest(demand.id),
+  })));
+  let unreadable = index.truncated || demands.truncated;
+  const groups = reads.flatMap(({ demand, offers }) => {
+    if (offers === null) {
+      unreadable = true;
+      return [];
+    }
+    const ids = index.byRequest.get(demand.id);
+    const pending = offers.filter((offer) => offer.offerStatus === "offered" && ids?.has(offer.offerId));
+    if (offers.length >= RECEIVER_CANDIDATE_OFFER_LIMIT && pending.length < (ids?.size ?? 0)) {
+      unreadable = true;
+    }
+    return pending.length ? [{ demand, offers: pending }] : [];
+  });
+  return { groups, unreadable };
+});
+
+export async function readPendingCandidateOffers() {
+  const ctx = await resolveEmployerCompanyContext();
+  if (ctx.kind !== "ok") return { groups: [], unreadable: true };
+  const company = await getOwnedCompanyById(ctx.companyId);
+  if (company.kind !== "ok" || !company.row) return { groups: [], unreadable: true };
+  if (await readActsAsAgency(company.row.companyType, ctx.organizationId)) {
+    return { groups: [], unreadable: true };
   }
+  return readPendingCandidateOffersForClient(company.row.id);
 }
 
 /**
@@ -503,14 +526,14 @@ export const getBridgeSpineCounts = cache(async (): Promise<BridgeSpineCounts> =
         sharedRequestsAwaitingOffer: countSharesAwaitingOffer(shared, progress, placements),
       };
     }
-    const [invites, openCandidateOffers] = await Promise.all([
+    const [invites, pendingOffers] = await Promise.all([
       listMyConnectionInvites(),
-      countOpenCandidateOffersForClient(company.row.id),
+      readPendingCandidateOffersForClient(company.row.id),
     ]);
     return {
       ...ZERO_BRIDGE_SPINE_COUNTS,
       pendingConnectionInvites: countPendingConnectionInvites(invites),
-      openCandidateOffers,
+      openCandidateOffers: pendingOffers.groups.reduce((count, group) => count + group.offers.length, 0),
     };
   } catch {
     return ZERO_BRIDGE_SPINE_COUNTS;
@@ -522,7 +545,10 @@ export const getBridgeSpineCounts = cache(async (): Promise<BridgeSpineCounts> =
 export async function listOfferedCandidatesForRequest(
   requestId: string,
 ): Promise<readonly OfferedCandidateRow[]> {
-  const supabase = await createClient();
+  return (await readOfferedCandidatesForRequest(requestId)) ?? [];
+}
+
+export const readOfferedCandidatesForRequest = cache(async (requestId: string): Promise<readonly OfferedCandidateRow[] | null> => {
   const toRow = (r: Record<string, unknown>): OfferedCandidateRow => ({
     offerId: r.offer_id as string,
     workerId: r.worker_id as string,
@@ -534,6 +560,7 @@ export async function listOfferedCandidatesForRequest(
     decidedAt: (r.decided_at as string | null) ?? null,
   });
   try {
+    const supabase = await createClient();
     // v2 (migration 20260903101000) carries the client's decision + booking and
     // includes decided offers; until it is applied, the v1 read (open offers
     // only) answers — same surface, honestly narrower.
@@ -542,17 +569,17 @@ export async function listOfferedCandidatesForRequest(
       { p_request_id: requestId },
     );
     if (!v2.error) return (v2.data ?? []).map(toRow);
-    if (!isMissingRpcCode(v2.error.code)) return [];
+    if (!isMissingRpcCode(v2.error.code)) return null;
     const { data, error } = await asAny(supabase).rpc(
       "list_agency_offered_candidates_for_request_v1",
       { p_request_id: requestId },
     );
-    if (error) return [];
+    if (error) return null;
     return (data ?? []).map(toRow);
   } catch {
-    return [];
+    return null;
   }
-}
+});
 
 /**
  * CLIENT side: the WORKER's answer to the bookings its accepted agency

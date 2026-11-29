@@ -21,6 +21,7 @@ import {
   sql,
   sqlExec,
   userId,
+  onboardInvited,
 } from "./isolated-web-a-helpers";
 
 /**
@@ -54,10 +55,10 @@ const COMPANY = `notify.company.${RUN}@local.test`;
 
 const state: { workerId?: string; searchId?: string } = {};
 
-type EventRow = { event_type: string; entity_type: string; created_at: string };
+type EventRow = { event_type: string; entity_type: string; entity_id: string; created_at: string };
 function events(recipient: string, type: string): EventRow[] {
   return sql<EventRow>(
-    `select event_type, entity_type, created_at from public.notification_events
+      `select event_type, entity_type, entity_id, created_at from public.notification_events
       where recipient_profile_id = ${lit(recipient)} and event_type = ${lit(type)}`,
   );
 }
@@ -202,7 +203,7 @@ test("M-3. a notification e-mail: the invited person registers and the inviter i
   if (await confirm.count()) await confirm.fill(PASSWORD);
   await page.locator('form button[type="submit"]').click();
   await page.waitForURL(/\/en\/(onboarding|invite|dashboard)/, { timeout: 60_000 });
-  if (/\/onboarding/.test(page.url())) await onboard(page, "work", "Synthetic Notify Invitee");
+  if (/\/onboarding/.test(page.url())) await onboardInvited(page, "Synthetic Notify Invitee");
   await page.waitForURL(/\/en\/(dashboard|invite)/, { timeout: 60_000 });
   if (/\/invite\//.test(page.url())) {
     const accept = page.getByTestId("invite-accept");
@@ -217,6 +218,20 @@ test("M-3. a notification e-mail: the invited person registers and the inviter i
     })
     .toBe(1);
   await mailWithSubject(WORKER, notificationSubjects("invitation_accepted"), "invitation accepted");
+  const receipt = events(state.workerId!, "invitation_accepted")[0]!;
+  const reader = await browser.newContext();
+  try {
+    const home = await reader.newPage();
+    await signIn(home, APP, WORKER);
+    await home.goto(`${APP}/en/dashboard`);
+    await home.getByTestId("notification-bell").first().click();
+    const link = home.locator(`[data-notification-type="event_invitation_accepted"] a[href$="/dashboard/network?sentInvitation=${receipt.entity_id}"]`);
+    await expect(link).toBeVisible();
+    await link.click();
+    await expect(home.getByTestId("sent-invitation-notice").getByTestId("sent-invitations").locator(":scope > li")).toHaveCount(1);
+  } finally {
+    await reader.close();
+  }
 });
 
 test("M-4. a saved search is stored and reopens from the board", async ({ page }) => {
