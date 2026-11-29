@@ -27,15 +27,15 @@ This is the active handoff for the owner’s November 29 release. Read the relea
 
 ### Release and production evidence
 
-Draft release receipt, 09:23 UTC. GitHub main is `f761ee672f25c3c72dadb178ab4b17776bb7cd13`. The last confirmed healthy deployment is `63d191fa9d3f3ac894beec8fdd97804cfb7bcdff`.
+Release receipt, updated by Claude Code on takeover (2026-11-29 11:05 UTC). GitHub main and production are both `964231f2c` (#3857). [Deployment 46251777959](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46251777959) and the earlier f761ee67 deployment [46248238058](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46248238058) each passed public and signed-in smoke. Codex's draft receipt (09:23 UTC) named main `f761ee67` and the last healthy deployment `63d191fa`.
 
 | Change | Main or release identity | Result and limits |
 |---|---|---|
 | Navigation directories, Jobs entry and Back [#3854](https://github.com/bandymuks1-stack/labourmarketai/pull/3854/files) | `63d191fa9d3f3ac894beec8fdd97804cfb7bcdff` | All six jobs of [deployment 46244860996](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46244860996) passed. Jobs opened in two clicks at all four widths. The signed-in menu and administration opened at 375 and 1440 px. All 16 visible root links met 44 × 44 px and the named Back returned to Journal. The signed-in production test session had no identified synthetic employer workspace for the latest Company and People menu checks. |
 | Calendar | [Production walk 46207551562](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46207551562) | Worker leave, employer approval and scheduling conflict, worker read-back, agency isolation and synthetic cleanup passed. |
 | Experience dispute | [Production walk 46172892805](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46172892805) | Both participants read the independent administrator's decision and the published reply. Two-moderator concurrency was tested locally. |
-| Shared actionable notices [#3856](https://github.com/bandymuks1-stack/labourmarketai/pull/3856/files) | `f761ee672f25c3c72dadb178ab4b17776bb7cd13` | Merged after quality, migration safety, isolated registration and all remaining applicable PR checks passed. [Main release checks](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46247044008) underway at this snapshot. |
-| Exact worker and organization records [#3857](https://github.com/bandymuks1-stack/labourmarketai/pull/3857/files) | PR head `16426a3414ee83d4892c45a1ee04482d7a493fe9` | Independent review passed. Mandatory remote checks in progress. Production behavior on this head is unverified. |
+| Shared actionable notices [#3856](https://github.com/bandymuks1-stack/labourmarketai/pull/3856/files) | `f761ee672f25c3c72dadb178ab4b17776bb7cd13` | Merged after quality, migration safety, isolated registration and all remaining applicable PR checks passed. [Deployment 46248238058](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46248238058) passed public and signed-in smoke. |
+| Exact worker and organization records [#3857](https://github.com/bandymuks1-stack/labourmarketai/pull/3857/files) | `964231f2c` | Merged. [Deployment 46251777959](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46251777959) passed gate, build, deploy, public smoke and signed-in smoke; production `/api/health` serves `964231f2`. |
 
 ### Where to resume
 
