@@ -23,7 +23,10 @@ name: Signup Isolated (local Supabase)
 #     uploads its 375 / 1280 px screenshots as `journal-day-choice` (owner P1
 #     2026-11-21, synthetic worker), and cv-shown-twice-isolated uploads its
 #     375 / 390 / 768 / 1440 px Living CV screenshots as `cv-shown-twice`
-#     (owner P0 2026-11-23, synthetic worker). No other walk's output is kept.
+#     (owner P0 2026-11-23, synthetic worker), and cv-examples-isolated uploads
+#     its two example CVs (experience and documents blocks) at 375 / 1440 px, light and dark, as `cv-examples`
+#     (owner decision 2026-11-14, two synthetic accounts in two sectors).
+#     No other walk's output is kept.
 
 on:
   workflow_dispatch:
@@ -98,7 +101,7 @@ jobs:
     env:
       APP_ORIGIN: http://127.0.0.1:3000
       # Owner P0 2026-11-21 / 11-22 walks, run after SPEC; kept apart from the SPEC line so new entries there never conflict.
-      SPEC_P0: tests/e2e/security-p0-isolated.spec.ts tests/e2e/invite-join-isolated.spec.ts tests/e2e/outsider-isolation-isolated.spec.ts tests/e2e/cv-shown-twice-isolated.spec.ts tests/e2e/history-read-grant-isolated.spec.ts tests/e2e/demoted-owner-isolated.spec.ts
+      SPEC_P0: tests/e2e/security-p0-isolated.spec.ts tests/e2e/invite-join-isolated.spec.ts tests/e2e/outsider-isolation-isolated.spec.ts tests/e2e/cv-shown-twice-isolated.spec.ts tests/e2e/history-read-grant-isolated.spec.ts tests/e2e/demoted-owner-isolated.spec.ts tests/e2e/subcontractor-chain-isolated.spec.ts tests/e2e/free-paths-isolated.spec.ts
       # The walks share this one throwaway stack: self-serve sign-up, the
       # agency roles / permissions walk (agency-roles-isolated.spec.ts), the
       # Web A walks, the role journeys, and the journal -> skills -> Living CV
@@ -106,7 +109,7 @@ jobs:
       # chain that production no longer writes (recognition-chain-isolated.spec.ts), and job fit from evidence
       # (job-fit-evidence-isolated.spec.ts).
       # Shard 1 and shard 2 (see the strategy above). Together they are the whole walk.
-      SPEC_1: tests/e2e/signup-isolated.spec.ts tests/e2e/agency-roles-isolated.spec.ts tests/e2e/experience-integration-isolated.spec.ts tests/e2e/history-client-aggregate-isolated.spec.ts tests/e2e/recognition-chain-isolated.spec.ts tests/e2e/phone-journeys-isolated.spec.ts tests/e2e/phone-header-fit-isolated.spec.ts tests/e2e/client-review-isolated.spec.ts tests/e2e/public-paths-isolated.spec.ts tests/e2e/training-groups-isolated.spec.ts tests/e2e/journeys-coverage-isolated.spec.ts tests/e2e/experience-dispute-isolated.spec.ts
+      SPEC_1: tests/e2e/signup-isolated.spec.ts tests/e2e/agency-roles-isolated.spec.ts tests/e2e/experience-integration-isolated.spec.ts tests/e2e/history-client-aggregate-isolated.spec.ts tests/e2e/recognition-chain-isolated.spec.ts tests/e2e/phone-journeys-isolated.spec.ts tests/e2e/phone-header-fit-isolated.spec.ts tests/e2e/client-review-isolated.spec.ts tests/e2e/public-paths-isolated.spec.ts tests/e2e/training-groups-isolated.spec.ts tests/e2e/journeys-coverage-isolated.spec.ts tests/e2e/experience-dispute-isolated.spec.ts tests/e2e/cv-examples-isolated.spec.ts
       SPEC_2: tests/e2e/sv-journey-isolated.spec.ts tests/e2e/public-need-isolated-web-a.spec.ts tests/e2e/audit-trail-isolated-web-a.spec.ts tests/e2e/notifications-isolated-web-a.spec.ts tests/e2e/role-journeys-isolated.spec.ts tests/e2e/skills-chain-isolated.spec.ts tests/e2e/job-fit-evidence-isolated.spec.ts tests/e2e/teams-projects-isolated.spec.ts tests/e2e/journal-template-isolated.spec.ts tests/e2e/former-employer-access-isolated.spec.ts tests/e2e/assistant-intent-isolated.spec.ts tests/e2e/acceptance-matrix-isolated.spec.ts tests/e2e/journal-day-choice-isolated.spec.ts tests/e2e/header-desktop-fit-isolated.spec.ts tests/e2e/journal-reach-isolated.spec.ts tests/e2e/pay-placeholder-isolated.spec.ts tests/e2e/hiring-chain-isolated.spec.ts tests/e2e/employer-journey-isolated.spec.ts tests/e2e/need-confirmation-isolated.spec.ts
       # One production DATA migration is not replayable on an empty database
       # (see the OAuth isolated job); pinned by hash, set aside, and the job
@@ -344,6 +347,17 @@ jobs:
         with:
           name: cv-shown-twice-shard-${{ matrix.shard }}
           path: apps/web/test-results/cv-shown-twice/
+          if-no-files-found: warn
+          retention-days: 14
+
+      # The two example CVs (cv-examples-isolated.spec.ts, shard 1): synthetic
+      # accounts on this stack only, 375 / 1440 px, light and dark.
+      - name: Upload the example CV screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cv-examples-shard-${{ matrix.shard }}
+          path: apps/web/test-results/cv-examples/
           if-no-files-found: warn
           retention-days: 14
 

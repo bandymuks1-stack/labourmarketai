@@ -4771,10 +4771,10 @@
               "humanConfirmNote": "Det här är bara förslag – du bestämmer vad du anger. De ändrar aldrig dina siffror."
             }
           },
-          "errorOpenNeedLimitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen Organisation (99 €/månad) i ditt organisationskonto.",
+          "errorOpenNeedLimitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen START (95 €/månad) i ditt organisationskonto.",
           "errorOpenNeedLimitIndividual": "Den här organisationen har nått gränsen för aktiva positioner i sin plan. Inget har debiterats eller ändrats. Kontakta oss.",
           "openNeedUsage": "Aktiva positioner: {used} av {limit} använda · {remaining} kvar",
-          "openNeedUsageUpgradeCta": "Aktivera planen Organisation",
+          "openNeedUsageUpgradeCta": "Aktivera planen START",
           "openNeedUsageIndividual": "Du har nått gränsen för din plan. Kontakta oss för att diskutera dina behov."
         }
       },
@@ -5782,7 +5782,7 @@
         ]
       },
       "business": {
-        "name": "Organisation",
+        "name": "START",
         "tagline": "För organisationer som aktivt rekryterar och bygger team",
         "features": [
           "Ingen fast gräns för aktiva positioner",
@@ -5816,7 +5816,7 @@
     "faq": [
       {
         "q": "Varför bara en betald plan?",
-        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Det som skiljer är omfattningen: 1 aktiv position gratis, och ingen fast gräns för aktiva positioner för 99 €/månad."
+        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Det som skiljer är omfattningen: 1 aktiv position gratis, och ingen fast gräns för aktiva positioner för 95 €/månad."
       },
       {
         "q": "Förblir gratisnivån gratis?",
@@ -5828,7 +5828,7 @@
       },
       {
         "q": "Finns det en gräns för aktiva positioner?",
-        "a": "Gratisplanen omfattar 1 aktiv position. Organisationsplanen har ingen fast gräns för aktiva positioner. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
+        "a": "Gratisplanen omfattar 1 aktiv position. START-planen har ingen fast gräns för aktiva positioner. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
       }
     ],
     "priceState": {
@@ -5851,7 +5851,7 @@
       "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt och samma enda betalda plan. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
       "Ja. Personer förblir kostnadsfria, och det är gratis att registrera en organisation och publicera dess personalbehov.",
       "Onlinebetalning är inte öppen för allmänheten ännu, så inget kan köpas här. Registrering och publicering av personalbehov är gratis.",
-      "Organisationsplanen har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
+      "START-planen har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
     ]
   },
   "privacySelfService": {
@@ -9415,7 +9415,7 @@
       "reopen": "Öppna detta behov igen",
       "closedNote": "Stängt – dolt för arbetstagare.",
       "error": "Kunde inte sparas. Försök igen.",
-      "limitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen Organisation (99 €/månad) i ditt organisationskonto.",
+      "limitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen START (95 €/månad) i ditt organisationskonto.",
       "limitIndividual": "Den här organisationen har nått gränsen för aktiva positioner i sin plan. Inget har debiterats eller ändrats. Kontakta oss.",
       "closedCandidatesHistory": "Detta behov är stängt. Nedan ser du vilka som jämfördes och vad som beslutades medan det var öppet – historik, inte en att göra-lista. Öppna behovet igen för att bedöma kandidater på nytt."
     },
@@ -9571,7 +9571,7 @@
     "plans": {
       "free_worker": "Arbetstagare gratis",
       "worker_plus": "Extra funktioner för personer (erbjuds inte)",
-      "company_pilot": "Organisation",
+      "company_pilot": "START",
       "agency_pilot": "Separat plan för bemanningsföretag (erbjuds inte)",
       "admin_internal": "Admin / Intern",
       "free_organization": "Organisation gratis"
@@ -9970,7 +9970,7 @@
   "conciergeOffer": {
     "banner": {
       "badge": "Tidig åtkomst",
-      "bodyLive": "Organisationsplanen kan aktiveras på kontot med säker betalning. Vi betjänar fortfarande de första kunderna direkt: att skicka en förfrågan om arbetskraft är gratis, och den slutliga omfattningen kommer vi överens om innan arbetet börjar.",
+      "bodyLive": "START-planen kan aktiveras på kontot med säker betalning. Vi betjänar fortfarande de första kunderna direkt: att skicka en förfrågan om arbetskraft är gratis, och den slutliga omfattningen kommer vi överens om innan arbetet börjar.",
       "body": "Offentliga betalningar är inte aktiverade ännu. De första kunderna betjänas direkt: att skicka en förfrågan om arbetskraft är gratis, och det slutliga priset bekräftas alltid med dig innan något betalt arbete börjar.",
       "cta": "Skicka en förfrågan om arbetskraft"
     },
@@ -11508,8 +11508,8 @@
       "hint": "Kontrollerar betalleverantören en gång för den här arbetsytan. Den läser bara - inget debiteras eller ändras."
     },
     "subscribe": {
-      "title": "Organisationsplan",
-      "cta": "Aktivera organisationsplanen",
+      "title": "START-plan",
+      "cta": "Aktivera START-planen",
       "note": "Du skickas till Stripe Checkout; abonnemanget knyts till den här organisationen.",
       "chargedToday": "Ingen gratis provperiod: den första månaden debiteras i Stripe Checkout i dag och sedan varje månad tills du avslutar. Stripe visar det exakta beloppet inklusive moms innan du betalar."
     }
@@ -14492,7 +14492,7 @@
         "errorDuplicateName": "Du har redan en organisation med det här namnet. Välj ett annat namn.",
         "errorStale": "Något ändrades medan du granskade (till exempel den aktiva arbetsytan). Inget har sparats – börja om.",
         "errorConflict": "Det här värdet skiljer sig redan. Öppna avancerat läge för att ersätta det.",
-        "errorOpenNeedLimitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen Organisation (99 €/månad) i organisationskontot.",
+        "errorOpenNeedLimitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen START (95 €/månad) i organisationskontot.",
         "errorOpenNeedLimitIndividual": "Den här organisationen har nått gränsen för aktiva positioner i sin plan. Inget har debiterats eller ändrats. Kontakta oss.",
         "errorCountryRequired": "Ange platsens land (namn eller kod, t.ex. Sverige eller SE)."
       },
@@ -20705,8 +20705,8 @@
     "notSameWork": "De här posterna stämmer inte längre överens – uppdatera sidan."
   },
   "pilotPass": {
-    "title": "Organisationsplan – {days} dagars pilot för 1 €",
-    "intro": "Betala 1 € en gång så får din organisation den betalda Organisationsplanen i {days} dagar. Detta tillkommer jämfört med gratisplanen: ingen gräns för antalet öppna tjänster och personalbehov samtidigt (gratisplanen tillåter ett). Meddelanden, kandidatsammanfattningar, teamurval och bokningar finns kvar precis som i gratisplanen.",
+    "title": "START-plan – {days} dagars pilot för 1 €",
+    "intro": "Betala 1 € en gång så får din organisation den betalda START-planen i {days} dagar. Detta tillkommer jämfört med gratisplanen: ingen gräns för antalet öppna tjänster och personalbehov samtidigt (gratisplanen tillåter ett). Meddelanden, kandidatsammanfattningar, teamurval och bokningar finns kvar precis som i gratisplanen.",
     "terms": "Engångsbetalning. Inget förnyas och inget debiteras igen: efter {days} dagar upphör planen av sig själv och organisationen återgår till gratisplanen. Planen visas nedan så snart Stripe bekräftar betalningen.",
     "pay": "Betala 1 € – {days} dagars pilot",
     "status": {
@@ -20724,7 +20724,7 @@
     },
     "elsewhere": "Välj {organization} i väljaren för arbetsyta högst upp på sidan – piloten startas från den organisationens arbetsyta.",
     "invite": {
-      "line": "Betala 1 € en gång för {days} dagar av den betalda Organisationsplanen. Inget förnyas.",
+      "line": "Betala 1 € en gång för {days} dagar av den betalda START-planen. Inget förnyas.",
       "cta": "Öppna piloten"
     }
   },
