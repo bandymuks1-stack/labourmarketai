@@ -3,7 +3,7 @@ import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/visual/theme-default";
 import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
-import { AnalyticsConsentBanner } from "@/components/app/analytics-consent";
+import { AnalyticsConsentBanner, ConsentPageOrder } from "@/components/app/analytics-consent";
 import { CONSENT_BOOTSTRAP_SCRIPT } from "@/lib/consent/analytics-consent";
 import {
   BASE_CLIENT_MESSAGE_ROOTS,
@@ -13,6 +13,7 @@ import { notFound } from "next/navigation";
 import { routing } from "@/lib/i18n/routing";
 import { ThemeReapply } from "@/components/app/theme-reapply";
 import { ViewerTimeZone } from "@/components/app/viewer-time-zone";
+import { IntakeDraftSignOutClear } from "@/components/app/intake-draft-sign-out-clear";
 import { WebVitalsBeacon } from "@/components/app/web-vitals-beacon";
 import { organizationJsonLd, webSiteJsonLd } from "@/lib/answer-engine/answer-seo";
 import { jsonLdScript } from "@/lib/seo/json-ld";
@@ -216,6 +217,7 @@ export default async function LocaleLayout({
             watcher restores the saved theme before the next paint. */}
         <ThemeReapply />
         <ViewerTimeZone />
+        <IntakeDraftSignOutClear />
         <WebVitalsBeacon />
         {/* Performance Reality Audit v1+v2: v1 replaced the FULL runtime
             message tree (~440 KB minified serialized into EVERY page's RSC
@@ -237,7 +239,7 @@ export default async function LocaleLayout({
               Rendered BEFORE the page, in the flow, so it never covers it;
               on /auth/* the auth layout renders it below the form instead.
               Strings are passed in, so no client message root is added. */}
-          <AnalyticsConsentBanner
+          <ConsentPageOrder banner={<AnalyticsConsentBanner
             strings={{
               label: consentT("banner.label"),
               text: consentT("banner.text"),
@@ -245,8 +247,9 @@ export default async function LocaleLayout({
               refuse: consentT("banner.refuse"),
               more: consentT("banner.more"),
             }}
-          />
-          {children}
+          />}>
+            {children}
+          </ConsentPageOrder>
         </NextIntlClientProvider>
       </body>
     </html>

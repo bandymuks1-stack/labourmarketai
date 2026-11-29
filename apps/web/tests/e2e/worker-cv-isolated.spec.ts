@@ -173,7 +173,7 @@ test("G-1. a worker signs up on a phone, fills the profile, and reads it back on
   state.workerId = worker.id;
 
   // A language.
-  await page.goto(`${BASE}/en/dashboard/profile#cv-languages`);
+  await page.goto(`${BASE}/en/dashboard/profile?tab=background#cv-languages`);
   const languages = page.getByTestId("worker-languages");
   await expect(languages).toBeVisible({ timeout: 60_000 });
   await choose(page, languages.getByTestId("worker-languages-lang"), /Deutsch/i);
@@ -195,7 +195,7 @@ test("G-1. a worker signs up on a phone, fills the profile, and reads it back on
   ).toBeVisible({ timeout: 30_000 });
 
   // A work-experience line.
-  await page.goto(`${BASE}/en/dashboard/profile#capabilities`);
+  await page.goto(`${BASE}/en/dashboard/profile?tab=skills#capabilities`);
   const main = page.getByRole("main");
   await clickUntil(main.getByTestId("add-experience-open"), main.getByTestId("add-experience-form"));
   await main.getByTestId("add-experience-title").fill(JOB_TITLE);

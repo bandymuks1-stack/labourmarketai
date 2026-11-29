@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { expect, type Page } from "@playwright/test";
+import { chooseDemandCountryIfEmpty } from "./demand-country";
 
 /**
  * Shared helpers for the *-isolated-web-a.spec.ts walks
@@ -88,6 +89,27 @@ export async function onboard(page: Page, intent: string, displayName: string): 
   await page.getByTestId("onboarding-submit").click();
 }
 
+/**
+ * Onboarding after registering through an invitation link. An invitation into
+ * an existing organization asks no "what did you come for" question (owner P0
+ * 2026-11-22: such a person never sets up an organization by accident), so
+ * the intent is picked only when the question is shown; the profile step
+ * follows either way.
+ */
+export async function onboardInvited(page: Page, displayName: string): Promise<void> {
+  const name = page.getByTestId("onboarding-display-name");
+  const work = page.getByTestId("onboarding-intent-work");
+  await expect(name.or(work).first()).toBeVisible({ timeout: 30_000 });
+  if (await work.isVisible()) {
+    await work.click();
+    await page.getByTestId("onboarding-intents-continue").click();
+  }
+  await name.fill(displayName);
+  await page.getByTestId("onboarding-country").click();
+  await page.getByRole("option", { name: /Lithuania/ }).first().click();
+  await page.getByTestId("onboarding-submit").click();
+}
+
 export async function signIn(page: Page, origin: string, address: string): Promise<void> {
   await page.goto(`${origin}/en/auth/login`);
   await page.locator('input[name="email"]').fill(address);
@@ -128,6 +150,7 @@ export async function submitNeed(page: Page, origin: string, role: string, count
     await main.getByTestId("demand-country-select").click();
     await page.getByRole("option", { name: /Lithuania/ }).first().click();
   }
+  await chooseDemandCountryIfEmpty(page);
   await main.getByTestId("demand-next").click();
   await main.getByTestId("demand-create").click();
 }
