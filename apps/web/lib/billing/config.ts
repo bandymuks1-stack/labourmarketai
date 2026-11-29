@@ -63,9 +63,10 @@ export function getBillingConfigFor(organizationId: string | null): BillingConfi
   );
 }
 
-/** Server-only: whether a NEW organization subscription starts with the 14-day trial. */
+/** Server-only: whether a NEW organization subscription starts with the 14-day trial.
+ *  Off unless the env says exactly "true" (owner 2026-11-29: no public trial). */
 export function billingTrialEnabled(): boolean {
-  return env.BILLING_TRIAL_ENABLED !== "false";
+  return env.BILLING_TRIAL_ENABLED === "true";
 }
 
 /** Server-only: whether the organization pilot pass (1 € → the plan for the pilot period) is on. */
