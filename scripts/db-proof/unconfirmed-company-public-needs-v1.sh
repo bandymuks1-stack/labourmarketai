@@ -4,7 +4,7 @@
 # PostgreSQL 16 proof (no Docker, no Supabase).
 #
 # Applies the CURRENT worker board (20261029190000) on a reduced schema, then
-# 20261112100000_unconfirmed_company_public_needs_v1, and proves:
+# 20261129130000_unconfirmed_company_public_needs_v1, and proves:
 #   * one rule: worker board and public reader agree; a verified company's need
 #     is unchanged, a clean unconfirmed one is shown and labelled, a spammy,
 #     incomplete, disposable-mail, rate-burst, duplicate or advert one is held;
@@ -31,8 +31,8 @@ REPO="$(cd "$HERE/../.." && pwd)"
 M="$REPO/supabase/migrations"
 RB="$REPO/supabase/rollbacks"
 BOARD="$M/20261029190000_worker_board_need_skill_slugs_v1.sql"
-MIG="$M/20261112100000_unconfirmed_company_public_needs_v1.sql"
-DOWN="$RB/20261112100000_unconfirmed_company_public_needs_v1.down.sql"
+MIG="$M/20261129130000_unconfirmed_company_public_needs_v1.sql"
+DOWN="$RB/20261129130000_unconfirmed_company_public_needs_v1.down.sql"
 
 PGPROOF_HOST=${PGPROOF_HOST:-127.0.0.1}
 PGPROOF_PORT=${PGPROOF_PORT:-54300}
@@ -354,11 +354,20 @@ q "update public.customer_requests set role_or_work_type = 'helper' where title 
 q "update public.companies set verification_status = 'needs_checks' where display_name like 'Scale Org %';" >/dev/null
 under "signed-out call, every published need held (full 500 walked)" "$(worst "$ANON" "select count(*) from public.list_public_company_needs_v1();")" 1000
 q "update public.companies set verification_status = 'active_unverified' where display_name like 'Scale Org %';" >/dev/null
-# The worker board: same rows as evaluating the rule for every need, newest first, 100.
-BRUTE="select string_agg(id::text, ',' order by created_at desc, id) from (select cr.id, cr.created_at from public.customer_requests cr where cr.status = 'submitted' and (cr.kind is null or cr.kind in ('company_request','buyer_request')) and (select state from public.need_public_state_v1(cr.id)) in ('verified','unconfirmed_public') and not public.demand_is_synthetic_fixture_v1(cr.organization_id, cr.profile_id) order by cr.created_at desc limit 100) x;"
+# The worker board: the rows the rule admits among each organization's 100 newest
+# candidates (R3 P2 bound: one organization's flood costs at most 100 evaluations),
+# newest first, 100 — computed here by evaluating the rule for every one of them.
+BRUTE="select string_agg(id::text, ',' order by created_at desc, id) from (select c.id, c.created_at from (select cr.id, cr.created_at, cr.organization_id, cr.profile_id, row_number() over (partition by coalesce(cr.organization_id, cr.profile_id) order by cr.created_at desc, cr.id) as r from public.customer_requests cr where cr.status = 'submitted' and (cr.kind is null or cr.kind in ('company_request','buyer_request')) and (exists (select 1 from public.customer_request_publications p where p.request_id = cr.id) or cr.organization_id in (select o.id from public.organizations o join public.companies vc on vc.id = o.legacy_company_id where vc.verification_status = 'verified'))) c where c.r <= 100 and (select state from public.need_public_state_v1(c.id)) in ('verified','unconfirmed_public') and not public.demand_is_synthetic_fixture_v1(c.organization_id, c.profile_id) order by c.created_at desc, c.id limit 100) x;"
 GOT=$(printf '%s\n' "$BOARD" "select string_agg(id::text, ',' order by created_at desc, id) from public.list_open_demand_for_workers();" | $PSQL -f - 2>&1 | tail -1)
 check "worker board: exactly the rows the rule admits, newest 100 (0 verified)" "$(q "$BRUTE")" "$GOT"
 under "worker board, 50,000 needs / 5,000 published" "$(worst "$BOARD" "select count(*) from public.list_open_demand_for_workers();")" 1500
+# R3 P2: one account floods the newest candidates with held needs (the burst org's 1,000,
+# every one held): the walk examines at most 100 of them, so the call stays bounded.
+q "update public.companies set verification_status = 'needs_checks' where display_name = 'Scale Org 4001';" >/dev/null
+under "worker board, one organization's 1,000 newest needs all held (walks at most 100 of them)" "$(worst "$BOARD" "select count(*) from public.list_open_demand_for_workers();")" 1500
+GOT=$(printf '%s\n' "$BOARD" "select string_agg(id::text, ',' order by created_at desc, id) from public.list_open_demand_for_workers();" | $PSQL -f - 2>&1 | tail -1)
+check "worker board: the flood pushes nobody else off (same rows as the rule, per-organization bound)" "$(q "$BRUTE")" "$GOT"
+q "update public.companies set verification_status = 'active_unverified' where display_name = 'Scale Org 4001';" >/dev/null
 q "update public.companies set verification_status = 'verified' where display_name like 'Scale Org %' and substring(display_name from 11)::int % 2 = 0;" >/dev/null
 q "analyze;" >/dev/null
 GOT=$(printf '%s\n' "$BOARD" "select string_agg(id::text, ',' order by created_at desc, id) from public.list_open_demand_for_workers();" | $PSQL -f - 2>&1 | tail -1)

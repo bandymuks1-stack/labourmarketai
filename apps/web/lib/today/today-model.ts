@@ -1,4 +1,5 @@
 import type { GrowthDirection, GrowthReading } from "@/lib/journal/growth-reading";
+import { journalRecordReviewHref } from "@/lib/journal/journal-record-selection";
 import type { WorkIntelligence, WorkPeriodTotals } from "@/lib/journal/work-intelligence";
 import type { WorkTimeCheck } from "@/lib/journal/work-time-plausibility";
 import type { OpportunitiesResultView } from "@/lib/marketplace/worker-opportunities-contract";
@@ -87,6 +88,10 @@ export type TodayAttention = {
   readonly offers: number | null;
   /** Pending invitations addressed to the person (both invitation systems). */
   readonly invitations: number | null;
+  /** The invitations count is not a fault but waits on the person proving
+   *  their mailbox (UX gap W-1): the home offers the existing proof prompt
+   *  instead of "could not be read". Never a zero: `invitations` stays null. */
+  readonly invitationsNeedMailboxProof?: boolean;
   /** Unread conversations; `onlyId` when exactly one, so the door opens it. */
   readonly unread: { readonly count: number; readonly onlyId: string | null } | null;
 };
@@ -95,8 +100,8 @@ export type TodayDoorKind = "offers" | "invitations" | "unread";
 
 /** The EXISTING doors each attention item opens — no new route. */
 export const TODAY_DOOR_HREFS: Readonly<Record<TodayDoorKind, string>> = {
-  offers: "/dashboard/bookings",
-  invitations: "/dashboard/network",
+  offers: "/dashboard/bookings?view=incoming-pending",
+  invitations: "/dashboard/network?view=pending-invitations",
   unread: "/dashboard/communication",
 };
 
@@ -104,8 +109,8 @@ export type TodayOpenItem =
   | { readonly kind: "offers"; readonly count: number; readonly href: string }
   | { readonly kind: "invitations"; readonly count: number; readonly href: string }
   | { readonly kind: "unread"; readonly count: number; readonly href: string }
-  | { readonly kind: "untimed"; readonly entries: number }
-  | { readonly kind: "unlabelled"; readonly entries: number }
+  | { readonly kind: "untimed"; readonly entries: number; readonly href: string }
+  | { readonly kind: "unlabelled"; readonly entries: number; readonly href: string }
   | { readonly kind: "check"; readonly check: WorkTimeCheck };
 
 export type TodayOpenItems =
@@ -238,7 +243,7 @@ export function deriveTodayDoors(attention: TodayAttention | null): TodayOpenIte
       count: attention.unread.count,
       href: attention.unread.onlyId
         ? `${TODAY_DOOR_HREFS.unread}/${attention.unread.onlyId}`
-        : TODAY_DOOR_HREFS.unread,
+        : `${TODAY_DOOR_HREFS.unread}?view=unread`,
     });
   }
   return items;
@@ -249,7 +254,7 @@ export function unknownTodayDoors(attention: TodayAttention | null): TodayDoorKi
   if (!attention) return ["offers", "invitations", "unread"];
   const out: TodayDoorKind[] = [];
   if (attention.offers === null) out.push("offers");
-  if (attention.invitations === null) out.push("invitations");
+  if (attention.invitations === null && attention.invitationsNeedMailboxProof !== true) out.push("invitations");
   if (attention.unread === null) out.push("unread");
   return out;
 }
@@ -280,10 +285,11 @@ export function deriveTodayOpenItems(
   }
   const items: TodayOpenItem[] = [];
   if (week.entriesWithoutDuration > 0) {
-    items.push({ kind: "untimed", entries: week.entriesWithoutDuration });
+    items.push({ kind: "untimed", entries: week.entriesWithoutDuration, href: journalRecordReviewHref("untimed", week) });
   }
-  if (wi.unlabelledEntries > 0) {
-    items.push({ kind: "unlabelled", entries: wi.unlabelledEntries });
+  const focus = period(wi, "today");
+  if (wi.unlabelledEntries > 0 && wi.scope === "today" && focus) {
+    items.push({ kind: "unlabelled", entries: wi.unlabelledEntries, href: journalRecordReviewHref("unlabelled", focus) });
   }
   for (const check of wi.checks) {
     if (check.acknowledged !== null) continue;
