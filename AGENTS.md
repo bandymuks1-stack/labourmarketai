@@ -11,8 +11,7 @@ agent, including a new or resumed session.**
 
 Before starting work or changing a file:
 
-1. Read the latest execution receipt and relevant entries in the existing
-   `docs/program/COORDINATION_REGISTER.md`, function register and current PR
+1. Read the [current Claude Code handoff](docs/program/COORDINATION_REGISTER.md#claude-code-handoff) for the release, open PRs and private evidence paths, then read the function register and current PR
    bodies. Establish what the previous executor completed, where it stopped,
    which acceptance criteria remain and which approvals already apply. A new
    chat does not reset the task or invalidate an existing approval.

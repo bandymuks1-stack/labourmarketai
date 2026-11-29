@@ -2,6 +2,7 @@
 
 > **Mandatory session continuity:** before starting or resuming work, follow
 > [AGENTS.md — Mandatory continuity between agents](AGENTS.md#mandatory-continuity-between-agents).
+> Open the [current Claude Code handoff](docs/program/COORDINATION_REGISTER.md#claude-code-handoff) for the deployed version, evidence and pending owner decisions.
 > Recover the previous executor's work, continue the existing unfinished change,
 > verify current PR/production state, and leave a usable continuation receipt.
 > Do not assign work to or wait for an inactive agent. This is the same binding
