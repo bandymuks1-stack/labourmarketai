@@ -2925,3 +2925,12 @@ Recorded by Claude Code on 2026-11-29 from a read-only query of production `supa
 | `booking_hire_interval_support_v1` | 20261128092135 | `20261128080150_booking_hire_interval_support_v1.sql` |
 
 Not re-verified here: each migration's own read-back, which its PR recorded when it was applied.
+
+## 2026-11-29 — START €95 (#3867)
+
+- APPLIED TO PROD at 14:55 UTC through Supabase MCP `apply_migration`: `supabase/migrations/20261129124056_plans_start_95_v1.sql`, SHA256 `3501c71a63a1a45d603143c49f8f6822dabbd089b9dec19594bed339b3686510`, from #3867 head `c2a9637d4232685145e77ac9db62ddc5f82bfb73` (Codex review of that commit: no major issues; required `quality` and `migration-safety` passed).
+- Owner approval 2026-11-29: merge and migration apply in the agreed order (checkout blocked → server price → apply → read-back → merge → deploy → Chrome check → checkout restored to the pilot scope).
+- Production ledger: name `plans_start_95_v1`, version `20261129145504`. Never re-apply by repository filename.
+- Read-back: `plans.business` = name_en `START`, name_lt `START`, `price_eur_monthly` 95, active. Other rows unchanged (free 0, agency and enterprise inactive).
+- Merged as `c0f2c8efe2f8b3b51ae5a0582c1024e3bb107d88`.
+- Rollback: `supabase/rollbacks/20261129124056_plans_start_95_v1.down.sql`, SHA256 `1badca7df548778f1064e0c14abd94558a8b5e52a3ac53665ec702ba7b546eb4` (guarded; restores 99 / Organization / Organizacija).
