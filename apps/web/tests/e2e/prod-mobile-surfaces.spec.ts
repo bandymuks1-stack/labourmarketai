@@ -491,6 +491,29 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
         await page.getByTestId("goal-panel-close").click();
         await expect(page).toHaveURL(url => url.searchParams.get("category") === "menu");
         await expect(group).toBeFocused();
+
+        if (slot === "owner") {
+          for (const [id, href] of [["history", "/lt/dashboard/company/history"], ["settings", "/lt/dashboard/company/settings"]] as const) {
+            await page.goto("/lt/dashboard/journal");
+            await page.getByTestId("header-nav-sheet-trigger").click();
+            for (const link of await page.locator('[data-menu-pane="root"] a:visible').all()) {
+              await expect(link).toBeInViewport({ ratio: 1 });
+            }
+            await page.getByTestId("organization-areas-link").click();
+            const directory = page.getByTestId("organization-door-directory");
+            const door = page.getByTestId("organization-door-directory").locator(`a[data-card-id="${id}"]`);
+            await expect(door).toHaveAttribute("href", href);
+            await expect(door).toBeInViewport({ ratio: 1 });
+            await door.click();
+            await expect(page).toHaveURL(url => url.pathname === href);
+            await page.goBack({ waitUntil: "commit" });
+            await expect(directory).toBeVisible();
+            await page.reload();
+            await directory.getByTestId("navigation-back").click();
+            await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" && url.search === "?category=menu");
+            await expect(page.getByTestId("organization-areas-link")).toBeFocused();
+          }
+        }
       }
       await ctx.close();
     }

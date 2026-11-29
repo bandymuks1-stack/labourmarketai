@@ -12,6 +12,7 @@ import { getDashboardModule, getModuleRoute } from "@/lib/dashboard/dashboard-mo
 import { ADMIN_NAV_ITEM } from "@/lib/config/navigation";
 import { Link } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { selectedDashboardMenuGroup } from "@/lib/navigation/dashboard-goal";
 import { goalCardGroupHref, type GoalCardGroup } from "@/lib/navigation/goal-card-groups";
 import { focusWhenRendered, rememberGoalOpener } from "@/lib/navigation/goal-focus";
 
@@ -35,14 +36,24 @@ export function DashboardGoalMenuProvider({ menu, children }: PropsWithChildren<
     function restore() {
       stop?.();
       const opener = window.history.state?.goalOpener;
-      if (!opener || !menu.cards.some(card => card.id === opener.id)) return;
-      const surface = opener.location === "home" ? "goal-rail" : "header-goal-choices";
+      if (!opener) return;
+      const surface = opener.location === "home" ? "goal-rail"
+        : opener.location === "menu" ? "header-goal-choices" : "header-nav-directory";
+      if (opener.location === "menu-group" ? !selectedDashboardMenuGroup(opener.id)
+        : opener.location !== "menu-area" && !menu.cards.some(card => card.id === opener.id)) return;
       stop = focusWhenRendered(() => {
         const current = window.history.state;
         if (current?.goalOpener?.id !== opener.id || current?.goalOpener?.location !== opener.location ||
           current?.goalOpener?.page !== opener.page) return;
-        const visible = Array.from(document.querySelectorAll<HTMLAnchorElement>(`[data-testid="${surface}"] a`))
-          .filter(link => (link.dataset.cardId ?? link.dataset.goalId) === opener.id && link.getClientRects().length > 0);
+        const selector = opener.location === "menu-area"
+          ? "[data-menu-pane] a[data-menu-area], [data-menu-pane] [data-menu-area] a" : `[data-testid="${surface}"] a`;
+        const visible = Array.from(document.querySelectorAll<HTMLAnchorElement>(selector))
+          .filter(link => {
+            const id = opener.location === "menu-group" ? link.dataset.menuGroup
+              : opener.location === "menu-area" ? link.closest<HTMLElement>("[data-menu-area]")?.dataset.menuArea
+                : link.dataset.cardId ?? link.dataset.goalId;
+            return id === opener.id && link.getClientRects().length > 0;
+          });
         const entry = visible.find(link => link.dataset.goalGroup === (opener.page ? String(opener.page) : undefined)) ??
           visible.find(link => !link.dataset.goalGroup);
         if (entry) {
@@ -84,12 +95,13 @@ function rememberMenuOpener(event: MouseEvent<HTMLAnchorElement>, id: string, pa
   }
 }
 
-function MenuCardList({ cards, documentLinks = false, groups }: {
+function MenuCardList({ cards, documentLinks = false, groups, areaDirectory = false }: {
   cards: readonly RailCard[];
   documentLinks?: boolean;
   groups?: DashboardGoalMenuGroups;
+  areaDirectory?: boolean;
 }) {
-  const CardLink = documentLinks ? LocalizedDocumentLink : Link;
+  const CardLink = documentLinks || areaDirectory ? LocalizedDocumentLink : Link;
   return (
     <ul className="grid grid-cols-2 gap-1.5">
       {cards.map((card) => {
@@ -99,9 +111,16 @@ function MenuCardList({ cards, documentLinks = false, groups }: {
           <li key={card.id} className={cn(overflow && "min-w-0 max-sm:flex max-sm:flex-col max-sm:gap-1")}>
             <CardLink
               href={card.href}
-              {...(documentLinks ? {} : { prefetch: false })}
+              {...(documentLinks || areaDirectory ? {} : { prefetch: false })}
               data-card-id={card.id}
-              onClick={documentLinks ? event => rememberMenuOpener(event, card.id) : undefined}
+              data-menu-area={areaDirectory ? card.id : undefined}
+              onClick={documentLinks || areaDirectory ? event => {
+                if (areaDirectory) {
+                  if (!event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                    rememberGoalOpener(card.id, "menu-area");
+                  }
+                } else rememberMenuOpener(event, card.id);
+              } : undefined}
               className={cn(
                 "flex h-full min-h-11 items-center gap-2 rounded-lg border border-ink-600 px-2 py-1.5 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue",
                 overflow && "max-sm:h-auto max-sm:flex-1",
@@ -132,7 +151,27 @@ function MenuCardList({ cards, documentLinks = false, groups }: {
 }
 
 /** The same category links are reachable through the existing wide and phone menus. */
-export function DashboardMenuGoals({ groups }: { groups?: DashboardGoalMenuGroups }) {
+export function DashboardMenuGoals({ groups, phoneDirectory = false }: {
+  groups?: DashboardGoalMenuGroups;
+  phoneDirectory?: boolean;
+}) {
+  const menu = useContext(MenuContext);
+  if (!menu) return null;
+  return (
+    <>
+      <nav aria-label={menu.heading} className={cn("mb-3", phoneDirectory && "max-md:mb-0")} data-testid="header-goal-choices">
+        <h2 className="mb-2 text-sm font-semibold text-text-primary">{menu.heading}</h2>
+        <MenuCardList cards={menu.cards} documentLinks groups={groups} />
+      </nav>
+      <DashboardMenuSharedPlaces hideOnPhone={phoneDirectory} />
+    </>
+  );
+}
+
+export function DashboardMenuSharedPlaces({ hideOnPhone = false, heading = true }: {
+  hideOnPhone?: boolean;
+  heading?: boolean;
+}) {
   const menu = useContext(MenuContext);
   const t = useTranslations();
   if (!menu) return null;
@@ -144,16 +183,10 @@ export function DashboardMenuGoals({ groups }: { groups?: DashboardGoalMenuGroup
     iconKey: id === "tasks" ? "clipboardCheck" : "fileText",
   }));
   return (
-    <>
-      <nav aria-label={menu.heading} className="mb-3" data-testid="header-goal-choices">
-        <h2 className="mb-2 text-sm font-semibold text-text-primary">{menu.heading}</h2>
-        <MenuCardList cards={menu.cards} documentLinks groups={groups} />
-      </nav>
-      <nav aria-label={menu.otherPlaces} className="mb-2" data-testid="header-shared-places">
-        <h2 className="mb-2 text-sm font-semibold text-text-primary">{menu.otherPlaces}</h2>
-        <MenuCardList cards={sharedPlaces} />
-      </nav>
-    </>
+    <nav aria-label={menu.otherPlaces} className={cn("mb-2", hideOnPhone && "hidden md:block")} data-testid="header-shared-places">
+      {heading && <h2 className="mb-2 text-sm font-semibold text-text-primary">{menu.otherPlaces}</h2>}
+      <MenuCardList cards={sharedPlaces} areaDirectory={!heading} />
+    </nav>
   );
 }
 

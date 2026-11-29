@@ -1078,9 +1078,27 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
       await expect(shortcuts.filter({ visible: true })).toHaveCount(0);
     }
     const places = page.getByTestId("header-shared-places");
-    await expect(places.getByRole("heading", { name: "Kitos vietos", exact: true })).toBeVisible();
+    if (width === 375) {
+      const trigger = page.locator('a[data-menu-group="places"]');
+      await expect(trigger).toBeInViewport({ ratio: 1 });
+      await trigger.click();
+      await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu&group=places`);
+      await expect(menu).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Kitos vietos", exact: true })).toBeVisible();
+    } else {
+      await expect(places.getByRole("heading", { name: "Kitos vietos", exact: true })).toBeVisible();
+    }
     for (const id of ["tasks", "documents"]) {
-      await expect(places.locator(`[data-card-id="${id}"]`)).toHaveAttribute("href", `/lt/dashboard/${id}`);
+      const link = places.locator(`[data-card-id="${id}"]`);
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", `/lt/dashboard/${id}`);
+    }
+    if (width === 375) {
+      await page.reload();
+      await expect(places).toBeVisible();
+      await page.getByTestId("navigation-back").click();
+      await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
+      await expect(page.locator('a[data-menu-group="places"]')).toBeFocused();
     }
     await menu.locator('[data-card-id="workers"]').click();
     const categoryUrl = `${BASE}/lt/dashboard?category=workers`;

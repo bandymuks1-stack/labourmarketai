@@ -426,20 +426,33 @@ test("N-3 (#3002). Alfa's door strip: Kalendorius opens the one calendar, Rinka 
   await ctx.close();
 });
 
-test("N-2 (P0-2). on the phone, Alfa's area sheet lists the core loop, then its doors", async ({ browser }) => {
+test("N-2 (P0-2). the phone Menu keeps the core loop and opens Alfa's own destinations", async ({ browser }) => {
   const { ctx, page } = await as(browser, "owner", true);
   await useWorkspace(page, ALFA);
   await page.goto("/lt/dashboard/projects");
   await page.getByTestId("header-nav-sheet-trigger").click();
   const sheet = page.getByTestId("header-nav-directory");
-  await expect(sheet).toBeVisible({ timeout: 30_000 });
-  const ids = await idsAfter(sheet.locator('[data-testid^="header-area-"]'), "header-area-");
-  expect(ids.slice(0, 4)).toEqual(CORE_IDS);
-  expect(ids.slice(4, 7)).toEqual([...MORE_LEADS.company]);
-  const hrefs = await sheet
-    .locator('[data-testid^="header-area-"]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-  expect(new Set(hrefs).size, `duplicate destinations: ${hrefs.join(" ")}`).toBe(hrefs.length);
+  const coreLinks = sheet.locator('[data-testid^="header-area-"][data-area-priority="core"]:visible');
+  await expect(coreLinks).toHaveCount(CORE_IDS.length - 1);
+  expect(await idsAfter(coreLinks, "header-area-")).toEqual(CORE_IDS.slice(1));
+  await expect(page.getByTestId("shell-logo-home")).toHaveAttribute("href", "/lt/dashboard");
+  for (const link of await sheet.locator("a:visible").all()) await expect(link).toBeInViewport({ ratio: 1 });
+  const hub = page.getByTestId("organization-areas-link");
+  await hub.click();
+  const organization = page.getByTestId("organization-door-directory");
+  await expect(organization.locator('[data-card-id="work"]')).toHaveAttribute("href", "/lt/dashboard/projects");
+  await expect(organization.locator('[data-card-id="people"]')).toHaveAttribute("href", "/lt/dashboard/company/people");
+
+  await page.goBack({ waitUntil: "commit" });
+  const people = sheet.getByTestId("header-area-area:people");
+  await expect(people).toBeInViewport({ ratio: 1 });
+  await expect(people).toHaveAttribute("href", "/lt/dashboard/company/people?view=menu");
+  await page.locator('a[data-menu-group="places"]').click();
+  await expect(sheet.getByTestId("header-area-area:people")).toHaveCount(0);
+  await expect(sheet.getByTestId("header-area-area:work")).toHaveAttribute("href", "/lt/dashboard/hours");
+  await expect(sheet.getByTestId("header-area-area:buyer")).toHaveCount(0);
+  const hrefs = await page.locator('[data-menu-pane="places"] a[href]:visible').evaluateAll(els => els.map(e => e.getAttribute("href")));
+  expect(new Set(hrefs).size).toBe(hrefs.length);
   await ctx.close();
 });
 

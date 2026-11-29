@@ -381,6 +381,7 @@ export default async function CompanyPeoplePage({
       </header>
 
       {view === "menu" && <PremiumActionDeck
+        layout="directory"
         ariaLabel={t("title")}
         testId="company-people-functions"
         items={[

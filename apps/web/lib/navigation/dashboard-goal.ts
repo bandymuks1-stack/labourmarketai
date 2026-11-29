@@ -1,6 +1,15 @@
 import { isPublicIntentId, type PublicIntentId } from "./public-intents";
 
 type DashboardCategory = PublicIntentId | "menu" | "organization";
+export type DashboardMenuGroup = "company" | "places";
+
+export function selectedDashboardMenuGroup(group: string | string[] | undefined): DashboardMenuGroup | undefined {
+  return group === "company" || group === "places" ? group : undefined;
+}
+
+export function dashboardMenuGroupHref(group: DashboardMenuGroup): string {
+  return `${dashboardGoalHref("menu")}&group=${group}`;
+}
 
 export function dashboardGoalHref(id: DashboardCategory): string {
   return `/dashboard?category=${id}`;
@@ -13,7 +22,8 @@ export function selectedDashboardGoal(
   const { category, group, ...other } = query;
   if (typeof category !== "string" || Object.keys(other).length > 0) return null;
   if (isPublicIntentId(category)) return category;
-  return group === undefined && (category === "menu" || category === "organization") ? category : null;
+  if (category === "menu" && (group === undefined || selectedDashboardMenuGroup(group))) return category;
+  return category === "organization" && group === undefined ? category : null;
 }
 
 /** Preserve duplicate values so they receive the same treatment as on the server. */

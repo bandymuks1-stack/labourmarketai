@@ -59,6 +59,10 @@ describe("addressed signed-in categories", () => {
       ["category=work&group=2&group=3", "work"],
       ["category=work&category=workers&group=2", null],
       ["category=work&group=2&result=experiences", null],
+      ["category=menu&group=places", "menu"],
+      ["category=menu&group=company", "menu"],
+      ["category=menu&group=places&group=company", null],
+      ["category=menu&group=places&result=experiences", null],
       ["category=menu&group=2", null],
       ["category=organization&group=2", null],
     ] as const;

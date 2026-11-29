@@ -8,7 +8,7 @@ import {
   getHeaderOverflowNavItems,
   type NavItem,
 } from "@/lib/config/navigation";
-import { customerHeaderDoors, organizationHeaderAreas, personalHeaderDoors, PEOPLE_MENU_HREF } from "@/lib/navigation/work-areas";
+import { customerHeaderDoors, organizationHeaderAreas, personalHeaderDoors } from "@/lib/navigation/work-areas";
 import { isEducationInstitution } from "@/lib/organizations/capabilities";
 import { isEducationFirstWorkspace } from "@/lib/conversation/education-home";
 import { actingRoleForWorkspace } from "@/lib/company/organization-switch";
@@ -25,9 +25,12 @@ import { NotificationPanel } from "@/components/app/notification-panel";
 import { AccountMenu } from "@/components/app/account-menu";
 import { LocaleSwitcher } from "@/components/marketing/locale-switcher";
 import { LmLogo } from "@/components/ui/lm-logo";
-import { dashboardGoalHref } from "@/lib/navigation/dashboard-goal";
+import { dashboardGoalHref, dashboardMenuGroupHref, type DashboardMenuGroup } from "@/lib/navigation/dashboard-goal";
+import { menuAreaHref, phoneMenuAreas } from "@/lib/navigation/dashboard-menu-areas";
+import { rememberGoalOpener } from "@/lib/navigation/goal-focus";
+import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
 import { NavigationBack } from "@/components/navigation/navigation-back";
-import { DashboardMenuGoals, type DashboardGoalMenuGroups } from "@/components/navigation/dashboard-goal-choices";
+import { DashboardMenuGoals, DashboardMenuSharedPlaces, type DashboardGoalMenuGroups } from "@/components/navigation/dashboard-goal-choices";
 import { WorkspaceChip } from "./workspace-chip";
 import { iconControl } from "./icon-scale";
 
@@ -107,7 +110,7 @@ function useHeaderPlaces() {
     actingRole === "company" || actingRole === "agency" ? [] : personalHeaderDoors(auth?.roles ?? [], activeWorkspace);
   const overflow = [...personalDoors, ...organizationAreas, ...customerDoors, ...getHeaderOverflowNavItems({ isAdmin })];
   const allItems = [...primary, ...overflow];
-  return { primary, overflow, allItems, actingRole };
+  return { primary, overflow, allItems, actingRole, organizationAreas };
 }
 
 export function ConversationHeader({
@@ -139,6 +142,7 @@ export function ConversationHeader({
   const placeKey = headerPlaceLabelKey(pathname, allItems);
   const place = categoryLabel ?? (placeKey ? t(placeKey) : null);
   const badges = auth?.badges ?? {};
+  const invitations = primary.some(item => item.id === "overview") ? badges.overview ?? 0 : 0;
   const badgeOf = (item: NavItem) => (item.id === "admin" ? 0 : (badges[item.id] ?? 0));
   const openJournal = useJournalTap(journalDay, `${auth?.user?.id ?? ""}:${auth?.activeWorkspaceId ?? ""}`);
   // ONE-TAP JOURNAL (owner P1 2026-11-22): in the person's own workspace the
@@ -180,13 +184,19 @@ export function ConversationHeader({
         <Link
           href="/dashboard"
           data-testid="shell-logo-home"
-          aria-label={title}
-          className="flex flex-none items-center justify-center gap-2 min-h-11 min-w-11 rounded-sm outline-none ring-brand-blue focus-visible:ring-2"
+          className="relative flex flex-none items-center justify-center gap-2 min-h-11 min-w-11 rounded-sm outline-none ring-brand-blue focus-visible:ring-2"
         >
           {/* The canonical mark (owner §19) — never a letter standing in for
-              it. Decorative: the Link's aria-label already names the product. */}
+              it. The visually hidden title already names the product. */}
+          <span className="sr-only">{title}</span>
           <LmLogo title="" className="h-6 w-auto shrink-0" />
-          <span className={`whitespace-nowrap font-display text-card-title font-bold tracking-tightest text-text-primary ${mobile ? "hidden" : "hidden min-[1800px]:inline"}`}>{title}</span>
+          <span aria-hidden className={`whitespace-nowrap font-display text-card-title font-bold tracking-tightest text-text-primary ${mobile ? "hidden" : "hidden min-[1800px]:inline"}`}>{title}</span>
+          {invitations > 0 && (
+            <span className={cn("pointer-events-none absolute inset-0", !mobile && "md:hidden")}>
+              <span className="sr-only">{t("todayScreen.home.open.invitations", { n: invitations })}</span>
+              <span aria-hidden><NavBadge id="home-invitations" count={invitations} /></span>
+            </span>
+          )}
         </Link>
       </span>
 
@@ -487,36 +497,98 @@ function AreaDirectoryLink({ items, activeItem, label, place, labelOf, badgeOf, 
 }
 
 /** Rendered by the signed-in page in place of the previous function. */
-export function DashboardAreaDirectory({ children, goalGroups }: {
+export function DashboardAreaDirectory({ children, goalGroups, menuGroup, organizationRoutes = [] }: {
   children?: React.ReactNode;
   goalGroups?: DashboardGoalMenuGroups;
+  menuGroup?: DashboardMenuGroup;
+  organizationRoutes?: readonly string[];
 }) {
   const t = useTranslations();
-  const { primary, allItems } = useHeaderPlaces();
+  const { primary, allItems, organizationAreas } = useHeaderPlaces();
   const auth = useAuthOptional();
   const openJournal = useJournalTap(undefined, `${auth?.user?.id ?? ""}:${auth?.activeWorkspaceId ?? ""}`);
+  const phone = phoneMenuAreas(primary, allItems, organizationAreas, organizationRoutes);
+  const active = menuGroup === "company" && !phone.company.length ? undefined : menuGroup;
+  const placesLabel = t("todayScreen.home.stations.title");
+  const companyLabel = t("companyModel.title");
+
+  function areaLink(item: NavItem, child = false) {
+    const Icon = NAV_ICONS[item.iconKey];
+    const AreaLink = child ? LocalizedDocumentLink : Link;
+    const rememberFocus = child || phone.directDirectories.includes(item);
+    return (
+      <AreaLink data-area-priority={primary.includes(item) ? "core" : "more"}
+        href={menuAreaHref(item)}
+        data-menu-area={rememberFocus ? item.id : undefined}
+        {...(child ? {} : { prefetch: false })}
+        data-testid={`header-area-${item.id}`}
+        onClick={event => {
+          if (rememberFocus && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+            rememberGoalOpener(item.id, "menu-area");
+          }
+          if (item.iconKey === "journal") openJournal(event);
+        }}
+        className={cn(
+          "relative flex h-full min-h-11 items-center gap-2 rounded-lg border border-ink-600 bg-ink-800 p-3 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue md:min-h-20",
+          "max-md:gap-1.5 max-md:px-2 max-md:py-1",
+        )}>
+        <Icon {...iconControl("shrink-0 text-brand-blue")} aria-hidden />
+        <span className="min-w-0 [overflow-wrap:anywhere]">{t(item.tabLabelKey)}</span>
+        <NavBadge id={item.id} count={item.id === "admin" ? 0 : auth?.badges?.[item.id] ?? 0} />
+        <NavLinkPending />
+      </AreaLink>
+    );
+  }
+
+  function groupLink(group: DashboardMenuGroup, label: string) {
+    return (
+      <li className={group === "places" ? "col-span-2 min-w-0 md:hidden" : "col-span-6 md:hidden"}>
+        <LocalizedDocumentLink href={dashboardMenuGroupHref(group)} data-menu-group={group}
+          onClick={event => {
+            if (!event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) rememberGoalOpener(group, "menu-group");
+          }}
+          className="flex h-full min-h-11 items-center gap-1.5 rounded-lg border border-ink-600 bg-ink-800 px-2 py-1 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue">
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{label}</span>
+          <ChevronRight {...iconControl("shrink-0")} aria-hidden />
+        </LocalizedDocumentLink>
+      </li>
+    );
+  }
+
+  const title = active === "company" ? companyLabel : active === "places" ? placesLabel : t("common.nav.areas");
+
   return (
-    <section data-navigation-screen="menu" className="mx-auto grid max-w-5xl gap-4">
-      <NavigationBack href="/dashboard" label={t("auth.onboarding.back")} testId="navigation-back" />
-      <h1 className="font-display text-2xl font-bold">{t("common.nav.areas")}</h1>
-      <DashboardMenuGoals groups={goalGroups} />
-      {children}
-      <ul data-testid="header-nav-directory" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
-        {allItems.map(item => {
-          const Icon = NAV_ICONS[item.iconKey];
-          return (
-            <li key={item.id} className={primary.includes(item) ? "md:hidden" : undefined}>
-              <Link data-area-priority={primary.includes(item) ? "core" : "more"} href={item.id === "area:people" ? PEOPLE_MENU_HREF : item.href} prefetch={false} data-testid={`header-area-${item.id}`}
-                onClick={item.iconKey === "journal" ? openJournal : undefined}
-                className="relative flex h-full min-h-20 items-center gap-2 rounded-lg border border-ink-600 bg-ink-800 p-3 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue">
-                <Icon {...iconControl("shrink-0 text-brand-blue")} aria-hidden />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{t(item.tabLabelKey)}</span>
-                <NavBadge id={item.id} count={item.id === "admin" ? 0 : auth?.badges?.[item.id] ?? 0} />
-                <NavLinkPending />
-              </Link>
-            </li>
-          );
-        })}
+    <section data-navigation-screen="menu" data-menu-pane={active ?? "root"} className="mx-auto grid max-w-5xl gap-4 max-md:gap-2">
+      <NavigationBack href={active ? dashboardGoalHref("menu") : "/dashboard"}
+        label={t("auth.onboarding.back")} testId="navigation-back" />
+      <h1 className="font-display text-2xl font-bold max-md:text-xl">{title}</h1>
+      {!active && <DashboardMenuGoals groups={goalGroups} phoneDirectory />}
+      {!active && children && (
+        <div className="contents" data-menu-area="organization" onClick={event => {
+          if (!event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+            rememberGoalOpener("organization", "menu-area");
+          }
+        }}>{children}</div>
+      )}
+      {active === "places" && <DashboardMenuSharedPlaces heading={false} />}
+      <ul data-testid="header-nav-directory" className={cn(
+        "grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2",
+        active ? "max-md:grid-cols-2 max-md:gap-1.5" : "max-md:grid-cols-6 max-md:gap-1.5",
+      )}>
+        {active
+          ? phone[active].map(item => <li key={item.id} className="min-w-0">{areaLink(item, true)}</li>)
+          : allItems.filter(item => item.id !== "overview").map(item => (
+              <li key={item.id} className={cn(
+                primary.includes(item) && "min-w-0 max-md:col-span-2 md:hidden",
+                phone.directDirectories.includes(item)
+                  ? "min-w-0 max-md:col-span-2"
+                  : !primary.includes(item) && "hidden md:block",
+              )}>
+                {areaLink(item)}
+              </li>
+            ))}
+        {!active && groupLink("places", placesLabel)}
+        {!active && phone.company.length > 0 && groupLink("company", companyLabel)}
       </ul>
     </section>
   );

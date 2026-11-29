@@ -91,10 +91,12 @@ describe("ŠIANDIEN reads as one clear page on a phone (IA 2026-09-13 §5)", () 
     const header = read("components/app/conversation/chat/conversation-header.tsx");
     const opener = header.match(/<Link\b[^>]*href=\{dashboardGoalHref\("menu"\)\}[^>]*>/)?.[0];
     expect(opener).toMatch(/className=\{phone \? cn\("[^"]*\bmin-h-11\b/);
-    const tile = header.match(/<Link\b[^>]*data-area-priority=[^>]*>/)?.[0];
+    const tile = header.match(/<AreaLink\b[\s\S]*?className=\{cn\(([\s\S]*?)\)\}>/)?.[0];
     expect(PEOPLE_MENU_HREF).toBe("/dashboard/company/people?view=menu");
-    expect(tile).toContain('href={item.id === "area:people" ? PEOPLE_MENU_HREF : item.href}');
-    expect(tile).toMatch(/className="[^"]*\bmin-h-20\b/);
+    expect(tile).toContain("href={menuAreaHref(item)}");
+    expect(read("lib/navigation/dashboard-menu-areas.ts")).toContain('item.id === "area:people" ? PEOPLE_MENU_HREF : item.href');
+    expect(tile).toMatch(/\bmin-h-20\b/);
+    expect(tile).toMatch(/\bmin-h-11\b/);
   });
 });
 

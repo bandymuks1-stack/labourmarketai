@@ -1,5 +1,5 @@
 /** The opener belongs to the current browser entry, including after a document is discarded. */
-export function rememberGoalOpener(id: string, location: "home" | "menu", page?: number) {
+export function rememberGoalOpener(id: string, location: "home" | "menu" | "menu-group" | "menu-area", page?: number) {
   window.history.replaceState({ ...window.history.state, goalOpener: { id, location, page } }, "");
 }
 

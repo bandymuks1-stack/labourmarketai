@@ -229,7 +229,11 @@ describe("the directory has a destination, keyboard return and no overlay", () =
     const back = read("components/navigation/navigation-back.tsx");
     expect(back).toContain('event.key !== "Escape"');
     expect(back).toContain('querySelector("a")?.click()');
-    expect(back).toContain("opener.focus(");
+    expect(back).toContain('window.addEventListener("popstate"');
+    expect(back).toContain("focusWhenRendered(() =>");
+    expect(back).toContain("link.href === destination.href");
+    expect(back).toContain('destination.pathname.endsWith("/dashboard") && selectedDashboardGoalFromSearch');
+    expect(read("lib/navigation/goal-focus.ts")).toContain("target.focus({ preventScroll: true })");
   });
 
   it("there is no background page or panel to dismiss with an outside click", () => {

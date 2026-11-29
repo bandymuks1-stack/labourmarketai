@@ -95,6 +95,23 @@ test("all three moderator cards fit at 320px without horizontal rail scrolling",
   await expect.poll(() => track.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 });
 
+test("all administration choices are on the first phone screen", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  for (const locale of ["lt", "pl"]) {
+    await page.goto(`/${locale}/dashboard/admin`);
+    const areas = page.getByTestId("admin-control-areas").getByRole("link");
+    const queues = page.getByTestId("admin-experience-queue-links").getByRole("link");
+    await expect(areas).toHaveCount(8);
+    await expect(queues).toHaveCount(3);
+    for (const link of [...await areas.all(), ...await queues.all(), page.getByTestId("admin-context-exit")]) {
+      await expect(link).toBeInViewport({ ratio: 1 });
+      const bounds = await link.boundingBox();
+      expect(bounds?.height).toBeGreaterThanOrEqual(44);
+      expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
 test("no score, no stars anywhere on the moderator surface", async ({ page }) => {
   await page.goto("/lt/dashboard/admin?view=experience-disputes");
   await expect(page.getByTestId("experience-dispute-queue")).toBeVisible({ timeout: 60_000 });

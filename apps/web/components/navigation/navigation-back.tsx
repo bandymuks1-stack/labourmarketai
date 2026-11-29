@@ -36,7 +36,7 @@ export function NavigationBack({ href, label, testId }: { href: string; label: s
   const back = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const screen = back.current?.closest("[data-navigation-screen]");
-    const entries = screen?.querySelectorAll<HTMLElement>('[data-testid="function-rail"] a[data-rail-card], [data-testid="intent-more-links"] a, [data-testid="mobile-nav-intents"] a, [data-testid="header-goal-choices"] a');
+    const entries = screen?.querySelectorAll<HTMLElement>('[data-testid="function-rail"] a[data-rail-card], [data-testid="intent-more-links"] a, [data-testid="mobile-nav-intents"] a, [data-testid="header-goal-choices"] a, [data-menu-pane="places"] a[data-menu-area], [data-menu-pane="company"] a[data-menu-area]');
     const entry = Array.from(entries ?? []).find(link => link.getClientRects().length > 0);
     const paged = screen?.querySelector('[data-rail-part="groups"]');
     if (!paged && entry && (document.activeElement === document.body || document.activeElement?.tagName === "MAIN")) {

@@ -202,13 +202,15 @@ describe("header overlays and the area directory have a way back", () => {
   });
   it("the area directory has a Back link and Escape returns focus to the invoking link", () => {
     expect(header).toContain('href={dashboardGoalHref("menu")}');
-    expect(header).toMatch(/<NavigationBack\s+href="\/dashboard"/);
+    expect(header).toContain('href={active ? dashboardGoalHref("menu") : "/dashboard"}');
     const back = read("components/navigation/navigation-back.tsx");
     expect(back).toContain('event.key !== "Escape"');
     expect(back).toContain('back.current?.querySelector("a")?.click()');
     expect(back).toContain('window.addEventListener("popstate"');
     expect(back).toContain("link.href === destination");
-    expect(back).toMatch(/opener\.focus\(/);
+    expect(back).toContain("focusWhenRendered(() =>");
+    expect(back).toMatch(/visibleLinks\.find\(link => link\.href === destination\.href\)\s*\?\?\s*visibleLinks\.find\(link => link\.href === categoryOpener\.href\)/);
+    expect(read("lib/navigation/goal-focus.ts")).toContain("target.focus({ preventScroll: true })");
   });
 });
 

@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { loadOrganizationDoors, ORGANIZATION_DOOR_ROUTES } from "@/lib/company/organization-doors";
 import { OrganizationDoorsServer } from "@/components/app/organization/organization-doors-server";
 import { DashboardAreaDirectory } from "@/components/app/conversation/chat/conversation-header";
-import { selectedDashboardGoal } from "@/lib/navigation/dashboard-goal";
+import { selectedDashboardGoal, selectedDashboardMenuGroup } from "@/lib/navigation/dashboard-goal";
 import { loadSignedInGoalGroups, SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
 
 import { TelemetryView } from "@/components/app/telemetry-view";
@@ -126,11 +127,23 @@ export default async function DashboardHomePage({
 
   const query = await searchParams;
   const category = selectedDashboardGoal(query);
-  if (category === "menu") return (
-    <DashboardAreaDirectory goalGroups={await loadSignedInGoalGroups()}>
-      <OrganizationDoorsServer presentation="menu" />
-    </DashboardAreaDirectory>
-  );
+  if (category === "menu") {
+    const menuGroup = selectedDashboardMenuGroup(query.group);
+    const [goalGroups, organization] = await Promise.all([
+      menuGroup === "places" ? undefined : loadSignedInGoalGroups(),
+      loadOrganizationDoors(),
+    ]);
+    return (
+      <DashboardAreaDirectory
+        goalGroups={goalGroups}
+        menuGroup={menuGroup}
+        organizationRoutes={organization.doors.map(id => ORGANIZATION_DOOR_ROUTES[id])}
+      >
+        <OrganizationDoorsServer presentation="menu"
+          className="max-md:!min-h-11 max-md:flex-row max-md:justify-start max-md:px-2 max-md:py-1 max-md:text-left" />
+      </DashboardAreaDirectory>
+    );
+  }
   if (category === "organization") return <OrganizationDoorsServer presentation="directory" />;
   if (category) return <SignedInGoalNavigation selectedGoal={category} requestedGroup={query.group} />;
 

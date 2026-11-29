@@ -1294,9 +1294,24 @@ test("E-1. an institution trains people and invites a learner by link; a student
   const more = inst.getByTestId("header-nav-more");
   const phoneNav = !(await more.isVisible().catch(() => false));
   await (phoneNav ? inst.getByTestId("header-nav-sheet-trigger") : more).click();
-  await expect(
-    inst.getByTestId(phoneNav ? "header-area-area:education" : "header-area-area:education"),
-  ).toHaveAttribute("href", "/en/dashboard/company/education", { timeout: 30_000 });
+  let education = inst.getByTestId("header-area-area:education");
+  if (phoneNav) {
+    const hub = inst.getByTestId("organization-areas-link");
+    const company = inst.locator('a[data-menu-group="company"]');
+    await expect(hub.or(company)).toBeInViewport({ ratio: 1 });
+    if (await hub.isVisible()) {
+      await hub.click();
+      education = inst.getByTestId("organization-door-directory").locator('a[data-card-id="education"]');
+    } else {
+      await company.click();
+    }
+    await expect(education).toBeInViewport({ ratio: 1 });
+  }
+  await expect(education).toHaveAttribute("href", "/en/dashboard/company/education", { timeout: 30_000 });
+  if (phoneNav) {
+    await education.click();
+    await expect(inst.getByTestId("company-education")).toBeVisible({ timeout: 30_000 });
+  }
   // UX_GAPS I-2: the institution's home leads with the learner invite, not "Describe a need".
   await inst.goto(`${BASE}/en/dashboard`);
   await expect(inst.getByTestId("company-model-primary")).toHaveAttribute(

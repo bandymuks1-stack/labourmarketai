@@ -118,6 +118,7 @@ export function CardRail({
   size = "regular",
   layout = "rail",
   mobileGroups,
+  horizontalPhoneCards = false,
   rememberGoalEntry = false,
   activeId,
   onSelect,
@@ -134,6 +135,7 @@ export function CardRail({
   layout?: "rail" | "grid";
   /** Optional addressable groups in a signed-in compact grid below `sm`. */
   mobileGroups?: { href: string; requestedGroup?: string | string[] };
+  horizontalPhoneCards?: boolean;
   /** The signed-in home remembers which category card opened its next entry. */
   rememberGoalEntry?: boolean;
   activeId?: string | null;
@@ -369,7 +371,7 @@ export function CardRail({
                     compact && layout === "grid"
                       ? cn(
                           "min-h-14 items-center px-2 text-left sm:min-h-20 sm:flex-col sm:items-start sm:p-3",
-                          mobileGroups ? "max-sm:flex-row" : "flex-col flex-row",
+                          mobileGroups || horizontalPhoneCards ? "max-sm:flex-row" : "flex-col flex-row",
                         )
                       : compact
                         ? "min-h-[6.5rem] flex-col items-center text-center max-sm:px-2 sm:items-start sm:p-4 sm:text-left"

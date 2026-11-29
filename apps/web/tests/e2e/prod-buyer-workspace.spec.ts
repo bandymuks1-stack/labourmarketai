@@ -280,13 +280,25 @@ test("B-3b (#3003). the customer finds \"Mano užklausos\" first in More and on 
     const list = page.getByTestId("header-nav-directory");
     await expect(list).toBeVisible({ timeout: 30_000 });
     const door = list.getByTestId("header-area-area:buyer");
+    const menu = list.getByTestId("header-area-area:buyer-menu");
+    await expect(door).toBeVisible();
     const hrefs = await list
       .locator('[data-testid^="header-area-"]:visible')
       .evaluateAll((els) => els.map((e) => e.getAttribute("href")));
     console.info(`[nav] buyer ${phone ? "sheet" : "More"}: ${hrefs.join(" ")}`);
     await expect(door).toHaveAttribute("href", "/lt/dashboard/buyer");
-    await expect(list.getByTestId("header-area-area:buyer-menu")).toHaveAttribute("href", "/lt/dashboard/buyer?tab=menu");
+    await expect(menu).toHaveAttribute("href", "/lt/dashboard/buyer?tab=menu");
     expect(new Set(hrefs).size, `duplicate destinations: ${hrefs.join(" ")}`).toBe(hrefs.length);
+    if (phone) {
+      await expect(door).toBeInViewport({ ratio: 1 });
+      await expect(menu).toBeInViewport({ ratio: 1 });
+      await menu.click();
+      await expect(page).toHaveURL(/\/lt\/dashboard\/buyer\?tab=menu$/);
+      const notes = page.getByTestId("buyer-tab-notes");
+      await expect(notes).toBeInViewport({ ratio: 1 });
+      await notes.click();
+      await expect(page).toHaveURL(/\/lt\/dashboard\/buyer\?tab=notes$/);
+    }
     await close();
   }
 });

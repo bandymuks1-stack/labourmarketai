@@ -42,7 +42,7 @@ export async function OrganizationDoorsServer({
   const label = ariaLabel ?? t("label");
   if (presentation === "menu") {
     return <PremiumActionCard href={dashboardGoalHref("organization")} label={label} icon={Building2}
-      size="compact" testId="organization-areas-link" documentLink />;
+      size="compact" testId="organization-areas-link" documentLink className={className} />;
   }
   // SEP-4 (DEMAND ≠ SUPPLY): a staffing agency's intake declares what it
   // OFFERS (`agency_offer`), so its door is named for supply, not for need.
@@ -57,7 +57,7 @@ export async function OrganizationDoorsServer({
       <section data-navigation-screen="organization" data-testid="organization-door-directory" className="mx-auto grid w-full max-w-5xl gap-4">
         <NavigationBack href={dashboardGoalHref("menu")} label={nav("auth.onboarding.back")} testId="navigation-back" />
         <h1 className="font-display text-2xl font-bold">{label}</h1>
-        <CardRail layout="grid" size="compact" label={label} testId="function-rail"
+        <CardRail layout="grid" size="compact" horizontalPhoneCards label={label} testId="function-rail"
           prevLabel={nav("common.nav.previous")} nextLabel={nav("common.nav.next")}
           cards={doors.map(door => ({ ...door, iconKey: ORGANIZATION_DOOR_ICONS[door.id] }))} />
       </section>
