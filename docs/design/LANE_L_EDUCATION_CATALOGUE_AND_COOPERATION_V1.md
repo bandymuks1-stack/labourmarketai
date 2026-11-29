@@ -119,7 +119,9 @@ Semantics:
 - Sharing: for `education_partner`, only a need whose `opportunity_type` is `internship` or `apprenticeship`. An employer cannot push general hiring to a school through this door.
 - Candidate offers are refused for `education_partner` in V1. An institution never offers a learner to an employer: the learner applies themselves through the existing interest button, so consent stays with the person.
 - The shared-requests list returns both kinds and names the kind of each share.
-- Rollback refuses while any `education_partner` row exists (revoke first). Otherwise it restores the previous behaviour and drops the column.
+- Recovery has two stages, because a revoke keeps the connection row (revoked, not deleted):
+  - **Before first use (no `education_partner` row has ever existed):** a full rollback restores the previous behaviour and drops the column. It refuses if any `education_partner` row exists, in any status.
+  - **After first use:** forward-only and history-preserving. A follow-up migration revokes every open `education_partner` connection, ends its shares and thread access, and makes the institution invitation refuse new ones. The column and every row stay, so no connection or message history is lost, and every `agency_client` behaviour is unchanged. The column is never dropped while it holds rows.
 
 ### 4.3 Messaging and the organization doors
 
