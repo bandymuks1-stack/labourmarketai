@@ -6,11 +6,11 @@ import { describe, expect, it } from "vitest";
 /**
  * Historical date correction v1 (function 2.28): EVIDENCE ONLY, NOT APPLIED.
  *
- * Owner decision 2026-10-14, option C: hold all 165 dates, correct none.
+ * Owner decision 2026-10-14, option C: hold all dates, correct none.
  * Owner decision 2026-11-18: the production record list leaves the public
  * repository. The reviewed SQL (once a migration, never applied) and its
  * rollback live in the owner's private evidence store; this repository keeps
- * only the method, the counts and the two sha256 values that identify them.
+ * only the method, the status and the two sha256 values that identify them.
  * These pins prove:
  *   - the README names both hashes, so the private copy stays traceable;
  *   - no file in the public evidence folder carries a record id, a 2023 date,
