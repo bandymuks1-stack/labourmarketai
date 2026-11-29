@@ -30,7 +30,7 @@ import { menuAreaHref, phoneMenuAreas } from "@/lib/navigation/dashboard-menu-ar
 import { rememberGoalOpener } from "@/lib/navigation/goal-focus";
 import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
 import { NavigationBack } from "@/components/navigation/navigation-back";
-import { DashboardMenuGoals, DashboardMenuSharedPlaces, type DashboardGoalMenuGroups } from "@/components/navigation/dashboard-goal-choices";
+import { DashboardMenuGoals, DashboardMenuSharedPlaces, useDashboardGoalLabel, type DashboardGoalMenuGroups } from "@/components/navigation/dashboard-goal-choices";
 import { WorkspaceChip } from "./workspace-chip";
 import { iconControl } from "./icon-scale";
 
@@ -193,7 +193,7 @@ export function ConversationHeader({
           <span aria-hidden className={`whitespace-nowrap font-display text-card-title font-bold tracking-tightest text-text-primary ${mobile ? "hidden" : "hidden min-[1800px]:inline"}`}>{title}</span>
           {invitations > 0 && (
             <span className={cn("pointer-events-none absolute inset-0", !mobile && "md:hidden")}>
-              <span className="sr-only">{t("todayScreen.home.open.invitations", { n: invitations })}</span>
+              <span className="sr-only">{t("auth.notifications.types.pending_invitations")} ({invitations})</span>
               <span aria-hidden><NavBadge id="home-invitations" count={invitations} /></span>
             </span>
           )}
@@ -509,7 +509,7 @@ export function DashboardAreaDirectory({ children, goalGroups, menuGroup, organi
   const openJournal = useJournalTap(undefined, `${auth?.user?.id ?? ""}:${auth?.activeWorkspaceId ?? ""}`);
   const phone = phoneMenuAreas(primary, allItems, organizationAreas, organizationRoutes);
   const active = menuGroup === "company" && !phone.company.length ? undefined : menuGroup;
-  const placesLabel = t("todayScreen.home.stations.title");
+  const placesLabel = useDashboardGoalLabel("menu") ?? t("common.nav.more");
   const companyLabel = t("companyModel.title");
 
   function areaLink(item: NavItem, child = false) {

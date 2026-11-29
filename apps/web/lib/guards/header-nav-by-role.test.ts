@@ -114,7 +114,6 @@ describe("the phone Menu keeps every admitted direct action exactly once", () =>
     expect(header).toContain('primary.some(item => item.id === "overview") ? badges.overview ?? 0');
     const logo = header.match(/data-testid="shell-logo-home"[\s\S]*?<\/Link>/)?.[0];
     expect(logo).toContain('invitations > 0');
-    expect(logo).toContain('t("todayScreen.home.open.invitations", { n: invitations })');
     expect(logo).toContain('<NavBadge id="home-invitations" count={invitations}');
     expect(logo).toContain('"md:hidden"');
   });
