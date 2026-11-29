@@ -67,45 +67,45 @@ The owner ordered all cloud agents, merges and deploys to stop. Coordination mov
 - **Not checked, with reason:** a FREE organization's limits in production (no non-VIP organization account in the owner's browser; agents do not sign in with credentials on production); checkout initiation (a VIP organization is refused at checkout by design). Both need an owner decision on a synthetic non-VIP pilot organization.
 - **Codex app:** project "LabourMarket.ai" now opens the canonical repository (app-state backup on the owner's computer). A session of the app's own runtime there loaded the repository `AGENTS.md` and named this register. Old thread history unchanged.
 
-### Owner decisions, 2026-11-30 (answers to the 33-question owner questionnaire; full text in the private record)
+### Owner decisions, 2026-11-30 (answers to the owner questionnaire)
 
-Binding until the owner changes them. Proposed parameters the owner marked as not yet approved stay proposals.
+Binding until the owner changes them. Conditions, parameters and the full text are in the private record; parameters the owner marked as proposals stay proposals.
 
 | # | Topic | Decision |
 |---|---|---|
-| 1 | Deploy block (#3870) | A: test-only revert merged; the CI guard stays; the walk returns in a compliant form. Detail in the private record. |
-| 2 | Payments while the terms are unpublished | B now, C later: payments switched off after the pre-checks named in the private record, or an equivalent safe separation; Stripe stays LIVE; VIP untouched. |
-| 3 | B2B terms (#2842) | A: finish the draft for lawyer and accountant review; monthly billing only; no annual plans or discounts; no public trial; seller per the earlier model; invoices through Stripe. Not published or sold without a separate permission. |
-| 4 | VAT and invoices | A: close #2682 and #3047 only after checking no needed guard is lost; update #2685, #2701, #2704 for START and the accountant's model; isolated TEST; RED approval separately. |
-| 5 | Stripe TEST | A: an isolated GitHub Actions TEST environment with a restricted key added by the owner; LIVE untouched. |
-| 6 | Old price | C: kept until sale readiness; archive only with a separate permission. |
-| 7 | GitHub history | C: clean replacement PRs, an inventory of non-public data and a GitHub Support request; no force-push, rewrite or branch deletion without a separate permission. 2.28 stays C. |
-| 8 | Register | A: #3871 merged; the register shows production facts, not merges. |
-| 9 | Plans | A: the latest plan structure; FREE gets no new limits on free functions; worker profile and Living CV free; remove the outdated VIP and three-view logic from #2474; finish START limits; agency, AI and add-on pricing wait for usage data. |
-| 10 | LMC credits | A: keep the code; #2647 held; nothing sold or switched on. |
-| 11 | Agencies (#3353) | A with conditions: pseudonymised candidate until the lawful hand-over; commissions, responsibility and hand-over history recorded; RED approval of the SQL and security evidence. |
-| 12 | Teams and projects | A, extended later: team lead, foreman and project manager kept apart; the lead is a label first; removal keeps history, hours and evidence; the existing permission model. |
-| 13 | One organization, several activities | A: activity roles separate from paid-plan rights; planned with BUSINESS to avoid a double rework. |
-| 14 | External links (#2471) | A: direction approved; migration and consent text for RED approval. |
-| 15 | AI and translation | A in stages: verify the current provider, quotas and data transfer first; paid use only with a separate permission; no own translation server now. |
-| 16 | Voice journal | B: assess the current provider, free quotas and device options first; the worker checks the text before saving; paid services only with permission. |
-| 17 | MCP (#2923) | B: keep working organization, agency and import tools; finish the audience-binding security fix; access by identity, membership, rights, plan and explicit permissions. |
-| 18 | Organization history, person without an account | B now, A later: 2.27 unblocked per decision 0030; the privacy contact serves people without an account. |
-| 19 | Synthetic test data | B: one labelled journal template for the synthetic worker; no fake public objects; 7.7 re-assessed against the current plans and VIP. |
-| 20 | Public profiles | A: finish the existing function; opt-in, noindex first; no second profile or catalogue. |
-| 21 | Markets and languages | Modified B: priority order recorded in the private record; a language is switched on only when fully translated and checked. |
-| 22 | Mobile apps | A: prepare closed testing; no accounts bought or public release without permission. |
-| 23 | Notifications | A: finish push, prepare owner Telegram alerts; SMS and WhatsApp later; no messages to real users without permission. |
-| 24 | Goods and logistics | A: keep #2713; expansion after the priority work. |
-| 25 | Service marketplace extensions | A in stages: reviews and disputes through the existing mechanism, policy for separate approval; housing kept as a direction; swipe feed later. |
-| 26 | Journal documents and automations | Modified A: finish the journal → hours → approvals → projects chain first, then acts and invoice drafts from approved hours; nothing issued or sent automatically. |
-| 27 | AI agents | A with a reservation: principles recorded, nothing built until M4. |
-| 28 | Learning | A: contextual navigation for 11.9; 11.10 with a real training provider. |
-| 29 | ESCO archive (#2463) | A with a restore proof before any production deletion. |
-| 30 | Eurostat and partners | A: monthly import on the existing infrastructure; restricted keys only for approved partners. |
-| 31 | Admin tools | A with limits: read and test modes for the admin only, after security checks. |
-| 32 | GitHub and Supabase | A: a read-only key for schema checks; automatic migrations stay off. |
-| 33 | Second Codex project | B now, C after checking the old folder for unique work. |
+| 1 | Deploy block (#3870) | A |
+| 2 | Payments until the terms are published | B now, C later |
+| 3 | B2B terms (#2842) | A |
+| 4 | VAT and invoices (#2685, #2701, #2704; #2682, #3047) | A |
+| 5 | Isolated Stripe TEST | A |
+| 6 | Old Stripe price | C |
+| 7 | GitHub history (#3865, #2362) | C |
+| 8 | Function register (#3871) | A |
+| 9 | Plans (#2474) | A |
+| 10 | LMC credits (#2647) | A |
+| 11 | Agencies (#3353) | A with conditions |
+| 12 | Teams and projects (#3289, #3295) | A, extended later |
+| 13 | One organization, several activities | A |
+| 14 | External profile links (#2471) | A |
+| 15 | AI and translation | A in stages |
+| 16 | Voice journal | B |
+| 17 | AI assistant access (#2923) | B |
+| 18 | Organization history, person without an account | B now, A later |
+| 19 | Synthetic test data | B |
+| 20 | Public profiles | A |
+| 21 | Markets and languages | modified B |
+| 22 | Mobile apps | A |
+| 23 | Notifications | A |
+| 24 | Goods and logistics (#2713) | A |
+| 25 | Service marketplace extensions | A in stages |
+| 26 | Journal documents and automations | modified A |
+| 27 | AI agents | A with a reservation |
+| 28 | Learning | A |
+| 29 | ESCO archive (#2463) | A with a restore proof |
+| 30 | Eurostat and partners | A |
+| 31 | Admin tools | A with limits |
+| 32 | GitHub and Supabase settings | A |
+| 33 | Second Codex project entry | B, later C |
 
 ### Production result, 2026-11-29 evening — owner-approved merges
 
