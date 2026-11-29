@@ -35,3 +35,15 @@ export function journalReviewEntityId(
 ): string {
   return deterministicEntityId(`journal_review_decided:${entryId}:${decision}`);
 }
+
+/** The historical UUID was a one-way hash. Match only the worker's already
+ * authorized records and the outcomes journal review could have emitted. */
+export function findHistoricalJournalReviewEntry(
+  noticeId: string,
+  entries: readonly { id: string }[],
+  decisions: readonly string[],
+): string | null {
+  return entries.find((entry) =>
+    decisions.some((decision) => journalReviewEntityId(entry.id, decision) === noticeId),
+  )?.id ?? null;
+}

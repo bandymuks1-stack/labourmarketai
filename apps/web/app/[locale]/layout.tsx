@@ -3,7 +3,7 @@ import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/visual/theme-default";
 import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
-import { AnalyticsConsentBanner } from "@/components/app/analytics-consent";
+import { AnalyticsConsentBanner, ConsentPageOrder } from "@/components/app/analytics-consent";
 import { CONSENT_BOOTSTRAP_SCRIPT } from "@/lib/consent/analytics-consent";
 import {
   BASE_CLIENT_MESSAGE_ROOTS,
@@ -239,7 +239,7 @@ export default async function LocaleLayout({
               Rendered BEFORE the page, in the flow, so it never covers it;
               on /auth/* the auth layout renders it below the form instead.
               Strings are passed in, so no client message root is added. */}
-          <AnalyticsConsentBanner
+          <ConsentPageOrder banner={<AnalyticsConsentBanner
             strings={{
               label: consentT("banner.label"),
               text: consentT("banner.text"),
@@ -247,8 +247,9 @@ export default async function LocaleLayout({
               refuse: consentT("banner.refuse"),
               more: consentT("banner.more"),
             }}
-          />
-          {children}
+          />}>
+            {children}
+          </ConsentPageOrder>
         </NextIntlClientProvider>
       </body>
     </html>

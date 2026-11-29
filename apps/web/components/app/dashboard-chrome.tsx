@@ -1,8 +1,13 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { usePathname } from "@/lib/i18n/navigation";
+
+import { useDashboardGoalLabel } from "@/components/navigation/dashboard-goal-choices";
 import { dashboardChromeMode } from "@/lib/config/navigation";
+import { usePathname, useRouter } from "@/lib/i18n/navigation";
+import { dashboardGoalHref, selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
+import { goalFromFragment } from "@/lib/navigation/public-intents";
 import {
   ConversationHeader,
   type ConversationNavLabels,
@@ -118,7 +123,22 @@ export function DashboardChrome({
   nav: ConversationNavLabels;
 }) {
   const pathname = usePathname();
-  const mode = dashboardChromeMode(pathname);
+  const search = useSearchParams();
+  const category = pathname === "/dashboard" ? selectedDashboardGoalFromSearch(search) : null;
+  const categoryLabel = useDashboardGoalLabel(category);
+  const mode = category ? "panel" : dashboardChromeMode(pathname);
+
+  const router = useRouter();
+  useEffect(() => {
+    if (mode !== "conversation") return;
+    const restoreSharedGoal = () => {
+      const id = goalFromFragment(window.location.hash);
+      if (id && !window.location.search) router.replace(dashboardGoalHref(id));
+    };
+    restoreSharedGoal();
+    window.addEventListener("hashchange", restoreSharedGoal);
+    return () => window.removeEventListener("hashchange", restoreSharedGoal);
+  }, [mode, router]);
 
   // Flag the conversation surface on <html> so globals.css can lift the global
   // language-feedback FAB above the chat's composer. The FAB is a SIBLING of
@@ -145,7 +165,7 @@ export function DashboardChrome({
   if (mode === "panel") {
     return (
       <div className="flex min-h-[100dvh] flex-col bg-ink-900" data-chrome="simple" data-surface={mode}>
-        <ConversationHeader title={headerTitle} nav={nav} />
+        <ConversationHeader title={headerTitle} nav={nav} categoryLabel={categoryLabel} />
         <main className="relative z-10 mx-auto w-full max-w-container flex-1 px-4 pt-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-12 sm:pt-6 md:pb-8">
           <SlotBoundary>
             {children}

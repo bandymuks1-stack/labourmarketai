@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   loadWorkerOpportunities,
+  loadWorkerPlatformDemand,
   type OpportunityCard,
   type SavedVacancyRow,
   type WorkerReadiness,
@@ -9,11 +10,15 @@ import {
 import {
   getWorkerJobRecommendations,
   loadUnseenRecommendationCount,
+  loadUnseenRecommendations,
 } from "@/lib/opportunities/recommendations";
 import type { DiscoveryFilterState } from "@/lib/opportunities/discovery-filters";
 import type { JobRecommendation } from "@/lib/opportunities/recommendations-model";
 import type { InterestStatus } from "@/lib/opportunities/interest-snapshot";
-import type { MyInterestViewRow } from "@/lib/opportunities/my-interest-view";
+import { buildMyInterestView, type MyInterestViewRow } from "@/lib/opportunities/my-interest-view";
+import { listMyInterestSignals } from "@/lib/opportunities/interest";
+import { createClient } from "@/lib/supabase/server";
+import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import type {
   ExternalOpportunityCardV1,
   ExternalVacanciesResultV1,
@@ -235,6 +240,36 @@ export async function loadWorkerOpportunityMatches(input: {
   };
 }
 
+/** An older response still belongs to the caller's own interest record,
+ * even if the demand is no longer visible on the current board. */
+export async function loadWorkerInterestNotice(
+  userId: string,
+  signalId: string,
+  expectedRequestId?: string,
+): Promise<{ kind: "ok"; row: MyInterestViewRow } | { kind: "missing" | "unavailable" }> {
+  const supabase = await createClient();
+  const worker = await readWorkerCoreRow({ supabase, userId });
+  if (!worker.ok) return { kind: "unavailable" };
+  if (!worker.value) return { kind: "missing" };
+  const signals = await listMyInterestSignals(supabase, worker.value.id, signalId);
+  if (!signals.available) return { kind: "unavailable" };
+  const signal = signals.rows.find((row) =>
+    row.requestId && (!expectedRequestId || row.requestId === expectedRequestId),
+  );
+  if (!signal) return { kind: "missing" };
+  const board = await loadWorkerPlatformDemand();
+  if (board.kind !== "ready" || board.needsDataAccess) return { kind: "unavailable" };
+  const live = board.opportunities.find(({ need }) => need.id === signal.requestId)?.need;
+  const facts = live ? [[live.id, {
+    roleText: live.roleText ?? null,
+    companyName: live.companyName ?? null,
+    locationLabel: live.locationLabel ?? null,
+    country: live.country ?? null,
+  }] as const] : [];
+  const [row] = buildMyInterestView([signal], new Map(facts));
+  return row ? { kind: "ok", row } : { kind: "missing" };
+}
+
 /** Default ports: the real seen repository + the app's error reporting. */
 const defaultPorts: MarkShownPorts = {
   writeSeen: (ids) => writeOpportunitySeen(ids),
@@ -272,6 +307,9 @@ export async function markOpportunitiesShown(
 ): Promise<MarkShownOutcome> {
   return runMarkShown(ports, input);
 }
+
+/** The exact platform jobs behind the unseen-match notification. */
+export const loadUnseenMarketplaceMatches = loadUnseenRecommendations;
 
 /** The aggregate "new matching jobs" attention count, through the canonical
  *  use case. `newCount` is derived over ALL recommendable matches (never the
