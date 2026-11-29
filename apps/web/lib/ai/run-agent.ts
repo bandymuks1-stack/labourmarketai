@@ -354,7 +354,8 @@ export async function runAiAgentCore<T = unknown>(
       status: "needs_review",
       reason: "budget_exceeded",
       detail: `daily run budget reached (${opts.runsToday}/${cfg.dailyRunBudget})`,
-      routing: skippedAudit(decision),
+      // Pre-dispatch refusal: persisted as `rejected`, never as spend.
+      routing: skippedAudit({ ...decision, blocked: "daily_run_budget" }),
     };
   }
 
@@ -367,7 +368,8 @@ export async function runAiAgentCore<T = unknown>(
       status: "needs_review",
       reason: "budget_exceeded",
       detail: `organization daily AI allowance reached (${opts.orgRunsToday}/${opts.orgDailyRunCap}); resets at 00:00 UTC`,
-      routing: skippedAudit(decision),
+      // Pre-dispatch refusal: persisted as `rejected`, never as spend.
+      routing: skippedAudit({ ...decision, blocked: "org_daily_run_cap" }),
     };
   }
 

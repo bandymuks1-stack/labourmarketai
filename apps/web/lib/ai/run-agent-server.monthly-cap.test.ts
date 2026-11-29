@@ -96,4 +96,41 @@ describe("runAiAgent (live) — monthly cap refusal is not spend", () => {
     expect(await readMonthAiSpendEurBestEffort(undefined, new Date(), 1)).toBeCloseTo(1, 10);
     expect(usageLedgerReadClient).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["global daily run budget", { runsToday: 10 }, "daily_run_budget", "daily run budget reached"],
+    [
+      "per-organization daily cap",
+      { orgRunsToday: 3, orgDailyRunCap: 3 },
+      "org_daily_run_cap",
+      "organization daily AI allowance reached",
+    ],
+  ] as const)(
+    "a %s refusal persists as rejected and never adds to the month's spend",
+    async (_label, budgetOpts, blocked, detail) => {
+      // Under the monthly cap (€1 spent of €5): only the daily guard refuses.
+      vi.stubEnv("AI_MONTHLY_COST_CAP_EUR", "5");
+      const out = await runAiAgent(
+        "matching_explanation",
+        {
+          workerSkills: ["tiling"],
+          companyNeed: "Two tilers for a six-week bathroom renovation in Vilnius.",
+        },
+        { locale: "en", ...budgetOpts },
+      );
+      expect(out.status).toBe("needs_review");
+      if (out.status === "needs_review") {
+        expect(out.reason).toBe("budget_exceeded");
+        expect(out.detail).toContain(detail);
+      }
+      expect(out.routing?.blocked).toBe(blocked);
+
+      expect(persistUsageCostEvent).toHaveBeenCalledTimes(1);
+      const record = vi.mocked(persistUsageCostEvent).mock.calls[0]![0] as AiRoutingAuditRecord;
+      const row = buildUsageCostEventRow(record);
+      expect(row.cost.estimatedCents).toBeGreaterThan(0);
+      expect(row.status).toBe("rejected");
+      expect(await readMonthAiSpendEurBestEffort(undefined, new Date(), 5)).toBeCloseTo(1, 10);
+    },
+  );
 });
