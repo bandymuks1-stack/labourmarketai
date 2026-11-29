@@ -23,6 +23,12 @@ begin
      and name_en = 'Organization'
      and name_lt = 'Organizacija';
   if n <> 1 then
+    -- A database built from migrations alone (CI replay, local stack) still holds the 0002 seed
+    -- row (price null): the €99 figure was data-applied in production only. Nothing to change there.
+    if exists (select 1 from public.plans where slug = 'business' and price_eur_monthly is null) then
+      raise notice 'plans_start_95_v1: unpriced seed row (fresh replay), nothing changed';
+      return;
+    end if;
     raise exception 'plans_start_95_v1: expected exactly one business row at 99 (found %)', n;
   end if;
 
