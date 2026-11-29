@@ -77,6 +77,20 @@ The local inventory, two masked production screenshots and the saved notice patc
 
 ### Payments and subscriptions
 
+**Owner commercial decisions, 2026-11-29 (binding; these supersede earlier conflicting pricing and terms notes):**
+
+| Topic | Decision |
+|---|---|
+| Pricing | FREE €0 / START €95 / BUSINESS €495 / PREMIUM €995 / ENTERPRISE by contract. Recorded in [#3752](https://github.com/bandymuks1-stack/labourmarketai/pull/3752), merged 4f5bd8ba. START at €95 replaces the €99 ORGANIZATION price for new buyers; existing subscribers keep their price. BUSINESS and PREMIUM are sold only once their functions pass the sale gate. |
+| Buyers | Business customers (B2B) only. Prices are shown excluding VAT. |
+| Cancellation and refunds | Paid functions stay active until the end of the paid period. There is no proportional refund, except where the law requires one or a payment was made in error. |
+| Trial | Not offered publicly. Free use already exists without buying a plan, so extra free use is not given. |
+| Invoices | Issued by Stripe and reconciled with accounting. |
+| VAT and the final legal text | To be checked by an accountant and a lawyer before publication. |
+| Live charging | None without a separate, explicit owner permission. |
+| VIP ([#3417](https://github.com/bandymuks1-stack/labourmarketai/pull/3417)) | Merge and deploy approved (owner decision of 2026-11-15, confirmed 2026-11-29). |
+
+
 The register and readiness evidence record a real **€1 LIVE pilot checkout, webhook and 30-day pilot entitlement** on 2026-10-23. The limited pilot is the relevant evidence. Recurring €99 checkout remains held while the pilot pass is active, and the recorded payer portal access does not establish a second billing manager’s access. Payment-failure/expiry entitlement withdrawal, refunds/disputes, organization invoice display, complete paid terms and tax readiness have separate acceptance gates. Current provider configuration was not measured in this handoff. [J-14 and production receipts](https://github.com/bandymuks1-stack/labourmarketai/blob/63d191fa9d3f3ac894beec8fdd97804cfb7bcdff/docs/program/COORDINATION_REGISTER.md), [readiness rows 7.15–7.31](https://github.com/bandymuks1-stack/labourmarketai/blob/63d191fa9d3f3ac894beec8fdd97804cfb7bcdff/docs/program/launch/FULL_FUNCTION_READINESS.md), [decision 0029](https://github.com/bandymuks1-stack/labourmarketai/blob/63d191fa9d3f3ac894beec8fdd97804cfb7bcdff/docs/DECISIONS/0029-commercial-sustainability-and-business-health.md).
 
 [#3047](https://github.com/bandymuks1-stack/labourmarketai/pull/3047) is the recurring checkout safeguard. [#2842](https://github.com/bandymuks1-stack/labourmarketai/pull/2842), [#2685](https://github.com/bandymuks1-stack/labourmarketai/pull/2685), [#2701](https://github.com/bandymuks1-stack/labourmarketai/pull/2701) and [#2704](https://github.com/bandymuks1-stack/labourmarketai/pull/2704) keep terms, tax evidence/copy and invoice display explicit. [#3752](https://github.com/bandymuks1-stack/labourmarketai/pull/3752) attributes target tier design to an owner decision in a documentation draft and expressly leaves sale activation, current pricing, production terms, Stripe settings and charging untouched. [#3252](https://github.com/bandymuks1-stack/labourmarketai/pull/3252) and [#2647](https://github.com/bandymuks1-stack/labourmarketai/pull/2647) concern TEST, including the latter’s unapplied LMC work. [#2441](https://github.com/bandymuks1-stack/labourmarketai/pull/2441) addresses the second live activation gate. [#3417](https://github.com/bandymuks1-stack/labourmarketai/pull/3417) and [#2474](https://github.com/bandymuks1-stack/labourmarketai/pull/2474) overlap on VIP and limits, and [#2203](https://github.com/bandymuks1-stack/labourmarketai/pull/2203) is separate project-to-invoice work.
