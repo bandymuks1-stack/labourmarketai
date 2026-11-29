@@ -67,6 +67,14 @@ The owner ordered all cloud agents, merges and deploys to stop. Coordination mov
 - **Not checked, with reason:** a FREE organization's limits in production (no non-VIP organization account in the owner's browser; agents do not sign in with credentials on production); checkout initiation (a VIP organization is refused at checkout by design). Both need an owner decision on a synthetic non-VIP pilot organization.
 - **Codex app:** project "LabourMarket.ai" now opens the canonical repository (app-state backup on the owner's computer). A session of the app's own runtime there loaded the repository `AGENTS.md` and named this register. Old thread history unchanged.
 
+### Production result, 2026-11-29 evening — owner-approved merges
+
+- **Merged (owner approval by number, Codex clean on the head, required checks green):** #2356 (Next.js 15.5.29 security), #1617, #3708, #3709, #3721, #3713, #2970, #3701, #3731, #3737, #3350, #3866, #3796, #3238, #3864, #3863, #3249, #3862, #3239, #3166. #1619 closed as a duplicate of #1617.
+- **Production:** each group deployed and passed the post-deploy smoke and signed-in checks; no deploy freeze. Key public pages answer 200; `/pricing` lt and en at 1440/375/390 shows START €95, no €99, no trial text, no buy button, no horizontal scroll.
+- **Function proofs:** 11.8 company-governance walk 46308096848 (phone, pass); 7.27 VIP in Chrome for both permanent VIP organizations; 7.2 isolated billing walk 46313505680 (5/5, no Stripe credential, production untouched).
+- **Open:** #3748 Expo (main merged in, lockfile re-resolved on main: Expo packages only, web versions unchanged; CI and Codex pending); #3276 (main merged in, CI and Codex pending); #3747 and #3749 green after re-running checks the coordinator had cancelled, awaiting owner approval; #2362 and #3865 held by the owner (history clean-up first).
+- **Owner steps:** Stripe TEST arming for the production checkout walk (7.13, 7.15, 7.18, 7.21, 7.25); LIVE configuration unchanged; the €99 price stays active by owner decision.
+
 ### Product completion plan, 2026-11-29 (owner order: finish what exists, build nothing new)
 
 Source of status: [`FUNCTION_REGISTER.md`](FUNCTION_REGISTER.md) on `main` `34767760`, 290 function rows: 201 LIVE_VERIFIED, 41 BLOCKED, 21 NOT_IMPLEMENTED, 14 NOT_VERIFIED, 6 FAIL, 4 PASS_CI_ONLY, 2 DUPLICATE, 1 OPTIONAL_TEST. Weakest area: plans, billing and entitlements (5 of 32 rows live). A row is done only when it is LIVE_VERIFIED: deployed, walked in production in Chrome on desktop and phone, and usable by the owner.
