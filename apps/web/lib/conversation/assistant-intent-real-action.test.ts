@@ -322,3 +322,24 @@ describe("the three real-use goals reach their handler in every active locale", 
     expect(classifyIntent(phrase).intent).not.toBe("need-workers");
   });
 });
+
+/**
+ * Codex P2 on #3710: a publication named only as the SUBJECT of an outer
+ * request keeps the outer request's door.
+ */
+describe("publication as the subject keeps the outer request's door", () => {
+  it.each([
+    ["remind me to publish a vacancy tomorrow", "reminder"],
+    ["remind me tomorrow to post a need", "reminder"],
+    ['Translate "post a need" to Dutch', "translate"],
+    ["translate post a need to Dutch", "translate"],
+  ])('"%s" → %s', (phrase, intent) => {
+    expect(classifyIntent(phrase).intent).toBe(intent);
+  });
+  it.each(["post a need", "please publish a vacancy", "can you post a need for 3 welders"])(
+    '"%s" still opens demand intake',
+    (phrase) => {
+      expect(classifyIntent(phrase).intent).toBe("need-workers");
+    },
+  );
+});

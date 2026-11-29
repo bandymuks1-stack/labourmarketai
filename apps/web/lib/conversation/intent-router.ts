@@ -3175,7 +3175,10 @@ const RULES: IntentRule[] = [
       // which is the person's own search (find-work).
       // Explicit publication outranks the generic "new job" (15) and
       // first-person "I want ... job" (10) search readings.
-      p("\\b(post|publish|create|add|place|submit)\\s+(?:(?:a|an|my|our|the|new)\\s+){0,2}(need|vacancy|job\\s+(?:ad|advert|posting|listing))\\b", 18),
+      // ...unless the publication is only the SUBJECT of an outer request
+      // ("remind me to publish a vacancy", 'translate "post a need"'): that
+      // request keeps its own door (Codex P2 on #3710).
+      p("^(?!.*\\b(?:remind\\w*|translat\\w*)\\b).*?\\b(post|publish|create|add|place|submit)\\s+(?:(?:a|an|my|our|the|new)\\s+){0,2}(need|vacancy|job\\s+(?:ad|advert|posting|listing))\\b", 18),
       // SOMEBODY, WITHOUT NAMING A TRADE — in the other four locales. The
       // line above has covered Lithuanian since the demand path was built;
       // "we need people in rotterdam" measured `unknown` on 2026-09-08, as
