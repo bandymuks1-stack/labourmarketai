@@ -11,6 +11,8 @@
  *   D. trialing is full paid access; customer.subscription.updated trialing ->
  *      active parses, applies (no stale/terminal block) and keeps the plan.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 // -- mocks shared by B (route) and C (adapter) --------------------------------
@@ -238,5 +240,13 @@ describe("D. trialing is full paid access and trial_end -> active keeps it", () 
   it("trial ends without payment: past_due stays a flagged grace, cancelled falls back to free", () => {
     expect(ent("past_due")).toEqual(expect.objectContaining({ active: true, grace: true }));
     expect(ent("cancelled").active).toBe(false);
+  });
+});
+
+describe("E. the public pricing card promises a trial only when the trial is on", () => {
+  it("pricing-table gates trialNote on billingTrialEnabled()", () => {
+    const src = readFileSync(join(__dirname, "../../components/marketing/pricing-table.tsx"), "utf8");
+    expect(src).toMatch(/const trialOn = billingTrialEnabled\(\);/);
+    expect(src).toMatch(/\{trialOn && billingOn && confirmed[^}]*\? \(\s*<p[^>]*pricing-trial-/);
   });
 });
