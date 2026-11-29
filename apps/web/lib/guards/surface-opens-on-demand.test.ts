@@ -78,7 +78,18 @@ describe("administration opens on demand, it is not served by default", () => {
   it("the relationship reads do not run when an administration area is open", () => {
     // The org list is shared (both screens need it). Everything else belongs
     // to the relationship screen and must sit AFTER the early return.
-    const early = src.indexOf("if (openArea)");
+    // A dedicated invitation notice may read its own mailbox before the org list.
+    // Its guard explicitly excludes all administration areas, including a mixed URL.
+    const inviteStart = src.indexOf('if (!openArea && view === "pending-invitations")');
+    const inviteEnd = src.indexOf("\n  }\n", inviteStart);
+    expect(inviteStart).toBeGreaterThan(0);
+    expect(inviteEnd).toBeGreaterThan(inviteStart);
+    const invite = src.slice(inviteStart, inviteEnd);
+    expect(invite).toContain("listInvitationsForMe()");
+    expect(invite).not.toMatch(/listMyEngagementsResult\(|listMySentInvitations\(|listMyTeamEnquiries\(/);
+    const general = src.slice(0, inviteStart) + src.slice(inviteEnd);
+    const early = general.indexOf("if (openArea)");
+    expect(early).toBeGreaterThan(0);
     for (const read of [
       "listMyEngagementsResult()",
       "listInvitationsForMe()",
@@ -86,7 +97,7 @@ describe("administration opens on demand, it is not served by default", () => {
       "listMyTeamEnquiries()",
     ]) {
       expect(
-        src.indexOf(read),
+        general.indexOf(read),
         `${read} runs before the administration early-return — an admin area must not pay for the relationship screen`,
       ).toBeGreaterThan(early);
     }

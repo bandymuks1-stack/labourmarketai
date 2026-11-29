@@ -18,8 +18,14 @@ import {
 } from "@/lib/opportunities/saved-opportunities";
 import { SaveVacancyButton } from "@/components/marketing/save-vacancy-button";
 import { formatUtcDate } from "@/lib/time/display";
+import { jobPageDescription } from "@/lib/seo/job-page-description";
 import { jsonLdScript } from "@/lib/seo/json-ld";
-import { buildJobDetailJsonLd } from "@/lib/seo/public-job-json-ld";
+import {
+  buildJobDetailJsonLd,
+  PUBLIC_JOB_GENERIC_TITLE,
+  publicJobCatalogueName,
+  publicJobName,
+} from "@/lib/seo/public-job-json-ld";
 import { MARKETING_ORIGIN } from "@/lib/domain/canonical";
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { TrackedCta } from "@/components/app/tracked-cta";
@@ -110,10 +116,11 @@ export async function generateMetadata({
   // in the READER'S language when the catalogue knows the profession (the
   // registry the board card heads with), else the publisher's own label.
   // Nothing is machine-translated.
-  const title =
-    (await localizedProfessionName(active, preview.professionSlug)) ??
-    preview.occupation ??
-    GENERIC_TITLE[active];
+  const title = publicJobName(
+    preview,
+    await localizedProfessionName(active, preview.professionSlug),
+    PUBLIC_JOB_GENERIC_TITLE[active],
+  );
 
   // The ONE public-page metadata builder: brand suffix, canonical, the SAME
   // hreflang variants the jobs sitemap declares (`hreflangAlternates` inside
@@ -124,7 +131,14 @@ export async function generateMetadata({
     locale: active,
     path: `/jobs/${id}`,
     title,
-    description: DESCRIPTION[active],
+    // Distinct per ad (2026-11-09 indexing audit): built only from what a
+    // signed-out reader already sees on this page — the anonymous preview.
+    description: jobPageDescription({
+      locale: active,
+      title,
+      chips: vacancyFactChips(preview, active),
+      published: preview.publishedAt ? formatUtcDate(preview.publishedAt, active) : null,
+    }),
   });
 }
 
@@ -140,27 +154,6 @@ async function localizedProfessionName(
 }
 
 type L = Record<ActiveLocale, string>;
-
-const DESCRIPTION: L = {
-  en: "Open vacancy on LabourMarket.ai. Sign in to see the employer, the location and how to apply.",
-  lt: "Laisva darbo vieta LabourMarket.ai. Prisijunk, kad matytum darbdavį, vietovę ir kaip kandidatuoti.",
-  ru: "Открытая вакансия на LabourMarket.ai. Войдите, чтобы увидеть работодателя, местоположение и способ подачи заявки.",
-  nl: "Openstaande vacature op LabourMarket.ai. Log in om de werkgever, de locatie en de sollicitatiewijze te zien.",
-  de: "Offene Stelle auf LabourMarket.ai. Melden Sie sich an, um Arbeitgeber, Ort und Bewerbungsweg zu sehen.",
-  pl: "Otwarta oferta pracy na LabourMarket.ai. Zaloguj się, aby zobaczyć pracodawcę, lokalizację i sposób aplikowania.",
-  sv: "Ledigt jobb på LabourMarket.ai. Logga in för att se arbetsgivaren, platsen och hur du söker.",
-};
-
-/** Metadata/heading fallback when even the occupation label is missing. */
-const GENERIC_TITLE: L = {
-  en: "Open vacancy",
-  lt: "Laisva darbo vieta",
-  ru: "Открытая вакансия",
-  nl: "Openstaande vacature",
-  de: "Offene Stelle",
-  pl: "Otwarta oferta pracy",
-  sv: "Ledigt jobb",
-};
 
 /** Anonymous source line. Deliberately generic: naming the source employment
  *  service identifies the country (owner directive 2026-08-24). Members see
@@ -758,8 +751,24 @@ export default async function JobDetailPage({
   )
     ? (preview.sourceLanguage as string)
     : undefined;
-  const localizedProfession = await localizedProfessionName(active, preview.professionSlug);
+  const localizedProfession = publicJobCatalogueName(
+    preview,
+    await localizedProfessionName(active, preview.professionSlug),
+  );
+  const publicOccupation = preview.occupation?.trim() || null;
+  const publicTitle = publicJobName(
+    preview,
+    localizedProfession,
+    PUBLIC_JOB_GENERIC_TITLE[active],
+  );
   const factChips = vacancyFactChips(preview, active);
+  // The same per-ad description as the <meta> (anonymous facts only).
+  const pageDescription = jobPageDescription({
+    locale: active,
+    title: publicTitle,
+    chips: factChips,
+    published: preview.publishedAt ? published : null,
+  });
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
@@ -776,9 +785,10 @@ export default async function JobDetailPage({
             buildJobDetailJsonLd({
               origin: MARKETING_ORIGIN,
               locale: active,
-              description: DESCRIPTION[active],
+              description: pageDescription,
               preview,
-              genericTitle: GENERIC_TITLE[active],
+              genericTitle: PUBLIC_JOB_GENERIC_TITLE[active],
+              localizedName: localizedProfession,
             }),
           ),
         }}
@@ -862,18 +872,18 @@ export default async function JobDetailPage({
           the catalogue knows the profession, exactly as the board card heads.
           `lang` follows whose words the heading is. */}
       <h1
-        lang={member?.titleRaw || !localizedProfession ? sourceLang : undefined}
+        lang={member?.titleRaw || (!localizedProfession && publicOccupation) ? sourceLang : undefined}
         className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl"
       >
-        {member?.titleRaw ?? localizedProfession ?? preview.occupation ?? GENERIC_TITLE[active]}
+        {member?.titleRaw ?? publicTitle}
       </h1>
 
       {/* The publisher's own occupation words, kept and marked as theirs
           whenever the heading is something else. */}
-      {preview.occupation &&
-        (member?.titleRaw || (localizedProfession && localizedProfession !== preview.occupation)) && (
+      {publicOccupation &&
+        (member?.titleRaw || (localizedProfession && localizedProfession !== publicOccupation)) && (
           <p lang={sourceLang} className="mt-2 text-base text-text-muted">
-            {preview.occupation}
+            {publicOccupation}
           </p>
         )}
 
@@ -1180,7 +1190,7 @@ export default async function JobDetailPage({
           </div>
         </section>
       ) : (
-        <section className="mt-8 rounded-lg border border-dashed p-5">
+        <section className="mt-8 rounded-lg border border-dashed p-5" data-testid="public-job-locked">
           <h2 className="text-base font-medium">{LOCKED_TITLE[active]}</h2>
           <p className="mt-1 text-sm text-text-muted">{LOCKED_BODY[active]}</p>
           <div className="mt-4 flex flex-wrap gap-2">

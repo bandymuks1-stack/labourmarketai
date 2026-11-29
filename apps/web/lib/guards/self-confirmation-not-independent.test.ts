@@ -238,8 +238,10 @@ describe("the read path actually asks the question", () => {
     // the bare result, because they pass `selfConfirmedOnly` alongside it.
     const page = read("app/[locale]/dashboard/journal/page.tsx");
     expect(page).toMatch(
-      /const evidenceStatuses = \(entries \?\? \[\]\)\.map\(\(e\) =>\s*deriveIndependentReviewResult\(e\.journal_entry_confirmations, user\.id\)/,
+      /const evidenceResultOf = \(e: JournalEntryRow\) =>\s*deriveIndependentReviewResult\(e\.journal_entry_confirmations, user\.id\)/,
     );
+    expect(page).toMatch(/const evidenceStatuses = \(entries \?\? \[\]\)\.map\(evidenceResultOf\)/);
+    expect(page).toMatch(/const confirmedEntryCount = evidenceStatuses\.filter\(\s*\(s\) => s === "approved"/);
     expect(page).toMatch(
       /confirmedCount: g\.entries\.filter\(\s*\(e\) =>\s*deriveIndependentReviewResult\(e\.journal_entry_confirmations, user\.id\) === "approved"/,
     );

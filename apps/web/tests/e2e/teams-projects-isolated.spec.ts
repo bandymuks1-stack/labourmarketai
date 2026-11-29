@@ -15,6 +15,7 @@ import {
   sql,
   stackMailLink,
   userId,
+  onboardInvited,
 } from "./isolated-web-a-helpers";
 
 /**
@@ -128,7 +129,7 @@ async function joinCompanyByLink(browser: Browser, co: Page, address: string, na
   if (await confirm.count()) await confirm.fill(PASSWORD);
   await w.locator('form button[type="submit"]').click();
   await w.waitForURL(/\/en\/(onboarding|invite|dashboard)/, { timeout: 60_000 });
-  if (/\/onboarding/.test(w.url())) await onboard(w, "work", name);
+  if (/\/onboarding/.test(w.url())) await onboardInvited(w, name);
   await w.waitForURL(/\/en\/(dashboard|invite)/, { timeout: 60_000 });
   if (/\/invite\//.test(w.url())) {
     const accept = w.getByTestId("invite-accept");
@@ -309,10 +310,14 @@ test("T-5. the company sees its team with the member who accepted, and both of i
   await expect(main, "the worker who accepted is one of the company's people").toContainText(W1_NAME);
   await expect(main, "the worker who declined the TEAM is still the company's person").toContainText(W2_NAME);
 
-  // The company's team structure: company → team → member, and the person who
-  // declined listed outside the teams (never dropped, never put in the team).
+  // The company's team structure, its own block on the people page (decision
+  // 0034): company → team → member, and the person who declined listed outside
+  // the teams (never dropped, never put in the team).
+  await co.goto(`${BASE}/en/dashboard/company/people?view=menu`);
+  await co.getByTestId("company-people-structure-card").click();
+  await co.waitForURL(/\/en\/dashboard\/company\/people\?view=structure/, { timeout: 30_000 });
   const tree = co.getByTestId("company-team-tree");
-  await expect(tree).toBeVisible();
+  await expect(tree).toBeVisible({ timeout: 30_000 });
   await expect(tree).toContainText(CO_ORG);
   await expect(tree).toContainText(TEAM);
   const teamNode = tree.locator("details").filter({ hasText: TEAM }).last();

@@ -108,6 +108,10 @@ export const CLIENT_MESSAGE_ROOTS = [
   // organization's core areas for the person who runs it (owner P0-2,
   // 2026-11-03; `getOrganizationHeaderNav`).
   "companyModel",
+  // The education institution's learning area in the same header names
+  // itself with its organization door's label (`organizationDoors.education`,
+  // UX_GAPS 2026-11-18 I-1).
+  "organizationDoors",
   "needStructuring",
   "network",
   // The organization capability question ("What does your organization do?").
@@ -165,6 +169,9 @@ export const CLIENT_MESSAGE_ROOTS = [
  *  every route-group provider, and `useTranslations` throws without a
  *  provider in scope — so `errorBoundary` must stay at the root. (~0.1 KB) */
 export const BASE_CLIENT_MESSAGE_ROOTS = ["errorBoundary"] as const;
+
+/** Public navigation passes its category labels from the server. Shared controls read common. */
+export const NAVIGATION_CLIENT_MESSAGE_ROOTS = ["common"] as const;
 
 /** Shipped by `app/[locale]/(marketing)/layout.tsx` — public site chrome
  *  (locale switcher, funnel beacon) + the public demo widgets (draft board,

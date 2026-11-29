@@ -12,7 +12,9 @@ import { peopleOutsideTeams } from "@/lib/company/people-outside-teams";
  * members and the company's people who could be added are exactly what the
  * teams panel already holds (names included; an id is never shown as a name). A team (a shift, a care team, a crew) has no stored link
  * to a parent team, so this is two levels and never draws a hierarchy the data
- * does not hold. Drawn by the shared `StructureTree` (DESIGN.md §10).
+ * does not hold. Drawn by the shared `StructureTree` (DESIGN.md §10). It is
+ * the people page's own `?view=structure` block (decision 0034), so the page
+ * title names it.
  */
 export async function CompanyTeamStructure({
   organizationName,
@@ -63,7 +65,6 @@ export async function CompanyTeamStructure({
 
   return (
     <section className="flex flex-col gap-2" data-testid="company-team-structure">
-      <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">{t("title")}</h2>
       <p className="text-meta leading-relaxed text-text-muted">{t("scopeNote")}</p>
       <StructureTree label={t("title")} nodes={nodes} openDepth={2} testId="company-team-tree" />
     </section>
