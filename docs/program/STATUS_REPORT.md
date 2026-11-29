@@ -95,13 +95,7 @@ Paskutinis užbaigtas produkcijos bandymas kiekvienam scenarijui ir ekranui, nep
 
 ## Pokyčiai nuo ankstesnės ataskaitos
 
-Lyginama su ataskaita, sugeneruota 2026-11-24 21:42.
-
-- Veikia produkcijoje: 200 → 200.
-- Atvirų PR: 161 → 105; sujungta per laikotarpį 77.
-- Produkcijos diegimų per laikotarpį: 62 sėkmingi, 1 nepavykę.
-
-Funkcijų būsenų pokyčių registre nėra.
+Ankstesnė ataskaita sugeneruota tuo pačiu metu (2026-11-29 09:42) — palyginimo nėra.
 
 ## B. Trumpa vadovo suvestinė
 
@@ -124,7 +118,9 @@ Funkcijų būsenų pokyčių registre nėra.
   - experience-dispute `46162581020`, `46172892805`; timesheet-schedule kompiuteriu ir telefonu; admin-console telefonu `46205371181`; calendar-planning telefonu `46207551562` (`89717642`);
   - tamsios temos bandymai: journal-confirm, mcp-agents, org-roster, profile-cv-history;
   - learning-practice ir fresh-activation kompiuteriu – vėl sėkmingi (`45510927904`, `45518118789`), company-governance kompiuteriu – sėkmingas `45491824828`.
-- **Nepavyko:** naujausiuose bandymuose nepavykusių nėra.
+- **Nepavyko (paskutinis rezultatas, vėlesnio bandymo nėra):**
+  - living-cv-screens kompiuteriu – `45401396990` (`c5f9e3b1`, 2026-11-24);
+  - invited-worker telefonu – `45001807853` (`397710f1`, 2026-11-22), nėra sintetinės paskyros.
 - **Nepatikrinta:**
   - invited-worker – nėra sintetinės paskyros (savininko užduotis);
   - dalis bandymų – tik viename ekrane (žr. „Patvirtinta naujausia būsena“).
@@ -139,6 +135,7 @@ Funkcijų būsenų pokyčių registre nėra.
   - #3252 – atviras.
 - **Artimiausi darbai:**
   - pakartoti plano bandymus naujausioje versijoje `89717642`;
+  - pakartoti living-cv-screens kompiuteriu;
   - invited-worker paskyra (savininkas);
   - bandymų langas baigiasi 2026-11-30.
 - **#3354:** naujų komentarų nėra. Living CV ir organizacijos Living CV pataisos įdiegtos; profile-cv-history sėkmingas visais pločiais ir tamsia tema. Galutinio įrodymo su tikru profiliu dar nėra.
@@ -175,7 +172,7 @@ Pasirengimo plano bandymai, naujausias rezultatas:
 | Agentūra | agency-chain | sėkmingas `45507268730` (`9351c8f2`) | sėkmingas `45508473265` (`9351c8f2`) | sėkmingas `45509792010` (`9351c8f2`) |
 | Studentas / mokymo įstaiga | learning-practice | sėkmingas `45510927904` (`9351c8f2`) | sėkmingas `46188862722` (`7fe307e8`) | sėkmingas `45513709123` (`9351c8f2`) |
 
-Kiti laikotarpio bandymai: žr. „Patvirtinta naujausia būsena“ – visi naujausi rezultatai sėkmingi.
+Kiti bandymai: žr. „Patvirtinta naujausia būsena“. Per laikotarpį visi užbaigti bandymai sėkmingi, bet living-cv-screens kompiuteriu paskutinis rezultatas lieka nesėkmingas (`45401396990`), nes vėliau nebuvo pakartotas.
 
 Nepatikrinta:
 - invited-worker telefonu;
@@ -985,6 +982,7 @@ Papildomos patikros, matuotos ne funkcijų eilutėse (paskutinis matavimas regis
 
 **Prognozė (sąlyginė, negarantuota):** pagrindinis produktas viešai – 2026 m. gruodžio vidurys; pilna istorinė apimtis – 2027 m. vasaris. Prognozė nepakeista. Bandymų langas – iki 2026-11-30. Liko:
 - plano bandymai naujausioje versijoje;
+- living-cv-screens kompiuteriu;
 - invited-worker.
 
 ## A7. Pilnas vardinis funkcijų registras
