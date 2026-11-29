@@ -160,25 +160,27 @@ export const DAY_UNIT_SOURCES: readonly string[] = [
 const HOUR_UNIT_RX_SRC = HOUR_UNIT_SOURCES.join("|");
 const MINUTE_UNIT_RX_SRC = MINUTE_UNIT_SOURCES.join("|");
 const DAY_UNIT_RX_SRC = DAY_UNIT_SOURCES.join("|");
+// A duration starts at a number boundary. An alphanumeric reference such
+// as AB5h names no worked time; do not count its suffix as five hours.
 const DIGIT_HOURS_RX = new RegExp(
-  `(\\d+(?:[.,]\\d+)?)\\s*(?:${HOUR_UNIT_RX_SRC})`,
+  `(?<![\\p{L}\\p{N}_])(?<!\\d[.,])(\\d+(?:[.,]\\d+)?)\\s*(?:${HOUR_UNIT_RX_SRC})`,
   "iu",
 );
 const DIGIT_MINUTES_RX = new RegExp(
-  `(\\d+(?:[.,]\\d+)?)\\s*(?:${MINUTE_UNIT_RX_SRC})`,
+  `(?<![\\p{L}\\p{N}_])(?<!\\d[.,])(\\d+(?:[.,]\\d+)?)\\s*(?:${MINUTE_UNIT_RX_SRC})`,
   "iu",
 );
 const DIGIT_DAYS_RX = new RegExp(
-  `(\\d+(?:[.,]\\d+)?)\\s*(?:${DAY_UNIT_RX_SRC})`,
+  `(?<![\\p{L}\\p{N}_])(?<!\\d[.,])(\\d+(?:[.,]\\d+)?)\\s*(?:${DAY_UNIT_RX_SRC})`,
   "iu",
 );
 /** The same readers for the text with written numbers turned into digits. The
  *  unit must end there, at a non-letter: in "ten minste" (Dutch, "at least")
  *  the English "ten" became 10, and the bare "min" then matched inside
  *  "minste". A written number only counts before a whole unit word. */
-const WORD_HOURS_RX = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:${HOUR_UNIT_RX_SRC})(?![\\p{L}])`, "iu");
-const WORD_MINUTES_RX = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:${MINUTE_UNIT_RX_SRC})(?![\\p{L}])`, "iu");
-const WORD_DAYS_RX = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:${DAY_UNIT_RX_SRC})(?![\\p{L}])`, "iu");
+const WORD_HOURS_RX = new RegExp(`(?<![\\p{L}\\p{N}_])(?<!\\d[.,])(\\d+(?:[.,]\\d+)?)\\s*(?:${HOUR_UNIT_RX_SRC})(?![\\p{L}])`, "iu");
+const WORD_MINUTES_RX = new RegExp(`(?<![\\p{L}\\p{N}_])(?<!\\d[.,])(\\d+(?:[.,]\\d+)?)\\s*(?:${MINUTE_UNIT_RX_SRC})(?![\\p{L}])`, "iu");
+const WORD_DAYS_RX = new RegExp(`(?<![\\p{L}\\p{N}_])(?<!\\d[.,])(\\d+(?:[.,]\\d+)?)\\s*(?:${DAY_UNIT_RX_SRC})(?![\\p{L}])`, "iu");
 /** One whole lower-cased word that IS a duration unit ("valandas", "hours",
  *  "uur", "std", "h"). The word test of `isTimeToken`, and of the
  *  recognition-side fragmenter's meaningfulness rule, for the same lists. */
@@ -522,14 +524,31 @@ function splitFragments(text: string): { parts: string[]; headerCount: number } 
   const colonAt = protectedText.search(ITEMISING_COLON_RX);
   const header = colonAt > 0 ? protectedText.slice(0, colonAt) : "";
   const body = colonAt > 0 ? protectedText.slice(colonAt + 1) : protectedText;
-  const toParts = (chunk: string): string[] =>
-    chunk
+  const toParts = (chunk: string): string[] => {
+    const parts = chunk
       .split(/[.;!?\n|,]+/)
       // A protected abbreviation dot left LAST in its part ("Mūrijau sieną
       // 5 val. | klojau…") is trailing punctuation again — dropped, so the
       // persisted phrase reads exactly as it did before the protection.
       .map((s) => restoreProtected(s).trim().replace(/[.]+$/, ""))
       .filter((s) => s.length > 0);
+    // One activity followed by a comma and its duration is one work item.
+    // Keep the person's phrase intact. Never bridge sentences, join several
+    // activities, or add a duration to an item that already has one.
+    const content = chunk.trim().replace(/[.!?]+$/, "");
+    if (
+      parts.length === 2 &&
+      /^[^.;!?\n|,]+,[^.;!?\n|,]+$/.test(content) &&
+      detectFragmentTime(parts[0]!.toLowerCase()) === null &&
+      isTimeOnlyFragment(parts[1]!) &&
+      detectFragmentTime(parts[1]!.toLowerCase()) !== null &&
+      !describesWhereOnly(parts[0]!) &&
+      recognizeSkills(workPartOf(parts[0]!), RECOGNITION_LIMIT).filter(
+        (skill) => skill.via === "exact" || skill.via === "synonym",
+      ).length === 1
+    ) return [restoreProtected(content).replace(/[.]+$/, "")];
+    return parts;
+  };
   const headerParts = header ? toParts(header) : [];
   return { parts: [...headerParts, ...toParts(body)], headerCount: headerParts.length };
 }

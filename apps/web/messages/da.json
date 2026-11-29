@@ -285,6 +285,14 @@
       "moreSection": {
         "title": "Detaljeret overblik",
         "hint": "Status, forespørgsler og ekstra kort"
+      },
+      "myZone": {
+        "actions": {
+          "recordWork": {
+            "title": "Registrér arbejde",
+            "desc": "Entries build your profile and CV"
+          }
+        }
       }
     },
     "errors": {
@@ -1800,7 +1808,67 @@
     "generatedAt": "Genereret",
     "verifyNote": "Bekræftelser kan kontrolleres på platformen.",
     "notWorker": "CV-eksport er tilgængelig for medarbejderprofiler — det opbygges af arbejdsjournalen og bekræftede færdigheder.",
-    "claimFromJournal": "[EN] from work journal"
+    "claimFromJournal": "[EN] from work journal",
+    "blocks": {
+      "overview": "Oversigt",
+      "experience": "Erfaring",
+      "projects": "Projekter",
+      "photos": "Billeder",
+      "documents": "Dokumenter",
+      "reviews": "Anbefalinger"
+    },
+    "premium": {
+      "analytics": {
+        "evidenceTitle": "Timernes fordeling",
+        "states": {
+          "actual": "Registreret som faktiske",
+          "reported": "Oplyst af organisationen",
+          "estimated": "Anslåede",
+          "confirmed": "Understøttet af en anden parts registrering"
+        },
+        "skillBasis": "Tid fra arbejdsjournalen knyttet til de enkelte færdigheder.",
+        "workTitle": "Arbejde og færdigheder",
+        "attributedTime": "Tildelt denne færdighed",
+        "confirmedTime": "Bekræftet af lederen: {hours}",
+        "activityLabel": "Uddrag af registreringen",
+        "contextLabel": "Arbejdskontekst",
+        "mapTitle": "Kompetencekort",
+        "workNodes": "Arbejde"
+      },
+      "eyebrowFallback": "Levende CV",
+      "facts": {
+        "recorded": "recorded in your work journal",
+        "confirmed": "med en leders registrering",
+        "organization": "in organisation records",
+        "experienceTotal": "faglig erfaring i alt",
+        "languages": "sprog",
+        "projects": "projekter",
+        "span": "første og seneste registrering"
+      },
+      "capEyebrow": "Capabilities",
+      "capEyebrowHours": "{hours} h of recorded work",
+      "capTitle": "What you *can do*",
+      "expEyebrow": "Experience",
+      "expTitle": "Where you have *worked*",
+      "evidence": {
+        "both": "{confirmed} h with a manager's record · {recorded} h recorded",
+        "recorded": "{hours} h recorded",
+        "shown": "Shown by your records",
+        "declared": "You say so; nothing shows it yet",
+        "involved": "Involved in {hours} h, not attributed to it alone"
+      },
+      "source": {
+        "own": "Your record",
+        "organization": "Organisation records"
+      },
+      "orgDayHours": "{hours} h on {count, plural, one {# record} other {# records}}",
+      "orgPeriodHours": "{hours} h stated as a period total",
+      "present": "now",
+      "more": "+ {count} more in the full register below",
+      "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
+      "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
+      "untitled": "Work without a name in the source"
+    }
   },
   "todayScreen": {
     "eyebrow": "I dag",
@@ -2014,6 +2082,10 @@
           "source_unreadable": "Part of the calendar could not be read just now, so free days can't be confirmed."
         }
       }
+    },
+    "create": {
+      "countryLabel": "Land",
+      "errorCountry": "Vælg landet, hvor projektets sted ligger."
     }
   },
   "projectOps": {
@@ -2934,6 +3006,7 @@
     "available": "Tilgængelig",
     "availableFrom": "Fra {date}",
     "experienceYears": "{n} års erfaring",
+    "recordedExperienceHours": "Tilgængelige arbejdsregistreringer: {hours} t",
     "skillsTitle": "Kompetencer",
     "skillsEmpty": "Ingen kompetencer, du må se.",
     "skillVerified": "Bekræftet af en leders registrering",
@@ -3893,7 +3966,9 @@
         "supplyTeamSize": "Hvor mange folk I har",
         "supplyLocation": "Hvor de kan arbejde",
         "demandCountry": "Land, hvor arbejdet udføres",
-        "demandCountryPlaceholder": "f.eks. Sverige eller SE"
+        "demandCountryPlaceholder": "f.eks. Sverige eller SE",
+        "projectCountry": "Land",
+        "projectCountryPlaceholder": "f.eks. Sverige eller SE"
       },
       "availability": {
         "available": "[EN] Available",
@@ -3923,7 +3998,8 @@
         "errorNeedsMigration": "[EN] This isn't enabled yet. Please try later.",
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "Denne organisations gratis plan tillader 1 aktiv stilling. Luk én, eller aktivér planen „Organisation“ (99 €/md.) i din organisationskonto.",
-        "errorOpenNeedLimitIndividual": "Denne organisation har nået grænsen for aktive stillinger i sin plan. Intet blev opkrævet eller ændret. Kontakt os."
+        "errorOpenNeedLimitIndividual": "Denne organisation har nået grænsen for aktive stillinger i sin plan. Intet blev opkrævet eller ændret. Kontakt os.",
+        "errorCountryRequired": "Angiv stedets land (navn eller kode, f.eks. Sverige eller SE)."
       },
       "urgency": {
         "flexible": "Fleksibel",
@@ -5167,6 +5243,17 @@
       "queueEmpty": "Intet venter på moderation.",
       "disputeQueueTitle": "Tvister",
       "disputeQueueEmpty": "Ingen åbne tvister.",
+      "takeDispute": "Tag tvisten til behandling",
+      "disputeReasonLabel": "Begrundelse for tvisten",
+      "responseQueueTitle": "Svar, der venter på moderation",
+      "responseQueueEmpty": "Ingen svar venter på moderation.",
+      "itemNotListed": "Denne post findes ikke i den viste kø.",
+      "replyToLabel": "Svar på denne erfaring",
+      "disputeOpenedLabel": "Tvist åbnet",
+      "disputeReviewStartedLabel": "Behandling påbegyndt",
+      "conflictNotice": "Du er part i denne erfaring og kan ikke beslutte her. En anden moderator skal overtage den.",
+      "conflictUnknown": "Det kunne ikke kontrolleres, om du er part i denne erfaring. Der kan ikke træffes en beslutning lige nu.",
+      "disputeReasonShared": "Begrundelsen vises for begge parter og registreres i revisionssporet.",
       "take": "Tag til moderation",
       "publish": "Offentliggør",
       "reject": "Afvis",
@@ -5192,6 +5279,7 @@
         "dispute_exists": "En tvist er allerede åben.",
         "reason_required": "En begrundelse er påkrævet.",
         "invalid_transition": "Det trin er ikke muligt fra den nuværende tilstand.",
+        "conflict_of_interest": "Du er part i denne erfaring. En anden moderator skal beslutte.",
         "not_found": "Ikke fundet.",
         "error": "Noget gik galt. Intet blev gemt."
       }
@@ -5208,6 +5296,7 @@
       "cta": "Åbn en tvist",
       "sending": "Åbner…",
       "openedNote": "Tvist åbnet. Erfaringen forbliver offentliggjort, indtil en moderator beslutter.",
+      "decisionReasonLabel": "Begrundelse for beslutningen",
       "errors": {
         "needs_migration": "Ikke tilgængelig lige nu. Intet blev gemt.",
         "not_authenticated": "Log venligst ind først.",
@@ -5222,6 +5311,7 @@
         "dispute_exists": "En tvist er allerede åben.",
         "reason_required": "En begrundelse er påkrævet.",
         "invalid_transition": "Det trin er ikke muligt fra den nuværende tilstand.",
+        "conflict_of_interest": "Du er part i denne erfaring. En anden moderator skal beslutte.",
         "not_found": "Ikke fundet.",
         "error": "Noget gik galt. Intet blev gemt."
       }
@@ -5246,6 +5336,7 @@
         "dispute_exists": "En tvist er allerede åben.",
         "reason_required": "En begrundelse er påkrævet.",
         "invalid_transition": "Det trin er ikke muligt fra den nuværende tilstand.",
+        "conflict_of_interest": "Du er part i denne erfaring. En anden moderator skal beslutte.",
         "not_found": "Ikke fundet.",
         "error": "Noget gik galt. Intet blev gemt."
       },
@@ -5280,6 +5371,7 @@
         "dispute_exists": "En tvist er allerede åben.",
         "reason_required": "En begrundelse er påkrævet.",
         "invalid_transition": "Det trin er ikke muligt fra den nuværende tilstand.",
+        "conflict_of_interest": "Du er part i denne erfaring. En anden moderator skal beslutte.",
         "not_found": "Ikke fundet.",
         "error": "Noget gik galt. Intet blev gemt."
       }
@@ -5880,9 +5972,36 @@
       "not_authorized": "Det må du ikke.",
       "not_found": "Timeseddel ikke fundet.",
       "limit_reached": "For mange åbne timesedler — indsend eller ryd op i de eksisterende først.",
-      "error": "Noget gik galt. Intet blev gemt."
+      "error": "Noget gik galt. Intet blev gemt.",
+      "schedule_saved": "Tidsplanen er gemt."
     },
-    "taskAmbiguous": "{count} opgaver tilknyttet — timer ikke henført til én"
+    "taskAmbiguous": "{count} opgaver tilknyttet — timer ikke henført til én",
+    "schedule": {
+      "title": "Automatiske timesedler",
+      "consent": "Send mit registrerede arbejde fra den foregående dag, syv dage eller kalendermåned til det valgte godkendelsesforløb. Arbejde godkendes ikke automatisk.",
+      "enabled": "Aktiveret",
+      "frequency": "Hyppighed",
+      "daily": "Dagligt",
+      "weekly": "Ugentligt",
+      "monthly": "Månedligt · den 1.",
+      "weekday": "Ugentlig indsendelsesdag",
+      "time": "Indsendelsestid",
+      "zone": "Tidszone",
+      "recipients": "Godkendelsesmodtagere",
+      "selectTemplate": "Vælg godkendelsesskabelon",
+      "save": "Gem",
+      "next": "Næste indsendelse: {date} ({zone})",
+      "manageRecipients": "Administrer godkendelsesmodtagere",
+      "outcome": {
+        "submitted": "Indsendt til godkendelse.",
+        "already_submitted": "Denne periode er allerede indsendt.",
+        "empty": "Intet registreret arbejde i perioden.",
+        "overlap": "Sat på pause: perioden overlapper en eksisterende timeseddel.",
+        "not_allowed": "Sat på pause: adgangen til organisationen er ophørt.",
+        "no_template": "Sat på pause: godkendelsesskabelonen er utilgængelig.",
+        "error": "Indsendelsen mislykkedes; der forsøges igen."
+      }
+    }
   },
   "requests": {
     "title": "Anmodninger",
@@ -7457,7 +7576,7 @@
     },
     "noHours": "Poster uden angivne timer: {count}. Ukendte timer tælles ikke som nul.",
     "undated": "Poster uden angivet dato: {count}. De bliver i historikken nedenfor.",
-    "periodApart": "{hours} t af summen er periodesummer, holdt adskilt og aldrig fordelt på dage eller måneder.",
+    "periodApart": "Desuden: {hours} t angivet som periodesummer — ikke medregnet i timerne ovenfor og aldrig fordelt på dage eller måneder.",
     "noWorkObject": "Poster uden tilknytning til et projekt eller sted, platformen kender: {count}. De bliver i denne historik under deres kildebetegnelse.",
     "places": {
       "title": "Efter projekt eller sted",
@@ -8165,7 +8284,8 @@
       "setUpAgency": "Registrer dit bureau",
       "setUpInstitution": "For uddannelsesinstitutioner",
       "b2bEnquiry": "Forespørgsel om erhvervsydelser (B2B)",
-      "projectEnquiry": "Forespørgsel om individuelt projekt"
+      "projectEnquiry": "Forespørgsel om individuelt projekt",
+      "findServices": "Find personlige tjenester"
     },
     "assistant": "Spørg assistenten",
     "start": {
@@ -8235,6 +8355,59 @@
       "auth": "Log ind igen.",
       "not_authorized": "Du kan kun administrere dine egne poster.",
       "error": "Noget gik galt. Prøv igen."
+    }
+  },
+  "publicServices": {
+    "title": "[EN] Find personal services",
+    "lead": "[EN] Services published by individuals.",
+    "search": "[EN] Search",
+    "query": "[EN] Service or keyword",
+    "country": "Land",
+    "category": "[EN] Category",
+    "clear": "[EN] Clear filters",
+    "unavailable": "[EN] Service search is unavailable",
+    "unavailableHint": "[EN] Please try again later.",
+    "retry": "[EN] Try again",
+    "emptyFiltered": "[EN] No services match these filters",
+    "empty": "[EN] No personal services have been published publicly yet",
+    "results": "[EN] Services",
+    "remote": "[EN] Remote",
+    "pagination": "[EN] Search pages",
+    "previous": "[EN] Previous",
+    "next": "[EN] Next",
+    "page": "[EN] Page {page}",
+    "refine": "[EN] Narrow your search to see more relevant services.",
+    "back": "[EN] All services",
+    "delivery": "[EN] Delivery",
+    "rate": "[EN] Rate",
+    "personalService": "[EN] Personal service",
+    "signInToRequest": "[EN] Sign in to request",
+    "manage": "[EN] Manage this service",
+    "contactUnavailable": "[EN] The request action is unavailable. Please try again later.",
+    "notFound": "[EN] Service not found",
+    "notFoundHint": "[EN] This service is no longer publicly available.",
+    "allCountries": "Alle lande"
+  },
+  "serviceOfferings": {
+    "form": {
+      "publicLabel": "[EN] Show this personal service publicly",
+      "publicHint": "[EN] When active and unexpired, its title, description, category, country, remote option and rate are visible without signing in. Do not include private contact details. Uncheck and save to remove public visibility."
+    },
+    "publicAudience": "[EN] Public search selected",
+    "memberAudience": "[EN] Signed-in members selected"
+  },
+  "businessProfile": {
+    "team": {
+      "living": {
+        "activityTitle": "Arbejdsregistreringer efter periode",
+        "currentTeamTitle": "Nuværende team"
+      }
+    }
+  },
+  "companyOps": {
+    "createProject": {
+      "countryLabel": "Land",
+      "errorCountry": "Vælg landet, hvor projektets sted ligger."
     }
   }
 }

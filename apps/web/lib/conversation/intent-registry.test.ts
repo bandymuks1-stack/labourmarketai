@@ -30,7 +30,7 @@ describe("the intent registry is the enumerable routing contract", () => {
     // updates the union but not this expectation fails HERE, loudly, instead
     // of silently shipping unclassified. 33 → 35 with G8 (`projects` and
     // `candidates` — the chip surfaces, reachable by sentence); 35 → 36 with
-    // `timesheets` (the planning #timesheets area, reachable by sentence);
+    // `timesheets` (the dedicated planning view, reachable by sentence);
     // 36 → 42 with the §9 chat-first coverage slice, which gives the six
     // domains that shipped reachable ONLY by URL a sentence each
     // (hours-import, work-hours, absences, documents, market-map, activity);
@@ -323,5 +323,13 @@ describe("the component implements the registry, not a parallel map", () => {
     expect(CHAT).toMatch(/employerCandidates: \(\) => startEmployerCandidates\(\)/);
     expect(CHAT).toMatch(/case "projects":[\s\S]{0,200}?startProjects\(\)/);
     expect(CHAT).toMatch(/case "candidates":[\s\S]{0,200}?startEmployerCandidates\(\)/);
+  });
+});
+
+describe("Timesheets chat shortcut", () => {
+  it("opens the dedicated calendar view directly", () => {
+    const source = readFileSync(join(__dirname, "../../components/app/conversation/chat/conversation-chat.tsx"), "utf8");
+    expect(source).toContain('id: "link:/dashboard/planning?section=timesheets"');
+    expect(source).not.toContain('id: "link:/dashboard/planning#timesheets"');
   });
 });

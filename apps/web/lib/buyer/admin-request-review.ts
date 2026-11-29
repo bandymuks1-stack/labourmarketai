@@ -72,6 +72,20 @@ export type AdminReviewListResult =
   | { kind: "needs-migration" }
   | { kind: "error"; message: string };
 
+/** The Overview shows the size of the bounded queue without reading requests or attachments. */
+export async function countRequestsForAdminReview(supabase: SupabaseClient): Promise<number> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return 0;
+  const { data, error } = await asAny(supabase)
+    .from("customer_requests")
+    .select("status")
+    .order("created_at", { ascending: false })
+    .limit(DEFAULT_LIMIT);
+  return error ? 0 : (data?.length ?? 0);
+}
+
 export async function listRequestsForAdminReview(
   limit: number = DEFAULT_LIMIT,
 ): Promise<AdminReviewListResult> {

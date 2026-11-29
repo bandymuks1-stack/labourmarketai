@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { DomainCaller } from "@/lib/domain/caller";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 import {
   normalizeLabel,
   type ResolveEntity,
@@ -3831,17 +3832,18 @@ export interface MyOrganizationEvidence {
  *
  * A person who merely appeared in the same file sees nothing.
  */
-export async function listMyOrganizationEvidence(
-  caller: DomainCaller,
-  opts: { readonly limit?: number } = {},
-): Promise<EvidenceImportResult<MyOrganizationEvidence>> {
-  const peopleRes = await db(caller.supabase)
+export async function listSubjectRosterLinks(
+  caller: DomainCaller, personId?: string,
+): Promise<EvidenceImportResult<{ links: readonly SubjectRosterLink[] }>> {
+  if (personId !== undefined && !isUuid(personId)) return { kind: "ok", links: [] };
+  let query = db(caller.supabase)
     .from("organization_people")
     .select(
       "id, organization_id, display_name, relationship_kind, link_state, link_method, organizations(display_name, legal_name)",
     )
-    .eq("linked_profile_id", caller.userId)
-    .limit(200);
+    .eq("linked_profile_id", caller.userId);
+  if (personId) query = query.eq("id", personId);
+  const peopleRes = await query.limit(personId ? 1 : 200);
   if (peopleRes.error) return classify(peopleRes.error);
 
   const links: SubjectRosterLink[] = (
@@ -3863,6 +3865,16 @@ export async function listMyOrganizationEvidence(
     };
   });
 
+  return { kind: "ok", links };
+}
+
+export async function listMyOrganizationEvidence(
+  caller: DomainCaller,
+  opts: { readonly limit?: number } = {},
+): Promise<EvidenceImportResult<MyOrganizationEvidence>> {
+  const roster = await listSubjectRosterLinks(caller);
+  if (roster.kind !== "ok") return roster;
+  const { links } = roster;
   // Only a CONFIRMED link makes the history this person's. An offer they have
   // not answered must not quietly start showing their name on someone's work.
   // `linked` alone is not consent: a manager-made link ('manager_link') is never

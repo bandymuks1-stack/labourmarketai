@@ -25,4 +25,15 @@ describe("organization approvals card: no explanatory text", () => {
     expect(SRC).toContain('data-testid="organization-approvals-review-off"');
     expect(SRC).toContain('data-testid="organization-approvals-all"');
   });
+
+  it("makes the absence of approval rights actionable without any automatic write", () => {
+    const page = readFileSync(join(__dirname, "../../app/[locale]/dashboard/communication/page.tsx"), "utf8");
+    const launcher = readFileSync(join(__dirname, "../../components/app/support-conversation-launcher.tsx"), "utf8");
+    expect(SRC).toContain("href: REVIEW_ACCESS_HELP");
+    expect(page.indexOf('if (!user)')).toBeLessThan(page.indexOf('if (support === "work-review")'));
+    expect(page).toMatch(/support === "work-review"[\s\S]*?return \([\s\S]*?<SupportConversationLauncher[^>]*initialSubject=/);
+    expect(launcher).toContain("useState(initialSubject !== undefined)");
+    expect(launcher).toMatch(/function onSubmit\([\s\S]*?await createConversation\(/);
+    expect(launcher).not.toContain("useEffect(");
+  });
 });

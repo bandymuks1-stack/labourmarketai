@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Link } from "@/lib/i18n/navigation";
+import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
 
 import { resolveDemandTitle } from "@/lib/demand/sanitize-demand-title";
 
@@ -326,13 +326,13 @@ export function BuyerRequestsSection({
             {view === "list" ? (
               // The form is its own block now (decision 0034): the empty
               // list opens it instead of pointing "below".
-              <Link
-                href={"/dashboard/buyer?tab=new" as "/dashboard"}
+              <LocalizedDocumentLink
+                href="/dashboard/buyer?tab=new"
                 className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:underline"
                 data-testid="buyer-requests-empty-new"
               >
                 {labels.emptyStateHeading} →
-              </Link>
+              </LocalizedDocumentLink>
             ) : (
               <>
                 <p className="text-xs font-semibold text-text-primary">
@@ -559,9 +559,11 @@ export function BuyerRequestsSection({
         data-testid="buyer-requests-form"
       >
         <header className="flex flex-col gap-1">
-          <h3 className="font-display text-sm font-semibold text-text-primary">
-            {labels.newRequestHeading}
-          </h3>
+          {view !== "form" ? (
+            <h3 className="font-display text-sm font-semibold text-text-primary">
+              {labels.newRequestHeading}
+            </h3>
+          ) : null}
           <p className="text-xs text-text-secondary">
             {labels.newRequestSubtitle}
           </p>
