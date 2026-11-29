@@ -69,9 +69,9 @@ async function recognitionForm(page: Page) {
   await page.goto("/lt/dashboard");
   await workspace(page, BETA);
   await page.goto("/lt/dashboard/company/education");
+  await page.locator('a[href$="?view=recognition"]').click();
   const form = page.getByTestId("record-recognition");
   await expect(form).toBeVisible({ timeout: 30_000 });
-  await form.locator("summary").click();
   const subject = form.locator('select[name="subjectProfileId"]');
   const options = await subject.locator("option").evaluateAll((os) =>
     (os as HTMLOptionElement[]).filter((o) => o.value).map((o) => ({ v: o.value, t: (o.textContent ?? "").trim() })),
@@ -117,9 +117,9 @@ test("R-2. Beta connects the person as a learner (unless already connected)", as
   await page.goto("/lt/dashboard");
   await workspace(page, BETA);
   await page.goto("/lt/dashboard/company/education");
+  await page.locator('a[href$="?view=recognition"]').click();
   const form = page.getByTestId("record-recognition");
   if (await form.isVisible().catch(() => false)) {
-    await form.locator("summary").click();
     // Any real learner option (the placeholder has an empty value): Beta has one learner.
     const known = (await form.locator('select[name="subjectProfileId"] option').evaluateAll((os) => (os as HTMLOptionElement[]).filter((o) => o.value).length));
     if (known > 0) {
@@ -128,6 +128,7 @@ test("R-2. Beta connects the person as a learner (unless already connected)", as
       return;
     }
   }
+  await page.getByTestId("education-back").click();
   await page.getByTestId("institution-learners-invite").click();
   await page.waitForURL(/\/dashboard\/network/, { timeout: 30_000 });
   // UX_GAPS I-4: the door preset type, organisation and relationship — one read-only line, link mode by default.

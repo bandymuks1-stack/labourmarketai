@@ -60,9 +60,7 @@ for (const vp of [
       isMobile: vp.width < 700,
     });
 
-    // One rail on every width (owner P0 2026-11-23, CAROUSEL_NAVIGATION_SPEC
-    // N1): on a phone the six goals are one swipeable row, the next card
-    // peeking — no "More options" part.
+    // Primary choices occupy a wrapping grid at each width.
     const phone = vp.width < 640;
     /** The card of a goal as this screen shows it. Scrolling it into view is
      *  not a navigation action, so `opened` is always false. */
@@ -99,16 +97,18 @@ for (const vp of [
         const firstBox = (await card(page, "goal-rail", "work").boundingBox())!;
         expect(firstBox.x, "work starts inside the screen").toBeGreaterThanOrEqual(0);
         expect(firstBox.x + firstBox.width, "work ends inside the screen").toBeLessThanOrEqual(vp.width + 0.5);
-        const track = (await part(page, "goal-rail", "track").boundingBox())!;
-        let peeking = 0;
-        for (const id of ["work", "workers", "services", "contractors", "partners", "agencies"]) {
-          const box = (await card(page, "goal-rail", id).boundingBox())!;
-          expect(box.y + box.height, `${id} sits in the one row above the fold`).toBeLessThan(vp.height);
-          expect(box.height, `${id} is a comfortable target`).toBeGreaterThanOrEqual(44);
-          if (box.x < track.x + track.width - 8 && box.x + box.width > track.x + track.width + 2) peeking += 1;
+        const track = part(page, "goal-rail", "track");
+        const boxes = await track.locator("a").evaluateAll(links => links.map(link => {
+          const b = link.getBoundingClientRect();
+          return { left: b.left, right: b.right, height: b.height, clipped: link.scrollWidth > link.clientWidth + 1 };
+        }));
+        for (const box of boxes) {
+          expect(box.left).toBeGreaterThanOrEqual(0);
+          expect(box.right).toBeLessThanOrEqual(vp.width + 1);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          expect(box.clipped).toBe(false);
         }
-        expect(peeking, "one card peeks at the right edge").toBe(1);
-        await expect(part(page, "goal-rail", "hint")).toBeVisible();
+        await expect(part(page, "goal-rail", "hint")).toHaveCount(0);
       }
       if (vp.width >= 1440) {
         // Wide: all six in one row, no arrows.
@@ -141,7 +141,7 @@ for (const vp of [
         // The goals appear ONCE on the landing: as cards. The header bar keeps
         // More and the assistant only.
         await expect(page.getByTestId("intent-bar")).toBeVisible();
-        await expect(page.getByTestId("intent-bar").getByRole("button")).toHaveCount(1);
+        await expect(page.getByTestId("intent-bar").getByRole("link")).toHaveCount(2);
         await expect(page.getByTestId("intent-toggle-more")).toBeVisible();
         await expect(page.getByTestId("intent-bar-assistant")).toBeVisible();
         await page.getByTestId("intent-toggle-more").click();
@@ -168,21 +168,15 @@ for (const vp of [
         const target = await goalCard(page, task.goal);
         if (target.opened) actions += 1;
         await target.card.scrollIntoViewIfNeeded();
-        const railScroll = () =>
-          part(page, "goal-rail", "track").evaluate((el) => el.scrollLeft);
-        // Let scroll-snap settle before reading the position.
-        await page.waitForTimeout(500);
-        const before = await railScroll();
         await press(page, target.card);
         actions += 1;
 
         const panel = page.getByTestId("goal-panel");
         await expect(panel).toBeVisible();
         await expect(panel).toHaveAttribute("data-goal", task.goal);
-        await expect(page).toHaveURL(new RegExp(`/en#goal=${task.goal}$`));
-        await expect(target.card).toHaveAttribute("aria-current", "true");
-        // Choosing a goal does not reset the rail's position.
-        expect(Math.abs((await railScroll()) - before)).toBeLessThanOrEqual(2);
+        await expect(page).toHaveURL(new RegExp(`/en/navigation/${task.goal}$`));
+        await expect(target.card).toHaveCount(0);
+        await expect(page.locator("footer, [role=dialog]")).toHaveCount(0);
         expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(1);
         if (task.role === "worker") {
           await hideDevTools(page);
@@ -249,13 +243,12 @@ for (const vp of [
       await expect(page).toHaveURL(/\/en$/);
     });
 
-    test("a shared goal link opens the same view with the panel open", async ({ page }) => {
-      await page.goto("/en#goal=contractors");
+    test("a shared goal opens the chosen category, with an explicit fallback for a fresh tab", async ({ page }) => {
+      await page.goto("/en/navigation/contractors");
       await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "contractors");
-      await expect(card(page, "goal-rail", "contractors")).toHaveAttribute("aria-current", "true");
-      await press(page, "goal-panel-close");
-      await expect(page.getByTestId("goal-panel")).toHaveCount(0);
-      await expect(page).toHaveURL(/\/en$/);
+      await page.getByTestId("goal-panel-close").click();
+      await expect(page.getByTestId("mobile-nav-intents")).toBeVisible();
+      await expect(page).toHaveURL(/\/en\/navigation\/menu$/);
     });
 
     test("an old link to the retired goal opens the goal that now holds its areas", async ({ page }) => {
@@ -264,7 +257,8 @@ for (const vp of [
       await page.goto("/en#goal=orders");
       const panel = page.getByTestId("goal-panel");
       await expect(panel).toHaveAttribute("data-goal", "services");
-      await expect(card(page, "goal-rail", "services")).toHaveAttribute("aria-current", "true");
+      await expect(page.getByTestId("goal-rail")).toHaveCount(0);
+      await expect(page).toHaveURL(/\/en\/navigation\/services$/);
       for (const id of ["myServices", "serviceRequests", "marketListings", "commercial"]) {
         await expect(card(page, "function-rail", id)).toBeVisible();
       }
@@ -275,7 +269,7 @@ for (const vp of [
         await page.goto("/en");
         await press(page, card(page, "goal-rail", "contractors"));
         const action = card(page, "function-rail", fn);
-        await expect(action).toHaveAttribute("href", `#request=${door}`);
+        await expect(action).toHaveAttribute("href", `/en#request=${door}`);
         await press(page, action);
         await expect(page).toHaveURL(new RegExp(`/en#request=${door}$`));
         const need = page.getByTestId("landing-need-path");
@@ -299,98 +293,64 @@ for (const vp of [
 test.describe("Close never leaves the page it was opened on", () => {
   test.use({ viewport: { width: 1280, height: 900 } });
   // Codex P2 on c1caca4: two goals, Back, Close went back past the landing.
-  test("jobs → home → work → workers → Back → Close stays on home", async ({ page }) => {
+  test("pricing → home → work → Back → workers returns to the home, and Forward restores workers", async ({ page }) => {
     await page.goto("/en/pricing");
     await page.goto("/en");
-    await page.getByTestId("goal-rail").locator('[data-card-id="work"]').click();
-    await page.getByTestId("goal-rail").locator('[data-card-id="workers"]').click();
+    await card(page, "goal-rail", "work").click();
+    await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "work");
+    await page.getByTestId("goal-panel-close").click();
+    await expect(page).toHaveURL(/\/en$/);
+    await card(page, "goal-rail", "workers").click();
     await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "workers");
     await page.goBack();
-    await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "work");
-    await page.getByTestId("goal-panel-close").click();
-    await expect(page.getByTestId("goal-panel")).toHaveCount(0);
-    await expect(page).toHaveURL(/\/en$/);
-    // And once more through Forward: still the same page.
-    await page.goForward();
-    await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "work");
+    await expect(page.getByTestId("goal-rail")).toBeVisible();
     await page.goForward();
     await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "workers");
-    await page.getByTestId("goal-panel-close").click();
-    await expect(page.getByTestId("goal-panel")).toHaveCount(0);
-    await expect(page).toHaveURL(/\/en$/);
   });
 });
 
-test.describe("Close after arriving on a shared goal link", () => {
-  test.use({ viewport: { width: 1280, height: 900 } });
-  // Codex P2 on ecd546d: shared link, another goal, Close left the first goal open.
-  test("shared #goal=work → workers → Close: no panel, still on the page, one click", async ({ page }) => {
-    await page.goto("/en#goal=work");
-    await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "work");
-    await page.getByTestId("goal-rail").locator('[data-card-id="workers"]').click();
-    await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "workers");
-    await page.getByTestId("goal-panel-close").click();
-    await expect(page.getByTestId("goal-panel")).toHaveCount(0);
-    await expect(page).toHaveURL(/\/en$/);
-  });
+test("a legacy shared category can return to the menu and open a different category", async ({ page }) => {
+  await page.goto("/en#goal=work");
+  await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "work");
+  await page.getByTestId("goal-panel-close").click();
+  await page.getByTestId("mobile-intent-toggle-workers").click();
+  await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "workers");
+  await page.getByTestId("goal-panel-close").click();
+  await expect(page).toHaveURL(/\/en\/navigation\/menu$/);
 });
 
-test.describe("one rail per level on a phone", () => {
+test.describe("complete cards at each level", () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
-  test("goals, an open goal's actions and professions are rails; the page never scrolls sideways", async ({ page }) => {
-    // Owner P0 2026-11-23 (CAROUSEL_NAVIGATION_SPEC N1): every level is a
-    // card rail on a phone too. A rail that overflows shows the swipe hint
-    // and lets the next card peek; the page itself never scrolls sideways.
-    await page.goto("/en#goal=work");
-    await expect(page.getByTestId("goal-panel")).toBeVisible();
-    for (const rail of ["goal-rail", "function-rail"]) {
-      const track = part(page, rail, "track");
-      const overflow = await track.evaluate((el) => el.scrollWidth - el.clientWidth);
-      if (overflow > 1) await expect(part(page, rail, "hint")).toBeVisible();
-      else await expect(part(page, rail, "hint")).toHaveCount(0);
-      const first = (await track.locator("a[data-rail-card]").first().boundingBox())!;
-      expect(first.x, `${rail}: the first card starts inside the screen`).toBeGreaterThanOrEqual(0);
+  test("goals, functions and professions fit without sideways scrolling", async ({ page }) => {
+    await page.goto("/en");
+    for (const level of ["goal-rail", "function-rail", "profession-rail"]) {
+      const track = part(page, level, "track");
+      await expect(track).toBeVisible();
+      const cut = await track.locator("a").evaluateAll(links => links.filter(link => {
+        const box = link.getBoundingClientRect();
+        return box.left < -1 || box.right > window.innerWidth + 1 || link.scrollWidth > link.clientWidth + 1;
+      }).length);
+      expect(cut, level).toBe(0);
+      if (level === "goal-rail") await card(page, level, "work").tap();
+      if (level === "function-rail") await page.getByTestId("goal-tab-professions").tap();
     }
-    expect(
-      await part(page, "goal-rail", "track").evaluate((el) => el.scrollWidth - el.clientWidth),
-      "six goals do not fit a phone: the goal rail scrolls",
-    ).toBeGreaterThan(1);
-    await page.getByTestId("goal-tab-professions").tap();
-    await expect(page.getByTestId("profession-rail")).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(1);
   });
 });
 
-// A tablet shows the goals in one row that scrolls sideways under a finger;
-// the real touch swipe is exercised here.
-test.describe("swipe on a tablet", () => {
+test.describe("touch on a tablet", () => {
   test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
-  test("a sideways swipe moves the goal rail and the page stays put", async ({ page }) => {
+  test("all categories have a full hit area without a sideways swipe", async ({ page }) => {
     await page.goto("/en");
-    const track = part(page, "goal-rail", "track");
-    await expect(track).toBeVisible();
-    expect(
-      await track.evaluate((el) => el.scrollWidth - el.clientWidth),
-      "the goal rail has something to scroll at this width",
-    ).toBeGreaterThan(50);
-    const box = (await track.boundingBox())!;
-    // A real finger: touchstart, a run of touchmoves to the left, touchend.
-    const client = await page.context().newCDPSession(page);
-    const y = Math.round(box.y + box.height / 2);
-    const startX = Math.round(box.x + box.width - 40);
-    await client.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: [{ x: startX, y }],
-    });
-    for (let step = 1; step <= 12; step++) {
-      await client.send("Input.dispatchTouchEvent", {
-        type: "touchMove",
-        touchPoints: [{ x: startX - step * 20, y }],
-      });
+    const cards = page.getByTestId("goal-rail").getByRole("link");
+    await expect(cards).toHaveCount(6);
+    for (const item of await cards.all()) {
+      await expect(item).toBeInViewport({ ratio: 1 });
+      const b = (await item.boundingBox())!;
+      expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
     }
-    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await expect.poll(() => track.evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
-    expect(await page.evaluate(() => window.scrollX)).toBe(0);
+    await cards.last().tap();
+    await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "agencies");
   });
 });
 
@@ -410,7 +370,7 @@ test("a goal chosen before the page finished starting still opens", async ({ pag
   const panel = page.getByTestId("goal-panel");
   await expect(panel).toBeVisible();
   await expect(panel).toHaveAttribute("data-goal", "workers");
-  await expect(page).toHaveURL(/\/en#goal=workers$/, { timeout: 10_000 });
+  await expect(page).toHaveURL(/\/en\/navigation\/workers$/, { timeout: 10_000 });
   // …and it does not come back after the person closes it.
   await page.getByTestId("goal-panel-close").click();
   await expect(panel).toHaveCount(0);
@@ -427,47 +387,40 @@ test.describe("with scripts switched off", () => {
 
   test("tapping a goal opens its panel with its functions, and Close closes it", async ({ page }) => {
     await page.goto("/en");
-    const early = page.getByTestId("goal-panel-early").locator("visible=true");
-    await expect(early).toHaveCount(0);
-    await page.getByTestId("goal-rail").locator('[data-card-id="workers"]').tap();
-    await expect(page).toHaveURL(/\/en#goal=workers$/);
-    await expect(early).toHaveCount(1);
-    await expect(early).toHaveAttribute("data-goal", "workers");
-    await expect(early.getByTestId("function-rail-early").locator("a").first()).toBeVisible();
-    // The page did not jump away from the goal cards.
-    await expect(page.getByTestId("goal-rail")).toBeInViewport();
-    // Another goal replaces it; never two at once.
-    await page.getByTestId("goal-rail").locator('[data-card-id="work"]').tap();
-    await expect(early).toHaveCount(1);
-    await expect(early).toHaveAttribute("data-goal", "work");
-    await early.getByTestId("goal-panel-early-close").tap();
-    await expect(early).toHaveCount(0);
+    await expect(page.getByTestId("goal-panel")).toHaveCount(0);
+    await card(page, "goal-rail", "workers").tap();
+    await expect(page).toHaveURL(/\/en\/navigation\/workers$/);
+    await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "workers");
+    await expect(page.getByTestId("function-rail").getByRole("link").first()).toBeVisible();
+    await expect(page.getByTestId("goal-rail")).toHaveCount(0);
+    await page.getByTestId("goal-panel-close").tap();
+    await expect(page).toHaveURL(/\/en\/navigation\/menu$/);
+    await page.getByTestId("mobile-intent-toggle-work").tap();
+    await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "work");
   });
-
-  test("a shared goal link shows its panel in the first paint", async ({ page }) => {
-    await page.goto("/en#goal=services");
-    const early = page.getByTestId("goal-panel-early").locator("visible=true");
-    await expect(early).toHaveCount(1);
-    await expect(early).toHaveAttribute("data-goal", "services");
+  test("a shared category is available on first paint", async ({ page }) => {
+    await page.goto("/en/navigation/services");
+    await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "services");
+    await expect(page.getByTestId("goal-panel")).toHaveCount(1);
   });
-
-  test("a function inside the panel is a real link", async ({ page }) => {
-    await page.goto("/en#goal=work");
-    const first = page.getByTestId("goal-panel-early").locator("visible=true").getByTestId("function-rail-early").locator("a").first();
-    const href = await first.getAttribute("href");
-    expect(href).toBeTruthy();
+  test("a function is a real link without scripts", async ({ page }) => {
+    await page.goto("/en/navigation/work");
+    const first = card(page, "function-rail", "jobs");
+    await expect(first).toHaveAttribute("href", "/en/jobs");
     await first.tap();
-    await expect(page).not.toHaveURL(/#goal=/);
+    await expect(page).toHaveURL(/\/en\/jobs$/);
+    await expect(page.getByTestId("goal-panel")).toHaveCount(0);
   });
 });
 
 test("when the scripts are alive there is exactly one panel, the live one", async ({ page }) => {
   await page.goto("/en#goal=work");
   await expect(page.getByTestId("goal-panel")).toBeVisible();
-  await expect(page.getByTestId("goal-panel-early")).toHaveCount(0);
+  await expect(page.getByTestId("goal-panel")).toHaveCount(1);
+  await expect(page.getByTestId("goal-rail")).toHaveCount(0);
   await page.getByTestId("goal-panel-close").click();
   await expect(page.getByTestId("goal-panel")).toHaveCount(0);
-  await expect(page.getByTestId("goal-panel-early")).toHaveCount(0);
+  await expect(page.getByRole("main")).toHaveCount(1);
 });
 
 test.describe("coming back to the landing", () => {
@@ -476,6 +429,7 @@ test.describe("coming back to the landing", () => {
     await page.goto("/en");
     await page.getByTestId("goal-rail").locator('[data-card-id="workers"]').click();
     await expect(page.getByTestId("goal-panel")).toBeVisible();
+    await page.getByTestId("goal-panel-close").click();
     // An in-app link away (More → Pricing), then the logo back home.
     await page.getByTestId("intent-toggle-more").click();
     await page.getByTestId("intent-more-links").getByRole("link", { name: "Pricing" }).click();

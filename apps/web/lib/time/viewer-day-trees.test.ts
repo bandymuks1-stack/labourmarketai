@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { pageReadsViewerDay } from "./viewer-day-trees";
@@ -35,7 +35,7 @@ describe("the zone is read only where the first visit refreshes", () => {
     const readers = files.filter((f) => /from "@\/lib\/time\/viewer-day"/.test(readFileSync(f, "utf8")));
     expect(readers.length).toBeGreaterThan(0);
     for (const f of readers) {
-      const route = "/" + relative(appDir, f).split("/").filter((s) => !s.startsWith("(")).join("/");
+      const route = "/" + relative(appDir, f).split(sep).filter((s) => !s.startsWith("(")).join("/");
       expect(pageReadsViewerDay(route), route).toBe(true);
     }
   });

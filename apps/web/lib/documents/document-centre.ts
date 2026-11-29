@@ -115,16 +115,19 @@ async function getOwnWorkerId(
 async function readVerificationByDocument(
   supabase: SupabaseClient,
   workerId: string,
+  documentId?: string,
 ): Promise<ReadonlyMap<
   string,
   { verification: DocumentVerificationState; verifiedAt: string | null }
 > | null> {
   try {
-    const { data, error } = await asAny(supabase)
+    const query = asAny(supabase)
       .from("worker_documents")
       .select("id, verification, verified_at")
-      .eq("worker_id", workerId)
-      .limit(DOC_CENTRE_VERIFICATION_READ_LIMIT);
+      .eq("worker_id", workerId);
+    const { data, error } = documentId
+      ? await query.eq("id", documentId).limit(1)
+      : await query.limit(DOC_CENTRE_VERIFICATION_READ_LIMIT);
     if (error) return null; // 42703 column absent, or any other failure
     const map = new Map<
       string,
@@ -232,14 +235,14 @@ async function readOwnJournalProofCounts(
 }
 
 /** Compose the worker view. Every source degrades independently. */
-export async function getWorkerDocumentCentre(): Promise<WorkerDocumentCentre> {
+export async function getWorkerDocumentCentre(documentId?: string): Promise<WorkerDocumentCentre> {
   const supabase = await createClient();
   const [readiness, workerId] = await Promise.all([
-    listMyDocuments(),
+    documentId ? listMyDocuments(documentId) : listMyDocuments(),
     getOwnWorkerId(supabase),
   ]);
 
-  const workProof = workerId
+  const workProof = workerId && !documentId
     ? await readOwnJournalProofCounts(supabase, workerId)
     : NO_COUNTS;
 
@@ -253,7 +256,7 @@ export async function getWorkerDocumentCentre(): Promise<WorkerDocumentCentre> {
 
   const verification =
     workerId !== null
-      ? await readVerificationByDocument(supabase, workerId)
+      ? await readVerificationByDocument(supabase, workerId, documentId)
       : null;
 
   // History (append-only events) is read ONLY to tell revoked from rejected;

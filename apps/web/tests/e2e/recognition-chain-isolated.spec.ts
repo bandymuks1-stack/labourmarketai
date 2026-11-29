@@ -106,6 +106,22 @@ async function db<T>(path: string): Promise<T> {
   return (await r.json()) as T;
 }
 
+/** A write to the THROWAWAY local database (the file refuses any other target). */
+async function dbWrite<T>(path: string, method: "POST" | "PATCH", body: unknown): Promise<T> {
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: SB_SERVICE,
+      Authorization: `Bearer ${SB_SERVICE}`,
+      "content-type": "application/json",
+      prefer: "return=representation",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`local db ${method} ${path.split("?")[0]} → ${r.status}`);
+  return (await r.json()) as T;
+}
+
 async function userId(address: string): Promise<string> {
   const r = await fetch(`${SB_URL}/auth/v1/admin/users?per_page=200`, {
     headers: { apikey: SB_SERVICE, Authorization: `Bearer ${SB_SERVICE}` },
@@ -188,9 +204,9 @@ async function submitUntil(button: Locator, stored: () => Promise<boolean>, time
 /** The institution's recognition form with the learner chosen, so the evidence list is theirs. */
 async function recognitionForm(page: Page): Promise<Locator> {
   await page.goto(`${BASE}/en/dashboard/company/education`);
+  await page.locator('a[href$="?view=recognition"]').click();
   const form = page.getByTestId("record-recognition");
   await expect(form).toBeVisible({ timeout: 30_000 });
-  await form.locator("summary").click();
   const subject = form.locator('select[name="subjectProfileId"]');
   const options = await subject.locator("option").evaluateAll((os) =>
     (os as HTMLOptionElement[]).filter((o) => o.value).map((o) => ({ v: o.value, t: (o.textContent ?? "").trim() })),
@@ -297,10 +313,6 @@ test("I-2. the institution invites a person as a learner by link; they register 
 test("I-3. the institution switches review on for the learner through the audited manual door", async ({ browser }) => {
   const { page, close } = await as(browser, SCHOOL);
   await page.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  // The members panel sits in the page's "more tools" fold; open it as a person would.
-  const fold = page.getByTestId("people-more");
-  await expect(fold).toBeAttached({ timeout: 30_000 });
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
   // The row is the learning relationship itself (engagement_contexts.id from I-2).
   const row = page.getByTestId(`org-member-${s.engagementId}`);
   await expect(row, "the learner is listed among the institution's people").toBeVisible({ timeout: 30_000 });
@@ -422,6 +434,7 @@ test("I-7. the learner sees the recognition among their own", async ({ browser }
 test("I-8. the institution runs a programme, opens a cohort and places the learner in it", async ({ browser }) => {
   const { page, close } = await as(browser, SCHOOL);
   await page.goto(`${BASE}/en/dashboard/company/education`);
+  await page.locator('a[href$="?view=programs"]').click();
   await expect(page.getByTestId("institution-programs")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("institution-programs-unavailable")).toHaveCount(0);
   await page.waitForLoadState("networkidle").catch(() => undefined);
@@ -476,6 +489,56 @@ test("I-8. the institution runs a programme, opens a cohort and places the learn
   await page.reload();
   await expect(page.getByTestId(`cohort-${cohortId}`), "the cohort shows its learner").toContainText(LEARNER_NAME, { timeout: 30_000 });
   await close();
+});
+
+// Regression for production run 45240106971 (L-5): the compass read a learner's
+// cohorts with a limit and no order, so with more than 20 live cohorts it kept an
+// arbitrary 20 and dropped the one just joined. Here the learner gets 21 OLDER
+// live cohorts on top of I-8's; a fresh table returns rows in insertion order, so
+// an unordered read keeps I-8's cohort and the OLDEST seeded ones. Only a
+// newest-first read shows I-8's cohort and leaves the oldest seeded one out.
+test("I-8b. with more than 20 live cohorts the compass shows the newest, not an arbitrary 20", async ({ browser }) => {
+  const programs = await db<Array<{ id: string }>>(
+    `education_programs?organization_id=eq.${s.orgId}&name=eq.${encodeURIComponent(PROGRAM)}&select=id`,
+  );
+  const programId = programs[0]?.id ?? "";
+  expect(programId, "I-8's programme exists").not.toBe("");
+  const seeded = await dbWrite<Array<{ id: string }>>(
+    "education_cohorts",
+    "POST",
+    Array.from({ length: 21 }, (_, i) => ({
+      program_id: programId,
+      organization_id: s.orgId,
+      name: `Synthetic Older Cohort ${RUN} ${String(i + 1).padStart(2, "0")}`,
+    })),
+  );
+  expect(seeded).toHaveLength(21);
+  await dbWrite(
+    "education_cohort_members",
+    "POST",
+    seeded.map((c, i) => ({
+      cohort_id: c.id,
+      profile_id: s.learnerId,
+      status: "active",
+      // Oldest first: 2025-01-01, 2025-01-02, … (all before I-8's membership).
+      added_at: new Date(Date.UTC(2025, 0, 1 + i)).toISOString(),
+    })),
+  );
+  try {
+    const { page, close } = await as(browser, LEARNER);
+    await page.goto(`${BASE}/en/dashboard/profile`);
+    const compass = page.getByTestId("learning-compass");
+    await expect(compass).toBeVisible({ timeout: 30_000 });
+    await expect(compass, "the cohort joined last (I-8) is on the compass").toContainText(COHORT, { timeout: 30_000 });
+    await expect(compass.getByTestId(`compass-cohort-${seeded[0]!.id}`), "the oldest membership is the one left out").toHaveCount(0);
+    await expect(compass.getByTestId(`compass-cohort-${seeded[20]!.id}`), "the newest seeded one is shown").toHaveCount(1);
+    await close();
+  } finally {
+    // Back to the world the later steps expect: the seeded groups are archived.
+    await dbWrite(`education_cohorts?id=in.(${seeded.map((c) => c.id).join(",")})`, "PATCH", {
+      archived_at: new Date().toISOString(),
+    });
+  }
 });
 
 test("I-9. a separate employer signs up and invites the same person as an intern; they accept", async ({ browser }) => {
@@ -557,9 +620,6 @@ test("I-9. a separate employer signs up and invites the same person as an intern
 test("I-10. the employer switches review on for the intern through the audited manual door", async ({ browser }) => {
   const { page, close } = await as(browser, EMPLOYER);
   await page.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  const fold = page.getByTestId("people-more");
-  await expect(fold).toBeAttached({ timeout: 30_000 });
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
   const row = page.getByTestId(`org-member-${s.internEngagementId}`);
   await expect(row, "the intern is listed among the employer's people").toBeVisible({ timeout: 30_000 });
   await expect(row).toHaveAttribute("data-role", "intern");
@@ -646,7 +706,8 @@ test("I-12. the employer confirms the intern's practice day", async ({ browser }
 });
 
 async function openCv(page: Page): Promise<Locator> {
-  await page.goto(`${BASE}/en/cv`);
+  // History, practice and skills sit in the CV's Experience block (decision 0034).
+  await page.goto(`${BASE}/en/cv?tab=experience`);
   const main = page.getByRole("main").first();
   await expect(main.getByTestId("cv-skills"), "the CV renders").toBeAttached({ timeout: 60_000 });
   return main;
@@ -664,7 +725,9 @@ test("I-13. the learner's Living CV shows the practice period and the recognitio
   await expect(main.getByTestId("cv-work-history").getByText(EMPLOYER_ORG), "practice is not listed as employment").toHaveCount(0);
   // The institution's practice, signed off in I-5, stands as confirmed.
   await expect(practice.getByTestId("cv-history-node").filter({ hasText: SCHOOL_ORG })).toHaveAttribute("data-standing", "confirmed");
-  // I-7's recognition is on the CV too, not only in the document centre.
+  // I-7's recognition is on the CV too, not only in the document centre — in its Reviews block.
+  await main.getByTestId("cv-tab-reviews").click();
+  await page.waitForURL(/tab=reviews/, { timeout: 30_000 });
   const recognised = main.getByTestId("recognised-by");
   await expect(recognised, "the recognition is on the CV").toBeVisible({ timeout: 30_000 });
   await expect(recognised).toHaveAttribute("data-evidence-class", "assessor_recognition");

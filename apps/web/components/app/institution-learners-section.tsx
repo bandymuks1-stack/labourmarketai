@@ -39,7 +39,7 @@ export async function InstitutionLearnersSection({
       data-testid="institution-learners"
       aria-labelledby="institution-learners-title"
     >
-      <SectionHead id="institution-learners-title" icon={Users} title={t("title")} />
+      <SectionHead as="h1" id="institution-learners-title" icon={Users} title={t("title")} />
 
       {read.status === "unavailable" ? (
         <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-learners-unavailable">
