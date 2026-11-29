@@ -217,9 +217,19 @@ test("G-1. a worker signs up on a phone, fills the profile, and reads it back on
   await page.goto(`${BASE}/en/cv`);
   const cv = await mainText(page);
   expect(cv, "the CV names the person").toContain(WORKER_NAME);
-  expect(cv, "the CV carries the education line").toContain(SCHOOL);
   expect(cv, "the CV carries the experience line").toContain(JOB_TITLE);
-  await expect(page.getByTestId("cv-languages"), "the CV carries the language").toContainText(/(Deutsch|German|DE) · B2/);
+  // Education and languages live in the documents block. Inactive blocks stay
+  // mounted but hidden (CvTabPanel), so text in the DOM proves nothing: open
+  // the block the way the worker does and check what is actually on screen.
+  await page.getByTestId("cv-tab-documents").click();
+  await page.waitForURL(/[?&]tab=documents\b/, { timeout: 30_000 });
+  await expect(
+    page.getByTestId("cv-education-row").filter({ hasText: SCHOOL }),
+    "the CV shows the education line",
+  ).toBeVisible({ timeout: 30_000 });
+  const cvLanguages = page.getByTestId("cv-languages");
+  await expect(cvLanguages, "the CV shows the languages").toBeVisible();
+  await expect(cvLanguages.getByText(/(Deutsch|German|DE) · B2/).first(), "the CV shows the language").toBeVisible();
   await expect(page.getByTestId("cv-back-link"), "the CV has a way back").toBeVisible();
   await expectNoSidewaysScroll(page, "CV");
   await ctx.close();
