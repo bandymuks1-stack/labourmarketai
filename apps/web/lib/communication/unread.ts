@@ -10,13 +10,43 @@ function asAny(supabase: SupabaseClient): any {
   return supabase;
 }
 
-export const readActiveConversationParticipants = cache(async (supabase: SupabaseClient, profileId: string) =>
-  asAny(supabase)
+type Participant = { conversation_id: string; last_read_at: string | null };
+export const CONVERSATION_ID_BATCH = 75;
+const MESSAGE_PAGE = 500;
+const PARTICIPANT_PAGE = 500;
+
+export const readActiveConversationParticipants = cache(async (supabase: SupabaseClient, profileId: string) => {
+  const participants = () => asAny(supabase)
     .from("conversation_participants")
-    .select("conversation_id, last_read_at")
+    .select("conversation_id, last_read_at", { count: "exact" })
     .eq("profile_id", profileId)
-    .is("revoked_at", null),
-);
+    .is("revoked_at", null);
+  // A short page establishes completion even when count metadata is absent.
+  // A full page continues by unique conversation ID in the same personal scope.
+  const all: Participant[] = [];
+  let cursor: string | undefined;
+  let expected: number | undefined;
+  while (true) {
+    const page = participants().order("conversation_id", { ascending: true });
+    const result = await (cursor ? page.gt("conversation_id", cursor) : page).limit(PARTICIPANT_PAGE);
+    if (result.error) return result;
+    const rows = result.data as Participant[] | null;
+    if (!Array.isArray(rows)) break;
+    if (Number.isSafeInteger(result.count) && result.count >= 0) {
+      if (expected === undefined) expected = all.length + result.count;
+      else if (expected !== all.length + result.count) break;
+    }
+    const last = rows.at(-1)?.conversation_id;
+    if (last && cursor && last <= cursor) break;
+    all.push(...rows);
+    if (all.length === expected || (rows.length < PARTICIPANT_PAGE && expected === undefined)) {
+      return { data: all, error: null };
+    }
+    if (!last || (expected !== undefined && all.length > expected)) break;
+    cursor = last;
+  }
+  return { data: null, error: { code: "participant_list_unavailable" } };
+});
 
 /**
  * REAL unread state for the signed-in user's conversations (audit PR5).
@@ -28,9 +58,8 @@ export const readActiveConversationParticipants = cache(async (supabase: Supabas
  * `last_read_at` (or the caller never opened a thread that has counterpart
  * messages). The caller's own messages never mark a thread unread.
  *
- * Read shape: one participant read + one bounded counterpart-message read
- * (newest 500 rows across the caller's threads — generous at pilot scale;
- * a busier platform graduates this to a SQL-side aggregate).
+ * Within each batch only the newest counterpart message per thread matters.
+ * When a busy conversation fills a page, continue with the unresolved threads.
  *
  * TWO READERS, ONE BODY (SEP-7: UNKNOWN ≠ ZERO). `getUnreadConversationIdsResult`
  * tells a FAILED read ("unavailable") from a successful empty one
@@ -63,26 +92,29 @@ export const getUnreadConversationIdsResult = cache(
     );
     if (lastReadByConv.size === 0) return { status: "ok", ids: new Set() };
 
-    const { data: messagesRaw, error: mErr } = await asAny(supabase)
-      .from("conversation_messages")
-      .select("conversation_id, author_id, created_at")
-      .in("conversation_id", [...lastReadByConv.keys()])
-      .neq("author_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(500);
-    if (mErr) return { status: "unavailable" };
-
     const unread = new Set<string>();
-    for (const m of (messagesRaw ?? []) as {
-      conversation_id: string;
-      author_id: string;
-      created_at: string;
-    }[]) {
-      if (unread.has(m.conversation_id)) continue;
-      const lastRead = lastReadByConv.get(m.conversation_id);
-      if (lastRead === undefined) continue;
-      if (lastRead === null || Date.parse(m.created_at) > Date.parse(lastRead)) {
-        unread.add(m.conversation_id);
+    const ids = [...lastReadByConv.keys()];
+    for (let offset = 0; offset < ids.length; offset += CONVERSATION_ID_BATCH) {
+      const pending = new Set(ids.slice(offset, offset + CONVERSATION_ID_BATCH));
+      while (pending.size) {
+        const { data, error } = await asAny(supabase)
+          .from("conversation_messages")
+          .select("conversation_id, author_id, created_at")
+          .in("conversation_id", [...pending])
+          .neq("author_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(MESSAGE_PAGE);
+        if (error || !Array.isArray(data)) return { status: "unavailable" };
+        const before = pending.size;
+        for (const message of data) {
+          if (!pending.delete(message.conversation_id)) continue;
+          const lastRead = lastReadByConv.get(message.conversation_id);
+          if (lastRead === null || (lastRead && Date.parse(message.created_at) > Date.parse(lastRead))) {
+            unread.add(message.conversation_id);
+          }
+        }
+        if (data.length < MESSAGE_PAGE) break;
+        if (pending.size === before) return { status: "unavailable" };
       }
     }
     return { status: "ok", ids: unread };

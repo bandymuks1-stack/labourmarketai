@@ -391,8 +391,8 @@ for (const w of WIDTHS) {
       await expect(composer.getByTestId("instruction-send-failed"), "the instruction is not refused").toHaveCount(0);
       await fits(co.page, "the instructions page");
       await co.done();
-      const [msg] = sql<{ c: string }>(
-        `select conversation_id::text as c from public.conversation_messages where body = ${lit(INSTRUCTION)} and author_id = ${lit(s.companyId)}`,
+      const [msg] = sql<{ c: string; id: string }>(
+        `select conversation_id::text as c, id::text from public.conversation_messages where body = ${lit(INSTRUCTION)} and author_id = ${lit(s.companyId)}`,
       );
       expect(msg?.c, "the instruction is stored as a message").toMatch(/^[0-9a-f-]{36}$/);
       // MSG-3: the worker gets the same "new message" notification as any other message.
@@ -408,9 +408,26 @@ for (const w of WIDTHS) {
         )
         .not.toBe("0");
       const wk = await open(browser, w, WORKER);
+      await wk.page.goto(`${BASE}/en/dashboard/communication`);
+      const attention = wk.page.getByTestId("attention-instruction-view").filter({ hasText: INSTRUCTION.slice(0, 80) });
+      const target = `/en/dashboard/instructions?instruction=${msg!.id}#instruction-${msg!.id}`;
+      await expect(attention).toHaveAttribute("href", target, { timeout: 60_000 });
+      await attention.click();
+      await expect(wk.page.getByTestId("worker-instruction-card")).toHaveCount(1);
+      await expect(wk.page.getByTestId("worker-instruction-card")).toContainText(INSTRUCTION);
+      const pendingInstructions = `${BASE}/en/dashboard/instructions?view=attention#attention-instruction-records`;
+      await wk.page.goto(pendingInstructions);
+      await expect(wk.page.locator(`#instruction-${msg!.id}`)).toBeVisible();
       await wk.page.goto(`${BASE}/en/dashboard/communication/${msg!.c}`);
       await expect(message(wk.page, INSTRUCTION), "the worker reads the instruction").toBeVisible({ timeout: 60_000 });
-      await wk.page.goto(`${BASE}/en/dashboard/instructions`);
+      await expect.poll(() => sql<{ read: boolean }>(
+        `select p.last_read_at >= m.created_at as read from public.conversation_participants p
+          join public.conversation_messages m on m.conversation_id = p.conversation_id
+          where p.profile_id = ${lit(s.workerProfileId)} and m.id = ${lit(msg!.id)}`,
+      )[0]?.read).toBe(true);
+      await wk.page.goto(pendingInstructions);
+      await expect(wk.page.locator(`#instruction-${msg!.id}`)).toHaveCount(0);
+      await wk.page.goto(`${BASE}${target}`);
       const instruction = wk.page.getByTestId("worker-instruction-card").filter({ hasText: INSTRUCTION });
       await instruction.getByTestId("instruction-clarify").click();
       await expect(instruction.getByTestId("instruction-clarify-thread-link")).toBeVisible({ timeout: 30_000 });

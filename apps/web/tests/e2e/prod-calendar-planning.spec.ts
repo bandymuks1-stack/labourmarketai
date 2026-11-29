@@ -297,6 +297,16 @@ test("2. the employer sees the request and approves it", async ({ browser }) => 
     const row = page.getByTestId("manager-absence-row").filter({ hasText: WORKER_NAME }).filter({ hasText: `${DAY} → ${DAY}` });
     await expect(row).toHaveCount(1, TRANSITION);
     await expect(row).toBeVisible(TRANSITION);
+    const bell = page.getByTestId("notification-bell");
+    await bell.click();
+    const href = `/lt/dashboard/absences?absence=${absenceId}`;
+    const notice = page.locator(`[data-notification-type="event_absence_requested"] a[href="${href}"]:visible`);
+    await expect(notice).toBeVisible(TRANSITION);
+    await notice.click();
+    await expect(page).toHaveURL(url => url.pathname + url.search === href);
+    await expect(bell).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("manager-absence-row")).toHaveCount(1);
+    await expect(page.getByTestId("absence-submit")).toHaveCount(0);
     await row.getByTestId("absence-approve").click();
     await expect(page.getByTestId("manager-absences-msg")).toBeVisible({ timeout: 30_000 });
     await expect(row).toHaveCount(0, TRANSITION);

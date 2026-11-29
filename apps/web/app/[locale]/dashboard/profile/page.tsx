@@ -93,6 +93,8 @@ import { buildRequirementLedgerLabels } from "@/lib/player-card/requirement-ledg
 import { countryDisplayName } from "@/lib/location/country-model";
 import { WorkerPublicSummaryEditor } from "@/components/app/worker-public-summary-editor";
 import { listMyOrganizationEvidence } from "@/lib/organization-evidence/import-core";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { RosterHistoryNotice } from "./roster-history-notice";
 import { OrganizationHistorySkillSuggestionsSection } from "@/components/app/organization-history-skill-suggestions-section";
 import { listMyTeamLinks } from "@/lib/company/team-links";
 import { TeamLinkWithdrawals } from "@/components/app/roster-link-end";
@@ -181,7 +183,7 @@ export default async function ProfilePage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ tab?: string | string[] }>;
+  searchParams?: Promise<{ tab?: string | string[]; historyOffer?: string | string[] }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   const rawTab = query?.tab;
@@ -279,7 +281,16 @@ export default async function ProfilePage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/auth/login`);
+  const historyOffer = query?.historyOffer;
+  const offerId = isUuid(historyOffer) ? historyOffer : "";
+  const loginNext = historyOffer === undefined
+    ? ""
+    : `?next=${encodeURIComponent(`/${locale}/dashboard/profile?historyOffer=${offerId || "unavailable"}`)}`;
+  if (!user) redirect(`/${locale}/auth/login${loginNext}`);
+  if (historyOffer !== undefined) {
+    return <RosterHistoryNotice caller={{ supabase, userId: user.id, locale }} offerId={offerId}
+      offersTitle={tEvidenceMine("offersTitle")} linksTitle={tEvidenceMine("linksTitle")} />;
+  }
 
   /**
    * ── W7-S3 STAGE 4 — everything that needs only `user`, ONE stage ────────

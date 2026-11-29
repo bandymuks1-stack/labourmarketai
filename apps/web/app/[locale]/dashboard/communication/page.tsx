@@ -78,7 +78,7 @@ export default async function CommunicationListPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    const suffix = support === "work-review" ? "?support=work-review" : unreadOnly ? "?view=unread" : "";
+    const suffix = support === "work-review" || support === "access" ? `?support=${support}` : unreadOnly ? "?view=unread" : "";
     const next = `/${locale}/dashboard/communication${suffix}`;
     redirect(`/${locale}/auth/login?next=${encodeURIComponent(next)}`);
   }
@@ -91,6 +91,12 @@ export default async function CommunicationListPage({
         <SupportConversationLauncher locale={locale} initialSubject={review("reviewHelp")} />
       </div>
     );
+  }
+  if (support === "access") {
+    return <div className="mx-auto flex w-full max-w-content flex-col gap-4">
+      <PageTitle>{t("launcher.openLabel")}</PageTitle>
+      <SupportConversationLauncher locale={locale} initialSubject={t("launcher.openLabel")} />
+    </div>;
   }
 
   // A PERSONAL inbox (2026-10-18): only threads the viewer actively takes part

@@ -1,4 +1,24 @@
+import { getTranslations } from "next-intl/server";
+import { Notice } from "@/components/ui/Notice";
+import { HomeRetry } from "@/components/app/home/home-retry";
 import { Link } from "@/lib/i18n/navigation";
+
+/** Recovery for a specific record opened from a notice. A missing or inaccessible
+ * row gets the same answer, so the link never discloses someone else's record. */
+export async function recordRecoveryNotice(kind: "unavailable" | "read-failed" | "not-ready", message?: string) {
+  if (kind === "read-failed") {
+    const retry = await getTranslations("homeRegions");
+    const text = message ?? (await getTranslations("auth.notifications"))("recordReadFailed");
+    return <Notice tone="warning" className="relative" action={
+      <HomeRetry label={retry("retry")} pendingLabel={retry("retrying")} testid="record-notice-retry" coverNotice />
+    }>{text}</Notice>;
+  }
+  const support = await getTranslations("communication.launcher");
+  const text = message ?? (await getTranslations("auth.notifications"))("recordUnavailable");
+  return <Notice tone="warning" destination={{ href: "/dashboard/communication?support=access", label: support("openLabel") }}>
+    {text}
+  </Notice>;
+}
 
 /**
  * The one honest line a person gets when a link asked for a space their

@@ -30,14 +30,21 @@ describe("renderNotificationEmail", () => {
 
   it("uses the verified target metadata for demand interests and journal decisions", async () => {
     const id = "f02b8d6b-4f8f-494b-99c3-284af789de6c";
+    const signal = "19d717bf-a45c-41af-b86d-7764a4bc796b";
     const demand = await renderNotificationEmail({
-      eventType: "demand_interest_expressed", entityType: "demand_interest_signal", metadata: { requestId: id }, locale: "en",
+      eventType: "demand_interest_expressed", entityType: "demand_interest_signal",
+      entityId: signal, metadata: { requestId: id }, locale: "en",
+    });
+    const response = await renderNotificationEmail({
+      eventType: "demand_interest_reviewed", entityType: "demand_interest_response",
+      entityId: signal, locale: "en",
     });
     const journal = await renderNotificationEmail({
       eventType: "journal_review_decided", entityType: "journal_entry",
       metadata: { decision: "approved", journalEntryId: id }, locale: "en",
     });
-    expect(demand?.deepLink).toBe(`${CANONICAL_ORIGIN}/en/dashboard/company/scouting?request=${id}`);
+    expect(demand?.deepLink).toBe(`${CANONICAL_ORIGIN}/en/dashboard/company/scouting?interestNotice=${signal}&request=${id}#scouting-interest-notice`);
+    expect(response?.deepLink).toBe(`${CANONICAL_ORIGIN}/en/dashboard/opportunities?interestNotice=${signal}#worker-interest-notice`);
     expect(journal?.deepLink).toBe(`${CANONICAL_ORIGIN}/en/dashboard/journal?entry=${id}#journal-focused-records`);
   });
 
@@ -57,6 +64,16 @@ describe("renderNotificationEmail", () => {
     expect(rendered!.text).toContain(
       `${CANONICAL_ORIGIN}/en/dashboard/account`,
     );
+  });
+
+  it("gives new and older saved-search emails the same focused destination as the bell", async () => {
+    const entityId = "f02b8d6b-4f8f-494b-99c3-284af789de6c";
+    const savedSearchId = "19d717bf-a45c-41af-b86d-7764a4bc796b";
+    const input = { eventType: "saved_search_match", entityType: "saved_search", entityId, locale: "lt" };
+    const current = await renderNotificationEmail({ ...input, metadata: { savedSearchId } });
+    const historical = await renderNotificationEmail(input);
+    expect(current?.deepLink).toBe(`${CANONICAL_ORIGIN}/lt/dashboard/opportunities?savedSearch=${savedSearchId}#saved-search-results`);
+    expect(historical?.deepLink).toBe(`${CANONICAL_ORIGIN}/lt/dashboard/opportunities?savedSearchNotice=${entityId}#saved-search-results`);
   });
 
   it("defaults to the platform default locale when none is given, and to English for an unrouted one", async () => {

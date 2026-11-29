@@ -241,7 +241,7 @@ export function deriveBecause(events: readonly NotificationEventRow[] | null): B
       renderedType: notificationRenderedType(e.eventType, e.metadata),
       subject: { kind: EVENT_SUBJECT[e.entityType] ?? "relationship", id: e.entityId, label: null },
       occurredAt: e.createdAt,
-      href: notificationEventHref(e.entityType, e.metadata, e.entityId) ?? "/dashboard/activity",
+      href: notificationEventHref(e.entityType, e.metadata, e.entityId, e.eventType) ?? "/dashboard/activity",
       read: e.readAt !== null,
     };
     const chain = CAUSAL_CHAINS[e.eventType];

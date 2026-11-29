@@ -15,7 +15,8 @@ import {
   type ScoutSafeCandidate,
   type ShortlistStatus,
 } from "@/lib/scouting/scouting";
-import { listPendingInterestCountsForCompany } from "@/lib/opportunities/interest";
+import { listPendingInterestCountsForCompany, readEmployerInterestNotice } from "@/lib/opportunities/interest";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { resolveDemandTitle } from "@/lib/demand/sanitize-demand-title";
 import { anonymizedToken } from "@/lib/scouting/scout-safe-view";
 import { anonymizedWorkerLabel } from "@/lib/visibility/worker-profile-visibility";
@@ -81,6 +82,8 @@ import { buttonLinkClassName } from "@/components/ui/Button";
 import { Check } from "lucide-react";
 import { CollaborationChecksNote } from "@/components/app/collaboration-checks-note";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { PendingReceivedOffers, offerDecisionLabels } from "./pending-received-offers";
+import { OfferNoticePanel } from "../offer-notice-panel";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/scouting", "scouting.title");
@@ -133,6 +136,21 @@ const FRESHNESS_TONE: Record<"active" | "recent" | "dormant", string> = {
  * candidates, no fake scores, no fake verification.
  */
 
+function interestAcknowledgementLabels(t: Awaited<ReturnType<typeof getTranslations>>) {
+  return {
+    statusLabels: Object.fromEntries(
+      ["interested", "reviewed", "contacted"]
+        .filter((status) => t.has(`ack.status.${status}`))
+        .map((status) => [status, t(`ack.status.${status}` as never)]),
+    ),
+    markReviewed: t("ack.markReviewed"),
+    markContacted: t("ack.markContacted"),
+    internalNote: t("ack.internalNote"),
+    error: t("ack.error"),
+    notAvailable: t("ack.notAvailable"),
+  };
+}
+
 export default async function CompanyScoutingPage({
   params,
   searchParams,
@@ -140,14 +158,18 @@ export default async function CompanyScoutingPage({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{
     request?: string;
+    interestNotice?: string | string[];
     needs?: string;
+    pendingOffers?: string;
+    offerNotice?: string | string[];
+    offer?: string | string[];
     skill?: string;
     country?: string;
     available?: string;
   }>;
 }) {
   const { locale } = await params;
-  const { request, needs, ...rawFilterParams } = await searchParams;
+  const { request, interestNotice, needs, pendingOffers, offerNotice, offer, ...rawFilterParams } = await searchParams;
   // On a phone the need picker shows the first few needs and the chosen one;
   // "Show all" opens the rest (design audit 2026-11-22: 14 needs took ~750 px).
   const PICKER_VISIBLE = 5;
@@ -156,7 +178,7 @@ export default async function CompanyScoutingPage({
   // against the visible supply inside runScouting — never widening.
   const requestedFilters = parseScoutFilterParams(rawFilterParams);
   setRequestLocale(locale);
-  await requireRoleOrRedirect(locale, "company");
+  const viewerId = await requireRoleOrRedirect(locale, "company");
 
   const t = await getTranslations("scouting");
   const tDisclosure = await getTranslations("common.disclosure");
@@ -167,6 +189,10 @@ export default async function CompanyScoutingPage({
   // NOTHING, so a personal workspace (or an organization with no company
   // binding) can never be shown another context's demands and candidates.
   const employerContext = await resolveEmployerCompanyContext();
+  if (interestNotice === undefined && offerNotice !== undefined) {
+    return <OfferNoticePanel employer={employerContext} surface="scouting" rawKind={offerNotice}
+      rawOfferId={offer} rawRequestId={request} backLabel={t("title")} />;
+  }
   if (employerContext.kind !== "ok") {
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-6">
@@ -180,6 +206,66 @@ export default async function CompanyScoutingPage({
         />
       </div>
     );
+  }
+  if (interestNotice !== undefined) {
+    const tNotice = await getTranslations("auth.notifications.types");
+    const signal = isUuid(interestNotice) && (request === undefined || isUuid(request))
+      ? await readEmployerInterestNotice(
+          await createSupabaseServerClient(),
+          viewerId,
+          interestNotice.toLowerCase(),
+          request?.toLowerCase(),
+        )
+      : { kind: "not-owner" as const };
+    const identity = signal.kind === "ok" ? await getApplicantIdentity(signal.requestId, signal.workerId) : null;
+    const tDemand = await getTranslations("demandReadback.syntheticTitle");
+    const tPersonal = await getTranslations("opportunities.myInterest");
+    const tCommunication = await getTranslations("communication");
+    return (
+      <section id="scouting-interest-notice" className="mx-auto flex w-full max-w-content scroll-mt-20 flex-col gap-4" data-testid="scouting-interest-notice">
+        <PageTitle>{tNotice("event_demand_interest_expressed")}</PageTitle>
+        {signal.kind === "ok" ? (
+          <Card compact className="flex flex-col gap-3">
+            {signal.demandTitle && <h2 className="text-sm font-semibold text-text-primary">
+              {resolveDemandTitle(signal.demandTitle, {
+                hiringWorkers: tDemand("hiringWorkers"),
+                agencyPartnership: tDemand("agencyPartnership"),
+              })}
+            </h2>}
+            <p className="text-sm text-text-secondary">{identity?.name ?? t("identity.nameHidden")}</p>
+            {signal.demandOpen && signal.status !== "withdrawn" ? (
+              <CompanyInterestAck
+                locale={locale}
+                requestId={signal.requestId}
+                workerId={signal.workerId}
+                initialStatus={signal.status}
+                labels={interestAcknowledgementLabels(t)}
+              />
+            ) : (
+              <>
+                <p className="text-sm text-text-secondary">
+                  {signal.status === "withdrawn" ? tPersonal("status.withdrawn") : t(`ack.status.${signal.status}`)}
+                </p>
+                <Link href={`/${locale}/dashboard/company/scouting?request=${signal.requestId}`} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-open-need">
+                  {tPersonal("viewDemand")} →
+                </Link>
+              </>
+            )}
+          </Card>
+        ) : (
+          <div className="flex flex-col items-start gap-2">
+            <p role="status" className="text-sm text-text-secondary">{t("ack.notAvailable")}</p>
+            <Link href={`/${locale}/dashboard/communication`} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-recovery">
+              {tCommunication("title")} →
+            </Link>
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  if (pendingOffers === "teams" || pendingOffers === "candidates") {
+    return <PendingReceivedOffers kind={pendingOffers} />;
   }
   // Contract-v2 criterion vocabulary is localized ONCE, in the shared
   // opportunities.discovery namespace (same tier explanation both sides see).
@@ -1104,18 +1190,7 @@ export default async function CompanyScoutingPage({
                             requestId={result.demand.id}
                             workerId={h.workerId}
                             initialStatus={h.interestStatus}
-                            labels={{
-                              statusLabels: Object.fromEntries(
-                                ["interested", "reviewed", "contacted"]
-                                  .filter((s) => t.has(`ack.status.${s}`))
-                                  .map((s) => [s, t(`ack.status.${s}` as never)]),
-                              ),
-                              markReviewed: t("ack.markReviewed"),
-                              markContacted: t("ack.markContacted"),
-                              internalNote: t("ack.internalNote"),
-                              error: t("ack.error"),
-                              notAvailable: t("ack.notAvailable"),
-                            }}
+                            labels={interestAcknowledgementLabels(t)}
                           />
                           <ScoutingShortlistButtons
                             locale={locale}
@@ -1242,14 +1317,7 @@ export default async function CompanyScoutingPage({
                 {oc.offerStatus === "offered" && needOpen ? (
                   <OfferDecisionButtons
                     offerId={oc.offerId}
-                    labels={{
-                      accept: tOffered("decision.accept"), decline: tOffered("decision.decline"),
-                      accepted: tOffered("decision.accepted"), declined: tOffered("decision.declined"),
-                      notReady: tOffered("decision.notReady"), forbidden: tOffered("decision.forbidden"),
-                      closed: tOffered("decision.closed"), error: tOffered("decision.error"),
-                      limitOpen: tOffered("decision.limitOpen"), limitDaily: tOffered("decision.limitDaily"),
-                      limitUnknown: tOffered("decision.limitUnknown"), openBookings: tOffered("decision.openBookings"),
-                    }}
+                    labels={offerDecisionLabels(tOffered)}
                   />
                 ) : null}
                 {/* Contact, dates and shortlist are for an OPEN need only. */}
@@ -1654,18 +1722,7 @@ export default async function CompanyScoutingPage({
                     requestId={result.demand.id}
                     workerId={c.workerId}
                     initialStatus={result.interestByWorker[c.workerId]}
-                    labels={{
-                      statusLabels: Object.fromEntries(
-                        ["interested", "reviewed", "contacted"]
-                          .filter((s) => t.has(`ack.status.${s}`))
-                          .map((s) => [s, t(`ack.status.${s}` as never)]),
-                      ),
-                      markReviewed: t("ack.markReviewed"),
-                      markContacted: t("ack.markContacted"),
-                      internalNote: t("ack.internalNote"),
-                      error: t("ack.error"),
-                      notAvailable: t("ack.notAvailable"),
-                    }}
+                    labels={interestAcknowledgementLabels(t)}
                   />
                 ) : null}
 

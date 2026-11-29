@@ -5085,6 +5085,11 @@
       "onboarding_required": "Pirmiausia užpildykite profilį."
     },
     "notifications": {
+      "recordUnavailable": "Šis įrašas dabartinėje paskyroje nepasiekiamas. Jis galėjo būti pašalintas arba galėjo pasikeisti jūsų prieiga.",
+      "recordReadFailed": "Įrašo nepavyko įkelti.",
+      "openMyBookings": "Peržiūrėti savo rezervacijas",
+      "openMyAbsences": "Peržiūrėti savo neatvykimus",
+      "absenceReviewerRequired": "Neatvykimų prašymus gali peržiūrėti darbuotoją valdantis darbdavys arba agentūra. Patikrinkite pasirinktą vaidmenį.",
       "types": {
         "generic": "Pranešimas",
         "pending_invitations": "Laukiantys pakvietimai prisijungti",
@@ -6400,7 +6405,10 @@
       "title": "Reikia jūsų dėmesio",
       "subtitle": "Nauji nurodymai, kuriuos verta peržiūrėti.",
       "from": "nuo {name}",
-      "viewCta": "Peržiūrėti nurodymą"
+      "viewCta": "Peržiūrėti nurodymą",
+      "empty": "Nėra neperskaitytų darbo nurodymų.",
+      "readFailed": "Nepavyko įkelti darbo nurodymų.",
+      "recordUnavailable": "Šis darbo nurodymas nebeprieinamas."
     },
     "worker": {
       "empty": "Kol kas nurodymų nėra. Kai vadovas atsiųs nurodymą, matysite jį čia."
@@ -10599,6 +10607,10 @@
       "sourcesIncomplete": "Kai kurie darbo šaltiniai šiuo metu nepasiekiami, todėl sąrašas gali būti nepilnas."
     },
     "savedSearches": {
+      "noticeNewMatches": "Nauji nuo paskutinio šios paieškos atidarymo · {count}",
+      "noticeNewUnknown": "Nepavyko nustatyti, kurie rezultatai nauji.",
+      "noticeUnavailable": "Ši išsaugota paieška nebeprieinama.",
+      "noticeReadFailed": "Nepavyko įkelti išsaugotos paieškos rezultatų.",
       "title": "Išsaugotos paieškos",
       "intro": "Klausimas, kurį išsaugote — atsakymas perskaičiuojamas kaskart jį atidarius.",
       "empty": "Išsaugotų paieškų dar nėra. Susiaurinkite sąrašą ir išsaugokite klausimą.",

@@ -5085,6 +5085,11 @@
       "onboarding_required": "Please finish setting up your profile first."
     },
     "notifications": {
+      "recordUnavailable": "This record is unavailable to your account. It may have been removed or your access may have changed.",
+      "recordReadFailed": "This record could not be loaded.",
+      "openMyBookings": "View my bookings",
+      "openMyAbsences": "View my absences",
+      "absenceReviewerRequired": "An employer or agency managing the worker can review absence requests. Check your selected role.",
       "types": {
         "generic": "Notification",
         "pending_invitations": "Invitations awaiting your response",
@@ -6400,7 +6405,10 @@
       "title": "Needs your attention",
       "subtitle": "New instructions worth reviewing.",
       "from": "from {name}",
-      "viewCta": "View instruction"
+      "viewCta": "View instruction",
+      "empty": "No unread work instructions.",
+      "readFailed": "Work instructions could not be loaded.",
+      "recordUnavailable": "This work instruction is no longer available."
     },
     "worker": {
       "empty": "No instructions yet. When your manager sends one, you'll see it here."
@@ -10599,6 +10607,10 @@
       "sourcesIncomplete": "Some opportunity sources are temporarily unavailable, so this list may be incomplete."
     },
     "savedSearches": {
+      "noticeNewMatches": "New since you last opened this search · {count}",
+      "noticeNewUnknown": "We could not tell which matches are new.",
+      "noticeUnavailable": "This saved search is no longer available.",
+      "noticeReadFailed": "The saved search results could not be loaded.",
       "title": "Saved searches",
       "intro": "A question you keep, answered live every time you open it.",
       "empty": "No saved searches yet. Narrow the board, then save the question.",

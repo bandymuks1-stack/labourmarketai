@@ -153,7 +153,7 @@ describe("focused derived destinations", () => {
       "pending-bookings": "/dashboard/bookings?view=incoming-pending",
       "booking-responses": "/dashboard/bookings?view=responses",
       "open-task-attention": "/dashboard/tasks?view=attention",
-      "pending-absence-reviews": "/dashboard/absences#pending-absence-reviews",
+      "pending-absence-reviews": "/dashboard/absences?view=pending#pending-absence-reviews",
     });
     expect(read("components/app/absence-panel.tsx")).toContain('id="pending-absence-reviews"');
     expect(read("app/[locale]/dashboard/network/page.tsx")).toContain('data-testid="network-pending-invitations"');

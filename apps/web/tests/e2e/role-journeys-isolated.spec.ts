@@ -623,6 +623,13 @@ test("J-AGY. an agency sees the shared need, proposes its worker; the company ac
     )
     .toEqual([`${s.coId}:${JSON.stringify({ requestId: s.needId })}`]);
 
+  // The aggregate notice's destination shows the same actionable offer
+  // without selecting a default need or opening the unrelated scouting list.
+  await co.goto(`${BASE}/en/dashboard/company/scouting?pendingOffers=candidates`);
+  const pendingCandidates = co.getByRole("main").getByTestId("scouting-pending-offers-candidates");
+  await expect(pendingCandidates.getByTestId(`offer-accept-${s.offerId}`)).toBeVisible({ timeout: 30_000 });
+  await expect(co.getByRole("main").getByTestId("scouting-agency-offers")).toHaveCount(0);
+
   // The company opens it from the bell and lands on THAT need's scouting page.
   await co.goto(`${BASE}/en/dashboard`);
   await co.getByTestId("notification-bell").first().click();
@@ -631,7 +638,8 @@ test("J-AGY. an agency sees the shared need, proposes its worker; the company ac
     .first();
   await expect(bellRow, "the bell shows the agency's proposal").toBeVisible({ timeout: 30_000 });
   await bellRow.locator('[data-testid^="notification-signal-"]').click();
-  await co.waitForURL(new RegExp(`/dashboard/company/scouting\\?request=${s.needId}`), { timeout: 30_000 });
+  await co.waitForURL(`${BASE}/en/dashboard/company/scouting?offerNotice=candidate&offer=${s.offerId}&request=${s.needId}`, { timeout: 30_000 });
+  await expect(co.getByRole("main").getByTestId("offer-notice-target")).toBeVisible();
 
   // The company sees the proposal on the need's scouting page and accepts it.
   // Scoped to <main>: while a section streams in, React can briefly hold a

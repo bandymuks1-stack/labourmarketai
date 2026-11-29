@@ -49,6 +49,7 @@ describe("personal instructions stay in the caller's own conversations", () => {
   let errors: Record<string, { code: string }>;
   let user: { id: string } | null;
   let reads: string[];
+  let columnsRead: string[];
   const instruction = (id: string, conversation: string, date = "2026-11-26T10:00:00Z"): Row => ({
     id, conversation_id: conversation, is_instruction: true, author_id: "manager",
     body: id, created_at: date, author: { full_name: "Test manager" },
@@ -57,6 +58,7 @@ describe("personal instructions stay in the caller's own conversations", () => {
   beforeEach(() => {
     user = { id: "viewer" };
     reads = [];
+    columnsRead = [];
     errors = {};
     // Simulate a client whose database role can read other conversations too.
     // The personal list must still use the actual participant, not that wider view.
@@ -71,20 +73,24 @@ describe("personal instructions stay in the caller's own conversations", () => {
       auth: { getUser: async () => ({ data: { user } }) },
       from: (table: string) => {
         const filters: Array<(row: Row) => boolean> = [];
-        let limit = Infinity;
-        let descending = false;
+        let limit = 1000;
+        let order: { key: string; ascending: boolean } | undefined;
         const chain = {
-          select: () => chain,
+          select: (columns: string) => { columnsRead.push(columns); return chain; },
           eq: (key: string, value: unknown) => { filters.push(row => row[key] === value); return chain; },
           is: (key: string, value: unknown) => { filters.push(row => row[key] === value); return chain; },
+          gt: (key: string, value: string) => { filters.push(row => String(row[key]) > value); return chain; },
           neq: (key: string, value: unknown) => { filters.push(row => row[key] !== value); return chain; },
           in: (key: string, values: unknown[]) => { filters.push(row => values.includes(row[key])); return chain; },
-          order: () => { descending = true; return chain; },
+          order: (key: string, { ascending }: { ascending: boolean }) => { order = { key, ascending }; return chain; },
           limit: (count: number) => { limit = count; return chain; },
           then: (resolve: (result: { data: Row[] | null; error: { code: string } | null }) => unknown) => {
             reads.push(table);
             let data = (rows[table] ?? []).filter(row => filters.every(filter => filter(row)));
-            if (descending) data = [...data].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+            if (order) {
+              const { key, ascending } = order;
+              data = [...data].sort((a, b) => String(a[key]).localeCompare(String(b[key])) * (ascending ? 1 : -1));
+            }
             return Promise.resolve({ data: errors[table] ? null : data.slice(0, limit), error: errors[table] ?? null }).then(resolve);
           },
         };
@@ -148,5 +154,68 @@ describe("personal instructions stay in the caller's own conversations", () => {
   it("the attention summary still contains only unread incoming own instructions", async () => {
     rows.conversation_messages.push(instruction("already read", "mine", "2026-11-24T10:00:00Z"));
     expect((await listAttentionInstructions()).map(i => i.id)).toEqual(["own incoming"]);
+  });
+
+  it("loads exactly the older requested record outside the inbox limit, even after its thread was read", async () => {
+    const exact = "9de106be-110f-4922-84ff-7b032b90761d";
+    rows.conversation_messages = [
+      ...Array.from({ length: 101 }, (_, i) => instruction(`newer own ${i}`, "mine")),
+      instruction(exact, "mine", "2026-11-24T10:00:00Z"),
+    ];
+    expect((await listAttentionInstructions()).some((row) => row.id === exact)).toBe(false);
+    const result = await listWorkerInstructions({ instructionId: exact, strict: true });
+    expect(result).toMatchObject({ kind: "ok", instructions: [{ id: exact }] });
+  });
+
+  it("resolves a specific personal thread beyond the participant-list cap", async () => {
+    const id = "9de106be-110f-4922-84ff-7b032b90761d";
+    rows.conversation_participants = [
+      ...Array.from({ length: 1001 }, (_, i) => ({
+        profile_id: "viewer", conversation_id: `unrelated-own-thread-${i}`,
+        revoked_at: null, last_read_at: null,
+      })),
+      rows.conversation_participants[0],
+    ];
+    rows.conversation_messages = [instruction(id, "mine")];
+    await expect(listWorkerInstructions()).resolves.toMatchObject({ kind: "ok", instructions: [{ id }] });
+    reads = [];
+    columnsRead = [];
+    await expect(listWorkerInstructions({ instructionId: id, strict: true }))
+      .resolves.toMatchObject({ kind: "ok", instructions: [{ id }] });
+    expect(reads).toEqual(["conversation_messages", "conversation_participants", "conversation_messages"]);
+    expect(columnsRead.slice(0, 2)).toEqual(["conversation_id", "conversation_id"]);
+    expect(columnsRead[2]).toContain("body");
+  });
+
+  it("does not treat a subsequently read instruction as pending but keeps its exact record accessible", async () => {
+    const id = "9de106be-110f-4922-84ff-7b032b90761d";
+    rows.conversation_messages = [instruction(id, "mine")];
+    expect((await listAttentionInstructions()).map((row) => row.id)).toEqual([id]);
+    rows.conversation_participants[0].last_read_at = "2026-11-26T10:00:01Z";
+    expect(await listAttentionInstructions()).toEqual([]);
+    await expect(listWorkerInstructions({ instructionId: id, strict: true }))
+      .resolves.toMatchObject({ kind: "ok", instructions: [{ id }] });
+    rows.conversation_participants[0].revoked_at = "2026-11-26T10:00:02Z";
+    await expect(listWorkerInstructions({ instructionId: id, strict: true }))
+      .resolves.toEqual({ kind: "ok", instructions: [] });
+  });
+
+  it("an exact query still excludes an unrelated or self-authored instruction", async () => {
+    const other = "9de106be-110f-4922-84ff-7b032b90761d";
+    const sent = "9de106be-110f-4922-84ff-7b032b90762d";
+    rows.conversation_messages.push(instruction(other, "other"), { ...instruction(sent, "mine"), author_id: "viewer" });
+    for (const id of [other, sent]) {
+      columnsRead = [];
+      await expect(listWorkerInstructions({ instructionId: id, strict: true }))
+        .resolves.toEqual({ kind: "ok", instructions: [] });
+      expect(columnsRead.every((columns) => columns === "conversation_id")).toBe(true);
+    }
+  });
+
+  it("a failed message read never means no pending or no exact instruction", async () => {
+    errors.conversation_messages = { code: "57014" };
+    await expect(listAttentionInstructions()).rejects.toThrow("instructions_unavailable");
+    await expect(listWorkerInstructions({ instructionId: "9de106be-110f-4922-84ff-7b032b90761d", strict: true }))
+      .rejects.toThrow("instructions_unavailable");
   });
 });

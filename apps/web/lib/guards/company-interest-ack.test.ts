@@ -183,6 +183,19 @@ describe("no external sending; honest internal-only copy", () => {
     // `statusLabel:` prop. (Arrows are fine only when EXECUTED server-side,
     // e.g. inside Object.fromEntries — what matters is the prop value type.)
     expect(labelsBlock).not.toMatch(/statusLabel:\s*\(/);
-    expect(labelsBlock).toMatch(/statusLabels:\s*Object\.fromEntries/);
+    expect(labelsBlock).toContain("labels={interestAcknowledgementLabels(t)}");
+    const labelBuilder = page.slice(page.indexOf("function interestAcknowledgementLabels"), page.indexOf("export default"));
+    expect(labelBuilder).toMatch(/statusLabels:\s*Object\.fromEntries/);
+  });
+
+  it("keeps a reason and recovery action for a notice whose signal can no longer be opened", () => {
+    const employer = read("app/[locale]/dashboard/company/scouting/page.tsx");
+    expect(employer).toContain('data-testid="scouting-interest-recovery"');
+    expect(employer).toContain('data-testid="scouting-interest-open-need"');
+    const worker = read("app/[locale]/dashboard/opportunities/page.tsx");
+    expect(worker).toContain('data-testid="worker-interest-recovery"');
+    expect(worker).toContain('targetId="worker-my-interests"');
+    expect(read("components/app/worker-my-interest-section.tsx")).toContain('id="worker-my-interests"');
+    expect(read("app/[locale]/dashboard/journal/page.tsx")).toContain('data-testid="journal-historical-review-help"');
   });
 });

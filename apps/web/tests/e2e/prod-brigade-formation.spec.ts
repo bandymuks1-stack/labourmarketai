@@ -334,7 +334,14 @@ async function terms(page: Page, id: string) {
 
 test("B2B-3. buyer sees the offer and writes in its thread", async ({ browser }) => {
   const { ctx, page } = await as(browser, "manager");
-  await useWorkspace(page, GAMA, `/lt/dashboard/company/scouting?request=${needId}`);
+  await useWorkspace(page, GAMA, "/lt/dashboard/company/scouting?pendingOffers=teams");
+  const pendingTeams = page.getByRole("main").getByTestId("scouting-pending-offers-teams");
+  await expect(pendingTeams.getByTestId(`team-offer-received-${offerId}`)).toBeVisible({ timeout: 20_000 });
+  await page.goto(`/lt/dashboard/company/scouting?offerNotice=team&offer=${offerId}&request=${needId}`);
+  const exactTeam = page.getByRole("main").getByTestId("offer-notice-target");
+  await expect(exactTeam.getByTestId(`team-offer-received-${offerId}`)).toBeVisible({ timeout: 20_000 });
+  await expect(exactTeam.getByTestId(`team-offer-message-${offerId}`)).toBeEnabled();
+  await page.goto(`/lt/dashboard/company/scouting?request=${needId}`);
   const received = page.getByTestId(`team-offer-received-${offerId}`);
   await expect(received).toBeVisible({ timeout: 20_000 });
   await expect(received).toContainText(TEAM);
@@ -402,6 +409,8 @@ test("B2B-6. supplier agrees to v2: agreed in principle, history kept, message v
   await page.getByTestId(`team-offer-sent-message-${offerId}`).click();
   await page.waitForURL(/\/dashboard\/communication/, { timeout: 20_000 });
   await expect(page.locator("body")).toContainText(MSG);
+  await page.goto(`/lt/dashboard/company/people?offerNotice=team&offer=${offerId}`);
+  await expect(page.getByTestId("supplier-offer-notice-row")).toHaveAttribute("data-status", "accepted");
   await ctx.close();
 });
 

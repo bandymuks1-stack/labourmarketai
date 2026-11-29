@@ -288,7 +288,7 @@ describe("what needs a decision", () => {
   it("lists only what waits, each with its door", () => {
     const view = todayViewDecisions({ ...none, absences: 2, invitations: 1 });
     expect(view.items).toEqual([
-      { key: "absences", count: 2, href: "/dashboard/absences#pending-absence-reviews" },
+      { key: "absences", count: 2, href: "/dashboard/absences?view=pending#pending-absence-reviews" },
       { key: "invitations", count: 1, href: "/dashboard/company/people?view=team#company-invitations" },
     ]);
     expect(view.clear).toBe(false);

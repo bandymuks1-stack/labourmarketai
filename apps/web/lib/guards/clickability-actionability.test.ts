@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { activeLocales } from "@/lib/i18n/config";
+import { INSTRUCTION_ATTENTION_HREF } from "@/lib/instructions/instruction-destinations";
 
 /**
  * Clickability / actionability guard (owner browser-smoke repair,
@@ -39,7 +40,10 @@ describe("1+2. counters navigate or are covered by monitoring-only notes", () =>
     expect(playerCard).toMatch(/href="\/dashboard\/profile#capabilities"/);
     expect(playerCard).toMatch(/href="\/dashboard\/profile#candidate-skills"/);
     expect(playerCard).toMatch(/href="\/dashboard\/journal#journal-entries"/);
-    expect(playerCard).toMatch(/href="\/dashboard\/communication"/);
+    const attention = playerCard.slice(playerCard.indexOf('testid="player-card-attention"')).split("/>")[0];
+    expect(attention).toContain("card.attentionInstructions");
+    expect(attention).toContain("href={INSTRUCTION_ATTENTION_HREF}");
+    expect(INSTRUCTION_ATTENTION_HREF).toBe("/dashboard/instructions?view=attention#attention-instruction-records");
     // The Stat renderer itself is a Link (rule A: real element + focus state).
     expect(playerCard).toMatch(/function Stat\([\s\S]{0,700}<Link/);
   });
@@ -123,10 +127,29 @@ describe("5+6. company identity and create-vs-edit", () => {
   });
 });
 
-describe("7. waiting-review chip explains itself", () => {
-  it("active awaiting_confirmation links to the evidence-report explanation", () => {
+describe("7. waiting-review chip opens the records that activated it", () => {
+  it("only the active waiting status with a destination is a link", () => {
+    expect(evidenceStrip).toMatch(/status === "awaiting_confirmation" && isActive && awaitingHref/);
     expect(evidenceStrip).toMatch(/data-testid="evidence-awaiting-review-link"/);
-    expect(evidenceStrip).toMatch(/href="\/dashboard\/reports\/evidence"/);
+    expect(evidenceStrip).toMatch(/href=\{awaitingHref\}/);
+    expect(evidenceStrip).not.toMatch(/\/dashboard\/reports\/evidence/);
+    expect(evidenceStrip.match(/<Link\b/g)).toHaveLength(1);
+  });
+
+  it("Journal uses the same waiting predicate for the visible groups and focused view", () => {
+    const journal = read("app/[locale]/dashboard/journal/page.tsx");
+    expect(journal).toContain("baseVisibleDayGroups.some((group) => group.entries.some(isAwaitingEntry))");
+    expect(journal).toContain("selectJournalRecordGroup(group, isAwaitingEntry, entryMinutes)");
+    expect(journal).toContain("awaitingHref={hasVisibleAwaitingEvidence ? journalAwaitingRecordsHref(evidenceScope)");
+    expect(journal).toContain("journal-awaiting-evidence-empty");
+    expect(journal).toContain("journal-who-can-confirm");
+  });
+
+  it("the review inbox scrolls directly to its own pending entries", () => {
+    const inbox = read("app/[locale]/dashboard/inbox/page.tsx");
+    expect(inbox).toContain('const PENDING_EVIDENCE_ANCHOR = "inbox-pending-entries"');
+    expect(inbox).toMatch(/awaitingHref=\{!loadFailed && pending\.length > 0 \? `\/dashboard\/inbox#/);
+    expect(inbox).toMatch(/id=\{PENDING_EVIDENCE_ANCHOR\}[\s\S]{0,180}pending\.map\(/);
   });
 });
 

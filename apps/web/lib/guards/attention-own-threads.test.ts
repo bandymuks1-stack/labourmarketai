@@ -33,6 +33,7 @@ describe("listAttentionInstructions", () => {
     expect(body).toContain(callerScope);
     const fullList = SRC.slice(SRC.indexOf("export async function listWorkerInstructions"), SRC.indexOf("export async function listAttentionInstructions"));
     expect(fullList).toContain(callerScope);
-    expect(fullList).toContain('.in("conversation_id", conversationIds)');
+    expect(fullList).toContain("const batch = conversationIds.slice(offset, offset + CONVERSATION_ID_BATCH)");
+    expect(fullList).toContain('.in("conversation_id", batch)');
   });
 });

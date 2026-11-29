@@ -365,7 +365,9 @@ describe("a failed read is never shown as `you have none`", () => {
   it("a GDPR-detached row is never presented as the worker's own", () => {
     // `worker_id is null` is the erasure model from 20260723120000. Such a row
     // can still be the COMPANY's row, and the company may still end it.
-    expect(READER).toMatch(/r\.worker_id !== null && r\.workers\?\.profile_id === user\.id/);
+    expect(READER).toMatch(/row\.worker_id !== null && row\.workers\?\.profile_id === profileId/);
+    expect(READER).toContain("isEngagedWorker(r, user.id)");
+    expect(READER).toContain("isEngagedWorker(record, user.id)");
   });
 
   it("the end CTA exists only on an active row", () => {

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { findHistoricalJournalReviewEntry, journalReviewEntityId } from "@/lib/notifications/message-coalescing";
 
 import {
+  isAwaitingEvidenceReview,
+  journalAwaitingRecordsHref,
   journalCheckRecordsHref,
   journalRecordHref,
   journalRecordReviewHref,
@@ -21,6 +23,42 @@ const minutesOf = (record: (typeof entries)[number]) => record.minutes;
 const forIds = (ids: ReadonlySet<string>) => (record: (typeof entries)[number]) => ids.has(record.id);
 
 describe("focused Journal records", () => {
+  it("carries the diary day and record selection when opening the waiting records", () => {
+    const scope = new URLSearchParams({ date: DAY, month: DAY, cal: "week", skill: "tile-setting" });
+    scope.append("entry", entries[1].id);
+    scope.append("entry", entries[2].id);
+    const url = new URL(journalAwaitingRecordsHref(scope), "https://example.test");
+    expect(url.pathname).toBe("/dashboard/journal");
+    expect(url.hash).toBe("#journal-focused-records");
+    expect(url.searchParams.get("evidence")).toBe("awaiting");
+    expect(url.searchParams.get("date")).toBe(DAY);
+    expect(url.searchParams.get("skill")).toBe("tile-setting");
+    expect(url.searchParams.get("cal")).toBe("week");
+    expect(url.searchParams.getAll("entry")).toEqual([entries[1].id, entries[2].id]);
+    expect(scope.has("evidence")).toBe(false);
+  });
+
+  it("selects only submitted and returned records from the displayed group", () => {
+    const day = {
+      isoKey: DAY,
+      totalMinutes: 211,
+      entries: [
+        { ...entries[0], status: "approved" },
+        { ...entries[1], status: "submitted" },
+        { ...entries[2], status: "changes_requested" },
+        { id: "another-visible-record", minutes: 1, status: "rejected" },
+      ] as const,
+    };
+    const selected = selectJournalRecordGroup(
+      { ...day, entries: [...day.entries] },
+      (record: (typeof day.entries)[number]) => isAwaitingEvidenceReview(record.status),
+      (record) => record.minutes,
+    );
+    expect(selected?.entries).toEqual(day.entries.slice(1, 3));
+    expect(selected?.totalMinutes).toBe(90);
+    expect(day.entries).toHaveLength(4);
+  });
+
   it("recovers an actual old review hash only within the caller-owned records", () => {
     const noticeId = journalReviewEntityId(entries[1].id, "changes_requested");
     expect(findHistoricalJournalReviewEntry(noticeId, entries, ["approved", "changes_requested"])).toBe(entries[1].id);

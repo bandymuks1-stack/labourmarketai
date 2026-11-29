@@ -165,6 +165,15 @@ test("O-0. the worker's own worker id (own row, own token)", async () => {
   workerProfileId = sub;
 });
 
+async function openEngagementNotice(page: Page, type: string, destination: string) {
+  await page.getByTestId("notification-bell").first().click();
+  const link = page.locator(`[data-testid="notification-row"][data-notification-type="${type}"] a[href$="${destination}"]`);
+  await expect(link).toBeVisible({ timeout: 30_000 });
+  const target = new URL(`/lt${destination}`, page.url()).href;
+  await link.click();
+  await page.waitForURL(target, { timeout: 30_000 });
+}
+
 // A long-lived active booking would make record_booking_engagement return the old
 // row, so it could not exercise the newly installed hire trigger. The ordinary UI
 // ends only the allowlisted worker's QA-SYNTHETIC Gama hire. Nothing is erased.
@@ -199,6 +208,15 @@ test("O-0a (HIRE-5). end this synthetic pair's former hire, keeping its history"
       const retained = await qaApi(`/rest/v1/company_worker_engagements?select=id,status&id=eq.${id}`, bearerOf("worker"));
       expect(retained.status).toBe(200);
       expect(await retained.json(), "the former hire remains history").toEqual([{ id, status: "ended" }]);
+      const recipient = await as(browser, "worker");
+      try {
+        await recipient.page.goto("/lt/dashboard");
+        await openEngagementNotice(recipient.page, "event_engagement_ended", `/dashboard/network?engagement=${id}`);
+        const notice = recipient.page.getByTestId("network-engagement-notice");
+        await expect(notice.getByTestId(`engagement-status-${id}`)).toHaveAttribute("data-status", "ended");
+        await expect(notice.getByTestId(`engagement-ended-at-${id}`)).toBeVisible();
+        await expect(notice.getByTestId(`engagement-end-${id}`)).toHaveCount(0);
+      } finally { await recipient.ctx.close(); }
     } finally { await ctx.close(); }
   }
   const before = await qaApi(`/rest/v1/engagement_contexts?select=id,status&profile_id=eq.${workerProfileId}&organization_id=eq.${hiringOrganizationId}`, bearerOf("worker"));
@@ -379,6 +397,16 @@ test("O-5 (5.13). the worker accepts the proposal on the phone", async ({ browse
   await expect(row).toHaveAttribute("data-status", "proposed");
   await expect(row.getByTestId("booking-proposer")).toContainText(GAMA);
 
+  const bell = page.getByTestId("notification-bell");
+  await bell.click();
+  const href = `/lt/dashboard/bookings?booking=${bookingId}`;
+  const notice = page.locator(`[data-notification-type="event_booking_proposed"] a[href="${href}"]:visible`).first();
+  await expect(notice).toBeVisible({ timeout: 30_000 });
+  await notice.click();
+  await expect(page).toHaveURL(url => url.pathname + url.search === href);
+  await expect(bell).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("main").locator("li[data-direction][data-status]")).toHaveCount(1);
+  await expect(row).toBeVisible();
   await row.getByTestId("booking-accept-open").click();
   await expect(row.getByTestId("booking-accept-disclosure")).toBeVisible();
   await row.getByTestId("booking-accept-confirm").click();
@@ -414,6 +442,10 @@ test("O-5 (5.13). the worker accepts the proposal on the phone", async ({ browse
   const inMainRow = page.getByRole("main").getByTestId(`booking-${bookingId}`);
   await expect(inMainRow, "the booking renders once on the page").toHaveCount(1, { timeout: 30_000 });
   await expect(inMainRow).toHaveAttribute("data-status", "accepted", { timeout: 30_000 });
+  await page.goto("/lt/dashboard");
+  await openEngagementNotice(page, "event_engagement_created", `/dashboard/bookings?booking=${bookingId}`);
+  await expect(page.getByRole("main").getByTestId(`booking-${bookingId}`))
+    .toHaveAttribute("data-status", "accepted", { timeout: 30_000 });
   await ctx.close();
 });
 

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { readCompanyDemandsResult } from "@/lib/scouting/scouting";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
@@ -158,6 +159,8 @@ export async function offerNegotiationAvailable(): Promise<boolean> {
 
 /** Bound on how many of the caller's own needs are asked per read. */
 export const OPEN_TEAM_OFFER_SCAN_LIMIT = 20;
+// The receiver v2 wraps v1, whose visible timeline is limited to 50 rows.
+export const RECEIVER_TEAM_OFFER_LIMIT = 50;
 
 /**
  * RECEIVING side, across the caller's own needs: how many team / brigade
@@ -169,16 +172,40 @@ export const OPEN_TEAM_OFFER_SCAN_LIMIT = 20;
 export async function countOpenTeamOffersByDemand(
   demandIds: readonly string[],
 ): Promise<Map<string, number>> {
-  const ids = [...new Set(demandIds)].slice(0, OPEN_TEAM_OFFER_SCAN_LIMIT);
-  const reads = await Promise.all(ids.map((id) => listReceivedOffers(id)));
-  const out = new Map<string, number>();
-  reads.forEach((r, i) => {
-    if (r.status !== "ok") return;
-    const n = r.rows.filter((o) => o.status === "offered").length;
-    if (n > 0) out.set(ids[i]!, n);
-  });
-  return out;
+  const { byDemand } = await readOpenTeamOffersByDemand(demandIds);
+  return new Map([...byDemand].map(([id, offers]) => [id, offers.length]));
 }
+
+async function readOpenTeamOffersByDemand(demandIds: readonly string[]) {
+  const ids = [...new Set(demandIds)];
+  const reads = await Promise.all(ids.slice(0, OPEN_TEAM_OFFER_SCAN_LIMIT).map((id) => listReceivedOffers(id)));
+  const byDemand = new Map<string, readonly ReceivedTeamOffer[]>();
+  let unreadable = ids.length > OPEN_TEAM_OFFER_SCAN_LIMIT;
+  reads.forEach((read, index) => {
+    if (read.status !== "ok") {
+      unreadable = true;
+      return;
+    }
+    if (read.rows.length >= RECEIVER_TEAM_OFFER_LIMIT) unreadable = true;
+    const offers = read.rows.filter((offer) => offer.status === "offered");
+    if (offers.length > 0) byDemand.set(ids[index]!, offers);
+  });
+  return { byDemand, unreadable };
+}
+
+/** Current needs the existing receiver can act on, shared by the signal and its destination. */
+export const readPendingTeamOffers = cache(async () => {
+  const demands = await readCompanyDemandsResult();
+  if (demands === null) return { groups: [], unreadable: true };
+  // The existing receiver RPC also admits authorized organization colleagues.
+  const open = demands.rows.filter((demand) => demand.status === "submitted");
+  const { byDemand, unreadable } = await readOpenTeamOffersByDemand(open.map((demand) => demand.id));
+  const groups = open.flatMap((demand) => {
+    const offers = byDemand.get(demand.id);
+    return offers ? [{ demand, offers }] : [];
+  });
+  return { groups, unreadable: demands.truncated || unreadable };
+});
 
 /**
  * The employer-side section: each offer joined with how the offered team fits THIS

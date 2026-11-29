@@ -1,4 +1,5 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
+import { OfferNoticePanel } from "../offer-notice-panel";
 
 import { actsAsClient } from "@/lib/company/agency-capability";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
@@ -69,10 +70,10 @@ export default async function CompanyPartnersPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ notice?: string; view?: string }>;
+  searchParams: Promise<{ notice?: string; view?: string; offerNotice?: string | string[]; offer?: string | string[] }>;
 }) {
   const { locale } = await params;
-  const { notice, view } = await searchParams;
+  const { notice, view, offerNotice, offer } = await searchParams;
   const awaitingOfferOnly = view === "awaiting-offer";
   const safeNotice = notice && NOTICES.has(notice) ? notice : null;
   setRequestLocale(locale);
@@ -106,6 +107,10 @@ export default async function CompanyPartnersPage({
     employerCtx.kind === "ok" ? await getAccessibleCompanyById(employerCtx.companyId) : null;
   const companyRow =
     companyProfile && companyProfile.kind === "ok" ? companyProfile.row : null;
+  if (offerNotice !== undefined && !companyRow) {
+    return <OfferNoticePanel employer={null} surface="partners" rawKind={offerNotice}
+      rawOfferId={offer} backLabel={t("title")} />;
+  }
   if (!companyRow) {
     return (
       <div className="flex flex-col gap-6" data-testid="company-partners">
@@ -123,6 +128,10 @@ export default async function CompanyPartnersPage({
     companyRow.companyType,
     employerCtx.kind === "ok" ? employerCtx.organizationId : null,
   );
+  if (offerNotice !== undefined) {
+    return <OfferNoticePanel employer={isStaffingAgency ? employerCtx : null}
+      surface="partners" rawKind={offerNotice} rawOfferId={offer} backLabel={t("title")} />;
+  }
   // ORG-2: also a client unless agency-ONLY (a staffing type that did not
   // declare the employer role); every other organization buys people too.
   const alsoClient = actsAsClient(

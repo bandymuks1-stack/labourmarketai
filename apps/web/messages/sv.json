@@ -5085,6 +5085,11 @@
       "onboarding_required": "Slutför först uppläggningen av din profil."
     },
     "notifications": {
+      "recordUnavailable": "Posten är inte tillgänglig för ditt konto. Den kan ha tagits bort eller så kan din behörighet ha ändrats.",
+      "recordReadFailed": "Posten kunde inte hämtas.",
+      "openMyBookings": "Visa mina bokningar",
+      "openMyAbsences": "Visa min frånvaro",
+      "absenceReviewerRequired": "Arbetsgivaren eller bemanningsföretaget som ansvarar för medarbetaren kan granska frånvaroansökningar. Kontrollera din valda roll.",
       "types": {
         "generic": "Avisering",
         "pending_invitations": "Inbjudningar väntar på ditt svar",
@@ -6400,7 +6405,10 @@
       "title": "Behöver din uppmärksamhet",
       "subtitle": "Nya instruktioner som är värda att gå igenom.",
       "from": "från {name}",
-      "viewCta": "Visa instruktionen"
+      "viewCta": "Visa instruktionen",
+      "empty": "Inga olästa arbetsinstruktioner.",
+      "readFailed": "Det gick inte att läsa in arbetsinstruktionerna.",
+      "recordUnavailable": "Den här arbetsinstruktionen är inte längre tillgänglig."
     },
     "worker": {
       "empty": "Inga instruktioner ännu. När din chef skickar en ser du den här."
@@ -10599,6 +10607,10 @@
       "sourcesIncomplete": "Vissa källor för möjligheter är tillfälligt otillgängliga, så listan kan vara ofullständig."
     },
     "savedSearches": {
+      "noticeNewMatches": "Nya sedan du senast öppnade den här sökningen · {count}",
+      "noticeNewUnknown": "Det gick inte att avgöra vilka resultat som är nya.",
+      "noticeUnavailable": "Den här sparade sökningen är inte längre tillgänglig.",
+      "noticeReadFailed": "Det gick inte att läsa in resultaten för den sparade sökningen.",
       "title": "Sparade sökningar",
       "intro": "En fråga du sparar, besvarad direkt varje gång du öppnar den.",
       "empty": "Inga sparade sökningar ännu. Avgränsa tavlan och spara sedan frågan.",

@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { readCounterpartIdentities } from "@/lib/communication/contact-permission";
-import { readActiveConversationParticipants } from "@/lib/communication/unread";
+import { CONVERSATION_ID_BATCH, readActiveConversationParticipants } from "@/lib/communication/unread";
 import { readActiveAssignmentRowsForProjects } from "@/lib/projects/operations";
 
 /**
@@ -55,45 +55,78 @@ function migMissing(code?: string): boolean {
   );
 }
 
+async function readExactInstructionParticipants(
+  supabase: SupabaseClient,
+  profileId: string,
+  instructionId: string,
+) {
+  const candidate = await asAny(supabase).from("conversation_messages")
+    .select("conversation_id")
+    .eq("id", instructionId)
+    .eq("is_instruction", true)
+    .neq("author_id", profileId)
+    .limit(1);
+  if (candidate.error || !candidate.data?.[0]) return { data: [], error: candidate.error };
+  // Administrators can read broader message metadata. Only an active personal
+  // participant of this one conversation can read its instruction here.
+  return asAny(supabase).from("conversation_participants")
+    .select("conversation_id")
+    .eq("profile_id", profileId)
+    .eq("conversation_id", candidate.data[0].conversation_id)
+    .is("revoked_at", null)
+    .limit(1);
+}
+
 /** Instructions addressed to the current worker, within their own threads. */
-export async function listWorkerInstructions(): Promise<InstructionRead> {
+export async function listWorkerInstructions(
+  options: { instructionId?: string; strict?: boolean } = {},
+): Promise<InstructionRead> {
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+  if (authError && options.strict) throw new Error("instructions_unavailable");
   if (!user) return { kind: "ok", instructions: [] };
 
   // Broader database visibility is not a personal instruction inbox. Apply
   // the same membership scope as the attention summary BEFORE the row limit,
   // so another conversation cannot displace the caller's own older instruction.
-  const parts = await readActiveConversationParticipants(supabase, user.id);
+  const parts = options.instructionId
+    ? await readExactInstructionParticipants(supabase, user.id, options.instructionId)
+    : await readActiveConversationParticipants(supabase, user.id);
   if (parts.error) {
     if (migMissing(parts.error.code)) return { kind: "needs-migration" };
-    throw new Error("instruction_participants_unavailable");
+    throw new Error(options.instructionId ? "instructions_unavailable" : "instruction_participants_unavailable");
   }
   const conversationIds = [...new Set(
     ((parts.data ?? []) as { conversation_id: string }[]).map(p => p.conversation_id),
   )];
   if (conversationIds.length === 0) return { kind: "ok", instructions: [] };
 
-  const res = await asAny(supabase)
-    .from("conversation_messages")
-    .select(
-      "id, conversation_id, project_id, body, original_language, translated_text, translation_status, created_at, author_id, author:profiles!conversation_messages_author_id_fkey(full_name)",
-    )
-    .eq("is_instruction", true)
-    .in("conversation_id", conversationIds)
-    .neq("author_id", user.id) // instructions TO the worker, not ones they sent
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  if (res.error) {
-    if (migMissing(res.error.code)) return { kind: "needs-migration" };
-    return { kind: "ok", instructions: [] };
-  }
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const rows = (res.data ?? []) as any[];
+  const rows: any[] = [];
+  const limit = options.instructionId ? 1 : 100;
+  for (let offset = 0; offset < conversationIds.length; offset += CONVERSATION_ID_BATCH) {
+    const batch = conversationIds.slice(offset, offset + CONVERSATION_ID_BATCH);
+    const query = asAny(supabase).from("conversation_messages")
+      .select("id, conversation_id, project_id, body, original_language, translated_text, translation_status, created_at, author_id, author:profiles!conversation_messages_author_id_fkey(full_name)")
+      .eq("is_instruction", true)
+      .in("conversation_id", batch)
+      .neq("author_id", user.id);
+    const scoped = options.instructionId ? query.eq("id", options.instructionId) : query;
+    const res = await scoped.order("created_at", { ascending: false }).limit(limit);
+    if (res.error) {
+      if (migMissing(res.error.code)) return { kind: "needs-migration" };
+      if (options.strict) throw new Error("instructions_unavailable");
+      return { kind: "ok", instructions: [] };
+    }
+    rows.push(...(res.data ?? []));
+    if (offset > 0) {
+      rows.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || String(a.id).localeCompare(String(b.id)));
+      rows.splice(limit);
+    }
+  }
   const instructions: WorkerInstruction[] = rows.map((r) => ({
     id: r.id,
     conversationId: r.conversation_id,
@@ -136,17 +169,20 @@ export async function listWorkerInstructions(): Promise<InstructionRead> {
  * "Kas dabar svarbu / Mano pranešimai".
  */
 export async function listAttentionInstructions(): Promise<WorkerInstruction[]> {
-  const read = await listWorkerInstructions();
-  if (read.kind !== "ok" || read.instructions.length === 0) return [];
+  const read = await listWorkerInstructions({ strict: true });
+  if (read.kind !== "ok") throw new Error("instructions_unavailable");
+  if (read.instructions.length === 0) return [];
 
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+  if (authError) throw new Error("instructions_unavailable");
   if (!user) return [];
 
   const parts = await readActiveConversationParticipants(supabase, user.id);
-  if (parts.error) return [];
+  if (parts.error) throw new Error("instructions_unavailable");
 
   const lastRead = new Map<string, string | null>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
