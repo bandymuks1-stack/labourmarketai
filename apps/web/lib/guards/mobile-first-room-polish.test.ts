@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { PEOPLE_MENU_HREF } from "@/lib/navigation/work-areas";
 
 /**
  * Mobile-first room polish (v1). After the room-based IA reset, each room must
@@ -87,9 +88,15 @@ describe("ŠIANDIEN reads as one clear page on a phone (IA 2026-09-13 §5)", () 
   });
 
   it("the phone navigation keeps a generous tap height", () => {
-    // The bottom bar (h-16 tabs) was retired with the one header (2026-10-25);
-    // its phone destinations are now sheet tiles at least 80px tall.
-    expect(read("components/app/conversation/chat/conversation-header.tsx")).toMatch(/relative flex min-h-20 flex-col/);
+    const header = read("components/app/conversation/chat/conversation-header.tsx");
+    const opener = header.match(/<Link\b[^>]*href=\{dashboardGoalHref\("menu"\)\}[^>]*>/)?.[0];
+    expect(opener).toMatch(/className=\{phone \? cn\("[^"]*\bmin-h-11\b/);
+    const tile = header.match(/<AreaLink\b[\s\S]*?className=\{cn\(([\s\S]*?)\)\}>/)?.[0];
+    expect(PEOPLE_MENU_HREF).toBe("/dashboard/company/people?view=menu");
+    expect(tile).toContain("href={menuAreaHref(item)}");
+    expect(read("lib/navigation/dashboard-menu-areas.ts")).toContain('item.id === "area:people" ? PEOPLE_MENU_HREF : item.href');
+    expect(tile).toMatch(/\bmin-h-20\b/);
+    expect(tile).toMatch(/\bmin-h-11\b/);
   });
 });
 
