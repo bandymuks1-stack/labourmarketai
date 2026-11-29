@@ -73,8 +73,8 @@ Binding until the owner changes them. Proposed parameters the owner marked as no
 
 | # | Topic | Decision |
 |---|---|---|
-| 1 | Deploy block (#3870) | A: revert only the walk that read the service-role key; #3386 stays. The walk returns without that key. |
-| 2 | Payments while the terms are unpublished | B now, C later: PAYMENTS_ENABLED=false after checking subscriptions, unfinished payments, Payment Links, webhook dependencies and the effect on organizations; if required webhook processing would stop, separate payment initiation from event processing safely. Stripe stays LIVE; the permanent VIP is untouched. |
+| 1 | Deploy block (#3870) | A: test-only revert merged; the CI guard stays; the walk returns in a compliant form. Detail in the private record. |
+| 2 | Payments while the terms are unpublished | B now, C later: payments switched off after the pre-checks named in the private record, or an equivalent safe separation; Stripe stays LIVE; VIP untouched. |
 | 3 | B2B terms (#2842) | A: finish the draft for lawyer and accountant review; monthly billing only; no annual plans or discounts; no public trial; seller per the earlier model; invoices through Stripe. Not published or sold without a separate permission. |
 | 4 | VAT and invoices | A: close #2682 and #3047 only after checking no needed guard is lost; update #2685, #2701, #2704 for START and the accountant's model; isolated TEST; RED approval separately. |
 | 5 | Stripe TEST | A: an isolated GitHub Actions TEST environment with a restricted key added by the owner; LIVE untouched. |
