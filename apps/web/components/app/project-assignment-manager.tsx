@@ -309,8 +309,8 @@ export function ReservationNotice({
             onClick={() => onKeep(reason === "" ? null : reason)}
             data-testid="assign-reservation-keep"
             variant="secondary"
-                  size="sm"
-                  className="min-h-11"
+            size="sm"
+            className="min-h-11"
           >
             {labels.reservationKeep}
           </Button>
@@ -322,8 +322,8 @@ export function ReservationNotice({
             onClick={onUndo}
             data-testid="assign-reservation-undo"
             variant="secondary"
-                  size="sm"
-                  className="min-h-11"
+            size="sm"
+            className="min-h-11"
           >
             {labels.reservationUndo}
           </Button>
@@ -666,8 +666,8 @@ export function ProjectAssignmentManager({
               type="submit"
               disabled={assigning}
               variant="secondary"
-                  size="sm"
-                  className="min-h-11"
+              size="sm"
+              className="min-h-11"
               data-testid="assign-worker-submit"
             >
               {assigning ? labels.sending : labels.assignSubmit}
@@ -759,8 +759,8 @@ export function ProjectAssignmentManager({
                           })
                         }
                         variant="secondary"
-                  size="sm"
-                  className="min-h-11"
+                        size="sm"
+                        className="min-h-11"
                         data-testid="assignment-end"
                       >
                         {labels.end}
