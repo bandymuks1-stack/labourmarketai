@@ -4771,10 +4771,10 @@
               "humanConfirmNote": "Dit zijn alleen suggesties — u bepaalt wat u invoert. Ze veranderen nooit uw cijfers."
             }
           },
-          "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan Organisatie (€99/maand) in uw organisatieaccount.",
+          "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan START (€95/maand) in uw organisatieaccount.",
           "errorOpenNeedLimitIndividual": "Deze organisatie heeft de limiet voor actieve posities van haar plan bereikt. Er is niets afgeschreven of gewijzigd. Neem contact met ons op.",
           "openNeedUsage": "Actieve posities: {used} van {limit} gebruikt · {remaining} over",
-          "openNeedUsageUpgradeCta": "Plan Organisatie activeren",
+          "openNeedUsageUpgradeCta": "Plan START activeren",
           "openNeedUsageIndividual": "U heeft de limiet van uw plan bereikt. Neem contact met ons op om uw behoeften te bespreken."
         }
       },
@@ -5782,7 +5782,7 @@
         ]
       },
       "business": {
-        "name": "Organisatie",
+        "name": "START",
         "tagline": "Voor organisaties die actief werven en teams bouwen",
         "features": [
           "Geen vaste limiet op actieve posities",
@@ -5816,7 +5816,7 @@
     "faq": [
       {
         "q": "Waarom maar één betaald plan?",
-        "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. Alleen de schaal verschilt: 1 actieve positie gratis, en voor €99/maand geen vaste limiet op actieve posities."
+        "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. Alleen de schaal verschilt: 1 actieve positie gratis, en voor €95/maand geen vaste limiet op actieve posities."
       },
       {
         "q": "Blijft Gratis gratis?",
@@ -5828,7 +5828,7 @@
       },
       {
         "q": "Is er een limiet op actieve posities?",
-        "a": "Gratis bevat 1 actieve positie. Het plan Organisatie kent geen vaste limiet op actieve posities. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
+        "a": "Gratis bevat 1 actieve positie. Het plan START kent geen vaste limiet op actieve posities. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
       }
     ],
     "priceState": {
@@ -5851,7 +5851,7 @@
       "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product en hetzelfde ene betaalde plan. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht.",
       "Ja. Personen blijven gratis, en een organisatie registreren en haar personeelsbehoeften plaatsen is gratis.",
       "Online betalen is nog niet open voor het publiek, dus hier kan niets worden gekocht. Registratie en het plaatsen van personeelsbehoeften zijn gratis.",
-      "Het plan Organisatie kent geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
+      "Het plan START kent geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
     ]
   },
   "privacySelfService": {
@@ -9415,7 +9415,7 @@
       "reopen": "Deze behoefte heropenen",
       "closedNote": "Gesloten — verborgen voor werknemers.",
       "error": "Kon niet opslaan. Probeer het opnieuw.",
-      "limitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan Organisatie (€99/maand) in uw organisatieaccount.",
+      "limitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan START (€95/maand) in uw organisatieaccount.",
       "limitIndividual": "Deze organisatie heeft de limiet voor actieve posities van haar plan bereikt. Er is niets afgeschreven of gewijzigd. Neem contact met ons op.",
       "closedCandidatesHistory": "Deze behoefte is gesloten. Hieronder staat wie vergeleken werd en wat besloten is toen ze open was — geschiedenis, geen actielijst. Heropen de behoefte om kandidaten opnieuw te beoordelen."
     },
@@ -9571,7 +9571,7 @@
     "plans": {
       "free_worker": "Gratis Werknemer",
       "worker_plus": "Extra functies voor personen (niet aangeboden)",
-      "company_pilot": "Organisatie",
+      "company_pilot": "START",
       "agency_pilot": "Apart bureauplan (niet aangeboden)",
       "admin_internal": "Admin / Intern",
       "free_organization": "Organisatie (gratis)"
@@ -9970,7 +9970,7 @@
   "conciergeOffer": {
     "banner": {
       "badge": "Vroege toegang",
-      "bodyLive": "Het Organisatieplan kan in het account via een veilige betaling worden geactiveerd. De eerste klanten bedienen we nog steeds rechtstreeks: een personeelsaanvraag indienen is gratis en de definitieve omvang wordt vóór de start afgesproken.",
+      "bodyLive": "Het plan START kan in het account via een veilige betaling worden geactiveerd. De eerste klanten bedienen we nog steeds rechtstreeks: een personeelsaanvraag indienen is gratis en de definitieve omvang wordt vóór de start afgesproken.",
       "body": "Publieke betalingen zijn nog niet ingeschakeld. De eerste klanten worden direct bediend: een personeelsaanvraag indienen is gratis, en de definitieve prijs wordt altijd met je bevestigd voordat betaald werk begint.",
       "cta": "Dien een personeelsaanvraag in"
     },
@@ -11508,8 +11508,8 @@
       "hint": "Vraagt de betaalprovider één keer op voor deze werkruimte. Alleen lezen - er wordt niets afgeschreven of gewijzigd."
     },
     "subscribe": {
-      "title": "Plan Organisatie",
-      "cta": "Plan Organisatie activeren",
+      "title": "Plan START",
+      "cta": "Plan START activeren",
       "note": "U gaat naar Stripe Checkout; het abonnement is gekoppeld aan deze organisatie.",
       "chargedToday": "Geen gratis proefperiode: de eerste maand wordt vandaag bij Stripe Checkout afgerekend, daarna maandelijks tot u opzegt. Stripe toont vóór betaling het exacte bedrag met btw."
     }
@@ -14492,7 +14492,7 @@
         "errorDuplicateName": "U heeft al een organisatie met deze naam. Kies een andere naam.",
         "errorStale": "Tijdens het controleren is er iets veranderd (bijvoorbeeld de actieve werkruimte). Er is niets opgeslagen — begin opnieuw.",
         "errorConflict": "Deze waarde verschilt al. Open geavanceerde modus om te vervangen.",
-        "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan Organisatie (€99/maand) in uw organisatieaccount.",
+        "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan START (€95/maand) in uw organisatieaccount.",
         "errorOpenNeedLimitIndividual": "Deze organisatie heeft de limiet voor actieve posities van haar plan bereikt. Er is niets afgeschreven of gewijzigd. Neem contact met ons op.",
         "errorCountryRequired": "Vul het land van de locatie in (naam of code, bijv. Zweden of SE)."
       },
@@ -20705,8 +20705,8 @@
     "notSameWork": "Deze regels komen niet meer overeen — vernieuw de pagina."
   },
   "pilotPass": {
-    "title": "Organisatieplan — pilot van {days} dagen voor 1 €",
-    "intro": "Betaal eenmalig 1 € en uw organisatie krijgt {days} dagen lang het betaalde Organisatieplan. Wat het toevoegt aan het gratis plan: geen limiet op gelijktijdig open posities en personeelsbehoeften (het gratis plan staat er één toe). Berichten, kandidaatoverzichten, teamselectie en boekingen blijven beschikbaar zoals in het gratis plan.",
+    "title": "Plan START — pilot van {days} dagen voor 1 €",
+    "intro": "Betaal eenmalig 1 € en uw organisatie krijgt {days} dagen lang het betaalde plan START. Wat het toevoegt aan het gratis plan: geen limiet op gelijktijdig open posities en personeelsbehoeften (het gratis plan staat er één toe). Berichten, kandidaatoverzichten, teamselectie en boekingen blijven beschikbaar zoals in het gratis plan.",
     "terms": "Eenmalige betaling. Er wordt niets verlengd en niets opnieuw afgeschreven: na {days} dagen eindigt het plan vanzelf en keert de organisatie terug naar het gratis plan. Het plan verschijnt hieronder zodra Stripe de betaling bevestigt.",
     "pay": "1 € betalen — pilot van {days} dagen",
     "status": {
@@ -20724,7 +20724,7 @@
     },
     "elsewhere": "Kies {organization} in de werkruimtekiezer bovenaan de pagina — de pilot start u vanuit de werkruimte van die organisatie.",
     "invite": {
-      "line": "Betaal eenmalig 1 € voor {days} dagen van het betaalde Organisatieplan. Er wordt niets verlengd.",
+      "line": "Betaal eenmalig 1 € voor {days} dagen van het betaalde plan START. Er wordt niets verlengd.",
       "cta": "Pilot openen"
     }
   },

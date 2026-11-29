@@ -80,6 +80,13 @@ describe("A. decideTrial - Organization plan, once per organization, fail closed
     // the switch never grants a trial the policy would refuse
     expect(decideTrial({ ...first, history: "has_history", enabled: true })).toEqual({ trial: false, reason: "organization_has_subscription_history" });
   });
+  it("no public trial by default (owner 2026-11-29): only BILLING_TRIAL_ENABLED=\"true\" turns it on", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const root = join(__dirname, "..", "..");
+    expect(readFileSync(join(root, "lib/env.ts"), "utf8")).toMatch(/BILLING_TRIAL_ENABLED: z\.enum\(\["true", "false"\]\)\.default\("false"\)/);
+    expect(readFileSync(join(root, "lib/billing/config.ts"), "utf8")).toMatch(/return env\.BILLING_TRIAL_ENABLED === "true";/);
+  });
   it("unreadable history fails closed", () => {
     expect(decideTrial({ ...first, history: "unreadable" })).toEqual({ trial: false, reason: "history_unreadable" });
   });

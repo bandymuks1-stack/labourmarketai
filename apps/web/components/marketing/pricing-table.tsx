@@ -13,7 +13,7 @@ import { isStripeActive } from "@/lib/billing/config-core";
  *                                              while activation is open —
  *                                              the limit is enforced only
  *                                              where billing is armed)
- *   €99/month   for organizations actively     no fixed limit on active positions
+ *   €95/month   START: organizations actively     no fixed limit on active positions
  *               hiring / building teams
  *   Special requirements?  contact us (no public tier, no price)
  *
