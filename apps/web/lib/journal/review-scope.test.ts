@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countInScope, groupByOrganization, reviewScopeOf, rowsInScope } from "./review-scope";
+import { countInScope, groupByOrganization, organizationQueueHref, reviewScopeOf, rowsInScope } from "./review-scope";
 
 /** One reviewer, two organizations, and one row whose organization cannot be read. */
 const ROWS = [
@@ -18,6 +18,16 @@ describe("a reviewer in two organizations", () => {
   const inA = reviewScopeOf("org-a");
   const inB = reviewScopeOf("org-b");
 
+  it("opens the same organization's queue after following its count", () => {
+    for (const scope of [inA, inB]) {
+      if (scope.kind !== "organization") throw new Error("expected an organization");
+      const href = new URL(organizationQueueHref(scope.organizationId), "https://example.invalid");
+      expect(href.pathname).toBe("/dashboard/inbox/quick");
+      const target = reviewScopeOf(href.searchParams.get("organization"));
+      expect(ids(rowsInScope(ROWS, target).rows)).toEqual(ids(rowsInScope(ROWS, scope).rows));
+    }
+  });
+
   it("sees only Alfa's rows and count under Alfa", () => {
     expect(countInScope(BY_ENTRY, inA)).toBe(3);
     expect(ids(rowsInScope(ROWS, inA).rows)).toEqual(["a1", "a2", "a3"]);
@@ -34,10 +44,11 @@ describe("a reviewer in two organizations", () => {
     }
   });
 
-  it("loses nothing: each scope names the rest as waiting elsewhere", () => {
+  it("accounts for every row and distinguishes unknown organizations from other organizations", () => {
     for (const scope of [inA, inB]) {
-      const { rows, elsewhere } = rowsInScope(ROWS, scope);
-      expect(rows.length + elsewhere).toBe(ROWS.length);
+      const { rows, elsewhere, unassigned } = rowsInScope(ROWS, scope);
+      expect(unassigned).toBe(1);
+      expect(rows.length + elsewhere + unassigned).toBe(ROWS.length);
     }
     // Alfa + Beta + the unreadable row is the whole set, with no row counted twice.
     const a = rowsInScope(ROWS, inA).rows;
@@ -54,7 +65,7 @@ describe("a reviewer in two organizations", () => {
   it("an organization where the reader reviews nothing counts zero, and leaves every row elsewhere", () => {
     const inC = reviewScopeOf("org-c");
     expect(countInScope(BY_ENTRY, inC)).toBe(0);
-    expect(rowsInScope(ROWS, inC)).toEqual({ rows: [], elsewhere: ROWS.length });
+    expect(rowsInScope(ROWS, inC)).toEqual({ rows: [], elsewhere: ROWS.length - 1, unassigned: 1 });
   });
 });
 
@@ -65,7 +76,7 @@ describe("no organization active", () => {
     expect(all).toEqual({ kind: "all" });
     expect(reviewScopeOf(undefined)).toEqual({ kind: "all" });
     expect(countInScope(BY_ENTRY, all)).toBe(ROWS.length);
-    expect(rowsInScope(ROWS, all)).toEqual({ rows: ROWS, elsewhere: 0 });
+    expect(rowsInScope(ROWS, all)).toEqual({ rows: ROWS, elsewhere: 0, unassigned: 0 });
   });
 
   it("groups them by organization, each row exactly once, the unreadable group last", () => {

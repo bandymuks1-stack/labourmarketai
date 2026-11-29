@@ -52,6 +52,7 @@ async function education(page: Page): Promise<void> {
   await page.goto("/lt/dashboard");
   await workspace(page, ALFA);
   await page.goto("/lt/dashboard/company/education");
+  await page.locator('a[href$="?view=programs"]').click();
   await expect(page.getByTestId("institution-programs")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("institution-programs-unavailable")).toHaveCount(0);
 }

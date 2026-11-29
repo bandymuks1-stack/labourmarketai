@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 
 /**
  * "Mano tinklas" read layer (core-network area B) — bounded, RLS-scoped
@@ -71,7 +72,8 @@ export type SentInvitationsRead =
  *  org-bound authority migration (20260817121000) the SELECT policy also
  *  admits org managers to their org's invitations, and this list must stay
  *  "invitations I sent", not "invitations my colleagues sent". */
-export async function listMySentInvitations(): Promise<SentInvitationsRead> {
+export async function listMySentInvitations(invitationId?: string): Promise<SentInvitationsRead> {
+  if (invitationId !== undefined && !isUuid(invitationId)) return { status: "ok", items: [] };
   const supabase = await createClient();
   const {
     data: { user },
@@ -83,19 +85,14 @@ export async function listMySentInvitations(): Promise<SentInvitationsRead> {
   // The v2 columns (20260917120000, owner-gated) may not exist yet: an
   // undefined-column error (42703) means "read the v1 shape", never "no
   // invitations".
-  let { data, error } = await asAny(supabase)
-    .from("invitations")
-    .select(BASE_COLUMNS + V2_COLUMNS)
-    .eq("inviter_profile_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const readSent = (columns: string) => {
+    let query = asAny(supabase).from("invitations").select(columns).eq("inviter_profile_id", user.id);
+    if (invitationId) query = query.eq("id", invitationId);
+    return query.order("created_at", { ascending: false }).limit(invitationId ? 1 : 100);
+  };
+  let { data, error } = await readSent(BASE_COLUMNS + V2_COLUMNS);
   if (error && error.code === "42703") {
-    ({ data, error } = await asAny(supabase)
-      .from("invitations")
-      .select(BASE_COLUMNS)
-      .eq("inviter_profile_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(100));
+    ({ data, error } = await readSent(BASE_COLUMNS));
   }
   if (error) {
     if (error.code === "42P01") return { status: "needs-migration" };
@@ -106,11 +103,12 @@ export async function listMySentInvitations(): Promise<SentInvitationsRead> {
   const ids = ((data ?? []) as { id: string }[]).map((r) => r.id);
   const counts = new Map<string, { accepted: number; declined: number }>();
   if (ids.length > 0) {
-    const { data: acc } = await asAny(supabase)
+    const { data: acc, error: acceptanceError } = await asAny(supabase)
       .from("invitation_acceptances")
       .select("invitation_id, decision")
       .in("invitation_id", ids)
       .limit(5000);
+    if (invitationId && acceptanceError) return { status: "error" };
     for (const a of (acc ?? []) as { invitation_id: string; decision: string }[]) {
       const c = counts.get(a.invitation_id) ?? { accepted: 0, declined: 0 };
       if (a.decision === "accepted") c.accepted += 1;
