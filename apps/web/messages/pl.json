@@ -2054,7 +2054,40 @@
     "supplyHeading": "Zaoferowane przez Państwa zasoby",
     "supplyNote": "To osoby, o których powiedzieli Państwo rynkowi, że je Państwo MAJĄ, a nie te, których Państwo szukają. Są zapisane i widoczne dla Państwa. Pracodawcy nie mogą jeszcze wyszukiwać oferowanych zasobów, więc nikt się w tej sprawie nie skontaktował.",
     "capacityNeeded": "Potrzeba {count}",
-    "capacityInterested": "{count} zainteresowanych"
+    "capacityInterested": "{count} zainteresowanych",
+    "notVerifiedYetUnconfirmedShown": "Twoja firma nie jest jeszcze zweryfikowana. Zapytanie, dla którego wybierzesz „Opublikuj publicznie”, jest pokazywane pracownikom i na publicznej tablicy ofert z oznaczeniem „Firma niepotwierdzona”, gdy wymagane pola są wypełnione, a automatyczne kontrole przejdą; w przeciwnym razie czeka na przegląd przez nasz zespół. Nic nie jest publiczne, dopóki tego nie wybierzesz.",
+    "workerVisibilityNoteUnconfirmedShown": "Uczciwy status: zapytania zweryfikowanych firm są pokazywane pracownikom. Zapytanie firmy niezweryfikowanej jest pokazywane tylko wtedy, gdy wybierzesz dla niego „Opublikuj publicznie”, z oznaczeniem „Firma niepotwierdzona”, gdy wymagane pola są wypełnione, a automatyczne kontrole przejdą. Przy każdym zapytaniu widać, czy jest opublikowane, pokazywane, czy czeka na przegląd.",
+    "publicState": {
+      "not_published": "Niepubliczne: nie wybrano publikacji",
+      "unconfirmed_public": "Pokazywane publicznie · z oznaczeniem „Firma niepotwierdzona”",
+      "held_incomplete": "Czeka na przegląd: brakuje wymaganego pola",
+      "held_review": "Czeka na przegląd przez nasz zespół",
+      "rejected": "Po przeglądzie nie jest pokazywane publicznie"
+    },
+    "publicReason": {
+      "missing_role": "brak stanowiska",
+      "missing_country": "brak kraju",
+      "missing_location": "brak miejsca",
+      "missing_company_name": "brak nazwy firmy",
+      "missing_company_country": "brak kraju firmy",
+      "company_draft": "profil firmy nie jest jeszcze aktywowany",
+      "company_checks_pending": "kontrole firmy jeszcze nie przeszły",
+      "link": "link w pokazywanym tekście",
+      "email": "adres e-mail w pokazywanym tekście",
+      "phone": "numer telefonu w pokazywanym tekście",
+      "contact_channel": "kontakt komunikatora w pokazywanym tekście",
+      "pitch": "wygląda jak reklama",
+      "rate": "wiele zapytań w 24 godziny",
+      "duplicate_text": "ten sam tekst opublikowała wcześniej inna firma",
+      "disposable_email": "rejestracja z jednorazowym adresem e-mail"
+    },
+    "publication": {
+      "publish": "Opublikuj publicznie",
+      "withdraw": "Przestań publikować",
+      "explain": "Po publikacji to zapytanie jest widoczne na publicznej tablicy ofert i dla pracowników, z oznaczeniem „Firma niepotwierdzona”: rodzaj pracy, kraj, miejsce, wielkość zespołu, początek, data i nazwa Twojej firmy. Zalogowani pracownicy widzą też wpisane warunki (wynagrodzenie, grafik, zakwaterowanie, transport, wymagania). Twoje kontakty, opis, notatki i dokumenty nigdy nie są pokazywane. Najpierw działają nasze kontrole, które mogą wstrzymać je do przeglądu. Publikację możesz zakończyć w każdej chwili.",
+      "failed": "Twój wybór nie został zapisany. Nic się nie zmieniło.",
+      "saving": "Zapisywanie…"
+    }
   },
   "journey": {
     "eyebrow": "Jak to działa",
@@ -3275,6 +3308,17 @@
         "needsMigration": "Nie udało się wykonać działania. Proszę spróbować ponownie.",
         "saving": "Zapisywanie…",
         "error": "Coś poszło nie tak. Proszę spróbować ponownie."
+      },
+      "needsQueue": {
+        "title": "Potrzeby czekające na przegląd przed publikacją",
+        "subtitle": "Potrzeby niezweryfikowanych firm wstrzymane przez automatyczne kontrole. Zatwierdź, aby pokazać z oznaczeniem „Firma niepotwierdzona”; odrzuć, aby pozostała prywatna. Decyzja dotyczy tylko obecnego tekstu: zmiana jest sprawdzana ponownie.",
+        "empty": "Żadne potrzeby nie czekają na przegląd.",
+        "unavailable": "Nie udało się odczytać kolejki przeglądu. To nie to samo co pusta kolejka.",
+        "approve": "Zatwierdź: pokaż jako niepotwierdzoną",
+        "reject": "Odrzuć",
+        "reasonsLabel": "Dlaczego wstrzymane",
+        "saved": "Decyzja zapisana.",
+        "failed": "Decyzja nie została zapisana. Nic się nie zmieniło."
       }
     },
     "companyNeedIntakes": {
@@ -10715,7 +10759,8 @@
       "emptyTitle": "Teraz nic pasującego",
       "emptyBody": "Żadna sprawdzona możliwość nie pasuje wystarczająco do Państwa danych, by ją polecić. Proszę uzupełnić zawód, umiejętności lub kraje, w których chcą Państwo pracować — albo przejrzeć cały rynek.",
       "improveProfile": "Uzupełnij profil"
-    }
+    },
+    "companyNotConfirmed": "Firma niepotwierdzona"
   },
   "workerIntake": {
     "title": "Zgłoszenie pracownika",
@@ -20987,5 +21032,13 @@
     "notFound": "Nie znaleziono usługi",
     "notFoundHint": "Ta usługa nie jest już publicznie dostępna.",
     "allCountries": "Wszystkie kraje"
+  },
+  "publicCompanyNeeds": {
+    "title": "Potrzeby opublikowane przez firmy na LabourMarket.ai",
+    "intro": "Opublikowane bezpośrednio przez firmy. „Firma niepotwierdzona” oznacza, że jeszcze nie zweryfikowaliśmy firmy; jej potrzeba przeszła nasze automatyczne kontrole. Dane kontaktowe nigdy nie są tu pokazywane — zaloguj się, aby odpowiedzieć.",
+    "people": "{count, plural, one {# osoba} few {# osoby} other {# osób}}",
+    "respond": "Zaloguj się, aby odpowiedzieć",
+    "openBoard": "Otwórz w swoich możliwościach",
+    "roleUnknown": "Praca"
   }
 }

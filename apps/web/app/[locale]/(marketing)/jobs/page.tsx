@@ -43,6 +43,8 @@ import {
   PUBLIC_VACANCY_PROFESSION_SLUGS,
   readProfessionSlugParam,
 } from "@/lib/vacancy-store/public-vacancy-professions";
+import { PublicCompanyNeedsSection } from "@/components/marketing/public-company-needs-section";
+import { listPublicCompanyNeeds } from "@/lib/opportunities/public-company-needs";
 
 /**
  * THE PUBLIC JOB BOARD.
@@ -514,7 +516,13 @@ export default async function JobsPage({
   // not wait for their bookmarks before it starts (2026-11-04: on a first search
   // the two together took 1.1 s in sequence before the search's own 1.1 s). The
   // saved view never replaces a failed bookmark read with unrelated search results.
-  const [member, earlyBoardSearch] = await Promise.all([
+  // Owner principle C (2026-11-12): needs of companies that are NOT verified and
+  // that the company itself chose to "Publish publicly", admitted by the
+  // database's one rule and labelled "Company not confirmed". Verified
+  // companies' needs are not listed here (their visibility is unchanged).
+  // First page of the board only, never the personal saved view.
+  const showCompanyNeeds = !wantsSaved && page === 1;
+  const [member, earlyBoardSearch, companyNeeds] = await Promise.all([
     (async () => {
       const u = supabase ? (await supabase.auth.getUser()).data.user : null;
       const id = supabase && u ? await resolveOwnWorkerId(supabase, u.id) : null;
@@ -525,6 +533,7 @@ export default async function JobsPage({
       return { user: u, mySaved: saved, hasWorkerProfile: id !== null };
     })(),
     wantsSaved ? null : runBoardSearch(),
+    showCompanyNeeds ? listPublicCompanyNeeds({ query }, supabase ?? undefined) : null,
   ]);
   const { user, mySaved, hasWorkerProfile } = member;
 
@@ -818,6 +827,10 @@ export default async function JobsPage({
         </p>
       ) : (
         <>
+          {companyNeeds?.status === "ok" ? (
+            <PublicCompanyNeedsSection needs={companyNeeds.needs} signedIn={user !== null} locale={active} />
+          ) : null}
+
           {/* role="status": a search is a full navigation, so the result count
               is the one thing a screen reader must hear after it lands. */}
           <p role="status" data-testid="public-jobs-count" className="mt-6 text-sm text-text-muted">
