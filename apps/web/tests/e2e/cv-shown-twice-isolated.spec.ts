@@ -68,7 +68,7 @@ function me(): Page {
 }
 
 async function openCapabilities(p: Page) {
-  await p.goto(`${BASE}/en/dashboard/profile#capabilities`);
+  await p.goto(`${BASE}/en/dashboard/profile?tab=skills#capabilities`);
   const main = p.getByRole("main");
   await expect(main.locator("#capabilities").first()).toBeVisible({ timeout: 60_000 });
   await clickUntilVisible(main.locator("#capabilities > summary").first(), main.getByTestId("capability-profile-manual-add"), {
@@ -159,7 +159,7 @@ test.describe("CV2 — overlapping evidence, shown once", () => {
     mkdirSync(OUT, { recursive: true });
     for (const width of [375, 390, 768, 1440] as const) {
       await p.setViewportSize({ width, height: 900 });
-      await p.goto(`${BASE}/en/cv`);
+      await p.goto(`${BASE}/en/cv?tab=experience`);
       const cv = p.getByRole("main");
       const skills = cv.getByTestId("cv-skills");
       await expect(skills, "the skills section renders").toBeVisible({ timeout: 60_000 });
@@ -194,6 +194,54 @@ test.describe("CV2 — overlapping evidence, shown once", () => {
       expect(overflow, `${width}px: no horizontal scroll`).toBeLessThanOrEqual(1);
     }
   });
+
+  test("CV2-3. chat CV import proposes skills and saves only the explicitly selected claim", async () => {
+    const p = me();
+    const profileId = await userId(WORKER);
+    const labels = ["Programavimas", "Namų statyba"];
+    const stored = () => sql<{ label: string }>(
+      `select label from public.profile_skill_claims where profile_id = ${lit(profileId)}
+         and label in (${labels.map(lit).join(",")}) order by label`,
+    ).map(row => row.label);
+    expect(stored(), "neither imported claim exists before the review").toEqual([]);
+
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.goto(`${BASE}/lt/dashboard`);
+    const main = p.getByRole("main");
+    const composer = main.getByTestId("composer-input");
+    await expect(composer).toBeVisible({ timeout: 60_000 });
+    await p.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+    await composer.fill("Įkelk mano CV");
+    await main.getByTestId("composer-send").click();
+    await main.getByTestId("chat-chip-cv").filter({ visible: true }).last().click({ timeout: 60_000 });
+    const flow = main.getByTestId("conversation-cv-flow");
+    await expect(flow).toBeVisible({ timeout: 60_000 });
+    await flow.locator('input[type="file"]').setInputFiles({
+      name: "skills.txt", mimeType: "text/plain",
+      buffer: Buffer.from("Įgūdžiai\nMoku programuoti ir statyti namus, kloju plyteles, dažau sienas."),
+    });
+    const claims = flow.getByTestId("conversation-cv-skill-claims");
+    await expect(claims).toBeVisible({ timeout: 30_000 });
+    for (const label of labels) await expect(claims.getByText(label, { exact: true })).toBeVisible();
+    const save = flow.getByTestId("conversation-cv-skill-apply");
+    await expect(save, "upload is a proposal, never consent to save").toBeDisabled();
+    expect(stored(), "reading the file saved no claim").toEqual([]);
+    for (const width of [1440, 390]) {
+      await p.setViewportSize({ width, height: 900 });
+      await flow.screenshot({ path: join(OUT, `cv-import-review-${width}.png`) });
+      expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    await claims.getByRole("listitem").filter({ hasText: labels[0] })
+      .getByRole("button", { name: "Pridėti", exact: true }).click();
+    await expect(save).toBeEnabled();
+    expect(stored(), "selecting a suggestion still needs the save action").toEqual([]);
+    await save.click();
+    await expect(flow.getByTestId("conversation-cv-skill-applied")).toBeVisible({ timeout: 30_000 });
+    expect(stored(), "only the selected claim was stored").toEqual([labels[0]]);
+    await p.goto(`${BASE}/lt/cv?tab=experience`);
+    await expect(p.getByRole("main").getByTestId("cv-skills").getByText(labels[0]!, { exact: true }))
+      .toBeVisible({ timeout: 60_000 });
+  });
 });
 
 // ── CV3: the CV survives signing out ────────────────────────────────────────
@@ -204,6 +252,17 @@ const SCREENS = [
   { name: "375", touch: true, viewport: { width: 375, height: 667 } },
   { name: "1440", touch: false, viewport: { width: 1440, height: 900 } },
 ] as const;
+
+/** The profile is one block per tab (decision 0034, `?tab=`): the tab each
+ *  section the walk edits lives on (the page's PROFILE_TAB_BY_ANCHOR). */
+const PROFILE_TAB_OF = {
+  "profile-public-summary": "details",
+  "cv-availability": "details",
+  "cv-languages": "background",
+  "cv-education": "background",
+  capabilities: "skills",
+} as const;
+const PROFILE_TABS = ["overview", "edit", "details", "background", "skills", "about"] as const;
 
 /**
  * How many times `needle` is SHOWN: visible text nodes (outside pickers,
@@ -287,9 +346,9 @@ for (const screen of SCREENS) {
       await press(scope.getByTestId(testId));
       await press(person().getByRole("option", { name: option, exact: true }).first());
     };
-    const profileAt = async (hash: string): Promise<Locator> => {
+    const profileAt = async (hash: keyof typeof PROFILE_TAB_OF): Promise<Locator> => {
       const p = person();
-      await p.goto(`${BASE}/en/dashboard/profile#${hash}`);
+      await p.goto(`${BASE}/en/dashboard/profile?tab=${PROFILE_TAB_OF[hash]}#${hash}`);
       await p.reload();
       const main = p.getByRole("main");
       const target = main.locator(`#${hash}`).first();
@@ -471,36 +530,53 @@ for (const screen of SCREENS) {
       await signIn(p, BASE, address);
       expect(stored(), "nothing lost or doubled in the database across sign-out").toEqual(everything(v.school));
 
-      // THE PROFILE, every disclosure opened (all a person can reveal).
-      await p.goto(`${BASE}/en/dashboard/profile`);
-      const main = p.getByRole("main");
-      await expect(main.getByTestId("profile-public-summary")).toBeAttached({ timeout: 60_000 });
-      await p.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
-      await p.evaluate(() => document.querySelectorAll("main details").forEach((d) => ((d as HTMLDetailsElement).open = true)));
-      await expect(main.getByTestId("profile-public-headline"), "the headline is back").toHaveValue(v.headline, { timeout: 30_000 });
-      await expect(main.getByTestId("profile-public-bio"), "the bio is back").toHaveValue(v.bio);
-      await expect(main.getByTestId("worker-language-uk"), "the language is back, once").toHaveCount(1);
-      await expect(main.getByTestId("worker-language-uk")).toContainText(v.level);
-      await expect(main.getByTestId("capability-experience-row").filter({ hasText: v.job }), "the job is back, once").toHaveCount(1);
-      await expect(main.getByTestId("worker-education-row").filter({ hasText: v.school }), "the education entry is back, once").toHaveCount(1);
-      await expect(main.getByTestId("capability-profile-claim").filter({ hasText: v.claim }), "the claim is back, once").toHaveCount(1);
-      const toggle = main.getByTestId("work-card-editor-toggle");
-      const card = main.getByTestId("work-card-editor");
-      await expect(async () => {
-        if ((await toggle.getAttribute("aria-expanded")) !== "true") await press(toggle);
-        await expect(card).toBeVisible({ timeout: 2_000 });
-      }, "the work card editor opens").toPass({ timeout: 30_000 });
-      await expect(card.locator('select[name="availability_status"]'), "the availability is back").toHaveValue(v.status);
-      await expect(card.locator('input[name="preferred_countries"]'), "the countries are back").toHaveValue(/LT,\s*NO/);
-      for (const [what, needle] of [
+      // THE PROFILE, every tab (decision 0034) with every disclosure opened:
+      // all a person can reveal.
+      const openTab = async (tab: (typeof PROFILE_TABS)[number]) => {
+        await p.goto(`${BASE}/en/dashboard/profile?tab=${tab}`);
+        await expect(p.getByRole("main"), `the ${tab} tab renders`).toBeVisible({ timeout: 60_000 });
+        await p.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
+        await p.evaluate(() => document.querySelectorAll("main details").forEach((d) => ((d as HTMLDetailsElement).open = true)));
+        return p.getByRole("main");
+      };
+      const needles = [
         ["headline", v.headline],
         ["bio", v.bio],
         ["language", v.language],
         ["job", v.job],
         ["education", v.school],
         ["skill claim", v.claim],
-      ] as const) {
-        const at = await shownWhere(p, needle);
+      ] as const;
+      const shownOnProfile = new Map<string, string[]>(needles.map(([what]) => [what, []]));
+      for (const tab of PROFILE_TABS) {
+        const main = await openTab(tab);
+        if (tab === "details") {
+          await expect(main.getByTestId("profile-public-headline"), "the headline is back").toHaveValue(v.headline, { timeout: 30_000 });
+          await expect(main.getByTestId("profile-public-bio"), "the bio is back").toHaveValue(v.bio);
+          const toggle = main.getByTestId("work-card-editor-toggle");
+          const card = main.getByTestId("work-card-editor");
+          await expect(async () => {
+            if ((await toggle.getAttribute("aria-expanded")) !== "true") await press(toggle);
+            await expect(card).toBeVisible({ timeout: 2_000 });
+          }, "the work card editor opens").toPass({ timeout: 30_000 });
+          await expect(card.locator('select[name="availability_status"]'), "the availability is back").toHaveValue(v.status);
+          await expect(card.locator('input[name="preferred_countries"]'), "the countries are back").toHaveValue(/LT,\s*NO/);
+        }
+        if (tab === "background") {
+          await expect(main.getByTestId("worker-language-uk"), "the language is back, once").toHaveCount(1, { timeout: 30_000 });
+          await expect(main.getByTestId("worker-language-uk")).toContainText(v.level);
+          await expect(main.getByTestId("worker-education-row").filter({ hasText: v.school }), "the education entry is back, once").toHaveCount(1);
+        }
+        if (tab === "skills") {
+          await expect(main.getByTestId("capability-experience-row").filter({ hasText: v.job }), "the job is back, once").toHaveCount(1, { timeout: 30_000 });
+          await expect(main.getByTestId("capability-profile-claim").filter({ hasText: v.claim }), "the claim is back, once").toHaveCount(1);
+        }
+        for (const [what, needle] of needles) {
+          shownOnProfile.get(what)!.push(...(await shownWhere(p, needle)).map((w) => `?tab=${tab}: ${w}`));
+        }
+      }
+      for (const [what] of needles) {
+        const at = shownOnProfile.get(what)!;
         const n = at.length;
         proof(`profile after sign-in: ${what} shown ${n}x${n > 1 ? ` at: ${at.join(" | ")}` : ""}`);
         if (what === "job") {
@@ -515,24 +591,42 @@ for (const screen of SCREENS) {
         }
       }
 
-      // THE LIVING CV.
-      await p.goto(`${BASE}/en/cv`);
-      const cv = p.getByRole("main");
-      await expect(cv.getByTestId("cv-skills"), "the Living CV renders").toBeVisible({ timeout: 60_000 });
-      await expect(cv.getByTestId("cv-languages"), "the language is on the CV").toContainText(`${v.language} · ${v.level}`);
-      await expect(cv.getByTestId("cv-history-node").filter({ hasText: v.job }), "the job is on the CV, once").toHaveCount(1);
-      await expect(cv.getByTestId("cv-education-row").filter({ hasText: v.school }), "the education entry is on the CV, once").toHaveCount(1);
-      await expect(cv.locator('[data-testid="cv-tier-declared"]', { hasText: v.claim }).first(), "the claim is declared on the CV").toBeVisible();
-      for (const [what, needle] of [
-        ["language", v.language],
-        ["job", v.job],
-        ["education", v.school],
-        ["skill claim", v.claim],
-      ] as const) {
-        const at = await shownWhere(p, needle);
-        const n = at.length;
-        proof(`Living CV after sign-in: ${what} shown ${n}x${n > 1 ? ` at: ${at.join(" | ")}` : ""}`);
-        expect.soft(n, `${screen.name}px Living CV: the ${what} is shown exactly once (${at.join(" | ")})`).toBe(1);
+      // THE LIVING CV: one block per tab (decision 0034). The job and the
+      // skill claim are on the experience tab, the language and the education
+      // entry on the documents tab; each is counted where it is shown.
+      const cvTab = async (tab: "experience" | "documents") => {
+        await p.goto(`${BASE}/en/cv?tab=${tab}`);
+        const cv = p.getByRole("main");
+        await expect(cv.getByTestId(`cv-tab-${tab}`), `the Living CV ${tab} tab renders`).toHaveAttribute("aria-current", "page", { timeout: 60_000 });
+        return cv;
+      };
+      const countOnCv = async (tab: string, pairs: readonly (readonly [string, string])[]) => {
+        for (const [what, needle] of pairs) {
+          const at = await shownWhere(p, needle);
+          const n = at.length;
+          proof(`Living CV ?tab=${tab} after sign-in: ${what} shown ${n}x${n > 1 ? ` at: ${at.join(" | ")}` : ""}`);
+          expect.soft(n, `${screen.name}px Living CV: the ${what} is shown exactly once (${at.join(" | ")})`).toBe(1);
+        }
+      };
+      {
+        const cv = await cvTab("experience");
+        await expect(cv.getByTestId("cv-skills"), "the Living CV renders").toBeVisible({ timeout: 60_000 });
+        await expect(cv.getByTestId("cv-history-node").filter({ hasText: v.job }), "the job is on the CV, once").toHaveCount(1);
+        await expect(cv.locator('[data-testid="cv-tier-declared"]', { hasText: v.claim }).first(), "the claim is declared on the CV").toBeVisible();
+        await countOnCv("experience", [
+          ["job", v.job],
+          ["skill claim", v.claim],
+        ]);
+      }
+      {
+        const cv = await cvTab("documents");
+        await expect(cv.getByTestId("cv-languages"), "the language is on the CV").toBeVisible({ timeout: 60_000 });
+        await expect(cv.getByTestId("cv-languages"), "the language is on the CV").toContainText(`${v.language} · ${v.level}`);
+        await expect(cv.getByTestId("cv-education-row").filter({ hasText: v.school }), "the education entry is on the CV, once").toHaveCount(1);
+        await countOnCv("documents", [
+          ["language", v.language],
+          ["education", v.school],
+        ]);
       }
     });
 
@@ -550,7 +644,7 @@ for (const screen of SCREENS) {
       await expect.poll(() => stored().schools, { message: "the edit replaced the row", timeout: 30_000 }).toEqual([v.schoolEdited]);
       expect(stored(), "everything else untouched").toEqual(everything(v.schoolEdited));
       const p = person();
-      await p.goto(`${BASE}/en/cv`);
+      await p.goto(`${BASE}/en/cv?tab=documents`);
       const cv = p.getByRole("main");
       await expect(cv.getByTestId("cv-education-row").filter({ hasText: v.schoolEdited }), "the edit is on the CV, once").toHaveCount(1, { timeout: 60_000 });
       expect(await shownCount(p, v.schoolEdited), `${screen.name}px Living CV: the edited entry is shown exactly once`).toBe(1);

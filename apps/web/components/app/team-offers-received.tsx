@@ -30,11 +30,13 @@ import type { OfferMatchView, ReceivedTeamOffer, TeamOfferRefusal } from "@/lib/
  */
 export function TeamOffersReceived({
   requestId,
+  demandTitle,
   offers,
   projects,
   needOpen,
 }: {
   requestId: string;
+  demandTitle?: string;
   offers: readonly { offer: ReceivedTeamOffer; match: OfferMatchView | null }[];
   projects: readonly { id: string; title: string | null }[];
   needOpen: boolean;
@@ -88,9 +90,9 @@ export function TeamOffersReceived({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-ink-600 p-4" data-testid="scouting-team-offers">
+    <section aria-labelledby={`${uid}-title`} className="flex flex-col gap-3 rounded-lg border border-ink-600 p-4" data-testid="scouting-team-offers">
       <header className="flex flex-col gap-1">
-        <h2 className="font-display text-base font-semibold text-text-primary">{t("received.title")}</h2>
+        <h2 id={`${uid}-title`} className="font-display text-base font-semibold text-text-primary">{demandTitle ?? t("received.title")}</h2>
         <p className="text-xs leading-relaxed text-text-secondary">{t("received.subtitle")}</p>
         <p className="text-meta leading-relaxed text-text-muted">{t("received.privacy")}</p>
       </header>
