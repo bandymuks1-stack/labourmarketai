@@ -388,7 +388,9 @@ export async function runAiAgentCore<T = unknown>(
         spend === null
           ? "monthly AI cost cap set but this month's spend is unreadable; refusing (fail-closed)"
           : `monthly AI cost cap reached (€${spend.toFixed(2)}/€${opts.monthlyCostCapEur.toFixed(2)}); resets on the 1st, 00:00 UTC`,
-      routing: skippedAudit(decision),
+      // A pre-dispatch refusal: named as a block so the cost row lands as
+      // `rejected` (no vendor ran) and never counts as this month's spend.
+      routing: skippedAudit({ ...decision, blocked: "monthly_cost_cap" }),
     };
   }
 

@@ -77,7 +77,7 @@ export function assessMonthlyCostCap(
 }
 
 type LedgerPage = PromiseLike<{
-  data: Array<{ cost: Record<string, unknown> | null }> | null;
+  data: Array<{ cost: Record<string, unknown> | null; status?: string | null }> | null;
   error: { message?: string } | null;
 }>;
 
@@ -124,27 +124,43 @@ interface MonthTotal {
 }
 let monthTotal: MonthTotal | null = null;
 let inFlight: Promise<MonthTotal | null> | null = null;
+/**
+ * Rows this instance noted while a full read was in flight. The read's
+ * snapshot replaces the cached total, so without these a write landing during
+ * the resync would vanish from the total until the next resync. They are
+ * added to the snapshot (a row the read already saw is then counted twice —
+ * conservative: the cap bites early, never late).
+ */
+let notedDuringRead: Array<{ readonly occurred_at: string; readonly cents: number }> | null = null;
 
 /** Test hook: forget the instance's month total. */
 export function resetMonthAiSpendCache(): void {
   monthTotal = null;
   inFlight = null;
+  notedDuringRead = null;
+}
+
+function inMonth(occurredAt: string, monthStartIso: string): boolean {
+  const { startIso, endIso } = utcMonthWindow(new Date(monthStartIso));
+  return occurredAt >= startIso && occurredAt < endIso;
 }
 
 /**
- * Add one ledger row this instance just wrote to the month total. A row
- * outside the cached month, a `rejected` row, or no cached total is a no-op
- * (the next full read counts it).
+ * Add one ledger row this instance just wrote to the month total. A
+ * `rejected` row or a row outside the cached month is a no-op. While a full
+ * read is in flight the row is also kept for that read's snapshot; with no
+ * cached total and no read in flight it is a no-op (the next read counts it).
  */
 export function noteMonthAiSpend(row: {
   readonly status: string;
   readonly occurred_at: string;
   readonly cost: Record<string, unknown> | null;
 }): void {
-  if (!monthTotal || row.status === "rejected") return;
-  const { startIso, endIso } = utcMonthWindow(new Date(monthTotal.monthStartIso));
-  if (row.occurred_at < startIso || row.occurred_at >= endIso) return;
-  monthTotal.cents += centsOf(row.cost);
+  if (row.status === "rejected") return;
+  const cents = centsOf(row.cost);
+  notedDuringRead?.push({ occurred_at: row.occurred_at, cents });
+  if (!monthTotal || !inMonth(row.occurred_at, monthTotal.monthStartIso)) return;
+  monthTotal.cents += cents;
 }
 
 async function sumMonth(
@@ -162,7 +178,7 @@ async function sumMonth(
       const from = page * PAGE_ROWS;
       const { data, error } = await client
         .from("usage_cost_events")
-        .select("cost")
+        .select("cost,status")
         .eq("event_type", "usage")
         // `rejected` = the router refused BEFORE dispatch (cost ceiling,
         // unpriced model, human gate). buildUsageCostEventRow keeps the pre-run
@@ -181,7 +197,8 @@ async function sumMonth(
         return null;
       }
       const rows = data ?? [];
-      for (const r of rows) cents += centsOf(r.cost);
+      // Belt and braces with the `neq` above: a refusal is never summed.
+      for (const r of rows) if (r.status !== "rejected") cents += centsOf(r.cost);
       const done = rows.length < PAGE_ROWS;
       // The cap is already reached: the refusal is proven, the rest of the
       // month cannot lower the sum.
@@ -225,12 +242,22 @@ export async function readMonthAiSpendEurBestEffort(
   }
   if (usable(monthTotal, now, capCents)) return monthTotal.cents / 100;
   if (!inFlight) {
-    inFlight = sumMonth(undefined, now, capCents).finally(() => {
-      inFlight = null;
-    });
+    const noted: Array<{ readonly occurred_at: string; readonly cents: number }> = [];
+    notedDuringRead = noted;
+    inFlight = sumMonth(undefined, now, capCents)
+      .then((t) => {
+        // An unreadable ledger is never cached: the next run reads again.
+        if (t !== null) {
+          for (const n of noted) if (inMonth(n.occurred_at, t.monthStartIso)) t.cents += n.cents;
+          monthTotal = t;
+        }
+        return t;
+      })
+      .finally(() => {
+        if (notedDuringRead === noted) notedDuringRead = null;
+        inFlight = null;
+      });
   }
   const t = await inFlight;
-  // An unreadable ledger is never cached: the next run reads again.
-  if (t !== null) monthTotal = t;
   return t === null ? null : t.cents / 100;
 }

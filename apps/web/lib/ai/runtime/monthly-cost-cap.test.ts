@@ -54,7 +54,7 @@ type Row = { cost: Record<string, unknown> | null; status?: string };
 /** Fake ledger: records the filters and serves `pages` in order, applying the
  *  `neq` filter like PostgREST would (so a dropped filter fails the tests). */
 function fakeDb(
-  pages: Array<Row[] | { error: string }>,
+  pages: Array<Row[] | { error: string } | Promise<Row[]>>,
   calls: Array<Record<string, unknown>> = [],
 ): MonthSpendDb {
   let i = 0;
@@ -84,16 +84,18 @@ function fakeDb(
                                 range(from, to) {
                                   call.range = [from, to];
                                   const page = pages[i++] ?? [];
+                                  const keep = (rows: Row[]) =>
+                                    rows.filter((r) => (r as Record<string, unknown>)[colN] !== vN);
+                                  if (page instanceof Promise) {
+                                    return page.then((rows) => ({ data: keep(rows), error: null }));
+                                  }
                                   if (!Array.isArray(page)) {
                                     return Promise.resolve({
                                       data: null,
                                       error: { message: page.error },
                                     });
                                   }
-                                  const kept = page.filter(
-                                    (r) => (r as Record<string, unknown>)[colN] !== vN,
-                                  );
-                                  return Promise.resolve({ data: kept, error: null });
+                                  return Promise.resolve({ data: keep(page), error: null });
                                 },
                               };
                             },
@@ -176,7 +178,7 @@ describe("month boundary (UTC calendar month)", () => {
     await readMonthAiSpendEurBestEffort(fakeDb([[]], calls), new Date("2026-11-01T00:00:00Z"));
     expect(calls[0]).toMatchObject({
       table: "usage_cost_events",
-      select: "cost",
+      select: "cost,status",
       "eq:event_type": "usage",
       "neq:status": "rejected",
       "gte:occurred_at": "2026-11-01T00:00:00.000Z",
@@ -289,7 +291,7 @@ describe("instance month total — one read per resync window", () => {
     vi.restoreAllMocks();
   });
 
-  async function withLedger(pages: Array<Row[] | { error: string }>) {
+  async function withLedger(pages: Array<Row[] | { error: string } | Promise<Row[]>>) {
     const calls: Array<Record<string, unknown>> = [];
     const store = await import("@/lib/usage/usage-cost-store");
     vi.spyOn(store, "usageLedgerReadClient").mockResolvedValue(fakeDb(pages, calls));
@@ -323,6 +325,27 @@ describe("instance month total — one read per resync window", () => {
     expect(await readMonthAiSpendEurBestEffort(undefined, dec, 20)).toBeCloseTo(0.5, 10);
     expect(calls).toHaveLength(3);
     expect(calls[2]?.["gte:occurred_at"]).toBe("2026-12-01T00:00:00.000Z");
+  });
+
+  it("a write noted while a resync is in flight survives the snapshot", async () => {
+    let release!: (rows: Row[]) => void;
+    const deferred = new Promise<Row[]>((resolve) => {
+      release = resolve;
+    });
+    const calls = await withLedger([[{ cost: { actualCents: 100 } }], deferred]);
+    const t0 = new Date("2026-11-10T10:00:00Z");
+    expect(await readMonthAiSpendEurBestEffort(undefined, t0, 20)).toBeCloseTo(1, 10);
+    // The window expires: the next read starts a resync and waits on the ledger.
+    const t1 = new Date(t0.getTime() + RESYNC_MS);
+    const resync = readMonthAiSpendEurBestEffort(undefined, t1, 20);
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    // This instance writes a €0.50 row while the resync query is in flight…
+    noteMonthAiSpend({ status: "success", occurred_at: "2026-11-10T10:05:01Z", cost: { actualCents: 50 } });
+    // …and the ledger answers with a snapshot taken before that row landed.
+    release([{ cost: { actualCents: 100 } }]);
+    expect(await resync).toBeCloseTo(1.5, 10);
+    expect(await readMonthAiSpendEurBestEffort(undefined, t1, 20)).toBeCloseTo(1.5, 10);
+    expect(calls).toHaveLength(2);
   });
 
   it("an unreadable ledger is never cached: the next run reads again", async () => {
