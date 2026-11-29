@@ -77,6 +77,15 @@ The local inventory, two masked production screenshots and the saved notice patc
 
 ### Payments and subscriptions
 
+**Stripe LIVE inventory, 2026-11-29 (read-only).** The owner's local session ran `stripe-agent-prod.cjs inventory` with the existing restricted key. Nothing was changed and the key was not printed. Results:
+- product `prod_VCjq8iLCnyfbr2` (Organization, `plan_key=company_pilot`) exists;
+- price `price_1UCKgg637uptAg5zD8dMA6kU` is €99.00 EUR monthly, tax-exclusive;
+- webhook `we_1UCKs6637uptAg5zMEYbaKjj` is enabled with all 10 required events;
+- customer portal `bpc_1UCKNU637uptAg5z3ztY0snr` is active and is the default (cancel and invoice history);
+- Stripe Tax is active, with the head office set.
+
+`/v1/account` returned 403: the restricted key lacks that read permission, which is by design and not a fault. The price on the production server (`STRIPE_PRICE_COMPANY_PILOT`) was not read, because that would mean reading server secrets. A €95 START price does not exist yet. Creating it needs a separate owner approval, and it is applied together with #3867.
+
 **Owner commercial decisions, 2026-11-29 (binding; these supersede earlier conflicting pricing and terms notes):**
 
 | Topic | Decision |
