@@ -93,7 +93,7 @@ describe("each door asks only for what it needs", () => {
 
   it("a partner enquiry carries the proposed cooperation (owner P0 2026-11-15, F3)", () => {
     const i = requestDoorIntake("partner", "lt", reader(VALID.partner));
-    expect(i).toMatchObject({ sector: "partnership", headcount: 1, companyName: "UAB Testas" });
+    expect(i).toMatchObject({ sector: "partnership", headcount: null, companyName: "UAB Testas" });
     expect(i?.description.split("\n")[0]).toBe("Partnerystės užklausa");
     expect(i?.description).toContain("Mokymų centras siūlo praktikos vietas");
   });

@@ -125,8 +125,8 @@ export function requestDoorIntake(door: RequestDoor, locale: string, read: Read)
     return {
       ...base,
       sector: "partnership",
-      headcount: 1,
-      engagementType: "employment",
+      headcount: null,
+      engagementType: null,
       description: describe([proposal]),
     };
   }
