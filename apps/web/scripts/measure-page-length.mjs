@@ -7,7 +7,10 @@
  * signed-in browser state is given, it opens the route at 390 × 844 and
  * 1440 × 900 and records the document height divided by the viewport height.
  * A route the role is turned away from (a redirect to another path) is
- * recorded as such and not ranked.
+ * recorded as such and not ranked. A navigation that failed (it threw or timed
+ * out, gave no response, or answered with an HTTP error) is reported as
+ * failed and never ranked: an error document or a half-loaded screen is not
+ * the page.
  *
  * Usage (local stack or any origin the states belong to):
  *   node scripts/measure-page-length.mjs \
@@ -68,6 +71,13 @@ function dashboardRoutes() {
     .sort();
 }
 
+/** measured | redirected | failed. Only a navigation that finished with a
+ *  2xx/3xx final response on the requested path is a measurement. */
+function outcome(status, path, want) {
+  if (!(status >= 200 && status < 400)) return "failed";
+  return path === want ? "measured" : "redirected";
+}
+
 const routes = dashboardRoutes();
 const rows = [];
 const browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
@@ -98,19 +108,25 @@ for (const { role, path } of STATES) {
           h1: document.querySelector("main h1, h1")?.textContent?.trim().slice(0, 60) ?? "",
         }))
         .catch(() => ({ path: "", docH: 0, vh: vp.height, h1: "" }));
-      const reached = m.path === want;
+      const result = outcome(status, m.path, want);
+      const reached = result === "measured";
       rows.push({
         role,
         viewport: vp.label,
         route,
         status,
-        reached,
-        landed: reached ? "" : m.path.replace(`/${LOCALE}`, "") || "(error)",
+        result,
+        landed: m.path === want ? "" : m.path.replace(`/${LOCALE}`, "") || "(error)",
         screens: reached ? Math.round((m.docH / m.vh) * 100) / 100 : null,
         docH: m.docH,
         h1: m.h1.replace(/\s+/g, " "),
       });
-      process.stdout.write(`${role}\t${vp.label}\t${route}\t${reached ? (m.docH / m.vh).toFixed(2) : `-> ${m.path}`}\n`);
+      const note = reached
+        ? (m.docH / m.vh).toFixed(2)
+        : result === "failed"
+          ? `FAILED status ${status}`
+          : `-> ${m.path}`;
+      process.stdout.write(`${role}\t${vp.label}\t${route}\t${note}\n`);
     }
     await ctx.close();
   }
@@ -118,7 +134,7 @@ for (const { role, path } of STATES) {
 await browser.close();
 
 const ranked = rows
-  .filter((r) => r.reached)
+  .filter((r) => r.result === "measured")
   .sort((a, b) => b.screens - a.screens || a.route.localeCompare(b.route));
 const header = ["rank", "screens", "role", "viewport", "route", "doc_height_px", "status", "h1"];
 const lines = [header.join("\t")];
@@ -127,7 +143,13 @@ ranked.forEach((r, i) =>
 );
 lines.push("");
 lines.push(["not_reached", "role", "viewport", "route", "landed_on", "status"].join("\t"));
-for (const r of rows.filter((x) => !x.reached))
-  lines.push(["-", r.role, r.viewport, r.route, r.landed, r.status].join("\t"));
+const redirected = rows.filter((x) => x.result === "redirected");
+for (const r of redirected) lines.push(["-", r.role, r.viewport, r.route, r.landed, r.status].join("\t"));
+// Failed navigations are never ranked; they are listed so a broken page
+// cannot pass the audit as a short one.
+const failed = rows.filter((x) => x.result === "failed");
+lines.push("");
+lines.push(["failed", "role", "viewport", "route", "landed_on", "status"].join("\t"));
+for (const r of failed) lines.push(["-", r.role, r.viewport, r.route, r.landed || r.route, r.status].join("\t"));
 writeFileSync(OUT, `${lines.join("\n")}\n`);
-console.log(`\nwrote ${OUT}: ${ranked.length} reached, ${rows.length - ranked.length} not reached`);
+console.log(`\nwrote ${OUT}: ${ranked.length} reached, ${redirected.length} not reached, ${failed.length} failed`);
