@@ -2,8 +2,9 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
+import { proveActionTiles } from "./action-tile-proof";
 
-import { bearerOf, qaApi } from "./prod-qa-api";
+import { bearerOf, qaApi, qaMcp } from "./prod-qa-api";
 
 /**
  * PRODUCTION PROJECT EXECUTION — owner areas 5 (projects, objects, tasks) and
@@ -18,7 +19,7 @@ import { bearerOf, qaApi } from "./prod-qa-api";
  * Cast (`lib/testing/prod-qa-guard.ts`, all synthetic):
  *   owner    owns "QA-SYNTHETIC Alfa" — runs the chain
  *   worker   Vytas Darbininkas, employee of Alfa — the person assigned
- *   manager  runs "QA-SYNTHETIC Gama" — another organization, must read nothing
+ *   manager  also belongs to Alfa; agency is the unrelated organization
  *
  * Runs only in `.github/workflows/prod-qa-walk.yml` (spec=project-execution)
  * with minted sessions. Every write is what a person does in the browser; the
@@ -153,6 +154,60 @@ test("E-1 (3.2). Alfa has its two walk projects — created through the project 
   await ctx.close();
 });
 
+// Reuses the existing production project walk; one bounded synthetic fixture.
+test("E-1a. a project place requires a country and preserves the chosen ISO value", async ({ browser }) => {
+  const token = bearerOf("owner");
+  const identityResponse = await qaApi("/auth/v1/user", token);
+  expect(identityResponse.ok).toBe(true);
+  const identity = await identityResponse.json();
+  expect(identity.app_metadata?.qa_synthetic).toBe(true);
+  const orgResponse = await qaApi(
+    ("/rest/v1/organizations?select=id,display_name,legal_name&owner_profile_id=eq." + identity.id) as Parameters<typeof qaApi>[0], token,
+  );
+  expect(orgResponse.ok).toBe(true);
+  const organizations = (await orgResponse.json() as { id: string; display_name: string | null; legal_name: string | null }[])
+    .filter((row) => (row.display_name ?? row.legal_name ?? "").startsWith(ALFA));
+  expect(organizations).toHaveLength(1);
+  const title = "QA-SYNTHETIC project country SE";
+  const read = async () => {
+    const res = await qaApi(
+      ("/rest/v1/projects?select=id,country,city&organization_id=eq." + organizations[0].id + "&title=eq." + encodeURIComponent(title)) as Parameters<typeof qaApi>[0], token,
+    );
+    expect(res.ok).toBe(true);
+    return await res.json() as { id: string; country: string | null; city: string | null }[];
+  };
+  const { ctx, page } = await as(browser, "owner");
+  try {
+    await useWorkspace(page, ALFA);
+    await page.goto("/lt/dashboard/company/projects/new");
+    const main = inMain(page);
+    await expect(main.getByTestId("project-country-select")).toBeVisible();
+    const existing = await read();
+    expect(existing.length).toBeLessThanOrEqual(1);
+    if (!existing.length) {
+      await main.getByTestId("project-name-input").fill(title);
+      await main.locator('input[name="location"]').fill("Stockholm");
+      await main.getByTestId("project-create-submit").click();
+      await expect(main.getByTestId("project-create-error")).toHaveAttribute("data-code", "country_required");
+      expect(await read(), "the refused form saved nothing").toHaveLength(0);
+      await main.getByTestId("project-name-input").fill(title);
+      await main.locator('input[name="location"]').fill("Stockholm");
+      await main.getByTestId("project-country-select").selectOption("SE");
+      await main.getByTestId("project-create-submit").click();
+      await expect(main.getByTestId("project-context-created")).toBeVisible({ timeout: 30_000 });
+    }
+    const saved = await read();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ country: "SE", city: "Stockholm" });
+    const other = await qaApi(
+      ("/rest/v1/projects?select=id&id=eq." + saved[0].id) as Parameters<typeof qaApi>[0], bearerOf("agency"),
+    );
+    expect(other.ok).toBe(true);
+    expect(await other.json()).toEqual([]);
+    console.info("[project-country] createdNow=" + !existing.length + " storedCountry=SE crossOrgDenied=true");
+  } finally { await ctx.close(); }
+});
+
 // A run that stopped before E-14 and whose afterAll cleanup also failed
 // (project-execution 41359872373 during a deploy, then 41360971243) leaves
 // Vytas assigned to A and B with a kept clash and a walk stage on A. The next
@@ -223,6 +278,8 @@ test("E-4 (3.5). a task on project A is created, started and completed", async (
   const form = inMain(page).getByTestId("tasks-create");
   await expect(form).toBeVisible({ timeout: 30_000 });
   await form.locator('input[name="title"]').fill(TASK);
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  await form.locator('input[name="dueDate"]').fill(yesterday);
   await inMain(page).getByTestId("tasks-create-submit").click();
   await expect(inMain(page).getByTestId("tasks-notice-created")).toBeVisible({ timeout: 30_000 });
 
@@ -240,16 +297,25 @@ test("E-4 (3.5). a task on project A is created, started and completed", async (
   await expect(card).toBeVisible();
   const taskId = ((await card.getAttribute("data-testid")) ?? "").replace(/^task-card-/, "");
   expect(taskId).toMatch(/^[0-9a-f-]{36}$/);
+  await page.goto("/lt/dashboard/tasks?view=attention");
+  const attention = inMain(page).getByTestId("tasks-attention");
+  const attentionCard = attention.getByTestId(`task-card-${taskId}`);
+  await expect(attentionCard.getByTestId("task-flag-overdue")).toBeVisible();
+  await expect(inMain(page).getByTestId("tasks-create")).toHaveCount(0);
   for (const action of ["start", "complete"]) {
-    await inMain(page).getByTestId(`task-action-${action}-${taskId}`).click();
+    await attentionCard.getByTestId(`task-action-${action}-${taskId}`).click();
     await expect(inMain(page).getByTestId("tasks-notice-updated")).toBeVisible({ timeout: 30_000 });
+    await expect(page).toHaveURL(url => url.searchParams.get("view") === "attention");
   }
+  await expect(attentionCard).toHaveCount(0);
   // Done work leaves the open list; it is still there behind "closed".
   await page.goto(`/lt/dashboard/tasks?project=${projectA}`);
   const closed = inMain(page).getByTestId("tasks-closed-toggle");
   if (await closed.isVisible().catch(() => false)) await closed.click();
   // Scoped to <main> after a fresh load (hidden streaming copy, see org-roster).
   await expect(page.getByRole("main").getByTestId(`task-card-${taskId}`), "the completed task persists").toBeVisible({ timeout: 30_000 });
+  await page.goto(`/lt/dashboard/tasks?task=${taskId}#task-${taskId}`);
+  await expect(inMain(page).getByTestId(`task-card-${taskId}`), "the notice opens the completed task without toggling the list").toBeVisible();
   await ctx.close();
 });
 
@@ -504,6 +570,41 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
     await ctx.close();
   }
   {
+    // The STORED forecast (3.34 storage + recompute schedule): the page above
+    // computes on read, so only the recompute pass writes project_forecasts.
+    // Read through the app's own MCP door as the owner. Until the VPS cron
+    // runs the pass there is no stored row: that is logged, not failed, so
+    // this step reports the gap instead of hiding it or going red over an
+    // ops step. Once a row exists it must be well-formed and fresh.
+    const res = await qaMcp(bearerOf("owner"), {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "project_forecast_get", arguments: { projectId: projectA } },
+    });
+    const text = await res.text();
+    let out: { ok?: boolean; data?: { latest?: { version?: number; computedAt?: string; mode?: string } | null; cadence?: { mode?: string } | null } } | undefined;
+    try {
+      out = (JSON.parse(text) as { result?: { structuredContent?: typeof out } }).result?.structuredContent;
+    } catch {
+      out = undefined;
+    }
+    expect(out?.ok, `the stored-forecast read answers (HTTP ${res.status}) ${text.slice(0, 200)}`).toBe(true);
+    const latest = out?.data?.latest ?? null;
+    if (!latest) {
+      console.log("[forecast] project A has no stored forecast yet: the recompute pass has not run (VPS cron not installed, or not yet due)");
+      test.info().annotations.push({ type: "3.34", description: "stored forecast: none yet" });
+    } else {
+      const ageDays = (Date.now() - Date.parse(latest.computedAt ?? "")) / 86_400_000;
+      console.log(`[forecast] stored v${latest.version} (${latest.mode}), ${ageDays.toFixed(1)} days old; cadence ${out?.data?.cadence?.mode ?? "?"}`);
+      expect(latest.version ?? 0, "a stored forecast has a version").toBeGreaterThanOrEqual(1);
+      expect(["weekly", "daily", "hourly", "live"], "stored under a known cadence").toContain(latest.mode);
+      // Weekly is the slowest cadence: older than 8 days means the pass stopped.
+      expect(ageDays, "recomputed within its weekly cadence").toBeLessThan(8);
+      test.info().annotations.push({ type: "3.34", description: `stored forecast v${latest.version}, ${latest.mode}` });
+    }
+  }
+  {
     const { ctx, page } = await as(browser, "worker");
     await page.goto(`/lt/dashboard/projects/${projectA}`);
     await rendered(page, "worker project page");
@@ -629,4 +730,21 @@ test.afterAll(async ({ browser }) => {
   } finally {
     await ctx.close();
   }
+});
+
+// ── T (#2828): the Work page's action tiles. Read-only: real links, exactly
+// ONE gold primary ("Naujas projektas"), no route twice, 1280 and 390.
+test("T-1 (#2828). Alfa's Work page shows one primary action tile and its tools", async ({ browser }) => {
+  await proveActionTiles(
+    async (mobile) => {
+      const ctx = await browser.newContext({
+        storageState: state("owner"),
+        locale: "lt-LT",
+        ...(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 900 } }),
+      });
+      return { page: await ctx.newPage(), close: () => ctx.close() };
+    },
+    "/lt/dashboard/projects",
+    { primaries: 1, prepare: (page) => useWorkspace(page, ALFA) },
+  );
 });
