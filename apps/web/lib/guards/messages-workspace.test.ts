@@ -58,7 +58,15 @@ describe("the messages page is one workspace frame", () => {
     const i = at('data-testid="communication-thread-pane"');
     const tag = page.slice(i, page.indexOf(">", i));
     expect(tag).not.toMatch(/\bhidden\b/);
-    expect(page.match(/<SupportConversationLauncher/g)).toHaveLength(1);
+    expect(page.slice(i).match(/<SupportConversationLauncher/g)).toHaveLength(1);
+  });
+
+  it("shows only the work-review support entry in that mode and no support or select-thread pane in unread mode", () => {
+    const support = page.slice(at('if (support === "work-review")'), at("const inboxQuery"));
+    expect(support).toMatch(/return \([\s\S]+<SupportConversationLauncher locale=\{locale\} initialSubject=\{review\("reviewHelp"\)\}/);
+    expect(support.match(/<SupportConversationLauncher/g)).toHaveLength(1);
+    expect(support).not.toMatch(/communication-workspace|inboxQuery\(/);
+    expect(page).toMatch(/\{!unreadOnly && <section\s+data-testid="communication-thread-pane"/);
   });
 
   it("no explanatory subtitle above the workspace", () => {

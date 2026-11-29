@@ -1,10 +1,9 @@
 import "server-only";
 
-import { cache } from "react";
-
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { readCounterpartIdentities } from "@/lib/communication/contact-permission";
+import { readActiveConversationParticipants } from "@/lib/communication/unread";
 import { readActiveAssignmentRowsForProjects } from "@/lib/projects/operations";
 
 /**
@@ -56,18 +55,6 @@ function migMissing(code?: string): boolean {
   );
 }
 
-// The full list and its attention summary use the same caller-membership read.
-// Request-local caching keeps that scope check from adding a second query when
-// both surfaces render. Database visibility remains the final authority.
-const readInstructionParticipants = cache(async (profileId: string) => {
-  const supabase = await createClient();
-  return asAny(supabase)
-    .from("conversation_participants")
-    .select("conversation_id, last_read_at")
-    .eq("profile_id", profileId)
-    .is("revoked_at", null);
-});
-
 /** Instructions addressed to the current worker, within their own threads. */
 export async function listWorkerInstructions(): Promise<InstructionRead> {
   const supabase = await createClient();
@@ -79,7 +66,7 @@ export async function listWorkerInstructions(): Promise<InstructionRead> {
   // Broader database visibility is not a personal instruction inbox. Apply
   // the same membership scope as the attention summary BEFORE the row limit,
   // so another conversation cannot displace the caller's own older instruction.
-  const parts = await readInstructionParticipants(user.id);
+  const parts = await readActiveConversationParticipants(supabase, user.id);
   if (parts.error) {
     if (migMissing(parts.error.code)) return { kind: "needs-migration" };
     throw new Error("instruction_participants_unavailable");
@@ -158,7 +145,7 @@ export async function listAttentionInstructions(): Promise<WorkerInstruction[]> 
   } = await supabase.auth.getUser();
   if (!user) return [];
 
-  const parts = await readInstructionParticipants(user.id);
+  const parts = await readActiveConversationParticipants(supabase, user.id);
   if (parts.error) return [];
 
   const lastRead = new Map<string, string | null>();

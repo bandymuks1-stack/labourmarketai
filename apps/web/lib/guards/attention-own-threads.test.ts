@@ -12,6 +12,7 @@ import { join } from "node:path";
  * now requires participation; a participant who never opened it still sees it.
  */
 const SRC = readFileSync(join(__dirname, "..", "instructions", "instructions.ts"), "utf8");
+const unread = readFileSync(join(__dirname, "..", "communication", "unread.ts"), "utf8");
 const body = SRC.slice(SRC.indexOf("export async function listAttentionInstructions"));
 
 describe("listAttentionInstructions", () => {
@@ -24,12 +25,14 @@ describe("listAttentionInstructions", () => {
   });
 
   it("reads participation for the viewer only", () => {
-    const scope = SRC.slice(SRC.indexOf("const readInstructionParticipants"), SRC.indexOf("export async function listWorkerInstructions"));
+    const scope = unread.slice(unread.indexOf("const readActiveConversationParticipants"), unread.indexOf("export type UnreadConversationIdsResult"));
     expect(scope).toMatch(/\.from\("conversation_participants"\)[\s\S]{0,120}\.eq\("profile_id", profileId\)/);
     expect(scope).toContain('.is("revoked_at", null)');
-    expect(body).toContain("await readInstructionParticipants(user.id)");
+    const callerScope = "await readActiveConversationParticipants(supabase, user.id)";
+    expect(unread).toContain(callerScope);
+    expect(body).toContain(callerScope);
     const fullList = SRC.slice(SRC.indexOf("export async function listWorkerInstructions"), SRC.indexOf("export async function listAttentionInstructions"));
-    expect(fullList).toContain("await readInstructionParticipants(user.id)");
+    expect(fullList).toContain(callerScope);
     expect(fullList).toContain('.in("conversation_id", conversationIds)');
   });
 });

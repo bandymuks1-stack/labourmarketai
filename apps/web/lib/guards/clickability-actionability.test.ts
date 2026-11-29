@@ -60,7 +60,8 @@ describe("1+2. counters navigate or are covered by monitoring-only notes", () =>
   it("organization decisions navigate to their doors; people counts are one sentence on the People door", () => {
     // Re-anchored 2026-09-16: the ops KPI tiles became the People door's
     // summary line; the decisions strip on Dabar links each queue's door.
-    expect(companyPage).toContain("organizationQueueHref(orgContext.activeOrganizationId)");
+    expect(companyPage).toContain("countReviewablePendingEntries(capabilityOrgId)");
+    expect(companyPage).toContain("organizationQueueHref(capabilityOrgId)");
     expect(companyPage).toContain("/dashboard/company/people?view=team#company-invitations");
     expect(read("app/[locale]/dashboard/company/people/page.tsx")).toMatch(
       /data-testid="company-people-summary"/,

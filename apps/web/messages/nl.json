@@ -15,8 +15,8 @@
       "otherPending": "Openstaande registraties bij andere organisaties",
       "reviewTitle": "Werkuren goedkeuren",
       "reviewHelp": "Hulp bij het goedkeuren van werkuren",
-      "workspaceChanged": "Je actieve werkruimte is gewijzigd. Kies de organisatie waar je deze melding hebt geopend.",
-      "workspaceUnavailable": "Deze werkruimte is niet beschikbaar voor je account.",
+      "workspaceChanged": "Uw actieve werkruimte is gewijzigd. Kies de organisatie waar u deze melding hebt geopend.",
+      "workspaceUnavailable": "Deze werkruimte is niet beschikbaar voor uw account.",
       "openWorkspace": "Deze werkruimte openen",
       "goApprove": "Bekijken en goedkeuren",
       "amount": {
@@ -30,7 +30,7 @@
       "noHours": "Zonder uren: {n}",
       "noFigure": "Geen uren vermeld",
       "elsewhere": "Elders wachten nog {n} op uw goedkeuring.",
-      "notReviewer": "Je mag in deze organisatie geen werkuren goedkeuren. Neem voor deze bevoegdheid contact op met de geregistreerde eigenaar.",
+      "notReviewer": "U mag in deze organisatie geen werkuren goedkeuren. Neem voor deze bevoegdheid contact op met de geregistreerde eigenaar.",
       "decisionsClear": "Er wachten nu geen andere beslissingen.",
       "doors": "Mensen en projecten"
     },

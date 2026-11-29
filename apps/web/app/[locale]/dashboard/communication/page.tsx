@@ -499,7 +499,7 @@ export default async function CommunicationListPage({
           on its own thread route (translation, attachments, composer). */}
       <div
         data-testid="communication-workspace"
-        className="grid gap-4 lg:min-h-[28rem] lg:grid-cols-[minmax(18rem,24rem)_1fr]"
+        className={unreadOnly ? "grid gap-4" : "grid gap-4 lg:min-h-[28rem] lg:grid-cols-[minmax(18rem,24rem)_1fr]"}
       >
         <section
           data-testid="communication-list-pane"
@@ -580,7 +580,7 @@ export default async function CommunicationListPage({
             all (local UX review 2026-10-24, row 5.17). It stays visible at
             every width; on a phone it is compact (no icon, less padding), so
             the empty state's own CTA keeps the first place. */}
-        <section
+        {!unreadOnly && <section
           data-testid="communication-thread-pane"
           className="flex min-w-0 flex-col"
         >
@@ -612,7 +612,7 @@ export default async function CommunicationListPage({
               <p className="max-w-sm text-meta text-text-muted">{t("footnote")}</p>
             </div>
           </Card>
-        </section>
+        </section>}
       </div>
     </div>
   );

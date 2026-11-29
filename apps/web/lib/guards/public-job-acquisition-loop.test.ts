@@ -6,6 +6,8 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { FUNNEL_STAGES } from "@/lib/admin/conversion-funnel";
 import { notificationEventHref } from "@/lib/notifications/events";
 import { getSafeReturnPath } from "@/lib/auth/redirect";
+import { renderNotificationEmail } from "@/lib/email/notification-email";
+import { CANONICAL_ORIGIN } from "@/lib/domain/canonical";
 
 /**
  * PUBLIC JOB ACQUISITION LOOP (P0, 2026-09-20).
@@ -202,12 +204,20 @@ describe("retention loop: the journal digest lands on the journal", () => {
     expect(notificationEventHref("weekly_digest")).toBe("/dashboard/opportunities");
   });
 
-  it("the e-mail renders the SAME focused key and link as the bell, in the recipient's locale", () => {
+  it("the e-mail renders the SAME focused key and link as the bell, in the recipient's locale", async () => {
     const email = read("lib/email/notification-email.ts");
     expect(email).toContain("notificationRenderedType(input.eventType, input.metadata)");
-    expect(email).toContain("notificationEventHref(input.entityType, input.metadata)");
+    expect(email).toContain("notificationEventHref(input.entityType, input.metadata, input.entityId)");
     const dispatch = read("lib/notifications/email-dispatch.ts");
     expect(dispatch).toContain('.select("email, locale")');
     expect(dispatch).toContain("metadata: input.metadata");
+    expect(dispatch).toContain("entityId: input.entityId");
+    const metadata = { focus: "journal" } as const;
+    for (const locale of ["lt", "en"]) {
+      const rendered = await renderNotificationEmail({ eventType: "weekly_digest", entityType: "weekly_digest", metadata, locale });
+      const messages = JSON.parse(read(`messages/${locale}.json`));
+      expect(rendered?.subject).toBe(messages.auth.notifications.types.event_weekly_digest_journal);
+      expect(rendered?.deepLink).toBe(`${CANONICAL_ORIGIN}/${locale}${notificationEventHref("weekly_digest", metadata)}`);
+    }
   });
 });

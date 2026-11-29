@@ -129,6 +129,8 @@ export default async function ServiceRequestsPage({
   // decision 0032): the empty discover list carries it when it shows; else the
   // empty incoming list when you have no active service; else the quiet line.
   const discoverCarriesServicesLink = discoverable.length === 0 && !filter.active;
+  const incomingCarriesServicesLink = !focused && !discoverCarriesServicesLink && ownActive === 0 &&
+    inc.kind === "ok" && inc.rows.length === 0;
 
   const labels: MarketplaceLabels = {
     notAvailable: t("notAvailable"),
@@ -156,7 +158,7 @@ export default async function ServiceRequestsPage({
       ownActive === 0
         ? t("incomingEmptyNoActive")
         : t("incomingEmptyHasActive", { count: ownActive }),
-    incomingEmptyCta: ownActive === 0 && !discoverCarriesServicesLink ? t("linkToServices") : null,
+    incomingEmptyCta: incomingCarriesServicesLink ? t("linkToServices") : null,
     filterCountry: t("filterCountry"),
     filterCategory: t("filterCategory"),
     filterApply: t("filterApply"),
@@ -224,7 +226,7 @@ export default async function ServiceRequestsPage({
       />}
       {/* Cross-link to the other half of the loop — manage / activate the
           services that make you discoverable here. Quiet, secondary affordance. */}
-      {!focused && !discoverCarriesServicesLink && ownActive > 0 ? (
+      {!focused && !discoverCarriesServicesLink && !incomingCarriesServicesLink ? (
         <Link
           href={"/dashboard/services" as "/dashboard"}
           data-testid="requests-to-services-link"

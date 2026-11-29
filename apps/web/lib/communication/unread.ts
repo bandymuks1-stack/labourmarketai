@@ -10,6 +10,14 @@ function asAny(supabase: SupabaseClient): any {
   return supabase;
 }
 
+export const readActiveConversationParticipants = cache(async (supabase: SupabaseClient, profileId: string) =>
+  asAny(supabase)
+    .from("conversation_participants")
+    .select("conversation_id, last_read_at")
+    .eq("profile_id", profileId)
+    .is("revoked_at", null),
+);
+
 /**
  * REAL unread state for the signed-in user's conversations (audit PR5).
  *
@@ -46,11 +54,7 @@ export const getUnreadConversationIdsResult = cache(
     } = await supabase.auth.getUser();
     if (!user) return { status: "unavailable" };
 
-    const { data: participantsRaw, error: pErr } = await asAny(supabase)
-      .from("conversation_participants")
-      .select("conversation_id, last_read_at")
-      .eq("profile_id", user.id)
-      .is("revoked_at", null);
+    const { data: participantsRaw, error: pErr } = await readActiveConversationParticipants(supabase, user.id);
     if (pErr) return { status: "unavailable" };
     const lastReadByConv = new Map<string, string | null>(
       ((participantsRaw ?? []) as { conversation_id: string; last_read_at: string | null }[]).map(

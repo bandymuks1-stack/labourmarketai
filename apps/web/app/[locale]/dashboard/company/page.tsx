@@ -181,7 +181,7 @@ export default async function CompanyDashboardPage({
     isStaffingAgency ? listAgencyClients() : null,
     companyRow ? listCompanyWorkerInvitations(companyRow.id) : null,
     companyRow ? getTeamBrigadesData() : Promise.resolve({ applied: false } as const),
-    companyRow ? countReviewablePendingEntries() : Promise.resolve<number | null>(0),
+    companyRow && capabilityOrgId ? countReviewablePendingEntries(capabilityOrgId) : Promise.resolve<number | null>(null),
     companyRow && capabilityOrgId
       ? countWorkersWithUnconfirmableWork(capabilityOrgId)
       : Promise.resolve(null),
@@ -205,7 +205,7 @@ export default async function CompanyDashboardPage({
         : null;
 
   const decisionCandidates: { key: string; count: number | null; href: string }[] = [
-    { key: "review", count: reviewPendingCount, href: `/${locale}${organizationQueueHref(orgContext.activeOrganizationId)}` },
+    { key: "review", count: reviewPendingCount, href: `/${locale}${organizationQueueHref(capabilityOrgId)}` },
     // Never summed with the employer count above: its own number and label.
     {
       key: "clientReview",

@@ -1281,6 +1281,7 @@ describe("interest draft → confirm (G4 tail wagon 1)", () => {
     expect(interestEmit).toHaveBeenCalledTimes(1);
     expect(interestEmit).toHaveBeenCalledWith({
       signalId: "sig-1",
+      requestId: REQ,
       ownerProfileId: "00000000-0000-4000-8000-0000000000bb",
       actorProfileId: "00000000-0000-4000-8000-0000000000aa",
       country: DEMAND_ROW.country ?? null,

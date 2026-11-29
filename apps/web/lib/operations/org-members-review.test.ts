@@ -12,6 +12,7 @@ vi.mock("@/lib/operations/org-membership", () => ({
 
 import { OrgMembersPanel, type OrgMembersPanelLabels } from "@/components/app/org-members-panel";
 import { countWorkersWithUnconfirmableWork, readOrgMemberReviewSelection, readOtherEmployeeApprovalCounts } from "./org-members";
+import { readOrganizationApprovalFacts } from "@/lib/journal/organization-approvals";
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 const VIEWER = "viewer";
@@ -33,6 +34,10 @@ function fixture({
   entryError = false,
   entries = [ENTRY],
   enabledCount = 0,
+  activeRowLimit = Infinity,
+  managerOutsideFirstPage = false,
+  unknownOrgCount = false,
+  actorReadError = false,
 } = {}) {
   const queries: [string, string, unknown][] = [];
   const rpc = vi.fn(async (name: string) => ({ data: name === "manages_organization" && authorized, error: null }));
@@ -43,22 +48,39 @@ function fixture({
     { ...EMPLOYEE, id: "self", profile_id: VIEWER },
     { ...EMPLOYEE, id: "enabled", journal_review_enabled: true },
     { ...EMPLOYEE, id: "unconfigured", journal_review_enabled: null },
+    ...(managerOutsideFirstPage ? [
+      { ...EMPLOYEE, id: "own-manager", profile_id: VIEWER, relationship_slug: "manager" },
+      { ...EMPLOYEE, id: "other-manager", profile_id: "reviewer", relationship_slug: "owner" },
+    ] : []),
   ];
   const from = vi.fn((table: string) => {
     let columns = "";
     let head = false;
+    let countRequested = false;
     let employees = false;
     let onlyOthers = false;
     let reviewDisabled = false;
+    let ownOnly = false;
+    let reviewers: string[] | null = null;
     let range: [number, number] | undefined;
     const query = {
-      select: (value: string, options?: { head?: boolean }) => { columns = value; head = options?.head ?? false; return query; },
+      select: (value: string, options?: { head?: boolean; count?: string }) => {
+        columns = value;
+        head = options?.head ?? false;
+        countRequested = options?.count === "exact";
+        return query;
+      },
       limit: () => query,
       order: () => query,
       range: (from: number, to: number) => { range = [from, to]; return query; },
       eq: (key: string, value: unknown) => {
         employees ||= key === "relationship_slug" && value === "employee";
+        ownOnly ||= key === "profile_id" && value === VIEWER;
         queries.push([table, key, value]);
+        return query;
+      },
+      neq: (key: string, value: unknown) => {
+        onlyOthers ||= key === "profile_id" && value === VIEWER;
         return query;
       },
       or: (value: string) => { onlyOthers = true; queries.push([table, "or", value]); return query; },
@@ -67,7 +89,11 @@ function fixture({
         queries.push([table, "not", [key, operator, value]]);
         return query;
       },
-      in: (key: string, value: unknown) => { queries.push([table, key, value]); return query; },
+      in: (key: string, value: unknown) => {
+        if (key === "relationship_slug") reviewers = value as string[];
+        queries.push([table, key, value]);
+        return query;
+      },
       is: (key: string, value: unknown) => { queries.push([table, key, value]); return query; },
       gte: (key: string, value: unknown) => { queries.push([table, key, value]); return query; },
       then(resolve: (result: { data: unknown; error: unknown; count?: number }) => void) {
@@ -79,6 +105,12 @@ function fixture({
           const scoped = members.filter((row) => row.relationship_slug === "employee"
             && (!onlyOthers || row.profile_id !== VIEWER) && (!reviewDisabled || row.journal_review_enabled !== true));
           return resolve({ data: head ? null : range ? scoped.slice(range[0], range[1] + 1) : scoped, error: null, count: scoped.length });
+        }
+        if (table === "engagement_contexts" && (countRequested || reviewers)) {
+          if (ownOnly && actorReadError) return resolve({ data: null, error: "unavailable" });
+          const scoped = members.filter((row) => (!ownOnly || row.profile_id === VIEWER)
+            && (!onlyOthers || row.profile_id !== VIEWER) && (!reviewers || reviewers.includes(row.relationship_slug)));
+          return resolve({ data: scoped.slice(0, activeRowLimit), error: null, count: !ownOnly && unknownOrgCount ? undefined : scoped.length });
         }
         return resolve({ data: columns === "id" ? [EMPLOYEE, COLLEAGUE] : members, error: null });
       },
@@ -93,6 +125,22 @@ function fixture({
 beforeEach(() => createClient.mockReset());
 
 describe("the organization's focused review-disabled membership stations", () => {
+  it.each([[Infinity, 1], [1_000, 6]])("preserves counts and reviewer authority with an active-row cap of %s", async (activeRowLimit, expectedReads) => {
+    const { from, queries } = fixture({ enabledCount: 1_200, activeRowLimit, managerOutsideFirstPage: true, entries: [] });
+    expect(await readOrganizationApprovalFacts(ORG)).toEqual({
+      employees: { total: 1_203, reviewOff: 2 }, readerReviews: true, otherReviewer: true, ownUnconfirmed: 0,
+    });
+    expect(queries).toContainEqual(["journal_entries", "engagement_context_id", ["self", "own-manager"]]);
+    expect(from.mock.calls.filter(([table]) => table === "engagement_contexts")).toHaveLength(expectedReads);
+  });
+
+  it("keeps unreadable actor facts unknown when the organization count is missing", async () => {
+    fixture({ unknownOrgCount: true, actorReadError: true, managerOutsideFirstPage: true });
+    expect(await readOrganizationApprovalFacts(ORG)).toEqual({
+      employees: { total: 3, reviewOff: 2 }, readerReviews: null, otherReviewer: null, ownUnconfirmed: null,
+    });
+  });
+
   it("lists only other employees with review off, including an unconfigured flag", async () => {
     const { queries, db } = fixture({ enabledCount: 1_200 });
     expect(await readOtherEmployeeApprovalCounts(db, ORG, VIEWER)).toEqual({ total: 1_203, reviewOff: 2 });

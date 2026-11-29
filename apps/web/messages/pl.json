@@ -16,7 +16,7 @@
       "reviewTitle": "Zatwierdzanie godzin pracy",
       "reviewHelp": "Pomoc w sprawie zatwierdzania godzin",
       "workspaceChanged": "Aktywny obszar roboczy się zmienił. Wybierz organizację, w której otwarto to powiadomienie.",
-      "workspaceUnavailable": "Ten obszar roboczy jest niedostępny dla Twojego konta.",
+      "workspaceUnavailable": "To konto nie ma dostępu do tego obszaru roboczego.",
       "openWorkspace": "Otwórz ten obszar roboczy",
       "goApprove": "Sprawdź i zatwierdź",
       "amount": {
@@ -30,7 +30,7 @@
       "noHours": "Bez godzin: {n}",
       "noFigure": "Nie podano godzin",
       "elsewhere": "Gdzie indziej na Państwa zatwierdzenie czeka jeszcze: {n}.",
-      "notReviewer": "Nie masz uprawnień do zatwierdzania godzin w tej organizacji. W sprawie uprawnień skontaktuj się z jej zarejestrowanym właścicielem.",
+      "notReviewer": "Brak uprawnień do zatwierdzania godzin w tej organizacji. W sprawie uprawnień prosimy o kontakt z jej zarejestrowanym właścicielem.",
       "decisionsClear": "Teraz nie czekają żadne inne decyzje.",
       "doors": "Ludzie i projekty"
     },
