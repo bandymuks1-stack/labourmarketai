@@ -169,7 +169,7 @@ integrations counter; (6) automations, as a new function.
 
 **Still open for the owner:**
 
-1. **€95 vs the approved €99:** the approved plan is €99, and one organization holds a pilot pass. Moving
+1. **€95 vs the approved €99:** the approved plan is €99, and one organization held a €1 pilot pass, which ended on 2026-11-22. Moving
    to €95 is a price change. It applies to new buyers only; nobody's current terms change automatically.
 2. The build order in §4.2, starting with the caps on users, people and projects.
 3. Switching paid AI on (the order of 2026-10-27 keeps it off), once the AI quota and size limit exist.
