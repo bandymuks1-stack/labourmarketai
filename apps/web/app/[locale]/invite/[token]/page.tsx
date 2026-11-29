@@ -9,6 +9,8 @@ import {
   declineInviteFormAction,
 } from "@/lib/invitations/invite-page-actions";
 import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
+import { readClaimInvitationPreview } from "@/lib/organization-claims/claim-invitation";
+import { ClaimInvitationPanel } from "@/components/app/claim-invitation-panel";
 import { findExternalReferralSource } from "@/lib/invitations/external-sources";
 import {
   AGENCY_CLIENT_PROPOSED_ROLE,
@@ -141,10 +143,10 @@ export default async function InvitePage({
   searchParams,
 }: {
   params: Promise<{ locale: string; token: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{ notice?: string; claim?: string }>;
 }) {
   const { locale, token } = await params;
-  const { notice } = await searchParams;
+  const { notice, claim: claimResult } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("network.invitePage");
   // The ONE localized relationship vocabulary — the words the CV also prints.
@@ -187,7 +189,7 @@ export default async function InvitePage({
           <p className="text-sm text-text-secondary">{t("invalidBody")}</p>
           <Link
             href="/auth/signup"
-            className="w-fit rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+            className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
             data-testid="invite-selfstart"
           >
             {t("selfStart")}
@@ -239,7 +241,7 @@ export default async function InvitePage({
         {closed ? (
           <Link
             href="/auth/signup"
-            className="w-fit rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+            className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
             data-testid="invite-closed-selfstart"
           >
             {t("selfStart")}
@@ -278,9 +280,6 @@ export default async function InvitePage({
                 {t("signIn")}
               </Link>
             </div>
-            <p className="text-meta text-text-muted" data-testid="invite-owns-identity">
-              {t("youOwnYourIdentity")}
-            </p>
           </>
         )}
         {/* A closed invitation never shows a validity date next to the
@@ -293,6 +292,14 @@ export default async function InvitePage({
           </p>
         )}
       </>,
+    );
+  }
+
+  // A "take over this company" invitation has its own panel (partner registration Slice 1).
+  const claim = await readClaimInvitationPreview(token);
+  if (claim.kind !== "not_claim") {
+    return shell(
+      <ClaimInvitationPanel locale={locale} token={token} preview={claim} result={claimResult ?? null} />,
     );
   }
 
@@ -370,7 +377,7 @@ export default async function InvitePage({
         <p className="text-sm text-text-secondary">{t("invalidBody")}</p>
         <Link
           href="/dashboard"
-          className="w-fit rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+          className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
         >
           {t("toDashboard")}
         </Link>
@@ -584,7 +591,7 @@ export default async function InvitePage({
           </p>
           <Link
             href="/dashboard"
-            className="w-fit rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+            className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
             data-testid="invite-closed-dashboard"
           >
             {t("toDashboard")}

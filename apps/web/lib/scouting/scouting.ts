@@ -28,10 +28,12 @@ import {
 import { freshnessDemotionRank } from "@/lib/scouting/profile-freshness";
 import {
   candidateActionability,
+  isClosedNeedHistory,
   mayOfferEmployerActions,
 } from "@/lib/scouting/candidate-actionability";
 import { readStructuredDemandV2 } from "@/lib/demand/structured-demand-v2";
 import {
+  withNeedCountryFacet,
   allowlistScoutFilters,
   applyScoutFilters,
   buildScoutFacets,
@@ -113,23 +115,26 @@ export interface CompanyDemand {
  */
 export async function listCompanyDemands(): Promise<CompanyDemand[]> {
   // A fresh array per caller over the request-shared read (callers filter it).
-  return [...(await readCompanyDemandsOnce())];
+  return [...((await readCompanyDemandsResult())?.rows ?? [])];
 }
 
 /** Read ONCE per server render (perf 2026-10-22): the opening brief's agency
  *  offers line and the bell's team-offer count both listed the company's
  *  demands in the same `/dashboard/company` render. React `cache()` is
  *  request-scoped — every navigation and every server action reads again. */
-const readCompanyDemandsOnce = cache(async (): Promise<readonly CompanyDemand[]> => readCompanyDemands());
+export const readCompanyDemandsResult = cache(readCompanyDemands);
 
-async function readCompanyDemands(): Promise<CompanyDemand[]> {
+const COMPANY_DEMAND_SCAN_LIMIT = 50;
+type CompanyDemandRead = { readonly rows: readonly CompanyDemand[]; readonly truncated: boolean };
+
+async function readCompanyDemands(): Promise<CompanyDemandRead | null> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return [];
+  if (!user) return { rows: [], truncated: false };
   const ctx = await resolveEmployerCompanyContext();
-  if (ctx.kind !== "ok") return [];
+  if (ctx.kind !== "ok") return { rows: [], truncated: false };
   try {
     // DIRECTION (SEP-4). Scouting looks for PEOPLE to fill a need. An agency's
     // own `agency_offer` is a declaration that it HAS people, and it lives in
@@ -140,13 +145,15 @@ async function readCompanyDemands(): Promise<CompanyDemand[]> {
     // active workspace's organization (the SELECT policy already grants a
     // colleague with has_org_demand_access exactly that; this read just
     // stopped asking for less than it was allowed).
-    const { data } = await asAny(supabase)
+    const { data, error } = await asAny(supabase)
       .from("customer_requests")
       .select("id, title, status, payload, created_at, kind, profile_id")
       .or(demandsOfWorkspaceFilter(user.id, ctx.organizationId))
       .order("created_at", { ascending: false })
-      .limit(50);
-    return ((data ?? []) as {
+      .order("id")
+      .limit(COMPANY_DEMAND_SCAN_LIMIT + 1);
+    if (error) return null;
+    const storageRows = (data ?? []) as {
       id: string;
       title: string | null;
       status: string | null;
@@ -154,7 +161,8 @@ async function readCompanyDemands(): Promise<CompanyDemand[]> {
       created_at: string;
       kind: string | null;
       profile_id: string | null;
-    }[]).filter((r) => isLabourDemandRow(r)).map((r) => ({
+    }[];
+    const rows = storageRows.slice(0, COMPANY_DEMAND_SCAN_LIMIT).filter(isLabourDemandRow).map<CompanyDemand>((r) => ({
       ownedByCaller: r.profile_id === user.id,
       id: r.id,
       // RAW stored title. The data layer does not get to pick a display
@@ -170,8 +178,9 @@ async function readCompanyDemands(): Promise<CompanyDemand[]> {
       needSource: parseStructuredNeed(r.payload) !== null ? "human_structured" : null,
       createdAt: r.created_at,
     }));
+    return { rows, truncated: storageRows.length > COMPANY_DEMAND_SCAN_LIMIT };
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -415,9 +424,12 @@ export async function runScoutingCore(
   // A person who raised a hand on THIS demand is always looked at, whatever
   // the plan searched: they asked to be contacted. Withdrawn hands are not
   // pinned (they stay a fact for actionability, not a reason to retrieve).
+  // The person searching is never their own candidate: their own worker row
+  // reads back to them (employer-flow audit 2026-11-15).
   const { candidates: supply, retrieval } = await buildSupplyCandidates(supabase, {
     need,
     excludeFixtures: !isSyntheticFixtureLabel(employer.organizationName),
+    viewerProfileId: user.id,
     alwaysInclude: Object.entries(interestByWorker)
       .filter(([, status]) => status !== "withdrawn")
       .map(([workerId]) => workerId),
@@ -428,7 +440,7 @@ export async function runScoutingCore(
   // Facet allowlists come from the visible supply itself; the requested
   // filters are clamped to them (a probe value matching nothing is dropped)
   // and can only NARROW the already-bounded, can_view_worker-scoped list.
-  const facets = buildScoutFacets(supply);
+  const facets = withNeedCountryFacet(buildScoutFacets(supply), need.country);
   const filters = allowlistScoutFilters(requestedFilters, facets);
   const filteredSupply = applyScoutFilters(supply, filters);
 
@@ -457,7 +469,22 @@ export async function runScoutingCore(
     }))
     // `actionable_later` SURVIVES: real future supply, kept and labelled by
     // the surface, never silently presented as available now.
-    .filter(({ actionability }) => mayOfferEmployerActions(actionability))
+    //
+    // A CLOSED need has no actionable candidate, and used to list nobody,
+    // while the page says "below is who was compared and what was decided".
+    // Its HISTORY survives: the people this need has a recorded fact about
+    // (they raised a hand, or the employer recorded a decision on them, a
+    // "not a fit" included). Read-only: the surface offers no control on a
+    // closed need and every write refuses it. People who were only ever a
+    // match, with nothing recorded, are not history and are not listed.
+    .filter(
+      ({ c, actionability }) =>
+        mayOfferEmployerActions(actionability) ||
+        isClosedNeedHistory(actionability, {
+          interestStatus: interestByWorker[c.workerId] ?? null,
+          shortlistStatus: shortlist.get(c.workerId)?.status ?? null,
+        }),
+    )
     .map(({ c, actionability }) =>
       toScoutSafeCandidate({
         workerId: c.workerId,
@@ -589,7 +616,11 @@ async function readUnassessedHandRaisers(
   const [pools, shortlist] = await Promise.all([
     Promise.all(
       batches.map((workerIds) =>
-        buildSupplyCandidates(supabase, { workerIds, excludeFixtures: input.excludeFixtures }),
+        buildSupplyCandidates(supabase, {
+          workerIds,
+          excludeFixtures: input.excludeFixtures,
+          viewerProfileId: input.userId,
+        }),
       ),
     ),
     readShortlistForDemand(supabase, input.userId, input.requestId),

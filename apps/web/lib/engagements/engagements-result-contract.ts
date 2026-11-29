@@ -54,3 +54,10 @@ export type EngagementsResult =
   | { kind: "needs-migration" }
   /** Read failed. NEVER rendered as "you have none". */
   | { kind: "blocked" };
+
+
+export function parseEndedEngagementId(value: unknown): string | undefined {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+    ? value.toLowerCase()
+    : undefined;
+}

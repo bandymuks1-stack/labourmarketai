@@ -17,11 +17,14 @@ export function HomeRetry({
   pendingLabel,
   testid,
   prominent = false,
+  coverNotice = false,
 }: {
   readonly label: string;
   readonly pendingLabel: string;
   readonly testid: string;
   readonly prominent?: boolean;
+  /** Only for a notice with a single, read-only retry action. */
+  readonly coverNotice?: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -34,6 +37,7 @@ export function HomeRetry({
       onClick={() => start(() => router.refresh())}
       className={cn(
         "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 text-support font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue disabled:opacity-60",
+        coverNotice && "after:absolute after:inset-0 after:rounded-[inherit]",
         prominent
           ? "rounded-control border border-ink-500 px-4 text-text-primary hover:border-text-muted max-md:w-full"
           : "self-start text-text-primary underline underline-offset-4 hover:text-text-secondary",
