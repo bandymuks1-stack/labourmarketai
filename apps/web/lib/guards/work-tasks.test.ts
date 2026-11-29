@@ -226,6 +226,10 @@ describe("1. exactly one migration owns work_tasks — the human-gated D2 pair",
         // authorization guards made fail-closed. No table/column/policy/signature change;
         // pinned separately by null-safe-authorization-guards.test.ts.
         if (f.startsWith("20261002141500_work_task_authz_null_safe_v1")) continue;
+        // 20261123060000 — REVOKE only: takes EXECUTE on the old set_work_task_status_v1 from
+        // authenticated (v2 holds the rules). Defines, alters and writes nothing; pinned as
+        // revoke-only by revoke-bypassed-v1-doors.test.ts.
+        if (f.startsWith("20261123060000_revoke_bypassed_v1_doors_v1")) continue;
         if (f.startsWith(D2) || f.startsWith(TRAIN_D) || f.startsWith(STAGE_SUBTASK)) continue;
         const src = withoutErasureRegistrySeed(readFileSync(join(abs, f), "utf8"));
         if (CONSUMERS.some((c) => f.startsWith(c))) {
@@ -538,7 +542,7 @@ describe("6. registered everywhere a module must be", () => {
     const signal = SPINE_SIGNALS.find((s) => s.id === "open-task-attention");
     expect(signal).toBeTruthy();
     expect(signal!.type).toBe("open_task_attention");
-    expect(signal!.href).toBe("/dashboard/tasks");
+    expect(signal!.href).toBe("/dashboard/tasks?view=attention");
     // State-derived (like pending-bookings) — never a nav-tab badge.
     expect(signal!.featureKey).toBeUndefined();
     expect(buildSpineNotifications(ZERO, "worker")).toEqual([]);
@@ -550,7 +554,7 @@ describe("6. registered everywhere a module must be", () => {
     expect(rows[0]).toMatchObject({
       id: "open-task-attention",
       count: 3,
-      href: "/dashboard/tasks",
+      href: "/dashboard/tasks?view=attention",
     });
   });
 
@@ -560,6 +564,14 @@ describe("6. registered everywhere a module must be", () => {
     );
     expect(SPINE).toMatch(/getTaskAttentionCounts\(\)/);
     expect(SPINE).toMatch(/openTaskAttention: taskAttention\.total/);
+  });
+
+  it("initializes the shared card's task set before rendering the attention page", () => {
+    const candidates = PAGE.indexOf("const myTasks =");
+    const attention = PAGE.indexOf("if (attentionOnly) {");
+    expect(candidates).toBeGreaterThan(0);
+    expect(attention).toBeGreaterThan(candidates);
+    expect(PAGE.slice(attention)).toContain("<TaskList tasks={myResult.tasks}");
   });
 
   it("activity centre picks the signal up through the registry linkage", () => {

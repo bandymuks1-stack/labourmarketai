@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { activeLocales } from "../../lib/i18n/config";
 
 import { BASE, isolatedStack, onboard, setUpCompany, signUp } from "./isolated-web-a-helpers";
+import { expectNavigationHitArea } from "./ux-probes";
 
 /**
  * THE SIGNED-IN HEADER FITS A DESKTOP — no two header controls overlap.
@@ -67,10 +68,22 @@ test("H-1. a company owner's header: no overlapping controls and a readable work
         // person always reads which workspace they are in.
         const name = await page
           .getByTestId("workspace-chip")
-          .locator('span[class*="sm:truncate"]')
+          .locator('span[class*="lg:truncate"]')
           .first()
           .evaluate((e) => Math.round(e.getBoundingClientRect().width));
         if (name < 48) found.push(`/${locale}${path} @${width}: the workspace name is ${name}px wide`);
+
+        if (width === 1440 && path === "/dashboard") {
+          const calendar = page.getByTestId("header-core-nav-planning");
+          for (const checkWidth of [1440, 768]) {
+            await page.setViewportSize({ width: checkWidth, height: checkWidth === 768 ? 1024 : 900 });
+            const label = `/${locale}${path} @${checkWidth}: calendar`;
+            await expect(calendar, label).toBeInViewport({ ratio: 1 });
+            await expect(calendar, label).toHaveAttribute("href", `/${locale}/dashboard/planning`);
+            await expectNavigationHitArea(calendar, label);
+          }
+          await page.setViewportSize({ width, height: 900 });
+        }
       }
       await ctx.close();
     }

@@ -421,7 +421,7 @@ async function headerLink(page: Page, locale: Locale): Promise<ReturnType<Page["
   const trigger = page.getByTestId("header-nav-sheet-trigger").filter({ visible: true }).first();
   if ((await trigger.count()) === 0) return null;
   await trigger.click({ timeout: 10_000 }).catch(() => undefined);
-  const sheet = page.getByTestId("header-nav-sheet");
+  const sheet = page.getByTestId("header-nav-directory");
   await sheet.waitFor({ state: "visible", timeout: 10_000 }).catch(() => undefined);
   return pickLink(page, sheet.locator("a[href]"), area, false);
 }

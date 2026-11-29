@@ -27,6 +27,8 @@ import { notifyBooking } from "@/lib/booking/booking-notify";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { refuseStaleWorkspace } from "@/lib/company/stale-workspace";
 import { sanitizeDemandTitle } from "@/lib/demand/sanitize-demand-title";
+import { readWorkerCoreRow } from "@/lib/data/worker-core";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 
 /**
  * Booking server actions (Stage 6) — the live wiring of the booking-state
@@ -639,50 +641,61 @@ const EXTENDED_BOOKING_COLUMNS = `${BASE_BOOKING_COLUMNS}, response_deadline_dat
  *  request probes again, so the column lights up as soon as it is applied. */
 const deadlineColumnDowngrade = cache((): { absent: boolean } => ({ absent: false }));
 
-/**
- * The caller's bookings, split into incoming (worker = subject) and outgoing
- * (company = owner). RLS already scopes rows; we tag ownership by owner_id.
- *
- * Read ONCE per server render: Home asked three times per load (the page's
- * booking offers, Today's attention list and the spine's pending count —
- * production trace 2026-09-28), each a full `booking_requests` round-trip
- * on the same 11-connection PostgREST pool. `cache()` is request-scoped
- * deduplication, not data caching: every navigation re-reads, and a server
- * action call (no render) runs the read itself. Callers treat the result as
- * read-only (none mutates it in place).
- */
+// Request-scoped deduplication per view. The focused notice and badge reuse
+// the same worker-scoped read. The ordinary register keeps its RLS scope.
 const readMyBookingsOnce = cache(readMyBookings);
 
-export async function listMyBookings(): Promise<BookingsListResult> {
-  return readMyBookingsOnce();
+export async function listMyBookings(bookingId?: string): Promise<BookingsListResult> {
+  if (bookingId === undefined) return readMyBookingsOnce("all");
+  if (!isUuid(bookingId)) return { kind: "ok", incoming: [], outgoing: [] };
+  return readMyBookingsOnce("one", bookingId);
 }
 
-async function readMyBookings(): Promise<BookingsListResult> {
+export async function listMyPendingIncomingBookings(): Promise<BookingsListResult> {
+  return readMyBookingsOnce("own-pending");
+}
+
+async function readMyBookings(scope: "all" | "own-pending" | "one", bookingId?: string): Promise<BookingsListResult> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { kind: "not-authed" };
 
+  let workerId: string | null = null;
+  if (scope !== "all") {
+    const worker = await readWorkerCoreRow({ supabase, userId: user.id });
+    if (!worker.ok) return { kind: "read-failed" };
+    workerId = worker.value?.id ?? null;
+    if (worker.value && !workerId) return { kind: "read-failed" };
+    if (scope === "own-pending" && !workerId) return { kind: "ok", incoming: [], outgoing: [] };
+  }
+
+  const readColumns = (columns: string) => {
+    let query = asAny(supabase).from("booking_requests").select(columns);
+    if (scope === "one") {
+      query = query.eq("id", bookingId);
+      query = workerId
+        ? query.or(`owner_id.eq.${user.id},worker_id.eq.${workerId}`)
+        : query.eq("owner_id", user.id);
+    } else if (scope === "own-pending") {
+      query = query.eq("worker_id", workerId).eq("status", "proposed").neq("owner_id", user.id);
+    }
+    return query.order("created_at", { ascending: false });
+  };
   const downgrade = deadlineColumnDowngrade();
   let res:
     | { data: unknown[] | null; error: { code?: string; message?: string } | null }
     | null = null;
   if (!downgrade.absent) {
-    res = await asAny(supabase)
-      .from("booking_requests")
-      .select(EXTENDED_BOOKING_COLUMNS)
-      .order("created_at", { ascending: false });
+    res = await readColumns(EXTENDED_BOOKING_COLUMNS);
     if (res?.error?.code === ABSENT_COLUMN) {
       downgrade.absent = true; // cache the downgrade for this request
       res = null;
     }
   }
   if (res === null) {
-    res = await asAny(supabase)
-      .from("booking_requests")
-      .select(BASE_BOOKING_COLUMNS)
-      .order("created_at", { ascending: false });
+    res = await readColumns(BASE_BOOKING_COLUMNS);
   }
   const { data, error } = res!;
   if (error) {
@@ -700,6 +713,12 @@ async function readMyBookings(): Promise<BookingsListResult> {
   const outgoing: BookingRow[] = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   for (const r of (data ?? []) as any[]) {
+    if (scope === "own-pending" && (r.worker_id !== workerId || r.owner_id === user.id || r.status !== "proposed")) {
+      continue;
+    }
+    if (scope === "one" && (r.id !== bookingId || (r.owner_id !== user.id && (!workerId || r.worker_id !== workerId)))) {
+      continue;
+    }
     const row: BookingRow = {
       id: r.id,
       requestId: String(r.request_id ?? ""),
@@ -787,17 +806,17 @@ async function attachProposerAndChangedTerms(
  * model never produces a fake badge. Read-only; no schema/RLS change.
  */
 export async function getPendingIncomingBookingCount(): Promise<number> {
-  const result = await listMyBookings();
+  const result = await listMyPendingIncomingBookings();
   if (result.kind !== "ok") return 0;
-  return result.incoming.filter((b) => b.status === "proposed").length;
+  return result.incoming.length;
 }
 
-/**
- * The caller's booking-loop seen timestamp (audit PR5 — mirrors the
- * marketplace seen model). Null when never opened or while the owner-gated
- * booking_requests_seen migration is not applied — both degrade to 0 "new".
- */
-export async function getBookingRequestsSeenAt(): Promise<string | null> {
+export type BookingRequestsSeenRead =
+  | { kind: "seen"; seenAt: string }
+  | { kind: "first-open" }
+  | { kind: "unavailable" };
+
+export async function getBookingRequestsSeenAt(): Promise<BookingRequestsSeenRead> {
   return readBookingRequestsSeenAtOnce();
 }
 
@@ -808,19 +827,35 @@ export async function getBookingRequestsSeenAt(): Promise<string | null> {
  *  (no render — e.g. `markBookingRequestsSeen`) never sees a cached value. */
 const readBookingRequestsSeenAtOnce = cache(readBookingRequestsSeenAt);
 
-async function readBookingRequestsSeenAt(): Promise<string | null> {
+async function readBookingRequestsSeenAt(): Promise<BookingRequestsSeenRead> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
-  const { data, error } = await asAny(supabase)
-    .from("booking_requests_seen")
-    .select("seen_at")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (error || !data) return null;
-  return typeof data.seen_at === "string" ? data.seen_at : null;
+  if (!user) return { kind: "unavailable" };
+  return readBookingWatermark(supabase, user.id);
+}
+
+async function readBookingWatermark(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<BookingRequestsSeenRead> {
+  try {
+    const { data, error } = await asAny(supabase)
+      .from("booking_requests_seen")
+      .select("seen_at")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) return { kind: "unavailable" };
+    if (!data) return { kind: "first-open" };
+    const seenAt = data.seen_at;
+    if (typeof seenAt !== "string" || !Number.isFinite(Date.parse(seenAt))) {
+      return { kind: "unavailable" };
+    }
+    return { kind: "seen", seenAt };
+  } catch {
+    return { kind: "unavailable" };
+  }
 }
 
 /**
@@ -838,16 +873,14 @@ export async function getBookingResponsesNewCount(opts?: {
    *  Absent → the badge semantics stay exactly as before (0 until seen). */
   fallbackDays?: number;
 }): Promise<number> {
-  // The bookings list is request-cached and the spine's pending count reads
-  // it anyway, so it starts beside the seen read instead of after it.
   const [seen, result] = await Promise.all([getBookingRequestsSeenAt(), listMyBookings()]);
+  if (seen.kind === "unavailable" || result.kind !== "ok") return 0;
   const fallback =
     opts?.fallbackDays && opts.fallbackDays > 0
       ? new Date(Date.now() - opts.fallbackDays * 86400000).toISOString()
       : null;
-  const seenAt = seen ?? fallback;
+  const seenAt = seen.kind === "seen" ? seen.seenAt : fallback;
   if (!seenAt) return 0;
-  if (result.kind !== "ok") return 0;
   return countOwnerResponsesSince(result.outgoing, seenAt);
 }
 
@@ -863,6 +896,7 @@ export async function markBookingRequestsSeen(): Promise<void> {
   } = await supabase.auth.getUser();
   if (!user) return;
   try {
+    if ((await readBookingWatermark(supabase, user.id)).kind === "unavailable") return;
     await asAny(supabase).rpc("mark_booking_requests_seen");
   } catch {
     // rollout-safe: absent RPC / transient error → no-op
