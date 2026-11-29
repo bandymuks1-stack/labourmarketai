@@ -453,7 +453,7 @@ jobs:
           set -euo pipefail
           if [ "$CHANGES" != "success" ]; then echo "::error::the change filter did not finish ($CHANGES)"; exit 1; fi
           # Never green on a draft: nothing was walked. Marking the PR ready runs the journeys.
-          if [ "$DRAFT" = "true" ]; then echo "::error::DRAFT: the core journeys did not run; they run when this PR is marked ready for review"; exit 1; fi
+          if [ "$DRAFT" = "true" ]; then echo "::error::DRAFT: the core journeys did not run; they run when this PR is marked ready for review (a re-run does not lift it)"; exit 1; fi
           if [ "$RUN" != "true" ]; then echo "No web app, database or package change: the core journeys are not needed."; exit 0; fi
           if [ "$WALK" != "success" ]; then echo "::error::core journeys: $WALK"; exit 1; fi
           echo "core journeys passed on both shards"
