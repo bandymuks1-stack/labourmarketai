@@ -1868,6 +1868,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261128080150_booking_hire_interval_support_v1.sql",
       // #3301 reply moderation. RED, separate owner gate and manual apply.
       "20261128142955_experience_reply_moderation_atomic_v1.sql",
+      // 2026-11-29 START €95 (owner decision): one-row plans data UPDATE. RED, owner gate, manual apply.
+      "20261129124056_plans_start_95_v1.sql",
     ]);
   });
 

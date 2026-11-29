@@ -27,7 +27,7 @@
  * #2246 worked around one instance (DashboardChrome's `SlotBoundary`); the
  * cause is everywhere a server component nests an async child under a tag.
  *
- * `patches/next@15.5.24.patch` rewinds the cursor to the instance the first
+ * `patches/next@15.5.29.patch` rewinds the cursor to the instance the first
  * attempt claimed before the replay (tag 5, hydrating, no alternate), so the
  * replay claims the same node. The webpack cache is keyed on the patch file
  * (see react-render-phase-ping.test.ts), so a cached build cannot keep the old

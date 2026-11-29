@@ -3,7 +3,7 @@ import { TrackedCta } from "@/components/app/tracked-cta";
 import { WaitlistModal } from "@/components/marketing/waitlist-modal";
 import { getPlans, PLAN_SLUGS } from "@/lib/marketing/plans";
 import { PRICING_READINESS_STATE } from "@/lib/billing/readiness";
-import { getBillingConfigFor } from "@/lib/billing/config";
+import { billingTrialEnabled, getBillingConfigFor } from "@/lib/billing/config";
 import { isStripeActive } from "@/lib/billing/config-core";
 
 /**
@@ -13,7 +13,7 @@ import { isStripeActive } from "@/lib/billing/config-core";
  *                                              while activation is open —
  *                                              the limit is enforced only
  *                                              where billing is armed)
- *   €99/month   for organizations actively     no fixed limit on active positions
+ *   €95/month   START: organizations actively     no fixed limit on active positions
  *               hiring / building teams
  *   Special requirements?  contact us (no public tier, no price)
  *
@@ -30,6 +30,7 @@ export async function PricingTable() {
   const rows = await getPlans(); // null if Supabase unreachable in preview
   const confirmed = PRICING_READINESS_STATE === "owner_confirmed";
   const billingOn = isStripeActive(getBillingConfigFor(null));
+  const trialOn = billingTrialEnabled();
   const cardClass = "flex flex-col card-border p-6";
 
   return (
@@ -102,8 +103,8 @@ export async function PricingTable() {
             </ul>
 
             {/* The 14-day trial is mentioned only where it is truly offered:
-                the paid card, with billing armed and the table confirmed. */}
-            {billingOn && confirmed && price !== null && price > 0 ? (
+                the trial switched on, the paid card, billing armed and the table confirmed. */}
+            {trialOn && billingOn && confirmed && price !== null && price > 0 ? (
               <p className="mt-3 text-meta leading-snug text-text-muted" data-testid={`pricing-trial-${slug}`}>
                 {t("trialNote")}
               </p>

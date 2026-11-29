@@ -4771,10 +4771,10 @@
               "humanConfirmNote": "Dies sind nur Vorschläge — Sie entscheiden, was Sie eingeben. Sie ändern niemals Ihre Zahlen."
             }
           },
-          "errorOpenNeedLimitUpgrade": "Der kostenlose Plan dieser Organisation erlaubt 1 aktive Position. Schließen Sie eine oder aktivieren Sie den Plan „Organisation“ (99 €/Monat) im Organisationskonto.",
+          "errorOpenNeedLimitUpgrade": "Der kostenlose Plan dieser Organisation erlaubt 1 aktive Position. Schließen Sie eine oder aktivieren Sie den Plan „START“ (95 €/Monat) im Organisationskonto.",
           "errorOpenNeedLimitIndividual": "Diese Organisation hat die Grenze für aktive Positionen ihres Plans erreicht. Nichts wurde belastet oder geändert. Kontaktieren Sie uns.",
           "openNeedUsage": "Aktive Positionen: {used} von {limit} genutzt · {remaining} übrig",
-          "openNeedUsageUpgradeCta": "Plan „Organisation“ aktivieren",
+          "openNeedUsageUpgradeCta": "Plan „START“ aktivieren",
           "openNeedUsageIndividual": "Sie haben die Grenze Ihres Plans erreicht. Kontaktieren Sie uns, um Ihren Bedarf zu besprechen."
         }
       },
@@ -5782,7 +5782,7 @@
         ]
       },
       "business": {
-        "name": "Organisation",
+        "name": "START",
         "tagline": "Für Organisationen, die aktiv einstellen und Teams aufbauen",
         "features": [
           "Keine feste Obergrenze für aktive Positionen",
@@ -5816,7 +5816,7 @@
     "faq": [
       {
         "q": "Warum nur ein bezahlter Plan?",
-        "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Nur der Umfang unterscheidet sich: 1 aktive Position kostenlos, für 99 €/Monat ohne feste Obergrenze für aktive Positionen."
+        "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Nur der Umfang unterscheidet sich: 1 aktive Position kostenlos, für 95 €/Monat ohne feste Obergrenze für aktive Positionen."
       },
       {
         "q": "Bleibt der kostenlose Plan kostenlos?",
@@ -5828,7 +5828,7 @@
       },
       {
         "q": "Gibt es eine Obergrenze für aktive Positionen?",
-        "a": "Kostenlos ist 1 aktive Position enthalten. Der Plan „Organisation“ hat keine feste Obergrenze für aktive Positionen. Übliche Schutzmaßnahmen gegen Missbrauch, etwa technische Begrenzungen der Zugriffshäufigkeit, gelten weiterhin."
+        "a": "Kostenlos ist 1 aktive Position enthalten. Der Plan „START“ hat keine feste Obergrenze für aktive Positionen. Übliche Schutzmaßnahmen gegen Missbrauch, etwa technische Begrenzungen der Zugriffshäufigkeit, gelten weiterhin."
       }
     ],
     "priceState": {
@@ -5851,7 +5851,7 @@
       "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt und denselben einen bezahlten Plan. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet.",
       "Ja. Personen bleiben kostenlos, und die Registrierung einer Organisation sowie das Veröffentlichen ihres Personalbedarfs sind kostenlos.",
       "Die Online-Zahlung ist für die Öffentlichkeit noch nicht geöffnet, hier kann also nichts gekauft werden. Registrierung und das Veröffentlichen von Personalbedarf sind kostenlos.",
-      "Der Plan „Organisation“ hat keine feste Obergrenze für aktive Positionen. Die Online-Zahlung ist noch nicht geöffnet; eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."
+      "Der Plan „START“ hat keine feste Obergrenze für aktive Positionen. Die Online-Zahlung ist noch nicht geöffnet; eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."
     ]
   },
   "privacySelfService": {
@@ -9415,7 +9415,7 @@
       "reopen": "Diesen Bedarf wieder öffnen",
       "closedNote": "Geschlossen — für Arbeitskräfte nicht sichtbar.",
       "error": "Konnte nicht gespeichert werden. Versuchen Sie es erneut.",
-      "limitUpgrade": "Der kostenlose Plan dieser Organisation erlaubt 1 aktive Position. Schließen Sie eine oder aktivieren Sie den Plan „Organisation“ (99 €/Monat) im Organisationskonto.",
+      "limitUpgrade": "Der kostenlose Plan dieser Organisation erlaubt 1 aktive Position. Schließen Sie eine oder aktivieren Sie den Plan „START“ (95 €/Monat) im Organisationskonto.",
       "limitIndividual": "Diese Organisation hat die Grenze für aktive Positionen ihres Plans erreicht. Nichts wurde belastet oder geändert. Kontaktieren Sie uns.",
       "closedCandidatesHistory": "Dieser Bedarf ist geschlossen. Unten steht, wer verglichen und was entschieden wurde, solange er offen war – Historie, keine Aktionsliste. Öffnen Sie den Bedarf erneut, um Kandidaten wieder zu bewerten."
     },
@@ -9571,7 +9571,7 @@
     "plans": {
       "free_worker": "Arbeitskraft (kostenlos)",
       "worker_plus": "Zusatzfunktionen für Personen (nicht angeboten)",
-      "company_pilot": "Organisation",
+      "company_pilot": "START",
       "agency_pilot": "Eigener Agenturplan (nicht angeboten)",
       "admin_internal": "Admin / Intern",
       "free_organization": "Organisation (kostenlos)"
@@ -9970,7 +9970,7 @@
   "conciergeOffer": {
     "banner": {
       "badge": "Early Access",
-      "bodyLive": "Der Organisationsplan kann im Konto per sicherer Zahlung aktiviert werden. Die ersten Kunden betreuen wir weiterhin direkt: eine Personalanfrage ist kostenlos, der endgültige Umfang wird vor Beginn vereinbart.",
+      "bodyLive": "Der Plan „START“ kann im Konto per sicherer Zahlung aktiviert werden. Die ersten Kunden betreuen wir weiterhin direkt: eine Personalanfrage ist kostenlos, der endgültige Umfang wird vor Beginn vereinbart.",
       "body": "Öffentliche Zahlungen sind noch nicht aktiviert. Die ersten Kunden werden direkt betreut: Das Einreichen einer Personalanfrage ist kostenlos, und der endgültige Preis wird immer mit Ihnen bestätigt, bevor bezahlte Arbeit beginnt.",
       "cta": "Personalanfrage einreichen"
     },
@@ -11508,8 +11508,8 @@
       "hint": "Fragt den Zahlungsanbieter einmal für diesen Arbeitsbereich ab. Nur lesend - nichts wird abgebucht oder geändert."
     },
     "subscribe": {
-      "title": "Plan „Organisation“",
-      "cta": "Plan „Organisation“ aktivieren",
+      "title": "Plan „START“",
+      "cta": "Plan „START“ aktivieren",
       "note": "Sie werden zu Stripe Checkout weitergeleitet; das Abonnement ist an diese Organisation gebunden.",
       "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag inklusive MwSt."
     }
@@ -14492,7 +14492,7 @@
         "errorDuplicateName": "Sie haben bereits eine Organisation mit diesem Namen. Wählen Sie einen anderen Namen.",
         "errorStale": "Während der Prüfung hat sich etwas geändert (zum Beispiel der aktive Arbeitsbereich). Es wurde nichts gespeichert — bitte neu beginnen.",
         "errorConflict": "Dieser Wert weicht bereits ab. Öffnen Sie den erweiterten Modus zum Ersetzen.",
-        "errorOpenNeedLimitUpgrade": "Der kostenlose Plan dieser Organisation erlaubt 1 aktive Position. Schließen Sie eine oder aktivieren Sie den Plan „Organisation“ (99 €/Monat) im Organisationskonto.",
+        "errorOpenNeedLimitUpgrade": "Der kostenlose Plan dieser Organisation erlaubt 1 aktive Position. Schließen Sie eine oder aktivieren Sie den Plan „START“ (95 €/Monat) im Organisationskonto.",
         "errorOpenNeedLimitIndividual": "Diese Organisation hat die Grenze für aktive Positionen ihres Plans erreicht. Nichts wurde belastet oder geändert. Kontaktieren Sie uns.",
         "errorCountryRequired": "Geben Sie das Land des Ortes an (Name oder Code, z. B. Schweden oder SE)."
       },
@@ -20705,8 +20705,8 @@
     "notSameWork": "Diese Einträge passen nicht mehr zusammen — laden Sie die Seite neu."
   },
   "pilotPass": {
-    "title": "Organisationsplan — {days}-Tage-Pilot für 1 €",
-    "intro": "Zahlen Sie einmal 1 €, und Ihre Organisation erhält {days} Tage lang den kostenpflichtigen Organisationsplan. Was er gegenüber dem kostenlosen Plan hinzufügt: kein Limit für gleichzeitig offene Stellen und Personalbedarfe (im kostenlosen Plan eine). Nachrichten, Kandidatenübersichten, Teamauswahl und Buchungen bleiben wie im kostenlosen Plan verfügbar.",
+    "title": "Plan „START“ — {days}-Tage-Pilot für 1 €",
+    "intro": "Zahlen Sie einmal 1 €, und Ihre Organisation erhält {days} Tage lang den kostenpflichtigen Plan „START“. Was er gegenüber dem kostenlosen Plan hinzufügt: kein Limit für gleichzeitig offene Stellen und Personalbedarfe (im kostenlosen Plan eine). Nachrichten, Kandidatenübersichten, Teamauswahl und Buchungen bleiben wie im kostenlosen Plan verfügbar.",
     "terms": "Einmalzahlung. Nichts verlängert sich und nichts wird erneut belastet: Nach {days} Tagen endet der Plan von selbst, und die Organisation kehrt zum kostenlosen Plan zurück. Der Plan erscheint unten, sobald Stripe die Zahlung bestätigt.",
     "pay": "1 € bezahlen — {days}-Tage-Pilot",
     "status": {
@@ -20724,7 +20724,7 @@
     },
     "elsewhere": "Wählen Sie {organization} in der Arbeitsbereichsauswahl oben auf der Seite — der Pilot wird im Arbeitsbereich dieser Organisation gestartet.",
     "invite": {
-      "line": "Zahlen Sie einmal 1 € für {days} Tage des kostenpflichtigen Organisationsplans. Nichts verlängert sich.",
+      "line": "Zahlen Sie einmal 1 € für {days} Tage des kostenpflichtigen Plans „START“. Nichts verlängert sich.",
       "cta": "Pilot öffnen"
     }
   },

@@ -495,8 +495,10 @@ describe("Guard: save-state lifecycle is honest and dedupe-safe", () => {
     const codeOnly = flowOnly
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/[^\n]*\n/g, "");
+    // 800: the stale-run branch (promote what was saved, then return) sits
+    // between the save and the refresh since the Codex P2 fix on #3730.
     expect(codeOnly).toMatch(
-      /cvProposals\.saveConfirmed\(confirmedClaims\)[\s\S]{0,500}router\.refresh\(\)/,
+      /cvProposals\.saveConfirmed\(confirmedClaims\)[\s\S]{0,800}router\.refresh\(\)/,
     );
     // …and that save IS the profile_skill_claims action.
     const hook = read("components/app/use-cv-import-proposals.ts");

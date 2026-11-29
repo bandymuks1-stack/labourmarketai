@@ -261,9 +261,14 @@ function sortNewestFirst(entries: WorkHistoryEntry[]): WorkHistoryEntry[] {
   });
 }
 
-/** Current membership is a role, not evidence that work is happening now. */
+/** Current membership is a role, not evidence that work is happening now.
+ *  The same holds for a manager engagement with no work dates: that is the
+ *  authority an organization granted (`grant_org_manager`), not a working
+ *  relationship. It stays in the history as a role; it is not current work. */
 export function isCurrentWork(entry: WorkHistoryEntry): boolean {
-  return entry.current && entry.source !== "membership";
+  if (!entry.current || entry.source === "membership") return false;
+  if (entry.relationshipSlug === "manager" && entry.startedAt === null) return false;
+  return true;
 }
 
 /** How many recorded engagements are running right now. */

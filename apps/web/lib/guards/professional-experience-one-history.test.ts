@@ -102,8 +102,9 @@ describe("1 · one reading, every surface", () => {
     expect(personPage).toContain('data-testid="person-experience-total"');
     expect(personPage).toContain('t("recordedExperienceHours",');
     expect(personPage).not.toContain('tIdentity("experienceTotal")');
-    // the scale below gets the same relationships, so its total is the same figure
-    expect(personPage).toMatch(/audience="organization"\s*relationships=\{visibleRelationships\}/);
+    // the scale below gets the same relationships, so its total is the same figure —
+    // and, like the headline, none on a truncated read (Codex P2 on #3732)
+    expect(personPage).toMatch(/relationships=\{orgWorkIntelligence\.coverage\.truncated \? null : visibleRelationships\}/);
     // a truncated read never prints a partial "total"
     expect(personPage).toMatch(/orgWorkIntelligence && !orgWorkIntelligence\.coverage\.truncated/);
     // the viewer-scoped relationships: engagement rows ONLY, under the viewer's RLS
