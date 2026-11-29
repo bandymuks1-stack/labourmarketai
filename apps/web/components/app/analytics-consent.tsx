@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { Fragment, Suspense, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/lib/i18n/navigation";
 import {
@@ -75,6 +76,30 @@ export function isAuthPath(pathname: string | null): boolean {
   return AUTH_PATH.test(pathname ?? "");
 }
 
+type ConsentContent = { banner: ReactNode; children: ReactNode };
+
+function DashboardConsentSlot({ banner, after }: { banner: ReactNode; after: boolean }) {
+  const search = useSearchParams();
+  const category = !!selectedDashboardGoalFromSearch(search);
+  return category === after ? banner : null;
+}
+
+/** Reading and keyboard order follow the visible content, including on first paint. */
+export function ConsentPageOrder({ banner, children }: ConsentContent) {
+  const path = usePathname();
+  const dashboard = /^\/(?:[a-z]{2}\/)?dashboard\/?$/.test(path ?? "");
+  const directory = /^\/(?:[a-z]{2}\/)?navigation\//.test(path ?? "");
+  return <>
+    {dashboard ? (
+      <Suspense fallback={banner}><DashboardConsentSlot banner={banner} after={false} /></Suspense>
+    ) : !directory && banner}
+    <Fragment key="content">{children}</Fragment>
+    {dashboard ? (
+      <Suspense fallback={null}><DashboardConsentSlot banner={banner} after /></Suspense>
+    ) : directory && banner}
+  </>;
+}
+
 export function AnalyticsConsentBanner({
   strings,
   placement = "top",
@@ -112,7 +137,7 @@ export function AnalyticsConsentBanner({
           <Button
             variant="secondary"
             size="sm"
-            className="flex-auto whitespace-nowrap px-3 max-[359px]:!px-2 sm:flex-none"
+            className="min-h-11 flex-auto whitespace-nowrap px-3 max-[359px]:!px-2 sm:flex-none"
             data-testid="analytics-consent-refuse"
             onClick={refuseAnalytics}
           >
@@ -121,7 +146,7 @@ export function AnalyticsConsentBanner({
           <Button
             variant="secondary"
             size="sm"
-            className="flex-auto whitespace-nowrap px-3 max-[359px]:!px-2 sm:flex-none"
+            className="min-h-11 flex-auto whitespace-nowrap px-3 max-[359px]:!px-2 sm:flex-none"
             data-testid="analytics-consent-accept"
             onClick={() => setAnalyticsConsent("granted")}
           >
@@ -151,6 +176,7 @@ export function AnalyticsConsentControl({ strings }: { strings: AnalyticsConsent
         <Button
           variant="secondary"
           size="sm"
+          className="min-h-11"
           data-testid="analytics-consent-control-refuse"
           aria-pressed={choice === "refused"}
           onClick={refuseAnalytics}
@@ -160,6 +186,7 @@ export function AnalyticsConsentControl({ strings }: { strings: AnalyticsConsent
         <Button
           variant="secondary"
           size="sm"
+          className="min-h-11"
           data-testid="analytics-consent-control-allow"
           aria-pressed={choice === "granted"}
           onClick={() => setAnalyticsConsent("granted")}

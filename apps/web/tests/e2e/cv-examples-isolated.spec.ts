@@ -12,7 +12,7 @@ import { join } from "node:path";
  * way a person does. Each CV is then checked for exactly what was entered
  * (name, education, work lines, language) and for the honesty labels, and is
  * captured at 375 px and 1440 px, light and dark: 8 images, written to
- * test-results/cv-examples/ and uploaded by the job as the `cv-examples`
+ * test-results/cv-examples/ and uploaded by the job as the `cv-examples-shard-1`
  * artifact. No real person's data, nothing outside this stack.
  */
 

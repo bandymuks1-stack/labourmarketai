@@ -1,28 +1,36 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, LayoutGrid, MoreHorizontal } from "lucide-react";
+import { ArrowLeft, ChevronRight, LayoutGrid, MoreHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Link, usePathname } from "@/lib/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
 import {
   getCoreNavItems,
   getHeaderOverflowNavItems,
   type NavItem,
 } from "@/lib/config/navigation";
-import { customerHeaderDoors, organizationHeaderAreas } from "@/lib/navigation/work-areas";
+import { customerHeaderDoors, organizationHeaderAreas, personalHeaderDoors } from "@/lib/navigation/work-areas";
+import { isEducationInstitution } from "@/lib/organizations/capabilities";
+import { isEducationFirstWorkspace } from "@/lib/conversation/education-home";
 import { actingRoleForWorkspace } from "@/lib/company/organization-switch";
 import { activeNavItem, headerPlaceLabelKey } from "@/lib/navigation/header-place";
 import { NAV_ICONS } from "@/components/app/nav-icons";
 import { NavLinkPending } from "@/components/app/nav-link-pending";
 import { cn } from "@/lib/utils";
+import { journalDayHref } from "@/lib/journal/day-choice";
+import { GOAL_ACROSS_PAGES_KEY, keptAssistantJournalDay } from "@/lib/journal/assistant-day";
+import { personCalendarDay } from "@/lib/time/person-calendar-day";
 import { useAuthOptional } from "@/lib/auth/context";
 import { HeaderSearch } from "@/components/app/header-search";
 import { NotificationPanel } from "@/components/app/notification-panel";
 import { AccountMenu } from "@/components/app/account-menu";
 import { LocaleSwitcher } from "@/components/marketing/locale-switcher";
 import { LmLogo } from "@/components/ui/lm-logo";
-import { AnchoredOverlay } from "@/components/ui/anchored-overlay";
-import { MobileSheet } from "@/components/ui/MobileSheet";
+import { dashboardGoalHref, dashboardMenuGroupHref, type DashboardMenuGroup } from "@/lib/navigation/dashboard-goal";
+import { menuAreaHref, phoneMenuAreas } from "@/lib/navigation/dashboard-menu-areas";
+import { rememberGoalOpener } from "@/lib/navigation/goal-focus";
+import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
+import { NavigationBack } from "@/components/navigation/navigation-back";
+import { DashboardMenuGoals, DashboardMenuSharedPlaces, useDashboardGoalLabel, type DashboardGoalMenuGroups } from "@/components/navigation/dashboard-goal-choices";
 import { WorkspaceChip } from "./workspace-chip";
 import { iconControl } from "./icon-scale";
 
@@ -63,28 +71,13 @@ export type ConversationNavLabels = {
  *     Below that the mark alone is the logo — never a cut wordmark.
  *   · below `md` two rows: identity + utilities, then the workspace chip and
  *     ONE area button that names where the person is and opens every
- *     destination in a bottom sheet.
+ *     destination in a separate directory.
  * The workspace chip is the one element allowed to give width back — it
  * truncates a long organization name (full name in its tooltip) instead of
  * pushing anything else out of the row.
  */
-export function ConversationHeader({
-  title,
-  nav,
-  mobile = false,
-}: {
-  title: string;
-  nav: ConversationNavLabels;
-  /** Force the phone layout (used by the mobile design preview). */
-  mobile?: boolean;
-}) {
+function useHeaderPlaces() {
   const auth = useAuthOptional();
-  const pathname = usePathname();
-  const t = useTranslations();
-  // Any simple-shell screen that is not the conversation itself is a
-  // projection — it gets the one honest way back to the operating center.
-  const isProjection = pathname !== "/dashboard";
-
   // THE NAV MODEL — one source (`lib/config/navigation.ts`), split by priority.
   // Admin is a permission dimension, not a catalogue feature: the admin
   // console joins "More" only for an admin who has not hidden admin chrome.
@@ -97,31 +90,80 @@ export function ConversationHeader({
   const activeWorkspace =
     auth?.workspaces?.find((w) => w.id === auth.activeWorkspaceId) ?? auth?.workspaces?.[0] ?? null;
   const actingRole = actingRoleForWorkspace(activeWorkspace, auth?.roles ?? []);
+  // An education institution's learning home joins them, by the organization
+  // doors' own gate over the active organization's capabilities (UX_GAPS I-1).
+  // It leads only for an organization that is first of all an institution.
+  const capabilities = { roleSlugs: auth?.activeOrganizationCapabilities };
+  const education = isEducationInstitution(capabilities);
+  const educationFirst = isEducationFirstWorkspace(capabilities);
   const organizationAreas =
-    actingRole === "company" || actingRole === "agency" ? organizationHeaderAreas(actingRole) : [];
+    actingRole === "company" || actingRole === "agency"
+      ? organizationHeaderAreas(actingRole, { education, educationFirst })
+      : [];
   // The customer's own door leads "More" for a person who HOLDS the customer
   // role outside an organization workspace — the /dashboard/buyer gate's own
   // rule (client-side; no new read).
   const customerDoors = customerHeaderDoors(auth?.roles ?? [], activeWorkspace);
-  const overflow = [...organizationAreas, ...customerDoors, ...getHeaderOverflowNavItems({ isAdmin })];
+  // Job search and offers lead "More" / the sheet for a worker in their own
+  // workspace (coordinator 2026-11-22): they were in no header surface.
+  const personalDoors =
+    actingRole === "company" || actingRole === "agency" ? [] : personalHeaderDoors(auth?.roles ?? [], activeWorkspace);
+  const overflow = [...personalDoors, ...organizationAreas, ...customerDoors, ...getHeaderOverflowNavItems({ isAdmin })];
   const allItems = [...primary, ...overflow];
-  const active = activeNavItem(pathname, allItems);
+  return { primary, overflow, allItems, actingRole, organizationAreas };
+}
+
+export function ConversationHeader({
+  title,
+  nav,
+  mobile = false,
+  journalDay,
+  categoryLabel,
+}: {
+  title: string;
+  nav: ConversationNavLabels;
+  categoryLabel?: string | null;
+  /** Force the phone layout (used by the mobile design preview). */
+  mobile?: boolean;
+  /** The chat's live answer to "which work day did the person name?" (the
+   *  conversation passes it; other pages read the goal the chat kept). */
+  journalDay?: () => string | null;
+}) {
+  const auth = useAuthOptional();
+  const pathname = usePathname();
+  const t = useTranslations();
+  // Any simple-shell screen that is not the conversation itself is a
+  // projection — it gets the one honest way back to the operating center.
+  const isProjection = pathname !== "/dashboard" || Boolean(categoryLabel);
+
+  const { primary, overflow, allItems, actingRole } = useHeaderPlaces();
+  const active = categoryLabel ? null : activeNavItem(pathname, allItems);
   const activeOverflow = active && overflow.some((i) => i.id === active.id) ? active : null;
   const placeKey = headerPlaceLabelKey(pathname, allItems);
-  const place = placeKey ? t(placeKey) : null;
+  const place = categoryLabel ?? (placeKey ? t(placeKey) : null);
   const badges = auth?.badges ?? {};
+  const invitations = primary.some(item => item.id === "overview") ? badges.overview ?? 0 : 0;
   const badgeOf = (item: NavItem) => (item.id === "admin" ? 0 : (badges[item.id] ?? 0));
+  const openJournal = useJournalTap(journalDay, `${auth?.user?.id ?? ""}:${auth?.activeWorkspaceId ?? ""}`);
+  // ONE-TAP JOURNAL (owner P1 2026-11-22): in the person's own workspace the
+  // work journal is one tap from the phone's top row too (from `md` it is
+  // already one tap in the core loop below). An organization workspace keeps
+  // its own doors; the area sheet keeps the journal for everyone.
+  const journalItem = primary.find((i) => i.iconKey === "journal") ?? null;
+  const showPhoneJournal = Boolean(auth && journalItem && actingRole !== "company" && actingRole !== "agency");
 
   return (
     <header
       data-testid="app-header"
       className={cn(
-        "flex flex-none flex-wrap items-center gap-x-2 gap-y-2 border-b border-ink-600 bg-ink-900/80 px-4 py-2.5 backdrop-blur",
+        "flex flex-none flex-wrap items-center gap-x-2 gap-y-2 border-b border-ink-600 bg-ink-900/80 px-4 py-2 backdrop-blur",
+        "max-md:gap-y-1",
+        !mobile && "md:py-2.5",
         !mobile && "md:flex-nowrap md:gap-x-3",
       )}
     >
       {/* IDENTITY — never shrinks, so the logo is never cut ("Labour…"). */}
-      <span className={cn("order-1 flex flex-none items-center gap-2", !mobile && "md:order-none")}>
+      <span className={cn("order-1 flex flex-none items-center gap-1 md:gap-2", !mobile && "md:order-none")}>
         {isProjection && (
           <Link
             href="/dashboard"
@@ -142,13 +184,19 @@ export function ConversationHeader({
         <Link
           href="/dashboard"
           data-testid="shell-logo-home"
-          aria-label={title}
-          className="flex flex-none items-center gap-2 rounded-sm outline-none ring-brand-blue focus-visible:ring-2"
+          className="flex flex-none items-center relative justify-center gap-2 min-h-11 min-w-11 rounded-sm outline-none ring-brand-blue focus-visible:ring-2"
         >
           {/* The canonical mark (owner §19) — never a letter standing in for
-              it. Decorative: the Link's aria-label already names the product. */}
+              it. The visually hidden title already names the product. */}
+          <span className="sr-only">{title}</span>
           <LmLogo title="" className="h-6 w-auto shrink-0" />
-          <span className={`whitespace-nowrap font-display text-card-title font-bold tracking-tightest text-text-primary ${mobile ? "hidden" : "hidden min-[1800px]:inline"}`}>{title}</span>
+          <span aria-hidden className={`whitespace-nowrap font-display text-card-title font-bold tracking-tightest text-text-primary ${mobile ? "hidden" : "hidden min-[1800px]:inline"}`}>{title}</span>
+          {invitations > 0 && (
+            <span className={cn("pointer-events-none absolute inset-0", !mobile && "md:hidden")}>
+              <span className="sr-only">{t("auth.notifications.types.pending_invitations")} ({invitations})</span>
+              <span aria-hidden><NavBadge id="home-invitations" count={invitations} /></span>
+            </span>
+          )}
         </Link>
       </span>
 
@@ -160,7 +208,11 @@ export function ConversationHeader({
       {auth && (
         <span
           className={cn(
-            "order-4 flex min-w-0 flex-1 items-center gap-1.5",
+            // max-md:min-w-[8rem]: the chip keeps room for its longest word
+            // beside the area button at 320px — "пространство" is 83px in
+            // Inter and 87px in DejaVu Sans, the fallback a phone or the CI
+            // runner draws Cyrillic with (Inter loads Latin subsets only).
+            "order-4 flex min-w-0 flex-1 items-center gap-1.5 max-md:min-w-[8rem]",
             !mobile && "md:order-none md:flex-initial",
           )}
         >
@@ -207,16 +259,11 @@ export function ConversationHeader({
               active={active?.id === item.id}
               badge={badgeOf(item)}
               testId={`header-core-nav-${item.id}`}
+              onClick={item === journalItem ? openJournal : undefined}
             />
           ))}
           {overflow.length > 0 && (
-            <HeaderMoreMenu
-              items={overflow}
-              activeItem={activeOverflow}
-              label={t("common.nav.more")}
-              labelOf={(item) => t(item.tabLabelKey)}
-              badgeOf={badgeOf}
-            />
+            <AreaDirectoryLink testId="header-nav-more" items={overflow} activeItem={activeOverflow} place={categoryLabel} label={t("common.nav.more")} labelOf={(item) => t(item.tabLabelKey)} badgeOf={badgeOf} />
           )}
         </nav>
       )}
@@ -225,24 +272,38 @@ export function ConversationHeader({
       <span aria-hidden className={cn("order-3 h-0 basis-full", !mobile && "md:hidden")} />
 
       {/* Phone: ONE area button — names where the person is, opens every
-          destination they may reach in a bottom sheet. */}
+          destination they may reach in a separate directory. It SHARES the row with
+          the workspace chip (owner phone report 2026-11-20): as `flex-none`
+          with a one-line label it took the whole row ("Смотреть возможности"
+          at 320px) and squeezed the chip to a dot. Both now start from zero
+          width (so neither wraps to a third header row) and share the row
+          1 : 1.4, the chip keeping its 8rem minimum; both labels may wrap to
+          a second line inside 44px. Sized for the wider fallback font a
+          phone draws Cyrillic with: "возможности" needs 99px in DejaVu Sans,
+          and the button leaves 107px for it at 320px. */}
       {auth && (
-        <HeaderAreaSheet
-          className={cn("order-5 flex-none", !mobile && "md:hidden")}
-          items={allItems}
-          activeItem={active}
-          place={place}
-          labelOf={(item) => t(item.tabLabelKey)}
-          badgeOf={badgeOf}
-          menuLabel={t("common.nav.menu")}
-          sheetTitle={t("common.nav.areas")}
-          closeLabel={t("common.nav.close")}
-          hereLabel={t("common.nav.youAreHere")}
+        <AreaDirectoryLink
+          phone
+          testId="header-nav-sheet-trigger"
+          className={cn("order-5 min-w-0 flex-[1.4_1_0%]", !mobile && "md:hidden")}
+          items={allItems} activeItem={active} place={place}
+          labelOf={(item) => t(item.tabLabelKey)} badgeOf={badgeOf} label={t("common.nav.menu")}
         />
       )}
 
       {/* UTILITY — a shrink-0 anchor of 44px controls. */}
-      <div className={cn("order-2 ml-auto flex flex-none items-center gap-1", !mobile && "md:order-none md:ml-0")}>
+      {/* Phone gaps are 2px (4px from `md`): back + logo + journal + search +
+          bell + avatar = 282px, inside the 288px a 320px screen leaves (#3565). */}
+      <div className={cn("order-2 ml-auto flex flex-none items-center gap-0.5 md:gap-1", !mobile && "md:order-none md:ml-0")}>
+        {showPhoneJournal && journalItem && (
+          <JournalShortcut
+            item={journalItem}
+            label={t(journalItem.tabLabelKey)}
+            active={active?.id === journalItem.id}
+            onClick={openJournal}
+            className={mobile ? undefined : "md:hidden"}
+          />
+        )}
         {auth && (
           <HeaderSearch
             testId="chat-command-search"
@@ -273,6 +334,13 @@ const CORE_LABEL = "hidden xl:inline";
  *  label (`lg`); below that its filled pill is the "you are here" mark and the
  *  page title right under the bar names it. */
 const ACTIVE_LABEL = "hidden lg:inline";
+/** "More" carrying the active page names it from `2xl`. The core loop already
+ *  names itself from `xl`, so between 1280 and 1535 px a named More was the
+ *  item that pushed the row past the screen: the nav ran into the workspace
+ *  chip (prod mobile-surfaces M-6 on the projects page, run 44977749659), or
+ *  the chip shrank to a dot in Russian. Below `2xl` the filled pill with the
+ *  page's icon is the "you are here" mark, and the page title names it. */
+const OVERFLOW_ACTIVE_LABEL = "hidden 2xl:inline";
 
 function NavBadge({ id, count }: { id: string; count: number }) {
   if (count <= 0) return null;
@@ -302,17 +370,20 @@ function HeaderNavLink({
   active,
   badge,
   testId,
+  onClick,
 }: {
   item: NavItem;
   label: string;
   active: boolean;
   badge: number;
   testId: string;
+  onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const Icon = NAV_ICONS[item.iconKey];
   return (
     <Link
       href={item.href as "/dashboard"}
+      onClick={onClick}
       aria-current={active ? "page" : undefined}
       aria-label={label}
       title={label}
@@ -331,220 +402,196 @@ function HeaderNavLink({
 }
 
 /**
- * "More" — every destination beyond the core loop, by priority. When the
- * person stands in one of them (the map, the network, the admin console) the
- * trigger itself takes that destination's icon, label and active state, so
- * the bar still says where they are without opening anything.
+ * The journal tap: opens the work day the person already named to the
+ * assistant (live goal in the chat, the kept goal elsewhere), else the
+ * journal's own default. A modified click (new tab, etc.) keeps the plain link.
  */
-function HeaderMoreMenu({
-  items,
-  activeItem,
-  label,
-  labelOf,
-  badgeOf,
-}: {
-  items: readonly NavItem[];
-  activeItem: NavItem | null;
-  label: string;
-  labelOf: (item: NavItem) => string;
-  badgeOf: (item: NavItem) => number;
-}) {
-  const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const pathname = usePathname();
-  const total = items.reduce((n, i) => n + badgeOf(i), 0);
-
-  // A navigation closes the menu.
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
-
-  // Keyboard: the panel is portalled to <body>, so focus moves INTO it on
-  // open and returns to the trigger on Escape / Tab-out.
-  useEffect(() => {
-    if (!open) return;
-    const id = requestAnimationFrame(() => {
-      panelRef.current?.querySelector<HTMLElement>("a")?.focus();
-    });
-    return () => cancelAnimationFrame(id);
-  }, [open]);
-  const close = () => {
-    setOpen(false);
-    triggerRef.current?.focus();
+function useJournalTap(
+  journalDay: (() => string | null) | undefined,
+  owner: string,
+): (e: React.MouseEvent<HTMLAnchorElement>) => void {
+  const router = useRouter();
+  return (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const today = personCalendarDay();
+    let day: string | null = null;
+    try {
+      day = journalDay ? journalDay() : keptAssistantJournalDay(window.sessionStorage.getItem(GOAL_ACROSS_PAGES_KEY), owner, today);
+    } catch {
+      day = null;
+    }
+    if (!day) return;
+    e.preventDefault();
+    router.push(journalDayHref(day, false) as "/dashboard");
   };
+}
 
-  const TriggerIcon = activeItem ? NAV_ICONS[activeItem.iconKey] : MoreHorizontal;
-  const triggerLabel = activeItem ? labelOf(activeItem) : label;
+/** Phone: the work journal as one 44px control in the top row. */
+function JournalShortcut({
+  item,
+  label,
+  active,
+  onClick,
+  className,
+}: {
+  item: NavItem;
+  label: string;
+  active: boolean;
+  onClick: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  className?: string;
+}) {
+  const Icon = NAV_ICONS[item.iconKey];
   return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        data-testid="header-nav-more"
-        aria-expanded={open}
-        aria-haspopup="true"
-        aria-label={activeItem ? `${triggerLabel} · ${label}` : label}
-        aria-current={activeItem ? "page" : undefined}
-        title={label}
-        onClick={() => setOpen((v) => !v)}
-        className={navPill(Boolean(activeItem))}
-      >
-        <span className="relative flex">
-          <TriggerIcon {...iconControl()} aria-hidden />
-          {!activeItem && <NavBadge id="more" count={total} />}
-        </span>
-        <span className={activeItem ? ACTIVE_LABEL : WIDE_LABEL}>{triggerLabel}</span>
-        <ChevronDown
-          {...iconControl(cn("hidden transition-transform duration-150 motion-reduce:transition-none lg:block", open && "rotate-180"))}
-          aria-hidden
-        />
-      </button>
-      <AnchoredOverlay anchorRef={triggerRef} open={open} onClose={() => setOpen(false)} align="left">
-        <div
-          ref={panelRef}
-          data-testid="header-nav-more-menu"
-          onKeyDown={(e) => {
-            if (e.key === "Escape") close();
-            if (e.key !== "Tab") return;
-            const links = [...(panelRef.current?.querySelectorAll<HTMLElement>("a") ?? [])];
-            const edge = e.shiftKey ? links[0] : links[links.length - 1];
-            if (document.activeElement === edge) {
-              e.preventDefault();
-              close();
-            }
-          }}
-          className="w-60 max-w-[calc(100vw-2rem)] rounded-md border border-ink-600 bg-ink-800 p-1.5 shadow-lg"
-        >
-          <ul className="flex flex-col gap-0.5">
-            {items.map((item) => {
-              const Icon = NAV_ICONS[item.iconKey];
-              const isActive = activeItem?.id === item.id;
-              const badge = badgeOf(item);
-              return (
-                <li key={item.id}>
-                  <Link
-                    href={item.href as "/dashboard"}
-                    aria-current={isActive ? "page" : undefined}
-                    data-testid={`header-nav-more-${item.id}`}
-                    onClick={() => setOpen(false)}
-                    className={cn(
-                      "flex min-h-11 items-center gap-2.5 rounded px-2.5 text-support outline-none focus-visible:ring-2 focus-visible:ring-brand-blue",
-                      isActive
-                        ? "bg-brand-blue/10 text-text-primary"
-                        : "text-text-secondary hover:bg-ink-700 hover:text-text-primary",
-                    )}
-                  >
-                    <Icon {...iconControl(isActive ? "text-brand-blue" : "")} aria-hidden />
-                    <span className="flex-1">{labelOf(item)}</span>
-                    {badge > 0 && (
-                      <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-blue px-1 text-meta font-bold leading-none text-text-on-brand">
-                        {badge > 9 ? "9+" : badge}
-                      </span>
-                    )}
-                    <NavLinkPending />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </AnchoredOverlay>
-    </>
+    <Link
+      href={item.href as "/dashboard"}
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      aria-current={active ? "page" : undefined}
+      data-testid="header-journal-shortcut"
+      className={cn(
+        "inline-flex size-11 flex-none items-center justify-center rounded-full border transition-colors",
+        active
+          ? "border-brand-blue bg-brand-blue/10 text-text-primary"
+          : "border-ink-500 text-text-secondary hover:border-brand-blue hover:text-text-primary",
+        className,
+      )}
+    >
+      <Icon {...iconControl()} aria-hidden />
+    </Link>
   );
 }
 
-/**
- * Phone: one button that NAMES where the person is (the place crumb, the
- * active destination, or "Menu") and opens every destination they may reach
- * in a bottom sheet — large tiles, the current one marked.
- */
-function HeaderAreaSheet({
-  className,
-  items,
-  activeItem,
-  place,
-  labelOf,
-  badgeOf,
-  menuLabel,
-  sheetTitle,
-  closeLabel,
-  hereLabel,
-}: {
-  className?: string;
+function AreaDirectoryLink({ items, activeItem, label, place, labelOf, badgeOf, phone, className, testId }: {
   items: readonly NavItem[];
   activeItem: NavItem | null;
-  place: string | null;
+  label: string;
+  place?: string | null;
   labelOf: (item: NavItem) => string;
   badgeOf: (item: NavItem) => number;
-  menuLabel: string;
-  sheetTitle: string;
-  closeLabel: string;
-  hereLabel: string;
+  phone?: boolean;
+  className?: string;
+  testId: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
   const current = place ?? (activeItem ? labelOf(activeItem) : null);
-  const Icon = !place && activeItem ? NAV_ICONS[activeItem.iconKey] : LayoutGrid;
-  const total = items.reduce((n, i) => n + badgeOf(i), 0);
+  const Icon = !place && activeItem ? NAV_ICONS[activeItem.iconKey] : phone ? LayoutGrid : MoreHorizontal;
+  const count = items.reduce((sum, item) => sum + badgeOf(item), 0);
   return (
-    <>
-      <button
-        type="button"
-        data-testid="header-nav-sheet-trigger"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={current ? `${current} · ${menuLabel}` : menuLabel}
-        onClick={() => setOpen(true)}
+    <Link
+      href={dashboardGoalHref("menu")}
+      data-testid={testId}
+      aria-current={activeItem || place ? "page" : undefined}
+      aria-label={current ? `${current} · ${label}` : label}
+      title={label}
+      className={phone ? cn("relative flex min-h-11 items-center gap-1 rounded-full border border-ink-500 px-2.5 text-support font-medium text-text-primary", className) : navPill(Boolean(activeItem))}
+    >
+      <span className={cn("relative flex", phone && "max-sm:hidden")}>
+        <Icon {...iconControl(phone ? "flex-none text-brand-blue max-sm:hidden" : "")} aria-hidden />
+        {!phone && !activeItem && <NavBadge id="more" count={count} />}
+      </span>
+      <span className={phone ? "min-w-0 flex-1 break-words text-left leading-tight" : activeItem ? OVERFLOW_ACTIVE_LABEL : WIDE_LABEL}>{current ?? label}</span>
+      <ChevronRight {...iconControl(phone ? "flex-none text-text-muted" : "hidden lg:block")} aria-hidden />
+      {phone && <NavBadge id="sheet" count={count} />}
+    </Link>
+  );
+}
+
+/** Rendered by the signed-in page in place of the previous function. */
+export function DashboardAreaDirectory({ children, goalGroups, menuGroup, organizationRoutes = [] }: {
+  children?: React.ReactNode;
+  goalGroups?: DashboardGoalMenuGroups;
+  menuGroup?: DashboardMenuGroup;
+  organizationRoutes?: readonly string[];
+}) {
+  const t = useTranslations();
+  const { primary, allItems, organizationAreas } = useHeaderPlaces();
+  const auth = useAuthOptional();
+  const openJournal = useJournalTap(undefined, `${auth?.user?.id ?? ""}:${auth?.activeWorkspaceId ?? ""}`);
+  const phone = phoneMenuAreas(primary, allItems, organizationAreas, organizationRoutes);
+  const active = menuGroup === "company" && !phone.company.length ? undefined : menuGroup;
+  const placesLabel = useDashboardGoalLabel("menu") ?? t("common.nav.more");
+  const companyLabel = t("companyModel.title");
+
+  function areaLink(item: NavItem, child = false) {
+    const Icon = NAV_ICONS[item.iconKey];
+    const AreaLink = child ? LocalizedDocumentLink : Link;
+    const rememberFocus = child || phone.directDirectories.includes(item);
+    return (
+      <AreaLink data-area-priority={primary.includes(item) ? "core" : "more"}
+        href={menuAreaHref(item)}
+        data-menu-area={rememberFocus ? item.id : undefined}
+        {...(child ? {} : { prefetch: false })}
+        data-testid={`header-area-${item.id}`}
+        onClick={event => {
+          if (rememberFocus && !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+            rememberGoalOpener(item.id, "menu-area");
+          }
+          if (item.iconKey === "journal") openJournal(event);
+        }}
         className={cn(
-          "relative flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-ink-500 px-3 text-support font-medium text-text-primary transition-colors hover:border-brand-blue",
-          className,
-        )}
-      >
-        <Icon {...iconControl("text-brand-blue")} aria-hidden />
-        <span>{current ?? menuLabel}</span>
-        <ChevronDown {...iconControl("text-text-muted")} aria-hidden />
-        <NavBadge id="sheet" count={total} />
-      </button>
-      <MobileSheet open={open} onClose={() => setOpen(false)} title={sheetTitle} closeLabel={closeLabel}>
-        <ul data-testid="header-nav-sheet" className="grid grid-cols-2 gap-2 pb-2">
-          {items.map((item) => {
-            const ItemIcon = NAV_ICONS[item.iconKey];
-            const isActive = activeItem?.id === item.id;
-            const badge = badgeOf(item);
-            return (
-              <li key={item.id}>
-                <Link
-                  href={item.href as "/dashboard"}
-                  aria-current={isActive ? "page" : undefined}
-                  data-testid={`header-nav-sheet-${item.id}`}
-                  onClick={() => setOpen(false)}
-                  className={cn(
-                    "relative flex min-h-20 flex-col justify-between gap-2 rounded-lg border p-3 text-support font-medium transition-colors",
-                    isActive
-                      ? "border-brand-blue/60 bg-brand-blue/10 text-text-primary"
-                      : "border-ink-600 bg-ink-800 text-text-secondary hover:border-ink-500 hover:text-text-primary",
-                  )}
-                >
-                  <span className="flex items-center justify-between">
-                    <ItemIcon {...iconControl(isActive ? "text-brand-blue" : "")} aria-hidden />
-                    {isActive ? (
-                      <span className="text-meta font-semibold uppercase tracking-wide text-brand-blue">{hereLabel}</span>
-                    ) : (
-                      <NavBadge id={`sheet-${item.id}`} count={badge} />
-                    )}
-                  </span>
-                  <span>{labelOf(item)}</span>
-                  <NavLinkPending className="absolute bottom-3 right-3" />
-                </Link>
+          "relative flex h-full min-h-11 items-center gap-2 rounded-lg border border-ink-600 bg-ink-800 p-3 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue md:min-h-20",
+          "max-md:gap-1.5 max-md:px-2 max-md:py-1",
+        )}>
+        <Icon {...iconControl("shrink-0 text-brand-blue")} aria-hidden />
+        <span className="min-w-0 [overflow-wrap:anywhere]">{t(item.tabLabelKey)}</span>
+        <NavBadge id={item.id} count={item.id === "admin" ? 0 : auth?.badges?.[item.id] ?? 0} />
+        <NavLinkPending />
+      </AreaLink>
+    );
+  }
+
+  function groupLink(group: DashboardMenuGroup, label: string) {
+    return (
+      <li className={group === "places" ? "col-span-2 min-w-0 md:hidden" : "col-span-6 md:hidden"}>
+        <LocalizedDocumentLink href={dashboardMenuGroupHref(group)} data-menu-group={group}
+          onClick={event => {
+            if (!event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) rememberGoalOpener(group, "menu-group");
+          }}
+          className="flex h-full min-h-11 items-center gap-1.5 rounded-lg border border-ink-600 bg-ink-800 px-2 py-1 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue">
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{label}</span>
+          <ChevronRight {...iconControl("shrink-0")} aria-hidden />
+        </LocalizedDocumentLink>
+      </li>
+    );
+  }
+
+  const headingClass = "font-display text-2xl font-bold max-md:text-xl";
+
+  return (
+    <section data-navigation-screen="menu" data-menu-pane={active ?? "root"} className="mx-auto grid max-w-5xl gap-4 max-md:gap-2">
+      <NavigationBack href={active ? dashboardGoalHref("menu") : "/dashboard"}
+        label={t("auth.onboarding.back")} testId="navigation-back" />
+      {active
+        ? <h1 className={headingClass}>{active === "company" ? companyLabel : placesLabel}</h1>
+        : <h1 className={headingClass}>{t("common.nav.areas")}</h1>}
+      {!active && <DashboardMenuGoals groups={goalGroups} phoneDirectory />}
+      {!active && children && (
+        <div className="contents" data-menu-area="organization" onClick={event => {
+          if (!event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+            rememberGoalOpener("organization", "menu-area");
+          }
+        }}>{children}</div>
+      )}
+      {active === "places" && <DashboardMenuSharedPlaces heading={false} />}
+      <ul data-testid="header-nav-directory" className={cn(
+        "grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2",
+        active ? "max-md:grid-cols-2 max-md:gap-1.5" : "max-md:grid-cols-6 max-md:gap-1.5",
+      )}>
+        {active
+          ? phone[active].map(item => <li key={item.id} className="min-w-0">{areaLink(item, true)}</li>)
+          : allItems.filter(item => item.id !== "overview").map(item => (
+              <li key={item.id} className={cn(
+                primary.includes(item) && "min-w-0 max-md:col-span-2 md:hidden",
+                phone.directDirectories.includes(item)
+                  ? "min-w-0 max-md:col-span-2"
+                  : !primary.includes(item) && "hidden md:block",
+              )}>
+                {areaLink(item)}
               </li>
-            );
-          })}
-        </ul>
-      </MobileSheet>
-    </>
+            ))}
+        {!active && groupLink("places", placesLabel)}
+        {!active && phone.company.length > 0 && groupLink("company", companyLabel)}
+      </ul>
+    </section>
   );
 }
