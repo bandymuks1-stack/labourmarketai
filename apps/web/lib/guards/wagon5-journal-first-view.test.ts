@@ -63,7 +63,8 @@ describe("Wagon 5 — journal first view", () => {
   });
 
   it("history stays compact: newest day open, older days collapsed", () => {
-    expect(PAGE).toMatch(/open=\{idx === 0\}/);
+    expect(PAGE).toContain("open={hasRecordFocus || idx === 0}");
+    expect(PAGE).toMatch(/const hasRecordFocus = explicitRecordIds !== null \|\| sp\.review !== undefined \|\| wantsOwnUnconfirmed \|\| wantsHistoricalReview;/);
   });
 });
 

@@ -9,6 +9,7 @@ import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-co
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
 import { listAgencyClients, listAgencyDemands } from "@/lib/agency/clients";
+import { sharedNeedsAwaitingWorker } from "@/lib/agency/bridge-model";
 import {
   listAgencyConnections,
   listMyClientBridgeConnections,
@@ -68,10 +69,11 @@ export default async function CompanyPartnersPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{ notice?: string; view?: string }>;
 }) {
   const { locale } = await params;
-  const { notice } = await searchParams;
+  const { notice, view } = await searchParams;
+  const awaitingOfferOnly = view === "awaiting-offer";
   const safeNotice = notice && NOTICES.has(notice) ? notice : null;
   setRequestLocale(locale);
   await requireRoleOrRedirect(locale, "company");
@@ -197,6 +199,21 @@ export default async function CompanyPartnersPage({
     const requestTitles: Record<string, string> = {};
     if (bridgeShared.kind === "ok") for (const r of bridgeShared.rows) requestTitles[r.requestId] = r.title;
     if (delegatedDrafts.kind === "ok") for (const d of delegatedDrafts.rows) requestTitles[d.requestId] = d.title;
+    const awaitingOfferIds = awaitingOfferOnly
+      ? new Set(sharedNeedsAwaitingWorker(bridgeShared, bridgeProgress, delegatedPlacements).map((row) => row.requestId))
+      : null;
+    const visibleShared = awaitingOfferIds && bridgeShared.kind === "ok"
+      ? {
+          ...bridgeShared,
+          rows: bridgeShared.rows.filter((row) =>
+            row.status !== "closed" && row.status !== "draft" && awaitingOfferIds.delete(row.requestId),
+          ),
+        }
+      : bridgeShared;
+    const sharedReadUnavailable = awaitingOfferOnly && (bridgeShared.kind !== "ok" || bridgeProgress.kind !== "ok");
+    const sharedReadMessage = sharedReadUnavailable
+      ? (await getTranslations("homeRegions"))("availability.totalTitle")
+      : null;
     const bridgeRosterOptions =
       workersResult.kind === "ok"
         ? workersResult.rows
@@ -242,7 +259,8 @@ export default async function CompanyPartnersPage({
             }
             agencyCompanyId={ownCompany.id}
             connections={bridgeConnections}
-            shared={localizeTitles(bridgeShared) as typeof bridgeShared}
+            shared={localizeTitles(visibleShared) as typeof bridgeShared}
+            sharedReadMessage={sharedReadMessage}
             progress={bridgeProgress}
             roster={bridgeRosterOptions}
             deliveries={bridgeDeliveries}

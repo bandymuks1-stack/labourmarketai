@@ -37,16 +37,16 @@ export function AccessRefusalNotice({
       role="status"
       className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-ink-600/60 bg-ink-800/60 px-3 py-2 text-xs leading-relaxed text-text-secondary sm:px-12"
     >
-      <span>{labels.body}</span>
       {labels.setupCta ? (
         <Link
           href={"/dashboard/start" as "/dashboard"}
-          className="font-medium text-brand-blue underline-offset-2 hover:underline"
+          className="flex min-h-11 w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue"
           data-testid="access-refusal-notice-setup"
         >
-          {labels.setupCta} →
+          <span>{labels.body}</span>
+          <span className="font-medium text-brand-blue underline-offset-2 hover:underline">{labels.setupCta} →</span>
         </Link>
-      ) : null}
+      ) : <span>{labels.body}</span>}
     </div>
   );
 }

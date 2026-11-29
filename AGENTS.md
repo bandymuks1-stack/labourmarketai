@@ -402,6 +402,12 @@ Render a selected category and a selected function as separate, addressable
 views. The prior page must leave the screen and the keyboard reading order.
 Check the entry, function action and return path on both mobile and desktop.
 
+Every actionable banner, warning, notification and count must open its named
+record, filtered set or action in one activation. Preserve the workspace and
+record on reload. Verify the destination with another record present and with
+access absent or revoked. Give a clear reason and a lawful next step without
+disclosing restricted details. Opening a notice must never submit a decision.
+
 Before reporting completion, verify the affected paths by real interactions on
 the isolated stack using the [navigation design rules](DESIGN.md#navigation).
 Record click depth, the exact localized destination and any unverified matrix

@@ -10,6 +10,14 @@
   },
   "companyModel": {
     "today": {
+      "unknownOrganization": "Bei einigen ausstehenden Einträgen konnte die Organisation nicht ermittelt werden.",
+      "unassignedAction": "Einträge mit unbekannter Organisation ansehen",
+      "otherPending": "Ausstehende Einträge in anderen Organisationen",
+      "reviewTitle": "Freigabe von Arbeitsstunden",
+      "reviewHelp": "Hilfe zur Freigabe von Arbeitsstunden",
+      "workspaceChanged": "Ihr aktiver Arbeitsbereich hat sich geändert. Wählen Sie die Organisation, in der Sie diesen Hinweis geöffnet haben.",
+      "workspaceUnavailable": "Dieser Arbeitsbereich ist für Ihr Konto nicht verfügbar.",
+      "openWorkspace": "Diesen Arbeitsbereich öffnen",
       "goApprove": "Prüfen und freigeben",
       "amount": {
         "hours": "{n} Std.",
@@ -22,7 +30,7 @@
       "noHours": "Ohne Stunden: {n}",
       "noFigure": "Keine Stunden angegeben",
       "elsewhere": "Anderswo warten noch {n} auf Ihre Freigabe.",
-      "notReviewer": "In dieser Organisation geben Sie keine Stunden frei: Dafür braucht es eine Beziehung als Führungskraft oder Inhaber.",
+      "notReviewer": "Sie dürfen Arbeitsstunden in dieser Organisation nicht freigeben. Wenden Sie sich wegen dieser Berechtigung an den eingetragenen Inhaber der Organisation.",
       "decisionsClear": "Gerade warten keine weiteren Entscheidungen.",
       "doors": "Personen und Projekte"
     },
@@ -869,7 +877,7 @@
       "incoming_service_requests": "Verschwindet, wenn Sie die Anfrage beantworten.",
       "service_request_responses": "Verschwindet, wenn Sie die Seite mit den Serviceanfragen öffnen.",
       "pending_bookings": "Verschwindet, wenn Sie auf den Buchungsvorschlag reagieren.",
-      "booking_responses": "Verschwindet, wenn Sie die Buchungsseite öffnen.",
+      "booking_responses": "Verschwindet, wenn Sie die vollständige Buchungsliste öffnen.",
       "open_task_attention": "Verschwindet, sobald die Aufgabe auf der Aufgabenseite abgeschlossen, entsperrt oder neu terminiert wurde.",
       "pending_absence_reviews": "Verschwindet, sobald Sie den Antrag auf der Seite Urlaub & Abwesenheit genehmigen oder ablehnen.",
       "new_job_matches": "Verschwindet, sobald Sie die Stellenübersicht öffnen (oder die Jobs auf der Übersichtskarte sehen).",
@@ -5137,6 +5145,7 @@
       "emptyTitle": "Im Moment erfordert nichts Ihre Aufmerksamkeit.",
       "emptyBody": "Wenn etwas Wichtiges anfällt, sehen Sie es hier.",
       "switchRoleCta": "Zu {role} wechseln, um es anzusehen",
+      "switchFailed": "Der Arbeitsbereich konnte nicht gewechselt werden. Versuchen Sie es erneut.",
       "markAllRead": "Alle als gelesen markieren",
       "close": "Schließen",
       "viewAll": "Alle Aktivitäten ansehen",

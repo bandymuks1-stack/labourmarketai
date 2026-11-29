@@ -972,7 +972,7 @@ describe("8. durable notifications — typed, emitted, labelled, reachable", () 
       "/dashboard/network",
     );
     expect(notificationEventHref("workflow_instance")).toBe(
-      "/dashboard/network",
+      "/dashboard/network?area=approvals#approvals",
     );
   });
 

@@ -542,7 +542,7 @@ describe("6. registered everywhere a module must be", () => {
     const signal = SPINE_SIGNALS.find((s) => s.id === "open-task-attention");
     expect(signal).toBeTruthy();
     expect(signal!.type).toBe("open_task_attention");
-    expect(signal!.href).toBe("/dashboard/tasks");
+    expect(signal!.href).toBe("/dashboard/tasks?view=attention");
     // State-derived (like pending-bookings) — never a nav-tab badge.
     expect(signal!.featureKey).toBeUndefined();
     expect(buildSpineNotifications(ZERO, "worker")).toEqual([]);
@@ -554,7 +554,7 @@ describe("6. registered everywhere a module must be", () => {
     expect(rows[0]).toMatchObject({
       id: "open-task-attention",
       count: 3,
-      href: "/dashboard/tasks",
+      href: "/dashboard/tasks?view=attention",
     });
   });
 
@@ -564,6 +564,14 @@ describe("6. registered everywhere a module must be", () => {
     );
     expect(SPINE).toMatch(/getTaskAttentionCounts\(\)/);
     expect(SPINE).toMatch(/openTaskAttention: taskAttention\.total/);
+  });
+
+  it("initializes the shared card's task set before rendering the attention page", () => {
+    const candidates = PAGE.indexOf("const myTasks =");
+    const attention = PAGE.indexOf("if (attentionOnly) {");
+    expect(candidates).toBeGreaterThan(0);
+    expect(attention).toBeGreaterThan(candidates);
+    expect(PAGE.slice(attention)).toContain("<TaskList tasks={myResult.tasks}");
   });
 
   it("activity centre picks the signal up through the registry linkage", () => {

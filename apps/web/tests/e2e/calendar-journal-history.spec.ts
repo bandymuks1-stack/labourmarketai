@@ -98,14 +98,19 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
     // but the first run of this spec produced no row at all from it — so the
     // journey is driven the way the working intake spec drives it, rather than
     // asserting against a flow that looks right and saves nothing.
-    await page.goto("/lt/dashboard");
-    await composer(page).fill("Užpildyk darbo žurnalą");
-    await composer(page).press("Enter");
-    await expect(dateField(page)).toBeVisible({ timeout: 30_000 });
-    await dateField(page).fill(workDay);
-    await page.locator('input[type="text"]').first().fill(site);
-    await page.locator("textarea").first().fill(`Betonavau pamatus. ${marker}`);
-    await saveThroughConfirm(page);
+    const record = async (text: string) => {
+      await page.goto("/lt/dashboard");
+      await composer(page).fill("Užpildyk darbo žurnalą");
+      await composer(page).press("Enter");
+      await expect(dateField(page)).toBeVisible({ timeout: 30_000 });
+      await dateField(page).fill(workDay);
+      await page.locator('input[type="text"]').first().fill(site);
+      await page.locator("textarea").first().fill(text);
+      await saveThroughConfirm(page);
+    };
+    const otherMarker = `E2E-KITAS-${Date.now()}`;
+    await record(`Betonavau pamatus. ${marker}`);
+    await record(`Tvarkiau įrankius. ${otherMarker}`);
 
     // ── the month the work HAPPENED in — today is outside this grid ─────────
     await page.goto(`/lt/dashboard/planning?view=month&date=${workDay}`);
@@ -159,6 +164,23 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
     );
     await expect(dayCell).toBeVisible();
     await expect(dayCell).toHaveAttribute("data-state", "selected");
+
+    const dayGroup = main.getByTestId("journal-day-group");
+    const entryCard = (text: string) => dayGroup.locator('[data-testid^="journal-entry-card-"]').filter({ hasText: text });
+    await expect(entryCard(marker)).toBeVisible();
+    await expect(entryCard(otherMarker)).toBeVisible();
+    const entryId = (await entryCard(marker).getAttribute("data-testid"))?.replace("journal-entry-card-", "");
+    expect(entryId).toBeTruthy();
+
+    await page.goto(`/lt/dashboard/journal?date=${workDay}&entry=${entryId}#journal-focused-records`);
+    await expect(main.locator("#journal-focused-records")).toBeVisible();
+    await expect(entryCard(marker)).toBeVisible();
+    await expect(main.getByText(otherMarker, { exact: false })).toHaveCount(0);
+
+    const missing = "10000000-0000-0000-0000-000000000000";
+    await page.goto(`/lt/dashboard/journal?date=${workDay}&entry=${missing}#journal-focused-records`);
+    await expect(main.locator("#journal-focused-records")).toBeVisible();
+    await expect(main.getByTestId("journal-day-group")).toHaveCount(0);
   });
 
   test("the forward-only agenda offers a way into past days", async ({ page }) => {

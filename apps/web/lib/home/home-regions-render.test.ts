@@ -194,6 +194,28 @@ describe("W-1: invitations that wait on a mailbox proof are not a read failure",
   });
 });
 
+describe("journal warnings lead to their records", () => {
+  it("renders separate links for one record and a set of records on the same day", async () => {
+    const day = "2026-10-10";
+    const first = "10000000-0000-0000-0000-000000000001";
+    const second = "10000000-0000-0000-0000-000000000002";
+    const check = { day, hours: 25, organizationHours: 0, title: null, ignored: null, acknowledged: null };
+    const waiting = html(await HomeWaitingView({
+      locale: "en",
+      region: deriveWaiting(NEXT, {
+        kind: "known",
+        items: [
+          { kind: "check", check: { ...check, code: "line_over_24h", key: `line_over_24h|${first}`, entryIds: [first] } },
+          { kind: "check", check: { ...check, code: "day_over_24h", key: `day_over_24h|${day}`, entryIds: [first, second] } },
+        ],
+      }),
+      unknownDoors: [],
+    }));
+    expect(waiting).toContain(`href="/dashboard/journal?date=${day}&amp;entry=${first}#journal-focused-records"`);
+    expect(waiting).toContain(`href="/dashboard/journal?date=${day}&amp;entry=${first}&amp;entry=${second}#journal-focused-records"`);
+  });
+});
+
 describe("the old ŠIANDIEN test ids are all still emitted by the regions", () => {
   it("waiting · running · outside with real content", async () => {
     const waiting = html(
@@ -203,7 +225,7 @@ describe("the old ŠIANDIEN test ids are all still emitted by the regions", () =
           kind: "known",
           items: [
             { kind: "offers", count: 2, href: "/dashboard/bookings" },
-            { kind: "untimed", entries: 1 },
+            { kind: "untimed", entries: 1, href: "/dashboard/journal?review=untimed&to=2026-10-10&from=2026-10-04#journal-focused-records" },
           ],
         }),
         unknownDoors: ["invitations"],

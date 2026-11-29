@@ -177,7 +177,7 @@ export function ManagerAbsencesPanel({
   }
 
   return (
-    <section className="card-border flex flex-col gap-4 p-5" data-testid="manager-absences-panel">
+    <section id="pending-absence-reviews" className="card-border flex scroll-mt-20 flex-col gap-4 p-5" data-testid="manager-absences-panel">
       <header className="flex flex-col gap-1">
         <h2 className="font-display text-lg font-semibold text-text-primary">{t("managerTitle")}</h2>
         <p className="text-meta leading-relaxed text-text-muted">{t("managerNote")}</p>

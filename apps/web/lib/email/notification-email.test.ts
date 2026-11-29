@@ -17,6 +17,30 @@ import { notificationEmailLocale, renderNotificationEmail } from "./notification
  */
 
 describe("renderNotificationEmail", () => {
+  it.each([
+    ["work_task_assigned", "work_task", "/dashboard/tasks?task=ID#task-ID"],
+    ["workflow_decided", "workflow_instance", "/dashboard/network?area=approvals&instance=ID#approvals"],
+  ])("retains the exact entity address for %s", async (eventType, entityType, path) => {
+    const entityId = "f02b8d6b-4f8f-494b-99c3-284af789de6c";
+    const rendered = await renderNotificationEmail({ eventType, entityType, entityId, locale: "lt" });
+    const expected = `${CANONICAL_ORIGIN}/lt${path.replaceAll("ID", entityId)}`;
+    expect(rendered?.deepLink).toBe(expected);
+    expect(rendered?.text).toContain(expected);
+  });
+
+  it("uses the verified target metadata for demand interests and journal decisions", async () => {
+    const id = "f02b8d6b-4f8f-494b-99c3-284af789de6c";
+    const demand = await renderNotificationEmail({
+      eventType: "demand_interest_expressed", entityType: "demand_interest_signal", metadata: { requestId: id }, locale: "en",
+    });
+    const journal = await renderNotificationEmail({
+      eventType: "journal_review_decided", entityType: "journal_entry",
+      metadata: { decision: "approved", journalEntryId: id }, locale: "en",
+    });
+    expect(demand?.deepLink).toBe(`${CANONICAL_ORIGIN}/en/dashboard/company/scouting?request=${id}`);
+    expect(journal?.deepLink).toBe(`${CANONICAL_ORIGIN}/en/dashboard/journal?entry=${id}#journal-focused-records`);
+  });
+
   it("renders the bell's own copy with an absolute canonical deep link (en)", async () => {
     const rendered = await renderNotificationEmail({
       eventType: "absence_approved",

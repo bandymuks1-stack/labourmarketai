@@ -12,6 +12,9 @@ import {
 } from "@/lib/company/managed-organizations";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import { listManagedProjects } from "@/lib/projects/projects";
+import { WorkerInvitations } from "@/components/app/worker-invitations";
+import { resolveWorkerInvitations } from "@/lib/worker/invitation-view";
+import { listMyPendingWorkerInvitations } from "@/lib/worker/invitations";
 import {
   listInvitationsForMe,
   listMyEngagementsResult,
@@ -34,7 +37,7 @@ import {
   MyTeamEnquiriesList,
   TeamEnquiryButton,
 } from "@/components/app/team-enquiry-entry";
-import { isWorkflowNotice } from "@/lib/approvals/approvals-model";
+import { isWorkflowNotice, parseWorkflowInstanceId, workflowApprovalsHref } from "@/lib/approvals/approvals-model";
 import {
   isEmployeeRequestNotice,
   isValidEmployeeRequestStatus,
@@ -83,6 +86,7 @@ export default async function NetworkPage({
      *  the empty relationships list offer (no preset, nothing pre-selected). */
     invite?: string;
     wf?: string;
+    instance?: string | string[];
     req?: string;
     reqStatus?: string;
     reqType?: string;
@@ -97,11 +101,12 @@ export default async function NetworkPage({
      *  (`ok` | `failed`); only ever used to word the prompt, never to claim
      *  a verified state (the database alone establishes that). */
     email_verify?: string;
+    view?: string;
   }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { q, type, org, project, relationship, invite, wf, req, reqStatus, reqType, rev, dec, area, email_verify } =
+  const { q, type, org, project, relationship, invite, wf, instance, req, reqStatus, reqType, rev, dec, area, email_verify, view } =
     await searchParams;
   // The invitation door, for the two empty states below. The search text is
   // kept so the reader lands back on the same screen with the panel open.
@@ -162,6 +167,7 @@ export default async function NetworkPage({
     (requestNotice ? "requests" : null) ??
     (rev ? "reviews" : null) ??
     (dec ? "decisions" : null);
+  const approvalInstanceId = openArea === "approvals" ? parseWorkflowInstanceId(instance) : undefined;
 
   // W7 marketplaceHub reconciliation: the three strings the W7-S4 move
   // carried here were the LAST live keys of the `marketplaceHub` namespace —
@@ -177,7 +183,53 @@ export default async function NetworkPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/auth/login?next=/${locale}/dashboard/network`);
+  if (!user) {
+    const next = approvalInstanceId
+      ? encodeURIComponent(`/${locale}${workflowApprovalsHref(approvalInstanceId)}`)
+      : encodeURIComponent(`/${locale}/dashboard/network${view === "pending-invitations" ? "?view=pending-invitations" : ""}`);
+    redirect(`/${locale}/auth/login?next=${next}`);
+  }
+
+  if (approvalInstanceId) {
+    return (
+      <div className="flex flex-col gap-6" data-testid="network-page">
+        <ApprovalsSection
+          locale={locale}
+          notice={workflowNotice}
+          instanceId={approvalInstanceId}
+        />
+      </div>
+    );
+  }
+
+  if (!openArea && view === "pending-invitations") {
+    const incoming = await listInvitationsForMe();
+    // The same mailbox proof as the bell gates both sources together.
+    const roster = incoming.status === "ok"
+      ? await resolveWorkerInvitations(locale, await listMyPendingWorkerInvitations())
+      : null;
+    return (
+      <div className="flex flex-col gap-4" data-testid="network-pending-invitations">
+        <PageTitle>{t("incoming.title")}</PageTitle>
+        {incoming.status === "email_unverified" ? (
+          <VerifyEmailPrompt
+            locale={locale}
+            next="/dashboard/network?view=pending-invitations"
+            result={email_verify ?? null}
+          />
+        ) : incoming.status !== "ok" ? (
+          <p role="status" className="text-sm text-text-secondary">{t("incoming.notices.error")}</p>
+        ) : incoming.items.length === 0 && !roster ? (
+          <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>
+        ) : (
+          <>
+            {incoming.items.length > 0 && <IncomingInvitationList items={incoming.items} locale={locale} />}
+            {roster && <WorkerInvitations invitations={roster.rows} labels={roster.labels} />}
+          </>
+        )}
+      </div>
+    );
+  }
 
   // The organization list is the ONE read both screens need: the relationship
   // screen lists them, and the two org-scoped administration sections are

@@ -10,6 +10,14 @@
   },
   "companyModel": {
     "today": {
+      "unknownOrganization": "Voor sommige openstaande registraties kon de organisatie niet worden bepaald.",
+      "unassignedAction": "Bekijk registraties met onbekende organisatie",
+      "otherPending": "Openstaande registraties bij andere organisaties",
+      "reviewTitle": "Werkuren goedkeuren",
+      "reviewHelp": "Hulp bij het goedkeuren van werkuren",
+      "workspaceChanged": "Uw actieve werkruimte is gewijzigd. Kies de organisatie waar u deze melding hebt geopend.",
+      "workspaceUnavailable": "Deze werkruimte is niet beschikbaar voor uw account.",
+      "openWorkspace": "Deze werkruimte openen",
       "goApprove": "Bekijken en goedkeuren",
       "amount": {
         "hours": "{n} u",
@@ -22,7 +30,7 @@
       "noHours": "Zonder uren: {n}",
       "noFigure": "Geen uren vermeld",
       "elsewhere": "Elders wachten nog {n} op uw goedkeuring.",
-      "notReviewer": "U keurt in deze organisatie geen uren goed: daarvoor is een relatie als manager of eigenaar nodig.",
+      "notReviewer": "U mag in deze organisatie geen werkuren goedkeuren. Neem voor deze bevoegdheid contact op met de geregistreerde eigenaar.",
       "decisionsClear": "Er wachten nu geen andere beslissingen.",
       "doors": "Mensen en projecten"
     },
@@ -869,7 +877,7 @@
       "incoming_service_requests": "Verdwijnt wanneer u de aanvraag beantwoordt.",
       "service_request_responses": "Verdwijnt wanneer u de pagina met dienstaanvragen opent.",
       "pending_bookings": "Verdwijnt wanneer u op het boekingsvoorstel reageert.",
-      "booking_responses": "Verdwijnt wanneer u de boekingenpagina opent.",
+      "booking_responses": "Verdwijnt wanneer u de volledige lijst met boekingen opent.",
       "open_task_attention": "Verdwijnt zodra de taak is afgerond, gedeblokkeerd of opnieuw ingepland op de takenpagina.",
       "pending_absence_reviews": "Verdwijnt zodra u de aanvraag op de pagina Verlof & afwezigheid goedkeurt of afwijst.",
       "new_job_matches": "Verdwijnt zodra u het vacaturebord opent (of de banen op de overzichtskaart ziet).",
@@ -5137,6 +5145,7 @@
       "emptyTitle": "Er is nu niets dat uw aandacht nodig heeft.",
       "emptyBody": "Als er iets belangrijks gebeurt, ziet u het hier.",
       "switchRoleCta": "Schakel over naar {role} om te bekijken",
+      "switchFailed": "De werkruimte kon niet worden gewisseld. Probeer het opnieuw.",
       "markAllRead": "Markeer alles als gelezen",
       "close": "Sluiten",
       "viewAll": "Alle activiteit bekijken",

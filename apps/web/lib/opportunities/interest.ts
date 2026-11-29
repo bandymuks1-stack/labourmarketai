@@ -363,6 +363,7 @@ export async function expressInterestCore(
     } else {
       await emitDemandInterestNotification({
         signalId,
+        requestId: typeof visibleRow.id === "string" ? visibleRow.id : undefined,
         ownerProfileId: owner.kind === "owner" ? owner.profileId : null,
         actorProfileId: caller.userId,
         country: (visibleRow.country as string | null) ?? null,

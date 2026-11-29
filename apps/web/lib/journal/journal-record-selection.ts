@@ -1,0 +1,58 @@
+import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { isIsoDay } from "@/lib/journal/journal-calendar";
+import type { WorkTimeCheck } from "@/lib/journal/work-time-plausibility";
+
+export const JOURNAL_FOCUSED_RECORDS_ID = "journal-focused-records";
+
+export function journalRecordHref(entryId: string): string {
+  const query = new URLSearchParams({ entry: entryId });
+  return `/dashboard/journal?${query}#${JOURNAL_FOCUSED_RECORDS_ID}`;
+}
+
+export function historicalJournalReviewHref(noticeId: string | undefined, decision?: string): string {
+  const query = new URLSearchParams({ reviewNotice: noticeId ?? "unavailable" });
+  if (decision) query.set("decision", decision);
+  return `/dashboard/journal?${query}#${JOURNAL_FOCUSED_RECORDS_ID}`;
+}
+
+export function journalCheckRecordsHref(check: Pick<WorkTimeCheck, "day" | "entryIds">): string {
+  const query = new URLSearchParams({ date: check.day });
+  for (const id of check.entryIds) query.append("entry", id);
+  return `/dashboard/journal?${query}#${JOURNAL_FOCUSED_RECORDS_ID}`;
+}
+
+/** This only narrows records already read under the worker's own session. */
+export function requestedJournalRecordIds(raw: string | string[] | undefined): Set<string> | null {
+  if (raw === undefined) return null;
+  const ids = Array.isArray(raw) ? raw : [raw];
+  return new Set(ids.filter(isUuid).map((id) => id.toLowerCase()));
+}
+
+type JournalRecordReview = "untimed" | "unlabelled";
+type ReviewBounds = { startIso: string | null; endIso: string };
+
+export function journalRecordReviewHref(review: JournalRecordReview, bounds: ReviewBounds): string {
+  const query = new URLSearchParams({ review, to: bounds.endIso });
+  if (bounds.startIso) query.set("from", bounds.startIso);
+  return `/dashboard/journal?${query}#${JOURNAL_FOCUSED_RECORDS_ID}`;
+}
+
+export function requestedJournalRecordReview(
+  review: unknown,
+  from: unknown,
+  to: unknown,
+): { review: JournalRecordReview; startIso: string; endIso: string } | null {
+  if ((review !== "untimed" && review !== "unlabelled") || !isIsoDay(from) || !isIsoDay(to) || from > to) return null;
+  const spanDays = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+  if (spanDays > (review === "untimed" ? 6 : 0)) return null;
+  return { review, startIso: from, endIso: to };
+}
+
+export function selectJournalRecordGroup<T, G extends {
+  entries: T[];
+  totalMinutes: number;
+}>(group: G, matches: (record: T) => boolean, minutesOf: (record: T) => number): G | null {
+  const entries = group.entries.filter(matches);
+  if (entries.length === 0) return null;
+  return { ...group, entries, totalMinutes: entries.reduce((total, record) => total + minutesOf(record), 0) };
+}

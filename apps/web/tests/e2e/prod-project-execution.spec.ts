@@ -278,6 +278,8 @@ test("E-4 (3.5). a task on project A is created, started and completed", async (
   const form = inMain(page).getByTestId("tasks-create");
   await expect(form).toBeVisible({ timeout: 30_000 });
   await form.locator('input[name="title"]').fill(TASK);
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  await form.locator('input[name="dueDate"]').fill(yesterday);
   await inMain(page).getByTestId("tasks-create-submit").click();
   await expect(inMain(page).getByTestId("tasks-notice-created")).toBeVisible({ timeout: 30_000 });
 
@@ -295,16 +297,25 @@ test("E-4 (3.5). a task on project A is created, started and completed", async (
   await expect(card).toBeVisible();
   const taskId = ((await card.getAttribute("data-testid")) ?? "").replace(/^task-card-/, "");
   expect(taskId).toMatch(/^[0-9a-f-]{36}$/);
+  await page.goto("/lt/dashboard/tasks?view=attention");
+  const attention = inMain(page).getByTestId("tasks-attention");
+  const attentionCard = attention.getByTestId(`task-card-${taskId}`);
+  await expect(attentionCard.getByTestId("task-flag-overdue")).toBeVisible();
+  await expect(inMain(page).getByTestId("tasks-create")).toHaveCount(0);
   for (const action of ["start", "complete"]) {
-    await inMain(page).getByTestId(`task-action-${action}-${taskId}`).click();
+    await attentionCard.getByTestId(`task-action-${action}-${taskId}`).click();
     await expect(inMain(page).getByTestId("tasks-notice-updated")).toBeVisible({ timeout: 30_000 });
+    await expect(page).toHaveURL(url => url.searchParams.get("view") === "attention");
   }
+  await expect(attentionCard).toHaveCount(0);
   // Done work leaves the open list; it is still there behind "closed".
   await page.goto(`/lt/dashboard/tasks?project=${projectA}`);
   const closed = inMain(page).getByTestId("tasks-closed-toggle");
   if (await closed.isVisible().catch(() => false)) await closed.click();
   // Scoped to <main> after a fresh load (hidden streaming copy, see org-roster).
   await expect(page.getByRole("main").getByTestId(`task-card-${taskId}`), "the completed task persists").toBeVisible({ timeout: 30_000 });
+  await page.goto(`/lt/dashboard/tasks?task=${taskId}#task-${taskId}`);
+  await expect(inMain(page).getByTestId(`task-card-${taskId}`), "the notice opens the completed task without toggling the list").toBeVisible();
   await ctx.close();
 });
 

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
+import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
 import {
   JournalInboxEntry,
   type InboxEntry,
@@ -12,6 +13,9 @@ import {
 import { EmptyState } from "@/components/app/empty-state";
 import { chipLinkClassName } from "@/components/ui/Chip";
 import { createClient } from "@/lib/supabase/server";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { Notice } from "@/components/ui/Notice";
+import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import { readReviewableJournalEntryIds } from "@/lib/journal/reviewable-count";
 import { readCounterpartyQueue } from "@/lib/journal/counterparty-review";
 import { queueBucket } from "@/lib/journal/counterparty-review-model";
@@ -41,8 +45,10 @@ const FIELD_LABEL_SLUGS = new Set(["site_name", "tile_type", "area_done"]);
  *  manager records approve / reject / request-changes evidence per entry. */
 export default async function InboxPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ outside?: string | string[]; coverage?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -57,6 +63,23 @@ export default async function InboxPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
+  const filters = await searchParams;
+  const outside = filters?.outside;
+  const unassignedOnly = filters?.coverage === "unassigned" && outside === undefined;
+  const focused = unassignedOnly || outside !== undefined;
+  const workspace = focused ? await getWorkspaceContext() : null;
+  const review = focused ? await getTranslations("companyModel.today") : null;
+  if (outside !== undefined && workspace && review) {
+    const target = workspace.workspaces.find((w) => w.kind === "organization" && w.id === outside);
+    if (!target) return <Notice title={<h1>{review("otherPending")}</h1>}
+      destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("workspaceUnavailable")}</Notice>;
+    if (target.id !== workspace.activeWorkspaceId) {
+      const tOpen = await getTranslations("companyWorkHistory.business.workspace");
+    return <Notice title={<h1>{review("otherPending")}</h1>}
+      action={<OpenWorkspaceButton organizationId={target.id} label={review("openWorkspace")}
+        pendingLabel={tOpen("opening")} errorLabel={tOpen("error")} />}>{review("workspaceChanged")}</Notice>;
+    }
+  }
 
   // Gated reviewable set (migration 0034, applied). A failed RPC — an RLS or
   // network failure, or the function missing (42883) — is UNKNOWN, not an
@@ -86,12 +109,14 @@ export default async function InboxPage({
   // decided there (accept / request correction / dispute), never as an
   // employer confirmation with skill verification. The employer set above is
   // employer-only (20261003150550); this only counts what waits over there.
-  const counterpartyQueue = await readCounterpartyQueue(supabase);
+  const counterpartyQueue = focused ? null : await readCounterpartyQueue(supabase);
   const counterpartyToDecide = (counterpartyQueue ?? []).filter(
     (r) => queueBucket(r) === "to_decide",
   ).length;
 
   let pending: InboxEntry[] = [];
+  const organizationOfEntry = new Map<string, string | null>();
+  let partial = false;
   if (!loadFailed && reviewableIds.length > 0) {
     // LEFT join on workers, never !inner (walk 2026-10-11): a learner's
     // workers row is hidden from their institution by least privilege
@@ -109,7 +134,14 @@ export default async function InboxPage({
     // shown an empty queue over rows that exist.
     if (rowsError) loadFailed = true;
 
-    const unconfirmed = rowsError ? [] : (rows ?? []);
+    const visible = rowsError ? [] : (rows ?? []);
+    partial = visible.length < reviewableIds.length;
+    const unconfirmed = !focused ? visible : visible.filter((row) => {
+      const relation = row.engagement_contexts as unknown as { organization_id?: string | null } | null;
+      const orgId = relation?.organization_id ?? null;
+      organizationOfEntry.set(row.id, orgId);
+      return unassignedOnly ? orgId === null : orgId !== null && orgId !== outside;
+    });
 
     // WHO CAN ACTUALLY DECIDE. Seeing the queue is `manages_organization()`;
     // deciding needs an ACTIVE manager/owner/external_manager engagement in the
@@ -236,6 +268,25 @@ export default async function InboxPage({
         needsClarification: depth.needsClarification,
       };
     });
+  }
+
+  if (workspace && review) {
+    const names = new Map(workspace.workspaces.filter((w) => w.kind === "organization").map((w) => [w.id, w.name]));
+    return (
+      <section className="flex flex-col gap-4" data-testid="outside-organization-queue">
+        <PageTitle>{review(unassignedOnly ? "unassignedAction" : "otherPending")}</PageTitle>
+        {(loadFailed || partial) && <Notice tone="warning">{t("inbox.loadFailed")}</Notice>}
+        {!loadFailed && !partial && pending.length === 0 && <p>{t("inbox.emptyTitle")}</p>}
+        <ul className="flex flex-col gap-3">
+          {pending.map((e) => (
+            <li key={e.id}>
+              <span className="text-sm text-text-secondary">{names.get(organizationOfEntry.get(e.id) ?? "") ?? t("inbox.quick.unnamedOrganization")}</span>
+              <ul><JournalInboxEntry entry={e} /></ul>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
   }
 
   // Confirmed ENTRIES the caller can see (RLS-scoped: own / their org) —

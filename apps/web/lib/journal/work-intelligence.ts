@@ -130,6 +130,7 @@ import {
   isWorkTimeUnit,
   type EntryWorkTime,
   type WorkTimeMetricRow,
+  type WorkTimeLine,
 } from "@/lib/journal/work-time";
 import { EVIDENCE_TIER_RANK, type EvidenceTier } from "@/lib/evidence/evidence-tier";
 import type { EntrySkillProvenance } from "@/lib/journal/entry-skill-source";
@@ -794,6 +795,15 @@ function directionOf(metrics: readonly WorkTimeMetricRow[]): string | null {
   return v || null;
 }
 
+function activityKeyForLine(line: WorkTimeLine, direction: string | null): string {
+  return line.derivedFrom === "fragment_time" ? (line.workTypeKey ?? "").trim() : (direction ?? "");
+}
+
+export function hasUnlabelledWorkHours(time: EntryWorkTime, metrics: readonly WorkTimeMetricRow[]): boolean {
+  const direction = directionOf(metrics);
+  return time.lines.some((line) => line.hours > 0 && !activityKeyForLine(line, direction));
+}
+
 /** The entry's completed OUTPUTS: every `quantity` / `area_done` row in a
  *  NON-time unit, ONE per unit — the latest row for that unit wins, so a
  *  figure sent twice (a header quantity and a module field carrying the
@@ -1123,10 +1133,7 @@ export function deriveWorkIntelligence(
     let entryUnlabelled = false;
     for (const line of d.time.lines) {
       if (line.hours <= 0) continue;
-      const key =
-        line.derivedFrom === "fragment_time"
-          ? (line.workTypeKey ?? "").trim()
-          : (direction ?? "");
+      const key = activityKeyForLine(line, direction);
       if (!key) {
         // A timed part with no kind of work: counted in the denominator,
         // named as unlabelled — never dropped from the reading.

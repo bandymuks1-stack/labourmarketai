@@ -30,6 +30,8 @@ import "server-only";
  *     preview without leaking what the parties wrote to each other.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { workflowApprovalsHref } from "@/lib/approvals/approvals-model";
+import { historicalJournalReviewHref, journalRecordHref } from "@/lib/journal/journal-record-selection";
 
 type DbClient = Pick<SupabaseClient, "from">;
 
@@ -265,10 +267,8 @@ export const NOTIFICATION_ENTITY_HREF: Record<NotificationEntityType, string> = 
   booking_request: "/dashboard/bookings",
   worker_absence: "/dashboard/absences",
   engagement: "/dashboard/bookings",
-  // The approvals area lives ON the network page (constitution: expanded
-  // inside an existing surface, the reports?journalWindow precedent — no new
-  // route). The section anchor is #approvals; the stored href stays the
-  // route, which is what the route-existence guard pins.
+  // The approvals area lives on the existing network route. The resolver
+  // opens that area even when an older event has no usable instance ID.
   workflow_instance: "/dashboard/network",
   // The documents page is where all three document entities live: the
   // worker inventory, the org register and the acknowledgement inbox.
@@ -321,7 +321,7 @@ export const NOTIFICATION_ENTITY_HREF: Record<NotificationEntityType, string> = 
   agency_candidate_offer_response: "/dashboard/company/partners",
 };
 
-const VACANCY_ID_RE =
+const ENTITY_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The canonical surface for a stored event, or undefined for an unknown
@@ -330,7 +330,26 @@ const VACANCY_ID_RE =
 export function notificationEventHref(
   entityType: string,
   metadata?: NotificationEventMetadata,
+  entityId?: string,
 ): string | undefined {
+  const id = typeof entityId === "string" && ENTITY_ID_RE.test(entityId) ? entityId.toLowerCase() : undefined;
+  if (entityType === "work_task") {
+    return id ? `/dashboard/tasks?task=${id}#task-${id}` : NOTIFICATION_ENTITY_HREF.work_task;
+  }
+  if (entityType === "workflow_instance") {
+    return workflowApprovalsHref(entityId);
+  }
+  if (entityType === "journal_entry") {
+    if (metadata?.journalEntryId && ENTITY_ID_RE.test(metadata.journalEntryId)) {
+      return journalRecordHref(metadata.journalEntryId.toLowerCase());
+    }
+    // Historical entity IDs are one-way review hashes. The worker's Journal
+    // can try to resolve them only within their own authorized records.
+    return historicalJournalReviewHref(
+      id,
+      JOURNAL_REVIEW_DECISIONS.find((decision) => decision === metadata?.decision),
+    );
+  }
   // A profile-completion digest lands where the person can actually become
   // matchable (the profile: describe your work → confirm the suggestions),
   // not on the board that would only say it knows too little.
@@ -349,7 +368,7 @@ export function notificationEventHref(
   if (
     entityType === "public_vacancy" &&
     typeof metadata?.vacancyId === "string" &&
-    VACANCY_ID_RE.test(metadata.vacancyId)
+    ENTITY_ID_RE.test(metadata.vacancyId)
   ) {
     return `/jobs/${metadata.vacancyId}`;
   }
@@ -357,16 +376,16 @@ export function notificationEventHref(
   if (
     entityType === "conversation" &&
     typeof metadata?.conversationId === "string" &&
-    VACANCY_ID_RE.test(metadata.conversationId)
+    ENTITY_ID_RE.test(metadata.conversationId)
   ) {
     return `/dashboard/communication/${metadata.conversationId}`;
   }
   // v12: an offer received opens scouting ON THE NEED it is for, where the
   // employer answers it (the page's default selection may be another need).
   if (
-    (entityType === "team_demand_offer" || entityType === "agency_candidate_offer") &&
+    (entityType === "demand_interest_signal" || entityType === "team_demand_offer" || entityType === "agency_candidate_offer") &&
     typeof metadata?.requestId === "string" &&
-    VACANCY_ID_RE.test(metadata.requestId)
+    ENTITY_ID_RE.test(metadata.requestId)
   ) {
     return `/dashboard/company/scouting?request=${metadata.requestId}`;
   }
@@ -424,6 +443,9 @@ const SAFE_METADATA_KEYS = [
   // v12 offer received: the (opaque uuid) id of the need the offer is for,
   // a link target only. Validated as a uuid again when the href is built.
   "requestId",
+  // Opaque journal target for a review notice; the stored event ID dedupes
+  // by review outcome and cannot identify the worker's journal record.
+  "journalEntryId",
   // v10 journal review: one of JOURNAL_REVIEW_DECISIONS — which outcome the
   // worker is being told about. Never the reviewer's note.
   "decision",
@@ -531,6 +553,7 @@ function sanitizeMetadata(
   if (!metadata) return out;
   for (const key of SAFE_METADATA_KEYS) {
     const value = metadata[key];
+    if ((key === "journalEntryId" || key === "requestId") && (typeof value !== "string" || !ENTITY_ID_RE.test(value))) continue;
     if (typeof value === "string" && value.length > 0) {
       out[key] = value.slice(0, 120);
     }

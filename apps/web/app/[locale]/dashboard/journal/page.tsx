@@ -5,6 +5,8 @@ import { orgDisplayName } from "@/lib/company/org-display";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
+import { JOURNAL_REVIEW_DECISIONS } from "@/lib/notifications/events";
+import { findHistoricalJournalReviewEntry } from "@/lib/notifications/message-coalescing";
 import {
   JournalEntryComposer,
   type JournalEngagement,
@@ -55,6 +57,7 @@ import {
 } from "@/lib/journal/work-verification-state";
 import {
   listJournalEntries,
+  listOwnJournalEntriesByIds,
   type JournalEntryListRow,
 } from "@/lib/journal/journal-list-core";
 import { buildEntryDetectedSignals } from "@/lib/journal/entry-detected-signals";
@@ -77,9 +80,11 @@ import {
 } from "@/components/app/evidence-decision-timeline";
 import { EntryReviewPanel } from "@/components/app/entry-review-panel";
 import { readEntryReviewStates } from "@/lib/journal/counterparty-review";
+import { readOwnUnconfirmedEntryIds } from "@/lib/journal/organization-approvals";
 import {
   entryReviewPhase,
   isResubmission,
+  isUuid,
 } from "@/lib/journal/counterparty-review-model";
 import { EmptyState } from "@/components/app/empty-state";
 import { JournalJobContext } from "@/components/app/journal-job-context";
@@ -114,6 +119,7 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { deriveEntryWorkTime, resolveWorkDayDetail } from "@/lib/journal/work-time";
 import {
   WORK_PERIOD_KEYS,
+  hasUnlabelledWorkHours,
   workPeriodBounds,
   type WorkPeriodKey,
 } from "@/lib/journal/work-intelligence";
@@ -148,6 +154,14 @@ import { quickRecordDraftOwner } from "@/lib/journal/quick-record-draft";
 import { JournalCalendar } from "@/components/app/journal/journal-calendar";
 import { JournalDayObject } from "@/components/app/journal/journal-day-object";
 import { buildDayObject } from "@/lib/journal/day-object";
+import {
+  JOURNAL_FOCUSED_RECORDS_ID,
+  historicalJournalReviewHref,
+  journalRecordReviewHref,
+  requestedJournalRecordIds,
+  requestedJournalRecordReview,
+  selectJournalRecordGroup,
+} from "@/lib/journal/journal-record-selection";
 import {
   readDayPhotoPreviews,
   type DayPhotoPreviews,
@@ -218,6 +232,13 @@ export default async function JournalPage({
   searchParams?: Promise<{
     editing?: string | string[];
     date?: string | string[];
+    entry?: string | string[];
+    ownUnconfirmed?: string | string[];
+    reviewNotice?: string | string[];
+    decision?: string | string[];
+    review?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
     skill?: string | string[];
     period?: string | string[];
     compose?: string | string[];
@@ -243,6 +264,13 @@ export default async function JournalPage({
   // narrows the records to ONE day — the day the person tapped on the
   // calendar. Anything that is not a real ISO day is ignored.
   const selectedDate = isIsoDay(sp.date) ? sp.date : null;
+  const explicitRecordIds = requestedJournalRecordIds(sp.entry);
+  const recordReview = requestedJournalRecordReview(sp.review, sp.from, sp.to);
+  const wantsOwnUnconfirmed = sp.ownUnconfirmed !== undefined;
+  const wantsHistoricalReview = sp.reviewNotice !== undefined;
+  const historicalReviewId = isUuid(sp.reviewNotice) ? sp.reviewNotice.toLowerCase() : null;
+  const historicalDecision = JOURNAL_REVIEW_DECISIONS.find((decision) => decision === sp.decision);
+  const hasRecordFocus = explicitRecordIds !== null || sp.review !== undefined || wantsOwnUnconfirmed || wantsHistoricalReview;
   const selectedDateLabel = selectedDate ? formatUtcDate(selectedDate, locale) ?? selectedDate : "";
   const selectedDayGalleryHref = selectedDate
     ? `/dashboard/gallery?fromJournalDay=${selectedDate}`
@@ -299,7 +327,20 @@ export default async function JournalPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/auth/login`);
+  if (!user) {
+    const query = new URLSearchParams();
+    if (selectedDate && explicitRecordIds?.size) query.set("date", selectedDate);
+    for (const id of explicitRecordIds ?? []) query.append("entry", id);
+    if (isUuid(sp.ownUnconfirmed)) query.set("ownUnconfirmed", sp.ownUnconfirmed);
+    const href = wantsHistoricalReview
+      ? historicalJournalReviewHref(historicalReviewId ?? undefined, historicalDecision)
+      : query.size > 0
+        ? `/dashboard/journal?${query}#${JOURNAL_FOCUSED_RECORDS_ID}`
+        : recordReview ? journalRecordReviewHref(recordReview.review, recordReview) : null;
+    redirect(href
+      ? `/${locale}/auth/login?next=${encodeURIComponent(`/${locale}${href}`)}`
+      : `/${locale}/auth/login`);
+  }
 
   // Worker row, the submitter's own display name (owner UX recovery v1: every
   // journal entry names who submitted it), the active worker-side engagements
@@ -374,6 +415,10 @@ export default async function JournalPage({
   // context at the organization the person acts for is preselected.
   const activeWorkspaceOrgId = workspaceForDefault.activeWorkspaceId;
   const activeOrganizationId = activeOrganizationOf(workspaceForDefault);
+  const ownUnconfirmedOrganizationId =
+    isUuid(sp.ownUnconfirmed) && sp.ownUnconfirmed === activeOrganizationId
+      ? sp.ownUnconfirmed
+      : null;
   const actingWorkspace =
     workspaceForDefault.workspaces.find(
       (w) => w.id === activeWorkspaceOrgId && w.kind === "organization",
@@ -811,6 +856,45 @@ export default async function JournalPage({
   const entries: JournalEntryRow[] | null = entriesRead.ok
     ? entriesRead.entries
     : null;
+  const historicalRecordId = historicalReviewId && entries
+    ? findHistoricalJournalReviewEntry(
+        historicalReviewId,
+        entries,
+        historicalDecision ? [historicalDecision] : JOURNAL_REVIEW_DECISIONS,
+      )
+    : null;
+  if (wantsHistoricalReview && !historicalRecordId) {
+    const tNotice = await getTranslations("auth.notifications.types");
+    return (
+      <section id={JOURNAL_FOCUSED_RECORDS_ID} className="flex scroll-mt-20 flex-col gap-2" data-testid="journal-historical-review">
+        <PageTitle>{tNotice("event_journal_review_decided")}</PageTitle>
+        <p role="status" className="text-sm text-text-secondary">
+          {entries === null || (entriesRead.ok && entriesRead.coverage.truncated)
+            ? t("listUnavailableTitle")
+            : t("errors.entryNotFound")}
+        </p>
+      </section>
+    );
+  }
+  const noticeRecordIds = historicalRecordId ? new Set([historicalRecordId]) : explicitRecordIds;
+  const ownUnconfirmedIds = ownUnconfirmedOrganizationId
+    ? await readOwnUnconfirmedEntryIds(ownUnconfirmedOrganizationId)
+    : [];
+  const requestedRecords = wantsOwnUnconfirmed
+    ? new Set((ownUnconfirmedIds ?? []).filter((id) => !noticeRecordIds || noticeRecordIds.has(id)))
+    : noticeRecordIds;
+  const displayedRecords = requestedRecords && entries
+    ? entries.filter((row) => requestedRecords.has(row.id))
+    : entries;
+  // Supplement just the selected cards when their entries predate the bounded diary.
+  const fallbackEntries = await (async () => {
+    if (!requestedRecords || !entriesRead.ok || !entriesRead.coverage.truncated) return [];
+    const inDiary = new Set((displayedRecords ?? []).map((row) => row.id));
+    const missing = [...requestedRecords].filter((id) => !inDiary.has(id));
+    return listOwnJournalEntriesByIds({ supabase, userId: user.id }, worker.id, missing);
+  })();
+  const selectedRecordsUnavailable = ownUnconfirmedIds === null || fallbackEntries === null;
+  const recordEntries = displayedRecords && [...displayedRecords, ...(fallbackEntries ?? [])];
   // What each listed correction ANSWERED (walk work-verification 2026-10-25):
   // the decided original is not a card (counted once), so its decision and
   // note reach the worker only through its correction's card. Provenance
@@ -827,13 +911,13 @@ export default async function JournalPage({
   // read (null) shows no review panel - unknown is never rendered as "none".
   const reviewStateIds = [
     ...new Set(
-      (entries ?? []).flatMap((e) =>
+      (recordEntries ?? []).flatMap((e) =>
         e.correction_of ? [e.id, e.correction_of] : [e.id],
       ),
     ),
   ];
   const reviewStates =
-    entries && entries.length > 0
+    recordEntries && recordEntries.length > 0
       ? await readEntryReviewStates(supabase, reviewStateIds)
       : null;
   // Originals that already have a live correction among the read entries:
@@ -887,7 +971,7 @@ export default async function JournalPage({
     if (r.skill_id && slug) skillIdToSlug.set(r.skill_id as string, slug);
   }
   const editingRow = editingId
-    ? ((entries ?? []).find(
+    ? ((recordEntries ?? []).find(
         (e) =>
           e.id === editingId &&
           (e.journal_entry_confirmations ?? []).length === 0,
@@ -1077,14 +1161,14 @@ export default async function JournalPage({
   // group header and the agenda on different days for anyone off UTC.
   // Entries arrive created_at-desc, so consecutive same-day rows group in
   // order; no sort, no new data.
-  const entryDayGroups: {
+  type EntryDayGroup = {
     key: string;
     label: string;
     /** ISO day (YYYY-MM-DD) — the ?date= navigation key for this group. */
     isoKey: string;
     totalMinutes: number;
     entries: JournalEntryRow[];
-  }[] = [];
+  };
   /**
    * THE DAY AN ENTRY BELONGS TO — the day WORKED, resolved by THE canonical
    * work-time rule (`resolveWorkDayDetail`, work-time.ts).
@@ -1121,48 +1205,41 @@ export default async function JournalPage({
         (linksByEntry.get(e.id) ?? []).includes(skillFilter.id),
       )
     : (entries ?? []);
-  // Entries arrive `created_at`-desc, which is no longer the same order as the
-  // day worked — so they are re-sorted by the resolved day before grouping.
-  // Without this an entry logged today for last week would open its own group
-  // between two of today's rows instead of joining last week's day.
-  const diaryEntriesByDay = [...diaryEntries].sort((a, b) => {
-    const cmp = isoDayOf(b).localeCompare(isoDayOf(a));
-    return cmp !== 0 ? cmp : b.created_at.localeCompare(a.created_at);
+  // Calendar totals and focused records use the same work-time reading.
+  const readEntryTime = (e: JournalEntryRow) => deriveEntryWorkTime({
+    entryId: e.id,
+    createdAt: e.created_at,
+    originalText: e.original_text,
+    metrics: e.journal_entry_metrics ?? [],
   });
-  for (const e of diaryEntriesByDay) {
-    const isoKey = isoDayOf(e);
-    const label = formatUtcDate(isoKey, locale) ?? "";
-    // Day total through THE canonical work-time rule (owner ruling
-    // 2026-08-18). This used to read only the entry-level `quantity` metric,
-    // so an entry recorded as per-activity fragments ("3 val. plyteles, 2 val.
-    // glaistas") showed NO hours here while the calendar and the timesheet
-    // showed 5 — the exact three-answers defect `work-time.ts` was written to
-    // end. `days`-unit and non-time quantities still never become hours.
-    const mins = Math.round(
-      deriveEntryWorkTime({
-        entryId: e.id,
-        createdAt: e.created_at,
-        originalText: e.original_text,
-        metrics: e.journal_entry_metrics ?? [],
-      }).totalHours * 60,
-    );
-    const last = entryDayGroups[entryDayGroups.length - 1];
-    // Keyed by the ISO day, not by the formatted label: two different days can
-    // format identically in some locales, and the key is what `?date=` filters
-    // on — so the label must never be the identity.
-    if (last && last.isoKey === isoKey) {
-      last.entries.push(e);
-      last.totalMinutes += mins;
-    } else {
-      entryDayGroups.push({
-        key: isoKey,
-        label,
-        isoKey,
-        totalMinutes: mins,
-        entries: [e],
-      });
+  const entryMinutes = (e: JournalEntryRow) => Math.round(readEntryTime(e).totalHours * 60);
+  const groupByWorkDay = (rows: readonly JournalEntryRow[]): EntryDayGroup[] => {
+    // A record logged today for last week belongs with last week's records.
+    const sorted = [...rows].sort((a, b) => {
+      const cmp = isoDayOf(b).localeCompare(isoDayOf(a));
+      return cmp !== 0 ? cmp : b.created_at.localeCompare(a.created_at);
+    });
+    const groups: EntryDayGroup[] = [];
+    for (const e of sorted) {
+      const isoKey = isoDayOf(e);
+      const mins = entryMinutes(e);
+      const last = groups[groups.length - 1];
+      if (last && last.isoKey === isoKey) {
+        last.entries.push(e);
+        last.totalMinutes += mins;
+      } else {
+        groups.push({
+          key: isoKey,
+          label: formatUtcDate(isoKey, locale) ?? "",
+          isoKey,
+          totalMinutes: mins,
+          entries: [e],
+        });
+      }
     }
-  }
+    return groups;
+  };
+  const entryDayGroups = groupByWorkDay(diaryEntries);
   // The calendar reads the SAME day groups the diary renders — one grouping,
   // one set of figures, so a cell can never disagree with the day card.
   // THE ORGANIZATION'S LAYER on the same calendar (owner §11, PAST = ACTUAL):
@@ -1180,7 +1257,7 @@ export default async function JournalPage({
     scale: calendarScale,
     anchor: resolveAnchor({
       requested: sp.month,
-      selected: selectedDate,
+      selected: selectedDate ?? recordReview?.endIso ?? null,
       today: todayIsoKey,
       scale: calendarScale,
     }),
@@ -1247,9 +1324,28 @@ export default async function JournalPage({
               g.isoKey >= calendarGrid.rangeStart && g.isoKey <= calendarGrid.rangeEnd,
           )
         : entryDayGroups;
+  const displayedDayGroups = requestedRecords
+    ? groupByWorkDay(recordEntries ?? []).filter((group) => !selectedDate || group.isoKey === selectedDate)
+    : hasRecordFocus ? scopedDayGroups.flatMap((group) => {
+        const matches = (e: JournalEntryRow) => {
+          if (!recordReview || group.isoKey < recordReview.startIso || group.isoKey > recordReview.endIso) return false;
+          const time = readEntryTime(e);
+          return recordReview.review === "untimed"
+            ? time.lines.length === 0
+            : hasUnlabelledWorkHours(time, e.journal_entry_metrics ?? []);
+        };
+        const selected = selectJournalRecordGroup(group, matches, entryMinutes);
+        return selected ? [selected] : [];
+      })
+    : scopedDayGroups;
   const visibleDayGroups =
-    diaryScope === "day" ? scopedDayGroups : scopedDayGroups.slice(0, DIARY_DAY_LIMIT);
-  const hiddenDayCount = Math.max(0, scopedDayGroups.length - visibleDayGroups.length);
+    diaryScope === "day" || hasRecordFocus ? displayedDayGroups : displayedDayGroups.slice(0, DIARY_DAY_LIMIT);
+  const focusedRecordCount = hasRecordFocus
+    ? visibleDayGroups.reduce((total, group) => total + group.entries.length, 0)
+    : 0;
+  const focusTruncated = Boolean(recordReview) && entriesRead.ok && entriesRead.coverage.truncated;
+  const reviewLabels = recordReview ? await getTranslations("todayScreen.home.open") : null;
+  const hiddenDayCount = Math.max(0, displayedDayGroups.length - visibleDayGroups.length);
   // Query params the calendar must keep when it changes the day — a skill
   // drill-down or a chosen period is not undone by tapping a date.
   const calendarCarry: Record<string, string> = {};
@@ -1261,7 +1357,7 @@ export default async function JournalPage({
   // the cards below render — plus the day's own photo previews under the
   // viewer's session. A day with no entries draws no object.
   const selectedDayGroup =
-    dayFilterActive && selectedDate
+    dayFilterActive && selectedDate && !hasRecordFocus
       ? (entryDayGroups.find((g) => g.isoKey === selectedDate) ?? null)
       : null;
   let dayObject: ReturnType<typeof buildDayObject> | null = null;
@@ -1822,17 +1918,28 @@ export default async function JournalPage({
         )}
           </div>
         </details>
-        {entries === null ? (
+        {entries === null || selectedRecordsUnavailable ? (
           /* The list read FAILED. Not an empty journal and not an empty day:
              no first-entry door, no "nothing on this day" (SEP-7). */
           <div
+            id={hasRecordFocus ? JOURNAL_FOCUSED_RECORDS_ID : undefined}
             role="status"
-            className="flex flex-col gap-1 rounded-md border border-border-subtle bg-surface-1/40 px-4 py-4"
+            className="flex scroll-mt-20 flex-col gap-1 rounded-md border border-border-subtle bg-surface-1/40 px-4 py-4"
             data-testid="journal-list-unavailable"
           >
             <p className="text-sm font-medium text-text-primary">{t("listUnavailableTitle")}</p>
             <p className="text-sm leading-relaxed text-text-secondary">{t("listUnavailable")}</p>
           </div>
+        ) : hasRecordFocus && focusedRecordCount === 0 ? (
+          <p
+            id={JOURNAL_FOCUSED_RECORDS_ID}
+            className="scroll-mt-20 text-sm text-text-secondary"
+            role="status"
+          >
+            {focusTruncated
+              ? t("intelligence.coverageTruncated", { count: entries?.length ?? 0 })
+              : t("errors.entryNotFound")}
+          </p>
         ) : diaryScope !== "recent" && visibleDayGroups.length === 0 ? (
           /* A day — or a period — the person navigated to that holds no
              records. A real answer over a known window (SEP-7: a recorded
@@ -1857,7 +1964,7 @@ export default async function JournalPage({
               {t("dayNav.recordOnDay")} →
             </Link>
           </Card>
-        ) : (entries ?? []).length === 0 ? (
+        ) : !hasRecordFocus && (entries ?? []).length === 0 ? (
           <EmptyState
             testId="journal-empty-state"
             title={t("listEmptyTitle")}
@@ -1873,7 +1980,22 @@ export default async function JournalPage({
             cta={{ label: t("listEmptyCta"), href: "/dashboard?intent=log-work", variant: "secondary" }}
           />
         ) : (
-          <div className="flex flex-col gap-4">
+          <div
+            id={hasRecordFocus ? JOURNAL_FOCUSED_RECORDS_ID : undefined}
+            className="flex scroll-mt-20 flex-col gap-4"
+          >
+            {recordReview && reviewLabels && (
+              <p className="text-sm font-medium text-text-primary">
+                {reviewLabels(recordReview.review, { n: focusedRecordCount })}
+              </p>
+            )}
+            {focusTruncated ? (
+              <p className="text-sm text-text-secondary" role="status">
+                {t("intelligence.coverageTruncated", { count: entries?.length ?? 0 })}
+              </p>
+            ) : requestedRecords && focusedRecordCount < requestedRecords.size ? (
+              <p className="text-sm text-text-secondary" role="status">{t("errors.entryNotFound")}</p>
+            ) : null}
             {(() => {
               // THE STREAM'S SCALE (premium journal, 2026-09-29): each day's
               // bar is drawn against the longest day on screen — the same
@@ -1903,7 +2025,7 @@ export default async function JournalPage({
               return (
                 <details
                   key={group.key}
-                  open={idx === 0}
+                  open={hasRecordFocus || idx === 0}
                   className="group card-border"
                   data-testid="journal-day-group"
                   data-day={group.key}
