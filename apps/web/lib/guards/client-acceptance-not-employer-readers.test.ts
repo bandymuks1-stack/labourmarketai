@@ -108,13 +108,23 @@ describe("static pins for readers whose queries are inside large functions", () 
     ["agency pool confirmation count", "lib/agency/pool.ts", /confirmedEntriesByWorker\(entries\)/],
     ["capability registry journal.list confirmations", "lib/capabilities/registry.ts", /confirmations: withoutCounterpartyRows\(e\.journal_entry_confirmations\)\.length/],
     ["task evidence confirmedAt", "lib/journal/task-evidence.ts", /journal_entry_confirmations\(confirmation_scope, created_at, confirmer_id\)[\s\S]{0,12000}isConfirmedEntry\(confirmations/],
-    ["weekly intelligence confirmedCount", "lib/worker/weekly-intelligence.ts", /select\("entry_id, confirmation_scope, created_at, confirmer_id"\)[\s\S]{0,900}countConfirmedEntries/],
   ];
   for (const [name, file, rx] of cases) {
     it(`${name} filters counterparty rows`, () => {
       expect(read(file)).toMatch(rx);
     });
   }
+
+  it("weekly intelligence feeds independently approved employer rows into the confirmed count", () => {
+    const source = read("lib/worker/weekly-intelligence.ts");
+    const start = source.indexOf("async function readOwnWeeklyJournalFacts(");
+    const end = source.indexOf("export const getWeeklyPersonalIntelligence", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const weekly = source.slice(start, end);
+    expect(weekly).toMatch(/\.from\("journal_entry_confirmations"\)\s*\.select\("entry_id, confirmation_scope, created_at, confirmer_id", completeCoverage \? \{ count: "exact" \} : undefined\)/);
+    expect(weekly).toMatch(/confirmedCount = countConfirmedEntries\([\s\S]{0,240}journal_entry_confirmations: byEntry\.get\(e\.id\)[\s\S]{0,90}subjectProfileId,/);
+  });
 });
 
 describe("readers that derive through the shared review derivation are employer-only by construction", () => {

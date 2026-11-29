@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CORE_NAV_IDS, getCoreNavItems } from "@/lib/config/navigation";
+import { CORE_NAV_IDS, getCoreNavItems, getHeaderOverflowNavItems } from "@/lib/config/navigation";
+import { menuAreaHref, phoneMenuAreas } from "@/lib/navigation/dashboard-menu-areas";
 import { actingRoleForWorkspace } from "@/lib/company/organization-switch";
 import {
   CUSTOMER_HEADER_DOORS,
@@ -35,7 +36,9 @@ describe("the header follows the acting role, the primary row stays the core loo
   it("the acting role comes from the ONE resolver, with the held roles", () => {
     expect(header).toMatch(/actingRoleForWorkspace\(activeWorkspace, auth\?\.roles \?\? \[\]\)/);
     expect(header).toMatch(
-      /const overflow = \[\.\.\.organizationAreas, \.\.\.customerDoors, \.\.\.getHeaderOverflowNavItems\(\{ isAdmin \}\)\]/,
+      // The worker's own doors (job search, offers) lead, then the
+      // organization's, the customer's and the catalogue's (2026-11-22).
+      /const overflow = \[\.\.\.personalDoors, \.\.\.organizationAreas, \.\.\.customerDoors, \.\.\.getHeaderOverflowNavItems\(\{ isAdmin \}\)\]/,
     );
   });
 
@@ -79,7 +82,10 @@ describe("the header follows the acting role, the primary row stays the core loo
 
   it("a customer finds their requests first in More — by the HELD role, like the page's gate", () => {
     expect(header).toMatch(/const customerDoors = customerHeaderDoors\(auth\?\.roles \?\? \[\], activeWorkspace\);/);
-    expect(CUSTOMER_HEADER_DOORS.map((d) => d.href)).toEqual(["/dashboard/buyer"]);
+    expect(CUSTOMER_HEADER_DOORS.map(({ href, tabLabelKey }) => [href, tabLabelKey])).toEqual([
+      ["/dashboard/buyer", "roleDashboards.buyer.title"],
+      ["/dashboard/buyer?tab=menu", "activitySetupHub.buyer"],
+    ]);
     expect(existsSync(join(__dirname, "../../app/[locale]/dashboard/buyer/page.tsx"))).toBe(true);
     const coreHrefs = new Set(getCoreNavItems().map((i) => i.href));
     for (const d of CUSTOMER_HEADER_DOORS) expect(coreHrefs.has(d.href)).toBe(false);
@@ -99,4 +105,40 @@ describe("the header follows the acting role, the primary row stays the core loo
     const buyer = readFileSync(join(__dirname, "../../app/[locale]/dashboard/buyer/page.tsx"), "utf8");
     expect(buyer).toMatch(/requireRoleOrRedirect\(locale, "customer"\)/);
   });
+});
+
+
+describe("the phone Menu keeps every admitted direct action exactly once", () => {
+  const primary = getCoreNavItems();
+  it("keeps the existing pending-invitations count on the mobile home logo", () => {
+    expect(header).toContain('primary.some(item => item.id === "overview") ? badges.overview ?? 0');
+    const logo = header.match(/data-testid="shell-logo-home"[\s\S]*?<\/Link>/)?.[0];
+    expect(logo).toContain('invitations > 0');
+    expect(logo).toContain('<NavBadge id="home-invitations" count={invitations}');
+    expect(logo).toContain('"md:hidden"');
+  });
+  for (const actor of ["company", "agency", "personal", "customer"] as const) {
+    it(`preserves ${actor} routes and granted scopes`, () => {
+      const organization = actor === "company" || actor === "agency";
+      const areas = organization ? organizationHeaderAreas(actor, { education: true }) : [];
+      const customer = customerHeaderDoors(actor === "customer" ? ["worker", "customer"] : ["worker"], { kind: "personal" });
+      const extras = getHeaderOverflowNavItems({ isAdmin: actor === "company" });
+      const all = [...primary, ...areas, ...customer, ...extras];
+      for (const hasHub of [false, true]) {
+        const covered = hasHub ? ["/dashboard/company/people", "/dashboard/projects", "/dashboard/company/history"] : [];
+        const { core, directDirectories, places, company } = phoneMenuAreas(primary, all, areas, covered);
+        expect(ids(core)).toEqual(CORE_NAV_IDS.slice(1));
+        expect(ids(directDirectories)).toEqual(actor === "company" ? ["area:people", "admin"]
+          : actor === "agency" ? ["area:people"] : actor === "customer" ? ["area:buyer", "area:buyer-menu"] : []);
+        const actual = [...core, ...directDirectories, ...places, ...company].map(menuAreaHref);
+        expect(new Set(actual).size).toBe(actual.length);
+        expect(actual.toSorted()).toEqual(all.filter(item => item.id !== "overview"
+          && (primary.includes(item) || !covered.includes(menuAreaHref(item)))).map(menuAreaHref).toSorted());
+        expect(actual.includes("/dashboard/admin")).toBe(actor === "company");
+        expect(actual.includes("/dashboard/company/people?view=menu")).toBe(organization);
+        expect(ids(places)).not.toContain("area:buyer");
+        expect(company.length > 0).toBe(!hasHub && organization);
+      }
+    });
+  }
 });

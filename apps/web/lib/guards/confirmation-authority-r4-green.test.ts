@@ -45,8 +45,14 @@ describe("R-4 GREEN — the read: governance members without a reviewer engageme
     expect(panel).toMatch(/viewerIsRegisteredOwner && governanceWithoutReviewer\.length > 0/);
   });
 
-  it("is a read only — the model writes nothing and calls no RPC", () => {
-    expect(model).not.toMatch(/\.rpc\(|\.insert\(|\.update\(|\.upsert\(|\.delete\(/);
+  it("keeps the ordinary reader RPC-free and limits the focused reader to existing authority reads", () => {
+    expect(model).not.toMatch(/\.insert\(|\.update\(|\.upsert\(|\.delete\(/);
+    const focused = model.indexOf("export async function readOrgMemberReviewSelection");
+    expect(focused).toBeGreaterThan(0);
+    expect(model.slice(0, focused)).not.toContain(".rpc(");
+    expect([...model.slice(focused).matchAll(/\.rpc\(("[^"]+")/g)].map((call) => call[1]))
+      .toEqual(['"manages_organization"', '"is_admin"']);
+    expect(model.slice(focused).match(/\.rpc\(/g)).toHaveLength(2);
   });
 });
 
