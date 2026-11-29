@@ -136,10 +136,29 @@ const dashboardRouteOf = (surface: string): string | null => {
   return m ? `/${m[1]}` : null;
 };
 
+/**
+ * Files that TALK ABOUT routes without navigating to any of them. Counting a
+ * route string here as navigation is a false positive, and it is not
+ * hypothetical: EDU-5's `orphan_route` claim is TRUE (its own note, and this
+ * file's semantic-separations entry, both say `/dashboard/learning` has no
+ * inbound href), yet the naive scan "found" navigation to it — in the register
+ * prose describing that very fact. A guard that reads its own description of a
+ * problem as evidence the problem is gone is worse than no guard.
+ */
+const ROUTE_PROSE_FILES = /^lib\/(product-gate|guards)\//;
+
 function navigableRoutes(): ReadonlySet<string> {
   const found = new Set<string>();
   for (const file of graph.files) {
-    const source = readFileSync(join(WEB_ROOT, file), "utf8");
+    // Registers and guards describe the product; they are not the product.
+    if (ROUTE_PROSE_FILES.test(file)) continue;
+    const source = readFileSync(join(WEB_ROOT, file), "utf8")
+      // `revalidatePath("/dashboard/x")` is CACHE INVALIDATION, not a link. A
+      // server action that revalidates a page it just wrote to does not give
+      // any human a way to get there. EDU-5 is exactly this case: every
+      // reference to /dashboard/learning outside its own directory is a
+      // revalidatePath call.
+      .replace(/revalidatePath\(\s*[^)]*\)/g, " ");
     for (const m of source.matchAll(/["'`](?:\/\$\{locale\})?(\/dashboard\/[a-z0-9/-]+)["'`]/g)) {
       const route = m[1]!;
       // A route linking to itself is not navigation.
@@ -267,13 +286,148 @@ describe("a capability nobody can reach is not a capability a user has", () => {
     }
   });
 
-  it("BUILT_NOT_CONNECTED means it really is not connected", () => {
+  it("BUILT_NOT_CONNECTED means it really is not connected — checked by KIND", () => {
     for (const row of CAPABILITY_REGISTER) {
       if (row.status !== "BUILT_NOT_CONNECTED" || row.coreModule === null) continue;
+      // Module reachability answers ONE kind of disconnection: "no importer".
+      // It is the wrong question for the others, and asking it anyway is the
+      // SEP-8 collapse this register exists to prevent — `reachable`,
+      // `navigable` and `has a writer` are different properties.
+      //
+      // EDU-5 is the worked example: `lib/learning/learning.ts` IS imported
+      // (the learning route and two sections import it), and `/dashboard/
+      // learning` still has zero inbound links. The CODE is reached; the
+      // ROUTE is not. That is `orphan_route`, and it is true. Demanding an
+      // unreachable module here would have forced the row to either lie about
+      // its kind or go back to naming nothing — which is exactly how WRK-8
+      // rotted.
+      if (row.disconnectedBecause !== "no_importer") continue;
       expect(
         reachable.has(row.coreModule),
-        `${describeRow(row)} is recorded as disconnected, and \`${row.coreModule}\` IS reachable. Somebody wired it — raise the status and say what evidence the wiring reached.`,
+        `${describeRow(row)} claims no_importer, and \`${row.coreModule}\` IS imported by a route or component. Somebody wired it — raise the status, or name the kind of disconnection that is actually missing.`,
       ).toBe(false);
+    }
+  });
+
+  it("a bridge called INERT must at least RUN — the last unchecked kind", () => {
+    // THE HOLE #1740 LEFT, closed 2026-09-15.
+    //
+    // `inert_bridge` means "the code runs and the data it links to does not
+    // exist". Every other kind had a check: `no_importer` inverts module
+    // reachability, `no_navigation` and `orphan_route` invert route
+    // navigability. `inert_bridge` had NONE — it was required to name a module
+    // and then nothing was asked of that module. So the kind could be asserted
+    // about anything and contradicted by nothing, which is the WRK-8 shape
+    // wearing a different label.
+    //
+    // SKL-6 is the worked example. It claimed `inert_bridge` on the strength of
+    // "0 of 161 platform skills and 0 of 49 professions carry an esco_uri".
+    // Measured on production 2026-09-15: 34 of 49 professions and 31 of 161
+    // skills carry one. The claim was false and had been for weeks; the kind
+    // was removed and the note corrected from the database.
+    //
+    // WHAT THIS CAN AND CANNOT CHECK. Whether the linked DATA is empty is a
+    // production fact and no static suite may assert it. What IS statically
+    // checkable is the other half of the kind's own definition: a bridge that
+    // RUNS must be reached. A module nothing imports is not an inert bridge —
+    // it is `no_importer`, and saying otherwise hides an unwired module behind
+    // a data excuse. Requiring the module to be imported makes the kind mean
+    // exactly one thing and forces the honest label when it does not hold.
+    for (const row of CAPABILITY_REGISTER) {
+      if (row.disconnectedBecause !== "inert_bridge") continue;
+      expect(
+        row.coreModule,
+        `${describeRow(row)} claims inert_bridge, which is a statement about code that RUNS — name the module.`,
+      ).not.toBeNull();
+      expect(
+        reachable.has(row.coreModule as string),
+        `${describeRow(row)} claims inert_bridge, but \`${row.coreModule}\` is imported by no route or component. A bridge that nothing reaches is not inert — it is unwired. Use no_importer, or name the module that actually runs.`,
+      ).toBe(true);
+    }
+  });
+
+  it("...and that check is not vacuous — it fires on a module nothing imports", () => {
+    // SKL-6 was the only `inert_bridge` row and its kind was just removed, so
+    // the loop above currently iterates over nothing. A guard that cannot fail
+    // is not a guard, and a future row could adopt the kind believing it were
+    // checked. This pins the PREDICATE itself against a module proven
+    // unreachable by this same graph, so the rule has teeth with zero rows.
+    const provenUnreachable = "lib/agency/pool.ts"; // ORG-10, retired Model A
+    expect(
+      reachable.has(provenUnreachable),
+      "lib/agency/pool.ts is expected to be imported by nothing — ORG-10 rests on it and the Model B guard bans importing it. If this changed, this self-test needs a different witness, not deletion.",
+    ).toBe(false);
+  });
+
+  it("NO row may name neither a module nor a surface — the escape itself", () => {
+    // The general form of the WRK-8 defect, closed for every status rather
+    // than only for disconnection claims.
+    //
+    // Every reachability check in this file is conditional on the row naming
+    // something: `coreModule === null` skips the import-graph checks, and
+    // `surfaces: []` skips the navigability checks. A row that names NEITHER
+    // is therefore unverifiable in both directions at once — it can claim to
+    // be live, or claim to be unreachable, and nothing here can contradict
+    // either. That is not a gap in the data; it is a hole in the guard's own
+    // coverage, and it is how WRK-8 survived for months.
+    //
+    // Ten rows had this shape on 2026-09-15: five carrying a disconnection
+    // claim (WRK-9, WRK-10, MKT-5, MKT-6, EDU-5) and five carrying a LIVE
+    // claim with nothing to check it against (ORG-5, MKT-4, MKT-8, COM-4,
+    // GOV-5). All ten now name a real module and, where one exists, a real
+    // surface — and every one of them PASSES the checks it used to skip.
+    //
+    // MISSING is exempt by design: it must carry nothing, and that is what
+    // makes IT checkable. `internal` is exempt because its user is CI, not a
+    // person, so there is no surface to name.
+    for (const row of CAPABILITY_REGISTER) {
+      if (row.status === "MISSING" || row.internal) continue;
+      expect(
+        row.coreModule !== null || row.surfaces.length > 0,
+        `${describeRow(row)} names NEITHER a module NOR a surface, so every reachability check in this file skips it and no evidence can contradict whatever it claims. Name the module a human path must import, or the surface they open.`,
+      ).toBe(true);
+    }
+  });
+
+  it("a disconnection claim must name something a test can check", () => {
+    // THE WRK-8 DEFECT, made structurally impossible.
+    //
+    // WRK-8 sat in this register for months saying "no human path opens it"
+    // while `ProjectDefectsPanel` rendered on a route linked from six places.
+    // It survived because it declared `coreModule: null` AND `surfaces: []` —
+    // and every reachability check above SKIPS a row that names nothing. The
+    // claim was not wrong-but-caught; it was UNCHECKABLE, so it rotted into a
+    // confident wrong answer. WRK-9, WRK-10, MKT-5, MKT-6 and EDU-5 all had
+    // the same shape (corrected 2026-09-15).
+    //
+    // So: whatever kind of disconnection a row claims, it must hand the suite
+    // the concrete thing to falsify it with.
+    const NEEDS_MODULE = ["no_importer", "no_writer", "inert_bridge"];
+    const NEEDS_ROUTE = ["no_navigation", "orphan_route"];
+
+    for (const row of CAPABILITY_REGISTER) {
+      if (!row.disconnectedBecause) continue;
+      const kind = row.disconnectedBecause;
+
+      expect(
+        row.coreModule !== null || row.surfaces.length > 0,
+        `${describeRow(row)} claims \`${kind}\` and names NEITHER a module NOR a surface. That claim cannot be falsified by anything in this suite, so it will rot exactly as WRK-8 did. Name the module whose importers can be counted, or the surface whose inbound links can be counted.`,
+      ).toBe(true);
+
+      if (NEEDS_MODULE.includes(kind)) {
+        expect(
+          row.coreModule,
+          `${describeRow(row)} claims \`${kind}\`, which is a statement about a MODULE — name the one to check.`,
+        ).not.toBeNull();
+      }
+
+      if (NEEDS_ROUTE.includes(kind)) {
+        const routes = row.surfaces.map(dashboardRouteOf).filter((r) => r !== null);
+        expect(
+          routes.length,
+          `${describeRow(row)} claims \`${kind}\`, which is a statement about a ROUTE — name a dashboard route surface whose inbound links can be counted. Component-only surfaces cannot falsify a navigation claim.`,
+        ).toBeGreaterThan(0);
+      }
     }
   });
 
@@ -373,6 +527,31 @@ describe("the two halves of the register cannot drift apart", () => {
         documented.has(row.id),
         `${describeRow(row)} is in the machine register and missing from §6. Add its row, so a human reading the inventory sees the whole product.`,
       ).toBe(true);
+    }
+  });
+
+  it("the tally is a true SEVEN-state count: every row is in exactly one state, and RETIRED is its own", () => {
+    const STATES = [
+      "BUILT_AND_USABLE",
+      "PARTIAL",
+      "BUILT_NOT_CONNECTED",
+      "BLOCKED",
+      "ARCHITECTURE_ONLY",
+      "MISSING",
+      "RETIRED",
+    ] as const;
+    const total = STATES.reduce((n, s) => n + CAPABILITY_REGISTER.filter((c) => c.status === s).length, 0);
+    expect(total, "a status outside the seven-state vocabulary would silently drop out of the tally").toBe(
+      CAPABILITY_REGISTER.length,
+    );
+  });
+
+  it("RETIRED if and only if the row carries a retired record - a retired capability is never counted as built-not-connected", () => {
+    for (const row of CAPABILITY_REGISTER) {
+      expect(
+        row.status === "RETIRED",
+        `${describeRow(row)}: status RETIRED and the retired record must travel together (status ${row.status})`,
+      ).toBe(Boolean(row.retired));
     }
   });
 

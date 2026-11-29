@@ -179,6 +179,88 @@ export async function loadOwnProjectLedgers(
   return out;
 }
 
+/**
+ * PER-13 on the OPPORTUNITY context (Step B). The ledger was built for three
+ * contexts and mounted for one; this is the second, and it adds no new
+ * derivation — it is `loadRequirementLedger` with `kind: "opportunity"`, the
+ * branch that has existed all along and had no caller.
+ *
+ * Bounded exactly like the project loader above and for the same reason: the
+ * board read and every person read are request-cached, so k opportunities cost
+ * k card lookups plus one of each shared read. An opportunity whose ledger does
+ * not answer is simply absent from the map — the card then renders without it
+ * rather than showing a person an empty requirement list that reads as
+ * "nothing is required of you".
+ */
+export const OWN_OPPORTUNITY_LEDGERS_LIMIT = 5;
+
+export async function loadOwnOpportunityLedgers(
+  requestIds: readonly string[],
+): Promise<Map<string, RequirementLedger>> {
+  const out = new Map<string, RequirementLedger>();
+  const distinct = [...new Set(requestIds)].slice(0, OWN_OPPORTUNITY_LEDGERS_LIMIT);
+  if (distinct.length === 0) return out;
+  const personId = await getOwnWorkerId();
+  if (!personId) return out;
+  const results = await Promise.all(
+    distinct.map((requestId) =>
+      loadRequirementLedger({
+        personId,
+        context: { kind: "opportunity", requestId },
+      }).catch(() => null),
+    ),
+  );
+  results.forEach((r, i) => {
+    if (r && r.kind === "ok") out.set(distinct[i], r.ledger);
+  });
+  return out;
+}
+
+/**
+ * PER-13 on the ROLE context — the third and last mount. "What is missing for
+ * me to work as <my profession> in <a country I aim at>", answered on the
+ * person's own profile from what they already declared (primary profession +
+ * target countries). No new derivation: `loadRequirementLedger` with
+ * `kind: "role"`, the branch that existed with no caller. Bounded like the
+ * other two loaders; a role whose ledger does not answer is simply absent.
+ */
+export const OWN_ROLE_LEDGERS_LIMIT = 3;
+
+export async function loadOwnRoleLedgers(
+  roles: readonly { readonly professionSlug: string; readonly country: string | null }[],
+): Promise<{ readonly professionSlug: string; readonly country: string | null; readonly ledger: RequirementLedger }[]> {
+  const seen = new Set<string>();
+  const distinct = roles
+    .filter((r) => {
+      const key = `${r.professionSlug}|${r.country ?? ""}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, OWN_ROLE_LEDGERS_LIMIT);
+  if (distinct.length === 0) return [];
+  // A country whose document requirements are not curated is UNKNOWN, not "nothing
+  // required" (the readiness model's requirementsKnown=false). Deriving a ledger for it
+  // would render an empty requirement slice as a complete ratio — so it gets none.
+  const docs = await cachedDocuments().catch(() => null);
+  const knownCountries = new Set(
+    docs && docs.kind === "ok" ? docs.requirements.map((r) => r.country.toUpperCase()) : [],
+  );
+  const answerable = distinct.filter((r) => r.country !== null && knownCountries.has(r.country.toUpperCase()));
+  if (answerable.length === 0) return [];
+  const personId = await getOwnWorkerId();
+  if (!personId) return [];
+  const results = await Promise.all(
+    answerable.map((r) =>
+      loadRequirementLedger({
+        personId,
+        context: { kind: "role", professionSlug: r.professionSlug, country: r.country },
+      }).catch(() => null),
+    ),
+  );
+  return results.flatMap((res, i) => (res && res.kind === "ok" ? [{ ...answerable[i], ledger: res.ledger }] : []));
+}
+
 export async function loadRequirementLedger(args: {
   /** The person's worker id — must be the caller's own. */
   readonly personId: string;

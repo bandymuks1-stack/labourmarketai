@@ -12,6 +12,7 @@ import {
   normalizeDiscoveryCategory,
   normalizeDiscoveryCountry,
 } from "@/lib/marketplace/service-requests-shared";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * Window 6, lane G — one identity, many contexts; the services loop.
@@ -74,7 +75,7 @@ describe("G-H1 — an e-mail address is never a planning label", () => {
     expect(src).toMatch(/tAll\(d\.statusKey\)/);
   });
 
-  for (const loc of ["lt", "en", "ru", "de", "nl"] as const) {
+  for (const loc of activeLocales) {
     it(`${loc}: planning.fallback.invitation exists for the panel to use`, () => {
       const m = JSON.parse(read(`messages/${loc}.json`)) as {
         planning?: { fallback?: Record<string, string> };
@@ -155,7 +156,10 @@ describe("honest empty states — every empty list says why and the next real st
     expect(page).toMatch(/ownActive === 0\s*\?\s*t\("incomingEmptyNoActive"\)/);
     expect(page).toMatch(/t\("incomingEmptyHasActive", \{ count: ownActive \}\)/);
     // the CTA exists ONLY when there is nothing active (no fake CTA otherwise)
-    expect(page).toMatch(/incomingEmptyCta: ownActive === 0 \? t\("linkToServices"\) : null/);
+    // The empty inbox can own this link only when its read succeeded and the
+    // ordinary page does not already show it in the discovery section.
+    expect(page).toMatch(/incomingCarriesServicesLink = !focused && !discoverCarriesServicesLink && ownActive === 0 &&\s+inc.kind === "ok" && inc.rows.length === 0/);
+    expect(page).toContain('incomingEmptyCta: incomingCarriesServicesLink ? t("linkToServices") : null');
   });
 
   it("the discover empty state explains itself and never promises a notification path that does not exist", () => {
@@ -185,7 +189,7 @@ describe("honest empty states — every empty list says why and the next real st
     "responseNoteLabel",
     "responseNotePlaceholder",
   ] as const;
-  for (const loc of ["lt", "en", "ru", "de", "nl"] as const) {
+  for (const loc of activeLocales) {
     it(`${loc}: every new marketplace key is present and non-empty (parity with the locales that carry the namespace)`, () => {
       const m = (JSON.parse(read(`messages/${loc}.json`)) as { marketplace: Record<string, string> }).marketplace;
       for (const k of KEYS) expect(m[k]?.trim(), `${loc}.marketplace.${k}`).toBeTruthy();

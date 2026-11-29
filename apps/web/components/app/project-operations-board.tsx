@@ -18,6 +18,10 @@ import {
   upsertReadinessItemAction,
 } from "@/lib/projects/operations-actions";
 import { PrintButton } from "@/components/app/print-button";
+import { Button } from "@/components/ui/Button";
+import { ToggleChip } from "@/components/ui/Chip";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { playerInitials } from "@/lib/identity/player-identity";
 
 /**
@@ -46,6 +50,8 @@ export interface OperationsBoardLabels {
   // counters
   countersTitle: string;
   totalAssigned: string;
+  /** "Via team" - tag on a person who is on the project only through a team. */
+  viaTeam: string;
   ready: string;
   readyBasis: string;
   needsDeclaredSkills: string;
@@ -102,6 +108,8 @@ export interface OperationsBoardLabels {
     seed: string;
     addItem: string;
     addPlaceholder: string;
+    /** Suggested rows still to agree before the agreement — neutral. */
+    toAgree: string;
     missing: string;
     received: string;
     checked: string;
@@ -259,11 +267,11 @@ function StatusEditor({
         {labels.statusTitle}
       </span>
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <Select
           aria-label={labels.statusTitle}
           value={value}
           onChange={(e) => setValue(e.target.value as OperationalStatus)}
-          className="rounded-md border border-ink-600 bg-ink-800/40 px-2 py-1 text-xs text-text-primary"
+          className="w-auto max-sm:min-h-11 max-sm:text-base"
           data-testid="ops-status-select"
         >
           <option value="">{labels.statusEmpty}</option>
@@ -272,16 +280,18 @@ function StatusEditor({
               {labels.statusLabels[s]}
             </option>
           ))}
-        </select>
-        <button
+        </Select>
+        <Button
           type="button"
           onClick={save}
           disabled={pending || !value}
-          className="rounded-md border border-ink-600 px-2 py-1 text-xs font-medium text-text-secondary hover:border-brand-cyan hover:text-text-primary disabled:opacity-50"
+          variant="secondary"
+          size="sm"
+          className="min-h-11"
           data-testid="ops-status-save"
         >
           {pending ? labels.saving : labels.save}
-        </button>
+        </Button>
         {msg ? <span className="text-meta text-text-secondary">{msg}</span> : null}
       </div>
     </div>
@@ -361,6 +371,9 @@ function ChecklistEditor({
           {labels.checklist.title}
         </span>
         <span className="flex flex-wrap gap-2 text-meta text-text-secondary">
+          <span data-testid="ops-docs-to-agree">
+            {labels.checklist.toAgree}: {worker.docsToAgree}
+          </span>
           <span data-testid="ops-docs-missing">
             {labels.checklist.missing}: {worker.docsMissing}
           </span>
@@ -388,12 +401,12 @@ function ChecklistEditor({
               className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-ink-600 px-2 py-1"
             >
               <span className="text-meta text-text-primary">{item.label}</span>
-              <select
+              <Select
                 aria-label={item.label}
                 value={item.status}
                 disabled={pending}
                 onChange={(e) => setItemStatus(item, e.target.value as ReadinessStatus)}
-                className="rounded-md border border-ink-600 bg-ink-800/40 px-1.5 py-0.5 text-meta text-text-primary print:hidden"
+                className="w-auto max-sm:min-h-11 max-sm:text-base print:hidden"
                 data-testid="ops-item-status-select"
               >
                 {READINESS_STATUSES.map((s) => (
@@ -401,7 +414,7 @@ function ChecklistEditor({
                     {labels.readinessStatusLabels[s]}
                   </option>
                 ))}
-              </select>
+              </Select>
               <span className="hidden text-meta text-text-secondary print:inline">
                 {labels.readinessStatusLabels[item.status]}
               </span>
@@ -412,32 +425,37 @@ function ChecklistEditor({
 
       <div className="flex flex-wrap items-center gap-2 print:hidden">
         {worker.readinessItems.length === 0 ? (
-          <button
+          <Button
             type="button"
             onClick={seed}
             disabled={pending}
-            className="rounded-md border border-ink-600 px-2 py-1 text-meta font-medium text-text-secondary hover:border-brand-cyan hover:text-text-primary disabled:opacity-50"
+            variant="secondary"
+            size="sm"
+            className="min-h-11"
             data-testid="ops-checklist-seed"
           >
             {labels.checklist.seed}
-          </button>
+          </Button>
         ) : null}
-        <input
+        <Input
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
+          aria-label={labels.checklist.addPlaceholder}
           placeholder={labels.checklist.addPlaceholder}
-          className="min-w-0 flex-1 rounded-md border border-ink-600 bg-ink-800/40 px-2 py-1 text-meta text-text-primary"
+          className="w-auto min-w-0 flex-1 max-sm:min-h-11 max-sm:text-base"
           data-testid="ops-checklist-add-input"
         />
-        <button
+        <Button
           type="button"
           onClick={addItem}
           disabled={pending || newLabel.trim().length === 0}
-          className="rounded-md border border-ink-600 px-2 py-1 text-meta font-medium text-text-secondary hover:border-brand-cyan hover:text-text-primary disabled:opacity-50"
+          variant="secondary"
+          size="sm"
+          className="min-h-11"
           data-testid="ops-checklist-add"
         >
           {labels.checklist.addItem}
-        </button>
+        </Button>
       </div>
       <p className="text-meta leading-relaxed text-text-muted">{labels.checklist.helper}</p>
       {msg ? <p className="text-meta text-text-secondary">{msg}</p> : null}
@@ -473,13 +491,15 @@ function WorkerCard({
     <article
       className="card-border glow-hover rise-in flex flex-col gap-3 p-4"
       data-testid="ops-worker-card"
+      data-worker-id={worker.workerId}
+      data-readiness-items={worker.readinessItems.length}
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2.5">
           <span
             aria-hidden
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border bg-ink-700 font-display text-xs font-bold text-text-primary ${
-              worker.confirmedSkills > 0 ? "border-trust-accent/50" : "border-ink-500"
+              (worker.confirmedSkills ?? 0) > 0 ? "border-trust-accent/50" : "border-ink-500"
             }`}
           >
             {initials}
@@ -489,6 +509,14 @@ function WorkerCard({
           </h3>
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
+          {worker.viaTeam ? (
+            <span
+              className="rounded-full border border-ink-600 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-secondary"
+              data-testid="ops-via-team-chip"
+            >
+              {labels.viaTeam}
+            </span>
+          ) : null}
           {worker.operationalStatus ? (
             <span
               className={`rounded-full border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${
@@ -514,7 +542,11 @@ function WorkerCard({
         </div>
       </header>
 
-      <StatusEditor worker={worker} labels={labels} projectId={projectId} />
+      {/* A team member has no per-person assignment row: the per-person status
+          and checklist writes are keyed to one, so they are not offered. */}
+      {worker.viaTeam ? null : (
+        <StatusEditor worker={worker} labels={labels} projectId={projectId} />
+      )}
 
       <dl className="grid grid-cols-2 gap-2 text-meta sm:grid-cols-4">
         <div>
@@ -523,7 +555,7 @@ function WorkerCard({
         </div>
         <div>
           <dt className="text-text-muted">{labels.confirmedSkills}</dt>
-          <dd className="font-display text-sm text-text-primary">{worker.confirmedSkills}</dd>
+          <dd className="font-display text-sm text-text-primary">{worker.confirmedSkills ?? "—"}</dd>
         </div>
         <div>
           <dt className="text-text-muted">{labels.evidence}</dt>
@@ -558,7 +590,9 @@ function WorkerCard({
         </div>
       ) : null}
 
-      <ChecklistEditor worker={worker} labels={labels} projectId={projectId} />
+      {worker.viaTeam ? null : (
+        <ChecklistEditor worker={worker} labels={labels} projectId={projectId} />
+      )}
 
       <footer className="flex flex-wrap items-center gap-3 text-meta print:hidden">
         <Link href={`/${locale}/dashboard/journal`} className="text-brand-cyan hover:underline">
@@ -629,25 +663,19 @@ export function ProjectOperationsBoard({
   };
 
   const filterBtn = (key: FilterKey, label: string) => (
-    <button
-      type="button"
-      onClick={() => setFilter(key)}
-      aria-pressed={filter === key}
-      className={`rounded-full border px-2.5 py-1 text-meta font-medium ${
-        filter === key
-          ? "border-brand-cyan text-text-primary"
-          : "border-ink-600 text-text-secondary hover:text-text-primary"
-      }`}
-      data-testid={`ops-filter-${key}`}
+    <ToggleChip
+      pressed={filter === key}
+      onPressedChange={() => setFilter(key)}
+      testId={`ops-filter-${key}`}
     >
       {label}
-    </button>
+    </ToggleChip>
   );
 
   return (
     <div className="flex flex-col gap-6" data-testid="project-operations-board">
       <header className="flex flex-col gap-1">
-        <span className="font-mono text-meta uppercase tracking-label text-brand-cyan">
+        <span className="font-mono text-meta uppercase tracking-label text-text-muted">
           {labels.eyebrow}
         </span>
         <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
@@ -789,11 +817,11 @@ export function ProjectOperationsBoard({
           {filterBtn("needsEvidence", labels.filters.needsEvidence)}
           {filterBtn("docsChecked", labels.filters.docsChecked)}
           {filterBtn("followUp", labels.filters.followUp)}
-          <select
+          <Select
             aria-label={labels.filters.byStatus}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as OperationalStatus)}
-            className="rounded-full border border-ink-600 bg-ink-800/40 px-2 py-1 text-meta text-text-primary"
+            className="w-auto max-sm:min-h-11 max-sm:text-base"
             data-testid="ops-filter-status"
           >
             <option value="">{labels.filters.anyStatus}</option>
@@ -802,7 +830,7 @@ export function ProjectOperationsBoard({
                 {labels.statusLabels[s]}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </section>
 
@@ -829,17 +857,19 @@ export function ProjectOperationsBoard({
                 {labels.filters.empty[filter]}
               </p>
             ) : null}
-            <button
+            <Button
               type="button"
               onClick={() => {
                 setFilter("all");
                 setStatusFilter("");
               }}
-              className="rounded-md border border-ink-600 px-3 py-1.5 text-xs font-medium text-text-secondary hover:border-brand-cyan hover:text-text-primary"
+              variant="secondary"
+              size="sm"
+              className="min-h-11"
               data-testid="ops-filter-show-all"
             >
               {labels.filters.showAll}
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

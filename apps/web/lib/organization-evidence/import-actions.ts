@@ -11,27 +11,41 @@ import {
   SOURCE_KINDS,
   SUPPLIER_ROLES,
   attestRecord,
+  attestSessionRecords,
+  attributeRecordsToPerformingOrganization,
+  listEvidenceRecords,
   buildPreview,
+  committableRows,
   commitImport,
-  createImportSession,
   createRosterPerson,
+  defaultSupplierRole,
+  resolveTimeSemantics,
+  resolveContextLabel,
   resolveRow,
-  submitRows,
+  stageImportSource,
   withdrawImport,
   type EvidenceImportFailure,
+  type NotStagedSourceRow,
 } from "@/lib/organization-evidence/import-core";
 import { fingerprintPayload } from "@/lib/organization-evidence/fingerprint";
 import {
-  MAX_ROWS_PER_SESSION,
-  MAX_ROWS_PER_SUBMIT,
-  type SourceWorkRow,
-} from "@/lib/organization-evidence/source-rows";
+  readEvidenceSourceFile,
+  SOURCE_FILE_MAX_BYTES,
+} from "@/lib/organization-evidence/read-source-file";
+import { type SourceWorkRow } from "@/lib/organization-evidence/source-rows";
 import {
+  detectHeaderLanguage,
   parseDelimited,
   rowsFromGrid,
 } from "@/lib/organization-evidence/parse-tabular";
+import { resolveEvidenceOrganization } from "@/lib/organization-evidence/evidence-org-context";
+import { listWorkspaceMemberships, withSessionWorkspacePointer } from "@/lib/company/active-organization";
+import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
+import { activeLocales } from "@/lib/i18n/config";
+import { getLocale } from "next-intl/server";
 import { verifyCommitToken } from "@/lib/organization-evidence/commit-confirmation";
 import { isReportedEvidenceState } from "@/lib/organization-evidence/evidence-state";
+import { displayedWorkspaceOf, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
 
 /**
  * THE HUMAN TRANSPORT for the organization evidence import.
@@ -70,14 +84,23 @@ export type EvidenceImportActionState =
 
 /** The workspace this section lives in. It is no longer a route of its own —
  *  see the section component's header for why. */
-const PATH = "/dashboard/company";
+// The importer lives on the organization's HISTORY door (IA 2026-09-16).
+// The door is a LOCALISED route (`/[locale]/dashboard/company/history`), so
+// the revalidation must name the route pattern as a page: a literal
+// `/dashboard/company/history` matches no route, nothing is revalidated, and
+// a decision the human just settled stayed "1 decision" on the workspace
+// until a manual reload (found by the visual walk, 2026-09-17).
+const PATH = "/[locale]/dashboard/company/history";
 
 async function caller(): Promise<DomainCaller | null> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  return user ? { supabase, userId: user.id } : null;
+  // The cookie transport carries this browser's session pointer, so an
+  // import with no named organization resolves the one the chip shows — it
+  // used to read the durable pointer alone and could name another.
+  return user ? withSessionWorkspacePointer({ supabase, userId: user.id }) : null;
 }
 
 /** ONE translation of the core's tagged failure. Each branch stays a distinct
@@ -134,80 +157,144 @@ export async function startEvidenceImportAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
 
-  const sourceKind = oneOf(text(form, "source_kind"), SOURCE_KINDS);
-  const supplierRole = oneOf(text(form, "supplier_role"), SUPPLIER_ROLES);
-  const sourceLanguage = text(form, "source_language");
-  if (!sourceKind || !supplierRole || sourceLanguage === "") {
-    return { kind: "refused", reason: "invalid", detail: "source" };
-  }
+  // THE HUMAN CHOOSES A FILE; THE SYSTEM DERIVES THE REST (owner entry
+  // contract 2026-09-16 P0-B/P0-C). Every field below is optional on the form
+  // and lives behind "Papildoma informacija". An explicit value always wins;
+  // an absent one is derived from evidence the request already carries —
+  // the file's own type, the organization's own declared capability, the
+  // source's own header words — and where nothing supports a derivation the
+  // honest fallback is recorded as such, never a guess dressed as a fact.
+  const explicitKind = oneOf(text(form, "source_kind"), SOURCE_KINDS);
+  const explicitRole = oneOf(text(form, "supplier_role"), SUPPLIER_ROLES);
+  const explicitLanguage = oneOf(text(form, "source_language"), activeLocales);
 
-  // The source itself: an uploaded delimited file, or pasted text. Both end up
-  // in the same grid parser — one reader, two ways of handing it the bytes.
+  // The source itself: an uploaded file — a delimited one OR a real .xlsx
+  // workbook — or pasted text. `readEvidenceSourceFile` picks the audited
+  // reader by filename and returns stageable rows either way; pasted text
+  // stays on the delimited path it always used.
   const file = form.get("file");
-  let raw = text(form, "pasted");
   let filename = text(form, "source_filename") || null;
+  let rows: readonly SourceWorkRow[] = [];
+  let positions: readonly number[] = [];
+  let notStaged: readonly NotStagedSourceRow[] = [];
+  let sourceFingerprint = "";
+  let sourceBytesSha256: string | null = null;
+  let via = "delimited";
+  let headers: readonly string[] = [];
+
   if (file instanceof File && file.size > 0) {
-    if (file.size > 5 * 1024 * 1024)
+    if (file.size > SOURCE_FILE_MAX_BYTES)
       return { kind: "refused", reason: "file_too_large" };
+    let bytes: Buffer;
     try {
-      raw = await file.text();
+      bytes = Buffer.from(await file.arrayBuffer());
     } catch {
       return { kind: "refused", reason: "file_unreadable" };
     }
     filename = filename ?? file.name;
+    const read = await readEvidenceSourceFile(filename, bytes);
+    switch (read.kind) {
+      case "file-too-large":
+        return { kind: "refused", reason: "file_too_large" };
+      case "file-unreadable":
+      case "unsupported-file":
+        return { kind: "refused", reason: "file_unreadable" };
+      case "month-not-stated":
+        // A recognised timesheet grid whose month appears nowhere on the
+        // sheet. Every date would have to be invented, so the sheet is
+        // refused BY NAME rather than imported against a guessed month.
+        return { kind: "refused", reason: "month_not_stated" };
+      case "nothing-parsed":
+        return { kind: "refused", reason: "nothing_parsed", detail: read.detail };
+      default:
+        rows = read.rows;
+        positions = read.positions;
+        notStaged = read.notStaged;
+        sourceFingerprint = read.fingerprint;
+        sourceBytesSha256 = read.bytesSha256;
+        via = read.via;
+        headers = read.headers;
+    }
+  } else {
+    const pasted = text(form, "pasted");
+    if (pasted.trim() === "")
+      return { kind: "refused", reason: "no_source_supplied" };
+    const parsed = rowsFromGrid(parseDelimited(pasted));
+    if (parsed.rows.length === 0) {
+      // The parser's own reason is shown — "no_header" and "no rows at all"
+      // are different problems with different fixes.
+      return {
+        kind: "refused",
+        reason: "nothing_parsed",
+        detail: parsed.skipped[0]?.reason ?? "empty",
+      };
+    }
+    rows = parsed.rows;
+    positions = parsed.positions;
+    notStaged = parsed.notStaged;
+    sourceFingerprint = fingerprintPayload("web-source", { raw: pasted });
+    headers = Object.keys(parsed.rows[0]?.raw ?? {});
   }
-  if (raw.trim() === "")
-    return { kind: "refused", reason: "no_source_supplied" };
 
-  const parsed = rowsFromGrid(parseDelimited(raw));
-  if (parsed.rows.length === 0) {
-    // The parser's own reason is shown — "no_header" and "no rows at all" are
-    // different problems with different fixes.
-    return {
-      kind: "refused",
-      reason: "nothing_parsed",
-      detail: parsed.skipped[0]?.reason ?? "empty",
-    };
+  // SOURCE KIND is a fact of the file, never a form default: an .xlsx is a
+  // spreadsheet even though the engine reads it as a table underneath
+  // (the owner saw "CSV / TSV" printed over a .xlsx — P0-C).
+  const sourceKind =
+    explicitKind ??
+    (file instanceof File && file.size > 0
+      ? /\.(xlsx|xlsm)$/i.test(filename ?? file.name)
+        ? "xlsx"
+        : "csv"
+      : "manual");
+  // SUPPLIER ROLE follows what the organization declared it DOES (the same
+  // capability axis the doors read) — `employer` first (design v3 N1);
+  // "other" only when it declared nothing.
+  let supplierRole = explicitRole;
+  if (!supplierRole) {
+    const org = await resolveEvidenceOrganization(c, null);
+    const caps = org.ok ? await readOrganizationCapabilities(org.organizationId) : [];
+    supplierRole = defaultSupplierRole(caps);
   }
+  // SOURCE LANGUAGE from the header words when they say so; otherwise the
+  // caller's UI locale, which the advanced section shows and lets them change.
+  const sourceLanguage =
+    explicitLanguage ??
+    detectHeaderLanguage(headers) ??
+    (oneOf(await getLocale(), activeLocales) ?? "en");
 
   // The session is keyed on the SOURCE, so re-uploading the same file resolves
-  // to the same session instead of importing it twice.
-  const session = await createImportSession(c, {
-    sourceKind,
-    supplierRole,
-    sourceLanguage,
-    sourceFilename: filename,
-    sourceReference: text(form, "source_reference") || null,
-    sourceFingerprint: fingerprintPayload("web-source", { raw }),
-    notes: text(form, "notes") || null,
-    actorKind: "human",
+  // to the same session instead of importing it twice — and its rows are
+  // staged at their SOURCE POSITIONS in bounded batches, so an upload that
+  // died half-way resumes and a repeat stages nothing (the core's intake).
+  const staged = await stageImportSource(c, {
+    session: {
+      sourceKind,
+      supplierRole,
+      sourceLanguage,
+      sourceFilename: filename,
+      sourceReference: text(form, "source_reference") || null,
+      sourceFingerprint,
+      sourceBytesSha256,
+      notes: text(form, "notes") || null,
+      actorKind: "human",
+    },
+    rows,
+    positions,
+    notStaged,
   });
-  if (session.kind !== "ok") return refuse(session);
+  if (staged.kind !== "ok") return refuse(staged);
 
-  // Bounded batches, always — a year of a company's timesheets is thousands of
-  // rows and one unbounded request is how an import dies half-done.
-  let staged = 0;
-  for (let i = 0; i < parsed.rows.length; i += MAX_ROWS_PER_SUBMIT) {
-    const batch: readonly SourceWorkRow[] = parsed.rows.slice(
-      i,
-      i + MAX_ROWS_PER_SUBMIT,
-    );
-    const res = await submitRows(c, session.session.id, batch);
-    if (res.kind !== "ok") return refuse(res);
-    staged += res.inserted;
-    // The session cap is the core's, not this action's — stop staging when
-    // the session is full rather than sending batches it will refuse.
-    if (res.totalInSession >= MAX_ROWS_PER_SESSION) break;
-  }
-
-  revalidatePath(PATH);
+  revalidatePath(PATH, "page");
   return {
     kind: "ok",
-    sessionId: session.session.id,
-    note: session.session.reused ? "reused_session" : `staged:${staged}`,
+    sessionId: staged.session.id,
+    note: staged.session.reused
+      ? `reused_session:staged:${staged.staged}:notStaged:${staged.notStaged}`
+      : `staged:${staged.staged}:${via}:notStaged:${staged.notStaged}`,
   };
 }
 
@@ -227,8 +314,79 @@ export async function resolveEvidenceRowAction(
     workObjectId: text(form, "work_object_id") || undefined,
   });
   if (res.kind !== "ok") return refuse(res);
-  revalidatePath(PATH);
+  revalidatePath(PATH, "page");
   return { kind: "ok", sessionId: text(form, "session_id") || undefined };
+}
+
+/**
+ * Step 2a' — settle one PLACE LABEL for every row that names it (owner
+ * command §7: one question per genuine ambiguity, asked once). The choice
+ * is an existing object, "create it under this name", or "not a place".
+ * Staging only; the next preview carries the choice.
+ */
+export async function resolveEvidenceLabelAction(
+  _previous: EvidenceImportActionState,
+  form: FormData,
+): Promise<EvidenceImportActionState> {
+  const c = await caller();
+  if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const sessionId = text(form, "session_id");
+  const key = text(form, "label_key");
+  if (sessionId === "" || key === "")
+    return { kind: "refused", reason: "invalid", detail: "label" };
+  const choice = text(form, "choice");
+  const decision =
+    choice === "ignore"
+      ? ({ kind: "ignore" } as const)
+      : choice === "create"
+        ? ({ kind: "create", name: text(form, "name") || null } as const)
+        : choice.startsWith("alias:")
+          ? ({ kind: "alias", name: choice.slice("alias:".length) } as const)
+          : choice !== ""
+            ? ({ kind: "object", workObjectId: choice } as const)
+            : null;
+  if (!decision) return { kind: "refused", reason: "invalid", detail: "choice" };
+  const res = await resolveContextLabel(c, { sessionId, key, decision });
+  if (res.kind !== "ok") return refuse(res);
+  revalidatePath(PATH, "page");
+  return { kind: "ok", sessionId, note: `updated:${res.updated}` };
+}
+
+/**
+ * Step 2a'' — a human says what a figure MEANS (owner correction
+ * 2026-09-16): a day's hours, a period aggregate (optionally remote, with
+ * the period if known), or unknown. The source figure is never edited.
+ * Staging only.
+ */
+export async function resolveTimeSemanticsAction(
+  _previous: EvidenceImportActionState,
+  form: FormData,
+): Promise<EvidenceImportActionState> {
+  const c = await caller();
+  if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const sessionId = text(form, "session_id");
+  if (sessionId === "") return { kind: "refused", reason: "invalid", detail: "session" };
+  const kind = oneOf(text(form, "kind"), ["daily", "period_aggregate", "unknown"] as const);
+  if (!kind) return { kind: "refused", reason: "invalid", detail: "kind" };
+  const rowIds = form
+    .getAll("row_id")
+    .map((v) => (typeof v === "string" ? v.trim() : ""))
+    .filter((v) => v !== "");
+  const remoteRaw = text(form, "remote");
+  const res = await resolveTimeSemantics(c, {
+    sessionId,
+    rowIds: rowIds.length > 0 ? rowIds : undefined,
+    allOpen: rowIds.length === 0,
+    decision: {
+      kind,
+      remote: remoteRaw === "yes" ? true : remoteRaw === "no" ? false : null,
+      periodStart: text(form, "period_start") || null,
+      periodEnd: text(form, "period_end") || null,
+    },
+  });
+  if (res.kind !== "ok") return refuse(res);
+  revalidatePath(PATH, "page");
+  return { kind: "ok", sessionId, note: `updated:${res.updated}` };
 }
 
 /**
@@ -266,7 +424,7 @@ export async function createEvidencePersonAction(
     });
     if (linked.kind !== "ok") return refuse(linked);
   }
-  revalidatePath(PATH);
+  revalidatePath(PATH, "page");
   return { kind: "ok", sessionId: text(form, "session_id") || undefined };
 }
 
@@ -292,15 +450,17 @@ export async function commitEvidenceImportAction(
 
   const preview = await buildPreview(c, sessionId);
   if (preview.kind !== "ok") return refuse(preview);
-  const ready = preview.preview.rows.filter((r) => r.ready);
+  // The set the token was minted against: ready rows plus the rows the PLAN
+  // makes ready — the same selection the page showed as "will be written".
+  const committable = committableRows(preview.preview);
 
   let verdict: { ok: true } | { ok: false; reason: string };
   try {
-    verdict = verifyCommitToken({
+    verdict = await verifyCommitToken({
       token,
       sessionId,
       userId: c.userId,
-      readyRows: ready,
+      readyRows: committable,
     });
   } catch {
     // The signing secret is absent in this environment. Refuse honestly —
@@ -316,15 +476,26 @@ export async function commitEvidenceImportAction(
   }
 
   const requested = text(form, "evidence_state");
+  // The reviewed plan: both boxes default to checked on the page; an unchecked
+  // box arrives as an absent field. The relationship is validated against the
+  // same closed vocabulary the page offers.
+  const relationship = text(form, "plan_relationship");
   const res = await commitImport(c, sessionId, {
     evidenceState: isReportedEvidenceState(requested) ? requested : undefined,
+    plan: {
+      createPeople: text(form, "plan_people") === "1",
+      createObjects: text(form, "plan_objects") === "1",
+      relationshipKind: /^[a-z_]{1,40}$/.test(relationship) ? relationship : null,
+    },
   });
   if (res.kind !== "ok") return refuse(res);
-  revalidatePath(PATH);
+  revalidatePath(PATH, "page");
   return {
     kind: "ok",
     sessionId,
-    note: `written:${res.written}:skipped:${res.skippedDuplicates}:notReady:${res.notReady}`,
+    note:
+      `written:${res.written}:skipped:${res.skippedDuplicates}:notReady:${res.notReady}` +
+      `:createdPeople:${res.createdPeople}:createdObjects:${res.createdObjects}`,
   };
 }
 
@@ -344,7 +515,10 @@ export async function withdrawEvidenceImportAction(
     return { kind: "refused", reason: "invalid", detail: "session" };
   const res = await withdrawImport(c, sessionId, text(form, "note") || null);
   if (res.kind !== "ok") return refuse(res);
-  revalidatePath(PATH);
+  // A second withdrawal writes nothing — said as such, never as a success
+  // that did something.
+  if (res.outcome === "already_withdrawn") return { kind: "refused", reason: "already_withdrawn" };
+  revalidatePath(PATH, "page");
   return { kind: "ok", sessionId, note: `withdrawn:${res.affected}` };
 }
 
@@ -356,6 +530,37 @@ export async function withdrawEvidenceImportAction(
  * counts as independent verification. The UI offers no "verify" control at
  * all: independent verification is a different act by a different party.
  */
+/**
+ * The organization attesting EVERY live record of one session (owner
+ * correction 2026-09-17: confirmed-and-paid historical timesheet work is
+ * something the organization stands behind, not merely reports). One
+ * append of `attested` events through the existing INSERT authority; no
+ * record, hour or state column is touched.
+ */
+export async function attestSessionRecordsAction(
+  _previous: EvidenceImportActionState,
+  form: FormData,
+): Promise<EvidenceImportActionState> {
+  const c = await caller();
+  if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const sessionId = text(form, "session_id");
+  // The organization attests in the capacity it supplied the records in; a
+  // stated role that is not that one is refused by the core, by name.
+  const statedRole = text(form, "actor_role");
+  const actorRole = statedRole === "" ? null : oneOf(statedRole, ATTESTATION_ROLES);
+  if (sessionId === "" || (actorRole === null && statedRole !== "")) {
+    return { kind: "refused", reason: "invalid", detail: "session" };
+  }
+  const res = await attestSessionRecords(c, {
+    sessionId,
+    actorRole,
+    note: text(form, "note") || null,
+  });
+  if (res.kind !== "ok") return refuse(res);
+  revalidatePath(PATH, "page");
+  return { kind: "ok", sessionId, note: `attested:${res.attested}:skipped:${res.skipped}` };
+}
+
 export async function attestEvidenceRecordAction(
   _previous: EvidenceImportActionState,
   form: FormData,
@@ -363,8 +568,9 @@ export async function attestEvidenceRecordAction(
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
   const recordId = text(form, "record_id");
-  const actorRole = oneOf(text(form, "actor_role"), ATTESTATION_ROLES);
-  if (recordId === "" || !actorRole) {
+  const statedRole = text(form, "actor_role");
+  const actorRole = statedRole === "" ? null : oneOf(statedRole, ATTESTATION_ROLES);
+  if (recordId === "" || (actorRole === null && statedRole !== "")) {
     return { kind: "refused", reason: "invalid", detail: "record" };
   }
   const res = await attestRecord(c, {
@@ -373,6 +579,63 @@ export async function attestEvidenceRecordAction(
     note: text(form, "note") || null,
   });
   if (res.kind !== "ok") return refuse(res);
-  revalidatePath(PATH);
+  revalidatePath(PATH, "page");
   return { kind: "ok", sessionId: text(form, "session_id") || undefined };
+}
+
+/**
+ * NAME THE COMPANY THAT PERFORMED ONE PERSON'S RECORDS (additive, no copy).
+ *
+ * The records stay in the active organization's books; each gets one party
+ * row naming another organization the CALLER ALSO BELONGS TO as the
+ * performing company (`attributeRecordsToPerformingOrganization`). The form
+ * supplies a roster person id, the performing organization id and an
+ * optional note; the organization acting is re-derived here, the performing
+ * organization is checked against the caller's own memberships, and the
+ * insert still runs under the caller's own RLS (a manager of the record's
+ * organization).
+ */
+export async function attributePersonToPerformingCompanyAction(
+  _previous: EvidenceImportActionState,
+  form: FormData,
+): Promise<EvidenceImportActionState> {
+  const c = await caller();
+  if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const personId = text(form, "person_id");
+  const performingOrganizationId = text(form, "performing_organization_id");
+  const note = text(form, "note");
+  if (personId === "" || performingOrganizationId === "" || note.length > 200) {
+    return { kind: "refused", reason: "invalid", detail: "form" };
+  }
+  const org = await resolveEvidenceOrganization(c, null);
+  if (!org.ok) {
+    return { kind: "refused", reason: org.reason === "not-authorized" ? "not_authorized" : "invalid", detail: org.reason };
+  }
+  let memberships: Awaited<ReturnType<typeof listWorkspaceMemberships>>;
+  try {
+    memberships = await listWorkspaceMemberships(c);
+  } catch {
+    return { kind: "refused", reason: "unavailable" };
+  }
+  const allowed = memberships.some(
+    (w) => w.kind === "organization" && w.id === performingOrganizationId && w.id !== org.organizationId,
+  );
+  if (!allowed) return { kind: "refused", reason: "invalid", detail: "performing_organization" };
+
+  const recs = await listEvidenceRecords(c, {
+    organizationId: org.organizationId,
+    organizationPersonId: personId,
+    limit: 1000,
+  });
+  if (recs.kind !== "ok") return refuse(recs);
+  const ids = recs.records.filter((r) => !r.withdrawn).map((r) => r.id);
+  const res = await attributeRecordsToPerformingOrganization(c, {
+    recordIds: ids,
+    performingOrganizationId,
+    role: "employer",
+    label: note === "" ? null : note,
+  });
+  if (res.kind !== "ok") return refuse(res);
+  revalidatePath(PATH, "page");
+  return { kind: "ok", note: `attributed:${res.attributed}:skipped:${res.skipped}` };
 }

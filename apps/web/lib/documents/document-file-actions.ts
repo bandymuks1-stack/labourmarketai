@@ -21,6 +21,7 @@ import {
   DOCUMENT_FILE_MAX_BYTES,
   type DocumentEngineNotice,
 } from "@/lib/documents/document-file-model";
+import { orgStorageQuotaExceeded } from "@/lib/storage/org-storage-quota";
 import { emitDocumentAckNotification } from "@/lib/notifications/event-emitters";
 
 /**
@@ -60,14 +61,14 @@ function readLocale(formData: FormData): string {
   return LOCALE_RX.test(raw) ? raw : "lt";
 }
 
-function finish(locale: string, notice: DocumentEngineNotice): never {
+function finish(locale: string, notice: DocumentEngineNotice, ackId?: string): never {
   if (
     notice === "uploaded" ||
     notice === "acknowledged"
   ) {
     revalidatePath("/", "layout");
   }
-  redirect(`/${locale}/dashboard/documents?docNotice=${notice}`);
+  redirect(`/${locale}/dashboard/documents?docNotice=${notice}${ackId ? `&ack=${ackId}` : ""}`);
 }
 
 function noticeForRpcError(error: { code?: string }): DocumentEngineNotice {
@@ -261,6 +262,18 @@ export async function uploadOrgDocumentFileAction(
     finish(locale, "not_found");
   }
 
+  // Fair-use cap on the organization's total stored document bytes
+  // (lib/storage/org-storage-quota.ts; default 2 GiB, fail-open if unreadable).
+  if (
+    await orgStorageQuotaExceeded(
+      supabase,
+      ctx.organizationId,
+      prepared.bytes.byteLength,
+    )
+  ) {
+    finish(locale, "storage_quota_exceeded");
+  }
+
   const filesRes = await asAny(supabase)
     .from("document_files")
     .select("version")
@@ -300,17 +313,18 @@ export async function acknowledgeDocumentAction(
   const locale = readLocale(formData);
   const ackId = String(formData.get("ackId") ?? "").trim();
   if (!UUID_RX.test(ackId)) finish(locale, "invalid");
+  const focus = formData.get("stayOnAck") === "1" ? ackId : undefined;
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) finish(locale, "not_allowed");
+  if (!user) finish(locale, "not_allowed", focus);
 
   const { data, error } = await asAny(supabase).rpc("acknowledge_document_v1", {
     p_acknowledgement_id: ackId,
   });
-  if (error) finish(locale, noticeForRpcError(error));
+  if (error) finish(locale, noticeForRpcError(error), focus);
   const outcome = String(data ?? "");
   if (outcome === "acknowledged") {
     // Durable fact for the ASSIGNER — after the domain write succeeded.
@@ -321,5 +335,6 @@ export async function acknowledgeDocumentAction(
   finish(
     locale,
     noticeForDocumentRpcOutcome(outcome, "acknowledged", "acknowledged"),
+    focus,
   );
 }

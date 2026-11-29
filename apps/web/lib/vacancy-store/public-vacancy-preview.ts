@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 /**
  * PUBLIC VACANCY PREVIEW — the anonymous read path.
  *
@@ -41,6 +43,34 @@ function asAny(c: SupabaseClient): any {
 /** PostgreSQL undefined_function / PostgREST unknown-RPC. */
 const UNDEFINED_FUNCTION = "42883";
 const POSTGREST_UNKNOWN_RPC = "PGRST202";
+/**
+ * PostgreSQL query_canceled — the `anon` role's 3 s statement_timeout fired.
+ *
+ * THE CAUSE IS FIXED. `search_public_vacancy_previews_v1` computed its
+ * `total_count` with `count(*) over ()`, walking every live row on every call.
+ * Production logs for the 24 h to 2026-09-08 carried 1,595 `canceling
+ * statement due to statement timeout` lines and EVERY ONE of them was
+ * `SQL function "search_public_vacancy_previews_v1" statement 1`, from
+ * `postgrest`/`authenticator` — real anonymous traffic, ~66/hour. The board
+ * answered HTTP 500 because this module re-threw into the page. The body was
+ * replaced on 2026-09-08 (ledger 20260908110702); the last organic timeout was
+ * 10:49:51, seventeen minutes before the apply, and the unfiltered read now
+ * measures 2.7 ms under the real `anon` role.
+ *
+ * THIS HANDLER STAYS ANYWAY, and that is the point. A statement timeout is
+ * always possible — a slower filter, a colder cache, a bigger table next year.
+ * What must never happen again is the SHAPE of the failure: a read that did not
+ * answer became either a 500 or, worse, "0 vacancies found". Those are three
+ * different facts and the product owes the person the true one. `unavailable`
+ * is a named state distinct from `not provisioned` and from an empty result —
+ * unknown is not zero.
+ */
+const QUERY_CANCELED = "57014";
+/** A timeout is retried only when no other search timed out this recently:
+ *  an ISOLATED timeout is a cold cache; several in a row are an overloaded
+ *  database, where a retry would only double the work (cooldown instead). */
+const ISOLATED_TIMEOUT_WINDOW_MS = 30_000;
+let lastTimeoutAt = 0;
 
 export const PUBLIC_VACANCY_PAGE_SIZE = 20;
 /** Mirrors the hard cap inside the SQL function. */
@@ -51,10 +81,9 @@ export type PublicVacancyPreviewStatus = "ok" | "not_provisioned";
 /**
  * Exactly the fields an anonymous caller may receive. There is intentionally no
  * employerName, country, region, city, lat, lng, applicationUrl or description:
- * those are member-only and the SQL function never returns them. Since
- * 20260824120000_public_vacancy_anon_boundary_v2 the raw title and the named
- * source attribution are withheld too (both NULL): titles embed employer and
- * location wording, and the named source identifies the country.
+ * those are member-only and the SQL function never returns them. Raw titles
+ * remain withheld. Owner approval 2026-11-27 permits only the recorded NAV or
+ * Arbetsförmedlingen source label; this also identifies the source country.
  */
 export interface PublicVacancyPreview {
   readonly id: string;
@@ -73,16 +102,16 @@ export interface PublicVacancyPreview {
   readonly compensationMin: number | null;
   readonly compensationMax: number | null;
   readonly sourceLanguage: string | null;
-  /** ALWAYS NULL on the anonymous path since 2026-08-24: the named source is
-   *  a national employment service and therefore identifies the country. The
-   *  UI renders a generic source line anonymously; members receive the full
-   *  named attribution via their own read path. */
+  /** Owner-approved known source label only (2026-11-27). Unknown source
+   *  codes remain null; no source is inferred from language or location. */
   readonly attributionCode: string | null;
   readonly publishedAt: string | null;
 }
 
 export interface PublicVacancySearchResult {
-  readonly status: PublicVacancyPreviewStatus;
+  /** `unavailable`: the read did not answer in time (statement timeout) —
+   *  distinct from "not switched on" and from "no jobs". */
+  readonly status: PublicVacancyPreviewStatus | "unavailable";
   readonly vacancies: readonly PublicVacancyPreview[];
   readonly totalCount: number;
   readonly hasMore: boolean;
@@ -127,8 +156,8 @@ function toPreview(row: PreviewRow): PublicVacancyPreview {
     id: row.id,
     // Defense-in-depth for the anonymous boundary (owner directive
     // 2026-08-24): even if the SQL projection ever regressed and returned the
-    // raw title or the named attribution again, this module — the ONLY
-    // anonymous read path — drops them before they can reach a component,
+    // raw title again, this module — the ONLY anonymous read path — drops
+    // it before it can reach a component,
     // an RSC payload or generated metadata.
     title: null,
     professionSlug: row.profession_slug,
@@ -140,9 +169,93 @@ function toPreview(row: PreviewRow): PublicVacancyPreview {
     compensationMin: toNumber(row.compensation_min),
     compensationMax: toNumber(row.compensation_max),
     sourceLanguage: row.source_language,
-    attributionCode: null,
+    attributionCode: row.attribution_code === "vacancySources.attribution.nav" ||
+      row.attribution_code === "vacancySources.attribution.arbetsformedlingen"
+      ? row.attribution_code : null,
     publishedAt: row.published_at,
   };
+}
+
+/**
+ * IDENTICAL ANONYMOUS READS ARE ANSWERED ONCE — the thundering-herd fix.
+ *
+ * ── WHAT PRODUCTION ACTUALLY DOES (measured 2026-09-08) ────────────────────
+ * Every call to this RPC arrives with `user_agent = "node"`: it is the Next.js
+ * server rendering `/jobs`, never a browser. `/jobs` is `force-dynamic` and
+ * calls this exactly once per render, so N concurrent renders are N database
+ * queries.
+ *
+ * The failures are not slow queries. Ten DISTINCT postgres sessions timed out
+ * within 135 ms of each other, and the SAME ten timed out again 3.03 s later —
+ * which is why every timeout count in the logs is an exact multiple of 10 or
+ * 20, never 3, 7 or 13. At 12:42 the edge log carried 60 HTTP requests to this
+ * one RPC in a single minute (40 × 200, 20 × 500), so the second wave is a new
+ * batch of HTTP requests, not an internal retry. Measured individually the same
+ * calls take 1–144 ms; ten at once against a 377 MB table exceed the `anon`
+ * role's 3 s statement_timeout together.
+ *
+ * ── WHY THE CACHE LIVES HERE AND NOT ON THE PAGE ───────────────────────────
+ * `/jobs` renders SESSION-DEPENDENT content — it reads `hasSessionCookie` and a
+ * worker's PRIVATE saved-bookmark list — and `/jobs/[id]` is `force-dynamic`
+ * for exactly this reason, written down there: a member's full ad must never be
+ * replayed to an anonymous visitor from a shared cache. So page/ISR/CDN caching
+ * is NOT available and is not attempted.
+ *
+ * What IS shareable is this RPC's RESULT. `search_public_vacancy_previews_v1`
+ * consults no `auth.uid()`, no `auth.jwt()` and no `current_setting` — verified
+ * against the live function — so its output depends ONLY on its four
+ * parameters. Two callers passing the same parameters are entitled to
+ * byte-identical bytes, whoever they are. That is the whole justification, and
+ * it is why the key below is the parameter tuple and nothing else.
+ *
+ * ── THREE MECHANISMS, EACH BOUNDED ─────────────────────────────────────────
+ *   COALESCE   concurrent identical calls share ONE in-flight promise, so a
+ *              burst of ten renders becomes one query.
+ *   CACHE      a successful result is reused for FRESH_MS. Only `ok` is cached:
+ *              `not_provisioned` is an environment fact and `unavailable` is a
+ *              failure, and neither may be served as though it were data.
+ *   COOLDOWN   after a timeout the next identical call is answered `unavailable`
+ *              for COOLDOWN_MS instead of re-issuing. This module adds no
+ *              retries of its own; the cooldown exists so somebody else's retry
+ *              wave cannot re-hammer a database that just failed.
+ *
+ * FRESH_MS is deliberately far shorter than the staleness this endpoint already
+ * accepts: `total_count` comes from a cron singleton refreshed every 10 minutes
+ * and may already be that old by design. Nothing here makes a freshness claim
+ * to a person, so no "stale" badge is owed at this scale.
+ */
+const FRESH_MS = 30_000;
+const COOLDOWN_MS = 3_000;
+/** Bounded so a crawler walking pages cannot grow this without limit. */
+const MAX_ENTRIES = 64;
+
+type CacheEntry =
+  | { readonly kind: "fresh"; readonly at: number; readonly value: PublicVacancySearchResult }
+  | { readonly kind: "cooldown"; readonly at: number };
+
+const resultCache = new Map<string, CacheEntry>();
+const inFlight = new Map<string, Promise<PublicVacancySearchResult>>();
+
+/** The parameter tuple, and ONLY the parameter tuple. Anything caller-specific
+ *  appearing in this key would mean the cached value is not shareable. */
+function cacheKey(query: string | null, professionSlug: string | null, offset: number): string {
+  return JSON.stringify([query, professionSlug, offset, PUBLIC_VACANCY_PAGE_SIZE]);
+}
+
+function remember(key: string, entry: CacheEntry): void {
+  if (resultCache.size >= MAX_ENTRIES) {
+    const oldest = resultCache.keys().next();
+    if (!oldest.done) resultCache.delete(oldest.value);
+  }
+  resultCache.set(key, entry);
+}
+
+/** Exported for the guard and for tests: a fresh process must behave like a
+ *  fresh process, and a test must not inherit another test's cache. */
+export function __resetPublicVacancyCache(): void {
+  resultCache.clear();
+  inFlight.clear();
+  lastTimeoutAt = 0;
 }
 
 export async function searchPublicVacancyPreviews(
@@ -156,22 +269,87 @@ export async function searchPublicVacancyPreviews(
   const page = Math.max(1, Math.floor(input.page ?? 1));
   const limit = PUBLIC_VACANCY_PAGE_SIZE;
   const offset = (page - 1) * limit;
+  const queryParam = input.query?.trim() || null;
+  const slugParam = input.professionSlug?.trim() || null;
+  const key = cacheKey(queryParam, slugParam, offset);
+  const now = Date.now();
+
+  const cached = resultCache.get(key);
+  if (cached) {
+    if (cached.kind === "fresh" && now - cached.at < FRESH_MS) return cached.value;
+    if (cached.kind === "cooldown" && now - cached.at < COOLDOWN_MS) {
+      // Somebody's retry arriving inside the cooldown. Answer honestly rather
+      // than re-issuing into a database that just failed this exact query.
+      return { status: "unavailable", vacancies: [], totalCount: 0, hasMore: false };
+    }
+    resultCache.delete(key);
+  }
+
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+
+  const run = (async (): Promise<PublicVacancySearchResult> => {
+    const result = await runSearch({ queryParam, slugParam, limit, offset }, suppliedClient);
+    if (result.status === "ok") remember(key, { kind: "fresh", at: Date.now(), value: result });
+    else if (result.status === "unavailable") remember(key, { kind: "cooldown", at: Date.now() });
+    return result;
+  })();
+
+  inFlight.set(key, run);
+  try {
+    return await run;
+  } finally {
+    inFlight.delete(key);
+  }
+}
+
+async function runSearch(
+  params: {
+    queryParam: string | null;
+    slugParam: string | null;
+    limit: number;
+    offset: number;
+  },
+  suppliedClient?: SupabaseClient,
+): Promise<PublicVacancySearchResult> {
+  const { queryParam, slugParam, limit, offset } = params;
 
   const supabase = suppliedClient ?? (await createClient());
-  const { data, error } = await asAny(supabase).rpc(
-    "search_public_vacancy_previews_v1",
-    {
-      p_query: input.query?.trim() || null,
-      p_profession_slug: input.professionSlug?.trim() || null,
+  const call = () =>
+    asAny(supabase).rpc("search_public_vacancy_previews_v1", {
+      p_query: queryParam,
+      p_profession_slug: slugParam,
       p_limit: limit,
       p_offset: offset,
-    },
-  );
+    }) as Promise<{ data: unknown; error: { code?: string; message?: string } | null }>;
+  // ONE retry on a statement timeout (57014). A free-text search that is fast
+  // on a warm cache can pass the anonymous statement timeout on a cold one —
+  // the first visitor after a quiet spell got "jobs unavailable", and the
+  // cooldown below then blanked that search for everyone after them. The
+  // retry meets a warm cache. Only an ISOLATED timeout is retried: when
+  // another search timed out within the window the database is overloaded,
+  // and the cooldown — not a second query — is the right answer. Any other
+  // error, or a second timeout, is reported as before.
+  let { data, error } = await call();
+  if (error?.code === QUERY_CANCELED) {
+    const now = Date.now();
+    const isolated = now - lastTimeoutAt > ISOLATED_TIMEOUT_WINDOW_MS;
+    lastTimeoutAt = now;
+    if (isolated) ({ data, error } = await call());
+  }
 
   if (error) {
     if (isNotProvisioned(error.code)) {
       return {
         status: "not_provisioned",
+        vacancies: [],
+        totalCount: 0,
+        hasMore: false,
+      };
+    }
+    if (error.code === QUERY_CANCELED) {
+      return {
+        status: "unavailable",
         vacancies: [],
         totalCount: 0,
         hasMore: false,
@@ -191,10 +369,28 @@ export async function searchPublicVacancyPreviews(
   };
 }
 
-export async function getPublicVacancyPreview(
+/**
+ * React-`cache()`d per request: the job page calls this from
+ * `generateMetadata` AND from the page body, and the RPC is a POST that
+ * Next's fetch dedupe never sees — without this every crawl of a job page
+ * cost two identical database calls.
+ */
+export const getPublicVacancyPreview = cache(async function getPublicVacancyPreview(
   id: string,
 ): Promise<PublicVacancyPreview | null | "not_provisioned"> {
-  const supabase = await createClient();
+  return readPublicVacancyPreviewWith(await createClient(), id);
+});
+
+/**
+ * The same single-preview read over a SUPPLIED client — the capability door
+ * (`jobs.get`) hands in the bearer caller's own RLS-scoped client instead of
+ * the cookie one. Same RPC, same anonymous projection, same `toPreview`
+ * defence; not request-cached because the client is part of the call.
+ */
+export async function readPublicVacancyPreviewWith(
+  supabase: SupabaseClient,
+  id: string,
+): Promise<PublicVacancyPreview | null | "not_provisioned"> {
   const { data, error } = await asAny(supabase).rpc("get_public_vacancy_preview_v1", {
     p_id: id,
   });
@@ -272,17 +468,25 @@ export interface PublicVacancySitemapPage {
   readonly entries: readonly PublicVacancySitemapEntry[];
 }
 
-/** Rows per sitemap shard. Well under the sitemaps.org 50,000-per-file ceiling. */
-export const PUBLIC_VACANCY_SITEMAP_SHARD_SIZE = 5000;
+/**
+ * Rows per sitemap shard — PostgREST's own `max_rows` (supabase/config.toml:
+ * 1000). The server answers at most that many rows per RPC call and says
+ * nothing about the rest, so a larger shard is silently cut: at 5000 every
+ * shard returned 1000 rows and the index (ceil(count / 5000) shards) left
+ * four in five live job pages out of the sitemap (production, 2026-11-03:
+ * 11,000 of 53,095). One shard = one call = one full page.
+ */
+export const PUBLIC_VACANCY_SITEMAP_SHARD_SIZE = 1000;
 
-export async function listPublicVacancySitemapEntries(input: {
-  shard: number;
-}): Promise<PublicVacancySitemapPage> {
+export async function listPublicVacancySitemapEntries(
+  input: { shard: number },
+  suppliedClient?: SupabaseClient,
+): Promise<PublicVacancySitemapPage> {
   const shard = Math.max(0, Math.floor(input.shard));
   const limit = PUBLIC_VACANCY_SITEMAP_SHARD_SIZE;
   const offset = shard * limit;
 
-  const supabase = await createClient();
+  const supabase = suppliedClient ?? (await createClient());
   const { data, error } = await asAny(supabase).rpc(
     "list_public_vacancy_sitemap_v1",
     { p_limit: limit, p_offset: offset },

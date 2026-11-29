@@ -45,6 +45,7 @@ const absence = (
 
 const zeroCounts: SpineCounts = {
   pendingInvitations: 0,
+  pendingMembershipInvitations: 0,
   unreadConversations: 0,
   pendingIncomingServiceRequests: 0,
   serviceRequestResponsesNew: 0,
@@ -53,6 +54,10 @@ const zeroCounts: SpineCounts = {
   openTaskAttention: 0,
   newJobMatches: 0,
   pendingAbsenceReviews: 0,
+  pendingConnectionInvites: 0,
+  sharedRequestsAwaitingOffer: 0,
+  openCandidateOffers: 0,
+  openTeamOffers: 0,
 };
 
 describe("who is asked to review an absence", () => {
@@ -101,7 +106,7 @@ describe("the absence review signal reaches the bell", () => {
   });
 
   it("routes to the review surface that clears it", () => {
-    expect(signal?.href).toBe("/dashboard/absences");
+    expect(signal?.href).toBe("/dashboard/absences?view=pending#pending-absence-reviews");
   });
 
   it("renders exactly when something is actually waiting", () => {
@@ -116,7 +121,7 @@ describe("the absence review signal reaches the bell", () => {
       "company",
     ).find((n) => n.id === "pending-absence-reviews");
     expect(withOne?.count).toBe(2);
-    expect(withOne?.href).toBe("/dashboard/absences");
+    expect(withOne?.href).toBe("/dashboard/absences?view=pending#pending-absence-reviews");
   });
 
   it("ranks below people-waiting-on-you but above passive news", () => {

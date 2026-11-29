@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { composerErrorKey } from "@/lib/communication/composer-error-key";
 import { ArrowUp } from "lucide-react";
 
 import { sendMessage } from "@/lib/communication/actions";
@@ -24,6 +25,7 @@ export function ConversationQuickReply({
   locale: string;
 }) {
   const t = useTranslations("communication.quickReply");
+  const tErr = useTranslations("communication.composer.errors");
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +66,7 @@ export function ConversationQuickReply({
         setValue("");
         setSent(true);
       } else {
-        setError(res.message);
+        setError(tErr(composerErrorKey(res.code)));
       }
     });
   };
@@ -95,7 +97,7 @@ export function ConversationQuickReply({
           disabled={pending || value.trim().length === 0}
           aria-label={t("send")}
           data-testid={`quick-reply-send-${conversationId}`}
-          className="flex size-11 flex-none items-center justify-center rounded-full bg-brand-blue text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex size-11 flex-none items-center justify-center rounded-full bg-brand-blue text-text-on-brand transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-30"
         >
           <ArrowUp className="h-4 w-4" strokeWidth={2} aria-hidden />
         </button>

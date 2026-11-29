@@ -1,13 +1,25 @@
+import { OrganizationDoorsServer } from "@/components/app/organization/organization-doors-server";
 import { redirect } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
-import { ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  Briefcase,
+  CalendarDays,
+  ClipboardList,
+  MapPin,
+  NotebookPen,
+  Package,
+  ShoppingBag,
+  UserSearch,
+} from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
-import { ActionCard } from "@/components/app/action-card";
+import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { createClient } from "@/lib/supabase/server";
 import {
+  getServiceRequestsSeenAt,
   listDiscoverableOfferings,
   listOutgoingRequests,
   listIncomingRequests,
@@ -16,13 +28,25 @@ import {
   filterByCategory,
   normalizeDiscoveryCategory,
   normalizeDiscoveryCountry,
+  outgoingServiceResponsesSince,
 } from "@/lib/marketplace/service-requests-shared";
 import { listOwnServiceOfferings } from "@/lib/services/service-offerings";
+import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
+import { supportsServiceRequestProposals } from "@/lib/commercial/commercial";
 import {
   MarketplaceLoopSection,
   type MarketplaceLabels,
 } from "@/components/app/marketplace-loop-section";
 import { MarkServiceRequestsSeen } from "@/components/app/mark-service-requests-seen";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { CollaborationChecksNote } from "@/components/app/collaboration-checks-note";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/service-requests");
+
 
 /**
  * Service requests — P0 marketplace request loop (Phase 1). Authenticated
@@ -45,7 +69,7 @@ export default async function ServiceRequestsPage({
   params: Promise<{ locale: string }>;
   /** Discovery filter (G-E1): `?country=LT&category=buhalterija` — plain GET
    *  params so the URL is the truth and the filter survives a reload. */
-  searchParams?: Promise<{ country?: string; category?: string }>;
+  searchParams?: Promise<{ country?: string; category?: string; view?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -60,21 +84,39 @@ export default async function ServiceRequestsPage({
   const sp = (await searchParams) ?? {};
   const country = normalizeDiscoveryCountry(sp.country);
   const category = normalizeDiscoveryCategory(sp.category);
+  const incomingOnly = sp.view === "incoming-pending";
+  const responsesOnly = sp.view === "responses";
+  const focused = incomingOnly || responsesOnly;
 
   const t = await getTranslations("marketplace");
+  const tNotice = focused ? await getTranslations("auth.notifications.types") : null;
+  const tDoors = await getTranslations("organizationDoors");
   // The caller's OWN offerings are read alongside the loop (RLS-scoped, own
   // rows only) so the provider inbox's empty state can tell the truth: no
   // active service → no request can arrive; N active → nobody asked yet.
-  const [disc, out, inc, own] = await Promise.all([
+  const [disc, out, inc, own, employer, seenAt] = await Promise.all([
     listDiscoverableOfferings({ country }),
     listOutgoingRequests(),
     listIncomingRequests(),
     listOwnServiceOfferings(),
+    resolveEmployerCompanyContext(),
+    responsesOnly ? getServiceRequestsSeenAt() : null,
   ]);
+  let proposalCta: string | null = null;
+  if (!focused && inc.kind === "ok" && inc.rows.some((request) => request.status === "accepted")) {
+    const workspace = await getWorkspaceContext();
+    if (workspace.activeWorkspaceId === PERSONAL_WORKSPACE_ID && await supportsServiceRequestProposals(supabase)) {
+      const commercial = await getTranslations("commercial");
+      proposalCta = commercial("proposalsTitle");
+    }
+  }
+  const isCompany = employer.kind === "ok";
   const needsMigration =
-    disc.kind === "needs-migration" ||
-    out.kind === "needs-migration" ||
-    inc.kind === "needs-migration";
+    (!focused && (disc.kind === "needs-migration" || disc.kind === "unavailable")) ||
+    (!incomingOnly && out.kind === "needs-migration") ||
+    (!responsesOnly && inc.kind === "needs-migration");
+  const readFailed =
+    (!incomingOnly && out.kind === "error") || (!responsesOnly && inc.kind === "error");
   const ownActive =
     own.kind === "ok" ? own.rows.filter((r) => r.status === "active").length : 0;
   const discoverable = filterByCategory(disc.kind === "ok" ? disc.rows : [], category);
@@ -83,6 +125,12 @@ export default async function ServiceRequestsPage({
     category: category ?? "",
     active: country !== null || category !== null,
   };
+  // ONE "manage the services you offer" link on the page (owner P0 2026-11-24,
+  // decision 0032): the empty discover list carries it when it shows; else the
+  // empty incoming list when you have no active service; else the quiet line.
+  const discoverCarriesServicesLink = discoverable.length === 0 && !filter.active;
+  const incomingCarriesServicesLink = !focused && !discoverCarriesServicesLink && ownActive === 0 &&
+    inc.kind === "ok" && inc.rows.length === 0;
 
   const labels: MarketplaceLabels = {
     notAvailable: t("notAvailable"),
@@ -90,11 +138,14 @@ export default async function ServiceRequestsPage({
     discoverEmpty: t("discoverEmpty"),
     request: t("request"),
     requested: t("requested"),
+    partnershipBadge: t("partnershipBadge"),
+    partnershipRequest: t("partnershipRequest"),
+    requestMessagePlaceholder: t("requestMessagePlaceholder"),
     remoteBadge: t("remoteBadge"),
-    outgoingHeading: t("outgoingHeading"),
-    outgoingEmpty: t("outgoingEmpty"),
-    incomingHeading: t("incomingHeading"),
-    incomingEmpty: t("incomingEmpty"),
+    outgoingHeading: responsesOnly && tNotice ? tNotice("service_request_responses") : t("outgoingHeading"),
+    outgoingEmpty: responsesOnly ? "0" : t("outgoingEmpty"),
+    incomingHeading: incomingOnly && tNotice ? tNotice("incoming_service_requests") : t("incomingHeading"),
+    incomingEmpty: incomingOnly ? "0" : t("incomingEmpty"),
     // Reuses the existing linkToServices affordance inside the empty state
     // (audit finding F-E2) — no new copy key needed.
     discoverEmptyCta: t("linkToServices"),
@@ -107,7 +158,7 @@ export default async function ServiceRequestsPage({
       ownActive === 0
         ? t("incomingEmptyNoActive")
         : t("incomingEmptyHasActive", { count: ownActive }),
-    incomingEmptyCta: ownActive === 0 ? t("linkToServices") : null,
+    incomingEmptyCta: incomingCarriesServicesLink ? t("linkToServices") : null,
     filterCountry: t("filterCountry"),
     filterCategory: t("filterCategory"),
     filterApply: t("filterApply"),
@@ -118,6 +169,7 @@ export default async function ServiceRequestsPage({
     decline: t("decline"),
     withdraw: t("withdraw"),
     messageCta: t("messageCta"),
+    proposalCta,
     errorGeneric: t("errorGeneric"),
     duplicate: t("duplicate"),
     requesterMessage: t("requesterMessage"),
@@ -141,36 +193,49 @@ export default async function ServiceRequestsPage({
 
   return (
     <div className="flex flex-col gap-4" data-testid="service-requests-page">
+      {/* The marketplace is one of the organization's doors: the strip stays
+          in view here too (carousel spec N7a). Nothing renders outside an
+          organization context. */}
+      {!focused && <OrganizationDoorsServer ariaLabel={tDoors("label")} />}
       <TelemetryView
         event={FUNNEL_EVENTS.marketplaceOrOpportunitiesViewed}
         metadata={{ surface: "service_requests" }}
       />
       {/* Visiting the loop marks it seen → clears the dashboard "new" markers. */}
-      <MarkServiceRequestsSeen />
+      {!incomingOnly && out.kind === "ok" && <MarkServiceRequestsSeen />}
       <header className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-bold tracking-tightest text-text-primary">
-          {t("pageTitle")}
-        </h1>
+        <PageTitle>{t("pageTitle")}</PageTitle>
         <p className="text-sm leading-relaxed text-text-secondary">{t("pageLead")}</p>
       </header>
-      <MarketplaceLoopSection
+      {/* Mutual, neutral pre-agreement recommendation — advice to both
+          parties, never a gate (decision 0021 extension, 2026-10-24). */}
+      {!focused && <CollaborationChecksNote context={{ dealKind: "service" }} testId="service-requests-collaboration-checks" />}
+      {readFailed ? (
+        <p role="alert" className="text-sm text-state-warning" data-testid="service-requests-read-failed">
+          {t("loopReadFailed")}
+        </p>
+      ) : null}
+      {(!focused || !readFailed) && <MarketplaceLoopSection
         discoverable={discoverable}
-        outgoing={out.kind === "ok" ? out.rows : []}
-        incoming={inc.kind === "ok" ? inc.rows : []}
+        outgoing={out.kind === "ok" ? (responsesOnly ? outgoingServiceResponsesSince(out.rows, seenAt) : out.rows) : []}
+        incoming={inc.kind === "ok" ? (incomingOnly ? inc.rows.filter((row) => row.status === "sent") : inc.rows) : []}
         needsMigration={needsMigration}
         labels={labels}
         filter={filter}
-      />
+        view={incomingOnly ? "incoming" : responsesOnly ? "outgoing" : "all"}
+      />}
       {/* Cross-link to the other half of the loop — manage / activate the
           services that make you discoverable here. Quiet, secondary affordance. */}
-      <Link
-        href={"/dashboard/services" as "/dashboard"}
-        data-testid="requests-to-services-link"
-        className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-text-muted transition-colors hover:text-brand-blue"
-      >
-        {t("linkToServices")}
-        <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-      </Link>
+      {!focused && !discoverCarriesServicesLink && !incomingCarriesServicesLink ? (
+        <Link
+          href={"/dashboard/services" as "/dashboard"}
+          data-testid="requests-to-services-link"
+          className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-text-muted transition-colors hover:text-brand-blue"
+        >
+          {t("linkToServices")}
+          <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+        </Link>
+      ) : null}
 
       {/* Marketplace connections (§8.4): a request is not a dead end — it links
           onward to matching (find the right people), planning (bookings live
@@ -178,7 +243,7 @@ export default async function ServiceRequestsPage({
           copy must never claim one — concept cleanup PR7), map (where), and
           the diary (completed work as fact). Reuses existing canonical routes;
           navigation only, no fake data. */}
-      <MarketplaceConnections t={t} />
+      {!focused && <MarketplaceConnections t={t} isCompany={isCompany} />}
     </div>
   );
 }
@@ -187,34 +252,82 @@ export default async function ServiceRequestsPage({
  *  (matching / planning / map / diary). Existing routes only — no duplicates. */
 function MarketplaceConnections({
   t,
+  isCompany,
 }: {
   t: Awaited<ReturnType<typeof getTranslations>>;
+  /** Acting for a company workspace. `/dashboard/opportunities` is the
+   *  WORKER's board — a company is redirected away from it with a "no
+   *  personal space" notice (walked 2026-10-01), so a company's matching
+   *  door is its own candidate search, and its diary slot is the needs
+   *  it publishes. */
+  isCompany: boolean;
 }) {
   const links = [
+    isCompany
+      ? {
+          key: "matching",
+          icon: UserSearch,
+          href: "/dashboard/company/scouting",
+          label: t("connections.scouting"),
+          note: t("connections.scoutingNote"),
+        }
+      : {
+          key: "matching",
+          icon: Briefcase,
+          href: "/dashboard/opportunities",
+          label: t("connections.matching"),
+          note: t("connections.matchingNote"),
+        },
     {
-      key: "matching",
-      href: "/dashboard/opportunities",
-      label: t("connections.matching"),
-      note: t("connections.matchingNote"),
+      key: "listings",
+      icon: Package,
+      href: "/dashboard/listings",
+      label: t("connections.listings"),
+      note: t("connections.listingsNote"),
     },
     {
       key: "calendar",
+      icon: CalendarDays,
       href: "/dashboard/bookings",
       label: t("connections.calendar"),
       note: t("connections.calendarNote"),
     },
     {
       key: "map",
+      icon: MapPin,
       href: "/dashboard/market-map",
       label: t("connections.map"),
       note: t("connections.mapNote"),
     },
-    {
-      key: "diary",
-      href: "/dashboard/journal",
-      label: t("connections.diary"),
-      note: t("connections.diaryNote"),
-    },
+    isCompany
+      ? {
+          key: "needs",
+          icon: ClipboardList,
+          href: "/dashboard/company/needs",
+          label: t("connections.needs"),
+          note: t("connections.needsNote"),
+        }
+      : {
+          key: "diary",
+          icon: NotebookPen,
+          href: "/dashboard/journal",
+          label: t("connections.diary"),
+          note: t("connections.diaryNote"),
+        },
+    // A person ordering services can keep a customer record and their own
+    // requests: the buyer lane of the Activity Setup Hub (it edits the record
+    // once it exists). A company orders through its needs, above.
+    ...(isCompany
+      ? []
+      : [
+          {
+            key: "buyer",
+            icon: ShoppingBag,
+            href: "/dashboard/start/buyer",
+            label: t("connections.buyer"),
+            note: t("connections.buyerNote"),
+          },
+        ]),
   ];
   return (
     <section
@@ -225,19 +338,20 @@ function MarketplaceConnections({
         {t("connections.title")}
       </span>
       <p className="text-xs text-text-secondary">{t("connections.intro")}</p>
-      {/* Shared ActionCard pattern (audit PR8) — one visual grammar for
-          navigation cards across the app. */}
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {links.map((l) => (
-          <ActionCard
-            key={l.key}
-            href={l.href}
-            testid={`marketplace-connection-${l.key}`}
-            title={l.label}
-            description={l.note}
-          />
-        ))}
-      </div>
+      {/* The ONE action-choice tile (owner 2026-11-03: no second card system). */}
+      <PremiumActionDeck
+        ariaLabel={t("connections.title")}
+        layout="list"
+        items={links.map((l) => ({
+          key: l.key,
+          href: l.href,
+          icon: l.icon,
+          label: l.label,
+          hint: l.note,
+          hintAlways: true,
+          testId: `marketplace-connection-${l.key}`,
+        }))}
+      />
     </section>
   );
 }

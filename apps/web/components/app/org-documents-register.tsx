@@ -1,3 +1,4 @@
+import { recordRecoveryNotice } from "@/components/app/access-refusal-notice";
 import { getTranslations } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
@@ -36,6 +37,7 @@ import {
   setOrgDocumentRetentionAction,
   submitOrgDocumentForApprovalAction,
 } from "@/lib/documents/org-document-actions";
+import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 
 /**
  * Org document register (Document & Evidence Engine v1 + register delta v1)
@@ -93,14 +95,21 @@ type ObjectOption = { readonly id: string; readonly label: string };
 export async function OrgDocumentsRegister({
   locale,
   filters = EMPTY_ORG_REGISTER_FILTERS,
+  documentId,
 }: {
   locale: string;
   filters?: OrgRegisterFilters;
+  documentId?: string;
 }) {
   const t = await getTranslations("orgDocuments");
   const ctx = await resolveEmployerCompanyContext();
 
   if (ctx.kind !== "ok") {
+    if (documentId) {
+      if (ctx.reason === "error") return recordRecoveryNotice("read-failed", t("unavailable"));
+      if (ctx.reason === "needs-migration") return recordRecoveryNotice("not-ready", t("preparing"));
+      return recordRecoveryNotice("unavailable");
+    }
     // No employer context (personal workspace, no org, …) — the org branch
     // of the page already explains the workspace situation; the register
     // adds one honest line only for infrastructure-shaped reasons.
@@ -122,7 +131,17 @@ export async function OrgDocumentsRegister({
     return null;
   }
 
-  const register = await getOrgDocumentRegister(ctx.organizationId, filters);
+  const register = documentId
+    ? await getOrgDocumentRegister(ctx.organizationId, EMPTY_ORG_REGISTER_FILTERS, documentId)
+    : await getOrgDocumentRegister(ctx.organizationId, filters);
+  if (documentId) {
+    if (register.kind !== "ok") {
+      return register.kind === "error"
+        ? recordRecoveryNotice("read-failed", t("error"))
+        : recordRecoveryNotice("not-ready", t("preparing"));
+    }
+    if (register.entries.length === 0) return recordRecoveryNotice("unavailable");
+  }
   const canManage = ctx.role === "owner" || ctx.role === "admin";
   const members = canManage
     ? await listOrganizationMembers(ctx.organizationId)
@@ -163,6 +182,29 @@ export async function OrgDocumentsRegister({
     applied.objectId !== null ||
     applied.retention !== null ||
     applied.q !== "";
+
+  const renderRow = (entry: OrgRegisterEntry) => (
+    <RegisterRow
+      key={entry.document.id}
+      locale={locale}
+      entry={entry}
+      canManage={canManage}
+      accept={accept}
+      deltaAvailable={deltaAvailable}
+      objectLabels={objectLabels}
+      approvalDefinitions={approvalDefinitions}
+      todayIso={todayIso}
+      members={activeMembers.map((m) => ({
+        profileId: m.profileId,
+        label: m.fullName || m.email || m.profileId.slice(0, 8),
+      }))}
+      t={t}
+    />
+  );
+
+  if (documentId && register.kind === "ok") {
+    return <ul className="flex flex-col gap-2" data-testid="org-documents-list">{register.entries.map(renderRow)}</ul>;
+  }
 
   return (
     <section
@@ -210,24 +252,7 @@ export async function OrgDocumentsRegister({
             </p>
           ) : (
             <ul className="flex flex-col gap-2" data-testid="org-documents-list">
-              {register.entries.map((entry) => (
-                <RegisterRow
-                  key={entry.document.id}
-                  locale={locale}
-                  entry={entry}
-                  canManage={canManage}
-                  accept={accept}
-                  deltaAvailable={deltaAvailable}
-                  objectLabels={objectLabels}
-                  approvalDefinitions={approvalDefinitions}
-                  todayIso={todayIso}
-                  members={activeMembers.map((m) => ({
-                    profileId: m.profileId,
-                    label: m.fullName || m.email || m.profileId.slice(0, 8),
-                  }))}
-                  t={t}
-                />
-              ))}
+              {register.entries.map(renderRow)}
             </ul>
           )}
 
@@ -243,6 +268,7 @@ export async function OrgDocumentsRegister({
                 action={createOrgDocumentAction}
                 className="mt-3 flex flex-col gap-2"
               >
+                <DisplayedWorkspaceField />
                 <input type="hidden" name="locale" value={locale} />
                 <label className="flex flex-col gap-1 text-xs text-text-secondary">
                   {t("create.typeLabel")}

@@ -43,6 +43,7 @@ export type GraphNodeId =
   | "organizations"
   | "companies"
   | "agencies"
+  | "institutions"
   | "teams"
   | "projects"
   | "sites"
@@ -52,8 +53,11 @@ export type GraphNodeId =
   | "time"
   | "capacity"
   | "current_demand"
+  | "supply"
   | "future_demand"
+  | "matching"
   | "education"
+  | "recognition"
   | "countries"
   | "mobility"
   | "market_signals"
@@ -101,7 +105,7 @@ export const PRODUCT_GRAPH: readonly GraphNode[] = [
       "What somebody actually did. Historical and new work converge on one record — an imported timesheet and a journal entry written today are the same kind of fact.",
     worldElement: "work_journal",
     domains: ["evidence", "work_execution"],
-    capabilities: ["EVID-0", "EVID-4", "EVID-5", "PER-6", "PER-7", "EVID-1", "PER-4"],
+    capabilities: ["EVID-0", "EVID-4", "EVID-5", "EVID-7", "PER-6", "PER-7", "EVID-1", "PER-4"],
   },
   {
     id: "skills",
@@ -119,7 +123,7 @@ export const PRODUCT_GRAPH: readonly GraphNode[] = [
       "The accumulated history of a person across organizations, with the other side's right of reply.",
     worldElement: "reputation",
     domains: ["evidence", "person"],
-    capabilities: ["EVID-6", "PER-6", "PER-7"],
+    capabilities: ["EVID-6", "EVID-7", "PER-6", "PER-7"],
   },
   {
     id: "evidence",
@@ -146,7 +150,10 @@ export const PRODUCT_GRAPH: readonly GraphNode[] = [
       "Actors with organization-specific capabilities. Capability is a role a body holds, not an industry label it is stamped with.",
     worldElement: "organizations",
     domains: ["organization"],
-    capabilities: ["ORG-1", "ORG-2", "ORG-3", "ORG-4", "ORG-5"],
+    // ORG-11 EXTENDS ORG-3's invitation system into the one distribution
+    // primitive (open link, campaign, demand target, approved external
+    // source) — an edge INTO the graph, not a node beside it.
+    capabilities: ["ORG-1", "ORG-2", "ORG-3", "ORG-4", "ORG-5", "ORG-11"],
   },
   {
     id: "companies",
@@ -164,7 +171,20 @@ export const PRODUCT_GRAPH: readonly GraphNode[] = [
       "Suppliers of workforce capacity. An agency's offer is SUPPLY; reading it as demand is the market-direction defect class.",
     worldElement: "organizations",
     domains: ["organization", "demand_supply"],
-    capabilities: ["ORG-8", "DEM-2", "DEM-9"],
+    // ORG-10 is RETIRED (2026-09-14, owner B1) and stays listed deliberately:
+    // the AGENCIES node did not go away, only one non-canonical answer to it.
+    // Dropping the row from the graph would erase that the product once
+    // answered the agency-workforce question here.
+    capabilities: ["ORG-8", "ORG-10", "DEM-2", "DEM-9"],
+  },
+  {
+    id: "institutions",
+    name: "INSTITUTIONS",
+    definition:
+      "Schools, training providers and any body that FORMS capability rather than consuming it. An institution is an organization by type and an actor in its own right: its output is a person who has learned something, and the product's job is to carry that learning into real work, evidence and demand. Reading an institution as just another employer loses the whole J-INSTITUTION-OUTCOME chain.",
+    worldElement: "organizations",
+    domains: ["education", "organization"],
+    capabilities: ["EDU-1", "EDU-2", "EDU-3", "EDU-6"],
   },
   {
     id: "teams",
@@ -181,7 +201,7 @@ export const PRODUCT_GRAPH: readonly GraphNode[] = [
     definition: "Units of current and future work that people and teams are assigned to.",
     worldElement: "projects",
     domains: ["work_execution"],
-    capabilities: ["WRK-1", "WRK-3", "WRK-5", "WRK-7", "WRK-9", "WRK-10"],
+    capabilities: ["WRK-1", "WRK-3", "WRK-5", "WRK-7", "WRK-9", "WRK-10", "WRK-11"],
   },
   {
     id: "sites",
@@ -237,6 +257,15 @@ export const PRODUCT_GRAPH: readonly GraphNode[] = [
     capabilities: ["CAL-4", "CAL-7", "CAL-9", "CAL-10"],
   },
   {
+    id: "supply",
+    name: "SUPPLY",
+    definition:
+      "Capacity OFFERED to the market — by a person declaring availability, by an agency declaring workforce, by an organization opening its bench. Supply is the counterpart of demand and never the same object: reading an agency's declared capacity as its need is the market-direction defect, and SEP-4 exists because it happened. This node is what makes that separation structural rather than a review habit.",
+    worldElement: "organizations",
+    domains: ["demand_supply", "time_capacity"],
+    capabilities: ["DEM-2", "DEM-9", "ORG-8", "CAL-3"],
+  },
+  {
     id: "current_demand",
     name: "CURRENT DEMAND",
     definition:
@@ -253,10 +282,28 @@ export const PRODUCT_GRAPH: readonly GraphNode[] = [
     worldElement: "market_world_map",
     domains: ["demand_supply", "time_capacity"],
     capabilities: ["DEM-8", "CAL-9", "CAL-10"],
-    unrealized: {
-      since: "2026-09-07",
-      why: "Nothing in the product forecasts demand. GEO-4 observes today's market and is deliberately NOT counted here, because an observation is not a forecast (SEP-1) and counting it would make an empty node look half-alive.",
-    },
+    // The `unrealized` marker (2026-09-07: "nothing in the product forecasts
+    // demand") came off on 2026-09-14 when CAL-10 went live under the owner's
+    // approved execution wave. The marker's contract is narrow and literal —
+    // it is set ONLY while EVERY capability realizing a node is missing — so
+    // leaving it would have been the same class of untruth it exists to
+    // prevent, in the other direction.
+    //
+    // The node is PARTLY realized and nothing here claims otherwise; the
+    // register carries the per-capability status. What CAL-10 supplies is the
+    // learning half: what comparable work has really taken, read back from
+    // finished stages, never stored and never stated as what the next one
+    // WILL take. GEO-4 is still deliberately not counted — an observation of
+    // today's market is not a forecast (SEP-1).
+  },
+  {
+    id: "matching",
+    name: "MATCHING",
+    definition:
+      "The act of putting SUPPLY and DEMAND against each other and saying, with reasons, how well they meet. Matching is a node and not a property of demand: filed under demand it becomes vacancy-ranking, which is the job-board reduction. It runs in BOTH directions — a person sees fitting work, an employer sees fitting people — and an unknown fact must stay unknown rather than count as a miss (SEP-7).",
+    worldElement: "market_world_map",
+    domains: ["demand_supply"],
+    capabilities: ["DEM-5", "DEM-6", "DEM-3"],
   },
   {
     id: "education",
@@ -266,6 +313,15 @@ export const PRODUCT_GRAPH: readonly GraphNode[] = [
     worldElement: "organizations",
     domains: ["education", "skills"],
     capabilities: ["EDU-1", "EDU-2", "EDU-3", "EDU-4", "EDU-5", "EDU-6", "SKL-10", "PER-8"],
+  },
+  {
+    id: "recognition",
+    name: "RECOGNITION / RPL",
+    definition:
+      "The conversion of demonstrated capability into RECOGNISED standing — prior learning assessed as equivalent to a formal requirement. Distinct from QUALIFICATIONS, which is about holding and validating credentials a person already has: this node is the act of recognising. SEP-6 is the whole point, and it may never collapse — demonstrated capability must never silently satisfy a formal requirement, and an equivalence is a formal answer only when an authorized assessor gave it.",
+    worldElement: "skills",
+    domains: ["skills", "education"],
+    capabilities: ["SKL-9", "SKL-10", "EDU-4"],
   },
   {
     id: "countries",

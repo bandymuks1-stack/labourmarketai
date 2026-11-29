@@ -19,7 +19,7 @@
  * buttons with aria-expanded; chips use aria-pressed.
  */
 import { useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { DarkListbox } from "@/components/ui/DarkListbox";
@@ -51,25 +51,74 @@ import type {
   DeductionRow,
   LanguageRow,
 } from "@/lib/demand/structured-demand-form";
-import { MARKET_COUNTRIES } from "@/lib/taxonomy/work-categories";
+import { DEMAND_CURRENCY_OPTIONS } from "@/lib/demand/structured-demand-form";
+import { countryOptionsForLocale } from "@/lib/location/country-options";
+import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
 
-/** Language display names in their own language — locale-independent by
- *  design (the standard picker convention), so no 11-locale key set. */
-const LANGUAGE_NATIVE_NAMES: Record<string, string> = {
-  en: "English",
-  lt: "Lietuvių",
-  lv: "Latviešu",
-  et: "Eesti",
-  nl: "Nederlands",
-  de: "Deutsch",
-  da: "Dansk",
-  no: "Norsk",
-  sv: "Svenska",
-  pl: "Polski",
-  ru: "Русский",
+/** Language display names: the ONE native-name map (worker-languages-model). */
+const LANGUAGE_NATIVE_NAMES: Record<string, string> = WORKER_LANGUAGE_NATIVE_NAMES;
+
+const CURRENCY_OPTIONS = DEMAND_CURRENCY_OPTIONS;
+
+/**
+ * THE CLUSTERS THAT OPEN ALREADY EXPANDED — the demand-first launch path.
+ *
+ * An employer states a need as: how many, doing what, where, FROM WHEN, on
+ * WHAT SHIFT, for WHAT PAY, with WHICH mandatory certificates and languages.
+ * The first three live in the wizard's own step 2. The last four live here,
+ * and they were behind a closed accordion.
+ *
+ * Production on 2026-09-15, all 20 `customer_requests`:
+ *   compensation stated .....  0
+ *   requirements stated .....  0   (certificates / languages)
+ *   time cluster stated .....  1
+ * Meanwhile only 5/20 carry a headcount and 7/20 an occupation — the rows
+ * reaching canonical DEMAND are too thin for the matching engine to rank on.
+ *
+ * This is the same defect, with the same evidence shape, that already moved
+ * `opportunityType` out of a collapsed cluster (0 of 17 demands carried a
+ * type while it was buried). A control nobody opens is a field nobody fills.
+ *
+ * NOTHING ELSE CHANGES. Same fields, same state, same wire shape, same
+ * server-side sanitizer. An untouched input is still omitted entirely — open
+ * is not pre-filled, and an expanded empty cluster states nothing. The four
+ * clusters that are NOT on the launch path (engagement, accommodation,
+ * transport, process) stay collapsed progressive disclosure; accommodation
+ * and transport additionally already have their headline select in step 2.
+ */
+const LAUNCH_PATH_SECTIONS: Readonly<Record<string, boolean>> = {
+  time: true,
+  compensation: true,
+  requirements: true,
 };
 
-const CURRENCY_OPTIONS = ["EUR", "PLN", "SEK", "NOK", "DKK"] as const;
+/**
+ * EVERY CLUSTER STARTS CLOSED (coordinator decision 2026-11-22, item 2, on the
+ * owner's orders of 2026-11-21/22: only the fields the action needs, extras
+ * behind a disclosure). Step 2 opened to ~2,700 px of optional clusters at
+ * 390 px. The fill-rate intent above is kept another way: the launch-path
+ * clusters are emphasised rows, and every closed row says how many of its
+ * fields are filled, so what adds value is named and what is done is seen.
+ */
+const SECTION_FIELDS: Readonly<Record<string, readonly (keyof AdvancedDemandFormState)[]>> = {
+  engagement: ["opportunityType", "targetSupply", "engagementForm", "contractCountry"],
+  time: ["startEarliest", "startLatest", "endDate", "hoursPerWeek", "minGuaranteedHours", "shifts", "overtimeExpected", "applicationDeadline"],
+  compensation: ["compMin", "compMax", "basis", "unit", "guaranteedBase", "perDiem", "paymentFrequency", "deductions", "noDeductions"],
+  accommodation: ["accommodationState", "accommodationPayer", "accommodationPrice", "accommodationPricePeriod", "room", "occupancy", "distanceKm", "amenities", "deposit", "familyPossible"],
+  transport: ["internationalTravel", "dailyTransport", "betweenSites", "arrivalPickup", "companyVehicle", "fuelCard", "ownVehicleRequired", "licenceCategories", "returnTravel"],
+  requirements: ["certificates", "languages", "minExperienceYears", "drawingsReading", "independentWork", "leadership", "ownTools", "ownVehicle", "ownWorkwear"],
+  process: ["applicationMethod", "documentVerification", "interviewStages", "listingKind", "practicalTest", "responseDeadlineDays"],
+};
+
+/** How many of a cluster's fields hold something (a choice, a value, a ticked box). */
+function filledCount(state: AdvancedDemandFormState, id: string): number {
+  return (SECTION_FIELDS[id] ?? []).filter((k) => {
+    const v = (state as unknown as Record<string, unknown>)[k];
+    if (Array.isArray(v)) return v.length > 0;
+    if (typeof v === "boolean") return v;
+    return typeof v === "string" ? v.trim().length > 0 : v != null;
+  }).length;
+}
 
 type Patch = (patch: Partial<AdvancedDemandFormState>) => void;
 
@@ -184,7 +233,7 @@ export function DemandAdvancedSections({
     testId?: string;
   }) {
     return (
-      <label className="flex items-center gap-2 text-sm text-text-secondary">
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-text-secondary">
         <input
           type="checkbox"
           checked={checked}
@@ -228,7 +277,7 @@ export function DemandAdvancedSections({
                   aria-pressed={isSelected}
                   data-value={v}
                   className={cn(
-                    "inline-flex items-center rounded-full border px-3 py-1.5 text-sm transition-colors",
+                    "inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-sm transition-colors",
                     isSelected
                       ? "border-brand-orange bg-brand-orange text-ink-900"
                       : "border-ink-500 text-text-secondary hover:border-text-muted",
@@ -254,18 +303,29 @@ export function DemandAdvancedSections({
     children: ReactNode;
   }) {
     const isOpen = open[id] === true;
+    const filled = filledCount(state, id);
+    const launchPath = LAUNCH_PATH_SECTIONS[id] === true;
     return (
-      <section className="rounded-md border border-ink-600">
+      <section className={launchPath ? "rounded-md border border-brand-blue/40" : "rounded-md border border-ink-600"}>
         <button
           type="button"
           onClick={() => toggle(id)}
           aria-expanded={isOpen}
-          className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
+          className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left"
           data-testid={`sdv2-section-${id}`}
+          data-launch-path={launchPath || undefined}
         >
           <span className="text-sm font-semibold text-text-primary">{title}</span>
-          <span aria-hidden className="text-text-muted">
-            {isOpen ? "−" : "+"}
+          <span className="flex shrink-0 items-center gap-2 text-text-muted">
+            {filled > 0 ? (
+              <span
+                className="inline-flex min-w-6 items-center justify-center rounded-full border border-brand-blue/50 px-1.5 text-xs font-medium tabular-nums text-brand-blue"
+                data-testid={`sdv2-section-${id}-filled`}
+              >
+                ✓ {filled}
+              </span>
+            ) : null}
+            <span aria-hidden>{isOpen ? "−" : "+"}</span>
           </span>
         </button>
         {isOpen && <div className="flex flex-col gap-4 border-t border-ink-600 p-4">{children}</div>}
@@ -312,7 +372,7 @@ export function DemandAdvancedSections({
               aria-pressed={active}
               data-tier={tier}
               className={cn(
-                "inline-flex items-center rounded-full border px-2.5 py-1 text-xs transition-colors",
+                "inline-flex min-h-11 items-center rounded-full border px-2.5 py-1 text-xs transition-colors",
                 active
                   ? tier === "mandatory"
                     ? "border-brand-orange bg-brand-orange text-ink-900"
@@ -383,7 +443,7 @@ export function DemandAdvancedSections({
             label={t("contractCountryLabel")}
             value={state.contractCountry}
             onValue={(v) => onChange({ contractCountry: v })}
-            options={MARKET_COUNTRIES.map((c) => ({ value: c, label: c }))}
+            options={countryOptionsForLocale(useLocale())}
             testId="sdv2-contract-country"
           />
         </div>
@@ -535,6 +595,7 @@ export function DemandAdvancedSections({
                 options={[...periodOptions, { value: "once", label: t("period.once") }]}
               />
               <Button
+                className="min-h-11"
                 type="button"
                 size="sm"
                 variant="secondary"
@@ -548,6 +609,7 @@ export function DemandAdvancedSections({
           ))}
           <div className="flex flex-wrap items-center gap-3">
             <Button
+              className="min-h-11"
               type="button"
               size="sm"
               variant="secondary"
@@ -769,6 +831,7 @@ export function DemandAdvancedSections({
                 options={LANGUAGE_LEVELS.map((lv) => ({ value: lv, label: lv }))}
               />
               <Button
+                className="min-h-11"
                 type="button"
                 size="sm"
                 variant="secondary"
@@ -788,6 +851,7 @@ export function DemandAdvancedSections({
             </div>
           ))}
           <Button
+            className="min-h-11"
             type="button"
             size="sm"
             variant="secondary"
@@ -830,6 +894,7 @@ export function DemandAdvancedSections({
                 data-testid={`sdv2-certificate-${i}`}
               />
               <Button
+                className="min-h-11"
                 type="button"
                 size="sm"
                 variant="secondary"
@@ -844,6 +909,7 @@ export function DemandAdvancedSections({
             </div>
           ))}
           <Button
+            className="min-h-11"
             type="button"
             size="sm"
             variant="secondary"

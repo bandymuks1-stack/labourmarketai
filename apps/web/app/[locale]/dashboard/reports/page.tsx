@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import { BookOpen, BriefcaseBusiness, ClipboardCheck, Download, Files, FolderKanban, NotebookPen, Receipt, UserCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
+import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createClient } from "@/lib/supabase/server";
 import {
   getJournalWindowReport,
@@ -18,6 +20,16 @@ import {
 import { OPEN_WORK_TASK_STATUSES } from "@/lib/tasks/task-model";
 import { createUtcFormatter } from "@/lib/time/display";
 import type { Role } from "@/lib/auth/actions";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { PageBack } from "@/components/app/premium/page-back";
+import { PremiumActionDeck } from "@/components/ui/premium-action-card";
+import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
+import { ExplainMore } from "@/components/app/premium/disclosure";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/reports", "reports.title");
+
 
 /**
  * Reports hub (control room PR K, capability gap map §12) — the role-specific
@@ -39,10 +51,31 @@ export const dynamic = "force-dynamic";
 
 const ROLES = new Set<Role>(["worker", "company", "agency", "customer"]);
 
+const reportsPath = "/dashboard/reports";
+const workerReports = [
+  { key: "evidence", title: "worker.evidence.title", icon: UserCheck },
+  { key: "activity", title: "worker.activity.title", icon: NotebookPen },
+  { key: "exports", title: "exports.title", icon: Download },
+] as const;
+const orgReports = [
+  { key: "journal", title: "org.journal.title", icon: BookOpen },
+  { key: "projects", title: "org.projects.title", icon: FolderKanban },
+  { key: "tasks", title: "org.tasks.title", icon: ClipboardCheck },
+  { key: "demand", title: "org.demand.title", icon: BriefcaseBusiness },
+  { key: "documents", title: "org.documents.title", icon: Files },
+  { key: "finance", title: "org.finance.title", icon: Receipt },
+] as const;
+const journalAnchor = { journal: "journal" };
+
+/** A member row links to the person page only on a real worker id — the
+ *  report keys an entry with no worker on "—". */
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const SECTION_CLASS =
   "flex flex-col gap-3 rounded-md border border-ink-500 bg-ink-800/30 p-4";
 const LINK_CLASS =
-  "w-fit text-sm font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+  "inline-flex min-h-11 min-w-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 const EMPTY_CLASS =
   "rounded-md border border-dashed border-ink-500 p-3 text-sm text-text-secondary";
 
@@ -59,14 +92,22 @@ function journalWindowKeyFrom(
     : null;
 }
 
-function MetricTile({ label, value }: { label: string; value: number }) {
+/** `value === null` means the count could not be read. An em dash, never a
+ *  0 — this tile is a person reading their own evidence. */
+function MetricTile({
+  label,
+  value,
+}: {
+  label: string;
+  value: number | null;
+}) {
   return (
     <div className="flex flex-col gap-0.5 rounded-md border border-ink-500 bg-ink-800/40 p-3">
       <dt className="font-mono text-meta uppercase tracking-label text-text-muted">
         {label}
       </dt>
       <dd className="text-lg font-semibold tabular-nums text-text-primary">
-        {value}
+        {value === null ? "—" : value}
       </dd>
     </div>
   );
@@ -74,16 +115,12 @@ function MetricTile({ label, value }: { label: string; value: number }) {
 
 /** The per-figure calculation-basis label — every section renders one. */
 function BasisNote({ t, basisKey }: { t: Translate; basisKey: string }) {
+  // The basis is always one tap away, never a wall above the figures
+  // (owner 2026-10-10); the summary names it ("Calculation basis").
   return (
-    <p
-      className="rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2 text-meta leading-relaxed text-text-muted"
-      data-testid={`reports-basis-${basisKey}`}
-    >
-      <span className="font-mono uppercase tracking-label">
-        {t("basis.label")}:
-      </span>{" "}
-      {t(`basis.${basisKey}`)}
-    </p>
+    <ExplainMore summary={t("basis.label")}>
+      <p data-testid={`reports-basis-${basisKey}`}>{t(`basis.${basisKey}`)}</p>
+    </ExplainMore>
   );
 }
 
@@ -108,7 +145,7 @@ export default async function ReportsHubPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ journalWindow?: string }>;
+  searchParams?: Promise<{ journalWindow?: string; view?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -119,55 +156,74 @@ export default async function ReportsHubPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("active_role")
-    .eq("id", user.id)
-    .single();
+  // The layout already read this row through the ONE request-cached reader;
+  // re-reading it here was one more serial round trip per page view.
+  const { profile } = await getSessionProfile();
   const role: Role = ROLES.has(profile?.active_role as Role)
     ? (profile!.active_role as Role)
     : "worker";
 
   const t = await getTranslations("reports");
-  const view = await getReportsView(role);
 
   // Windowed journal detail (V8 GAP 4) — an expandable section of THIS page,
   // not a page of its own (product gate A-09: no new surface). Absent or
   // invalid `?journalWindow=` renders the collapsed summary only.
   const sp = (await searchParams) ?? {};
   const journalWindowKey = journalWindowKeyFrom(sp.journalWindow);
+  const sections = role === "worker" ? workerReports : orgReports;
+  const requested = sp.view ?? (journalWindowKey ? "journal" : undefined);
+  const section = sections.find(item => item.key === requested);
+  if (!section) {
+    const tRooms = await getTranslations("companyActionRooms");
+    return (
+      <div className="flex flex-col gap-6" data-testid="reports-hub">
+        {role !== "worker" && <HashTabRedirect tabByAnchor={journalAnchor} current="menu" param="view" />}
+        <PageBack href="/dashboard">{tRooms("backToActions")}</PageBack>
+        <PageTitle>{t("title")}</PageTitle>
+        <PremiumActionDeck
+          ariaLabel={t("title")}
+          items={sections.map(item => ({
+            key: item.key, label: t(item.title), icon: item.icon,
+            href: `${reportsPath}?view=${item.key}`, prefetch: false,
+          }))}
+        />
+      </div>
+    );
+  }
+  const view = await getReportsView(role);
+  // `workTime` — the per-member hours roll-up (issue #1689, owner §14) rides
+  // the same read; the collapsed tile above stays count-sized.
   const journalDetail =
-    view.kind === "org" && journalWindowKey !== null
-      ? await getJournalWindowReport(journalWindowKey)
+    view.kind === "org" && section.key === "journal" && journalWindowKey !== null
+      ? await getJournalWindowReport(journalWindowKey, undefined, {
+          workTime: true,
+        })
       : null;
+  // Activity labels recorded as a profession slug read in the viewer's
+  // language; anything else is the member's own wording, shown as recorded.
+  const tProfessions =
+    journalDetail !== null ? await getTranslations("professions") : null;
+  const activityName = (key: string): string =>
+    tProfessions !== null && tProfessions.has(key) ? tProfessions(key) : key;
 
   return (
     <div className="flex flex-col gap-6" data-testid="reports-hub">
-      <header className="flex flex-col gap-1">
-        <p className="font-mono text-meta uppercase tracking-label text-brand-orange">
-          {t("eyebrow")}
-        </p>
-        <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
-          {t("title")}
-        </h1>
-        <p className="text-sm text-text-secondary">{t("intro")}</p>
-        <p className="text-xs text-text-muted">{t("honestyNote")}</p>
-      </header>
+      <PageBack href={reportsPath} data-testid="reports-back">{t("title")}</PageBack>
 
       {view.kind === "worker" ? (
         <>
           {/* Worker 1 — profile & evidence figures (evidence-report rules). */}
-          <section
+          {section.key === "evidence" && <section
             className={SECTION_CLASS}
             data-testid="reports-worker-evidence"
             aria-labelledby="reports-worker-evidence-heading"
           >
-            <h2
+            <h1
               id="reports-worker-evidence-heading"
               className="font-display text-lg font-semibold tracking-tight text-text-primary"
             >
               {t("worker.evidence.title")}
-            </h2>
+            </h1>
             {view.evidence ? (
               <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 <MetricTile
@@ -204,20 +260,20 @@ export default async function ReportsHubPage({
             >
               {t("worker.evidence.link")} →
             </Link>
-          </section>
+          </section>}
 
           {/* Worker 2 — journal / evidence activity (own head counts). */}
-          <section
+          {section.key === "activity" && <section
             className={SECTION_CLASS}
             data-testid="reports-worker-activity"
             aria-labelledby="reports-worker-activity-heading"
           >
-            <h2
+            <h1
               id="reports-worker-activity-heading"
               className="font-display text-lg font-semibold tracking-tight text-text-primary"
             >
               {t("worker.activity.title")}
-            </h2>
+            </h1>
             {view.activity.journalEntryCount !== null &&
             view.activity.journalPhotoCount !== null ? (
               <dl className="grid grid-cols-2 gap-2 sm:max-w-sm">
@@ -246,20 +302,20 @@ export default async function ReportsHubPage({
             >
               {t("worker.activity.link")} →
             </Link>
-          </section>
+          </section>}
 
           {/* Worker 3 — the exports that already exist (nothing invented). */}
-          <section
+          {section.key === "exports" && <section
             className={SECTION_CLASS}
             data-testid="reports-worker-exports"
             aria-labelledby="reports-worker-exports-heading"
           >
-            <h2
+            <h1
               id="reports-worker-exports-heading"
               className="font-display text-lg font-semibold tracking-tight text-text-primary"
             >
               {t("exports.title")}
-            </h2>
+            </h1>
             <p className="text-xs text-text-muted">{t("exports.note")}</p>
             <ul className="flex flex-col gap-1">
               <li>
@@ -292,50 +348,57 @@ export default async function ReportsHubPage({
                 </a>
               </li>
             </ul>
-          </section>
+          </section>}
         </>
       ) : (
         <OrgSections
           view={view}
+          selected={section.key}
           t={t}
           locale={locale}
           journalWindowKey={journalWindowKey}
           journalDetail={journalDetail}
+          activityName={activityName}
         />
       )}
+      <p className="text-xs text-text-muted">{t("honestyNote")}</p>
     </div>
   );
 }
 
 function OrgSections({
   view,
+  selected,
   t,
   locale,
   journalWindowKey,
   journalDetail,
+  activityName,
 }: {
   view: OrgReportsView;
+  selected: string;
   t: Translate;
   locale: string;
   /** Non-null = the journal detail is expanded on this window. */
   journalWindowKey: JournalWindowKey | null;
   journalDetail: JournalWindowReport | null;
+  activityName: (key: string) => string;
 }): ReactNode {
   const { demand, projects, tasks, documents, finance, journal } = view;
   return (
     <>
       {/* Org 1 — own demand requests. */}
-      <section
+      {selected === "demand" && <section
         className={SECTION_CLASS}
         data-testid="reports-org-demand"
         aria-labelledby="reports-org-demand-heading"
       >
-        <h2
+        <h1
           id="reports-org-demand-heading"
           className="font-display text-lg font-semibold tracking-tight text-text-primary"
         >
           {t("org.demand.title")}
-        </h2>
+        </h1>
         {demand.state === "ok" ? (
           <>
             {/* W8/W14-6: the ORGANIZATION rollup (org demand spine). */}
@@ -402,20 +465,20 @@ function OrgSections({
         >
           {t("org.demand.link")} →
         </Link>
-      </section>
+      </section>}
 
       {/* Org 2 — own project status counts. */}
-      <section
+      {selected === "projects" && <section
         className={SECTION_CLASS}
         data-testid="reports-org-projects"
         aria-labelledby="reports-org-projects-heading"
       >
-        <h2
+        <h1
           id="reports-org-projects-heading"
           className="font-display text-lg font-semibold tracking-tight text-text-primary"
         >
           {t("org.projects.title")}
-        </h2>
+        </h1>
         {projects.state === "ok" ? (
           projects.total === 0 ? (
             <p className={EMPTY_CLASS}>{t("org.projects.empty")}</p>
@@ -428,6 +491,9 @@ function OrgSections({
                   value={projects.byStatus[s]}
                 />
               ))}
+              {projects.other > 0 ? (
+                <MetricTile label={t("org.projects.other")} value={projects.other} />
+              ) : null}
               <MetricTile label={t("org.projects.total")} value={projects.total} />
             </dl>
           )
@@ -442,20 +508,20 @@ function OrgSections({
         >
           {t("org.projects.link")} →
         </Link>
-      </section>
+      </section>}
 
       {/* Org 3 — own task status counts (degrades until D2 is applied). */}
-      <section
+      {selected === "tasks" && <section
         className={SECTION_CLASS}
         data-testid="reports-org-tasks"
         aria-labelledby="reports-org-tasks-heading"
       >
-        <h2
+        <h1
           id="reports-org-tasks-heading"
           className="font-display text-lg font-semibold tracking-tight text-text-primary"
         >
           {t("org.tasks.title")}
-        </h2>
+        </h1>
         {tasks.state === "ok" ? (
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <MetricTile label={t("org.tasks.open")} value={tasks.open} />
@@ -478,20 +544,20 @@ function OrgSections({
         >
           {t("org.tasks.link")} →
         </Link>
-      </section>
+      </section>}
 
       {/* Org 4 — consented pool document readiness (aggregate counts only). */}
-      <section
+      {selected === "documents" && <section
         className={SECTION_CLASS}
         data-testid="reports-org-documents"
         aria-labelledby="reports-org-documents-heading"
       >
-        <h2
+        <h1
           id="reports-org-documents-heading"
           className="font-display text-lg font-semibold tracking-tight text-text-primary"
         >
           {t("org.documents.title")}
-        </h2>
+        </h1>
         {documents.state === "ok" ? (
           documents.workers === 0 ? (
             <p className={EMPTY_CLASS}>{t("org.documents.empty")}</p>
@@ -522,7 +588,7 @@ function OrgSections({
         >
           {t("org.documents.link")} →
         </Link>
-      </section>
+      </section>}
 
       {/* Org 5 — work-journal activity (V8 GAP 5): recorded entries in the
           org's engagements over the last seven calendar days, the current
@@ -530,18 +596,18 @@ function OrgSections({
           Counts only — no rating, no score. The per-worker windowed detail
           (V8 GAP 4) expands INSIDE this section via ?journalWindow= — a
           same-page state, not a new surface (product gate A-09). */}
-      <section
+      {selected === "journal" && <section
         id="journal"
         className={SECTION_CLASS}
         data-testid="reports-org-journal"
         aria-labelledby="reports-org-journal-heading"
       >
-        <h2
+        <h1
           id="reports-org-journal-heading"
           className="font-display text-lg font-semibold tracking-tight text-text-primary"
         >
           {t("org.journal.title")}
-        </h2>
+        </h1>
         {journal.state === "ok" ? (
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <MetricTile
@@ -575,22 +641,23 @@ function OrgSections({
             locale={locale}
             windowKey={journalWindowKey}
             report={journalDetail}
+            activityName={activityName}
           />
         )}
-      </section>
+      </section>}
 
       {/* Org 6 — own finance records (degrades until I2 is applied). */}
-      <section
+      {selected === "finance" && <section
         className={SECTION_CLASS}
         data-testid="reports-org-finance"
         aria-labelledby="reports-org-finance-heading"
       >
-        <h2
+        <h1
           id="reports-org-finance-heading"
           className="font-display text-lg font-semibold tracking-tight text-text-primary"
         >
           {t("org.finance.title")}
-        </h2>
+        </h1>
         {finance.state === "ok" ? (
           <dl className="grid grid-cols-2 gap-2 sm:max-w-sm">
             <MetricTile
@@ -625,7 +692,7 @@ function OrgSections({
             </a>
           ) : null}
         </div>
-      </section>
+      </section>}
     </>
   );
 }
@@ -637,28 +704,42 @@ const DETAIL_HEAD_CELL_CLASS =
 
 /**
  * The windowed journal detail (V8 GAP 4), expanded INSIDE the journal
- * section: per-worker counts of recorded work entries over a fixed UTC
- * calendar window, with review state. Window switching is plain links back
- * to this page (?journalWindow=…#journal) — no client JS, no new route.
- * Counts and timestamps only; the basis line states that absence of entries
- * is not evidence of absence of work. No rating, no score.
+ * section: per-member WORK TIME and counts of recorded work entries over a
+ * fixed UTC calendar window, with review state. Window switching is plain
+ * links back to this page (?journalWindow=…#journal) — no client JS, no new
+ * route.
+ *
+ * The hours (issue #1689, owner §14) come from the one work-intelligence
+ * model over the window's own rows — the same figures the person page shows
+ * the organization for one member, so the roll-up and the person view can
+ * never disagree. Each member's name opens that person page. Counts,
+ * durations and timestamps only; the basis line states that absence of
+ * entries is not evidence of absence of work. No rating, no score.
  */
 function JournalWindowDetail({
   t,
   locale,
   windowKey,
   report,
+  activityName,
 }: {
   t: Translate;
   locale: string;
   windowKey: JournalWindowKey;
   report: JournalWindowReport;
+  activityName: (key: string) => string;
 }): ReactNode {
   const dayFmt = createUtcFormatter(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
+  const numFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const pctFmt = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
+  const hours = (n: number) => t("journalWindow.hours", { hours: numFmt.format(n) });
+  /** Work time was measured for this report (the hours columns render only
+   *  then — an unmeasured report shows counts, never "0 h"). */
+  const measured = report.applied && report.totals.work !== null;
 
   return (
     <div className="flex flex-col gap-3" data-testid="journal-window-report">
@@ -681,7 +762,7 @@ function JournalWindowDetail({
             href={`/dashboard/reports?journalWindow=${key}#journal` as "/dashboard"}
             aria-current={key === windowKey ? "page" : undefined}
             data-testid={`journal-window-link-${key}`}
-            className={`inline-flex min-h-9 items-center rounded-md border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
+            className={`inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
               key === windowKey
                 ? "border-brand-blue bg-brand-blue/10 font-semibold text-brand-blue"
                 : "border-ink-500 text-text-secondary hover:border-brand-blue hover:text-text-primary"
@@ -707,6 +788,21 @@ function JournalWindowDetail({
             })}
           </p>
 
+          {/* Entries that carry no usable duration are named, not folded into
+              the hours as zero — the count column still holds them. */}
+          {measured &&
+          report.totals.work &&
+          report.totals.work.entriesWithoutDuration > 0 ? (
+            <p
+              className="text-xs text-text-muted"
+              data-testid="journal-window-without-duration"
+            >
+              {t("journalWindow.withoutDuration", {
+                count: report.totals.work.entriesWithoutDuration,
+              })}
+            </p>
+          ) : null}
+
           {report.totals.entries === 0 ? (
             <div
               className="flex flex-col gap-1 rounded-md border border-dashed border-ink-500 p-5"
@@ -722,7 +818,7 @@ function JournalWindowDetail({
           ) : (
             <div className="overflow-x-auto rounded-md border border-ink-500">
               <table
-                className="w-full min-w-[36rem] border-collapse"
+                className="w-full min-w-[56rem] border-collapse"
                 data-testid="journal-window-table"
               >
                 <thead className="border-b border-ink-500 bg-ink-800/40">
@@ -730,6 +826,28 @@ function JournalWindowDetail({
                     <th scope="col" className={DETAIL_HEAD_CELL_CLASS}>
                       {t("journalWindow.table.worker")}
                     </th>
+                    {measured && (
+                      <>
+                        <th
+                          scope="col"
+                          className={`${DETAIL_HEAD_CELL_CLASS} text-right`}
+                        >
+                          {t("journalWindow.table.hours")}
+                        </th>
+                        <th
+                          scope="col"
+                          className={`${DETAIL_HEAD_CELL_CLASS} text-right`}
+                        >
+                          {t("journalWindow.table.confirmedHours")}
+                        </th>
+                        <th
+                          scope="col"
+                          className={`${DETAIL_HEAD_CELL_CLASS} text-right`}
+                        >
+                          {t("journalWindow.table.days")}
+                        </th>
+                      </>
+                    )}
                     <th
                       scope="col"
                       className={`${DETAIL_HEAD_CELL_CLASS} text-right`}
@@ -748,6 +866,12 @@ function JournalWindowDetail({
                     >
                       {t("journalWindow.table.confirmed")}
                     </th>
+                    <th
+                      scope="col"
+                      className={`${DETAIL_HEAD_CELL_CLASS} text-right`}
+                    >
+                      {t("journalWindow.table.returned")}
+                    </th>
                     <th scope="col" className={DETAIL_HEAD_CELL_CLASS}>
                       {t("journalWindow.table.lastEntry")}
                     </th>
@@ -760,10 +884,71 @@ function JournalWindowDetail({
                       className="border-b border-ink-600/60 last:border-b-0"
                       data-testid={`journal-window-worker-${w.workerId}`}
                     >
-                      <td className={DETAIL_CELL_CLASS}>{w.name}</td>
+                      <td className={DETAIL_CELL_CLASS}>
+                        {/* The member's name opens the person page — the
+                            organization's full reading of this one person
+                            (hours by period, kinds of work, skills, evidence)
+                            over the same model. */}
+                        {UUID_RE.test(w.workerId) ? (
+                          <Link
+                            href={`/dashboard/people/${w.workerId}` as "/dashboard"}
+                            className="font-medium text-text-primary underline-offset-2 hover:text-brand-blue hover:underline"
+                            data-testid={`journal-window-person-${w.workerId}`}
+                          >
+                            {w.name}
+                          </Link>
+                        ) : (
+                          w.name
+                        )}
+                        {w.work?.mainActivity ? (
+                          <span
+                            className="mt-0.5 block text-meta text-text-muted"
+                            data-testid={`journal-window-activity-${w.workerId}`}
+                          >
+                            {w.work.mainActivity.share > 0
+                              ? t("journalWindow.mainlyShare", {
+                                  activity: activityName(w.work.mainActivity.key),
+                                  hours: numFmt.format(w.work.mainActivity.hours),
+                                  percent: pctFmt.format(w.work.mainActivity.share),
+                                  total: numFmt.format(w.work.hours),
+                                })
+                              : t("journalWindow.mainly", {
+                                  activity: activityName(w.work.mainActivity.key),
+                                  hours: numFmt.format(w.work.mainActivity.hours),
+                                })}
+                          </span>
+                        ) : null}
+                      </td>
+                      {measured && (
+                        <>
+                          <td
+                            className={DETAIL_NUM_CELL_CLASS}
+                            data-testid={`journal-window-hours-${w.workerId}`}
+                          >
+                            {w.work ? hours(w.work.hours) : "—"}
+                            {w.work && w.work.dayUnits > 0 ? (
+                              <span className="block text-meta text-text-muted">
+                                {t("journalWindow.dayUnits", {
+                                  days: numFmt.format(w.work.dayUnits),
+                                })}
+                              </span>
+                            ) : null}
+                          </td>
+                          <td
+                            className={DETAIL_NUM_CELL_CLASS}
+                            data-testid={`journal-window-confirmed-hours-${w.workerId}`}
+                          >
+                            {w.work ? hours(w.work.confirmedHours) : "—"}
+                          </td>
+                          <td className={DETAIL_NUM_CELL_CLASS}>
+                            {w.work ? w.work.daysWorked : "—"}
+                          </td>
+                        </>
+                      )}
                       <td className={DETAIL_NUM_CELL_CLASS}>{w.entries}</td>
                       <td className={DETAIL_NUM_CELL_CLASS}>{w.awaitingReview}</td>
                       <td className={DETAIL_NUM_CELL_CLASS}>{w.confirmed}</td>
+                      <td className={DETAIL_NUM_CELL_CLASS}>{w.returned}</td>
                       <td
                         className={`${DETAIL_CELL_CLASS} font-mono text-meta text-text-muted`}
                       >
@@ -782,6 +967,32 @@ function JournalWindowDetail({
                         count: report.totals.workers,
                       })}
                     </td>
+                    {measured && report.totals.work && (
+                      <>
+                        <td
+                          className={DETAIL_NUM_CELL_CLASS}
+                          data-testid="journal-window-total-hours"
+                        >
+                          {hours(report.totals.work.hours)}
+                          {report.totals.work.dayUnits > 0 ? (
+                            <span className="block text-meta font-normal text-text-muted">
+                              {t("journalWindow.dayUnits", {
+                                days: numFmt.format(report.totals.work.dayUnits),
+                              })}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td
+                          className={DETAIL_NUM_CELL_CLASS}
+                          data-testid="journal-window-total-confirmed-hours"
+                        >
+                          {hours(report.totals.work.confirmedHours)}
+                        </td>
+                        <td className={DETAIL_NUM_CELL_CLASS}>
+                          {report.totals.work.daysWorked}
+                        </td>
+                      </>
+                    )}
                     <td className={DETAIL_NUM_CELL_CLASS}>
                       {report.totals.entries}
                     </td>
@@ -791,12 +1002,48 @@ function JournalWindowDetail({
                     <td className={DETAIL_NUM_CELL_CLASS}>
                       {report.totals.confirmed}
                     </td>
+                    <td className={DETAIL_NUM_CELL_CLASS}>
+                      {report.totals.returned}
+                    </td>
                     <td className={DETAIL_CELL_CLASS} />
                   </tr>
                 </tfoot>
               </table>
+              {report.totals.reviewNotEnabled > 0 ? (
+                <p
+                  className="mt-2 text-meta text-text-muted"
+                  data-testid="journal-window-review-not-enabled"
+                >
+                  {t("journalWindow.reviewNotEnabled", {
+                    count: report.totals.reviewNotEnabled,
+                  })}
+                </p>
+              ) : null}
             </div>
           )}
+
+          {/* The organization's OWN hour ledger over the same window — beside
+              the journal figures, never added to them (owner §19). Three
+              states: measured, no ledger installed, could not be read. */}
+          {report.organizationLedger !== null ? (
+            <p
+              className="text-xs text-text-secondary"
+              data-testid="journal-window-organization-ledger"
+              data-state={report.organizationLedger.state}
+            >
+              {report.organizationLedger.state === "measured"
+                ? t("journalWindow.ledger.measured", {
+                    hours: numFmt.format(report.organizationLedger.hours),
+                    workers: report.organizationLedger.workers,
+                  }) +
+                  (report.organizationLedger.truncated
+                    ? ` ${t("journalWindow.ledger.truncated", { count: report.organizationLedger.rows })}`
+                    : "")
+                : report.organizationLedger.state === "none"
+                  ? t("journalWindow.ledger.none")
+                  : t("journalWindow.ledger.unknown")}
+            </p>
+          ) : null}
 
           {/* The calculation basis — including the "no entries ≠ no work" rule. */}
           <p
@@ -812,7 +1059,7 @@ function JournalWindowDetail({
       )}
 
       <Link
-        href={"/dashboard/reports#journal" as "/dashboard"}
+        href={"/dashboard/reports?view=journal#journal" as "/dashboard"}
         className={LINK_CLASS}
         data-testid="journal-window-collapse"
       >

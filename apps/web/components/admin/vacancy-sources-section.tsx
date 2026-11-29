@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/app/premium/page-title";
 import { getTranslations } from "next-intl/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -12,13 +13,7 @@ import { VacancySourceRunPanel } from "@/components/admin/vacancy-source-run-pan
  * (SOURCE_REGISTRY × SOURCE_GOVERNANCE × runtime switch × cursor health ×
  * stored rows, one row per provider).
  *
- * A SECTION on the existing admin control room, deliberately NOT a new page:
- * the product constitution's world-state lock blocks new screens
- * (`needsNoNewPage` is a blocking answer, and not one of the waivable
- * readiness fields), and an operator console has no claim to an exemption the
- * worker journey does not get. The admin index already is "one coherent
- * control surface, not a flat grid of tiles" — this is one more coherent
- * area on it.
+ * Opens as its own view on the existing admin route.
  *
  * Fail-closed gates, in order:
  *   1. rendered ONLY inside /dashboard/admin (admin layout + page
@@ -39,9 +34,7 @@ export async function VacancySourcesSection() {
   return (
     <section className="flex flex-col gap-3" data-testid="admin-vacancy-sources">
       <div className="flex flex-col gap-0.5">
-        <h2 className="font-display text-lg font-semibold text-text-primary">
-          {t("title")}
-        </h2>
+        <PageTitle>{t("title")}</PageTitle>
         <p className="max-w-3xl text-xs text-text-secondary">{t("intro")}</p>
       </div>
 
@@ -97,7 +90,7 @@ export async function VacancySourcesSection() {
                     )}
                   </td>
                   <td className="py-2 pr-4 tabular-nums">
-                    {source.storedActive}
+                    {source.storedActive ?? "—"}
                   </td>
                   <td className="py-2 pr-4 tabular-nums">
                     {lastSuccess ?? "—"}

@@ -1,5 +1,7 @@
 "use client";
 
+import { PageTitle } from "@/components/app/premium/page-title";
+import { Explain } from "@/components/app/premium/grammar";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
@@ -29,6 +31,8 @@ export interface CandidateDraftsLabels {
   title: string;
   intro: string;
   honestyNote: string;
+  /** Shared disclosure label (common.disclosure.details). */
+  howItWorks: string;
   labelNotRegistered: string;
   labelNotVerified: string;
   labelDraft: string;
@@ -122,7 +126,8 @@ function CreateForm({ labels }: { labels: CandidateDraftsLabels }) {
     });
   };
 
-  const field = "rounded-md border border-ink-600 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary";
+  // Phones: a field is a full 44px target and 16px text (no zoom on focus).
+  const field = "rounded-md border border-ink-600 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary max-sm:min-h-11 max-sm:text-base";
 
   return (
     <section className="card-border flex flex-col gap-3 p-4" data-testid="candidate-draft-create">
@@ -158,7 +163,7 @@ function CreateForm({ labels }: { labels: CandidateDraftsLabels }) {
           type="button"
           onClick={submit}
           disabled={pending || form.nameOrTitle.trim() === ""}
-          className="rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-text-primary hover:bg-brand-blue/80 disabled:opacity-50"
+          className="rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-text-on-brand hover:bg-brand-champagne disabled:bg-ink-700 disabled:text-text-muted disabled:hover:bg-ink-700"
           data-testid="draft-create-submit"
         >
           {pending ? labels.creating : labels.create}
@@ -264,27 +269,26 @@ export function CandidateDraftsManager({
   drafts,
   labels,
   needsMigration,
+  honestyInPageFold = false,
 }: {
   drafts: CandidateDraft[];
   labels: CandidateDraftsLabels;
   needsMigration: boolean;
+  /** The page's own "How this works" fold carries the honesty note
+   *  (`CompanyActionNextActions` `extra`), so this one is not drawn: a page
+   *  never shows two identical folds (duplication audit ORG-8). */
+  honestyInPageFold?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-6" data-testid="candidate-drafts-manager">
       <header className="flex flex-col gap-1">
-        <span className="font-mono text-meta uppercase tracking-label text-brand-cyan">
-          {labels.eyebrow}
-        </span>
-        <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
-          {labels.title}
-        </h1>
+        <PageTitle>{labels.title}</PageTitle>
         <p className="text-sm leading-relaxed text-text-secondary">{labels.intro}</p>
-        <p
-          className="rounded-md border border-ink-600 bg-ink-800/40 p-3 text-meta leading-relaxed text-text-muted"
-          data-testid="candidate-drafts-honesty"
-        >
-          {labels.honestyNote}
-        </p>
+        {honestyInPageFold ? null : (
+          <Explain summary={labels.howItWorks}>
+            <p data-testid="candidate-drafts-honesty">{labels.honestyNote}</p>
+          </Explain>
+        )}
       </header>
 
       {needsMigration ? (

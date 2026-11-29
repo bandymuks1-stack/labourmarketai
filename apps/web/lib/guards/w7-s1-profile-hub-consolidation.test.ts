@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * W7-S1 — ONE profile overview.
@@ -111,7 +112,6 @@ describe("W7-S1 — no capability was lost", () => {
     ["skill-evidence support block", /profile-hub-skill-evidence/],
     ["the one not-verified disclaimer", /profile-hub-not-verified/],
     ["one primary next action", /profile-hub-primary-action/],
-    ["opportunities link", /profile-hub-opportunities-link/],
   ];
 
   for (const [what, re] of CAPABILITIES) {
@@ -125,11 +125,31 @@ describe("W7-S1 — no capability was lost", () => {
       "#profile-edit",
       "#cv-availability",
       "/dashboard/journal",
-      "/dashboard?result=player-card",
       "/dashboard/opportunities",
     ]) {
-      expect(HUB, `${href} lost`).toContain(href);
+      // The profile page as a whole: the opportunities board is linked from
+      // the page header ("Man tinkamos galimybės") since the hub's repeat of
+      // it was removed (coordinator decision 2026-11-22 13:05 UTC).
+      expect(HUB + PAGE, `${href} lost`).toContain(href);
     }
+  });
+
+  it("the work-card destination is the editor ON this page — no ping-pong (2026-09-23)", () => {
+    // It was `/dashboard?result=player-card`: the hub sent the person to the
+    // conversation's result, whose open control sent them straight back to
+    // this page. Since 2026-09-19 the profile renders the SAME WorkCardEditor
+    // at `#cv-availability`, so the pillar and the location step name that
+    // anchor. Asserted on the CODE, and with a negative control, so a comment
+    // mentioning the old address cannot keep this green.
+    expect(HUB).toMatch(/workCard: "#cv-availability",/);
+    expect(HUB).toMatch(/key: "location",\s*done: pillarMet\("workCard"\),\s*href: "#cv-availability",/);
+    expect(HUB).not.toContain("/dashboard?result=player-card");
+    // …and the anchor really holds the one editor, inside the disclosure the
+    // page's opener resolves a nested hash for.
+    const at = PAGE.indexOf('id="cv-availability"');
+    expect(at).toBeGreaterThan(PAGE.indexOf('id="cv-details"'));
+    expect(PAGE.slice(at, PAGE.indexOf("</details>", at))).toContain("<WorkCardEditor");
+    expect(PAGE).toContain('<DetailsHashOpener targetId="cv-details" />');
   });
 });
 
@@ -167,14 +187,16 @@ describe("W7-S1 — accessibility of the surface it introduced", () => {
   });
 
   it("semantic headings: the hub is an h2 with h3 subsections", () => {
-    expect(HUB).toMatch(/<h2 className="truncate font-display/);
+    // The level is the contract; the name WRAPS (design audit 2026-11-22: a
+    // truncated h2 cut "Audit Worker mw…" at 768 px).
+    expect(HUB).toMatch(/<h2 className="[^"]*font-display/);
     expect(HUB).toMatch(/<h3 className="font-mono text-meta/);
-    // The page keeps exactly one h1.
-    expect((PAGE.match(/<h1/g) ?? []).length).toBe(1);
+    // The page keeps exactly one h1 (PageTitle renders the h1).
+    expect((PAGE.match(/<h1|<PageTitle/g) ?? []).length).toBe(1);
   });
 
   it("the new copy exists in every locale that ships the hub", () => {
-    for (const locale of ["lt", "en", "de", "nl", "ru"]) {
+    for (const locale of activeLocales) {
       const m = JSON.parse(read(`messages/${locale}.json`)) as {
         profileHub?: Record<string, unknown>;
       };
@@ -198,5 +220,18 @@ describe("W7-S1 — today's activity reads a canonical model", () => {
     expect(HUB).toMatch(/countTodayJournalEntries/);
     // The surface reads models; it never counts rows itself.
     expect(HUB).not.toMatch(/\.from\(|\.rpc\(|createClient/);
+  });
+});
+
+describe("no duplicated actions on the profile (coordinator decision 2026-11-22 13:05 UTC, decision 0032)", () => {
+  it("one opportunities link: the page header's, not a repeat in the hub", () => {
+    expect(PAGE).toMatch(/profile-opportunities-link/);
+    expect(HUB).not.toMatch(/profile-hub-opportunities-link/);
+  });
+  it("the CV link shows only when the primary action does not already open the editor", () => {
+    expect(HUB).toMatch(/\{!aboutOk && journalIsPrimary && \(/);
+  });
+  it("one checklist row for the journal: evidence waits until the journal row is done", () => {
+    expect(HUB).toMatch(/missingSteplessAll\.includes\("journal"\)\s*\?\s*missingSteplessAll\.filter\(\(k\) => k !== "evidence"\)/);
   });
 });

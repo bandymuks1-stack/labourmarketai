@@ -17,7 +17,23 @@ import {
 } from "@/lib/journal/journal-recognition";
 import { applyWorkerSkillSourceReconcile } from "@/lib/journal/skill-source-apply";
 import { writeEntrySkillLinks } from "@/lib/journal/entry-skill-link-write";
+import {
+  appendEntryMarker,
+  recordEntrySkillDecision,
+  retractEntrySkillEvidence,
+} from "@/lib/journal/entry-skill-retraction";
+import {
+  FRAGMENT_SKILL_METRIC_SLUG,
+  formatFragmentSkillValue,
+  mapRecognitionToPersistedFragments,
+  type PersistedFragment,
+} from "@/lib/journal/fragment-skill-evidence";
 import { normalizeSkillLabel } from "@/lib/skills/candidate-skills";
+import {
+  SKILL_FEEDBACK_REASON_MAX,
+  normalizeFeedbackReason,
+  recordSkillFeedbackSignal,
+} from "@/lib/learning/skill-feedback-signal";
 import { normalizeClaimLabel } from "@/lib/profile/skill-claim-extractor";
 import { foldText } from "@/lib/structuring/normalize";
 
@@ -139,7 +155,7 @@ export async function reprocessOwnJournalHistory(
   const { data: entries } = await sb
     .from("journal_entries")
     .select(
-      "id, original_text, deleted_at, superseded_by, journal_entry_metrics(metric_slug, value_numeric)",
+      "id, original_text, original_language, deleted_at, superseded_by, journal_entry_metrics(metric_slug, value_numeric)",
     )
     .eq("worker_id", worker.id)
     .order("created_at", { ascending: false })
@@ -149,6 +165,7 @@ export async function reprocessOwnJournalHistory(
     (entries ?? []) as {
       id: string;
       original_text: string | null;
+      original_language: string | null;
       deleted_at: string | null;
       superseded_by: string | null;
       journal_entry_metrics:
@@ -168,6 +185,18 @@ export async function reprocessOwnJournalHistory(
     })
     .slice(0, cap);
 
+  // Same rule as the single-entry reprocess above: the caller's UI locale,
+  // else the entry's own recorded language, instead of a hard-coded "lt".
+  // Consistency only: in processJournalEntrySkills the locale builds the
+  // revalidatePath paths, and this batch passes `revalidate: false`, so the
+  // value has no runtime effect here today. Recognition itself never read it.
+  let uiLocale: string | null = null;
+  try {
+    uiLocale = await getLocale();
+  } catch {
+    uiLocale = null;
+  }
+
   let processed = 0;
   let failed = 0;
   for (const e of stale) {
@@ -175,7 +204,7 @@ export async function reprocessOwnJournalHistory(
       const res = await processJournalEntrySkills({
         entryId: e.id,
         text: e.original_text ?? "",
-        locale: "lt",
+        locale: uiLocale ?? e.original_language ?? "lt",
         revalidate: false,
       });
       if (res.status === "failed") failed += 1;
@@ -218,6 +247,10 @@ type OwnEntryDerivation = {
   workerId: string;
   entryId: string;
   recognition: JournalRecognitionResult;
+  /** The entry's persisted phrases + existing `fragment_skill` values, so a
+   *  confirmation can record WHICH phrase the confirmed skill sits on. */
+  persistedFragments: readonly PersistedFragment[];
+  existingFragmentSkillSet: ReadonlySet<string>;
 };
 
 /** Auth + own-LIVE-entry + server-side re-derivation from the STORED text.
@@ -286,7 +319,43 @@ async function ownEntryDerivation(
     workerId: worker.id,
     entryId,
     recognition,
+    persistedFragments: inputs.persistedFragments,
+    existingFragmentSkillSet: inputs.existingFragmentSkillSet,
   };
+}
+
+/**
+ * After a confirmed link: record the persisted fragment(s) the candidate was
+ * recognised on as append-only `fragment_skill` rows (same join the pipeline
+ * uses; fails closed to "no row" when the phrases do not line up). A write
+ * failure here never undoes the link — the link is the evidence, the row
+ * only says where it came from — so it is reported, not fatal.
+ */
+async function recordFragmentSkillEvidence(
+  ctx: OwnEntryDerivation,
+  slug: string,
+  fragmentIds: readonly string[],
+): Promise<void> {
+  if (fragmentIds.length === 0 || ctx.persistedFragments.length === 0) return;
+  const rows = mapRecognitionToPersistedFragments({
+    persisted: ctx.persistedFragments,
+    derivationFragments: ctx.recognition.fragments,
+    skills: [{ slug, fragmentIds }],
+  }).filter((row) => !ctx.existingFragmentSkillSet.has(formatFragmentSkillValue(row)));
+  if (rows.length === 0) return;
+  const ins = await ctx.sb.from("journal_entry_metrics").insert(
+    rows.map((row) => ({
+      entry_id: ctx.entryId,
+      metric_slug: FRAGMENT_SKILL_METRIC_SLUG,
+      source: "worker_input",
+      value_text: formatFragmentSkillValue(row),
+    })),
+  );
+  if (ins.error) {
+    console.error("[journal-pipeline] fragment_skill write failed", {
+      code: (ins.error as { code?: string }).code ?? null,
+    });
+  }
 }
 
 /** The honest self-declared add + evidence link (shared by every confirm). */
@@ -354,39 +423,6 @@ async function addSkillAndLink(
   return { ok: true, added: !alreadyOwned };
 }
 
-/** Append-only entry marker (idempotent by value). */
-async function appendEntryMarker(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  sb: any,
-  entryId: string,
-  metricSlug: string,
-  valueText: string,
-  valueNumeric?: number,
-): Promise<boolean> {
-  const { data: existing } = await sb
-    .from("journal_entry_metrics")
-    .select("id, value_text")
-    .eq("entry_id", entryId)
-    .eq("metric_slug", metricSlug);
-  const normalized = normalizeClaimLabel(valueText);
-  const already = ((existing ?? []) as { value_text: string | null }[]).some(
-    (r) => normalizeClaimLabel(r.value_text ?? "") === normalized,
-  );
-  if (already) return true;
-  const ins = await sb.from("journal_entry_metrics").insert([
-    {
-      entry_id: entryId,
-      metric_slug: metricSlug,
-      source: "worker_input",
-      value_text: valueText,
-      ...(typeof valueNumeric === "number"
-        ? { value_numeric: valueNumeric }
-        : {}),
-    },
-  ]);
-  return !ins.error;
-}
-
 // ─────────────────────────────────────────────────────────────────────────
 // Confirm actions.
 // ─────────────────────────────────────────────────────────────────────────
@@ -406,12 +442,23 @@ export async function confirmJournalSkillCandidate(
   const ctx = await ownEntryDerivation(entryId, pipelineVersion);
   if (!ctx.ok) return { ok: false, code: ctx.code };
 
-  const member = ctx.recognition.candidates.some(
+  const member = ctx.recognition.candidates.find(
     (c) => c.kind === "fuzzy_skill" && c.slug === slug,
   );
   if (!member) return { ok: false, code: "candidate_not_found" };
 
-  return addSkillAndLink(ctx.sb, ctx.workerId, ctx.entryId, slug);
+  const res = await addSkillAndLink(ctx.sb, ctx.workerId, ctx.entryId, slug);
+  if (res.ok) {
+    await recordFragmentSkillEvidence(ctx, slug, member.fragmentIds);
+    // The learning ledger observes the decision (never changes it).
+    await recordSkillFeedbackSignal(ctx.sb, {
+      workerId: ctx.workerId,
+      entryId: ctx.entryId,
+      slug,
+      decision: "confirmed",
+    });
+  }
+  return res;
 }
 
 /**
@@ -448,6 +495,7 @@ export async function confirmJournalAmbiguousChoice(
     chosenSlug,
   );
   if (!res.ok) return res;
+  await recordFragmentSkillEvidence(ctx, chosenSlug, candidate.fragmentIds);
 
   // P2 integrity fix: persist the worker's DECISION as an entry-scoped
   // append-only marker so reprocess / restore / pipeline upgrades never
@@ -514,21 +562,80 @@ export async function rejectJournalSkillCandidate(
         (c.kind === "ambiguous" &&
           (c.choices ?? []).some((ch) => ch.slug === slug)),
     );
-  if (!member) return { ok: false, code: "candidate_not_found" };
-
-  const ok = await appendEntryMarker(
-    ctx.sb,
-    ctx.entryId,
-    ENTRY_MARKER_SLUGS.skillRejected,
-    slug,
+  // IDEMPOTENT: a slug the person already rejected on this entry is no
+  // longer a member, but the withdrawal that followed the marker may not
+  // have landed. A retry finishes it (the marker is the source of truth).
+  const alreadyRejected = ctx.recognition.rejected.some(
+    (r) => r.slug === slug && r.reason === "user_rejected",
   );
+  if (!member && !alreadyRejected) return { ok: false, code: "candidate_not_found" };
+  if (alreadyRejected) {
+    const finished = await retractEntrySkillEvidence(ctx.sb, {
+      entryId: ctx.entryId,
+      workerId: ctx.workerId,
+      slugs: [slug],
+    });
+    return finished.ok ? { ok: true } : { ok: false, code: "write_failed" };
+  }
+
+  // ENTRY_MARKER_SLUGS.skillRejected, as the person's latest decision.
+  const ok = await recordEntrySkillDecision(ctx.sb, ctx.entryId, slug, "rejected");
   if (!ok) return { ok: false, code: "write_failed" };
+  // A rejected RECOGNISED skill was already linked to this entry as
+  // evidence by the pipeline: the dispute withdraws that link and lets the
+  // evidence tier fall back (the marker above keeps the decision and its
+  // basis). A candidate was never linked, so for it this is a no-op.
+  const retracted = await retractEntrySkillEvidence(ctx.sb, {
+    entryId: ctx.entryId,
+    workerId: ctx.workerId,
+    slugs: [slug],
+  });
+  if (!retracted.ok) return { ok: false, code: "write_failed" };
+  // The learning ledger observes the correction (never changes the entry).
+  await recordSkillFeedbackSignal(ctx.sb, {
+    workerId: ctx.workerId,
+    entryId: ctx.entryId,
+    slug,
+    decision: "rejected",
+  });
   try {
     revalidatePath("/[locale]/dashboard/journal", "page");
   } catch {
     /* freshness hint only */
   }
   return { ok: true };
+}
+
+/**
+ * The worker SAYS WHY they rejected a recognised skill — optional, after the
+ * fact, in their own words (2026-09-19; the mission's "reject + optional
+ * reason"). It changes NOTHING on the entry: the append-only `skill_rejected`
+ * marker already stands. It appends one more observation to the learning
+ * ledger, membership-checked exactly like the decision itself.
+ */
+export async function noteSkillRejectReason(
+  entryId: string,
+  slug: string,
+  pipelineVersion: number,
+  reason: string,
+): Promise<RejectCandidateResult> {
+  if (typeof slug !== "string" || !SLUG_RE.test(slug)) {
+    return { ok: false, code: "candidate_not_found" };
+  }
+  const clean = normalizeFeedbackReason(reason);
+  if (!clean || clean.length > SKILL_FEEDBACK_REASON_MAX) {
+    return { ok: false, code: "candidate_not_found" };
+  }
+  const ctx = await ownEntryDerivation(entryId, pipelineVersion);
+  if (!ctx.ok) return { ok: false, code: ctx.code };
+  const recorded = await recordSkillFeedbackSignal(ctx.sb, {
+    workerId: ctx.workerId,
+    entryId: ctx.entryId,
+    slug,
+    decision: "rejected",
+    reason: clean,
+  });
+  return recorded ? { ok: true } : { ok: false, code: "write_failed" };
 }
 
 /**

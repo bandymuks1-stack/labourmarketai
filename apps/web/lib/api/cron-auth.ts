@@ -1,5 +1,7 @@
 import "server-only";
 
+import { constantTimeEquals } from "./supply-feed-auth";
+
 /**
  * CRON AUTH (completion v1) — the one place a scheduled-job request proves it
  * came from the platform's own scheduler.
@@ -22,6 +24,11 @@ export type CronAuthResult = "ok" | "not_configured" | "unauthorized";
 export function authorizeCronRequest(request: Request): CronAuthResult {
   const secret = (process.env.CRON_SECRET ?? "").trim();
   if (!secret) return "not_configured";
-  const header = request.headers.get("authorization");
-  return header === `Bearer ${secret}` ? "ok" : "unauthorized";
+  const header = request.headers.get("authorization") ?? "";
+  // Constant-time, like the sibling machine doors (`supply-feed-auth`,
+  // `external-referral-auth`): a byte-by-byte `===` leaks how many leading
+  // characters of the secret a probe got right.
+  // Padded compare (the same as `supply-feed-auth`'s constantTimeEquals): an
+  // early return on a length mismatch would still reveal the secret's length.
+  return constantTimeEquals(`Bearer ${secret}`, header) ? "ok" : "unauthorized";
 }

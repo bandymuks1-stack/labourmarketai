@@ -39,6 +39,7 @@
  * from the same definitions — one vocabulary per fact, nothing to drift.
  */
 import { detectNeedProfession } from "@/lib/market/need-skills";
+import { looksSwedish } from "./looks-swedish";
 import { foldText } from "./normalize";
 import { maskServiceNoun } from "./structure-need";
 import { findWordNumbers } from "./word-numbers";
@@ -87,13 +88,134 @@ export const OCCUPATION_STEM_SOURCE =
 export const ROLE_SUFFIX_GENITIVE_SOURCE =
   "ininko|ininku|ininkes|tojo|toju|tojos|ejo|eju|ejos|erio|eriu|eres|isto|istu|istes|ieriaus|ieriu|oriaus|oriu|ovo|ovu|oves|iko|iku|ikes|anto|antu|antes|ologo|ologu|ologes";
 
+/**
+ * THE MANUAL TRADES, as people write them (folded stems).
+ *
+ * Lived inline inside the employer-demand rule of the intent router until
+ * 2026-09-08, which meant the DEMAND side knew every trade and the SUPPLY
+ * side knew none: "reikia 12 pastoliniku" was understood and "turime 20
+ * pastoliniku" was not. A vocabulary only one direction can read is how a
+ * market becomes one-directional. It lives here, beside
+ * `OCCUPATION_STEM_SOURCE`, so both directions read the SAME list.
+ *
+ * Stems, not words: they must match every case ending the languages use.
+ */
+export const TRADE_STEM_SOURCE =
+  "suvirin|elektrik|santechnik|stali(aus|ų|u)|mūrinink|dažytoj|stogden|plytel|vairuotoj|krautuv|ekskavator|virėj|padavėj|valytoj|pakuotoj|rinkėj|(?<!pa)slaug|welder|electrician|plumber|carpenter|painter|driver|cleaner|cook|сварщик|электрик|сантехник|водител|повар|уборщ|маляр|плотник|каменщик|schweißer|schweisser|klempner|maler|fahrer|koch|lasser|loodgieter|schilder|chauffeur|schoonmaker|kok\\b|tischler|timmerman|pastolinink|scaffolder|betonuotoj|concrete|tinkuotoj|plasterer|armat[uū]rinink|rebar|steel\\s+fixer|izoliuotoj|insulat|монтажник|бетонщик|штукатур|арматурщик|изолировщик|ger[uü]stbauer|steigerbouwer|betonbauer|betonwerker|stuckateur|stukadoor|betoniarz|tynkarz|zbrojarz|rusztowa|" +
+  // 2026-09-09: "We need a team of 6 FITTERS for next week" measured
+  // `unknown` while the same sentence with "welders" was understood — the
+  // English word for `montuotoj` / `монтажник` was simply absent. `fitter` is
+  // bounded so it cannot open on "fitted" / "fitting"; `installer` and
+  // `montuotoj` cover the other ordinary forms.
+  "fitter\\b|fitters\\b|installer|montuotoj|" +
+  // pl (2026-11-22): "Potrzebujemy 5 spawaczy" measured `unknown` — the
+  // list held no Polish trade. Stems cover the counted genitive ("spawaczy").
+  "spawacz|elektryk|hydraulik|stolarz|cie[sś]l|murarz|malarz|dekarz|kierowc|kucharz|kelner|sprz[aą]tacz|magazynier|glazurnik|tynkarz|betoniarz|zbrojarz|monter(?:a|ów|ow|zy|ami)?\\b";
+
+/**
+ * SWEDISH TRADE NOUNS (sv activation, 2026-11-12), folded.
+ *
+ * Born inside the intent router as a local list, because this file carried
+ * only `elektrik` of them — which is the #1669 defect again: the ROUTER could
+ * read "Jag jobbar som svetsare" and the READER below could not, so the chat
+ * understood the sentence and then asked for the profession the person had
+ * just named. It lives here now, ONE list the router's Swedish patterns and
+ * the Swedish reader below both build from.
+ *
+ * It is NOT part of `TRADE_STEM_SOURCE`, and must not become part of it: that
+ * source is composed into shared patterns that run on every language's
+ * sentences ("potrzebuj… <trade>", "have … <n> <trade>"), where a Swedish stem
+ * is another language's word (`montor`, `installator`, `malar…`, `kock`). The
+ * Swedish nouns count only in a sentence `looksSwedish` reads as Swedish.
+ * Swedish also builds compounds with the head LAST ("lastbilschaufför",
+ * "byggnadssnickare", "redovisningsekonom"): the Swedish statement reader
+ * matches these inside a word, which the prefix-anchored stems of the other
+ * languages must not do.
+ */
+export const SV_TRADE_STEM_SOURCE =
+  "svetsar|elektriker|rormokar|snickar|malar(e|na)\\b|murar(e|na)\\b|plattsattar|stallningsbyggar|betongarbetar|" +
+  "byggarbetar|chauffor|\\bkock(ar|en|arna)?\\b|stadar(e|na)\\b|lagerarbetar|truckforar|montor|installator|" +
+  "sjukskotersk|underskotersk|vardbitrad|programmerar(e|na)\\b|utvecklar(e|na)\\b|mekaniker|servitor|servitris|" +
+  "platslagar|taklaggar|isolerar(e|na)\\b|golvlaggar|lackerar(e|na)\\b|frisor";
+
+/** Swedish professional nouns no trade list covers (folded) — the Swedish
+ *  half of `OCCUPATION_STEM_SOURCE`, kept apart for the same compound reason. */
+export const SV_OCCUPATION_STEM_SOURCE =
+  "ekonom|redovisning|revisor|bokforar|jurist|advokat|ingenjor|arkitekt|analytiker|konsult|radgivar|larare|" +
+  "forelasar|tekniker|specialist|projektledar|chef\\b|operator|saljar|receptionist|designer|forskollarar|kassor";
+
+/**
+ * THE PEOPLE A SENTENCE CAN OFFER — one person, several, or a whole brigade.
+ *
+ * ── WHY THIS EXISTS (owner readiness window, 2026-09-09, Priority 2) ───────
+ *
+ * The `offer-capacity` rule had TWO patterns that each carried their own copy
+ * of this list, and the copies had drifted. Pattern 1 ("we have N X and are
+ * looking for work") knew `brigad`, `team`, `crew`, `ploeg`, `komand`.
+ * Pattern 2 ("looking for work FOR OUR people") knew only the individual
+ * nouns. Measured on the real router, the collective noun was the ONLY
+ * difference between being understood and not:
+ *
+ *   "Looking for work for our PEOPLE"      → offer-capacity   (in the list)
+ *   "Looking for work for our CREW"        → find-work        (not in it)
+ *   "Ieškome darbo mūsų BRIGADAI"          → need-workers     (!!)
+ *   "Ieškome projekto mūsų KOMANDAI"       → offer-capacity   (in the list)
+ *   "Zoek werk voor onze PLOEG"            → find-work
+ *   "Suchen Arbeit für unsere KOLONNE"     → unknown
+ *   "Ищем проект для нашей БРИГАДЫ"        → unknown
+ *
+ * The middle one is the worst reading in the set: a brigade offering ITSELF
+ * was read as an employer NEEDING workers — a complete SEP-4 inversion, which
+ * is the exact defect owner window 7 created the supply direction to fix. It
+ * survived for the brigade noun alone, because the brigade noun was in only
+ * one of the two copies.
+ *
+ * This is the #1669 lesson for the third time in this file: a vocabulary kept
+ * in two places drifts, and the half nobody re-reads is the half that breaks.
+ * ONE list, read by both patterns.
+ *
+ * Individual and collective are deliberately in ONE source, not two: for the
+ * question these patterns ask — *are these the speaker's own people?* — a
+ * crew and a person are the same kind of answer. What a brigade additionally
+ * IS (a unit with a headcount, a shared availability and a location) is
+ * modelled downstream on the org spine, not here.
+ */
+export const OWN_PEOPLE_SOURCE =
+  // individual / generic person nouns
+  "darbuotoj|žmon|specialist|worker|people|staff|medewerk|mensen|mitarbeit|leute|работник|люд|специалист|" +
+  // the collective ones — a team, a brigade, a crew, a gang, a shift
+  "komand|brigad|team|crew|gang|ploeg|kolonne|equipe|équipe|бригад|команд|смен";
+
+/**
+ * TIME UNITS, as people write them (folded stems).
+ *
+ * A NUMBER FOLLOWED BY ONE OF THESE IS A DURATION, NEVER A HEADCOUNT — and
+ * that single distinction is what separates a person describing themselves
+ * from an organisation describing its workforce:
+ *
+ *   "turime 20 pastolininku"                 20 = how many people → SUPPLY
+ *   "turiu 3 metus patirties suvirintoju"     3 = how long        → the PERSON
+ *
+ * The employer-demand rule has excluded these since 2026-09-08 — "reikia 12
+ * valandu" is a question about time, not about people. The supply rules added
+ * the same day copied that rule's SHAPE but not this guard, so "I have 3 years
+ * experience as a welder" was read as an agency offering welders.
+ *
+ * It lives here beside `TRADE_STEM_SOURCE` for the same reason that one does:
+ * a vocabulary only one direction can read is how the two directions drift
+ * apart. Stems, not words — `fold()` strips diacritics before matching, so
+ * `men` covers "mėnesius" and `god` covers "года".
+ */
+export const DURATION_UNIT_SOURCE =
+  "val|valand|dien|savait|men|metu|hour|day|week|month|year|yr|час|дн|недел|месяц|год|stunde|tag|woche|monat|jahr|uur|dag|week|maand|jaar";
+
 /** Nominative endings after "esu" (masc./fem.). */
 export const ROLE_SUFFIX_NOMINATIVE_SOURCE =
-  "ininkas|ininke|tojas|toja|ejas|eja|eris|ere|istas|iste|ierius|iere|orius|ore|ovas|ove|ikas|ike|antas|ante|ologas|ologe";
+  "ininkas|ininke|tojas|toja|ejas|eja|eris|ere|istas|iste|ierius|iere|orius|ore|ovas|ove|ikas|ike|antas|ante|ologas|ologe|dengys";
 
 /** Instrumental endings after "dirbu / dirbau" ("inžinieriumi", "vadovu"). */
 export const ROLE_SUFFIX_INSTRUMENTAL_SOURCE =
-  "ininku|ininke|toju|toja|eju|eja|eriu|ere|istu|iste|ieriumi|iere|oriumi|ore|ovu|ove|iku|ike|antu|ante|ologu|ologe";
+  "ininku|ininke|toju|toja|eju|eja|eriu|ere|istu|iste|ieriumi|iere|oriumi|ore|ovu|ove|iku|ike|antu|ante|ologu|ologe|dengiu";
 
 /** Tokens that share a suffix but are never a role: generic person nouns,
  *  the service noun, learners, and everyday equipment ("kompiuterio"). */
@@ -112,6 +234,71 @@ export const SEEK_VERB_SOURCE =
 export const PROFESSION_STATEMENT_ANCHOR_SOURCE =
   "esu|dirbu|dirbau|i\\s+am|i'm|я|работаю|работал|работала|ik\\s+ben|ik\\s+werk\\s+als|ich\\s+bin|ich\\s+arbeite\\s+als";
 
+/**
+ * The SWEDISH person-statement anchors (folded) — "jag är", "jag jobbar som",
+ * "jag arbetar som", their past forms, and "mitt yrke är". First person
+ * singular like every anchor above.
+ *
+ * Kept beside `PROFESSION_STATEMENT_ANCHOR_SOURCE` rather than inside it: the
+ * router composes that source with the LITHUANIAN case suffixes ("-ere",
+ * "-ore", "-ike"), and a Swedish anchor in front of those would read "jag är
+ * före" as a profession. The router's Swedish pattern and the reader below
+ * both build from THIS one definition.
+ */
+export const SV_PROFESSION_STATEMENT_ANCHOR_SOURCE =
+  "jag\\s+ar|jag\\s+(?:jobbar|arbetar|jobbade|arbetade|har\\s+jobbat|har\\s+arbetat)\\s+som|mitt\\s+yrke\\s+ar";
+
+/** The Swedish seek verbs that open an employer/buyer need (folded). Not in
+ *  `SEEK_VERB_SOURCE`: the router pairs that one with the professional stems
+ *  at three tokens' distance, where "söker jobb som designer" — a person
+ *  looking for work — would read as an employer's need. */
+export const SV_SEEK_VERB_SOURCE = "behover|soker|letar\\s+efter|vill\\s+anstalla|rekryterar|anstaller";
+
+/**
+ * WHOSE WORK IS IT — the possessive half of grammatical person.
+ *
+ * `PROFESSION_STATEMENT_ANCHOR_SOURCE` above answers *who is speaking*
+ * ("esu", "i am", "я"). These two answer *whose thing is being spoken about*,
+ * and they live here for the same reason that one does: a vocabulary kept in
+ * the surface that happens to need it first is how the two directions drift
+ * apart (#1669). `lib/marketing/public-entry.ts` reads `speaksOfOwnWork` from
+ * here and defines no patterns of its own — its
+ * `public-entry-real-intent.test.ts` guard enforces exactly that, and it
+ * caught the first draft of this doing it wrong.
+ *
+ * TWO lists, and the second is what makes the reading safe. Lithuanian `savo`
+ * is a REFLEXIVE possessive — it means "one's own" and belongs to whichever
+ * subject the sentence has, so it appears in "noriu įkelti **savo** istoriją"
+ * (a person) and in "mūsų komanda įkelia **savo** tabelius" (a company)
+ * alike. A one-sided "mine" test reads the second as a person, so an explicit
+ * ORGANISATIONAL possessive always wins.
+ *
+ * Written in the right SCRIPT, which the first draft got wrong: `мо` is
+ * Cyrillic and cannot be spelled with a Latin `mo`. That bug let "хочу
+ * загрузить **мои** старые данные о работе" read as an organisation, and only
+ * probing all five routed locales found it — four passed. Bounded with
+ * `\p{L}` look-arounds and the `u` flag, never `\b`, which is ASCII-only and
+ * cannot bound a Cyrillic or Lithuanian word at all.
+ */
+const MINE_RE =
+  /(?:^|[^\p{L}])(?:mano|savo|my|mine|mein(?:e|em|en|er|es)?|mijn|мо(?:й|я|е|ё|и|ю|его|ей|их|ими)|сво(?:й|я|е|ё|и|ю|его|ей|их|ими))(?![\p{L}])/iu;
+
+const OURS_RE =
+  /(?:^|[^\p{L}])(?:musu|mūsų|our|ours|unser(?:e|em|en|er|es)?|onze|ons|наш(?:е|а|и|его|ей|их|ими)?)(?![\p{L}])/iu;
+
+/**
+ * Does the sentence claim the thing as the SPEAKER'S OWN, rather than the
+ * organisation's?
+ *
+ * `false` when it says neither — silence is not a claim, so a caller must
+ * keep whatever default it had. Never infer a person from the absence of
+ * "our".
+ */
+export function speaksOfOwnWork(sentence: string): boolean {
+  if (OURS_RE.test(sentence)) return false;
+  return MINE_RE.test(sentence);
+}
+
 // ── Internals ───────────────────────────────────────────────────────────────
 
 const STEM_RE = new RegExp(`^(?:${OCCUPATION_STEM_SOURCE})`, "u");
@@ -124,7 +311,57 @@ const STATEMENT_RE = new RegExp(
   `(?:^|[^\\p{L}])(?:as\\s+)?(${PROFESSION_STATEMENT_ANCHOR_SOURCE})(?![\\p{L}])`,
   "u",
 );
-const PAST_RE = /^(dirbau|работал|работала)$/u;
+// The same two readers WITH the Swedish verbs and anchors — used only for a
+// sentence `looksSwedish` reads as Swedish, so a Swedish word can never change
+// how another language's sentence is read.
+const SEEK_WITH_SV_RE = new RegExp(`(?:^|[^\\p{L}])(?:${SEEK_VERB_SOURCE}|${SV_SEEK_VERB_SOURCE})(?![\\p{L}])`, "u");
+const STATEMENT_WITH_SV_RE = new RegExp(
+  `(?:^|[^\\p{L}])(?:as\\s+)?(${PROFESSION_STATEMENT_ANCHOR_SOURCE}|${SV_PROFESSION_STATEMENT_ANCHOR_SOURCE})(?![\\p{L}])`,
+  "u",
+);
+const PAST_RE = /^(dirbau|работал|работала|jag\s+(?:jobbade|arbetade|har\s+jobbat|har\s+arbetat)\s+som)$/u;
+/** Which anchor / seek verb was Swedish — the Swedish noun rules apply then. */
+const SV_ANCHOR_RE = new RegExp(`^(?:${SV_PROFESSION_STATEMENT_ANCHOR_SOURCE})$`, "u");
+const SV_SEEK_RE = new RegExp(`(?:${SV_SEEK_VERB_SOURCE})$`, "u");
+/** A Swedish occupation noun — matched INSIDE the folded token, because the
+ *  head of a Swedish compound comes last ("lastbilschaufför"). The shared
+ *  professional stems stay prefix-anchored ("jag är designer"). */
+const SV_NOUN_RE = new RegExp(`(?:${SV_OCCUPATION_STEM_SOURCE}|${SV_TRADE_STEM_SOURCE})`, "u");
+/** The shortest first part a compound may have. "klarare" (clearer) holds
+ *  "lärare" after ONE letter and is no teacher; "förskollärare" is. The
+ *  router's Swedish patterns state the same floor (`SV_COMPOUND_PREFIX_SOURCE`). */
+export const SV_COMPOUND_PREFIX_MIN = 3;
+/** Regex source for that first part, for patterns built on a folded sentence. */
+export const SV_COMPOUND_PREFIX_SOURCE = `(?:[^\\s]{${SV_COMPOUND_PREFIX_MIN},})?`;
+/** "jag är INTE svetsare" states no profession. */
+const SV_NEGATION_RE = /^(inte|ingen|inga|aldrig|ej)$/u;
+/**
+ * Swedish words that END the phrase after "jag är": a preposition or a
+ * possessive opens a new phrase, and the noun behind it is somebody else.
+ * "Jag är nöjd med min chef" (I am happy with my boss) read the profession
+ * "Chef" (review finding 12) — the anchor scanned five tokens ahead and the
+ * shared stop words know no Swedish.
+ */
+const SV_STOP_WORD_RE =
+  /^(med|min|mitt|mina|din|ditt|dina|hans|hennes|var|vart|vara|deras|pa|hos|av|for|till|om|fran|at|utan|mot|over|under|efter|innan|nar|eftersom|men|att|som|dar)$/u;
+/**
+ * Years of EXPERIENCE said in Swedish (folded): "i 5 år", "under 5 år", "sedan
+ * 5 år", "5 års erfarenhet". A bare "28 år" is the person's AGE ("Jag är
+ * svetsare, 28 år") and is never read (review finding 12).
+ */
+const SV_YEARS_RE =
+  /(?:(?:^|[^\p{L}])(?:i|under|sedan|over|i\s+over|i\s+mer\s+an|mer\s+an)\s+(\d{1,2})\s*ar(?![\p{L}])(?!\s+gammal))|(?:(\d{1,2})\s*ars?\s+(?:\p{L}*erfarenhet|\p{L}*vana)(?![\p{L}]))/u;
+/** "söker JOBB som svetsare" is a person looking for work, never a need. */
+const SV_OWN_SEARCH_RE = /^(?:\p{L}*jobb|arbete|tjanst|anstalln|praktik|uppdrag)/u;
+
+function isSwedishOccupation(tok: Token): boolean {
+  if (tok.folded.length < 4 || EXCLUDED_RE.test(tok.folded)) return false;
+  // "ekonomiskt oberoende", "arkitektoniska" — an adjective built on the noun.
+  if (/isk[at]?$/u.test(tok.folded)) return false;
+  if (STEM_RE.test(tok.folded)) return true;
+  const hit = SV_NOUN_RE.exec(tok.folded);
+  return hit !== null && (hit.index === 0 || hit.index >= SV_COMPOUND_PREFIX_MIN);
+}
 
 /** Words that END the noun phrase: prepositions, connectives, time words,
  *  possessives, places. Folded stems / whole words. */
@@ -165,6 +402,9 @@ const INSTRUMENTAL_TO_NOMINATIVE: ReadonlyArray<readonly [string, string]> = [
   ["ologu", "ologas"], ["ologe", "ologė"],
   ["toju", "tojas"], ["ėju", "ėjas"], ["eju", "ejas"],
   ["eriu", "eris"], ["istu", "istas"], ["antu", "antas"], ["ovu", "ovas"], ["iku", "ikas"],
+  // "stogdengys" (owner example 2026-09-29, "Dar dirbu ir stogdengiu"): the
+  // -ys → -iu class, narrowed to the -dengys trades.
+  ["dengiu", "dengys"],
   // feminine instrumental equals the nominative for these classes
   ["toja", "toja"], ["ėja", "ėja"], ["eja", "eja"], ["ere", "erė"], ["iste", "istė"], ["ante", "antė"], ["ove", "ovė"], ["ike", "ikė"],
 ];
@@ -215,7 +455,7 @@ function tokenize(text: string): Token[] {
 
 function isNumberToken(tok: Token): boolean {
   if (/^\d{1,4}$/.test(tok.raw)) return true;
-  return findWordNumbers(tok.raw).length === 1;
+  return findWordNumbers(tok.raw, false).length === 1;
 }
 
 /** Is this token an occupation noun in the given case? Returns the
@@ -268,7 +508,8 @@ export function readRoleLabel(text: string): RoleLabelReading | null {
   const raw = (text ?? "").trim();
   if (!raw) return null;
   const folded = foldAligned(raw);
-  const seek = SEEK_RE.exec(folded);
+  const swedish = looksSwedish(text);
+  const seek = (swedish ? SEEK_WITH_SV_RE : SEEK_RE).exec(folded);
   if (!seek) return null;
   const tokens = tokenize(raw);
   // The first token strictly after the seek verb's END (offsets line up:
@@ -278,10 +519,17 @@ export function readRoleLabel(text: string): RoleLabelReading | null {
   if (start === -1) return null;
   // Up to four tokens after the verb may precede the head: a number, an
   // article, up to three attributes.
+  const isSv = swedish && SV_SEEK_RE.test(seek[0]);
   for (let i = start; i < Math.min(tokens.length, start + 5); i++) {
     const t = tokens[i];
     if (STOP_WORD_RE.test(t.folded) && !/^(mano|musu|jusu|savo)$/u.test(t.folded)) break;
     if (MONTH_STEM_RE.test(t.folded)) break;
+    if (isSv) {
+      // Swedish nouns carry no case: the word is the label as typed.
+      if (SV_OWN_SEARCH_RE.test(t.folded) || SV_NEGATION_RE.test(t.folded)) return null;
+      if (!isSwedishOccupation(t)) continue;
+      return { label: capitalise(bounded(t.raw.toLowerCase())), raw: t.raw, grammaticalNumber: "unknown" };
+    }
     const number = occupationHead(t, GENITIVE_RE);
     if (!number) continue;
     const attrs = attributesBefore(tokens, i, start);
@@ -302,19 +550,25 @@ export function readProfessionStatement(text: string): ProfessionStatementReadin
   const raw = (text ?? "").trim();
   if (!raw) return null;
   const folded = foldAligned(raw);
-  const anchor = STATEMENT_RE.exec(folded);
+  const swedish = looksSwedish(raw);
+  const anchor = (swedish ? STATEMENT_WITH_SV_RE : STATEMENT_RE).exec(folded);
   if (!anchor) return null;
   const verb = anchor[1];
   const tense: ProfessionStatementReading["tense"] = PAST_RE.test(verb) ? "past" : "present";
   const isLtNominative = verb === "esu";
   const isInstrumental = verb === "dirbu" || verb === "dirbau";
+  const isSv = swedish && SV_ANCHOR_RE.test(verb);
   const tokens = tokenize(raw);
   const verbEnd = anchor.index + anchor[0].length;
   const start = tokens.findIndex((t) => t.at >= verbEnd);
   if (start === -1) return null;
   for (let i = start; i < Math.min(tokens.length, start + 5); i++) {
     const t = tokens[i];
+    // "Dar dirbu IR stogdengiu" (owner example 2026-09-29): a connective right
+    // after the verb adds a trade, it does not end the phrase.
+    if (i === start && /^(ir|and|и|und|en)$/u.test(t.folded)) continue;
     if (STOP_WORD_RE.test(t.folded)) break;
+    if (isSv && (SV_NEGATION_RE.test(t.folded) || SV_STOP_WORD_RE.test(t.folded))) break;
     // A capitalised word after "esu" / "dirbu" is a NAME ("esu Jonas"), never
     // a role — the suffix classes are open enough that a surname ("Ivanovas")
     // could pass them. German capitalises every noun, and the EN/NL/DE paths
@@ -323,15 +577,22 @@ export function readProfessionStatement(text: string): ProfessionStatementReadin
     let number: GrammaticalNumber | null = null;
     if (isLtNominative) number = occupationHead(t, NOMINATIVE_RE);
     else if (isInstrumental) number = occupationHead(t, INSTRUMENTAL_RE);
+    else if (isSv) number = isSwedishOccupation(t) ? "unknown" : null;
     else number = STEM_RE.test(t.folded) && !EXCLUDED_RE.test(t.folded) ? "unknown" : null;
     if (!number) continue;
-    const attrs = attributesBefore(tokens, i, start);
+    // Swedish compounds are ONE word ("redovisningsekonom"); the Lithuanian
+    // genitive-attribute rule would only glue an unrelated word in front.
+    const attrs = isSv ? [] : attributesBefore(tokens, i, start);
     const head = isInstrumental ? replaceSuffix(t.raw, INSTRUMENTAL_TO_NOMINATIVE) : t.raw.toLowerCase();
     const phrase = [...attrs.map((a) => a.raw.toLowerCase()), head].join(" ");
     const label = capitalise(bounded(phrase));
     const professionSlug = detectNeedProfession(maskServiceNoun(foldText(phrase)));
-    const yearsMatch = folded.match(/(\d{1,2})\s*(?:met|years?|yrs?|лет|год)/u);
-    const years = yearsMatch ? Number.parseInt(yearsMatch[1], 10) : null;
+    // "i 5 år" — read only behind a Swedish anchor: folded, "ar" is also the
+    // Lithuanian "or" ("5 ar 6 metus").
+    const yearsMatch = isSv
+      ? folded.match(SV_YEARS_RE)
+      : folded.match(/(\d{1,2})\s*(?:met|years?|yrs?|лет|год)/u);
+    const years = yearsMatch ? Number.parseInt(yearsMatch[1] ?? yearsMatch[2], 10) : null;
     return {
       label,
       raw: phraseOf([...attrs, t]),

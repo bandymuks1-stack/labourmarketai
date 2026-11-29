@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { resolveOrganizationIdForCompany } from "@/lib/company/resolve-organization-id";
+import { resolveCountryCode } from "@/lib/location/country-model";
 
 /**
  * THE one project-creation core (rebuild W5). Both existing entry points —
@@ -18,12 +19,13 @@ import { resolveOrganizationIdForCompany } from "@/lib/company/resolve-organizat
  * tenancy underneath — this layer never widens anything.
  */
 
-export const PROJECT_TITLE_MIN = 2;
-export const PROJECT_TITLE_MAX = 200;
+import { PROJECT_TITLE_MAX, PROJECT_TITLE_MIN } from "./project-title-limits";
+
+export { PROJECT_TITLE_MAX, PROJECT_TITLE_MIN };
 
 export type CreateProjectCoreResult =
   | { ok: true; id: string }
-  | { ok: false; reason: "invalid_title" | "insert_failed"; code?: string; message?: string };
+  | { ok: false; reason: "invalid_title" | "country_required" | "insert_failed"; code?: string; message?: string };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(c: SupabaseClient): any {
@@ -33,11 +35,20 @@ function asAny(c: SupabaseClient): any {
 export async function insertProjectForCompany(
   supabase: SupabaseClient,
   companyId: string,
-  input: { title: string; city: string | null },
+  input: { title: string; city: string | null; country?: string | null },
 ): Promise<CreateProjectCoreResult> {
   const title = input.title.trim();
   if (title.length < PROJECT_TITLE_MIN || title.length > PROJECT_TITLE_MAX) {
     return { ok: false, reason: "invalid_title" };
+  }
+  // A project with a place carries its COUNTRY as an ISO code, never guessed
+  // (owner decision 2026-11-12, Swedish employer audit J-1): every project was
+  // created with `projects.country` NULL, so no country reading could place
+  // it. A project with no place at all may stay without one; a typed value
+  // that is not a country is refused rather than dropped.
+  const country = resolveCountryCode(input.country ?? null);
+  if ((input.country?.trim() && !country) || (input.city?.trim() && !country)) {
+    return { ok: false, reason: "country_required" };
   }
 
   // W10: bind the canonical organization at creation so the project is never
@@ -51,6 +62,7 @@ export async function insertProjectForCompany(
       organization_id: organizationId,
       title,
       city: input.city,
+      country,
       status: "draft",
     })
     .select("id")
@@ -64,4 +76,26 @@ export async function insertProjectForCompany(
     };
   }
   return { ok: true, id: data.id as string };
+}
+
+/**
+ * Compensating delete for a project the CALLER just created in the same
+ * request (a follow-up write failed, G-7). True only when the database
+ * confirms a row was actually removed — an RLS-filtered or failed delete is
+ * NOT a rollback, and the caller must then report the project as existing.
+ */
+export async function rollbackCreatedProject(
+  supabase: SupabaseClient,
+  projectId: string,
+): Promise<boolean> {
+  try {
+    const { data, error } = await asAny(supabase)
+      .from("projects")
+      .delete()
+      .eq("id", projectId)
+      .select("id");
+    return !error && Array.isArray(data) && data.length > 0;
+  } catch {
+    return false;
+  }
 }
