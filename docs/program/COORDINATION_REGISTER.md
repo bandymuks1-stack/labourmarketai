@@ -59,6 +59,14 @@ The owner ordered all cloud agents, merges and deploys to stop. Coordination mov
 - **#3867 window order:** (1) block checkout; (2) point the server's price setting at the €95 price; (3) `apply_migration` and read-back; (4) merge and deploy; (5) Chrome check of `/pricing`; (6) restore checkout to its pre-window scope. Public LIVE sale stays off.
 - **Merges:** the local `merge-approval-guard` hook needs the owner's approval in this chat, by PR number.
 
+### Production result, 2026-11-29 15:55 UTC — #3417 and #3867
+
+- **Deployed:** production `c0f2c8ef` contains #3417 (`38c39160`) and #3867 (`c0f2c8ef`). Deploy run 46277827822: gate, build and deploy passed; the first post-deploy smoke failed on one sign-up probe timeout (`/en/company-need` @360) and opened freeze issue #3868; the re-run on the same build passed smoke and signed-in checks. A signed-out check showed the sign-up link opening in one click. #3868 stays open for the owner to close.
+- **Order kept:** checkout blocked → server price set to the START €95 price → `plans_start_95_v1` applied and read back → #3867 merged → deploy → checks → checkout restored to the approved pilot scope. Public sale stays off.
+- **Checked in production:** `/pricing` lt and en at 1440 (Chrome) and 375/390 (Playwright Chromium, signed out): START €95, FREE €0, no €99, no trial text, no buy button, no horizontal scroll; the same after checkout was restored. Signed in (Chrome, the owner's account): UAB „Nonstop Group" and Labour market ai Sp. z o.o. both show plan VIP and offer no purchase, before and after the restore. The Stripe price, `plans.business` and the server setting agree on €95; no existing subscriber was affected.
+- **Not checked, with reason:** a FREE organization's limits in production (no non-VIP organization account in the owner's browser; agents do not sign in with credentials on production); checkout initiation (the only pilot organization is VIP and is refused at checkout by design). Both need an owner decision on a synthetic non-VIP pilot organization.
+- **Codex app:** project "LabourMarket.ai" now opens the canonical repository (app-state backup on the owner's computer). A session of the app's own runtime there loaded the repository `AGENTS.md` and named this register. Old thread history unchanged.
+
 ### Product completion plan, 2026-11-29 (owner order: finish what exists, build nothing new)
 
 Source of status: [`FUNCTION_REGISTER.md`](FUNCTION_REGISTER.md) on `main` `34767760`, 290 function rows: 201 LIVE_VERIFIED, 41 BLOCKED, 21 NOT_IMPLEMENTED, 14 NOT_VERIFIED, 6 FAIL, 4 PASS_CI_ONLY, 2 DUPLICATE, 1 OPTIONAL_TEST. Weakest area: plans, billing and entitlements (5 of 32 rows live). A row is done only when it is LIVE_VERIFIED: deployed, walked in production in Chrome on desktop and phone, and usable by the owner.
