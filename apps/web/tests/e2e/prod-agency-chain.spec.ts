@@ -444,12 +444,14 @@ test("A-6. the client answers the offer", async ({ browser }) => {
   if (OFFER_NOTIFICATIONS) {
     await page.goto("/lt/dashboard");
     await page.getByTestId("notification-bell").first().click();
-    const row = page
-      .locator('[data-testid="notification-row"][data-notification-type="event_candidate_offer_received"]')
-      .first();
-    await expect(row, "the agency's offer is in the client's bell").toBeVisible({ timeout: 30_000 });
-    await row.locator('[data-testid^="notification-signal-"]').click();
-    await page.waitForURL(/\/dashboard\/company\/scouting\?request=/, { timeout: 30_000 });
+    expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
+    const link = page.locator(
+      `[data-testid="notification-row"][data-notification-type="event_candidate_offer_received"] a[href$="&request=${requestId}"]`,
+    );
+    await expect(link, "this run's agency offer is in the client's bell").toBeVisible({ timeout: 30_000 });
+    await link.click();
+    await page.waitForURL(/\/dashboard\/company\/scouting\?offerNotice=candidate&offer=/, { timeout: 30_000 });
+    await expect(page.getByTestId("offer-notice-target")).toBeVisible();
   } else {
     await page.goto(`/lt/dashboard/company/scouting${requestId ? `?request=${requestId}` : ""}`);
   }
@@ -547,11 +549,15 @@ test("A-7. the agency sees the decision and talks to the client in one thread", 
   }
   if (OFFER_NOTIFICATIONS) {
     await page.getByTestId("notification-bell").first().click();
-    await expect(
-      page.locator('[data-testid="notification-row"][data-notification-type^="event_candidate_offer_answered"]').first(),
-      "the client's answer is in the agency's bell",
-    ).toBeVisible({ timeout: 30_000 });
-    await page.keyboard.press("Escape");
+    const link = page.locator(
+      `[data-testid="notification-row"][data-notification-type^="event_candidate_offer_answered"] a[href$="&offer=${offerId}"]`,
+    );
+    expect(offerId).not.toBe("");
+    await expect(link, "the client's answer for this exact offer is in the agency's bell").toBeVisible({ timeout: 30_000 });
+    await link.click();
+    await page.waitForURL(`**/dashboard/company/partners?offerNotice=candidate&offer=${offerId}`, { timeout: 30_000 });
+    await expect(page.getByTestId("supplier-offer-notice-row")).toHaveAttribute("data-status", "accepted");
+    await page.goto("/lt/dashboard/company/partners");
   }
   const conn = page.getByTestId("agency-bridge-connection-row").filter({ hasText: /Alfa|qa\.owner/ }).first();
   await conn.locator('[data-testid^="agency-bridge-message-"]').click();

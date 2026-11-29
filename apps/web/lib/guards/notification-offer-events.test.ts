@@ -247,10 +247,20 @@ describe("rides the existing store, with no grant", () => {
     expect(NOTIFICATION_ENTITY_HREF.team_demand_offer).toBe("/dashboard/company/scouting");
     expect(NOTIFICATION_ENTITY_HREF.agency_candidate_offer).toBe("/dashboard/company/scouting");
     expect(NOTIFICATION_ENTITY_HREF.team_demand_offer_response).toBe("/dashboard/company/people");
-    // A received offer opens scouting ON its need; a non-uuid falls back.
-    expect(notificationEventHref("agency_candidate_offer", { requestId: NEED })).toBe(`/dashboard/company/scouting?request=${NEED}`);
-    expect(notificationEventHref("team_demand_offer", { requestId: NEED })).toBe(`/dashboard/company/scouting?request=${NEED}`);
-    expect(notificationEventHref("team_demand_offer", { requestId: "x/../../admin" })).toBe("/dashboard/company/scouting");
+    expect(notificationEventHref("agency_candidate_offer", { requestId: NEED }, OFFER))
+      .toBe(`/dashboard/company/scouting?offerNotice=candidate&offer=${OFFER}&request=${NEED}`);
+    expect(notificationEventHref("team_demand_offer", { requestId: NEED }, OFFER))
+      .toBe(`/dashboard/company/scouting?offerNotice=team&offer=${OFFER}&request=${NEED}`);
+    expect(notificationEventHref("team_demand_offer", { requestId: "x/../../admin" }, "bad"))
+      .toBe("/dashboard/company/scouting?offerNotice=team");
+    expect(notificationEventHref("agency_candidate_offer", { requestId: NEED }))
+      .toBe(`/dashboard/company/scouting?offerNotice=candidate&request=${NEED}`);
+    expect(notificationEventHref("team_demand_offer_response", { decision: "accepted" }, OFFER))
+      .toBe(`/dashboard/company/people?offerNotice=team&offer=${OFFER}`);
+    expect(notificationEventHref("agency_candidate_offer_response", { decision: "declined" }, OFFER))
+      .toBe(`/dashboard/company/partners?offerNotice=candidate&offer=${OFFER}`);
+    expect(notificationEventHref("team_demand_offer_response"))
+      .toBe("/dashboard/company/people?offerNotice=team");
     expect(NOTIFICATION_ENTITY_HREF.agency_candidate_offer_response).toBe("/dashboard/company/partners");
   });
 

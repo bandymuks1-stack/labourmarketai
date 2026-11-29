@@ -68,6 +68,10 @@ function clientAnswering(...answers: ReadAnswer[]) {
           filter(field, value, "neq");
           return q;
         },
+        or: (conditions: string) => {
+          filter("or", conditions);
+          return q;
+        },
         // Model a caller whose policies allow colleagues' rows. Deliberately
         // return them even when asked for one worker to verify both boundaries.
         order: async () => queue.shift() ?? { data: [], error: null },
@@ -194,6 +198,24 @@ describe("booking notice records", () => {
     expect(client.from).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["u-company", "my-worker", "accepted", "incoming"],
+    ["u-worker", "other-worker", "declined", "outgoing"],
+  ])("opens one booking for its %s / %s party even after a decision", async (owner, worker, status, direction) => {
+    const id = "32000000-0000-4000-8000-000000000001";
+    const row = { id, owner_id: owner, worker_id: worker, status };
+    const client = clientAnswering({ data: [row, { ...row, id, owner_id: "else", worker_id: "colleague" }, { ...row, id: "other-booking" }], error: null });
+    vi.mocked(createClient).mockResolvedValue(client as never);
+    vi.mocked(readWorkerCoreRow).mockResolvedValue({ ok: true, value: { id: "my-worker" } as never });
+    const result = await listMyBookings(id);
+    expect(result.kind).toBe("ok");
+    if (result.kind !== "ok") throw new Error("booking read failed");
+    expect([...result.incoming, ...result.outgoing].map((r) => r.id)).toEqual([id]);
+    expect(direction === "incoming" ? result.incoming : result.outgoing).toHaveLength(1);
+    expect(client.filter).toHaveBeenCalledWith("id", id);
+    expect(client.filter).toHaveBeenCalledWith("or", "owner_id.eq.u-worker,worker_id.eq.my-worker");
+  });
+
   it("counts only newer owner replies when the watermark is readable", async () => {
     const seenAt = "2026-11-21T10:00:00Z";
     const row = { owner_id: "u-worker", status: "accepted", updated_at: "2026-11-22T10:00:00Z" };
@@ -254,7 +276,8 @@ describe("the bookings page renders read-failed as a named, retryable state", ()
   });
 
   it("opens focused booking notices without acknowledging the full register", () => {
-    expect(page).toMatch(/incomingOnly \? listMyPendingIncomingBookings\(\) : listMyBookings\(\)/);
+    expect(page).toMatch(/incomingOnly \? listMyPendingIncomingBookings\(\) : listMyBookings\(bookingId\)/);
+    expect(page).toMatch(/single \|\| incomingOnly \? null : getBookingRequestsSeenAt\(\)/);
     expect(page).toMatch(/!focused && result\.kind === "ok" && watermark && watermark\.kind !== "unavailable" && <MarkBookingsSeen \/>/);
     expect(page).toMatch(/responsesOnly && watermark\?\.kind === "unavailable"/);
     expect(page).toMatch(/responsesOnly \? watermark\?\.kind === "seen"/);

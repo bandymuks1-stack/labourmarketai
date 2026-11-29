@@ -28,6 +28,7 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { refuseStaleWorkspace } from "@/lib/company/stale-workspace";
 import { sanitizeDemandTitle } from "@/lib/demand/sanitize-demand-title";
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 
 /**
  * Booking server actions (Stage 6) — the live wiring of the booking-state
@@ -644,15 +645,17 @@ const deadlineColumnDowngrade = cache((): { absent: boolean } => ({ absent: fals
 // the same worker-scoped read. The ordinary register keeps its RLS scope.
 const readMyBookingsOnce = cache(readMyBookings);
 
-export async function listMyBookings(): Promise<BookingsListResult> {
-  return readMyBookingsOnce("all");
+export async function listMyBookings(bookingId?: string): Promise<BookingsListResult> {
+  if (bookingId === undefined) return readMyBookingsOnce("all");
+  if (!isUuid(bookingId)) return { kind: "ok", incoming: [], outgoing: [] };
+  return readMyBookingsOnce("one", bookingId);
 }
 
 export async function listMyPendingIncomingBookings(): Promise<BookingsListResult> {
   return readMyBookingsOnce("own-pending");
 }
 
-async function readMyBookings(scope: "all" | "own-pending"): Promise<BookingsListResult> {
+async function readMyBookings(scope: "all" | "own-pending" | "one", bookingId?: string): Promise<BookingsListResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -660,20 +663,25 @@ async function readMyBookings(scope: "all" | "own-pending"): Promise<BookingsLis
   if (!user) return { kind: "not-authed" };
 
   let workerId: string | null = null;
-  if (scope === "own-pending") {
+  if (scope !== "all") {
     const worker = await readWorkerCoreRow({ supabase, userId: user.id });
     if (!worker.ok) return { kind: "read-failed" };
-    if (!worker.value) return { kind: "ok", incoming: [], outgoing: [] };
-    workerId = worker.value.id;
-    if (!workerId) return { kind: "read-failed" };
+    workerId = worker.value?.id ?? null;
+    if (worker.value && !workerId) return { kind: "read-failed" };
+    if (scope === "own-pending" && !workerId) return { kind: "ok", incoming: [], outgoing: [] };
   }
 
   const readColumns = (columns: string) => {
-    const query = asAny(supabase).from("booking_requests").select(columns);
-    const scoped = workerId
-      ? query.eq("worker_id", workerId).eq("status", "proposed").neq("owner_id", user.id)
-      : query;
-    return scoped.order("created_at", { ascending: false });
+    let query = asAny(supabase).from("booking_requests").select(columns);
+    if (scope === "one") {
+      query = query.eq("id", bookingId);
+      query = workerId
+        ? query.or(`owner_id.eq.${user.id},worker_id.eq.${workerId}`)
+        : query.eq("owner_id", user.id);
+    } else if (scope === "own-pending") {
+      query = query.eq("worker_id", workerId).eq("status", "proposed").neq("owner_id", user.id);
+    }
+    return query.order("created_at", { ascending: false });
   };
   const downgrade = deadlineColumnDowngrade();
   let res:
@@ -705,7 +713,10 @@ async function readMyBookings(scope: "all" | "own-pending"): Promise<BookingsLis
   const outgoing: BookingRow[] = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   for (const r of (data ?? []) as any[]) {
-    if (workerId && (r.worker_id !== workerId || r.owner_id === user.id || r.status !== "proposed")) {
+    if (scope === "own-pending" && (r.worker_id !== workerId || r.owner_id === user.id || r.status !== "proposed")) {
+      continue;
+    }
+    if (scope === "one" && (r.id !== bookingId || (r.owner_id !== user.id && (!workerId || r.worker_id !== workerId)))) {
       continue;
     }
     const row: BookingRow = {

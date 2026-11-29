@@ -75,11 +75,9 @@ export interface SpineCounts {
    *  tell someone their own time off is waiting for their approval, and no
    *  review they could perform would ever clear it.
    *
-   *  0 for roles that never review (worker / client), and 0 while the leave
-   *  migration is unapplied — state-derived like pending-bookings, so
-   *  approving or rejecting IS what clears it. No seen-marker exists or is
-   *  needed. */
-  readonly pendingAbsenceReviews: number;
+   *  0 for roles that never review (worker / client). Null means the queue
+   *  could not be read. Approving or rejecting clears the signal. */
+  readonly pendingAbsenceReviews: number | null;
   /** CLIENT side of the agency ↔ client bridge (2026-09-24): connection
    *  invitations addressed to this person's e-mail still `pending` — a
    *  staffing agency is waiting on an answer. Accepting or declining on the
@@ -219,16 +217,15 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // the company has not decided — accepting or declining on its own
     // scouting page clears it. No featureKey: scouting is a door inside the
     // company workspace.
-    href: "/dashboard/company/scouting",
+    href: "/dashboard/company/scouting?pendingOffers=candidates",
     count: (c) => c.openCandidateOffers,
   },
   {
     id: "open-team-offers",
     type: "open_team_offers",
     // A brigade offered itself as one unit against one of this company's
-    // needs. The scouting page opens that need by default (most offers
-    // first), where accepting or declining clears it.
-    href: "/dashboard/company/scouting",
+    // needs. The focused scouting view shows all still offered rows.
+    href: "/dashboard/company/scouting?pendingOffers=teams",
     count: (c) => c.openTeamOffers,
   },
   {
@@ -249,8 +246,8 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // (same shape as pending-bookings). A person waiting on you, so it ranks
     // above passive news; no featureKey because absences is a module card,
     // not a primary-nav tab, so the badge stays card-level.
-    href: "/dashboard/absences#pending-absence-reviews",
-    count: (c) => c.pendingAbsenceReviews,
+    href: "/dashboard/absences?view=pending#pending-absence-reviews",
+    count: (c) => c.pendingAbsenceReviews ?? 0,
   },
   {
     id: "new-job-matches",
@@ -262,7 +259,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // Passive news ranks below people waiting on you → last in the ladder.
     // No featureKey: opportunities is a module card, not a primary-nav tab
     // (the badge stays card-level via the module registry).
-    href: "/dashboard/opportunities",
+    href: "/dashboard/opportunities?view=new-matches#unseen-job-matches",
     count: (c) => c.newJobMatches,
   },
 ];

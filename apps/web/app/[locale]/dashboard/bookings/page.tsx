@@ -26,6 +26,7 @@ import {
 } from "@/lib/booking/booking-state";
 import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { Notice } from "@/components/ui/Notice";
 import { CollaborationChecksNote } from "@/components/app/collaboration-checks-note";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
@@ -69,13 +70,15 @@ export default async function BookingsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ view?: string }>;
+  searchParams?: Promise<{ view?: string; booking?: string | string[] }>;
 }) {
   const { locale } = await params;
-  const { view } = (await searchParams) ?? {};
-  const incomingOnly = view === "incoming-pending";
-  const responsesOnly = view === "responses";
-  const focused = incomingOnly || responsesOnly;
+  const { view, booking } = (await searchParams) ?? {};
+  const single = booking !== undefined;
+  const bookingId = Array.isArray(booking) ? "" : booking;
+  const incomingOnly = !single && view === "incoming-pending";
+  const responsesOnly = !single && view === "responses";
+  const focused = single || incomingOnly || responsesOnly;
   setRequestLocale(locale);
   const t = await getTranslations("bookings");
   const tNotice = focused ? await getTranslations("auth.notifications.types") : null;
@@ -86,9 +89,9 @@ export default async function BookingsPage({
   // The "read again" wording is the home regions' own (one retry, one wording).
   const tRetry = await getTranslations("homeRegions");
   const [result, workspace, watermark] = await Promise.all([
-    incomingOnly ? listMyPendingIncomingBookings() : listMyBookings(),
+    incomingOnly ? listMyPendingIncomingBookings() : listMyBookings(bookingId),
     focused ? null : getWorkspaceContext().catch(() => null),
-    incomingOnly ? null : getBookingRequestsSeenAt(),
+    single || incomingOnly ? null : getBookingRequestsSeenAt(),
   ]);
   // Only an organization proposes bookings. A person with no organization
   // has never sent one and cannot, so "Offers you sent — workers you offered
@@ -102,6 +105,12 @@ export default async function BookingsPage({
   // One consistent "now" for the whole render — the derived display states
   // (awaiting / stale) are computed against it, read-only.
   const nowIso = new Date().toISOString();
+  if (single && result.kind === "ok" && !result.incoming.length && !result.outgoing.length) {
+    const tUnavailable = await getTranslations("auth.notifications");
+    return <Notice title={<h1>{t("title")}</h1>} destination={{ href: "/dashboard/bookings", label: tUnavailable("openMyBookings") }}>
+      {tUnavailable("recordUnavailable")}
+    </Notice>;
+  }
 
   return (
     <div className="flex flex-col gap-6" data-testid="bookings-page">
@@ -154,7 +163,7 @@ export default async function BookingsPage({
         </div>
       ) : (
         <>
-          {!responsesOnly && <Section
+          {!responsesOnly && (!single || result.incoming.length > 0) && <Section
             title={incomingOnly && tNotice ? tNotice("pending_bookings") : t("incoming.title")}
             help={t("incoming.help")}
             empty={incomingOnly ? "0" : t("incoming.empty")}
@@ -203,7 +212,7 @@ export default async function BookingsPage({
               {t("outgoing.title")}
             </Link>
           )}
-          {!incomingOnly && (responsesOnly ? watermark?.kind === "seen" : result.outgoing.length > 0 || mayHaveSent) ? (
+          {!incomingOnly && (responsesOnly ? watermark?.kind === "seen" : result.outgoing.length > 0 || (!single && mayHaveSent)) ? (
           <Section
             title={responsesOnly && tNotice ? tNotice("booking_responses") : t("outgoing.title")}
             help={t("outgoing.help")}

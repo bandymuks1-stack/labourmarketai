@@ -287,7 +287,7 @@ export function deriveConsequenceTrace(input: ConsequenceTraceInput): Consequenc
       id: `event:${e.id}`,
       origin: "event",
       at: e.createdAt,
-      href: notificationEventHref(e.entityType, e.metadata, e.entityId) ?? "/dashboard/activity",
+      href: notificationEventHref(e.entityType, e.metadata, e.entityId, e.eventType) ?? "/dashboard/activity",
       title: { kind: "event", renderedType: notificationRenderedType(e.eventType, e.metadata) },
       steps: [
         {

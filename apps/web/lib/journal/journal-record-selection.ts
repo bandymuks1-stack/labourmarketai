@@ -1,8 +1,20 @@
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { isIsoDay } from "@/lib/journal/journal-calendar";
 import type { WorkTimeCheck } from "@/lib/journal/work-time-plausibility";
+import type { ReviewResult } from "@/lib/journal/review-status";
 
 export const JOURNAL_FOCUSED_RECORDS_ID = "journal-focused-records";
+
+export function isAwaitingEvidenceReview(status: ReviewResult): boolean {
+  return status === "submitted" || status === "changes_requested";
+}
+
+/** Reopen the exact diary scope with only the entries waiting for review. */
+export function journalAwaitingRecordsHref(scope: URLSearchParams): string {
+  const query = new URLSearchParams(scope);
+  query.set("evidence", "awaiting");
+  return `/dashboard/journal?${query}#${JOURNAL_FOCUSED_RECORDS_ID}`;
+}
 
 export function journalRecordHref(entryId: string): string {
   const query = new URLSearchParams({ entry: entryId });

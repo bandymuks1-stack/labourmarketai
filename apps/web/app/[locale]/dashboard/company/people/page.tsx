@@ -1,6 +1,7 @@
 import { actsAsAgency } from "@/lib/company/agency-capability";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { ClipboardList, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
+import { OfferNoticePanel } from "../offer-notice-panel";
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
@@ -152,6 +153,10 @@ export default async function CompanyPeoplePage({
   const tNetwork = await getTranslations("network");
 
   const employerCtx = await resolveEmployerCompanyContext();
+  if (sp.offerNotice !== undefined) {
+    return <OfferNoticePanel employer={employerCtx} surface="people" rawKind={sp.offerNotice}
+      rawOfferId={sp.offer} backLabel={t("title")} />;
+  }
   const reviewedOrganizationId = isUuid(sp.organization) ? sp.organization.toLowerCase() : null;
   const reviewTitle = reviewMode === "off" ? (await getTranslations("orgMembers"))("reviewOff")
     : reviewMode === "recorded" ? (await getTranslations("roleDashboards.company.decisions"))("reviewOff") : null;

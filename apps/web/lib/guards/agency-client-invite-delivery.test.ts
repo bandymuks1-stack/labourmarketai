@@ -281,7 +281,7 @@ describe("4. the bridge's spine signals are state-derived, mapped and localized"
     const byId = new Map(SPINE_SIGNALS.map((s) => [s.id, s]));
     expect(byId.get("pending-connection-invites")?.href).toBe("/dashboard/company/partners#pending-connection-invites");
     expect(byId.get("shared-requests-awaiting-offer")?.href).toBe("/dashboard/company/partners?view=awaiting-offer#shared-requests-awaiting-offer");
-    expect(byId.get("open-candidate-offers")?.href).toBe("/dashboard/company/scouting");
+    expect(byId.get("open-candidate-offers")?.href).toBe("/dashboard/company/scouting?pendingOffers=candidates");
     for (const id of IDS) expect(byId.get(id)?.featureKey, id).toBeUndefined();
   });
 
@@ -312,8 +312,8 @@ describe("4. the bridge's spine signals are state-derived, mapped and localized"
     // with the placement read: a declined / ended placement re-opens the need
     expect(READS).toMatch(/countSharesAwaitingOffer\(shared, progress, placements\)/);
     expect(READS).toMatch(/countPendingConnectionInvites\(invites\)/);
-    expect(READS).toMatch(/countOpenCandidateOffersForClient\(company\.row\.id\)/);
-    // A head count on the client's own offers, never rows.
+    expect(READS).toMatch(/readPendingCandidateOffersForClient\(company\.row\.id\)/);
+    // Start with the bounded index of the active client's own offered rows.
     expect(READS).toMatch(/\.eq\("client_company_id", clientCompanyId\)\s*\.eq\("status", "offered"\)/);
   });
 

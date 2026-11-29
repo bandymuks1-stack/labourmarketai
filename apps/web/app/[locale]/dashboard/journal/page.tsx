@@ -81,6 +81,7 @@ import {
 import { EntryReviewPanel } from "@/components/app/entry-review-panel";
 import { readEntryReviewStates } from "@/lib/journal/counterparty-review";
 import { readOwnUnconfirmedEntryIds } from "@/lib/journal/organization-approvals";
+import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import {
   entryReviewPhase,
   isResubmission,
@@ -157,6 +158,8 @@ import { buildDayObject } from "@/lib/journal/day-object";
 import {
   JOURNAL_FOCUSED_RECORDS_ID,
   historicalJournalReviewHref,
+  isAwaitingEvidenceReview,
+  journalAwaitingRecordsHref,
   journalRecordReviewHref,
   requestedJournalRecordIds,
   requestedJournalRecordReview,
@@ -233,6 +236,7 @@ export default async function JournalPage({
     editing?: string | string[];
     date?: string | string[];
     entry?: string | string[];
+    evidence?: string | string[];
     ownUnconfirmed?: string | string[];
     reviewNotice?: string | string[];
     decision?: string | string[];
@@ -270,7 +274,9 @@ export default async function JournalPage({
   const wantsHistoricalReview = sp.reviewNotice !== undefined;
   const historicalReviewId = isUuid(sp.reviewNotice) ? sp.reviewNotice.toLowerCase() : null;
   const historicalDecision = JOURNAL_REVIEW_DECISIONS.find((decision) => decision === sp.decision);
-  const hasRecordFocus = explicitRecordIds !== null || sp.review !== undefined || wantsOwnUnconfirmed || wantsHistoricalReview;
+  const hasBaseRecordFocus = explicitRecordIds !== null || sp.review !== undefined || wantsOwnUnconfirmed || wantsHistoricalReview;
+  const awaitingEvidence = sp.evidence === "awaiting";
+  const hasRecordFocus = hasBaseRecordFocus || awaitingEvidence;
   const selectedDateLabel = selectedDate ? formatUtcDate(selectedDate, locale) ?? selectedDate : "";
   const selectedDayGalleryHref = selectedDate
     ? `/dashboard/gallery?fromJournalDay=${selectedDate}`
@@ -289,6 +295,20 @@ export default async function JournalPage({
     typeof sp.skill === "string" && /^[a-z0-9_-]{1,80}$/.test(sp.skill)
       ? sp.skill
       : null;
+  const evidenceScope = new URLSearchParams();
+  if (selectedDate) evidenceScope.set("date", selectedDate);
+  if (isIsoDay(sp.month)) evidenceScope.set("month", sp.month);
+  if (calendarScale === "week") evidenceScope.set("cal", "week");
+  if (skillFilterSlug) evidenceScope.set("skill", skillFilterSlug);
+  for (const id of explicitRecordIds ?? []) evidenceScope.append("entry", id);
+  if (isUuid(sp.ownUnconfirmed)) evidenceScope.set("ownUnconfirmed", sp.ownUnconfirmed);
+  if (historicalReviewId) evidenceScope.set("reviewNotice", historicalReviewId);
+  if (historicalDecision) evidenceScope.set("decision", historicalDecision);
+  if (recordReview) {
+    evidenceScope.set("review", recordReview.review);
+    evidenceScope.set("from", recordReview.startIso);
+    evidenceScope.set("to", recordReview.endIso);
+  }
   // "Work in numbers" period (issue #1689): ?period=week|month|all scopes the
   // intelligence section. Anything else → all time. Same shape as ?date=.
   const periodKey: WorkPeriodKey =
@@ -332,7 +352,9 @@ export default async function JournalPage({
     if (selectedDate && explicitRecordIds?.size) query.set("date", selectedDate);
     for (const id of explicitRecordIds ?? []) query.append("entry", id);
     if (isUuid(sp.ownUnconfirmed)) query.set("ownUnconfirmed", sp.ownUnconfirmed);
-    const href = wantsHistoricalReview
+    const href = awaitingEvidence
+      ? journalAwaitingRecordsHref(evidenceScope)
+      : wantsHistoricalReview
       ? historicalJournalReviewHref(historicalReviewId ?? undefined, historicalDecision)
       : query.size > 0
         ? `/dashboard/journal?${query}#${JOURNAL_FOCUSED_RECORDS_ID}`
@@ -864,7 +886,10 @@ export default async function JournalPage({
       )
     : null;
   if (wantsHistoricalReview && !historicalRecordId) {
-    const tNotice = await getTranslations("auth.notifications.types");
+    const [tNotice, tReview] = await Promise.all([
+      getTranslations("auth.notifications.types"),
+      getTranslations("companyModel.today"),
+    ]);
     return (
       <section id={JOURNAL_FOCUSED_RECORDS_ID} className="flex scroll-mt-20 flex-col gap-2" data-testid="journal-historical-review">
         <PageTitle>{tNotice("event_journal_review_decided")}</PageTitle>
@@ -873,6 +898,9 @@ export default async function JournalPage({
             ? t("listUnavailableTitle")
             : t("errors.entryNotFound")}
         </p>
+        <Link href={REVIEW_ACCESS_HELP as "/dashboard"} className="inline-flex min-h-11 items-center self-start text-sm text-brand-blue hover:underline" data-testid="journal-historical-review-help">
+          {tReview("reviewHelp")} →
+        </Link>
       </section>
     );
   }
@@ -1149,9 +1177,9 @@ export default async function JournalPage({
   // person IS the subject, so their own approval of their own entry never
   // counts here (decision 0028 J-2.2): the strip's "confirmed" chip and the
   // CV bridge's "confirmed" count mean another person confirmed it.
-  const evidenceStatuses = (entries ?? []).map((e) =>
-    deriveIndependentReviewResult(e.journal_entry_confirmations, user.id),
-  );
+  const evidenceResultOf = (e: JournalEntryRow) =>
+    deriveIndependentReviewResult(e.journal_entry_confirmations, user.id);
+  const evidenceStatuses = (entries ?? []).map(evidenceResultOf);
 
   // Diary day-grouping (CV/records feed cleanup): the feed reads as a dated
   // diary — entries collapse under ONE day header instead of repeating the
@@ -1326,7 +1354,7 @@ export default async function JournalPage({
         : entryDayGroups;
   const displayedDayGroups = requestedRecords
     ? groupByWorkDay(recordEntries ?? []).filter((group) => !selectedDate || group.isoKey === selectedDate)
-    : hasRecordFocus ? scopedDayGroups.flatMap((group) => {
+    : hasBaseRecordFocus ? scopedDayGroups.flatMap((group) => {
         const matches = (e: JournalEntryRow) => {
           if (!recordReview || group.isoKey < recordReview.startIso || group.isoKey > recordReview.endIso) return false;
           const time = readEntryTime(e);
@@ -1338,14 +1366,26 @@ export default async function JournalPage({
         return selected ? [selected] : [];
       })
     : scopedDayGroups;
-  const visibleDayGroups =
-    diaryScope === "day" || hasRecordFocus ? displayedDayGroups : displayedDayGroups.slice(0, DIARY_DAY_LIMIT);
+  const baseVisibleDayGroups =
+    diaryScope === "day" || hasBaseRecordFocus ? displayedDayGroups : displayedDayGroups.slice(0, DIARY_DAY_LIMIT);
+  const isAwaitingEntry = (entry: JournalEntryRow) => isAwaitingEvidenceReview(evidenceResultOf(entry));
+  const hasVisibleAwaitingEvidence = baseVisibleDayGroups.some((group) => group.entries.some(isAwaitingEntry));
+  const visibleDayGroups = awaitingEvidence
+    ? baseVisibleDayGroups.flatMap((group) => {
+        const selected = selectJournalRecordGroup(group, isAwaitingEntry, entryMinutes);
+        return selected ? [selected] : [];
+      })
+    : baseVisibleDayGroups;
   const focusedRecordCount = hasRecordFocus
     ? visibleDayGroups.reduce((total, group) => total + group.entries.length, 0)
     : 0;
+  const baseVisibleRecordCount = requestedRecords
+    ? baseVisibleDayGroups.reduce((total, group) => total + group.entries.length, 0)
+    : 0;
   const focusTruncated = Boolean(recordReview) && entriesRead.ok && entriesRead.coverage.truncated;
   const reviewLabels = recordReview ? await getTranslations("todayScreen.home.open") : null;
-  const hiddenDayCount = Math.max(0, displayedDayGroups.length - visibleDayGroups.length);
+  const tEvidenceStatus = awaitingEvidence ? await getTranslations("evidenceStatus") : null;
+  const hiddenDayCount = Math.max(0, displayedDayGroups.length - baseVisibleDayGroups.length);
   // Query params the calendar must keep when it changes the day — a skill
   // drill-down or a chosen period is not undone by tapping a date.
   const calendarCarry: Record<string, string> = {};
@@ -1414,11 +1454,9 @@ export default async function JournalPage({
     dayPhotos = await readDayPhotoPreviews(selectedDayGroup.entries.map((e) => e.id));
   }
   const journalEvidenceActive: EvidenceStatus[] = ["self_declared"];
-  if (
-    evidenceStatuses.some((s) => s === "submitted" || s === "changes_requested")
-  )
+  if (hasVisibleAwaitingEvidence)
     journalEvidenceActive.push("awaiting_confirmation");
-  if (evidenceStatuses.some((s) => s === "approved"))
+  if (visibleDayGroups.some((group) => group.entries.some((entry) => evidenceResultOf(entry) === "approved")))
     journalEvidenceActive.push("confirmed");
 
   // Journal → CV bridge (IA: one path between the work log and the CV it
@@ -1883,9 +1921,10 @@ export default async function JournalPage({
         {/* Evidence Status Strip — one compact legend in the status zone (not
             per row, to avoid overloading the list) that visually separates a
             worker's own self-declared record from a real confirmation. */}
-        {(entries ?? []).length > 0 && (
+        {entries !== null && !selectedRecordsUnavailable && visibleDayGroups.length > 0 && (
           <EvidenceStatusStrip
             active={journalEvidenceActive}
+            awaitingHref={hasVisibleAwaitingEvidence ? journalAwaitingRecordsHref(evidenceScope) : undefined}
             data-testid="journal-evidence-status-strip"
           />
         )}
@@ -1935,10 +1974,13 @@ export default async function JournalPage({
             id={JOURNAL_FOCUSED_RECORDS_ID}
             className="scroll-mt-20 text-sm text-text-secondary"
             role="status"
+            data-testid={awaitingEvidence ? "journal-awaiting-evidence-empty" : undefined}
           >
             {focusTruncated
               ? t("intelligence.coverageTruncated", { count: entries?.length ?? 0 })
-              : t("errors.entryNotFound")}
+              : tEvidenceStatus && (!hasBaseRecordFocus || baseVisibleDayGroups.length > 0)
+                ? <>{tEvidenceStatus("awaiting_confirmation.label")} · 0</>
+                : t("errors.entryNotFound")}
           </p>
         ) : diaryScope !== "recent" && visibleDayGroups.length === 0 ? (
           /* A day — or a period — the person navigated to that holds no
@@ -1984,6 +2026,9 @@ export default async function JournalPage({
             id={hasRecordFocus ? JOURNAL_FOCUSED_RECORDS_ID : undefined}
             className="flex scroll-mt-20 flex-col gap-4"
           >
+            {tEvidenceStatus && <p className="text-sm font-medium text-text-primary" data-testid="journal-awaiting-evidence">
+              {tEvidenceStatus("awaiting_confirmation.label")} · {focusedRecordCount}
+            </p>}
             {recordReview && reviewLabels && (
               <p className="text-sm font-medium text-text-primary">
                 {reviewLabels(recordReview.review, { n: focusedRecordCount })}
@@ -1993,7 +2038,7 @@ export default async function JournalPage({
               <p className="text-sm text-text-secondary" role="status">
                 {t("intelligence.coverageTruncated", { count: entries?.length ?? 0 })}
               </p>
-            ) : requestedRecords && focusedRecordCount < requestedRecords.size ? (
+            ) : requestedRecords && baseVisibleRecordCount < requestedRecords.size ? (
               <p className="text-sm text-text-secondary" role="status">{t("errors.entryNotFound")}</p>
             ) : null}
             {(() => {

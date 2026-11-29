@@ -109,8 +109,7 @@ import {
   journalReviewEntityId,
   messageReceivedEntityId,
 } from "./message-coalescing";
-import { deterministicEntityId } from "./deterministic-entity-id";
-import { isoWeekKey } from "../worker/weekly-intelligence-model";
+import { savedSearchMatchEntityId } from "@/lib/opportunities/saved-search-alert-id";
 import { getWorkerCoreRow } from "../data/worker-core";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { buildOwnWorkerContext } from "@/lib/opportunities/worker-subject";
@@ -867,6 +866,7 @@ export async function emitDemandInterestNotification(
           recipientProfileId: owner,
           eventType: "demand_interest_expressed",
           entityType: "demand_interest_signal",
+          entityId: signalId,
           metadata,
         },
         prefRows,
@@ -915,8 +915,8 @@ export async function emitDemandInterestNotification(
  * were passed over — not a gap to close silently. Acknowledgement is different
  * in kind: the company chose to say something.
  *
- * METADATA: empty. The demand's country is the WORKER's counterparty data
- * here, not their own, and nothing about the answer needs a render hint.
+ * Metadata carries the opaque request ID so the destination can verify that
+ * it is the demand associated with this signal.
  */
 export async function emitDemandInterestResponseNotification(input: {
   readonly requestId: string;
@@ -962,7 +962,7 @@ export async function emitDemandInterestResponseNotification(input: {
       eventType: "demand_interest_reviewed",
       entityType: "demand_interest_response",
       entityId: signalId,
-      metadata: {},
+      metadata: { requestId: input.requestId },
     });
     if (outcome.kind === "unexpected_error") {
       notDelivered("demand_interest_reviewed", "insert_failed", outcome.code);
@@ -974,6 +974,8 @@ export async function emitDemandInterestResponseNotification(input: {
           recipientProfileId: recipient,
           eventType: "demand_interest_reviewed",
           entityType: "demand_interest_response",
+          entityId: signalId,
+          metadata: { requestId: input.requestId },
         },
         prefRows,
       );
@@ -1768,9 +1770,8 @@ export async function emitSavedSearchMatchNotification(input: {
       recipientProfileId: input.recipientProfileId,
       eventType: "saved_search_match",
       entityType: "saved_search",
-      entityId: deterministicEntityId(
-        `saved_search:${input.savedSearchId}:${isoWeekKey(input.todayIso)}`,
-      ),
+      entityId: savedSearchMatchEntityId(input.savedSearchId, input.todayIso),
+      metadata: { savedSearchId: input.savedSearchId },
     });
   } catch {
     // Never surfaced to the reader — the board they are looking at is the

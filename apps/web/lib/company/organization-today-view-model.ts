@@ -219,7 +219,7 @@ export function todayViewFacts(today: OrganizationToday): TodayViewFacts {
 export type TodayViewDecisionKey = "absences" | "clientReview" | "reviewOff" | "conflicts" | "invitations" | "claims";
 
 const DECISION_DOORS: Readonly<Record<TodayViewDecisionKey, string>> = {
-  absences: "/dashboard/absences#pending-absence-reviews",
+  absences: "/dashboard/absences?view=pending#pending-absence-reviews",
   clientReview: "/dashboard/inbox/counterparty",
   reviewOff: membersWithoutReviewHref(null, "recorded"),
   conflicts: "/dashboard/company/planning#roster-timeline",

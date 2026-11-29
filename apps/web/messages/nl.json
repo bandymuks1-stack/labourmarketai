@@ -5085,6 +5085,11 @@
       "onboarding_required": "Rond eerst het instellen van uw profiel af."
     },
     "notifications": {
+      "recordUnavailable": "Dit item is niet beschikbaar voor uw account. Het is mogelijk verwijderd of uw toegang is gewijzigd.",
+      "recordReadFailed": "Het item kon niet worden geladen.",
+      "openMyBookings": "Mijn boekingen bekijken",
+      "openMyAbsences": "Mijn afwezigheden bekijken",
+      "absenceReviewerRequired": "De werkgever of het bureau dat de werknemer begeleidt kan afwezigheidsaanvragen beoordelen. Controleer uw gekozen rol.",
       "types": {
         "generic": "Melding",
         "pending_invitations": "Uitnodigingen die op uw reactie wachten",
@@ -6400,7 +6405,10 @@
       "title": "Vraagt uw aandacht",
       "subtitle": "Nieuwe instructies die het bekijken waard zijn.",
       "from": "van {name}",
-      "viewCta": "Instructie bekijken"
+      "viewCta": "Instructie bekijken",
+      "empty": "Geen ongelezen werkinstructies.",
+      "readFailed": "De werkinstructies konden niet worden geladen.",
+      "recordUnavailable": "Deze werkinstructie is niet meer beschikbaar."
     },
     "worker": {
       "empty": "Nog geen instructies. Wanneer uw manager er een stuurt, ziet u die hier."
@@ -10599,6 +10607,10 @@
       "sourcesIncomplete": "Sommige vacaturebronnen zijn tijdelijk niet beschikbaar, dus deze lijst kan onvolledig zijn."
     },
     "savedSearches": {
+      "noticeNewMatches": "Nieuw sinds u deze zoekopdracht voor het laatst opende · {count}",
+      "noticeNewUnknown": "We konden niet vaststellen welke resultaten nieuw zijn.",
+      "noticeUnavailable": "Deze opgeslagen zoekopdracht is niet meer beschikbaar.",
+      "noticeReadFailed": "De resultaten van de opgeslagen zoekopdracht konden niet worden geladen.",
       "title": "Opgeslagen zoekopdrachten",
       "intro": "Een vraag die u bewaart — het antwoord wordt elke keer opnieuw berekend.",
       "empty": "Nog geen opgeslagen zoekopdrachten. Verfijn het overzicht en bewaar de vraag.",

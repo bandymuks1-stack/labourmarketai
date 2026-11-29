@@ -186,12 +186,12 @@ describe("communication v1 — pages live under the auth-gated /dashboard tree",
   it("list page exists at /[locale]/dashboard/communication", () => {
     expect(listPage).toMatch(/CommunicationListPage/);
     // Unauth users get redirected to /auth/login with a next param.
-    expect(listPage).toMatch(/const suffix = support === "work-review" \? "\?support=work-review" : unreadOnly \? "\?view=unread" : ""/);
+    expect(listPage).toContain('const suffix = support === "work-review" || support === "access" ? `?support=${support}` : unreadOnly ? "?view=unread" : ""');
     expect(listPage).toContain("const next = `/${locale}/dashboard/communication${suffix}`");
     expect(listPage).toContain("/auth/login?next=${encodeURIComponent(next)}");
   });
 
-  it.each(["", "?view=unread", "?support=work-review"])("keeps the internal inbox destination through sign-in (%s)", (suffix) => {
+  it.each(["", "?view=unread", "?support=work-review", "?support=access"])("keeps the internal inbox destination through sign-in (%s)", (suffix) => {
     const next = `/lt/dashboard/communication${suffix}`;
     const returnValue = new URLSearchParams(`next=${encodeURIComponent(next)}`).get("next");
     expect(getSafeReturnPath(returnValue, "lt")).toBe(next);

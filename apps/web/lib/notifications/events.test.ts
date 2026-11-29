@@ -28,9 +28,15 @@ describe("durable entity destinations", () => {
   it("opens the need associated with an interest signal and never treats the signal ID as a need", () => {
     const signal = "19d717bf-a45c-41af-b86d-7764a4bc796b";
     expect(notificationEventHref("demand_interest_signal", { requestId: id }, signal))
-      .toBe(`/dashboard/company/scouting?request=${id}`);
-    expect(notificationEventHref("demand_interest_signal", {}, signal)).toBe("/dashboard/company/scouting");
-    expect(notificationEventHref("demand_interest_signal", { requestId: "../x" }, signal)).toBe("/dashboard/company/scouting");
+      .toBe(`/dashboard/company/scouting?interestNotice=${signal}&request=${id}#scouting-interest-notice`);
+    expect(notificationEventHref("demand_interest_signal", {}, signal))
+      .toBe(`/dashboard/company/scouting?interestNotice=${signal}#scouting-interest-notice`);
+    expect(notificationEventHref("demand_interest_signal", { requestId: "../x" }, signal))
+      .toBe(`/dashboard/company/scouting?interestNotice=${signal}#scouting-interest-notice`);
+    expect(notificationEventHref("demand_interest_response", { requestId: id }, signal))
+      .toBe(`/dashboard/opportunities?interestNotice=${signal}&request=${id}#worker-interest-notice`);
+    expect(notificationEventHref("demand_interest_response", {}, signal))
+      .toBe(`/dashboard/opportunities?interestNotice=${signal}#worker-interest-notice`);
   });
 
   it("opens the journal entry rather than the review decision's deduplication ID", () => {
@@ -43,6 +49,18 @@ describe("durable entity destinations", () => {
       .toBe(`/dashboard/journal?reviewNotice=${decisionId}#journal-focused-records`);
     expect(notificationEventHref("journal_entry", {}, "../x"))
       .toBe("/dashboard/journal?reviewNotice=unavailable#journal-focused-records");
+  });
+
+  it("opens the exact saved search or takes a historical ID to recipient-scoped recovery", () => {
+    const legacy = "19d717bf-a45c-41af-b86d-7764a4bc796b";
+    expect(notificationEventHref("saved_search", { savedSearchId: id.toUpperCase() }, legacy))
+      .toBe(`/dashboard/opportunities?savedSearch=${id}#saved-search-results`);
+    expect(notificationEventHref("saved_search", { savedSearchId: "../x" }, legacy))
+      .toBe(`/dashboard/opportunities?savedSearchNotice=${legacy}#saved-search-results`);
+    expect(notificationEventHref("saved_search", { savedSearchId: [id] } as never, legacy))
+      .toBe(`/dashboard/opportunities?savedSearchNotice=${legacy}#saved-search-results`);
+    expect(notificationEventHref("saved_search", {}, "../x"))
+      .toBe("/dashboard/opportunities?savedSearchNotice=unavailable#saved-search-results");
   });
 });
 
@@ -173,6 +191,18 @@ describe("emitNotificationEvent", () => {
       kind: "unexpected_error",
       code: "thrown",
     });
+  });
+
+  it("only accepts an opaque valid search UUID from saved-search metadata", async () => {
+    for (const savedSearchId of [INPUT.entityId, "../x"]) {
+      const { client, ops } = fakeDb();
+      await emitNotificationEvent(client, {
+        ...INPUT, eventType: "saved_search_match", entityType: "saved_search",
+        metadata: { savedSearchId, criteria: { country: "SE" }, matchCount: "1" } as never,
+      });
+      const inserted = ops.find((op) => op.kind === "insert")?.payload as Record<string, unknown>;
+      expect(inserted.metadata).toEqual(savedSearchId === INPUT.entityId ? { savedSearchId } : {});
+    }
   });
 });
 

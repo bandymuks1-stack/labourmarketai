@@ -192,32 +192,57 @@ describe("the funnel the owner asked for has an emitter and a stage per step", (
   });
 });
 
-describe("retention loop: the journal digest lands on the journal", () => {
-  it("a journal-focused weekly digest links to /dashboard/journal", () => {
+describe("a weekly digest opens the corresponding action or summary", () => {
+  const weekId = "5c2641a3-a89d-5b53-84a4-f68d7a234ca2";
+  it("a stored journal digest opens the focused historical summary and keeps an unavailable fallback", () => {
+    expect(notificationEventHref("weekly_digest", { focus: "journal" }, weekId)).toBe(
+      `/dashboard/opportunities?weeklyJournal=${weekId}`,
+    );
     expect(notificationEventHref("weekly_digest", { focus: "journal" })).toBe(
-      "/dashboard/journal",
+      "/dashboard/opportunities?weeklyJournal=unavailable",
     );
-    // The other two readings are unchanged.
+  });
+
+  it("profile completion opens the existing edit action; generic live digests and old links keep their board", () => {
     expect(notificationEventHref("weekly_digest", { focus: "profile_completion" })).toBe(
-      "/dashboard/profile",
+      "/dashboard/profile?tab=edit#profile-edit",
     );
+    expect(notificationEventHref("weekly_digest", {}, weekId)).toBe("/dashboard/opportunities?view=weekly");
     expect(notificationEventHref("weekly_digest")).toBe("/dashboard/opportunities");
+    const opportunities = read("app/[locale]/dashboard/opportunities/page.tsx");
+    const explicit = opportunities.indexOf('if (sp.weeklyJournal !== undefined || sp.view === "weekly")');
+    expect(explicit).toBeGreaterThan(opportunities.indexOf('await requireRoleOrRedirect(locale, "worker")'));
+    expect(explicit).toBeLessThan(opportunities.indexOf("const savedSearches = await getMySavedSearches()"));
+    const profile = read("app/[locale]/dashboard/profile/page.tsx");
+    expect(profile).toMatch(/tab === "edit"[\s\S]*?id="profile-edit"[\s\S]*?<ProfileTextFirstFlow/);
+  });
+
+  it.each([
+    ["journal", `/dashboard/opportunities?weeklyJournal=${weekId}`],
+    ["profile_completion", "/dashboard/profile?tab=edit#profile-edit"],
+    [undefined, "/dashboard/opportunities?view=weekly"],
+  ] as const)("preserves the %s deep link in delivered email", async (focus, path) => {
+    const message = await renderNotificationEmail({
+      eventType: "weekly_digest", entityType: "weekly_digest", entityId: weekId,
+      metadata: focus ? { focus } : {}, locale: "en",
+    });
+    expect(message?.deepLink).toBe(`${CANONICAL_ORIGIN}/en${path}`);
   });
 
   it("the e-mail renders the SAME focused key and link as the bell, in the recipient's locale", async () => {
     const email = read("lib/email/notification-email.ts");
     expect(email).toContain("notificationRenderedType(input.eventType, input.metadata)");
-    expect(email).toContain("notificationEventHref(input.entityType, input.metadata, input.entityId)");
+    expect(email).toContain("notificationEventHref(input.entityType, input.metadata, input.entityId, input.eventType)");
     const dispatch = read("lib/notifications/email-dispatch.ts");
     expect(dispatch).toContain('.select("email, locale")');
     expect(dispatch).toContain("metadata: input.metadata");
     expect(dispatch).toContain("entityId: input.entityId");
     const metadata = { focus: "journal" } as const;
     for (const locale of ["lt", "en"]) {
-      const rendered = await renderNotificationEmail({ eventType: "weekly_digest", entityType: "weekly_digest", metadata, locale });
+      const rendered = await renderNotificationEmail({ eventType: "weekly_digest", entityType: "weekly_digest", entityId: weekId, metadata, locale });
       const messages = JSON.parse(read(`messages/${locale}.json`));
       expect(rendered?.subject).toBe(messages.auth.notifications.types.event_weekly_digest_journal);
-      expect(rendered?.deepLink).toBe(`${CANONICAL_ORIGIN}/${locale}${notificationEventHref("weekly_digest", metadata)}`);
+      expect(rendered?.deepLink).toBe(`${CANONICAL_ORIGIN}/${locale}${notificationEventHref("weekly_digest", metadata, weekId)}`);
     }
   });
 });

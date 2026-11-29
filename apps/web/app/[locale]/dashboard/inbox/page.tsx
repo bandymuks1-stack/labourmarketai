@@ -36,6 +36,7 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/inbox", "journ
 
 // Structured-field slugs that have a localized label; others fall back to slug.
 const FIELD_LABEL_SLUGS = new Set(["site_name", "tile_type", "area_done"]);
+const PENDING_EVIDENCE_ANCHOR = "inbox-pending-entries";
 
 /** Manager review inbox (§13.2 + slice manager-review-evidence-result-v1).
  *  Lists ONLY the real reviewable entries: the gated set from the SECURITY
@@ -356,7 +357,11 @@ export default async function InboxPage({
         >
           {t("inbox.reviewClarity.lead")}
         </p>
-        <EvidenceStatusStrip active={reviewLegend} data-testid="inbox-evidence-status-strip" />
+        <EvidenceStatusStrip
+          active={reviewLegend}
+          awaitingHref={!loadFailed && pending.length > 0 ? `/dashboard/inbox#${PENDING_EVIDENCE_ANCHOR}` : undefined}
+          data-testid="inbox-evidence-status-strip"
+        />
         {autoConfirmedCount > 0 ? (
           <p
             className="text-meta leading-relaxed text-text-muted"
@@ -407,7 +412,7 @@ export default async function InboxPage({
           next={t("inbox.emptyNext")}
         />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul id={PENDING_EVIDENCE_ANCHOR} className="flex scroll-mt-20 flex-col gap-3">
           {pending.map((e) => (
             <JournalInboxEntry key={e.id} entry={e} />
           ))}

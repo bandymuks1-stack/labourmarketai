@@ -1,5 +1,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageBack } from "@/components/app/premium/page-back";
+import { HomeRetry } from "@/components/app/home/home-retry";
+import { Notice } from "@/components/ui/Notice";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { workspaceDisplayLabels } from "@/lib/company/organization-switch";
 import { redirect } from "next/navigation";
 
@@ -46,6 +49,8 @@ import {
 import { DevelopmentReviewsSection } from "@/components/app/development-reviews-section";
 import { ManagementDecisionsSection } from "@/components/app/management-decisions-section";
 import { ApprovalsSection } from "./approvals-section";
+import { EndedEngagementNotice } from "./ended-engagement-notice";
+import { parseEndedEngagementId } from "@/lib/engagements/engagements-result-contract";
 import { RequestsSection } from "./requests-section";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -87,6 +92,7 @@ export default async function NetworkPage({
     invite?: string;
     wf?: string;
     instance?: string | string[];
+    engagement?: string | string[];
     req?: string;
     reqStatus?: string;
     reqType?: string;
@@ -102,11 +108,12 @@ export default async function NetworkPage({
      *  a verified state (the database alone establishes that). */
     email_verify?: string;
     view?: string;
+    sentInvitation?: string | string[];
   }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { q, type, org, project, relationship, invite, wf, instance, req, reqStatus, reqType, rev, dec, area, email_verify, view } =
+  const { q, type, org, project, relationship, invite, wf, instance, engagement, req, reqStatus, reqType, rev, dec, area, email_verify, view, sentInvitation } =
     await searchParams;
   // The invitation door, for the two empty states below. The search text is
   // kept so the reader lands back on the same screen with the panel open.
@@ -168,6 +175,7 @@ export default async function NetworkPage({
     (rev ? "reviews" : null) ??
     (dec ? "decisions" : null);
   const approvalInstanceId = openArea === "approvals" ? parseWorkflowInstanceId(instance) : undefined;
+  const engagementId = parseEndedEngagementId(engagement);
 
   // W7 marketplaceHub reconciliation: the three strings the W7-S4 move
   // carried here were the LAST live keys of the `marketplaceHub` namespace —
@@ -184,9 +192,13 @@ export default async function NetworkPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
+    if (!openArea && sentInvitation !== undefined) {
+      const target = isUuid(sentInvitation) ? sentInvitation : "unavailable";
+      redirect(`/${locale}/auth/login?next=${encodeURIComponent(`/${locale}/dashboard/network?sentInvitation=${target}`)}`);
+    }
     const next = approvalInstanceId
       ? encodeURIComponent(`/${locale}${workflowApprovalsHref(approvalInstanceId)}`)
-      : encodeURIComponent(`/${locale}/dashboard/network${view === "pending-invitations" ? "?view=pending-invitations" : ""}`);
+      : encodeURIComponent(`/${locale}/dashboard/network${engagementId ? `?engagement=${engagementId}` : view === "pending-invitations" ? "?view=pending-invitations" : ""}`);
     redirect(`/${locale}/auth/login?next=${next}`);
   }
 
@@ -200,6 +212,30 @@ export default async function NetworkPage({
         />
       </div>
     );
+  }
+
+  if (!openArea && engagement !== undefined) {
+    return <EndedEngagementNotice engagementId={engagementId} backLabel={t("title")} />;
+  }
+
+  if (!openArea && sentInvitation !== undefined) {
+    const notice = await getTranslations("auth.notifications");
+    const result = await listMySentInvitations(isUuid(sentInvitation) ? sentInvitation : "");
+    const invitation = result.status === "ok" ? result.items[0] : null;
+    if (invitation) return <section className="flex flex-col gap-4" data-testid="sent-invitation-notice">
+      <PageTitle>{t("sent.title")}</PageTitle>
+      <SentInvitationList items={[invitation]} locale={locale} />
+    </section>;
+    if (result.status !== "ok") {
+      const retry = await getTranslations("homeRegions");
+      return <Notice tone="warning" title={<h1>{t("sent.title")}</h1>}
+        action={<HomeRetry label={retry("retry")} pendingLabel={retry("retrying")} testid="sent-invitation-retry" />}>
+        {notice("recordReadFailed")}
+      </Notice>;
+    }
+    return <Notice title={<h1>{t("sent.title")}</h1>} destination={{ href: "/dashboard/communication?support=access", label: (await getTranslations("communication.launcher"))("openLabel") }}>
+      {notice("recordUnavailable")}
+    </Notice>;
   }
 
   if (!openArea && view === "pending-invitations") {

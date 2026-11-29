@@ -5085,6 +5085,11 @@
       "onboarding_required": "Bitte schließen Sie zuerst die Einrichtung Ihres Profils ab."
     },
     "notifications": {
+      "recordUnavailable": "Dieser Eintrag ist für Ihr Konto nicht verfügbar. Er wurde möglicherweise entfernt oder Ihr Zugriff hat sich geändert.",
+      "recordReadFailed": "Der Eintrag konnte nicht geladen werden.",
+      "openMyBookings": "Meine Buchungen ansehen",
+      "openMyAbsences": "Meine Abwesenheiten ansehen",
+      "absenceReviewerRequired": "Abwesenheitsanträge können vom zuständigen Arbeitgeber oder der zuständigen Agentur geprüft werden. Prüfen Sie Ihre ausgewählte Rolle.",
       "types": {
         "generic": "Benachrichtigung",
         "pending_invitations": "Einladungen, die auf Ihre Antwort warten",
@@ -6400,7 +6405,10 @@
       "title": "Benötigt Ihre Aufmerksamkeit",
       "subtitle": "Neue Anweisungen, die einen Blick wert sind.",
       "from": "von {name}",
-      "viewCta": "Anweisung ansehen"
+      "viewCta": "Anweisung ansehen",
+      "empty": "Keine ungelesenen Arbeitsanweisungen.",
+      "readFailed": "Die Arbeitsanweisungen konnten nicht geladen werden.",
+      "recordUnavailable": "Diese Arbeitsanweisung ist nicht mehr verfügbar."
     },
     "worker": {
       "empty": "Noch keine Anweisungen. Wenn Ihr Manager eine sendet, sehen Sie sie hier."
@@ -10599,6 +10607,10 @@
       "sourcesIncomplete": "Einige Stellenquellen sind derzeit nicht verfügbar, daher ist diese Liste möglicherweise unvollständig."
     },
     "savedSearches": {
+      "noticeNewMatches": "Neu seit dem letzten Öffnen dieser Suche · {count}",
+      "noticeNewUnknown": "Es ließ sich nicht feststellen, welche Ergebnisse neu sind.",
+      "noticeUnavailable": "Diese gespeicherte Suche ist nicht mehr verfügbar.",
+      "noticeReadFailed": "Die Ergebnisse der gespeicherten Suche konnten nicht geladen werden.",
       "title": "Gespeicherte Suchen",
       "intro": "Eine Frage, die Sie behalten — die Antwort wird bei jedem Öffnen neu berechnet.",
       "empty": "Noch keine gespeicherten Suchen. Grenzen Sie die Liste ein und speichern Sie die Frage.",

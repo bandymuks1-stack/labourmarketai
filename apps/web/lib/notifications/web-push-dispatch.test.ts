@@ -150,11 +150,39 @@ describe("maybeDispatchWebPush — gates in order, each named", () => {
     expect(renderNotificationEmail).toHaveBeenLastCalledWith(expect.objectContaining({ entityType: "workflow_instance", entityId }));
   });
 
+  it("passes the interest signal and its separate demand ID to the canonical renderer", async () => {
+    const fetchImpl = vi.fn(async () => new Response(null, { status: 201 }));
+    const entityId = "f02b8d6b-4f8f-494b-99c3-284af789de6c";
+    const requestId = "19d717bf-a45c-41af-b86d-7764a4bc796b";
+    const out = await maybeDispatchWebPush(fakeAdmin([SUB]).admin, {
+      recipientProfileId: "p1", eventType: "demand_interest_expressed",
+      entityType: "demand_interest_signal", entityId, metadata: { requestId },
+    }, OPTED_IN, { env: ENV_ON, fetchImpl: fetchImpl as never });
+    expect(out).toEqual({ kind: "sent", devices: 1 });
+    expect(renderNotificationEmail).toHaveBeenLastCalledWith(expect.objectContaining({
+      entityType: "demand_interest_signal", entityId, metadata: { requestId },
+    }));
+  });
+
   it("never throws — a transport failure is a tagged outcome", async () => {
     const fetchImpl = vi.fn(async () => {
       throw new Error("boom");
     });
     const out = await maybeDispatchWebPush(fakeAdmin([SUB]).admin, INPUT, OPTED_IN, { env: ENV_ON, fetchImpl: fetchImpl as never });
     expect(out).toEqual({ kind: "send_failed", reason: "transport" });
+  });
+
+  it("hands the canonical renderer only the saved-search UUID and the historical deduplication ID", async () => {
+    const fetchImpl = vi.fn(async () => new Response(null, { status: 201 }));
+    const entityId = "f02b8d6b-4f8f-494b-99c3-284af789de6c";
+    const savedSearchId = "19d717bf-a45c-41af-b86d-7764a4bc796b";
+    const out = await maybeDispatchWebPush(fakeAdmin([SUB]).admin, {
+      recipientProfileId: "p1", eventType: "saved_search_match", entityType: "saved_search",
+      entityId, metadata: { savedSearchId },
+    }, OPTED_IN, { env: ENV_ON, fetchImpl: fetchImpl as never });
+    expect(out).toEqual({ kind: "sent", devices: 1 });
+    expect(renderNotificationEmail).toHaveBeenLastCalledWith(expect.objectContaining({
+      entityType: "saved_search", entityId, metadata: { savedSearchId },
+    }));
   });
 });

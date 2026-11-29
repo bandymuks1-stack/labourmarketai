@@ -5085,6 +5085,11 @@
       "onboarding_required": "Najpierw proszę dokończyć konfigurację swojego profilu."
     },
     "notifications": {
+      "recordUnavailable": "Wpis jest niedostępny na tym koncie. Mógł zostać usunięty lub uprawnienia do niego mogły się zmienić.",
+      "recordReadFailed": "Nie udało się wczytać wpisu.",
+      "openMyBookings": "Zobacz moje rezerwacje",
+      "openMyAbsences": "Zobacz moje nieobecności",
+      "absenceReviewerRequired": "Wnioski o nieobecność może rozpatrywać pracodawca lub agencja zarządzająca pracą tej osoby. Sprawdź wybraną rolę.",
       "types": {
         "generic": "Powiadomienie",
         "pending_invitations": "Zaproszenia czekają na Państwa odpowiedź",
@@ -6400,7 +6405,10 @@
       "title": "Wymaga Państwa uwagi",
       "subtitle": "Nowe instrukcje warte sprawdzenia.",
       "from": "od {name}",
-      "viewCta": "Zobacz instrukcję"
+      "viewCta": "Zobacz instrukcję",
+      "empty": "Brak nieprzeczytanych instrukcji pracy.",
+      "readFailed": "Nie udało się wczytać instrukcji pracy.",
+      "recordUnavailable": "Ta instrukcja pracy nie jest już dostępna."
     },
     "worker": {
       "empty": "Jeszcze brak instrukcji. Gdy Państwa kierownik ją wyśle, zobaczą ją Państwo tutaj."
@@ -10599,6 +10607,10 @@
       "sourcesIncomplete": "Część źródeł ofert jest chwilowo niedostępna, więc ta lista może być niepełna."
     },
     "savedSearches": {
+      "noticeNewMatches": "Nowe od ostatniego otwarcia tego wyszukiwania · {count}",
+      "noticeNewUnknown": "Nie udało się ustalić, które wyniki są nowe.",
+      "noticeUnavailable": "To zapisane wyszukiwanie nie jest już dostępne.",
+      "noticeReadFailed": "Nie udało się wczytać wyników zapisanego wyszukiwania.",
       "title": "Zapisane wyszukiwania",
       "intro": "Pytanie, które Państwo zachowują, odpowiadane na żywo przy każdym otwarciu.",
       "empty": "Brak zapisanych wyszukiwań. Można zawęzić tablicę, a potem zapisać pytanie.",

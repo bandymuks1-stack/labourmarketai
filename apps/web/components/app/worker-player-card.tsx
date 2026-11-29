@@ -33,6 +33,7 @@ import { buildPlayerCardMinimum } from "@/lib/identity/player-card-minimum";
 import { ProvenanceEdge, ProvenanceLine } from "@/components/app/provenance/provenance-edge";
 import type { ProvenanceClass } from "@/lib/evidence/provenance";
 import { cn } from "@/lib/utils";
+import { INSTRUCTION_ATTENTION_HREF } from "@/lib/instructions/instruction-destinations";
 import { Link } from "@/lib/i18n/navigation";
 import { IdentityStage, type IdentityFact } from "@/components/app/player-card/identity-stage";
 import { PlayerCardModes } from "@/components/app/player-card/player-card-modes";
@@ -102,6 +103,7 @@ export interface PlayerCardLabels {
   attentionLabel: string;
   attentionHint: string;
   attentionZero: string;
+  attentionUnavailable: string;
   workCardLabel: string;
   workCardConfirmed: string;
   workCardPending: string;
@@ -508,10 +510,10 @@ export function WorkerPlayerCard({
           />
           <Stat
             testid="player-card-attention"
-            value={String(card.attentionInstructions)}
+            value={card.attentionInstructions === null ? "—" : String(card.attentionInstructions)}
             label={labels.attentionLabel}
-            hint={card.attentionInstructions === 0 ? labels.attentionZero : labels.attentionHint}
-            href="/dashboard/communication"
+            hint={card.attentionInstructions === null ? labels.attentionUnavailable : card.attentionInstructions === 0 ? labels.attentionZero : labels.attentionHint}
+            href={INSTRUCTION_ATTENTION_HREF}
             inert={sample}
           />
         </div>

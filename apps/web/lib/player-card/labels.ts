@@ -47,6 +47,7 @@ export async function buildPlayerCardLabels(
 ): Promise<PlayerCardLabels> {
   const locale = await getLocale();
   const t = await getTranslations("playerCard");
+  const tAttention = await getTranslations("instructions.attention");
   const tProf = await getTranslations("professions");
   const tSkill = await getTranslations("skillNames");
   const tWorkCard = await getTranslations("auth.dashboard.workCard");
@@ -188,6 +189,7 @@ export async function buildPlayerCardLabels(
     attentionLabel: t("attentionLabel"),
     attentionHint: t("attentionHint"),
     attentionZero: t("attentionZero"),
+    attentionUnavailable: tAttention("readFailed"),
     workCardLabel: t("workCardLabel"),
     workCardConfirmed: t("workCardConfirmed"),
     workCardPending: t("workCardPending"),
