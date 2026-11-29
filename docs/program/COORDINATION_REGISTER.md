@@ -59,6 +59,29 @@ The owner ordered all cloud agents, merges and deploys to stop. Coordination mov
 - **#3867 window order:** (1) block checkout; (2) point the server's price setting at the €95 price; (3) `apply_migration` and read-back; (4) merge and deploy; (5) Chrome check of `/pricing`; (6) restore checkout to its pre-window scope. Public LIVE sale stays off.
 - **Merges:** the local `merge-approval-guard` hook needs the owner's approval in this chat, by PR number.
 
+### Product completion plan, 2026-11-29 (owner order: finish what exists, build nothing new)
+
+Source of status: [`FUNCTION_REGISTER.md`](FUNCTION_REGISTER.md) on `main` `34767760`, 290 function rows: 201 LIVE_VERIFIED, 41 BLOCKED, 21 NOT_IMPLEMENTED, 14 NOT_VERIFIED, 6 FAIL, 4 PASS_CI_ONLY, 2 DUPLICATE, 1 OPTIONAL_TEST. Weakest area: plans, billing and entitlements (5 of 32 rows live). A row is done only when it is LIVE_VERIFIED: deployed, walked in production in Chrome on desktop and phone, and usable by the owner.
+
+Rules for every item below: one owner (executor) at a time, recorded in its row here; Codex and Claude Code never implement the same row in parallel (one implements, the other reviews); continue the named PR, never start a new one for the same row; update this register before stopping.
+
+| Order | Area and rows | Existing carrier | Executor | Next step | Done when |
+|---|---|---|---|---|---|
+| 1 | Billing 7.27 (VIP), 7.15 (paid plan price) | #3417, #3867 | Claude Code (local coordinator) | required checks green → merge → deploy → #3867 window | Chrome desktop + 375/390 px: START €95 on `/pricing`, no trial text, both VIP organizations on the highest plan, a FREE organization on FREE, Stripe price = DB price |
+| 2 | Deploy pipeline 13.1 | `deploy-vps.yml` queue | Claude Code | a deploy of current `main` completes; production `/api/health` serves it | production build = `main` |
+| 3 | Terms 7.28 | #2842 (draft only) | Claude Code | merge as draft; lawyer and accountant review | owner-approved publication PR (separate) |
+| 4 | Register 0 | #3865 | Claude Code | owner decision on public history, then merge | rule and rows on `main` |
+| 5 | Pricing copy | #3814, #3614 | Claude Code | rebase on #3867; split #3814's pricing files | no €99 anywhere; review on the latest commit |
+| 6 | Security and dependencies 9.25 | #2356, #1617, #3747, #3748, #3749 | Claude Code | CI green → merge | CodeQL/dependency alerts row re-measured |
+| 7 | Living CV and evidence 2.x | #3863, #3864, #3825 | Codex implements #3825; Claude Code #3863/#3864 | rebase, review by the other agent | production walk of the Living CV |
+| 8 | Shared UI | #3708, #3709, #3721, #3713 | Claude Code | CI green → merge | phone walk at 375 px |
+| 9 | Tests that prove existing rows | #3701, #3731, #3737, #3276, #3866 | Claude Code | CI green → merge | rows move to LIVE_VERIFIED |
+| 10 | NOT_VERIFIED rows 2.17, 2.36, 3.34, 3.35, 4.30, 5.15, 7.13, 7.18, 7.21, 7.22, 13.13, 13.16 | the walk named in each row | the executor named in each row | run the existing production walk | LIVE_VERIFIED or FAIL with evidence |
+| 11 | FAIL rows 9.25, 10.20, 13.1, 13.17 and BLOCKED rows waiting for the owner | the row's own record | owner decision first | the owner decides; then the executor continues | per row |
+| 12 | RED drafts (group C of the 2026-11-29 PR table) | their own PRs | held | each needs its own owner approval; none is restarted | per PR |
+
+Held by the owner, not in this plan: #3697 (no approval), #3019 and #3324 (SQL must not run), BUSINESS and PREMIUM sale (only once their functions exist, #3752), public LIVE sale (separate permission).
+
 ### Local-only work preserved, 2026-11-29 (owner order)
 
 Backups sit on the owner's computer under `%USERPROFILE%/Documents/_agent-workspaces/labourmarketai/backups/2026-11-29/`, each with a `SHA256SUMS` file. Nothing below is merged; each row points to the existing PR that owns it.
