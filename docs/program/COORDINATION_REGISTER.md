@@ -59,6 +59,20 @@ The owner ordered all cloud agents, merges and deploys to stop. Coordination mov
 - **#3867 window order:** (1) block checkout; (2) point the server's price setting at the €95 price; (3) `apply_migration` and read-back; (4) merge and deploy; (5) Chrome check of `/pricing`; (6) restore checkout to its pre-window scope. Public LIVE sale stays off.
 - **Merges:** the local `merge-approval-guard` hook needs the owner's approval in this chat, by PR number.
 
+### Local-only work preserved, 2026-11-29 (owner order)
+
+Backups sit on the owner's computer under `%USERPROFILE%/Documents/_agent-workspaces/labourmarketai/backups/2026-11-29/`, each with a `SHA256SUMS` file. Nothing below is merged; each row points to the existing PR that owns it.
+
+| Work | Who | Backup | Owning PR or record | State |
+|---|---|---|---|---|
+| `codex/service-request-fulfilment-3697`: 8 local commits, 28 files | Codex | `codex-service-request-fulfilment-3697.bundle` (verified) | #3697 (held by the owner) | not on GitHub; do not merge |
+| Design context: `CLAUDE.md`, `docs/DESIGN_SYSTEM.md` edits and local skills | Codex | `codex-design-review-20261129-tracked.patch`, `-untracked.tgz` | this handoff, "Private files" row | uncommitted in its worktree; no new design work |
+| 21 local-only branches, 12 stashes, 670 untracked files of the old clone `Documents/labourmarketai` | Claude | `old-clone/` (bundle verified) | none: backups, throwaway walks and WIP; 487 other branches are merged PRs, 9 are closed PRs | the clone is kept until the owner decides |
+| Lane B intent-router fix (`fix/cc/intent-publish-subject`) | Claude cloud | requested a push to that branch; not yet on GitHub | none yet | waiting for the cloud session |
+| Lane D €95 work (`feat/cc/paid-tiers-95-495-995`) | Claude cloud | not preserved by owner order | duplicates #3867 | do not use |
+| Two Codex notice patches only partly on main: `org-documents-register.tsx` and `booking-actions.ts` hunks | Codex | patches in the Codex artifact root | #3856 (shared actionable notices) | needs a code check before any follow-up |
+| #3825 graph labels | Codex | on GitHub | #3825 | not a duplicate of #3841 (different components); conflicts only in `FUNCTION_REGISTER.md` |
+
 ### Release and production evidence
 
 Release receipt, updated by Claude Code on takeover (2026-11-29 11:05 UTC). GitHub main and production are both `964231f2c` (#3857). [Deployment 46251777959](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46251777959) and the earlier f761ee67 deployment [46248238058](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46248238058) each passed public and signed-in smoke. Codex's draft receipt (09:23 UTC) named main `f761ee67` and the last healthy deployment `63d191fa`.
