@@ -31,6 +31,7 @@ vi.mock("next-intl/server", () => ({
 
 import { DashboardGoalMenuProvider, DashboardGoalRail, DashboardMenuGoals } from "@/components/navigation/dashboard-goal-choices";
 import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
+import { GoalNavigation } from "@/components/navigation/goal-navigation";
 import { OrganizationDoorsServer } from "@/components/app/organization/organization-doors-server";
 
 const menu = {
@@ -150,6 +151,29 @@ describe("the shared authenticated category navigation", () => {
     admission.mockResolvedValue({ ...ordinary, opensCompanySpace: false, education: true, operatesAgency: true, invitationOrganizationId: "stale" });
     expect(await partners()).not.toContain('data-card-id="invite-learner"');
     expect(await agency()).not.toContain('data-card-id="agency-roster"');
+  });
+
+  it("server-renders a requested group while keeping every admitted function in desktop order", async () => {
+    admission.mockResolvedValue({ heldRoles: ["worker"], opensCompanySpace: false, education: false });
+    const html = await markup(await SignedInGoalNavigation({ selectedGoal: "work", requestedGroup: "2" }));
+    expect(html).toContain('data-rail-part="groups"');
+    expect(html).toMatch(/aria-label="1–8, siteNav.links.jobs[^"]*"/);
+    expect(html).toMatch(/aria-label="9–14, todayScreen.home.stations.profile[^"]*"/);
+    expect(html).toContain('data-rail-part="range">1–8</span>');
+    expect(html).toMatch(/aria-label="[^"]*quickNav.capabilities[^"]*quickNav.background[^"]*"/);
+    expect(html).toMatch(/aria-current="page"[^>]*href="\/lt\/dashboard\?category=work&amp;group=2"/);
+    expect(html).toMatch(/<li[^>]*max-sm:hidden[^>]*><a[^>]*data-card-id="jobs"/);
+    expect(html).not.toMatch(/<li[^>]*max-sm:hidden[^>]*><a[^>]*data-card-id="area-profile"/);
+    expect(html.match(/data-card-id="jobs"/g)).toHaveLength(1);
+    expect(html.indexOf('data-card-id="jobs"')).toBeLessThan(html.indexOf('data-card-id="area-profile"'));
+
+    const invalid = await markup(await SignedInGoalNavigation({ selectedGoal: "work", requestedGroup: ["2", "3"] }));
+    expect(invalid).toMatch(/aria-current="page"[^>]*href="\/lt\/dashboard\?category=work"/);
+    expect(invalid).not.toMatch(/<li[^>]*max-sm:hidden[^>]*><a[^>]*data-card-id="jobs"/);
+    const short = await markup(await SignedInGoalNavigation({ selectedGoal: "contractors" }));
+    const publicCategory = await markup(await GoalNavigation({ selectedGoal: "work", publicDirectory: true }));
+    expect(short).not.toContain('data-rail-part="groups"');
+    expect(publicCategory).not.toContain('data-rail-part="groups"');
   });
 
   it.each([false, true])("server-renders only the selected functions with company membership %s", async (opensCompanySpace) => {

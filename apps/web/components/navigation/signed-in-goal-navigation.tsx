@@ -13,7 +13,10 @@ import { loadGoalAdmission } from "@/lib/navigation/signed-in-goals-server";
  * read goes through the request-cached readers the layout gate already ran;
  * the labels are the keys those functions already carry elsewhere.
  */
-export async function SignedInGoalNavigation({ selectedGoal }: { selectedGoal?: PublicIntentId } = {}) {
+export async function SignedInGoalNavigation({
+  selectedGoal,
+  requestedGroup,
+}: { selectedGoal?: PublicIntentId; requestedGroup?: string | string[] } = {}) {
   if (!selectedGoal) return <DashboardGoalRail />;
   const [admission, t] = await Promise.all([loadGoalAdmission(selectedGoal), getTranslations()]);
   const own = new Map<string, readonly OwnGoalFunction[]>(
@@ -27,5 +30,5 @@ export async function SignedInGoalNavigation({ selectedGoal }: { selectedGoal?: 
       })),
     ]),
   );
-  return <GoalNavigation ownFunctions={own} selectedGoal={selectedGoal} />;
+  return <GoalNavigation ownFunctions={own} selectedGoal={selectedGoal} requestedGroup={requestedGroup} />;
 }

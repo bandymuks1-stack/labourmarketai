@@ -4,8 +4,10 @@ import {
   forwardRef,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentPropsWithoutRef,
   type KeyboardEvent,
   type MouseEvent,
@@ -17,6 +19,7 @@ import { LocalizedDocumentLink } from "@/components/navigation/localized-documen
 import { NAV_CARD_ICONS } from "@/components/navigation/nav-card-icon";
 import type { NavCardIconKey } from "@/lib/navigation/nav-card-icons";
 import { cn } from "@/lib/utils";
+import { rememberGoalOpener } from "@/lib/navigation/goal-focus";
 import { useSignedInHint } from "@/components/layouts/nav-auth-ctas";
 
 /** Fragments stay on the page. Signed-in category entries open a separate document. */
@@ -62,6 +65,33 @@ export type RailCard = {
   };
 };
 
+// Four compact rows fit on the phone alongside the category heading and group links.
+const MOBILE_GROUP_SIZE = 8;
+
+function groupIndex(raw: string | string[] | undefined, groupCount: number): number {
+  if (typeof raw !== "string" || !/^[1-9]\d*$/.test(raw)) return 0;
+  const page = Number(raw);
+  return page <= groupCount ? page - 1 : 0;
+}
+
+const GOAL_GROUP_CHANGE = "goal-group-change";
+
+function subscribeToGoalLocation(notify: () => void) {
+  const events = ["popstate", "pageshow", GOAL_GROUP_CHANGE];
+  for (const event of events) window.addEventListener(event, notify);
+  return () => {
+    for (const event of events) window.removeEventListener(event, notify);
+  };
+}
+
+const noGoalLocation = () => () => {};
+
+function browserGroup(groupCount: number): number {
+  if (groupCount < 2) return 0;
+  const values = new URLSearchParams(window.location.search).getAll("group");
+  return groupIndex(values.length === 1 ? values[0] : undefined, groupCount);
+}
+
 /**
  * THE CARD RAIL — the one horizontal rail of the navigation system (owner
  * concept 2026-11-12): goals, a goal's functions and catalogues all use it,
@@ -89,6 +119,8 @@ export function CardRail({
   documentLinks = false,
   size = "regular",
   layout = "rail",
+  mobileGroups,
+  rememberGoalEntry = false,
   activeId,
   onSelect,
   prevLabel,
@@ -102,6 +134,10 @@ export function CardRail({
   /** `compact`: the phone goal card (no description below `sm`). */
   size?: "compact" | "regular";
   layout?: "rail" | "grid";
+  /** Optional addressable groups in a signed-in compact grid below `sm`. */
+  mobileGroups?: { href: string; requestedGroup?: string | string[] };
+  /** The signed-in home remembers which category card opened its next entry. */
+  rememberGoalEntry?: boolean;
   activeId?: string | null;
   onSelect?: (card: RailCard) => void;
   prevLabel: string;
@@ -111,6 +147,78 @@ export function CardRail({
   testId: string;
 }) {
   const trackRef = useRef<HTMLUListElement>(null);
+  const trackId = useId();
+  const groupHref = mobileGroups?.href;
+  const requestedGroup = mobileGroups?.requestedGroup;
+  const groupCount = groupHref ? Math.ceil(cards.length / MOBILE_GROUP_SIZE) : 1;
+  const group = useSyncExternalStore(
+    groupCount > 1 ? subscribeToGoalLocation : noGoalLocation,
+    () => browserGroup(groupCount),
+    () => groupIndex(requestedGroup, groupCount),
+  );
+
+  useEffect(() => {
+    if (groupCount < 2) return;
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    let traversed = navigation?.type === "back_forward";
+    let frame = 0;
+
+    function restore() {
+      const track = trackRef.current;
+      if (!track || browserGroup(groupCount) !== group) return;
+      const active = document.activeElement;
+      const visible = Array.from(track.querySelectorAll<HTMLAnchorElement>("a[data-rail-card]"))
+        .filter(link => link.getClientRects().length > 0);
+      const state = window.history.state;
+      const opener = traversed ? visible.find(link => link.dataset.cardId === state?.goalFunction) : undefined;
+      if (!traversed && navigation?.type === "reload" && state?.goalFunction) consume(state.goalFunction);
+      if (!opener && active !== document.body && active?.tagName !== "MAIN") return;
+      (opener ?? visible[0])?.focus({ preventScroll: true });
+      if (opener) {
+        frame = requestAnimationFrame(() => {
+          if (document.activeElement === opener) consume(opener.dataset.cardId);
+        });
+      }
+    }
+
+    function consume(cardId: string | undefined) {
+      const state = window.history.state;
+      if (!cardId || state?.goalFunction !== cardId) return;
+      const next = { ...state };
+      delete next.goalFunction;
+      window.history.replaceState(next, "");
+    }
+
+    function afterPagePaint() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(restore);
+      });
+    }
+
+    function onPageShow(event: PageTransitionEvent) {
+      traversed ||= event.persisted;
+      afterPagePaint();
+    }
+
+    // The browser restores its own focus during document traversal.
+    if (document.readyState === "complete") afterPagePaint();
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [group, groupCount]);
+
+  const selectGroup = (e: MouseEvent<HTMLAnchorElement>, index: number) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    const url = new URL(window.location.href);
+    if (index === 0) url.searchParams.delete("group");
+    else url.searchParams.set("group", String(index + 1));
+    window.history.replaceState(null, "", url);
+    window.dispatchEvent(new Event(GOAL_GROUP_CHANGE));
+  };
   const signedIn = useSignedInHint();
   const [edge, setEdge] = useState({ start: true, end: true, pages: 1, page: 0 });
 
@@ -149,11 +257,11 @@ export function CardRail({
     el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: reduce ? "auto" : "smooth" });
   };
 
-  const onKey = (e: KeyboardEvent<HTMLAnchorElement>, index: number) => {
+  const onKey = (e: KeyboardEvent<HTMLAnchorElement>) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const next = trackRef.current?.querySelectorAll<HTMLAnchorElement>("a[data-rail-card]")[
-      index + (e.key === "ArrowRight" ? 1 : -1)
-    ];
+    const links = Array.from(trackRef.current?.querySelectorAll<HTMLAnchorElement>("a[data-rail-card]") ?? []);
+    const visible = groupCount > 1 ? links.filter(link => link.getClientRects().length > 0) : links;
+    const next = visible[visible.indexOf(e.currentTarget) + (e.key === "ArrowRight" ? 1 : -1)];
     if (next) {
       e.preventDefault();
       next.focus();
@@ -161,10 +269,19 @@ export function CardRail({
   };
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>, card: RailCard) => {
-    if (!onSelect) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    e.preventDefault();
-    onSelect(card);
+    if (rememberGoalEntry) rememberGoalOpener(card.id, "home");
+    if (groupCount > 1 && window.matchMedia("(max-width: 639.98px)").matches) {
+      // A document return restores the addressed group before the invoking card gets focus.
+      window.history.replaceState({ ...window.history.state, goalFunction: card.id }, "");
+      e.preventDefault();
+      window.location.assign(e.currentTarget.href);
+      return;
+    }
+    if (onSelect) {
+      e.preventDefault();
+      onSelect(card);
+    }
   };
 
   if (cards.length === 0) return null;
@@ -174,6 +291,35 @@ export function CardRail({
 
   return (
     <div data-testid={testId} className="flex min-w-0 flex-col gap-2">
+      {groupHref && groupCount > 1 && (
+        <nav aria-label={label} data-rail-part="groups" className="flex flex-wrap gap-1 sm:hidden">
+          {Array.from({ length: groupCount }, (_, index) => {
+            const start = index * MOBILE_GROUP_SIZE;
+            const end = Math.min(start + MOBILE_GROUP_SIZE, cards.length);
+            const range = end === start + 1 ? String(end) : `${start + 1}–${end}`;
+            const groupLabel = cards.slice(start, end).map(card => card.label).join(", ");
+            const name = `${range}, ${groupLabel}`;
+            return (
+              <LocalizedDocumentLink
+                key={index}
+                href={index === 0 ? groupHref : `${groupHref}&group=${index + 1}`}
+                aria-label={name}
+                aria-current={index === group ? "page" : undefined}
+                aria-controls={trackId}
+                title={name}
+                onClick={(e) => selectGroup(e, index)}
+                className={cn(
+                  "inline-flex min-h-11 min-w-11 flex-1 items-center justify-center gap-1 rounded-lg border px-1.5 py-1 text-center text-xs font-semibold leading-tight outline-none focus-visible:ring-2 focus-visible:ring-brand-blue",
+                  index === group ? "border-brand-blue bg-brand-blue/15 text-text-primary" : "border-ink-600 text-text-secondary",
+                )}
+              >
+                <span className="shrink-0 rounded-sm bg-ink-700/70 px-1 tabular-nums" data-rail-part="range">{range}</span>
+                <span className="min-w-0 hyphens-auto [overflow-wrap:anywhere]">{cards[start].label}</span>
+              </LocalizedDocumentLink>
+            );
+          })}
+        </nav>
+      )}
       <div className="flex min-w-0 items-center gap-2">
         {overflows && (
           <button
@@ -189,6 +335,7 @@ export function CardRail({
         )}
         <ul
           ref={trackRef}
+          id={groupCount > 1 ? trackId : undefined}
           aria-label={label}
           data-rail-part="track"
           data-more={(layout === "rail" && !edge.end) || undefined}
@@ -210,6 +357,7 @@ export function CardRail({
                 key={card.id}
                 className={cn(
                   "relative shrink-0 snap-start",
+                  groupCount > 1 && Math.floor(index / MOBILE_GROUP_SIZE) !== group && "max-sm:hidden",
                   layout === "grid" ? "min-w-0" : compact ? "w-[6rem] min-w-min sm:w-auto sm:min-w-40 sm:flex-1" : "w-36 sm:w-44",
                 )}
               >
@@ -220,12 +368,17 @@ export function CardRail({
                   data-card-id={card.id}
                   aria-current={active ? "true" : undefined}
                   onClick={(e) => onClick(e, card)}
-                  onKeyDown={(e) => onKey(e, index)}
+                  onKeyDown={onKey}
                   className={cn(
-                    "flex h-full flex-col gap-2 rounded-xl border p-3 outline-none transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-brand-blue motion-reduce:transition-none motion-reduce:hover:translate-y-0",
-                    compact ? (layout === "grid"
-                      ? "min-h-14 flex-row items-center gap-2 px-2 text-left sm:min-h-20 sm:flex-col sm:items-start sm:p-3"
-                      : "min-h-[6.5rem] items-center text-center max-sm:px-2 sm:items-start sm:p-4 sm:text-left") : "min-h-[7.5rem] sm:p-4",
+                    "flex h-full gap-2 rounded-xl border p-3 outline-none transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-brand-blue motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+                    compact && layout === "grid"
+                      ? cn(
+                          "min-h-14 items-center px-2 text-left sm:min-h-20 sm:flex-col sm:items-start sm:p-3",
+                          mobileGroups ? "max-sm:flex-row" : "flex-col flex-row",
+                        )
+                      : compact
+                        ? "min-h-[6.5rem] flex-col items-center text-center max-sm:px-2 sm:items-start sm:p-4 sm:text-left"
+                        : "min-h-[7.5rem] flex-col sm:p-4",
                     active
                       ? "border-brand-blue bg-ink-800"
                       : "border-ink-600 bg-ink-800/50 hover:border-ink-500",

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type PropsWithChildren } from "react";
+import { createContext, useContext, useEffect, type PropsWithChildren } from "react";
 import { useTranslations } from "next-intl";
 
 import { NAV_ICONS } from "@/components/app/nav-icons";
@@ -11,6 +11,7 @@ import { useAuthOptional } from "@/lib/auth/context";
 import { getDashboardModule, getModuleRoute } from "@/lib/dashboard/dashboard-module-registry";
 import { ADMIN_NAV_ITEM } from "@/lib/config/navigation";
 import { Link } from "@/lib/i18n/navigation";
+import { focusWhenRendered, rememberGoalOpener } from "@/lib/navigation/goal-focus";
 
 type GoalMenu = {
   heading: string;
@@ -24,6 +25,42 @@ type GoalMenu = {
 const MenuContext = createContext<GoalMenu | null>(null);
 
 export function DashboardGoalMenuProvider({ menu, children }: PropsWithChildren<{ menu: GoalMenu }>) {
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+
+    function restore() {
+      stop?.();
+      const opener = window.history.state?.goalOpener;
+      if (!opener || !menu.cards.some(card => card.id === opener.id)) return;
+      const surface = opener.location === "home" ? "goal-rail" : "header-goal-choices";
+      stop = focusWhenRendered(() => {
+        const current = window.history.state;
+        if (current?.goalOpener?.id !== opener.id || current?.goalOpener?.location !== opener.location) return;
+        const entry = Array.from(document.querySelectorAll<HTMLAnchorElement>(`[data-testid="${surface}"] a[data-card-id]`))
+          .find(link => link.dataset.cardId === opener.id && link.getClientRects().length > 0);
+        if (entry) {
+          const state = { ...current };
+          delete state.goalOpener;
+          window.history.replaceState(state, "");
+        }
+        return entry;
+      });
+    }
+
+    function pageShow(event: PageTransitionEvent) {
+      if (event.persisted) restore();
+    }
+
+    if ((performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "back_forward") restore();
+    window.addEventListener("popstate", restore);
+    window.addEventListener("pageshow", pageShow);
+    return () => {
+      stop?.();
+      window.removeEventListener("popstate", restore);
+      window.removeEventListener("pageshow", pageShow);
+    };
+  }, [menu.cards]);
+
   return <MenuContext.Provider value={menu}>{children}</MenuContext.Provider>;
 }
 
@@ -46,6 +83,11 @@ function MenuCardList({ cards, documentLinks = false }: { cards: readonly RailCa
               href={card.href}
               {...(documentLinks ? {} : { prefetch: false })}
               data-card-id={card.id}
+              onClick={documentLinks ? event => {
+                if (!event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                  rememberGoalOpener(card.id, "menu");
+                }
+              } : undefined}
               className="flex h-full min-h-11 items-center gap-2 rounded-lg border border-ink-600 px-2 py-1.5 text-support font-medium text-text-primary hover:border-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue"
             >
               <Icon className="size-4 shrink-0 text-brand-blue" aria-hidden />
@@ -107,7 +149,7 @@ export function DashboardGoalRail() {
           </Link>
         )}
       </div>
-      <CardRail layout="grid" label={menu.heading} cards={menu.cards} documentLinks size="compact" prevLabel={menu.previous} nextLabel={menu.next} testId="goal-rail" />
+      <CardRail layout="grid" label={menu.heading} cards={menu.cards} documentLinks rememberGoalEntry size="compact" prevLabel={menu.previous} nextLabel={menu.next} testId="goal-rail" />
     </section>
   );
 }

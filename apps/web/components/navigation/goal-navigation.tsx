@@ -34,10 +34,12 @@ export async function GoalNavigation({
   lead,
   ownFunctions,
   selectedGoal,
+  requestedGroup,
   publicDirectory = !ownFunctions,
 }: {
   headingLevel?: "h1" | "h2";
   selectedGoal?: PublicIntentId;
+  requestedGroup?: string | string[];
   publicDirectory?: boolean;
   lead?: string;
   /**
@@ -69,6 +71,7 @@ export async function GoalNavigation({
       locale={locale}
       headingLevel={headingLevel}
       selectedGoal={selectedGoal}
+      requestedGroup={requestedGroup}
       publicDirectory={publicDirectory}
       backLabel={tOnboarding("back")}
       lead={lead}

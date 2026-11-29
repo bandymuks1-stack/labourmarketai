@@ -11,7 +11,11 @@ const read = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/company/managed-organizations", () => ({ getInvitationOrganizations: read.invitations }));
 vi.mock("@/components/layouts/nav-auth-ctas", () => ({ useSignedInHint: () => true }));
-vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: "a",
+  getPathname: ({ href, locale }: { href: string; locale: string }) => `/${locale}${href}`,
+}));
+vi.mock("next-intl", () => ({ useLocale: () => "lt" }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "lt",
   getTranslations: async () => Object.assign((key: string) => key, { has: () => false }),

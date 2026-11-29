@@ -2,7 +2,7 @@
 
 import { Fragment, Suspense, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { selectedDashboardGoal } from "@/lib/navigation/dashboard-goal";
+import { selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/lib/i18n/navigation";
 import {
@@ -80,7 +80,7 @@ type ConsentContent = { banner: ReactNode; children: ReactNode };
 
 function DashboardConsentSlot({ banner, after }: { banner: ReactNode; after: boolean }) {
   const search = useSearchParams();
-  const category = search.size === 1 && !!selectedDashboardGoal({ category: search.get("category") ?? undefined });
+  const category = !!selectedDashboardGoalFromSearch(search);
   return category === after ? banner : null;
 }
 

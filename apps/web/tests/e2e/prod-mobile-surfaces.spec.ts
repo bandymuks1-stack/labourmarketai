@@ -379,7 +379,7 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
         console.info(`[nav] ${slot} home @${vp.width}: no area switcher on this home`);
       }
       if (vp.width < 640) {
-        const categoryViewports = slot === "worker" ? [vp, { width: 375, height: 667 }] : [vp];
+        const categoryViewports = [vp, { width: 375, height: 667 }];
         for (const categoryViewport of categoryViewports) {
           await page.setViewportSize(categoryViewport);
           const category = slot === "owner" ? "workers" : "work";
@@ -387,10 +387,14 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
           await entry.click();
           const functions = page.getByTestId("function-rail").locator("a[data-rail-card]");
           await expect(functions.nth(1)).toBeVisible();
+          await expect(functions.first()).toBeFocused();
           if (slot === "worker") {
             const jobs = functions.first();
             await expect(jobs).toHaveAttribute("data-card-id", "jobs");
             await expect(jobs).toHaveAttribute("href", "/lt/jobs");
+            const skills = page.getByTestId("function-rail").locator('a[data-card-id="skills"]');
+            await expect(skills).toHaveAttribute("href", "/lt/dashboard/profile?tab=skills");
+            await expect(skills).toBeInViewport({ ratio: 1 });
             await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
             await expect(jobs).toBeInViewport({ ratio: 1 });
           }
@@ -399,10 +403,65 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
           expect(second).not.toBeNull();
           expect(Math.abs(first!.y - second!.y), "two complete choices fit side by side").toBeLessThan(2);
           expect(second!.x).toBeGreaterThanOrEqual(first!.x + first!.width - 1);
+          const groups = page.getByTestId("function-rail").locator('[data-rail-part="groups"] a');
+          expect(await groups.count(), "long categories expose direct group links").toBeGreaterThan(1);
+          const allIds = await functions.evaluateAll(cards => cards.map(card => card.getAttribute("data-card-id")));
+          const seen: (string | null)[] = [];
+          const visibleFunctions = functions.filter({ visible: true });
+          for (let i = 0; i < await groups.count(); i++) {
+            const selector = groups.nth(i);
+            await expect(selector).toBeInViewport({ ratio: 1 });
+            const box = (await selector.boundingBox())!;
+            expect(Math.min(box.width, box.height), "each group link has a 44px target").toBeGreaterThanOrEqual(44);
+            if (i > 0) {
+              await selector.focus();
+              await selector.press("Enter");
+              await expect(selector).toBeFocused();
+            }
+            await expect(selector).toHaveAttribute("aria-current", "page");
+            await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+            for (const card of await visibleFunctions.all()) await expect(card).toBeInViewport({ ratio: 1 });
+            seen.push(...await visibleFunctions.evaluateAll(cards => cards.map(card => card.getAttribute("data-card-id"))));
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(categoryViewport.width);
+          }
+          expect(seen).toEqual(allIds);
           await expectNoSidewaysScroll(page, `${slot} function directory`);
+
+          if (slot === "worker" && categoryViewport.width === 375) {
+            await groups.nth(1).click();
+            const profile = visibleFunctions.first();
+            await expect(profile).toHaveAttribute("href", "/lt/dashboard/profile");
+            await profile.focus();
+            await profile.press("ArrowRight");
+            const numbers = visibleFunctions.nth(1);
+            await expect(numbers).toBeFocused();
+            await expect(numbers).toHaveAttribute("href", "/lt/dashboard/work-in-numbers");
+            await numbers.press("Enter");
+            await expect(page).toHaveURL(/\/lt\/dashboard\/work-in-numbers$/);
+            await page.goBack({ waitUntil: "commit" });
+            await expect(page).toHaveURL(url => url.searchParams.get("category") === "work" && url.searchParams.get("group") === "2");
+            await expect(groups.nth(1)).toHaveAttribute("aria-current", "page");
+            await expect(numbers).toBeInViewport({ ratio: 1 });
+            await expect(numbers).toBeFocused();
+            await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+            await expect(numbers).toBeFocused();
+            await page.reload();
+            await expect(groups.nth(1)).toHaveAttribute("aria-current", "page");
+            await expect(numbers).toBeInViewport({ ratio: 1 });
+            await expect(profile).toBeFocused();
+          }
           await page.getByTestId("goal-panel-close").click();
           await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" && !url.search);
           await expect(entry).toBeFocused();
+          if (slot === "worker" && categoryViewport.width === 375) {
+            await entry.click();
+            await expect(functions.first()).toBeFocused();
+            await groups.last().click();
+            await expect(groups.last()).toHaveAttribute("aria-current", "page");
+            await page.keyboard.press("Escape");
+            await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" && !url.search);
+            await expect(entry).toBeFocused();
+          }
         }
       }
       await ctx.close();

@@ -130,7 +130,7 @@ export default async function DashboardHomePage({
     <DashboardAreaDirectory><OrganizationDoorsServer presentation="menu" /></DashboardAreaDirectory>
   );
   if (category === "organization") return <OrganizationDoorsServer presentation="directory" />;
-  if (category) return <SignedInGoalNavigation selectedGoal={category} />;
+  if (category) return <SignedInGoalNavigation selectedGoal={category} requestedGroup={query.group} />;
 
   const session = await getSessionProfile();
   // WHICH ROLE OPENS THIS SCREEN (W6 honesty, 2026-09-06). The old null-to-

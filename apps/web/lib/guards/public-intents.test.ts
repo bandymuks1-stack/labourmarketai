@@ -251,7 +251,8 @@ describe("the disclosure is accessible", () => {
     const back = read("components/navigation/navigation-back.tsx");
     expect(back).toContain('event.key !== "Escape"');
     expect(back).toContain("returnToOpener()");
-    expect(back).toContain("opener.focus(");
+    expect(back).toContain("focusWhenRendered(() =>");
+    expect(read("lib/navigation/goal-focus.ts")).toContain("target.focus({ preventScroll: true })");
     expect(mega + mobile).not.toMatch(/role="menu"|role="dialog"|aria-haspopup|onBlur=/);
   });
 
