@@ -25,6 +25,32 @@ or private commercial detail.
 
 This is the active handoff for the owner’s November 29 release. Read the release and evidence rows before taking an open PR. The lane and release notes dated November 2–28 below are historical.
 
+### Cloud coordinator stop and handoff to the owner's local Claude Code, 2026-11-29 13:15 UTC
+
+The owner ordered all cloud agents, merges and deploys to stop. Coordination moves to the local Claude Code on the owner's computer. State at the stop:
+
+- **Production:** `cfa645c1` (#3859) serves. #3860 (merged, `34767760`) is queued for deploy. The next deploy carries it and re-walks `orders-bookings:phone` and `documents-approvals:desktop`.
+- **Merged today:** #3858 (handoff), #3861 (inventory), #3859, #3860, #3752 (tier decision record). Lane D merged #3670 by itself.
+- **Ready but NOT merged:**
+  - #3417 VIP: owner-approved, review "no" on `7af54dd4`, CI green. Merge and deploy when the local coordinator decides.
+  - #3867 START €95 (RED): review "no" on `8df86c39`. Order: (1) the owner's local session creates the €95 price on `prod_VCjq8iLCnyfbr2` (owner approved 2026-11-29); (2) apply the migration `20261129124056_plans_start_95_v1` with MCP `apply_migration`; (3) set `STRIPE_PRICE_COMPANY_PILOT` with `ops/vps/lm-env-set.sh`; (4) merge #3867. Live selling still needs a separate owner permission.
+  - #3865 (this register rule PR): CI was running, not reviewed.
+- **Pushed, waiting for CI and review:**
+  - UI: #3708, #3709, #3721.
+  - Chat and AI: #2970, #3713, #3166, #3796.
+  - Infrastructure: #2356 (Next 15.5.29), #1617, #1620, #3747, #3748, #3749, #3737, #3350, #3801. #3750 and #1619 close once #3748 and #1617 merge.
+  - Product: #3701, #3731, #3276, #3289.
+  - Billing: #3814, #3614, #3305, #3254.
+  - Restored work: #3862, #3864.
+- **Need one more push before CI can pass:**
+  - #3208: migration count guards +1, marker list.
+  - #3256: MCP fingerprint row, and the formal-address strings in lt/nl/pl.
+  - Both are RED with unapplied SQL.
+- **Held by the owner:** #3697 (auto-merge disabled 2026-11-29; no approval). #3019 and #3324: their SQL must not be applied.
+- **Terms:** #2842, draft v2 with the owner decisions of 2026-11-29. It goes to the accountant and lawyer for review.
+- **Earlier lanes A–S:** all on HOLD. Lane B holds an uncommitted intent-router fix on `fix/cc/intent-publish-subject`. Lane D holds uncommitted €95 work on `feat/cc/paid-tiers-95-495-995`, which duplicates #3867; do not use it.
+- **Cloud agents:** all stopped. No auto-merge is enabled on any open PR.
+
 ### Release and production evidence
 
 Release receipt, updated by Claude Code on takeover (2026-11-29 11:05 UTC). GitHub main and production are both `964231f2c` (#3857). [Deployment 46251777959](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46251777959) and the earlier f761ee67 deployment [46248238058](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46248238058) each passed public and signed-in smoke. Codex's draft receipt (09:23 UTC) named main `f761ee67` and the last healthy deployment `63d191fa`.
