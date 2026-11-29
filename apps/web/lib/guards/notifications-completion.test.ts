@@ -110,7 +110,7 @@ describe("3. per-row read persist is wired", () => {
 
   it("the bell panel marks a durable row read on click-through", () => {
     const panel = read("components", "app", "notification-panel.tsx");
-    expect(panel).toMatch(/n\.durable \? \(\) => markAsRead\(n\.id\)/);
+    expect(panel).toMatch(/onNavigate=\{\(\) => \{\s*if \(n\.durable\) markAsRead\(n\.id\);\s*onOpenDestination\(\)/);
   });
 });
 

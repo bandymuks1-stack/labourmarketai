@@ -73,8 +73,11 @@ describe("3. real unread semantics — one shared source", () => {
   const unread = read("lib/communication/unread.ts");
   it("unread compares counterpart messages to last_read_at (not just never-opened)", () => {
     expect(unread).toMatch(/getUnreadConversationIds/);
+    expect(unread).toMatch(/readActiveConversationParticipants\(supabase, user\.id\)/);
+    expect(unread).toMatch(/\.eq\("profile_id", profileId\)\s*\.is\("revoked_at", null\)/);
     expect(unread).toMatch(/neq\("author_id", user\.id\)/);
-    expect(unread).toMatch(/Date\.parse\(m\.created_at\) > Date\.parse\(lastRead\)/);
+    expect(unread).toMatch(/\.order\("created_at", \{ ascending: false \}\)/);
+    expect(unread).toMatch(/lastRead === null \|\| \(lastRead && Date\.parse\(message\.created_at\) > Date\.parse\(lastRead\)\)/);
   });
   it("badge count and list rows read the SAME helper", () => {
     expect(unread).toMatch(/getUnreadConversationCount[\s\S]{0,120}getUnreadConversationIds/);

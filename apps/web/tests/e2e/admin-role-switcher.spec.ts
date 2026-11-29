@@ -69,7 +69,7 @@ test("the admin console is reachable from the one header's More menu and highlig
   await expect(page.getByTestId("workspace-chip")).toHaveCount(1);
 
   await page.getByTestId("header-nav-more").click();
-  const entry = page.getByTestId("header-nav-more-admin");
+  const entry = page.getByTestId("header-area-admin");
   await expect(entry).toBeVisible();
   expect(await entry.getAttribute("href")).toMatch(/\/lt\/dashboard\/admin$/);
   await shot(page, "01-admin-entry-in-more-menu");

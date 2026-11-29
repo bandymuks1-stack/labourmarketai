@@ -94,7 +94,19 @@ summary "- ANDROID_SIGNED_IN_JOURNEY_PROVEN: sign-in → Today figures (read) �
 # The web-parity screens (owner directive 2026-11-01): journal correction,
 # messages (reply SENT only with MESSAGE_SEND=1), notifications, projects.
 # Reuses the session the flows above left signed in, and signs out at the end.
-maestro test   -e MOBILE_QA_EMAIL="$MOBILE_QA_EMAIL"   -e MOBILE_QA_PASSWORD="$MOBILE_QA_PASSWORD"   -e MESSAGE_SEND="${MESSAGE_SEND:-0}"   -e PROJECT_EXPECTED="${PROJECT_EXPECTED:-0}" apps/mobile/.maestro/parity-journey.yaml || { on_screen_ids; exit 1; }
+maestro test   -e MOBILE_QA_EMAIL="$MOBILE_QA_EMAIL"   -e MOBILE_QA_PASSWORD="$MOBILE_QA_PASSWORD"   -e MESSAGE_SEND="${MESSAGE_SEND:-0}"   -e PROJECT_EXPECTED="${PROJECT_EXPECTED:-0}" apps/mobile/.maestro/parity-journey.yaml | tee "${RUNNER_TEMP:-/tmp}/maestro-parity-console.txt" || { on_screen_ids; exit 1; }
+if grep -q "MARK_ALL_READ.*COMPLETED" "${RUNNER_TEMP:-/tmp}/maestro-parity-console.txt"; then MARK_CLAIM="unread marked read"; else MARK_CLAIM="nothing unread, mark-all NOT exercised"; fi
 if [ "${PROJECT_EXPECTED:-0}" = 1 ]; then PROJECT_CLAIM="the synthetic project's detail opened"; else PROJECT_CLAIM="project detail NOT exercised (no synthetic project prepared)"; fi
-echo "ANDROID_PARITY_JOURNEY_PROVEN: journal entry corrected (journal.correct_draft -> journal.correct_confirm); conversation.list loaded, reply drafted when a conversation exists (sent only with MESSAGE_SEND=1); notification.list loaded, unread marked read; worker.projects.list loaded, ${PROJECT_CLAIM}; sign-out"
-summary "- ANDROID_PARITY_JOURNEY_PROVEN: journal correction (draft + confirm) → messages read + reply draft → notifications read + mark all read → projects read, ${PROJECT_CLAIM} → sign-out"
+echo "ANDROID_PARITY_JOURNEY_PROVEN: journal entry corrected (journal.correct_draft -> journal.correct_confirm); conversation.list loaded, reply drafted when a conversation exists (sent only with MESSAGE_SEND=1); notification.list loaded, ${MARK_CLAIM}; worker.projects.list loaded, ${PROJECT_CLAIM}; sign-out"
+summary "- ANDROID_PARITY_JOURNEY_PROVEN: journal correction (draft + confirm) → messages read + reply draft → notifications read, ${MARK_CLAIM} → projects read, ${PROJECT_CLAIM} → sign-out"
+
+# The screens #3451 / #3453 / #3471 added, READ ONLY — only when the dispatch
+# asked for it (input new_screens_walk, J-2 with the owner's approval). Signs
+# in itself (parity signed out), opens and cancels every form, saves nothing.
+if [ "${NEW_SCREENS_WALK:-0}" = 1 ]; then
+  WALK_CONSOLE="${RUNNER_TEMP:-/tmp}/maestro-new-screens-console.txt"
+  maestro test -e MOBILE_QA_EMAIL="$MOBILE_QA_EMAIL" -e MOBILE_QA_PASSWORD="$MOBILE_QA_PASSWORD" apps/mobile/.maestro/new-screens-walk.yaml | tee "$WALK_CONSOLE" || { on_screen_ids; exit 1; }
+  if grep -q "ORGANIZATION_WORKSPACE.*COMPLETED" "$WALK_CONSOLE"; then WS_CLAIM="organization workspace: needs list, agency offers, programmes and the agency station read"; else WS_CLAIM="personal workspace: organization stations absent, as designed"; fi
+  echo "ANDROID_NEW_SCREENS_WALK_PROVEN: Living CV sections read, work / education / language forms opened and cancelled (nothing saved); offers, opportunities and availability read; ${WS_CLAIM}; sign-out"
+  summary "- ANDROID_NEW_SCREENS_WALK_PROVEN (read only): Living CV forms opened + cancelled → ${WS_CLAIM} → sign-out"
+fi

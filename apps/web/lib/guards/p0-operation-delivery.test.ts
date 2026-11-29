@@ -79,7 +79,8 @@ describe("P0.1 request delivery: communication is a reachable primary-nav surfac
     // Real semantics: someone ELSE's message newer than the caller's
     // last_read_at — not just never-opened threads.
     expect(src).toMatch(/neq\("author_id", user\.id\)/);
-    expect(src).toMatch(/Date\.parse\(m\.created_at\) > Date\.parse\(lastRead\)/);
+    expect(src).toMatch(/const lastRead = lastReadByConv\.get\(message\.conversation_id\)/);
+    expect(src).toMatch(/lastRead === null \|\| \(lastRead && Date\.parse\(message\.created_at\) > Date\.parse\(lastRead\)\)/);
   });
 });
 
