@@ -7,7 +7,9 @@ import {
   ASSISTANT_HREF,
   goalFromFragment,
   publicNavigationHref,
+  type PublicIntentId,
 } from "@/lib/navigation/public-intents";
+import { dashboardGoalHref } from "@/lib/navigation/dashboard-goal";
 import { CardRail, type RailCard } from "@/components/navigation/card-rail";
 import { NavigationBack } from "@/components/navigation/navigation-back";
 import { cn } from "@/lib/utils";
@@ -49,6 +51,7 @@ const TAB_OFF_CLASS = "text-text-secondary hover:text-text-primary";
 export function GoalNavigator({
   goals,
   selectedGoal,
+  requestedGroup,
   publicDirectory = false,
   backLabel,
   professions,
@@ -59,7 +62,8 @@ export function GoalNavigator({
   lead,
 }: {
   goals: readonly NavigatorGoal[];
-  selectedGoal?: string;
+  selectedGoal?: PublicIntentId;
+  requestedGroup?: string | string[];
   publicDirectory?: boolean;
   backLabel?: string;
   professions: readonly NavigatorProfession[];
@@ -162,6 +166,9 @@ export function GoalNavigator({
               layout="grid"
               size={publicDirectory ? "regular" : "compact"}
               cards={active.functions}
+              mobileGroups={selectedGoal && !publicDirectory ? {
+                href: dashboardGoalHref(selectedGoal), requestedGroup,
+              } : undefined}
               prevLabel={labels.previous}
               nextLabel={labels.next}
             />

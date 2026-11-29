@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { useDashboardGoalLabel } from "@/components/navigation/dashboard-goal-choices";
 import { dashboardChromeMode } from "@/lib/config/navigation";
 import { usePathname, useRouter } from "@/lib/i18n/navigation";
-import { dashboardGoalHref, selectedDashboardGoal } from "@/lib/navigation/dashboard-goal";
+import { dashboardGoalHref, selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
 import { goalFromFragment } from "@/lib/navigation/public-intents";
 import {
   ConversationHeader,
@@ -124,9 +124,7 @@ export function DashboardChrome({
 }) {
   const pathname = usePathname();
   const search = useSearchParams();
-  const category = pathname === "/dashboard" && search.size === 1
-    ? selectedDashboardGoal({ category: search.get("category") ?? undefined })
-    : null;
+  const category = pathname === "/dashboard" ? selectedDashboardGoalFromSearch(search) : null;
   const categoryLabel = useDashboardGoalLabel(category);
   const mode = category ? "panel" : dashboardChromeMode(pathname);
 

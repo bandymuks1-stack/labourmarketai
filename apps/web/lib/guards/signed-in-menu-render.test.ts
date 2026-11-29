@@ -30,7 +30,8 @@ vi.mock("next-intl/server", () => ({
 }));
 
 import { DashboardGoalMenuProvider, DashboardGoalRail, DashboardMenuGoals } from "@/components/navigation/dashboard-goal-choices";
-import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
+import { loadSignedInGoalGroups, SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
+import { GoalNavigation } from "@/components/navigation/goal-navigation";
 import { OrganizationDoorsServer } from "@/components/app/organization/organization-doors-server";
 
 const menu = {
@@ -74,8 +75,10 @@ describe("the shared authenticated category navigation", () => {
     if (!shortcut || !directory) throw new Error("Expected an admitted organization");
     const entry = await markup(shortcut);
     expect(entry).toContain('href="/lt/dashboard?category=organization"');
+    expect(entry).toMatch(/<a\b[^>]*\sid="organization-areas-link"/);
     expect(entry).not.toContain('href="/dashboard/projects"');
     const screen = await markup(directory);
+    expect(screen).toContain('href="/dashboard?category=menu#organization-areas-link"');
     expect(screen).toContain('href="/dashboard/projects"');
     expect(screen).toContain('href="/dashboard/company/needs"');
     expect(screen).toContain('href="/dashboard/planning"');
@@ -99,6 +102,30 @@ describe("the shared authenticated category navigation", () => {
     }
     expect(home).not.toContain(ADMIN_NAV_ITEM.href);
     expect(admission).not.toHaveBeenCalled();
+  });
+
+  it("only links overflow groups admitted in the current workspace and keeps the original category links", async () => {
+    admission.mockResolvedValue({ heldRoles: ["worker"], opensCompanySpace: false, education: false });
+    const personal = await loadSignedInGoalGroups();
+    expect(Object.keys(personal)).toEqual(["work"]);
+    const personalMenu = await markup(inDashboard(createElement(DashboardMenuGoals, { groups: personal })));
+    expect(personalMenu).toContain('data-goal-id="work" data-goal-group="2"');
+    expect(personalMenu).toContain('href="/lt/dashboard?category=work&amp;group=2"');
+    expect(personalMenu).toContain('data-card-id="work"');
+    expect(personalMenu).not.toContain('group=3');
+    expect(personalMenu).not.toContain('category=workers&amp;group=2');
+
+    admission.mockResolvedValue({ heldRoles: ["worker", "company"], opensCompanySpace: true, education: false, invitationOrganizationId: "private-scope" });
+    const organization = await loadSignedInGoalGroups();
+    expect(Object.keys(organization)).toEqual(["work", "workers"]);
+    const organizationMenu = await markup(inDashboard(createElement(DashboardMenuGoals, { groups: organization })));
+    expect(organizationMenu).toContain('href="/lt/dashboard?category=workers&amp;group=2"');
+    expect(organizationMenu).toContain('data-goal-id="workers" data-goal-group="2"');
+    expect(organizationMenu).toContain("siteNav.links.companyNeed");
+    expect(organizationMenu).toContain("conversation.actions.company.inviteWorker.label");
+    expect(organizationMenu).not.toContain("private-scope");
+    expect(organizationMenu).not.toContain('data-card-id="invite-worker"');
+    expect(await markup(inDashboard(createElement(DashboardGoalRail)))).not.toContain('data-goal-group=');
   });
 
   it("shows the canonical operator card immediately and respects the operator's opt-out", async () => {
@@ -150,6 +177,29 @@ describe("the shared authenticated category navigation", () => {
     admission.mockResolvedValue({ ...ordinary, opensCompanySpace: false, education: true, operatesAgency: true, invitationOrganizationId: "stale" });
     expect(await partners()).not.toContain('data-card-id="invite-learner"');
     expect(await agency()).not.toContain('data-card-id="agency-roster"');
+  });
+
+  it("server-renders a requested group while keeping every admitted function in desktop order", async () => {
+    admission.mockResolvedValue({ heldRoles: ["worker"], opensCompanySpace: false, education: false });
+    const html = await markup(await SignedInGoalNavigation({ selectedGoal: "work", requestedGroup: "2" }));
+    expect(html).toContain('data-rail-part="groups"');
+    expect(html).toMatch(/aria-label="1–8, siteNav.links.jobs[^"]*"/);
+    expect(html).toMatch(/aria-label="9–14, todayScreen.home.stations.profile[^"]*"/);
+    expect(html).toContain('data-rail-part="range">1–8</span>');
+    expect(html).toMatch(/aria-label="[^"]*quickNav.capabilities[^"]*quickNav.background[^"]*"/);
+    expect(html).toMatch(/aria-current="page"[^>]*href="\/lt\/dashboard\?category=work&amp;group=2"/);
+    expect(html).toMatch(/<li[^>]*max-sm:hidden[^>]*><a[^>]*data-card-id="jobs"/);
+    expect(html).not.toMatch(/<li[^>]*max-sm:hidden[^>]*><a[^>]*data-card-id="area-profile"/);
+    expect(html.match(/data-card-id="jobs"/g)).toHaveLength(1);
+    expect(html.indexOf('data-card-id="jobs"')).toBeLessThan(html.indexOf('data-card-id="area-profile"'));
+
+    const invalid = await markup(await SignedInGoalNavigation({ selectedGoal: "work", requestedGroup: ["2", "3"] }));
+    expect(invalid).toMatch(/aria-current="page"[^>]*href="\/lt\/dashboard\?category=work"/);
+    expect(invalid).not.toMatch(/<li[^>]*max-sm:hidden[^>]*><a[^>]*data-card-id="jobs"/);
+    const short = await markup(await SignedInGoalNavigation({ selectedGoal: "contractors" }));
+    const publicCategory = await markup(await GoalNavigation({ selectedGoal: "work", publicDirectory: true }));
+    expect(short).not.toContain('data-rail-part="groups"');
+    expect(publicCategory).not.toContain('data-rail-part="groups"');
   });
 
   it.each([false, true])("server-renders only the selected functions with company membership %s", async (opensCompanySpace) => {

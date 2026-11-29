@@ -36,6 +36,7 @@ export type PremiumActionIcon = ComponentType<{
 }>;
 
 export interface PremiumActionCardProps {
+  readonly id?: string;
   readonly href: string;
   readonly documentLink?: boolean;
   readonly prefetch?: boolean;
@@ -55,9 +56,11 @@ export interface PremiumActionCardProps {
   /** Span the full phone width (the primary), with its hint shown there. */
   readonly wide?: boolean;
   readonly testId?: string;
+  readonly className?: string;
 }
 
 export function PremiumActionCard({
+  id,
   href,
   documentLink = false,
   prefetch,
@@ -72,6 +75,7 @@ export function PremiumActionCard({
   size = "feature",
   wide = false,
   testId,
+  className,
 }: PremiumActionCardProps) {
   const primary = emphasis === "primary";
   const compact = size === "compact";
@@ -79,6 +83,7 @@ export function PremiumActionCard({
   return (
     <Link
       href={href as "/dashboard"}
+      id={id}
       {...(documentLink ? {} : { prefetch, onNavigate })}
       aria-current={active ? "page" : undefined}
       data-testid={testId}
@@ -98,6 +103,7 @@ export function PremiumActionCard({
           : primary
             ? "lm-card3d--primary border-brand-blue/40"
             : "border-ink-600 hover:border-brand-blue/40",
+        className,
       )}
     >
       {active && !badge ? (
@@ -175,13 +181,14 @@ export function PremiumActionDeck({
   readonly size?: "feature" | "compact";
   /** `deck`: the screen's own actions, two columns on a phone. `list`: a
    *  grid of related doors whose hints must stay readable — one column on a
-   *  phone, two from sm, three from lg (bookings / service-requests). */
-  readonly layout?: "deck" | "list";
+   *  phone, two from sm, three from lg (bookings / service-requests).
+   *  A directory uses compact rows for its function links on a phone. */
+  readonly layout?: "deck" | "list" | "directory";
   readonly testId?: string;
   readonly className?: string;
 }) {
   return (
-    <nav aria-label={ariaLabel} data-testid={testId} className={className}>
+    <nav aria-label={ariaLabel} data-testid={testId} className={cn(layout === "directory" && "lm-action-directory", className)}>
       <ul
         className={cn(
           "grid",

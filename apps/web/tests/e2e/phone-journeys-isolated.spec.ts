@@ -261,11 +261,24 @@ async function accountMenu(page: Page, link: "account-menu-profile-link" | "acco
   await target.tap();
 }
 
-/** The phone's area sheet (the desktop nav is hidden below md): open it and take one door. */
+/** Enter the phone Menu and follow the canonical admitted area. */
 async function sheetTo(page: Page, id: string): Promise<void> {
-  const item = page.getByTestId(`header-area-${id}`);
-  await tapUntil(page.getByTestId("header-nav-sheet-trigger"), item);
-  await item.tap();
+  const menu = page.locator('[data-menu-pane="root"]');
+  await tapUntil(page.getByTestId("header-nav-sheet-trigger"), menu);
+  if (id === "area:need" || id === "area:clients" || id === "area:education") {
+    const organization = page.getByTestId("organization-areas-link");
+    await expect(organization).toBeInViewport({ ratio: 1 });
+    await organization.tap();
+    const card = id === "area:need" ? "needs" : id === "area:clients" ? "partners" : "education";
+    const door = page.getByTestId("organization-door-directory")
+      .locator(`a[data-card-id="${card}"]`);
+    await expect(door).toBeInViewport({ ratio: 1 });
+    await door.tap();
+    return;
+  }
+  const door = menu.getByTestId(`header-area-${id}`);
+  await expect(door).toBeInViewport({ ratio: 1 });
+  await door.tap();
 }
 
 /** A new organisation owner, set up at a desktop (setup, not the walk); the session is kept. */
@@ -1652,8 +1665,7 @@ for (const phone of PHONES) {
     test(`T-2 (${phone.name}). the education home opens on the phone`, async ({ browser }) => {
       const { page, done } = await signedInOnPhone(browser, phone, SCHOOL);
       await page.goto(`${BASE}/en/dashboard`);
-      await page.getByTestId("header-nav-sheet-trigger").tap();
-      await page.getByTestId("header-area-area:education").tap();
+      await sheetTo(page, "area:education");
       await expect(page.getByTestId("company-education")).toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the education home");
       await page.locator('a[href$="?view=learners"]').tap();
@@ -1701,6 +1713,9 @@ for (const phone of PHONES) {
       const members = main.locator("#org-members");
       await expect(page).toHaveURL(/\/dashboard\/company\/people\?view=menu$/);
       await expect(main.getByTestId("company-people-functions")).toBeVisible();
+      for (const card of await main.getByTestId("company-people-functions").locator("a").all()) {
+        await expect(card).toBeInViewport({ ratio: 1 });
+      }
       await expect(teamView).toHaveCount(0);
       await thumbSized(membersCard, "the members card");
       await membersCard.tap();

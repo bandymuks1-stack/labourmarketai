@@ -272,14 +272,21 @@ for (const role of ROLES) {
           for (const c of fit.clipped) problems.push(`${at}: clipped past the right edge: ${c}`);
         }
         if (path === role.pages[0]) {
-          // Two deliberate taps, with an exact localized landing from the role entry.
+          // Core links are direct; admitted company areas use their existing directory.
           const trigger = page.getByTestId("header-nav-sheet-trigger");
           const sheet = page.getByTestId("header-nav-directory");
           await trigger.tap();
-          const door = sheet.getByTestId(`header-area-${role.door.id}`);
           const expectedPath = `/${lang}${role.door.path}`;
+          let door = sheet.getByTestId(`header-area-${role.door.id}`);
+          if (role.door.id.startsWith("area:")) {
+            const organization = page.getByTestId("organization-areas-link");
+            await expect(organization).toBeInViewport({ ratio: 1 });
+            await organization.tap();
+            const directory = page.getByTestId("organization-door-directory");
+            door = directory.locator(`a[href="${expectedPath}"]`);
+          }
           await expect(door).toHaveAttribute("href", expectedPath);
-          await door.evaluate((el) => el.scrollIntoView({ block: "center" }));
+          await expect(door).toBeInViewport({ ratio: 1 });
           await expectNavigationHitArea(door, `${lang}${path}: ${role.door.id} door`);
           await door.tap();
           await expect(page).toHaveURL(`${BASE}${expectedPath}`, { timeout: 30_000 });

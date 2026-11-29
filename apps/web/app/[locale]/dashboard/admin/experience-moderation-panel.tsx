@@ -33,7 +33,7 @@ export async function ExperienceQueueLinks({ current }: { current?: ExperienceQu
     href: `/dashboard/admin?view=${queue.id}`,
   }));
   return (
-    <nav id="experience-queues" aria-label={title} className="flex min-w-0 scroll-mt-20 flex-col gap-3">
+    <nav id="experience-queues" aria-label={title} className={`flex min-w-0 scroll-mt-20 flex-col ${current ? "gap-3" : "lm-queue-directory gap-1 sm:gap-3"}`}>
       <h2 className="font-display text-lg font-semibold text-text-primary">{title}</h2>
       <CardRail
         label={title}

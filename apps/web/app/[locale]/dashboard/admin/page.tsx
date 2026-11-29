@@ -241,7 +241,7 @@ export default async function AdminDashboardPage({ params, searchParams }: Admin
   const current = moderation?.id ?? selected?.link.view ?? "directory";
 
   return (
-    <div className="flex min-w-0 flex-col gap-6" data-testid="admin-dashboard">
+    <div className={`flex min-w-0 flex-col ${!moderation && !selected && !area ? "gap-2 sm:gap-6" : "gap-6"}`} data-testid="admin-dashboard">
       <HashTabRedirect tabByAnchor={VIEW_BY_ANCHOR} current={current} param="view" />
       {moderation ? (
         <ExperienceModerationPanel view={moderation} item={query.item} />
@@ -283,6 +283,7 @@ export default async function AdminDashboardPage({ params, searchParams }: Admin
           <ExperienceQueueLinks />
           <PremiumActionDeck
             ariaLabel={t("admin.title")}
+            layout="directory"
             testId="admin-control-areas"
             items={[
               {

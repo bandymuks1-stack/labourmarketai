@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { dashboardGoalHref, selectedDashboardGoal } from "@/lib/navigation/dashboard-goal";
+import { dashboardGoalHref, selectedDashboardGoal, selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
 import { PUBLIC_INTENT_IDS } from "@/lib/navigation/public-intents";
 import {
   SIGNED_IN_GOAL_FUNCTIONS,
@@ -48,6 +48,27 @@ describe("addressed signed-in categories", () => {
       {}, { category: "admin" }, { category: ["work", "workers"] },
       { category: "work", result: "experiences" }, { category: "workers", notice: "needs_company_role" },
     ]) expect(selectedDashboardGoal(query)).toBeNull();
+  });
+
+  it("keeps an addressed group on the same signed-in goal screen in the page and chrome", () => {
+    for (const id of PUBLIC_INTENT_IDS) {
+      expect(selectedDashboardGoal({ category: id, group: "2" })).toBe(id);
+      expect(selectedDashboardGoalFromSearch(new URLSearchParams(`category=${id}&group=2`))).toBe(id);
+    }
+    const cases = [
+      ["category=work&group=2&group=3", "work"],
+      ["category=work&category=workers&group=2", null],
+      ["category=work&group=2&result=experiences", null],
+      ["category=menu&group=places", "menu"],
+      ["category=menu&group=company", "menu"],
+      ["category=menu&group=places&group=company", null],
+      ["category=menu&group=places&result=experiences", null],
+      ["category=menu&group=2", null],
+      ["category=organization&group=2", null],
+    ] as const;
+    for (const [query, expected] of cases) {
+      expect(selectedDashboardGoalFromSearch(new URLSearchParams(query))).toBe(expected);
+    }
   });
 });
 
@@ -121,7 +142,7 @@ describe("every card is a real, existing step with a real label", () => {
     expect(dashboard).toMatch(/openingNavigation=\{!workerToday && !companyModel[\s\S]*?<SignedInGoalNavigation \/>/);
     const wrapper = read("components/navigation/signed-in-goal-navigation.tsx");
     expect(wrapper).toMatch(/<DashboardGoalRail \/>/);
-    expect(wrapper).toMatch(/<GoalNavigation ownFunctions=\{own\} selectedGoal=\{selectedGoal\} \/>/);
+    expect(wrapper).toMatch(/<GoalNavigation ownFunctions=\{own\} selectedGoal=\{selectedGoal\} requestedGroup=\{requestedGroup\} \/>/);
     expect(read("lib/navigation/signed-in-goals.ts")).not.toMatch(/PUBLIC_INTENT_IDS = |const .*GOAL_IDS/);
   });
 });

@@ -1,6 +1,15 @@
 import { isPublicIntentId, type PublicIntentId } from "./public-intents";
 
 type DashboardCategory = PublicIntentId | "menu" | "organization";
+export type DashboardMenuGroup = "company" | "places";
+
+export function selectedDashboardMenuGroup(group: string | string[] | undefined): DashboardMenuGroup | undefined {
+  return group === "company" || group === "places" ? group : undefined;
+}
+
+export function dashboardMenuGroupHref(group: DashboardMenuGroup): string {
+  return `${dashboardGoalHref("menu")}&group=${group}`;
+}
 
 export function dashboardGoalHref(id: DashboardCategory): string {
   return `/dashboard?category=${id}`;
@@ -10,8 +19,20 @@ export function dashboardGoalHref(id: DashboardCategory): string {
 export function selectedDashboardGoal(
   query: Record<string, string | string[] | undefined>,
 ): DashboardCategory | null {
-  const category = query.category;
-  return Object.keys(query).length === 1 && typeof category === "string" && (category === "menu" || category === "organization" || isPublicIntentId(category))
-    ? category
-    : null;
+  const { category, group, ...other } = query;
+  if (typeof category !== "string" || Object.keys(other).length > 0) return null;
+  if (isPublicIntentId(category)) return category;
+  if (category === "menu" && (group === undefined || selectedDashboardMenuGroup(group))) return category;
+  return category === "organization" && group === undefined ? category : null;
+}
+
+/** Preserve duplicate values so they receive the same treatment as on the server. */
+export function selectedDashboardGoalFromSearch(search: Pick<URLSearchParams, "getAll" | "size">): DashboardCategory | null {
+  const categories = search.getAll("category");
+  const groups = search.getAll("group");
+  if (categories.length + groups.length !== search.size) return null;
+  return selectedDashboardGoal({
+    category: categories.length === 1 ? categories[0] : categories,
+    group: groups.length <= 1 ? groups[0] : groups,
+  });
 }

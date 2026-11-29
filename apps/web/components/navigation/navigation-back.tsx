@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { PageBack } from "@/components/app/premium/page-back";
+import { focusWhenRendered } from "@/lib/navigation/goal-focus";
+import { selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
 
 /** Browser history can be shared with external sites. Only return to a known local entry. */
 function hasLocalPreviousPage(): boolean {
@@ -16,19 +18,16 @@ function hasLocalPreviousPage(): boolean {
 
 /** Next can finish replacing the page after popstate. Restore the invoking link when it is visible. */
 function returnToOpener() {
-  const destination = location.href;
+  const destination = new URL(location.href);
+  const category = destination.pathname.endsWith("/dashboard") && selectedDashboardGoalFromSearch(destination.searchParams);
+  const categoryOpener = new URL(destination);
+  if (category && category !== "menu" && category !== "organization") categoryOpener.searchParams.delete("group");
   window.addEventListener("popstate", () => {
-    const changes = new MutationObserver(restore);
-    const timeout = window.setTimeout(() => changes.disconnect(), 4000);
-    function restore() {
-      const opener = Array.from(document.links).find(link => link.href === destination && link.getClientRects().length);
-      if (!opener) return;
-      changes.disconnect();
-      window.clearTimeout(timeout);
-      opener.focus({ preventScroll: true });
-    }
-    changes.observe(document.body, { childList: true, subtree: true });
-    requestAnimationFrame(restore);
+    focusWhenRendered(() => {
+      const visibleLinks = Array.from(document.links).filter(link => link.getClientRects().length);
+      return visibleLinks.find(link => link.href === destination.href) ??
+        visibleLinks.find(link => link.href === categoryOpener.href);
+    });
   }, { once: true });
   window.history.back();
 }
@@ -37,8 +36,10 @@ export function NavigationBack({ href, label, testId }: { href: string; label: s
   const back = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const screen = back.current?.closest("[data-navigation-screen]");
-    const entry = screen?.querySelector<HTMLElement>('[data-testid="function-rail"] a, [data-testid="intent-more-links"] a, [data-testid="mobile-nav-intents"] a, [data-testid="header-goal-choices"] a');
-    if (entry && (document.activeElement === document.body || document.activeElement?.tagName === "MAIN")) {
+    const entries = screen?.querySelectorAll<HTMLElement>('[data-testid="function-rail"] a[data-rail-card], [data-testid="intent-more-links"] a, [data-testid="mobile-nav-intents"] a, [data-testid="header-goal-choices"] a, [data-menu-pane="places"] a[data-menu-area], [data-menu-pane="company"] a[data-menu-area]');
+    const entry = Array.from(entries ?? []).find(link => link.getClientRects().length > 0);
+    const paged = screen?.querySelector('[data-rail-part="groups"]');
+    if (!paged && entry && (document.activeElement === document.body || document.activeElement?.tagName === "MAIN")) {
       entry.focus({ preventScroll: true });
     }
     function onKey(event: KeyboardEvent) {
