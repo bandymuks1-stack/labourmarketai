@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { recordRecoveryNotice } from "@/components/app/access-refusal-notice";
 
 import { acknowledgeDocumentAction } from "@/lib/documents/document-file-actions";
 import { getMyAcknowledgementInbox } from "@/lib/documents/document-files";
@@ -15,9 +16,18 @@ import { getMyAcknowledgementInbox } from "@/lib/documents/document-files";
  * answers needs-migration and the section renders NOTHING (the surrounding
  * page already carries the truthful storage note) — no empty promises.
  */
-export async function DocumentAckInbox({ locale }: { locale: string }) {
+export async function DocumentAckInbox({ locale, ackId }: { locale: string; ackId?: string }) {
   const t = await getTranslations("documentFiles");
-  const inbox = await getMyAcknowledgementInbox();
+  const inbox = await getMyAcknowledgementInbox(ackId);
+  if (ackId && inbox.kind !== "ok") {
+    const tDocuments = await getTranslations("documents");
+    return inbox.kind === "error"
+      ? recordRecoveryNotice("read-failed", tDocuments("error"))
+      : recordRecoveryNotice("not-ready", tDocuments("needsMigration"));
+  }
+  if (ackId && inbox.kind === "ok" && !inbox.pending.length && !inbox.completed.length) {
+    return recordRecoveryNotice("unavailable");
+  }
 
   // Absent layer or failed read → no section at all (nothing to claim).
   if (inbox.kind !== "ok") return null;
@@ -30,18 +40,21 @@ export async function DocumentAckInbox({ locale }: { locale: string }) {
       className="flex flex-col gap-3 rounded-md border border-ink-600 bg-ink-800/30 p-4"
       data-testid="doc-ack-inbox"
     >
-      <h2 className="font-display text-lg font-semibold text-text-primary">
-        {t("ackInbox.title")}
-      </h2>
-      <p className="text-xs text-text-secondary">{t("ackInbox.intro")}</p>
-      {inbox.pending.length === 0 ? (
+      {!ackId ? (
+        <>
+          <h2 className="font-display text-lg font-semibold text-text-primary">{t("ackInbox.title")}</h2>
+          <p className="text-xs text-text-secondary">{t("ackInbox.intro")}</p>
+        </>
+      ) : null}
+      {inbox.pending.length === 0 && !ackId ? (
         <p
           className="rounded-md border border-state-success/30 bg-state-success/5 px-3 py-2 text-sm text-text-secondary"
           data-testid="doc-ack-inbox-empty"
         >
           {t("ackInbox.allDone")}
         </p>
-      ) : (
+      ) : null}
+      {inbox.pending.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {inbox.pending.map((item) => (
             <li
@@ -63,16 +76,17 @@ export async function DocumentAckInbox({ locale }: { locale: string }) {
               <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={`/api/documents/file/${item.documentFileId}`}
-                  className="font-mono text-meta uppercase tracking-label text-brand-blue underline-offset-2 hover:underline"
+                  className="inline-flex min-h-11 items-center font-mono text-meta uppercase tracking-label text-brand-blue underline-offset-2 hover:underline"
                 >
                   {t("download")}
                 </a>
                 <form action={acknowledgeDocumentAction}>
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="ackId" value={item.ackId} />
+                  {ackId ? <input type="hidden" name="stayOnAck" value="1" /> : null}
                   <button
                     type="submit"
-                    className="rounded-md border border-state-success/50 px-3 py-1.5 font-mono text-meta uppercase tracking-label text-state-success transition-colors hover:bg-state-success/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                    className="min-h-11 rounded-md border border-state-success/50 px-3 py-1.5 font-mono text-meta uppercase tracking-label text-state-success transition-colors hover:bg-state-success/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                     data-testid="doc-ack-confirm"
                   >
                     {t("ackInbox.confirm")}
@@ -82,7 +96,7 @@ export async function DocumentAckInbox({ locale }: { locale: string }) {
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
       {inbox.completed.length > 0 ? (
         <div className="flex flex-col gap-1" data-testid="doc-ack-completed">
           <span className="font-mono text-meta uppercase tracking-label text-text-muted">

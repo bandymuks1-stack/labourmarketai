@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import type { ComponentProps } from "react";
 import { Link } from "@/lib/i18n/navigation";
 
 /**
@@ -52,12 +53,14 @@ const MUTED_CHIP = "border-border/50 bg-transparent text-text-muted";
 
 export async function EvidenceStatusStrip({
   active,
+  awaitingHref,
   className,
   "data-testid": testId = "evidence-status-strip",
 }: {
   /** The states that currently apply. Pass "confirmed" only when a real
    *  confirmation exists — the component never infers it. */
   active: readonly EvidenceStatus[];
+  awaitingHref?: ComponentProps<typeof Link>["href"];
   className?: string;
   "data-testid"?: string;
 }) {
@@ -90,14 +93,11 @@ export async function EvidenceStatusStrip({
             {t(`${status}.label`)}
           </span>
         );
-        // Dead-UI rule F (owner smoke 2026-07-05): an ACTIVE "waiting"
-        // chip must lead to the explanation of WHO reviews and HOW — the
-        // Evidence Report prints exactly that ladder.
-        if (status === "awaiting_confirmation" && isActive) {
+        if (status === "awaiting_confirmation" && isActive && awaitingHref) {
           return (
             <li key={status}>
               <Link
-                href="/dashboard/reports/evidence"
+                href={awaitingHref}
                 className="inline-flex min-h-11 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                 data-testid="evidence-awaiting-review-link"
               >

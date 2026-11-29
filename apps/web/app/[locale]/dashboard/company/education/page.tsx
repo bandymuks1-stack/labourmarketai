@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
+import { BadgeCheck, BookOpen, TrendingUp, Users } from "lucide-react";
 
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
@@ -14,6 +15,9 @@ import { InstitutionProgramsSection } from "@/components/app/institution-program
 import { InstitutionRecognitionSection } from "@/components/app/institution-recognition-section";
 import { PublicDemandSection } from "@/components/app/public-demand-section";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { PageBack } from "@/components/app/premium/page-back";
+import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
+import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { Link } from "@/lib/i18n/navigation";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -21,6 +25,18 @@ import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/education");
 
+const educationPath = "/dashboard/company/education";
+const sections = [
+  { id: "learners", label: "roleDashboards.company.learners.title", icon: Users },
+  { id: "programs", label: "roleDashboards.company.programs.title", icon: BookOpen },
+  { id: "recognition", label: "roleDashboards.company.programs.recognition.title", icon: BadgeCheck },
+  { id: "demand", label: "publicDemand.title", icon: TrendingUp },
+] as const;
+const sectionByAnchor = {
+  "institution-learners-title": "learners",
+  "institution-programs-title": "programs",
+  "public-demand-title": "demand",
+};
 
 /**
  * MOKYMAI — the education door (owner IA correction 2026-09-16,
@@ -32,8 +48,10 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/company/educat
  */
 export default async function CompanyEducationPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ view?: string | string[] }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -64,27 +82,44 @@ export default async function CompanyEducationPage({
     redirect(`/${locale}/dashboard/company`);
   }
 
+  const { view } = await searchParams;
+  const section = sections.find(item => item.id === view);
+  const labels = await getTranslations();
   return (
     <div className="flex flex-col gap-6" data-testid="company-education">
-      <header className="flex flex-col gap-1">
-        <PageTitle>{t("title")}</PageTitle>
-        {/* The page's one primary action, under its title: a deep link into
-            the ONE invitation panel with type, organisation and relationship
-            pre-selected (`join_organization` + `student`). Here, not inside the
-            learners card, so it is on a phone's first screen under the door
-            chips (UX_GAPS I-3). */}
-        <Link
-          href={learnerInviteHref(capabilityOrgId) as "/dashboard/network"}
-          className="mt-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md bg-gradient-cta px-3 py-1.5 text-xs font-semibold text-text-on-brand transition-opacity hover:opacity-90"
-          data-testid="institution-learners-invite"
-        >
-          {tLearners("invite")} →
-        </Link>
-      </header>
-      <InstitutionLearnersSection organizationId={capabilityOrgId} />
-      <InstitutionProgramsSection organizationId={capabilityOrgId} />
-      <InstitutionRecognitionSection organizationId={capabilityOrgId} />
-      <PublicDemandSection audience="institution" />
+      <HashTabRedirect tabByAnchor={sectionByAnchor} current={section?.id ?? "menu"} param="view" />
+      {section ? (
+        <>
+          <PageBack href={educationPath} data-testid="education-back">{t("title")}</PageBack>
+          {section.id === "learners" && <InstitutionLearnersSection organizationId={capabilityOrgId} />}
+          {section.id === "programs" && <InstitutionProgramsSection organizationId={capabilityOrgId} />}
+          {section.id === "recognition" && <InstitutionRecognitionSection organizationId={capabilityOrgId} />}
+          {section.id === "demand" && <PublicDemandSection audience="institution" heading="h1" />}
+        </>
+      ) : (
+        <>
+          <header className="flex flex-col gap-1">
+            <PageBack href="/dashboard">{labels("companyActionRooms.backToActions")}</PageBack>
+            <PageTitle>{t("title")}</PageTitle>
+            {/* The page's one primary action, under its title: a deep link into
+                the ONE invitation panel with type, organisation and relationship
+                pre-selected (`join_organization` + `student`). Here, not inside the
+                learners card, so it is on a phone's first screen under the door
+                chips (UX_GAPS I-3). */}
+            <Link
+              href={learnerInviteHref(capabilityOrgId) as "/dashboard/network"}
+              className="mt-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md bg-gradient-cta px-3 py-1.5 text-xs font-semibold text-text-on-brand transition-opacity hover:opacity-90"
+              data-testid="institution-learners-invite"
+            >
+              {tLearners("invite")} →
+            </Link>
+          </header>
+          <PremiumActionDeck ariaLabel={t("title")} layout="list" items={sections.map(item => ({
+            key: item.id, label: labels(item.label), icon: item.icon,
+            href: `${educationPath}?view=${item.id}`, prefetch: false,
+          }))} />
+        </>
+      )}
     </div>
   );
 }

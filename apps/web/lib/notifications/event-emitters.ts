@@ -109,8 +109,7 @@ import {
   journalReviewEntityId,
   messageReceivedEntityId,
 } from "./message-coalescing";
-import { deterministicEntityId } from "./deterministic-entity-id";
-import { isoWeekKey } from "../worker/weekly-intelligence-model";
+import { savedSearchMatchEntityId } from "@/lib/opportunities/saved-search-alert-id";
 import { getWorkerCoreRow } from "../data/worker-core";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { buildOwnWorkerContext } from "@/lib/opportunities/worker-subject";
@@ -118,6 +117,38 @@ import { getWorkerJobRecommendations } from "@/lib/opportunities/recommendations
 import { getWeeklyPersonalIntelligence } from "../worker/weekly-intelligence";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
+
+/**
+ * The OTHER party of a team offer, as the recipient of its notification: for
+ * the team that offered or withdrew, the owner of the need; for the company
+ * answering, the person who made the offer. Neither side can read the other
+ * under its own RLS, so it comes from the gated SECURITY DEFINER
+ * `team_offer_counterpart_v1` (20261112213100, RED, owner-gated).
+ *
+ * Decision 0033: that identity must never reach the other party. The function
+ * is executable by service_role ONLY, so it is called here with the admin
+ * client, passing the caller id the calling server action verified from the
+ * session (never browser input) and the event being notified. It answers only
+ * when the offer's current state matches the event and the caller is on the
+ * side that caused it. The id addresses one notification row and is never
+ * returned to the browser, MCP or chat. Until the migration is applied, or on
+ * any error, this is null and the notification names an unresolved recipient
+ * instead of guessing.
+ */
+export async function resolveTeamOfferCounterpart(
+  offerId: string,
+  callerId: string,
+  event: "offered" | "withdrawn" | "accepted" | "declined",
+): Promise<string | null> {
+  try {
+    const { data, error } = await (createAdminClient() as unknown as {
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+    }).rpc("team_offer_counterpart_v1", { p_offer_id: offerId, p_caller: callerId, p_event: event });
+    return !error && typeof data === "string" ? data : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * ONE greppable marker for "the domain write happened and the recipient was
@@ -740,6 +771,7 @@ function undelivered(reason: string, detail?: string): void {
  * The facts the write path hands this emitter. Every one is resolved by the
  * write path from ITS OWN authoritative reads — never from the browser:
  *   - `signalId`      — `.select("id")` of the upsert, under the worker's RLS;
+ *   - `requestId`     — the reviewed board demand or accepted invitation's target;
  *   - `ownerProfileId`— `contact_demand_owner_v1` (SECURITY DEFINER, applied
  *                        20260723053000), called under the CALLER's session
  *                        right after the write. The RPC reveals the owner only
@@ -752,6 +784,7 @@ function undelivered(reason: string, detail?: string): void {
  */
 export interface DemandInterestNotificationFacts {
   readonly signalId: string;
+  readonly requestId?: string;
   readonly ownerProfileId: string | null;
   readonly actorProfileId: string;
   readonly country: string | null;
@@ -780,7 +813,7 @@ export async function emitDemandInterestNotification(
   facts: DemandInterestNotificationFacts,
 ): Promise<NotificationEmitResult> {
   try {
-    const { signalId, actorProfileId, country } = facts;
+    const { signalId, requestId, actorProfileId, country } = facts;
     if (!signalId) {
       undelivered("signal_unreadable");
       return { delivered: false, reason: "signal_unreadable" };
@@ -810,14 +843,16 @@ export async function emitDemandInterestNotification(
       return { delivered: false, reason: "suppressed_preference" };
     }
 
+    const metadata = {
+      ...(requestId ? { requestId } : {}),
+      ...(/^[A-Z]{2}$/.test(country ?? "") ? { country: country as string } : {}),
+    };
     const outcome = await emitNotificationEvent(admin, {
       recipientProfileId: owner,
       eventType: "demand_interest_expressed",
       entityType: "demand_interest_signal",
       entityId: signalId,
-      metadata: /^[A-Z]{2}$/.test(country ?? "")
-        ? { country: country as string }
-        : {},
+      metadata,
     });
     if (outcome.kind === "unexpected_error") {
       // `duplicate` and `feature_unavailable` are approved outcomes and stay
@@ -831,6 +866,8 @@ export async function emitDemandInterestNotification(
           recipientProfileId: owner,
           eventType: "demand_interest_expressed",
           entityType: "demand_interest_signal",
+          entityId: signalId,
+          metadata,
         },
         prefRows,
       );
@@ -878,8 +915,8 @@ export async function emitDemandInterestNotification(
  * were passed over — not a gap to close silently. Acknowledgement is different
  * in kind: the company chose to say something.
  *
- * METADATA: empty. The demand's country is the WORKER's counterparty data
- * here, not their own, and nothing about the answer needs a render hint.
+ * Metadata carries the opaque request ID so the destination can verify that
+ * it is the demand associated with this signal.
  */
 export async function emitDemandInterestResponseNotification(input: {
   readonly requestId: string;
@@ -925,7 +962,7 @@ export async function emitDemandInterestResponseNotification(input: {
       eventType: "demand_interest_reviewed",
       entityType: "demand_interest_response",
       entityId: signalId,
-      metadata: {},
+      metadata: { requestId: input.requestId },
     });
     if (outcome.kind === "unexpected_error") {
       notDelivered("demand_interest_reviewed", "insert_failed", outcome.code);
@@ -937,6 +974,8 @@ export async function emitDemandInterestResponseNotification(input: {
           recipientProfileId: recipient,
           eventType: "demand_interest_reviewed",
           entityType: "demand_interest_response",
+          entityId: signalId,
+          metadata: { requestId: input.requestId },
         },
         prefRows,
       );
@@ -1105,26 +1144,28 @@ async function readWorkflowInstanceLite(
  *  and after a step handover. */
 export async function emitWorkflowStepPendingNotifications(
   instanceId: string,
-): Promise<void> {
+): Promise<boolean> {
   try {
     const admin = createAdminClient();
     const instance = await readWorkflowInstanceLite(admin, instanceId);
-    if (!instance || instance.currentStepOrder === null) return;
+    if (!instance) return false;
+    if (instance.currentStepOrder === null) return true;
 
-    const { data: stepData } = await asWorkflowClient(admin)
+    const { data: stepData, error: stepError } = await asWorkflowClient(admin)
       .from("workflow_instance_steps")
       .select("id, status")
       .eq("instance_id", instance.id)
       .eq("step_order", instance.currentStepOrder)
       .maybeSingle();
     const step = stepData as { id?: string; status?: string } | null;
-    if (!step?.id) return;
-    if (step.status !== "active" && step.status !== "escalated") return;
+    if (stepError || !step?.id) return false;
+    if (step.status !== "active" && step.status !== "escalated") return true;
 
-    const { data: slotData } = await asWorkflowClient(admin)
+    const { data: slotData, error: slotError } = await asWorkflowClient(admin)
       .from("workflow_instance_approvers")
       .select("approver_profile_id, delegated_to_profile_id, decision")
       .eq("instance_step_id", step.id);
+    if (slotError || !slotData?.length) return false;
     const recipients = new Set<string>();
     for (const raw of (slotData ?? []) as {
       approver_profile_id?: string;
@@ -1135,15 +1176,18 @@ export async function emitWorkflowStepPendingNotifications(
       if (raw.approver_profile_id) recipients.add(raw.approver_profile_id);
       if (raw.delegated_to_profile_id) recipients.add(raw.delegated_to_profile_id);
     }
+    let complete = true;
     for (const recipientProfileId of recipients) {
-      await deliver(admin, {
+      const outcome = await deliver(admin, {
         recipientProfileId,
         eventType: "workflow_step_pending",
         entityType: "workflow_instance",
         entityId: instance.id,
         metadata: {},
       });
+      if (!["written", "duplicate", "suppressed_preference"].includes(outcome)) complete = false;
     }
+    return complete;
   } catch (err) {
     // Emission is an enhancement; the domain write already succeeded.
     notDelivered(
@@ -1151,6 +1195,7 @@ export async function emitWorkflowStepPendingNotifications(
       "threw",
       err instanceof Error ? err.message.slice(0, 200) : undefined,
     );
+    return false;
   }
 }
 
@@ -1725,9 +1770,8 @@ export async function emitSavedSearchMatchNotification(input: {
       recipientProfileId: input.recipientProfileId,
       eventType: "saved_search_match",
       entityType: "saved_search",
-      entityId: deterministicEntityId(
-        `saved_search:${input.savedSearchId}:${isoWeekKey(input.todayIso)}`,
-      ),
+      entityId: savedSearchMatchEntityId(input.savedSearchId, input.todayIso),
+      metadata: { savedSearchId: input.savedSearchId },
     });
   } catch {
     // Never surfaced to the reader — the board they are looking at is the
@@ -1855,8 +1899,8 @@ export async function emitMessageReceivedNotifications(
  * granted `workers` read) - the offline party who otherwise learns the
  * outcome only by opening the journal. Never the reviewer: a manager
  * reviewing their own entry is not told about their own tap. The reviewer's
- * NOTE is free text and never reaches the event; metadata carries only the
- * decision.
+ * NOTE is free text and never reaches the event; metadata carries the
+ * decision and the journal record's opaque link target.
  */
 export interface JournalReviewNotificationFacts {
   readonly entryId: string;
@@ -1888,7 +1932,7 @@ export async function emitJournalReviewDecisionNotification(
       eventType: "journal_review_decided",
       entityType: "journal_entry",
       entityId: journalReviewEntityId(facts.entryId, facts.decision),
-      metadata: { decision: facts.decision },
+      metadata: { decision: facts.decision, journalEntryId: facts.entryId },
     });
     return resultFromOutcome(d.outcome, d.email?.kind ?? null);
   } catch (err) {

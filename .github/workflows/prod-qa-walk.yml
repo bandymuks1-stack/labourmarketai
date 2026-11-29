@@ -42,6 +42,9 @@ on:
           - calendar-planning
           # CAL-8 rota / shift-pattern walk (weekly + N-on/M-off, collision warns, UI cancel). Dispatch only.
           - rota-repeat
+          # Explicit owner-authorised scheduled-report proof; synthetic accounts only.
+          - timesheet-schedule
+          - service-request-proposal
           - marketplace
           - agency-chain
           - learning-practice
@@ -69,6 +72,9 @@ on:
           - notifications-inapp
           - billing-test-mode
           - profile-cv-history
+          # #3301: two explicit dispatches with the owner's independent moderation between them.
+          - experience-dispute-prepare
+          - experience-dispute-verify
           - search-support-privacy
           - public-org-locales
           # Read-only admin console walk: the non-admin denial runs now; the admin part skips
@@ -197,6 +203,10 @@ on:
         options:
           - light
           - dark
+      calendar_resume_run:
+        description: "Calendar planning only: previous run ID whose marked synthetic pair to resume"
+        type: number
+        required: false
       budget_override:
         description: "Run even if the 24 h production-walk budget is used up (owner only)"
         type: boolean
@@ -292,10 +302,11 @@ jobs:
     # `none`: the dated digest-check cron fired on another date — no walk (the walk job needs this one).
     if: needs.debounce.outputs.spec != 'none'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 25  # the deploy brake may wait up to 15 min
     permissions:
       actions: read
       contents: read
+      deployments: read # production-vps deploy records, including reruns
     outputs:
       brake: ${{ (steps.brake_a.outcome == 'success' && steps.brake_e.outcome == 'success' && steps.brake_b.outcome == 'success' && steps.brake_c.outcome == 'success') && 'clear' || 'refused' }}
     # AUTOMATIC BRAKES (owner order 2026-10-23, after one brigade walk made ~8,100 Supabase requests in
@@ -349,7 +360,9 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/walk-brakes.mjs deploy
+        # WAITS for production to be quiet (up to 15 min) instead of refusing at once: frequent
+        # deploys refused walk after walk (owner P0 2026-11-24). The rule itself is unchanged.
+        run: node .github/scripts/walk-brakes.mjs deploy --wait 15
 
       - name: "Brake (b): the last walks did not fail for infrastructure"
         id: brake_b
@@ -409,11 +422,12 @@ jobs:
       group: prod-qa-walk
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40  # the deploy brake may wait up to 10 min
     environment: production-qa
     permissions:
       contents: read
       actions: read # the gap brake reads the previous walk's end time
+      deployments: read # production-vps deploy records, including reruns
     outputs:
       brake: ${{ (steps.brake_d.outcome == 'success' && steps.brake_we.outcome == 'success' && steps.brake_wa.outcome == 'success') && 'clear' || 'refused' }}
     # NO service-role key at job level (owner decision 2026-11-14, R2 P3-1 on #3303): a job-level
@@ -428,6 +442,7 @@ jobs:
       E2E_NO_SERVER: "1"
       E2E_BASE_URL: https://labourmarket.ai
       PROD_QA_WALK: "1"
+      PROD_QA_EXPERIENCE_STAGE: ${{ github.event_name == 'workflow_dispatch' && (inputs.spec == 'experience-dispute-prepare' || inputs.spec == 'experience-dispute-verify') && inputs.spec || '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -455,7 +470,8 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/walk-brakes.mjs deploy
+        # A deploy that started during the concurrency wait: wait it out (up to 10 min), never walk into it.
+        run: node .github/scripts/walk-brakes.mjs deploy --wait 10
 
       - name: "Brake (a): production health, right before the walk"
         id: brake_wa
@@ -476,6 +492,15 @@ jobs:
             echo "::error::vars.PROD_QA_ANON_KEY is not set (the publishable anon key)"; exit 1
           fi
           cd apps/web
+          mint_existing() {
+            PROD_QA_IDENTITY="$1" PROD_QA_STORAGE_SLOT="$2" pnpm exec tsx scripts/prod-qa-mint-session.ts
+          }
+          if [ -n "$PROD_QA_EXPERIENCE_STAGE" ]; then
+            export PROD_QA_MINT_EXISTING_ONLY=1
+            mint_existing "qa.owner+multiw@labourmarket.ai" owner >/dev/null 2>&1
+            mint_existing "qa.worker+multiw@labourmarket.ai" worker >/dev/null 2>&1
+            exit 0
+          fi
           mint() {
             PROD_QA_PROVISION_IDENTITY="$1" pnpm exec tsx scripts/prod-qa-provision.ts --i-understand-production
             PROD_QA_IDENTITY="$1" PROD_QA_STORAGE_SLOT="$2" pnpm exec tsx scripts/prod-qa-mint-session.ts
@@ -487,9 +512,6 @@ jobs:
           mint "qa.agency+multiw@labourmarket.ai"  agency
           # The fresh pair: minted ONLY for the fresh-activation walk and WITHOUT the provision step —
           # the mint refuses an account the owner has not created, so a walk never creates one.
-          mint_existing() {
-            PROD_QA_IDENTITY="$1" PROD_QA_STORAGE_SLOT="$2" pnpm exec tsx scripts/prod-qa-mint-session.ts
-          }
           if [ "${{ needs.debounce.outputs.spec }}" = "fresh-activation" ]; then
             mint_existing "qa.freshworker+act2@labourmarket.ai"  freshworker
             mint_existing "qa.freshcompany+act2@labourmarket.ai" freshcompany
@@ -551,6 +573,7 @@ jobs:
           PROD_QA_DEVICE: ${{ github.event_name == 'workflow_dispatch' && inputs.device || 'desktop' }}
           # light unless a person dispatched the walk in the dark scheme (a choice input: no free text).
           PROD_QA_THEME: ${{ github.event_name == 'workflow_dispatch' && inputs.theme || 'light' }}
+          PROD_QA_CALENDAR_RESUME_RUN: ${{ github.event_name == 'workflow_dispatch' && needs.debounce.outputs.spec == 'calendar-planning' && github.event.inputs.calendar_resume_run || '' }}
           SR1_READINGS_FILE: ${{ github.workspace }}/sr1-readings.jsonl
           # living-cv-screens only: the plaintext screens, outside the repository, destroyed below.
           PROD_QA_LCV_DIR: ${{ runner.temp }}/lcv
@@ -567,6 +590,8 @@ jobs:
             journal-confirm) SPEC=tests/e2e/prod-journal-confirm.spec.ts ;;
             calendar-planning) SPEC=tests/e2e/prod-calendar-planning.spec.ts ;;
             rota-repeat) SPEC=tests/e2e/prod-rota-repeat.spec.ts ;;
+            timesheet-schedule) SPEC=tests/e2e/prod-timesheet-schedule.spec.ts ;;
+            service-request-proposal) SPEC=tests/e2e/prod-service-request-proposal.spec.ts ;;
             marketplace) SPEC=tests/e2e/prod-marketplace.spec.ts ;;
             agency-chain) SPEC=tests/e2e/prod-agency-chain.spec.ts ;;
             learning-practice) SPEC=tests/e2e/prod-learning-practice.spec.ts ;;
@@ -593,6 +618,7 @@ jobs:
             # Stripe TEST pilot walk: dispatch only after the owner arms test mode (lm-stripe-arm.sh test); never in the rotation.
             billing-test-mode) SPEC=tests/e2e/prod-billing-test-mode.spec.ts ;;
             profile-cv-history) SPEC=tests/e2e/prod-profile-cv-history.spec.ts ;;
+            experience-dispute-prepare|experience-dispute-verify) SPEC=tests/e2e/prod-experience-dispute.spec.ts ;;
             search-support-privacy) SPEC=tests/e2e/prod-search-support-privacy.spec.ts ;;
             public-org-locales) SPEC=tests/e2e/prod-public-org-locales.spec.ts ;;
             admin-console) SPEC=tests/e2e/prod-admin-console.spec.ts ;;
@@ -651,9 +677,26 @@ jobs:
           #     exit code is now captured, written to the summary and returned
           #     explicitly, whatever shell flags the runner adds.
           code=0
+          if [ -n "$PROD_QA_EXPERIENCE_STAGE" ]; then
+            # Page content can appear in Playwright failure diagnostics. Publish only counters and status.
+            # No raw report or list log is ever written into the artifact paths, including on cancellation.
+            pnpm exec playwright test "$SPEC" --project=chromium --trace=off --reporter=json 2>/dev/null | \
+              node -e '
+                const fs = require("node:fs");
+                const { stats } = JSON.parse(fs.readFileSync(0, "utf8"));
+                const counts = Object.fromEntries(["expected","unexpected","flaky","skipped"].map(k => [k,stats[k]]));
+                if (!Object.values(counts).every(v => Number.isSafeInteger(v) && v >= 0)) process.exit(1);
+                const passed = counts.expected === 1 && counts.unexpected + counts.flaky + counts.skipped === 0;
+                const suites = [{specs:[{tests:[{results:[{status:passed ? "passed" : "failed"}]}]}]}];
+                process.stdout.write(JSON.stringify({stats:counts,suites}));
+                if (!passed) process.exitCode = 1;
+              ' > "$GITHUB_WORKSPACE/prod-qa-result.json" 2>/dev/null || code=$?
+            echo "participant walk exit=$code" > "$GITHUB_WORKSPACE/prod-qa-walk.log"
+          else
           PLAYWRIGHT_JSON_OUTPUT_FILE="$GITHUB_WORKSPACE/prod-qa-result.json" \
             pnpm exec playwright test "$SPEC" --project=chromium --trace=off --reporter=list,json \
             > "$GITHUB_WORKSPACE/prod-qa-walk.log" 2>&1 || code=$?
+          fi
           # Counts only (no titles, no messages) into the run summary.
           node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).stats;console.log(`passed=${s.expected} failed=${s.unexpected} flaky=${s.flaky} skipped=${s.skipped}`)' \
             "$GITHUB_WORKSPACE/prod-qa-result.json" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null \
@@ -777,7 +820,7 @@ jobs:
       # The minted sessions' OWN tokens and the product's close RPC only (no service role,
       # no delete); it needs the session files, so it stands before the revoke.
       - name: Close every open synthetic need (always)
-        if: always() && steps.mint.outcome == 'success'
+        if: always() && steps.mint.outcome == 'success' && env.PROD_QA_EXPERIENCE_STAGE == ''
         timeout-minutes: 3
         shell: bash
         run: |

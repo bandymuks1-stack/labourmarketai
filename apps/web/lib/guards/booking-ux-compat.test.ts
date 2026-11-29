@@ -51,8 +51,8 @@ const ALL_STATUSES: readonly BookingStatus[] = [
 ];
 
 // The page renders incoming (worker) before outgoing (company).
-const INCOMING_START = PAGE.indexOf('title={t("incoming.title")}');
-const OUTGOING_START = PAGE.indexOf('title={t("outgoing.title")}');
+const INCOMING_START = PAGE.indexOf('direction="incoming"');
+const OUTGOING_START = PAGE.indexOf('direction="outgoing"');
 const INCOMING = PAGE.slice(INCOMING_START, OUTGOING_START);
 const OUTGOING = PAGE.slice(OUTGOING_START);
 
@@ -156,11 +156,16 @@ describe("listMyBookings tolerates the future response_deadline_date column", ()
     expect(ACTIONS).toMatch(/"42703"/);
     expect(ACTIONS).toMatch(/EXTENDED_BOOKING_COLUMNS/);
     expect(ACTIONS).toMatch(/BASE_BOOKING_COLUMNS/);
-    // Downgrade decision precedes the base-list retry.
-    const detect = ACTIONS.indexOf("ABSENT_COLUMN");
-    const retry = ACTIONS.indexOf("select(BASE_BOOKING_COLUMNS)");
-    expect(detect).toBeGreaterThan(-1);
-    expect(retry).toBeGreaterThan(-1);
+    // Both the obsolete-column probe and its retry run through the same
+    // scope builder. The ordinary register keeps its RLS rows, and neither
+    // attempt of the alert reader can lose its worker/status/owner filters.
+    const exactPending = 'query.eq("worker_id", workerId).eq("status", "proposed").neq("owner_id", user.id)';
+    const reader = ACTIONS.slice(ACTIONS.indexOf("async function readMyBookings("));
+    expect(reader).toContain(exactPending);
+    expect(reader).toMatch(/if \(scope === "one"\) \{\s*query = query\.eq\("id", bookingId\);\s*query = workerId\s*\? query\.or\([^\n]+\)\s*: query\.eq\("owner_id", user\.id\);\s*\} else if \(scope === "own-pending"\) \{\s*query = [^\n]+;\s*\}\s*return query\.order\("created_at", \{ ascending: false \}\)/);
+    expect(reader).toContain('`owner_id.eq.${user.id},worker_id.eq.${workerId}`');
+    expect(reader).toMatch(/await readColumns\(EXTENDED_BOOKING_COLUMNS\);\s*if \(res\?\.error\?\.code === ABSENT_COLUMN\) \{[\s\S]{0,180}res = null;/);
+    expect(reader).toMatch(/if \(res === null\) \{\s*res = await readColumns\(BASE_BOOKING_COLUMNS\);/);
   });
 
   it("the downgrade is memoized per request (no doomed re-attempts in one render)", () => {

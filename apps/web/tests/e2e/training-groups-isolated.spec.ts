@@ -382,9 +382,6 @@ test("TG-5 (ended). an ended link takes no new assignment; the history stays rea
   // Meanwhile the organization ends the link (the people page, the existing audited door).
   const ender = await as(browser, OWNER);
   await ender.page.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  const fold = ender.page.getByTestId("people-more");
-  await expect(fold).toBeAttached({ timeout: 30_000 });
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
   const member = ender.page.getByTestId(`org-member-${ext!.engagementId}`);
   await expect(member, "the external person is listed among the organization's people").toBeVisible({ timeout: 30_000 });
   await member.getByTestId(`remove-member-${ext!.engagementId}`).click();
