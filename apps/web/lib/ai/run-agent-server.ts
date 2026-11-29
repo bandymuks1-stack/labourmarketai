@@ -37,10 +37,11 @@ import {
   resolveOrgDailyRunCap,
 } from "./runtime/org-run-cap";
 import {
+  noteMonthAiSpend,
   readMonthAiSpendEurBestEffort,
   resolveMonthlyCostCapEur,
 } from "./runtime/monthly-cost-cap";
-import { persistUsageCostEvent } from "@/lib/usage/usage-cost-store";
+import { buildUsageCostEventRow, persistUsageCostEvent } from "@/lib/usage/usage-cost-store";
 import { resolveAnalyticsAttribution } from "@/lib/telemetry/analytics-attribution";
 import { getPromptEntry } from "./registry/registry";
 import { runAiAgentCore, type AiAgentOutcome, type RunAgentOptions } from "./run-agent";
@@ -92,7 +93,7 @@ export async function runAiAgent<T = unknown>(
   if (monthlyCostCapEur === undefined && cfg.state === "live") {
     monthlyCostCapEur = resolveMonthlyCostCapEur();
     if (monthlyCostCapEur !== null && monthAiSpendEur === undefined) {
-      monthAiSpendEur = await readMonthAiSpendEurBestEffort();
+      monthAiSpendEur = await readMonthAiSpendEurBestEffort(undefined, new Date(), monthlyCostCapEur);
     }
   }
 
@@ -182,6 +183,11 @@ export async function runAiAgent<T = unknown>(
         requestContext: agent,
         eventId: runId,
       });
+      // Keep this instance's month total current without re-reading the
+      // ledger (runtime/monthly-cost-cap.ts). Only a row that landed counts.
+      if (costPersisted && monthlyCostCapEur !== undefined && monthlyCostCapEur !== null) {
+        noteMonthAiSpend(buildUsageCostEventRow(outcome.routing));
+      }
     }
     if (!persisted) {
       // W14 audit P0-2. `persistAiRunAudit` reports whether the row landed,

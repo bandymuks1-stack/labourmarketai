@@ -3,10 +3,13 @@
  * enforcement (mock mode, no network, no DB).
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   assessMonthlyCostCap,
+  noteMonthAiSpend,
   readMonthAiSpendEurBestEffort,
+  resetMonthAiSpendCache,
+  RESYNC_MS,
   resolveMonthlyCostCapEur,
   utcMonthWindow,
   type MonthSpendDb,
@@ -249,6 +252,100 @@ describe("readMonthAiSpendEurBestEffort — usage_cost_events sum", () => {
     } as unknown as MonthSpendDb;
     expect(await readMonthAiSpendEurBestEffort(throwing)).toBeNull();
     warn.mockRestore();
+  });
+});
+
+describe("read cost — no row ceiling, early stop at the cap (review 2026-11-15)", () => {
+  const page = (cents: number) => Array.from({ length: 1000 }, () => ({ cost: { actualCents: cents } }));
+
+  it("a month of more than 50 000 zero-cost rows is summed, not refused", async () => {
+    // Under the zero-paid-budget policy the row count grows while the money
+    // stays at 0: the cap must not act as a volume kill switch.
+    const pages: Row[][] = [...Array.from({ length: 60 }, () => page(0)), [{ cost: { actualCents: 5 } }]];
+    const calls: Array<Record<string, unknown>> = [];
+    const spend = await readMonthAiSpendEurBestEffort(fakeDb(pages, calls), new Date(), 20);
+    expect(spend).toBeCloseTo(0.05, 10);
+    expect(calls).toHaveLength(61);
+    expect(assessMonthlyCostCap(spend, 20)).toBe("ok");
+  });
+
+  it("stops reading once the sum reaches the cap — the refusal is proven", async () => {
+    const calls: Array<Record<string, unknown>> = [];
+    // €10 per page; a €20 cap is reached on the second page.
+    const spend = await readMonthAiSpendEurBestEffort(
+      fakeDb([page(1), page(1), page(1), []], calls),
+      new Date(),
+      20,
+    );
+    expect(calls).toHaveLength(2);
+    expect(spend).toBeCloseTo(20, 10);
+    expect(assessMonthlyCostCap(spend, 20)).toBe("budget_exceeded");
+  });
+});
+
+describe("instance month total — one read per resync window", () => {
+  beforeEach(() => {
+    resetMonthAiSpendCache();
+    vi.restoreAllMocks();
+  });
+
+  async function withLedger(pages: Array<Row[] | { error: string }>) {
+    const calls: Array<Record<string, unknown>> = [];
+    const store = await import("@/lib/usage/usage-cost-store");
+    vi.spyOn(store, "usageLedgerReadClient").mockResolvedValue(fakeDb(pages, calls));
+    return calls;
+  }
+
+  it("runs inside the window reuse the total and add their own cents", async () => {
+    const calls = await withLedger([[{ cost: { actualCents: 300 } }]]);
+    const t0 = new Date("2026-11-10T10:00:00Z");
+    expect(await readMonthAiSpendEurBestEffort(undefined, t0, 20)).toBeCloseTo(3, 10);
+    noteMonthAiSpend({ status: "success", occurred_at: "2026-11-10T10:00:01Z", cost: { actualCents: 150 } });
+    // A refused row and a row of another month are not spend of this month.
+    noteMonthAiSpend({ status: "rejected", occurred_at: "2026-11-10T10:00:02Z", cost: { estimatedCents: 999 } });
+    noteMonthAiSpend({ status: "success", occurred_at: "2026-10-31T23:59:59Z", cost: { actualCents: 999 } });
+    const t1 = new Date(t0.getTime() + RESYNC_MS - 1);
+    expect(await readMonthAiSpendEurBestEffort(undefined, t1, 20)).toBeCloseTo(4.5, 10);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("reads the ledger again after the window and on a new month", async () => {
+    const calls = await withLedger([
+      [{ cost: { actualCents: 100 } }],
+      [{ cost: { actualCents: 700 } }],
+      [{ cost: { actualCents: 50 } }],
+    ]);
+    const t0 = new Date("2026-11-30T23:50:00Z");
+    expect(await readMonthAiSpendEurBestEffort(undefined, t0, 20)).toBeCloseTo(1, 10);
+    const t1 = new Date(t0.getTime() + RESYNC_MS);
+    expect(await readMonthAiSpendEurBestEffort(undefined, t1, 20)).toBeCloseTo(7, 10);
+    const dec = new Date("2026-12-01T00:00:00Z");
+    expect(await readMonthAiSpendEurBestEffort(undefined, dec, 20)).toBeCloseTo(0.5, 10);
+    expect(calls).toHaveLength(3);
+    expect(calls[2]?.["gte:occurred_at"]).toBe("2026-12-01T00:00:00.000Z");
+  });
+
+  it("an unreadable ledger is never cached: the next run reads again", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const calls = await withLedger([{ error: "boom" }, [{ cost: { actualCents: 200 } }]]);
+    const t0 = new Date("2026-11-10T10:00:00Z");
+    expect(await readMonthAiSpendEurBestEffort(undefined, t0, 20)).toBeNull();
+    expect(await readMonthAiSpendEurBestEffort(undefined, t0, 20)).toBeCloseTo(2, 10);
+    expect(calls).toHaveLength(2);
+    warn.mockRestore();
+  });
+
+  it("a lower bound from an early stop never answers for a higher cap", async () => {
+    const full = Array.from({ length: 1000 }, () => ({ cost: { actualCents: 2 } }));
+    const calls = await withLedger([full, full, full, []]);
+    const t0 = new Date("2026-11-10T10:00:00Z");
+    // €20 cap: stops after page 1 (€20 reached).
+    expect(await readMonthAiSpendEurBestEffort(undefined, t0, 20)).toBeCloseTo(20, 10);
+    expect(await readMonthAiSpendEurBestEffort(undefined, t0, 20)).toBeCloseTo(20, 10);
+    expect(calls).toHaveLength(1);
+    // The operator raises the cap to €50: the lower bound is not trusted.
+    expect(await readMonthAiSpendEurBestEffort(undefined, t0, 50)).toBeCloseTo(40, 10);
+    expect(calls).toHaveLength(4);
   });
 });
 

@@ -15,7 +15,23 @@
  * estimate still spent something); a row with neither adds nothing. Rows with
  * `status='rejected'` (pre-dispatch refusals — no vendor ran) are excluded.
  *
+ * An estimate-only row counts at its estimate: conservative, so a free-tier
+ * run that records an estimate but no billed cost moves the total towards the
+ * cap even if the vendor charged nothing. An operator who sets a small cap on
+ * free-tier traffic should expect it to bite early for that reason.
+ *
  * MONTH: the UTC calendar month containing `now` — [1st 00:00Z, next 1st 00:00Z).
+ *
+ * READ COST (review 2026-11-15): the ledger is NOT scanned on every run. Each
+ * server instance keeps one month total: a full read on first use, on a month
+ * change and when the total is older than `RESYNC_MS`; in between, every run
+ * this instance writes to the ledger adds its own cents (`noteMonthAiSpend`).
+ * Another instance's spend is seen at the next resync, so the cap can be
+ * overshot by at most what other instances spend inside one resync window.
+ * There is NO row-count ceiling: the row count follows the number of AI calls,
+ * not the money, so the month is always summed to the end (or until the sum
+ * already reaches the cap, which proves the refusal). Only an unreadable
+ * ledger refuses.
  *
  * FAILURE POLICY: FAIL-CLOSED. Unlike the org cap, this is an explicit money
  * ceiling the operator chose to set; an unreadable ledger means the platform
@@ -84,9 +100,8 @@ export interface MonthSpendDb {
 }
 
 const PAGE_ROWS = 1000;
-/** Beyond this the month is not summed in-process; the read reports
- *  unavailable, which with a cap set refuses (fail-closed). */
-const MAX_PAGES = 50;
+/** How long one instance trusts its month total before reading the ledger again. */
+export const RESYNC_MS = 5 * 60 * 1000;
 
 function centsOf(cost: Record<string, unknown> | null): number {
   const actual = cost?.["actualCents"];
@@ -96,18 +111,54 @@ function centsOf(cost: Record<string, unknown> | null): number {
   return 0;
 }
 
-/** This UTC month's recorded vendor spend in euros, or null if unreadable. */
-export async function readMonthAiSpendEurBestEffort(
-  db?: MonthSpendDb,
-  now: Date = new Date(),
-): Promise<number | null> {
+/**
+ * This instance's month total. `atLeast` marks a read that stopped as soon as
+ * the sum reached the cap it was given: a lower bound, valid only for refusing
+ * under a cap no higher than `cents`.
+ */
+interface MonthTotal {
+  readonly monthStartIso: string;
+  cents: number;
+  readonly atLeast: boolean;
+  readonly syncedAtMs: number;
+}
+let monthTotal: MonthTotal | null = null;
+let inFlight: Promise<MonthTotal | null> | null = null;
+
+/** Test hook: forget the instance's month total. */
+export function resetMonthAiSpendCache(): void {
+  monthTotal = null;
+  inFlight = null;
+}
+
+/**
+ * Add one ledger row this instance just wrote to the month total. A row
+ * outside the cached month, a `rejected` row, or no cached total is a no-op
+ * (the next full read counts it).
+ */
+export function noteMonthAiSpend(row: {
+  readonly status: string;
+  readonly occurred_at: string;
+  readonly cost: Record<string, unknown> | null;
+}): void {
+  if (!monthTotal || row.status === "rejected") return;
+  const { startIso, endIso } = utcMonthWindow(new Date(monthTotal.monthStartIso));
+  if (row.occurred_at < startIso || row.occurred_at >= endIso) return;
+  monthTotal.cents += centsOf(row.cost);
+}
+
+async function sumMonth(
+  db: MonthSpendDb | undefined,
+  now: Date,
+  capCents: number | null,
+): Promise<MonthTotal | null> {
   try {
     const client =
       db ??
       ((await (await import("@/lib/usage/usage-cost-store")).usageLedgerReadClient()) as MonthSpendDb);
     const { startIso, endIso } = utcMonthWindow(now);
     let cents = 0;
-    for (let page = 0; page < MAX_PAGES; page += 1) {
+    for (let page = 0; ; page += 1) {
       const from = page * PAGE_ROWS;
       const { data, error } = await client
         .from("usage_cost_events")
@@ -131,14 +182,55 @@ export async function readMonthAiSpendEurBestEffort(
       }
       const rows = data ?? [];
       for (const r of rows) cents += centsOf(r.cost);
-      if (rows.length < PAGE_ROWS) return cents / 100;
+      const done = rows.length < PAGE_ROWS;
+      // The cap is already reached: the refusal is proven, the rest of the
+      // month cannot lower the sum.
+      if (!done && capCents !== null && cents >= capCents) {
+        return { monthStartIso: startIso, cents, atLeast: true, syncedAtMs: now.getTime() };
+      }
+      if (done) return { monthStartIso: startIso, cents, atLeast: false, syncedAtMs: now.getTime() };
     }
-    console.warn("[ai/monthly-cap] month spend too large to sum — failing closed");
-    return null;
   } catch (err) {
     console.warn("[ai/monthly-cap] month spend unavailable — failing closed", {
       message: (err instanceof Error ? err.message : "unknown").slice(0, 200),
     });
     return null;
   }
+}
+
+function usable(t: MonthTotal | null, now: Date, capCents: number | null): t is MonthTotal {
+  if (!t) return false;
+  if (t.monthStartIso !== utcMonthWindow(now).startIso) return false;
+  if (now.getTime() - t.syncedAtMs >= RESYNC_MS) return false;
+  // A lower bound answers only "is the cap reached?" for a cap it reaches.
+  if (t.atLeast && (capCents === null || t.cents < capCents)) return false;
+  return true;
+}
+
+/**
+ * This UTC month's recorded vendor spend in euros, or null if unreadable.
+ * With `capEur`, the read may stop once the sum reaches the cap (the result
+ * is then a lower bound ≥ the cap). A passed `db` always reads it (tests);
+ * without one the instance's month total is used while fresh.
+ */
+export async function readMonthAiSpendEurBestEffort(
+  db?: MonthSpendDb,
+  now: Date = new Date(),
+  capEur: number | null = null,
+): Promise<number | null> {
+  const capCents = capEur === null ? null : Math.round(capEur * 100);
+  if (db) {
+    const t = await sumMonth(db, now, capCents);
+    return t === null ? null : t.cents / 100;
+  }
+  if (usable(monthTotal, now, capCents)) return monthTotal.cents / 100;
+  if (!inFlight) {
+    inFlight = sumMonth(undefined, now, capCents).finally(() => {
+      inFlight = null;
+    });
+  }
+  const t = await inFlight;
+  // An unreadable ledger is never cached: the next run reads again.
+  if (t !== null) monthTotal = t;
+  return t === null ? null : t.cents / 100;
 }
