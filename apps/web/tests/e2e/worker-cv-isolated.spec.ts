@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
+import { clickUntilVisible } from "./click-until-visible";
+
 import {
   BASE,
   LOCAL,
@@ -109,17 +111,10 @@ async function discoverableAs(address: string, workerId: string): Promise<Array<
 
 /** Click until the expected result shows: a click that lands before the page
  *  hydrated is a silent no-op, so the click is retried, never assumed. */
-async function clickUntil(target: Locator, result: Locator, timeout = 60_000): Promise<void> {
-  await expect(async () => {
-    if (!(await result.isVisible().catch(() => false))) await target.click({ timeout: 5_000 });
-    await expect(result).toBeVisible({ timeout: 5_000 });
-  }).toPass({ timeout });
-}
-
 /** Choose one option of a shared listbox by its visible name. */
 async function choose(page: Page, listbox: Locator, name: RegExp): Promise<void> {
   const option = page.getByRole("option", { name }).first();
-  await clickUntil(listbox, option);
+  await clickUntilVisible(listbox, option);
   await option.click();
 }
 
@@ -185,7 +180,7 @@ test("G-1. a worker signs up on a phone, fills the profile, and reads it back on
   // An education line.
   const education = page.getByTestId("worker-education");
   await expect(education).toBeVisible({ timeout: 30_000 });
-  await clickUntil(education.getByTestId("worker-education-add-open"), education.getByTestId("worker-education-form"));
+  await clickUntilVisible(education.getByTestId("worker-education-add-open"), education.getByTestId("worker-education-form"));
   await education.getByTestId("worker-education-institution").fill(SCHOOL);
   await choose(page, education.getByTestId("worker-education-type"), /vocational/i);
   await education.getByTestId("worker-education-save").click();
@@ -197,7 +192,7 @@ test("G-1. a worker signs up on a phone, fills the profile, and reads it back on
   // A work-experience line.
   await page.goto(`${BASE}/en/dashboard/profile?tab=skills#capabilities`);
   const main = page.getByRole("main");
-  await clickUntil(main.getByTestId("add-experience-open"), main.getByTestId("add-experience-form"));
+  await clickUntilVisible(main.getByTestId("add-experience-open"), main.getByTestId("add-experience-form"));
   await main.getByTestId("add-experience-title").fill(JOB_TITLE);
   await main.getByTestId("add-experience-start-year").fill("2019");
   await main.getByTestId("add-experience-current").check();
@@ -291,7 +286,7 @@ test("G-3. the worker agrees to be found; the company finds them, filters the li
   await w.page.goto(`${BASE}/en/dashboard/privacy#visibility`);
   const section = w.page.getByTestId("privacy-visibility");
   await expect(section).toBeVisible({ timeout: 30_000 });
-  await clickUntil(section.getByTestId("discoverability-open"), section.getByTestId("discoverability-grant"));
+  await clickUntilVisible(section.getByTestId("discoverability-open"), section.getByTestId("discoverability-grant"));
   await section.getByTestId("discoverability-grant").click();
   await expect(section.getByTestId("discoverability-granted")).toBeVisible({ timeout: 30_000 });
 
@@ -300,7 +295,7 @@ test("G-3. the worker agrees to be found; the company finds them, filters the li
   const box = journal.getByTestId("journal-quick-record-text");
   await expect(box).toBeVisible({ timeout: 60_000 });
   await box.fill(WORK_TEXT);
-  await clickUntil(journal.getByTestId("journal-quick-record-understand"), journal.getByTestId("worklog-flow"));
+  await clickUntilVisible(journal.getByTestId("journal-quick-record-understand"), journal.getByTestId("worklog-flow"));
   await journal.getByTestId("worklog-save").click();
   await journal.getByTestId("worklog-confirm").click();
   await expect(journal.getByTestId("worklog-done"), "the day of work is saved").toBeVisible({ timeout: 60_000 });
