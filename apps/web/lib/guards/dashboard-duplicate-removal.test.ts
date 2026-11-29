@@ -29,20 +29,22 @@ const read = (rel: string): string => readFileSync(join(ROOT, rel), "utf8");
 describe("every pending action keeps one canonical entry point", () => {
   it("the spine still carries the removed cards' signals with real hrefs", () => {
     const byId = new Map(SPINE_SIGNALS.map((s) => [s.id, s]));
-    expect(byId.get("pending-bookings")?.href).toBe("/dashboard/bookings");
+    expect(byId.get("pending-bookings")?.href).toBe("/dashboard/bookings?view=incoming-pending");
     expect(byId.get("incoming-service-requests")?.href).toBe(
-      "/dashboard/service-requests",
+      "/dashboard/service-requests?view=incoming-pending",
     );
-    expect(byId.get("booking-responses")?.href).toBe("/dashboard/bookings");
-    // invitations clear on the dashboard itself — and W3 row 6 is what makes
-    // that href honest: /dashboard is the workspace, and the Context Panel
-    // there both SHOWS the invitation and accepts it.
-    expect(byId.get("pending-invitations")?.href).toBe("/dashboard");
+    expect(byId.get("booking-responses")?.href).toBe("/dashboard/bookings?view=responses");
+    expect(byId.get("pending-invitations")?.href).toBe("/dashboard/network?view=pending-invitations");
   });
 
-  it("the invitation signal resolves where its href points (row 6)", () => {
-    // The top-slot ladder was deleted with the second dashboard (W3
-    // Package 4); the capability lives in the panel's work context instead.
+  it("the invitation signal opens both canonical invitation sources", () => {
+    const network = read("app/[locale]/dashboard/network/page.tsx");
+    expect(network).toContain('data-testid="network-pending-invitations"');
+    expect(network).toMatch(/<IncomingInvitationList\b/);
+    expect(network).toMatch(/<WorkerInvitations\b/);
+  });
+
+  it("roster invitations remain actionable from the work context (row 6)", () => {
     expect(read("lib/world-state/work-context-server.ts")).toMatch(
       /listMyPendingWorkerInvitations/,
     );

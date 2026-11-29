@@ -130,6 +130,7 @@ export function AgencyBridgeSection({
   agencyCompanyId,
   connections,
   shared,
+  sharedReadMessage,
   progress,
   roster,
   deliveries,
@@ -145,6 +146,7 @@ export function AgencyBridgeSection({
   agencyCompanyId: string;
   connections: AgencyConnectionsState;
   shared: SharedRequestsState;
+  sharedReadMessage?: string | null;
   progress: OfferProgressState;
   roster: readonly { workerId: string; label: string }[];
   /** The agency's sent connection invitations (the primitive's rows), so a
@@ -396,9 +398,11 @@ export function AgencyBridgeSection({
           </div>
 
           {/* Shared requests + offer form */}
-          <div className="flex flex-col gap-2" data-testid="agency-bridge-shared">
+          <div id="shared-requests-awaiting-offer" className="flex scroll-mt-20 flex-col gap-2" data-testid="agency-bridge-shared">
             <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">{labels.sharedHeading}</h3>
-            {sharedRows.length === 0 ? (
+            {sharedReadMessage ? (
+              <p role="status" className="text-xs text-text-muted">{sharedReadMessage}</p>
+            ) : sharedRows.length === 0 ? (
               <p className="text-xs text-text-muted">{labels.noShared}</p>
             ) : (
               <ul className="flex flex-col gap-2">

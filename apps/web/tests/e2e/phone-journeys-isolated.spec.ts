@@ -21,6 +21,16 @@ import {
   onboardInvited,
 } from "./isolated-web-a-helpers";
 
+/** The profile's block that holds a section (decision 0034: one block per screen, `?tab=`). */
+function profileTabOf(hash: string): string {
+  if (hash === "profile-edit") return "edit";
+  if (hash === "capabilities" || hash === "candidate-skills") return "skills";
+  if (hash === "profile-about") return "about";
+  if (hash === "cv-languages" || hash === "cv-education" || hash === "cv-achievements") return "background";
+  return "details";
+}
+
+
 /**
  * A SIGNED-IN PERSON ON A PHONE, at 375 and at 390 px, on a THROWAWAY LOCAL Supabase stack
  * (.github/workflows/signup-isolated.yml). Owner 2026-11-14: "Patikrinti prisijungusio naudotojo
@@ -251,11 +261,24 @@ async function accountMenu(page: Page, link: "account-menu-profile-link" | "acco
   await target.tap();
 }
 
-/** The phone's area sheet (the desktop nav is hidden below md): open it and take one door. */
+/** Enter the phone Menu and follow the canonical admitted area. */
 async function sheetTo(page: Page, id: string): Promise<void> {
-  const item = page.getByTestId(`header-nav-sheet-${id}`);
-  await tapUntil(page.getByTestId("header-nav-sheet-trigger"), item);
-  await item.tap();
+  const menu = page.locator('[data-menu-pane="root"]');
+  await tapUntil(page.getByTestId("header-nav-sheet-trigger"), menu);
+  if (id === "area:need" || id === "area:clients" || id === "area:education") {
+    const organization = page.getByTestId("organization-areas-link");
+    await expect(organization).toBeInViewport({ ratio: 1 });
+    await organization.tap();
+    const card = id === "area:need" ? "needs" : id === "area:clients" ? "partners" : "education";
+    const door = page.getByTestId("organization-door-directory")
+      .locator(`a[data-card-id="${card}"]`);
+    await expect(door).toBeInViewport({ ratio: 1 });
+    await door.tap();
+    return;
+  }
+  const door = menu.getByTestId(`header-area-${id}`);
+  await expect(door).toBeInViewport({ ratio: 1 });
+  await door.tap();
 }
 
 /** A new organisation owner, set up at a desktop (setup, not the walk); the session is kept. */
@@ -351,7 +374,7 @@ for (const phone of PHONES) {
       await expect(page.getByTestId("profile-destinations")).toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the profile");
       // The public summary sits in the collapsed CV details; its hash opens them.
-      await page.goto(`${BASE}/en/dashboard/profile#profile-public-summary`);
+      await page.goto(`${BASE}/en/dashboard/profile?tab=details#profile-public-summary`);
       await page.reload();
       const section = page.getByTestId("profile-public-summary");
       await expect(section).toBeVisible({ timeout: 30_000 });
@@ -448,7 +471,7 @@ for (const phone of PHONES) {
 
       // The worker reaches messages through the phone's area sheet (the desktop nav is hidden) and reads it.
       const w2 = await signedInOnPhone(browser, phone, worker);
-      const sheetItem = w2.page.getByTestId("header-nav-sheet-communication");
+      const sheetItem = w2.page.getByTestId("header-area-communication");
       await tapUntil(w2.page.getByTestId("header-nav-sheet-trigger"), sheetItem);
       await sheetItem.tap();
       await w2.page.waitForURL(/\/en\/dashboard\/communication/, { timeout: 30_000 });
@@ -477,7 +500,7 @@ for (const phone of PHONES) {
       await tapUntil(vis.getByTestId("discoverability-open"), vis.getByTestId("discoverability-grant"));
       await vis.getByTestId("discoverability-grant").tap();
       await expect(vis.getByTestId("discoverability-granted"), "employers may now find them").toBeVisible({ timeout: 30_000 });
-      await w.page.goto(`${BASE}/en/dashboard/profile#work-card-editor-section`);
+      await w.page.goto(`${BASE}/en/dashboard/profile?tab=details#work-card-editor-section`);
       const toggle = w.page.getByRole("main").getByTestId("work-card-editor-toggle");
       await expect(toggle, "the work card editor is offered on the worker's profile").toBeVisible({ timeout: 60_000 });
       const editor = w.page.getByRole("main").getByTestId("work-card-editor");
@@ -772,7 +795,7 @@ for (const phone of PHONES) {
       // The experience form lives in the capabilities section, which the profile
       // opens only when the address names it (DetailsHashOpener; the
       // production walk P-7 opens it the same way).
-      await page.goto(`${BASE}/en/dashboard/profile#capabilities`);
+      await page.goto(`${BASE}/en/dashboard/profile?tab=skills#capabilities`);
       const profile = page.getByRole("main");
       await expect(profile.locator("details#capabilities").first(), "the capabilities section is open").toHaveAttribute("open", "", {
         timeout: 30_000,
@@ -786,7 +809,7 @@ for (const phone of PHONES) {
         "the current-job row",
       );
       // The licence toggles are in the CV-details section, opened the same way.
-      await page.goto(`${BASE}/en/dashboard/profile#cv-details`);
+      await page.goto(`${BASE}/en/dashboard/profile?tab=details#cv-details`);
       await expect(profile.locator("details#cv-details").first(), "the CV-details section is open").toHaveAttribute("open", "", {
         timeout: 30_000,
       });
@@ -804,7 +827,7 @@ for (const phone of PHONES) {
       // chip must show WITHOUT a reload, from the save's own answer, then persist on a real reload.
       // The same add at a desktop width follows, so a phone-only fault names itself.
       const addInPlace = async (page: Page, claim: string, where: string): Promise<void> => {
-        await page.goto(`${BASE}/en/dashboard/profile#capabilities`);
+        await page.goto(`${BASE}/en/dashboard/profile?tab=skills#capabilities`);
         const main = page.getByRole("main");
         await expect(main.locator("details#capabilities").first(), `${where}: the capabilities section is open`).toHaveAttribute("open", "", {
           timeout: 30_000,
@@ -840,7 +863,7 @@ for (const phone of PHONES) {
       const { page, done } = await signedInOnPhone(browser, phone, worker);
       await addInPlace(page, claim, `${phone.name} px`);
       await fitsTheScreen(page, "the profile with a new skill chip");
-      await page.goto(`${BASE}/en/cv`);
+      await page.goto(`${BASE}/en/cv?tab=experience`);
       await expect(
         page.getByRole("main").locator('[data-testid="cv-tier-declared"]', { hasText: claim }).first(),
         "a claim nobody has evidenced stays in the declared tier",
@@ -861,7 +884,7 @@ for (const phone of PHONES) {
       // `x-nextjs-action-not-found`, StaleBuildRecovery reloaded the page, and no answer ever showed
       // (the typed text was gone too). Here the third save meets the same answer, made locally.
       const { page, done } = await signedInOnPhone(browser, phone, worker);
-      await page.goto(`${BASE}/en/dashboard/profile#profile-public-summary`);
+      await page.goto(`${BASE}/en/dashboard/profile?tab=details#profile-public-summary`);
       await page.reload();
       const section = page.getByRole("main").getByTestId("profile-public-summary");
       await expect(section).toBeVisible({ timeout: 30_000 });
@@ -942,7 +965,7 @@ for (const phone of PHONES) {
     // edit again (change, or remove) → stored → a reload shows that. The summary is M-10, the
     // free-label skill M-9. One step per section, so one section's fault hides no other.
     const profileAt = async (page: Page, hash: string): Promise<Locator> => {
-      await page.goto(`${BASE}/en/dashboard/profile#${hash}`);
+      await page.goto(`${BASE}/en/dashboard/profile?tab=${profileTabOf(hash)}#${hash}`);
       await page.reload();
       const main = page.getByRole("main");
       const target = main.locator(`#${hash}`).first();
@@ -1236,6 +1259,8 @@ for (const phone of PHONES) {
       await sheetTo(page, "area:people");
       await page.waitForURL(/\/en\/dashboard\/company\/people/, { timeout: 30_000 });
       const main = page.getByRole("main");
+      await expect(main.getByTestId("company-people-functions")).toBeVisible();
+      await main.getByTestId("company-people-team-card").tap();
       await expect(main.getByTestId("company-workers-invite-email")).toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the agency's people page");
       const rostered = email(`rostered${phone.name}`);
@@ -1395,9 +1420,6 @@ for (const phone of PHONES) {
       const { page, done } = await signedInOnPhone(browser, phone, CONFIRMER);
       await page.goto(`${BASE}/en/dashboard/company/people#org-members`);
       const main = page.getByRole("main");
-      const fold = main.getByTestId("people-more").first();
-      await expect(fold).toBeAttached({ timeout: 30_000 });
-      if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().tap();
       const toggle = main.getByTestId(`toggle-review-${c.engagementId}`);
       await expect(toggle, "journal review is offered for the worker").toBeVisible({ timeout: 30_000 });
       await thumbSized(toggle, "the journal review toggle");
@@ -1591,6 +1613,9 @@ for (const phone of PHONES) {
       const { page, done } = await signedInOnPhone(browser, phone, STUDENT);
       await accountMenu(page, "account-menu-cv-link");
       await page.waitForURL(/\/en\/cv/, { timeout: 30_000 });
+      // Study sits in the CV's Documents block (decision 0034): one tap.
+      await page.getByTestId("cv-tab-documents").tap();
+      await page.waitForURL(/tab=documents/, { timeout: 30_000 });
       await expect(page.getByTestId("cv-education-row").first(), "the study is on the CV").toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the student's CV");
       await done();
@@ -1639,11 +1664,16 @@ for (const phone of PHONES) {
     });
     test(`T-2 (${phone.name}). the education home opens on the phone`, async ({ browser }) => {
       const { page, done } = await signedInOnPhone(browser, phone, SCHOOL);
-      // No header or area-sheet door leads here (only the setup form and chat): reached by address.
-      test.info().annotations.push({ type: "education-home-door", description: "no header or area-sheet entry; reached by address" });
-      await page.goto(`${BASE}/en/dashboard/company/education`);
+      await page.goto(`${BASE}/en/dashboard`);
+      await sheetTo(page, "area:education");
       await expect(page.getByTestId("company-education")).toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the education home");
+      await page.locator('a[href$="?view=learners"]').tap();
+      await expect(page.getByTestId("institution-learners")).toBeVisible();
+      await expect(page.getByTestId("institution-programs")).toHaveCount(0);
+      await fitsTheScreen(page, "the institution's learner list");
+      await page.getByTestId("education-back").tap();
+      await expect(page.getByTestId("institution-learners-invite")).toBeVisible();
       await done();
     });
     test(`T-3 (${phone.name}). the institution invites a learner by link`, async ({ browser }) => {
@@ -1673,15 +1703,36 @@ for (const phone of PHONES) {
       expect(rows.length, "the invitation is stored").toBeGreaterThan(0);
       await done();
     });
-    test(`T-4 (${phone.name}). organisation management: the people page from the sheet, its members in the fold`, async ({ browser }) => {
+    test(`T-4 (${phone.name}). organisation management: the people page from the sheet and the members card`, async ({ browser }) => {
       const { page, done } = await signedInOnPhone(browser, phone, SCHOOL);
       await sheetTo(page, "area:people");
       await page.waitForURL(/\/en\/dashboard\/company\/people/, { timeout: 30_000 });
-      const fold = page.getByTestId("people-more");
-      await expect(fold).toBeAttached({ timeout: 30_000 });
-      if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().tap();
-      await expect(page.locator("#org-members"), "the members panel").toBeVisible({ timeout: 30_000 });
+      const main = page.getByRole("main");
+      const membersCard = main.getByTestId("company-people-members-card");
+      const teamView = main.getByTestId("company-people-team-view");
+      const members = main.locator("#org-members");
+      await expect(page).toHaveURL(/\/dashboard\/company\/people\?view=menu$/);
+      await expect(main.getByTestId("company-people-functions")).toBeVisible();
+      for (const card of await main.getByTestId("company-people-functions").locator("a").all()) {
+        await expect(card).toBeInViewport({ ratio: 1 });
+      }
+      await expect(teamView).toHaveCount(0);
+      await thumbSized(membersCard, "the members card");
+      await membersCard.tap();
+      await expect(page).toHaveURL(/\/dashboard\/company\/people\?view=members$/);
+      await expect(members).toBeVisible({ timeout: 30_000 });
+      await expect(main.getByTestId("company-people-back")).toHaveAttribute("href", "/en/dashboard/company/people?view=menu");
+      await expect(main.getByTestId("company-people-functions")).toHaveCount(0);
+      await expect(teamView).toHaveCount(0);
       await fitsTheScreen(page, "the institution's people page");
+      await page.reload();
+      await expect(members).toBeVisible({ timeout: 30_000 });
+      await page.goBack();
+      await expect(membersCard).toBeVisible({ timeout: 30_000 });
+      await expect(members).toHaveCount(0);
+      await main.getByTestId("company-people-team-card").tap();
+      await expect(teamView).toBeVisible();
+      await expect(main.getByTestId("company-people-functions")).toHaveCount(0);
       await done();
     });
     test(`T-5 (${phone.name}). messages from the area sheet`, async ({ browser }) => {
@@ -1852,45 +1903,42 @@ test.describe("popups on a short phone screen", () => {
   });
 });
 
-// ── THE ORGANISATION DOORS ARE ONE ROW ON A PHONE (2026-11-22) ──────────────
-// Coordinator decision on the owner's orders of 2026-11-21/22: horizontal
-// card rows with the next card peeking. Wrapped, 8–9 doors took three or four
-// rows (150–200 px) above every organisation page (UX gap SH-6).
+// The organization directory keeps every eligible destination available on a phone.
 test.describe("organisation doors on a phone", () => {
   test.describe.configure({ mode: "serial" });
   const phone = PHONES.find((p) => p.viewport.width === 390) ?? PHONES[0]!;
   const OWNER = email("doors-agency");
 
-  test("one row that scrolls sideways, the next door peeking, every door reachable", async ({ browser }) => {
+  test("one compact entry opens the whole organization directory and every door is reachable", async ({ browser }) => {
     await newOrganisation(browser, OWNER, "agency", `Synthetic Doors Owner ${RUN}`, `Synthetic Doors Staffing ${RUN}`);
     const { page, done } = await signedInOnPhone(browser, phone, OWNER);
     await page.goto(`${BASE}/en/dashboard/company`);
-    const nav = page.getByTestId("organization-doors");
-    await expect(nav).toBeVisible({ timeout: 60_000 });
-    const row = await nav.evaluate((el) => {
-      const doors = [...el.querySelectorAll<HTMLElement>('[data-testid^="organization-door-"]')];
-      const r = el.getBoundingClientRect();
-      return {
-        count: doors.length,
-        tops: new Set(doors.map((d) => Math.round(d.getBoundingClientRect().top))).size,
-        height: r.height,
-        scrolls: el.scrollWidth > el.clientWidth,
-        peek: doors.some((d) => { const b = d.getBoundingClientRect(); return b.left < r.right - 8 && b.right > r.right + 2; }),
-        minHeight: Math.min(...doors.map((d) => d.getBoundingClientRect().height)),
-      };
-    });
-    expect(row.count, "the doors render").toBeGreaterThan(5);
-    expect(row.tops, "all doors sit in one row").toBe(1);
-    expect(row.height, "the row is one door high").toBeLessThanOrEqual(60);
-    expect(row.scrolls, "the row scrolls sideways inside itself").toBe(true);
-    expect(row.peek, "the next door shows at the edge").toBe(true);
-    expect(row.minHeight, "doors keep the 44 px floor").toBeGreaterThanOrEqual(43.5);
-    await fitsTheScreen(page, "the organisation doors row");
-    const last = nav.locator('[data-testid^="organization-door-"]').last();
+    const entry = page.getByTestId("organization-areas-link");
+    await expect(entry).toBeVisible({ timeout: 60_000 });
+    const bounds = await entry.boundingBox();
+    expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    expect(bounds!.height).toBeLessThanOrEqual(60);
+    await entry.tap();
+    await expect(page).toHaveURL(/category=organization$/);
+    const nav = page.getByTestId("organization-door-directory");
+    await expect(nav).toBeVisible();
+    await expect(page.getByTestId("company-dashboard")).toHaveCount(0);
+    const links = nav.locator("a[data-rail-card]");
+    expect(await links.count()).toBeGreaterThan(5);
+    const fit = await links.evaluateAll(cards => cards.every(card => {
+      const box = card.getBoundingClientRect();
+      return box.width >= 44 && box.height >= 44 && box.left >= 0 &&
+        box.right <= document.documentElement.clientWidth + 1 && card.scrollWidth <= card.clientWidth + 1;
+    }));
+    expect(fit).toBe(true);
+    await fitsTheScreen(page, "the organization directory");
+    const last = links.last();
     const href = await last.getAttribute("href");
-    await last.scrollIntoViewIfNeeded();
     await last.tap();
-    await page.waitForURL((u) => !!href && u.pathname === href, { timeout: 30_000 });
+    await page.waitForURL(u => !!href && u.pathname === href, { timeout: 30_000 });
+    await page.goBack();
+    await nav.getByTestId("navigation-back").click();
+    await expect(entry).toBeFocused();
     await done();
   });
 });
