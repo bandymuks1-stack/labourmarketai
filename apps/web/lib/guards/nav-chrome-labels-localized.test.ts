@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
@@ -60,14 +60,16 @@ describe("authenticated nav chrome — accessible names are translated", () => {
     const places = messages.todayScreen.home.stations.title;
     const menu = { heading: "", otherPlaces: places, organization: "", previous: "", next: "", cards: [] };
     const nav = { chat: "Home", journal: "Journal", messages: "Messages", calendar: "Calendar", profile: "Profile" };
-    const html = renderToStaticMarkup(createElement(NextIntlClientProvider, {
+    const providerProps = {
       locale, messages: pickClientMessages(messages), timeZone: "UTC",
-      children: createElement(DashboardGoalMenuProvider, { menu },
+    } as ComponentProps<typeof NextIntlClientProvider>;
+    const html = renderToStaticMarkup(createElement(NextIntlClientProvider, providerProps,
+      createElement(DashboardGoalMenuProvider, { menu },
         createElement(ConversationHeader, { title: "LabourMarket", nav, mobile: true }),
         createElement(DashboardAreaDirectory, { menuGroup: "places" }),
         createElement(DashboardAreaDirectory, { menuGroup: "company" }),
       ),
-    }));
+    ));
     expect(html).toContain(`>${places}</h1>`);
     expect(html).toContain(`>${messages.companyModel.title}</h1>`);
     const logo = html.match(/<a\b[^>]*data-testid="shell-logo-home"[\s\S]*?<\/a>/)?.[0];
