@@ -1,0 +1,203 @@
+import { createElement } from "react";
+import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const reads = vi.hoisted(() => ({
+  calendar: vi.fn(),
+  workload: vi.fn(),
+  myTimesheets: vi.fn(),
+  schedules: vi.fn(),
+  hashBridge: vi.fn<(props: unknown) => null>().mockReturnValue(null),
+}));
+const state = vi.hoisted(() => ({
+  activeWorkspaceId: "org-b",
+  schedulesAvailable: true,
+  options: [
+    { organizationId: "org-a", name: "Organization A", canGovern: false },
+    { organizationId: "org-b", name: "Organization B", canGovern: false },
+  ],
+}));
+
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: vi.fn(),
+  getTranslations: async (namespace?: unknown) => Object.assign(
+    (key: string) => typeof namespace === "string" ? namespace + "." + key : key,
+    { has: () => true },
+  ),
+}));
+vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
+vi.mock("@/lib/company/active-organization", () => ({
+  getWorkspaceContext: async () => ({ activeWorkspaceId: state.activeWorkspaceId }),
+}));
+vi.mock("@/lib/time/viewer-day", () => ({
+  viewerWorkToday: async () => ({ todayIso: "2026-11-27" }),
+}));
+vi.mock("@/lib/timesheets/timesheets", () => ({
+  getMyJournalWorkHours: reads.workload,
+  getTimesheetsOverview: (...args: unknown[]) => {
+    reads.myTimesheets(...args);
+    return {
+    status: "ok", mine: [], org: [], workerNames: new Map(), workflows: new Map(),
+    templates: new Map(state.options.map(o => [o.organizationId, { published: true }])),
+    orgOptions: state.options, error: null,
+    };
+  },
+}));
+vi.mock("@/lib/timesheets/timesheets-actions", () => ({
+  createTimesheetAction: vi.fn(), installTimesheetApprovalPackAction: vi.fn(),
+  refreshTimesheetAction: vi.fn(), reopenTimesheetAction: vi.fn(),
+  submitTimesheetAction: vi.fn(), syncTimesheetDecisionAction: vi.fn(),
+}));
+
+vi.mock("@/lib/timesheets/timesheet-schedule-actions", () => ({ saveTimesheetScheduleAction: vi.fn() }));
+vi.mock("@/lib/timesheets/timesheet-schedules", () => ({
+  getTimesheetSchedules: (...args: unknown[]) => {
+    reads.schedules(...args);
+    return { available: state.schedulesAvailable,
+    schedules: [{ id:'schedule-b',organization_id:'org-b',definition_id:'template-b',frequency:'weekly',local_time:'09:15:00',time_zone:'Europe/Vilnius',weekday:2,enabled:true,next_run_at:'2026-12-01T07:15:00Z',last_outcome:null,last_run_at:null }],
+    templates: [{ id:'template-a',organization_id:'org-a',name:'Approvers A' },{ id:'template-b',organization_id:'org-b',name:'Approvers B' }],
+    };
+  },
+}));
+
+vi.mock("@/lib/planning/planning", () => ({ getPlanning: reads.calendar }));
+vi.mock("@/components/app/organization/organization-doors-server", () => ({ OrganizationDoorsServer: () => null }));
+vi.mock("@/components/app/hash-tab-redirect", () => ({ HashTabRedirect: reads.hashBridge }));
+vi.mock("@/components/app/planning/derived-period-evidence", () => ({ DerivedPeriodEvidence: () => null }));
+
+import PlanningPage, { generateMetadata } from "@/app/[locale]/dashboard/planning/page";
+import { PLANNING_SOURCE_TYPES } from "@/lib/planning/planning-model";
+import { TimesheetsSection } from "@/app/[locale]/dashboard/planning/timesheets-section";
+
+async function organizationOptions() {
+  const html = renderToStaticMarkup(await TimesheetsSection({ locale: "en", notice: null }));
+  const select = html.match(/<select[^>]*id="timesheet-org"[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? "";
+  const options = select.match(/<option[^>]*>/g) ?? [];
+  return {
+    values: options.map(tag => tag.match(/value="([^"]*)"/)?.[1]),
+    selected: options.find(tag => tag.includes('selected=""'))?.match(/value="([^"]*)"/)?.[1],
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.activeWorkspaceId = "org-b";
+  state.schedulesAvailable = true;
+  reads.calendar.mockResolvedValue({
+    status: "ok", items: [], journalConfirmedIds: null,
+    sources: Object.fromEntries(PLANNING_SOURCE_TYPES.map((id) => [id, { status: "ok", count: 0 }])),
+  });
+  reads.workload.mockResolvedValue({ status: "ok", days: [] });
+});
+
+describe("the timesheet form's organization", () => {
+  it("starts in the displayed organization even when it is not first, preserving both choices", async () => {
+    expect(await organizationOptions()).toEqual({ values: ["org-a", "org-b"], selected: "org-b" });
+  });
+
+  it("follows a subsequent workspace render", async () => {
+    expect((await organizationOptions()).selected).toBe("org-b");
+    state.activeWorkspaceId = "org-a";
+    expect((await organizationOptions()).selected).toBe("org-a");
+  });
+
+  it.each(["personal", "org-not-eligible"])("keeps the existing eligible fallback for %s without adding an organization", async (workspaceId) => {
+    state.activeWorkspaceId = workspaceId;
+    expect(await organizationOptions()).toEqual({ values: ["org-a", "org-b"], selected: "org-a" });
+  });
+});
+
+describe("timesheet schedule settings",()=>{
+  it("keeps opt-in and recipients separate for each organization",async()=>{
+    const html=renderToStaticMarkup(await TimesheetsSection({locale:"en",notice:null}));
+    const forms=html.match(/<form[\s\S]*?<\/form>/g)??[];
+    const a=forms.find(f=>f.includes('value="org-a"')&&f.includes('name="frequency"'))??'';
+    const b=forms.find(f=>f.includes('value="org-b"')&&f.includes('name="frequency"'))??'';
+    expect(a).toContain('value="template-a"');expect(a).not.toContain('value="template-b"');
+    expect(a.match(/<input[^>]*name="enabled"[^>]*>/)?.[0]).not.toContain('checked');
+    expect(b).toContain('value="template-b"');expect(b).not.toContain('value="template-a"');
+    expect(b.match(/<input[^>]*name="enabled"[^>]*>/)?.[0]).toContain('checked');
+    expect(b).toContain('value="09:15"');expect(b).toContain('value="Europe/Vilnius"');
+    expect(b).toContain('<option value="weekly" selected="">');
+    expect(html).toContain('/dashboard/network#approvals');
+  });
+  it("does not show a writable scheduling form when settings cannot be read",async()=>{
+    state.schedulesAvailable=false;
+    const html=renderToStaticMarkup(await TimesheetsSection({locale:"en",notice:null}));
+    expect(html).not.toContain('name="frequency"');expect(html).toContain('readError');
+    expect(html).toContain('data-testid="timesheet-create-form"');
+  });
+});
+
+async function renderPlanning(query: Record<string, string>) {
+  const stream = await renderToReadableStream(createElement(PlanningPage, {
+    params: Promise.resolve({ locale: "en" }),
+    searchParams: Promise.resolve(query),
+  }));
+  return new Response(stream).text();
+}
+
+const origin = { view: "agenda", date: "2026-11-26", source: "journal" };
+
+describe("the planning document title names the selected screen", () => {
+  it.each([
+    { query: {}, title: "planning.title" },
+    { query: { section: "timesheets" }, title: "timesheets.title" },
+    { query: { ts: "submitted" }, title: "timesheets.title" },
+    { query: { ts: "schedule_saved" }, title: "timesheets.title" },
+    { query: { ts: "unknown" }, title: "planning.title" },
+  ])("returns $title for $query", async ({ query, title }) => {
+    await expect(generateMetadata({
+      params: Promise.resolve({ locale: "en" }),
+      searchParams: Promise.resolve(query),
+    })).resolves.toEqual({ title: title + " · LabourMarket.ai" });
+  });
+});
+
+describe("Calendar and Timesheets load only the selected view", () => {
+  it("shows the Timesheets card with a validated return context without loading timesheets or schedules", async () => {
+    const html = await renderPlanning({ ...origin, ts: "unknown" });
+    expect(html).toContain('data-testid="planning-views"');
+    expect(html).toContain('href="/dashboard/planning?section=timesheets&amp;view=agenda&amp;date=2026-11-26&amp;source=journal"');
+    expect(html).not.toContain('data-testid="timesheets-section"');
+    expect(reads.calendar).toHaveBeenCalledOnce();
+    expect(reads.workload).toHaveBeenCalledOnce();
+    expect(reads.myTimesheets).not.toHaveBeenCalled();
+    expect(reads.schedules).not.toHaveBeenCalled();
+    expect(reads.hashBridge).not.toHaveBeenCalled();
+  });
+
+  it("allows a legacy fragment on the ordinary calendar without a notice query", async () => {
+    await renderPlanning(origin);
+    expect(reads.hashBridge.mock.calls[0]?.[0]).toMatchObject({
+      tabByAnchor: { timesheets: "timesheets" }, current: "calendar", param: "section",
+    });
+  });
+
+  it.each([["section", "timesheets"], ["ts", "submitted"], ["ts", "schedule_saved"]])(
+    "opens Timesheets with %s=%s, preserving context without calendar reads",
+    async (key, value) => {
+      const html = await renderPlanning({ ...origin, [key]: value });
+      expect(html).toContain('data-testid="timesheets-section"');
+      expect(html).toContain('data-testid="planning-timesheets-back"');
+      expect(html).toContain('href="/dashboard/planning?view=agenda&amp;date=2026-11-26&amp;source=journal"');
+      expect(html).toContain('name="calendarOrigin" value="view=agenda&amp;date=2026-11-26&amp;source=journal"');
+      expect(html.match(/id="timesheets"/g)).toHaveLength(1);
+      expect(html).not.toContain('data-testid="planning-views"');
+      if (key === "ts") expect(html).toContain("timesheets-notice-" + value);
+      expect(reads.calendar).not.toHaveBeenCalled();
+      expect(reads.workload).not.toHaveBeenCalled();
+      expect(reads.myTimesheets).toHaveBeenCalledOnce();
+      expect(reads.schedules).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("drops invalid dates and calendar origins without constructing an arbitrary destination", async () => {
+    const html = await renderPlanning({
+      section: "timesheets", view: "//elsewhere.example", date: "2026-11-31", source: "<invalid>",
+    });
+    expect(html).toContain('href="/dashboard/planning"');
+    expect(html).not.toContain('name="calendarOrigin"');
+    expect(html).not.toContain("elsewhere.example");
+  });
+});

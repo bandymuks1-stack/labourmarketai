@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { describeConversationCard } from "@/lib/communication/conversation-display";
 import { readCounterpartIdentities } from "@/lib/communication/contact-permission";
 import { readConversationSourceContexts } from "@/lib/communication/conversation-source";
-import { getUnreadConversationIds } from "@/lib/communication/unread";
+import { getUnreadConversationIdsResult } from "@/lib/communication/unread";
 import { getConversationPreviews } from "@/lib/communication/inbox-preview";
 import { isSyntheticFixtureLabel, isSyntheticViewer } from "@/lib/qa/synthetic-fixture";
 import {
@@ -58,14 +58,15 @@ export default async function CommunicationListPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{ notice?: string; support?: string; view?: string }>;
 }) {
   const { locale } = await params;
   // Honest failure surface for the "message worker / company" entry points:
   // when openDirectConversationAction cannot open a conversation it lands here
   // with ?notice=cannot_open so we can show a restricted state — never a silent
   // bounce, never a fake "sent".
-  const { notice } = await searchParams;
+  const { notice, support, view } = await searchParams;
+  const unreadOnly = view === "unread";
   const showCannotOpen = notice === "cannot_open";
   // A thread the person was removed from (its page redirects here): say so,
   // with nothing about the thread itself.
@@ -76,30 +77,56 @@ export default async function CommunicationListPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/auth/login?next=/${locale}/dashboard/communication`);
+  if (!user) {
+    const suffix = support === "work-review" || support === "access" ? `?support=${support}` : unreadOnly ? "?view=unread" : "";
+    const next = `/${locale}/dashboard/communication${suffix}`;
+    redirect(`/${locale}/auth/login?next=${encodeURIComponent(next)}`);
+  }
+
+  if (support === "work-review") {
+    const review = await getTranslations("companyModel.today");
+    return (
+      <div className="mx-auto flex w-full max-w-content flex-col gap-4">
+        <PageTitle>{review("reviewHelp")}</PageTitle>
+        <SupportConversationLauncher locale={locale} initialSubject={review("reviewHelp")} />
+      </div>
+    );
+  }
+  if (support === "access") {
+    return <div className="mx-auto flex w-full max-w-content flex-col gap-4">
+      <PageTitle>{t("launcher.openLabel")}</PageTitle>
+      <SupportConversationLauncher locale={locale} initialSubject={t("launcher.openLabel")} />
+    </div>;
+  }
 
   // A PERSONAL inbox (2026-10-18): only threads the viewer actively takes part
   // in. `conversations_select` also admits `is_admin()`, so a platform admin's
   // inbox listed every other person's private threads (and every QA walk's
   // synthetic thread). Admin oversight belongs on admin surfaces, never here.
-  const conversationsRes = await asAny(supabase)
+  const inboxQuery = () => asAny(supabase)
     .from("conversations")
     .select("id, subject, kind, created_by, updated_at, conversation_participants!inner(profile_id)")
     .eq("conversation_participants.profile_id", user.id)
     .is("conversation_participants.revoked_at", null)
-    .order("updated_at", { ascending: false })
-    .limit(100);
-  // FAILED ≠ EMPTY: a read that errored must not render as "no conversations
-  // yet" — the person would believe their threads are gone.
-  const conversationsFailed = Boolean(conversationsRes.error);
+    .order("updated_at", { ascending: false });
+  const [unread, inbox] = await Promise.all([
+    getUnreadConversationIdsResult(),
+    unreadOnly ? null : inboxQuery().limit(100),
+  ]);
+  // Focused inboxes start from the bell's IDs so older unread threads cannot
+  // fall out of the ordinary 100-row inbox. Batches bound each query URL.
+  const unreadIds = unread.status === "ok" ? unread.ids : new Set<string>();
+  const unreadBatches: string[][] = [];
+  if (unreadOnly) {
+    const ids = [...unreadIds];
+    for (let offset = 0; offset < ids.length; offset += 75) unreadBatches.push(ids.slice(offset, offset + 75));
+  }
+  const results = inbox ? [inbox] : await Promise.all(unreadBatches.map((ids) => inboxQuery().in("id", ids)));
+  // Keep the personal participation and revocation checks in every focused read.
+  const conversationsFailed = (unreadOnly && unread.status !== "ok") || results.some((res) => res.error);
   const fetched: ConversationRow[] = conversationsFailed
     ? []
-    : ((conversationsRes.data ?? []) as ConversationRow[]);
-
-  // REAL unread state (audit PR5): a counterpart message newer than the
-  // caller's last_read_at — shared with the nav badge and the bell, so the
-  // list, badge and panel can never drift apart.
-  const unreadIds = await getUnreadConversationIds();
+    : results.flatMap((res) => (res.data ?? []) as ConversationRow[]);
 
   // Inbox contract: unread first, then latest activity. Both groups keep
   // the query's updated_at desc order (stable partition), so on mobile the
@@ -109,10 +136,10 @@ export default async function CommunicationListPage({
   // visible structure, not just an invisible sort.
   // Newest-message preview per thread (sender + first line) — WHAT is new,
   // visible without opening every thread.
-  const previews = await getConversationPreviews(
-    fetched.map((c) => c.id),
-    user.id,
-  );
+  const previews = unreadOnly
+    ? new Map((await Promise.all(unreadBatches.map((ids) => getConversationPreviews(ids, user.id))))
+        .flatMap((batch) => [...batch]))
+    : await getConversationPreviews(fetched.map((c) => c.id), user.id);
   // Synthetic QA threads never reach a real person's inbox (the one rule in
   // lib/qa/synthetic-fixture.ts); a documented QA identity still sees them.
   const listed = isSyntheticViewer(user)
@@ -165,7 +192,7 @@ export default async function CommunicationListPage({
   // home is here under Žinutės. Surface them ONLY when there is a real pending
   // incoming count (> 0); 0 on any missing-data state, so no fake badge.
   const tBookings = await getTranslations("bookings");
-  const pendingBookings = await getPendingIncomingBookingCount();
+  const pendingBookings = unreadOnly ? 0 : await getPendingIncomingBookingCount();
 
   // ONE card renderer for both sections (unread / earlier) — the card model,
   // honesty rules and testids are identical wherever a thread renders.
@@ -450,13 +477,13 @@ export default async function CommunicationListPage({
       {/* "Reikia jūsų dėmesio" — real new work instructions surfaced here so an
           urgent instruction is not hidden on a separate page. Renders nothing
           when there is nothing to attend to (honest, no fake urgency). */}
-      <AttentionInstructions />
+      {!unreadOnly && <AttentionInstructions />}
 
       {/* Booking proposals live here (request/communication objects). Shown only
           when there is a REAL pending incoming count — never a fake badge. */}
       {pendingBookings > 0 && (
         <Link
-          href={"/dashboard/bookings" as "/dashboard"}
+          href={"/dashboard/bookings?view=incoming-pending" as "/dashboard"}
           data-testid="communication-bookings-link"
           className="flex items-center justify-between gap-3 rounded-md border border-brand-blue/40 bg-brand-blue/5 px-3 py-2 text-sm text-text-primary hover:border-brand-blue"
         >
@@ -478,7 +505,7 @@ export default async function CommunicationListPage({
           on its own thread route (translation, attachments, composer). */}
       <div
         data-testid="communication-workspace"
-        className="grid gap-4 lg:min-h-[28rem] lg:grid-cols-[minmax(18rem,24rem)_1fr]"
+        className={unreadOnly ? "grid gap-4" : "grid gap-4 lg:min-h-[28rem] lg:grid-cols-[minmax(18rem,24rem)_1fr]"}
       >
         <section
           data-testid="communication-list-pane"
@@ -491,6 +518,10 @@ export default async function CommunicationListPage({
             data-testid="communication-load-error"
           >
             {t("loadError")}
+          </p>
+        ) : conversations.length === 0 && unreadOnly ? (
+          <p role="status" className="card-border p-4 text-sm text-text-secondary">
+            {t("sections.unread")} <span className="font-mono tabular-nums">0</span>
           </p>
         ) : conversations.length === 0 ? (
           <div className="card-border flex flex-col gap-3 p-4" data-testid="communication-empty">
@@ -555,7 +586,7 @@ export default async function CommunicationListPage({
             all (local UX review 2026-10-24, row 5.17). It stays visible at
             every width; on a phone it is compact (no icon, less padding), so
             the empty state's own CTA keeps the first place. */}
-        <section
+        {!unreadOnly && <section
           data-testid="communication-thread-pane"
           className="flex min-w-0 flex-col"
         >
@@ -587,7 +618,7 @@ export default async function CommunicationListPage({
               <p className="max-w-sm text-meta text-text-muted">{t("footnote")}</p>
             </div>
           </Card>
-        </section>
+        </section>}
       </div>
     </div>
   );

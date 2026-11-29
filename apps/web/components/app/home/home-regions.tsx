@@ -24,6 +24,7 @@ import type {
 import type { ActiveLocale } from "@/lib/i18n/config";
 import { Link } from "@/lib/i18n/navigation";
 import type { GrowthDirection } from "@/lib/journal/growth-reading";
+import { journalCheckRecordsHref } from "@/lib/journal/journal-record-selection";
 import { FIT_BAND_ORDER } from "@/lib/opportunities/fit-band";
 import { formatUtcDate } from "@/lib/time/display";
 import {
@@ -199,8 +200,8 @@ export async function HomeWaitingView({
   const fmtHours = (h: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(h);
   const unitName = (slug: string) => (tUnits.has(slug) ? tUnits(slug) : slug);
 
-  /** A door carries its own route; the journal's own items open the journal. */
-  const openItemHref = (item: TodayOpenItem): string => ("href" in item ? item.href : "/dashboard/journal");
+  const openItemHref = (item: TodayOpenItem): string =>
+    item.kind === "check" ? journalCheckRecordsHref(item.check) : item.href;
   const openItemText = (item: TodayOpenItem): string => {
     switch (item.kind) {
       case "offers":
@@ -263,7 +264,9 @@ export async function HomeWaitingView({
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between" data-testid="today-next">
           <div className="min-w-0">
             <p className="font-display text-body font-semibold text-text-primary sm:text-card-title">{tCard(`next.${next.next.dim}`)}</p>
-            <p className={`mt-1 ${NOTE}`}>{tCard(next.next.whyKey)}</p>
+            {/* No "why" line under the action (owner decisions 0032 and 0034:
+                no explanatory text; the action names itself). The chat's
+                player card still says why when asked. */}
             {next.next.stale ? (
               <p className={`mt-1 ${NOTE}`} data-testid="today-next-stale">
                 {tCard("stale.body")}
