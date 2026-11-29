@@ -36,6 +36,7 @@ export type PremiumActionIcon = ComponentType<{
 }>;
 
 export interface PremiumActionCardProps {
+  readonly id?: string;
   readonly href: string;
   readonly documentLink?: boolean;
   readonly prefetch?: boolean;
@@ -59,6 +60,7 @@ export interface PremiumActionCardProps {
 }
 
 export function PremiumActionCard({
+  id,
   href,
   documentLink = false,
   prefetch,
@@ -80,6 +82,7 @@ export function PremiumActionCard({
   const Link = documentLink ? LocalizedDocumentLink : ClientLink;
   return (
     <Link
+      id={id}
       href={href as "/dashboard"}
       {...(documentLink ? {} : { prefetch, onNavigate })}
       aria-current={active ? "page" : undefined}
