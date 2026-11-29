@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import lt from "../../messages/lt.json";
 
 import { test, expect, type Browser, type Locator, type Page } from "./prod-walk";
 import { bearerOf, qaApi, qaAppOrigin } from "./prod-qa-api";
@@ -459,7 +460,8 @@ test("5. an independent agency sees neither the exact plan nor the exact leave i
     await expect(page).toHaveURL(new URL(dayHref, qaAppOrigin()).href, TRANSITION);
     await expect(page.getByTestId("planning-day-view")).toBeVisible(TRANSITION);
     await expect(page.getByTestId("planning-date-picker").locator('input[type="date"]')).toHaveValue(DAY);
-    await expect(page.getByTestId("planning-source-note-absence-error")).toHaveCount(0);
+    const sourceNotes = page.getByTestId("planning-source-notes");
+    await expect(sourceNotes.getByText(lt.planning.sourceNotes.absenceError, { exact: true })).toHaveCount(0);
     await expect(page.getByTestId(`planning-item-plan:${planId}`)).toHaveCount(0);
     await expect(page.getByTestId(`planning-item-absence:${absenceId}`)).toHaveCount(0);
   });
