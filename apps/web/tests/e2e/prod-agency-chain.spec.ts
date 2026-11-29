@@ -446,7 +446,7 @@ test("A-6. the client answers the offer", async ({ browser }) => {
     await page.getByTestId("notification-bell").first().click();
     expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
     const link = page.locator(
-      `[data-testid="notification-row"][data-notification-type="event_candidate_offer_received"] a[href$="&request=${requestId}"]`,
+      `[data-testid="notification-row"][data-notification-type="event_candidate_offer_received"] a[href$="&request=${requestId}"]:visible`,
     );
     await expect(link, "this run's agency offer is in the client's bell").toBeVisible({ timeout: 30_000 });
     await link.click();
@@ -550,7 +550,7 @@ test("A-7. the agency sees the decision and talks to the client in one thread", 
   if (OFFER_NOTIFICATIONS) {
     await page.getByTestId("notification-bell").first().click();
     const link = page.locator(
-      `[data-testid="notification-row"][data-notification-type^="event_candidate_offer_answered"] a[href$="&offer=${offerId}"]`,
+      `[data-testid="notification-row"][data-notification-type^="event_candidate_offer_answered"] a[href$="&offer=${offerId}"]:visible`,
     );
     expect(offerId).not.toBe("");
     await expect(link, "the client's answer for this exact offer is in the agency's bell").toBeVisible({ timeout: 30_000 });

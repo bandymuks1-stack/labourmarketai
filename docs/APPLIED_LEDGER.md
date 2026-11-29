@@ -2879,3 +2879,13 @@ versions never match file prefixes by construction, so a push would re-run every
 
 - Applied `20261128142955_experience_reply_moderation_atomic_v1.sql` through Supabase MCP. The production ledger records `experience_reply_moderation_atomic_v1` under version `20261128152916`. The owner-approved SHA-256 is `B888E48138DAF775ED3CE8DC92273EE4EED4A86B36A6E9B90C1C3356E61E883A`.
 - Read-back confirmed the approved function body and preserved execution privileges. The rollback is `20261128142955_experience_reply_moderation_atomic_v1.down.sql`, SHA-256 `9AE890B9B4BE0979CE8A88CBDC3F4CCE4AFD690DBEF1B82438C269CA5AE9B599`.
+
+## 2026-11-23 / 2026-11-24 — entries missing until the 2026-11-29 inventory
+
+Recorded by Claude Code on 2026-11-29. Each item was applied in production earlier and verified at the time, but had no row here. Versions are the production ledger versions. Never re-apply any of these by repository filename.
+
+| Applied | Change | Ledger version | Source | Verified |
+|---|---|---|---|---|
+| 2026-11-23 | Historical records attribution (data, owner-approved 2026-11-23: Lithuanian-named workers belong to UAB Nonstop Group, directly employed; the Polish company's workers stay with it as Nonstop's subcontractor, carrying a `client` party) | data change, no migration file | coordinator session; backup `ops_backup.evidence_move_20261123`; one `audit_logs` row `move_historical_records` | record ids kept; per-organization totals read back |
+| 2026-11-24 | `history_read_grant_v1`: time-boxed, SELECT-only history read grant for the Living CV screens account | 20261124113327 | #3754 (`20261124053000_history_read_grant_v1.sql`) | table, 2 functions, 9 SELECT-only policies read back; every grant was revoked with an audit row |
+| 2026-11-24 | Owner-approved batch #3802 (#3231, #3575, #3620, #3646, #3630): `team_offer_counterpart_v1`, `signup_role_admin_guard_manager_consent_v1`, `journal_lineage_and_metrics_authorship_v1`, `former_member_access_arms_v1`, `membership_invitation_inviter_v1`, `demoted_owner_loses_owner_authority_v1`, `open_need_board_no_client_identity_v1`, `share_refuses_privacy_requests_v1` | 20261124185406, 20261124185441, 20261124190114, 20261124190228, 20261124190239, 20261124190345, 20261124190444, 20261124190507 | #3802 | names and versions read back from `supabase_migrations.schema_migrations` |

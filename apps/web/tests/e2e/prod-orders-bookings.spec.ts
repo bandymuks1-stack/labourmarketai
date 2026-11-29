@@ -165,10 +165,14 @@ test("O-0. the worker's own worker id (own row, own token)", async () => {
   workerProfileId = sub;
 });
 
+// The bell renders one body in the desktop popover and one in the phone sheet;
+// only the one for the current width is visible, so the row is picked by
+// visibility. Exactly one visible row per record: a real duplicate still fails.
 async function openEngagementNotice(page: Page, type: string, destination: string) {
   await page.getByTestId("notification-bell").first().click();
-  const link = page.locator(`[data-testid="notification-row"][data-notification-type="${type}"] a[href$="${destination}"]`);
+  const link = page.locator(`[data-testid="notification-row"][data-notification-type="${type}"] a[href$="${destination}"]:visible`);
   await expect(link).toBeVisible({ timeout: 30_000 });
+  await expect(link, "one notice for this record").toHaveCount(1);
   const target = new URL(`/lt${destination}`, page.url()).href;
   await link.click();
   await page.waitForURL(target, { timeout: 30_000 });
