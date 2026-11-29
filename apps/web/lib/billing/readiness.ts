@@ -44,7 +44,7 @@ export type PricingReadinessState = "draft_pricing" | "owner_confirmed";
  * only future home is `plans.price_eur_monthly`, surfaced after this flips.
  */
 // Owner approval 2026-09-05 (launch pricing): PERSON €0 · ORGANIZATION FREE €0
-// (1 active position) · ORGANIZATION €99/month (no fixed limit on active
+// (1 active position) · START €95/month since 2026-11-29 (no fixed limit on active
 // positions since the owner decision of 2026-10-06). The figure itself lives ONLY in
 // `plans.price_eur_monthly`; this flag only says the table is confirmed.
 export const PRICING_READINESS_STATE: PricingReadinessState = "owner_confirmed";

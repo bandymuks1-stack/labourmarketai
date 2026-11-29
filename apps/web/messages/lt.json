@@ -4771,10 +4771,10 @@
               "humanConfirmNote": "Tai tik pasiūlymai — sprendžiate jūs. Jie niekada nekeičia jūsų skaičių."
             }
           },
-          "errorOpenNeedLimitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „Organizacija“ (99 €/mėn.) organizacijos paskyroje.",
+          "errorOpenNeedLimitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „START“ (95 €/mėn.) organizacijos paskyroje.",
           "errorOpenNeedLimitIndividual": "Ši organizacija pasiekė savo plano aktyvių pozicijų ribą. Niekas nenuskaičiuota ir nepakeista. Susisiekite su mumis.",
           "openNeedUsage": "Aktyvios pozicijos: panaudota {used} iš {limit} · liko {remaining}",
-          "openNeedUsageUpgradeCta": "Aktyvuoti planą „Organizacija“",
+          "openNeedUsageUpgradeCta": "Aktyvuoti planą „START“",
           "openNeedUsageIndividual": "Pasiekėte savo plano ribą. Susisiekite su mumis, kad aptartume jūsų poreikius."
         }
       },
@@ -5782,7 +5782,7 @@
         ]
       },
       "business": {
-        "name": "Organizacija",
+        "name": "START",
         "tagline": "Organizacijoms, kurios aktyviai samdo ir buria komandas",
         "features": [
           "Be fiksuoto aktyvių pozicijų limito",
@@ -5816,7 +5816,7 @@
     "faq": [
       {
         "q": "Kodėl tik vienas mokamas planas?",
-        "a": "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Skiriasi tik mastas: 1 aktyvi pozicija nemokamai, o už 99 €/mėn. — be fiksuoto aktyvių pozicijų limito."
+        "a": "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Skiriasi tik mastas: 1 aktyvi pozicija nemokamai, o už 95 €/mėn. — be fiksuoto aktyvių pozicijų limito."
       },
       {
         "q": "Ar nemokamas planas liks nemokamas?",
@@ -5828,7 +5828,7 @@
       },
       {
         "q": "Ar yra aktyvių pozicijų limitas?",
-        "a": "Nemokamas planas apima 1 aktyvią poziciją. Plane „Organizacija“ nėra fiksuoto aktyvių pozicijų limito. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
+        "a": "Nemokamas planas apima 1 aktyvią poziciją. Plane „START“ nėra fiksuoto aktyvių pozicijų limito. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
       }
     ],
     "priceState": {
@@ -5851,7 +5851,7 @@
       "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą ir tą patį vienintelį mokamą planą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama.",
       "Taip. Asmenims viskas nemokama, o organizacijos registracija ir darbuotojų poreikių skelbimas — nemokami.",
       "Mokėjimas internetu viešai dar neatidarytas, todėl čia nieko nusipirkti negalima. Registracija ir darbuotojų poreikių skelbimas nemokami.",
-      "Plane „Organizacija“ nėra fiksuoto aktyvių pozicijų limito. Mokėjimas internetu dar neatidarytas; nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
+      "Plane „START“ nėra fiksuoto aktyvių pozicijų limito. Mokėjimas internetu dar neatidarytas; nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
     ]
   },
   "privacySelfService": {
@@ -9415,7 +9415,7 @@
       "reopen": "Atidaryti iš naujo",
       "closedNote": "Uždaryta — darbuotojams nerodoma.",
       "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
-      "limitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „Organizacija“ (99 €/mėn.) organizacijos paskyroje.",
+      "limitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „START“ (95 €/mėn.) organizacijos paskyroje.",
       "limitIndividual": "Ši organizacija pasiekė savo plano aktyvių pozicijų ribą. Niekas nenuskaičiuota ir nepakeista. Susisiekite su mumis.",
       "closedCandidatesHistory": "Šis poreikis uždarytas. Žemiau — kas buvo palyginta ir nuspręsta, kol jis buvo atviras: istorija, ne veiksmų sąrašas. Jei norite vėl vertinti kandidatus, atidarykite poreikį iš naujo."
     },
@@ -9571,7 +9571,7 @@
     "plans": {
       "free_worker": "Nemokamas darbuotojas",
       "worker_plus": "Papildomos funkcijos asmenims (nesiūloma)",
-      "company_pilot": "Organizacija",
+      "company_pilot": "START",
       "agency_pilot": "Atskiras agentūrų planas (nesiūlomas)",
       "admin_internal": "Administratorius / vidinis",
       "free_organization": "Organizacija (nemokamas)"
@@ -9970,7 +9970,7 @@
   "conciergeOffer": {
     "banner": {
       "badge": "Ankstyvoji prieiga",
-      "bodyLive": "Organizacijos planą galima aktyvuoti paskyroje saugiu mokėjimu. Pirmuosius klientus vis tiek aptarnaujame tiesiogiai: darbuotojų užklausa pateikiama nemokamai, o galutinę apimtį suderiname prieš pradedant.",
+      "bodyLive": "Planą „START“ galima aktyvuoti paskyroje saugiu mokėjimu. Pirmuosius klientus vis tiek aptarnaujame tiesiogiai: darbuotojų užklausa pateikiama nemokamai, o galutinę apimtį suderiname prieš pradedant.",
       "body": "Vieši mokėjimai dar neįjungti. Pirmuosius klientus aptarnaujame tiesiogiai: darbuotojų užklausos pateikimas nemokamas, o galutinė kaina visada patvirtinama su tavimi prieš pradedant bet kokį mokamą darbą.",
       "cta": "Pateikti darbuotojų užklausą"
     },
@@ -11508,8 +11508,8 @@
       "hint": "Vieną kartą pasitikrina mokėjimų tiekėją šiai darbo erdvei. Tik skaito - niekas nenuskaičiuojama ir nekeičiama."
     },
     "subscribe": {
-      "title": "Planas „Organizacija“",
-      "cta": "Aktyvuoti planą „Organizacija“",
+      "title": "Planas „START“",
+      "cta": "Aktyvuoti planą „START“",
       "note": "Nukreipsime jus į Stripe Checkout; prenumerata susiejama su šia organizacija.",
       "chargedToday": "Be nemokamo bandomojo laikotarpio: pirmas mėnuo apmokamas šiandien per Stripe Checkout, vėliau kas mėnesį, kol atšauksite. Prieš mokant Stripe parodys tikslią sumą su PVM."
     }
@@ -14492,7 +14492,7 @@
         "errorDuplicateName": "Jau turite organizaciją tokiu pavadinimu. Pasirinkite kitą pavadinimą.",
         "errorStale": "Kol peržiūrėjote, kažkas pasikeitė (pvz., aktyvi darbo erdvė). Niekas neišsaugota — pradėkite iš naujo.",
         "errorConflict": "Ši reikšmė jau skiriasi. Atidarykite išplėstinį režimą, kad pakeistumėte.",
-        "errorOpenNeedLimitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „Organizacija“ (99 €/mėn.) organizacijos paskyroje.",
+        "errorOpenNeedLimitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „START“ (95 €/mėn.) organizacijos paskyroje.",
         "errorOpenNeedLimitIndividual": "Ši organizacija pasiekė savo plano aktyvių pozicijų ribą. Niekas nenuskaičiuota ir nepakeista. Susisiekite su mumis.",
         "errorCountryRequired": "Nurodykite vietos šalį (pavadinimą arba kodą, pvz., Švedija arba SE)."
       },
@@ -20705,8 +20705,8 @@
     "notSameWork": "Šie įrašai jau nebeatitinka vienas kito — atnaujinkite puslapį."
   },
   "pilotPass": {
-    "title": "Organizacijos planas — {days} dienų pilotas už 1 €",
-    "intro": "Sumokėkite 1 € vieną kartą ir jūsų organizacija {days} dienas gauna mokamą Organizacijos planą. Ką jis prideda prie nemokamo plano: be ribos vienu metu atvirų pozicijų ir darbuotojų poreikių (nemokamame plane – vienas). Susirašinėjimas, kandidatų santraukos, komandų parinkimas ir rezervacijos lieka prieinami kaip ir nemokamame plane.",
+    "title": "Planas „START“ — {days} dienų pilotas už 1 €",
+    "intro": "Sumokėkite 1 € vieną kartą ir jūsų organizacija {days} dienas gauna mokamą planą „START“. Ką jis prideda prie nemokamo plano: be ribos vienu metu atvirų pozicijų ir darbuotojų poreikių (nemokamame plane – vienas). Susirašinėjimas, kandidatų santraukos, komandų parinkimas ir rezervacijos lieka prieinami kaip ir nemokamame plane.",
     "terms": "Vienkartinis mokėjimas. Niekas neatsinaujina ir daugiau nenuskaičiuojama: po {days} dienų planas baigiasi savaime ir organizacija grįžta į nemokamą planą. Planas pasirodo žemiau, kai tik Stripe patvirtina mokėjimą.",
     "pay": "Mokėti 1 € — {days} dienų pilotas",
     "status": {
@@ -20724,7 +20724,7 @@
     },
     "elsewhere": "Viršuje esančiame erdvių pasirinkime pasirinkite {organization} — pilotas pradedamas iš tos organizacijos erdvės.",
     "invite": {
-      "line": "Sumokėkite 1 € vieną kartą ir gaukite mokamą Organizacijos planą {days} dienoms. Niekas neatsinaujina.",
+      "line": "Sumokėkite 1 € vieną kartą ir gaukite mokamą planą „START“ {days} dienoms. Niekas neatsinaujina.",
       "cta": "Atidaryti pilotą"
     }
   },

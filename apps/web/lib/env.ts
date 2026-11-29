@@ -108,7 +108,9 @@ const schema = z.object({
   // TRIAL SWITCH (owner 2026-10-21): "false" = a NEW organization subscription
   // is paid from the first day (no automatic 14-day trial). It changes only
   // checkouts started from now on — an existing subscription keeps its terms.
-  BILLING_TRIAL_ENABLED: z.enum(["true", "false"]).default("true"),
+  // OFF by default since the owner decision of 2026-11-29: no public trial — free use
+  // already exists without buying a plan. Only an explicit "true" turns it on.
+  BILLING_TRIAL_ENABLED: z.enum(["true", "false"]).default("false"),
   // The organization pilot pass (pilot-pass-core): 1 € once → the paid
   // Organization plan for the pilot period. Off unless the owner switches it on.
   BILLING_PILOT_PASS_ENABLED: z.enum(["true", "false"]).default("false"),
