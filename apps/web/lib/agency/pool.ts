@@ -1,7 +1,10 @@
 import "server-only";
 
+import { CONFIRMABLE_ENTRY_BY_WORKER_COLUMNS, confirmedEntriesByWorker } from "@/lib/journal/review-status";
+import { liveJournalEntriesOnly } from "@/lib/journal/journal-list-core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { agencyBoardBurstLimited } from "@/lib/agency/board-abuse-guard";
 import { createClient } from "@/lib/supabase/server";
 import {
   getOwnAgency,
@@ -23,9 +26,22 @@ import {
  *   - worker documents are NEVER read here (owner-only RLS). Country
  *     readiness is an AGGREGATE of availability + declared countries only;
  *     document-level readiness waits for the consent switch (draft + gate);
- *   - demand positioning rides the S5 draft RPCs
- *     (list_open_demand_for_agencies / mark_agency_can_offer) and degrades
- *     to an honest needs-gate state until the owner applies the draft.
+ *   - demand positioning rides list_open_demand_for_agencies /
+ *     mark_agency_can_offer, which are APPLIED in production (both verified
+ *     present 2026-09-14; this header called them "S5 draft RPCs ... until
+ *     the owner applies the draft"). The needs-gate state stays for a
+ *     database without them.
+ *
+ * NOT MOUNTED, AND RETIRED. `getAgencyPool()` has no caller anywhere in the
+ * product, and neither does `markCanOfferAction`; the only "pool" on a page is
+ * the clearly labelled marketing preview built from `content/placeholders.ts`.
+ * This header used to say that which of the two agency models a screen should
+ * be built on was an open owner decision. IT WAS ANSWERED on 2026-09-14
+ * (#1740): Model B — the agency<->client bridge, `lib/agency/bridge-*.ts` — is
+ * canonical, and this Model A pool is RETIRED on the record as ORG-10. Do not
+ * mount it. `lib/guards/agency-model-b-canonical-v1.test.ts` bans importing
+ * this module from any route or component for exactly that reason; the file
+ * stays so the product's own history remains readable.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -97,6 +113,13 @@ const RPC_NOT_FOUND = new Set(["42883", "PGRST202"]);
 export async function getAgencyPool(): Promise<AgencyPoolResult> {
   const agency = await getOwnAgency();
   if (!agency) return { kind: "no-agency" };
+  // Bulk reading is limited per account and IP (owner decision 2026-11-22).
+  {
+    const {
+      data: { user },
+    } = await (await createClient()).auth.getUser();
+    if (!user || (await agencyBoardBurstLimited("read", user.id))) return { kind: "error", message: "rate_limited" };
+  }
 
   const linked = await listActiveAgencyWorkers(agency.id);
   if (linked.kind === "needs-migration") return { kind: "needs-migration" };
@@ -168,37 +191,22 @@ export async function getAgencyPool(): Promise<AgencyPoolResult> {
   const confirmationsByWorker = new Map<string, number>();
   if (linkedIds.length > 0) {
     try {
-      const { data: entryRows } = await asAny(supabase)
-        .from("journal_entries")
-        .select("id, worker_id")
-        .in("worker_id", linkedIds);
-      const entryIds: string[] = [];
-      const entryWorker = new Map<string, string>();
-      for (const e of (entryRows ?? []) as { id: string; worker_id: string }[]) {
+      const { data: entryRows } = await liveJournalEntriesOnly(
+        asAny(supabase).from("journal_entries").select(CONFIRMABLE_ENTRY_BY_WORKER_COLUMNS).in("worker_id", linkedIds),
+      );
+      const entries = (entryRows ?? []) as Parameters<typeof confirmedEntriesByWorker>[0];
+      for (const e of entries) {
         entriesByWorker.set(
           e.worker_id,
           (entriesByWorker.get(e.worker_id) ?? 0) + 1,
         );
-        entryIds.push(e.id);
-        entryWorker.set(e.id, e.worker_id);
       }
+      // Confirmed entries by the one rule: employer decisions only (decision 0018), and
+      // never the person's own (EVID-2).
+      const confirmed = confirmedEntriesByWorker(entries);
       for (const id of linkedIds) {
         entriesByWorker.set(id, entriesByWorker.get(id) ?? 0);
-        confirmationsByWorker.set(id, 0);
-      }
-      if (entryIds.length > 0) {
-        const { data: confRows } = await asAny(supabase)
-          .from("journal_entry_confirmations")
-          .select("entry_id")
-          .in("entry_id", entryIds);
-        for (const c of (confRows ?? []) as { entry_id: string }[]) {
-          const wid = entryWorker.get(c.entry_id);
-          if (!wid) continue;
-          confirmationsByWorker.set(
-            wid,
-            (confirmationsByWorker.get(wid) ?? 0) + 1,
-          );
-        }
+        confirmationsByWorker.set(id, confirmed.get(id) ?? 0);
       }
     } catch {
       // bridge reads failed → stay locked (null)
@@ -328,6 +336,7 @@ export type MarkCanOfferOutcome =
   | "not_agency"
   | "request_not_found"
   | "request_not_open"
+  | "rate_limited"
   | "needs_gate"
   | "error";
 
@@ -340,6 +349,11 @@ export async function markAgencyCanOffer(
 ): Promise<MarkCanOfferOutcome> {
   try {
     const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return "not_agency";
+    if (await agencyBoardBurstLimited("offer", user.id)) return "rate_limited";
     const { data, error } = await asAny(supabase).rpc("mark_agency_can_offer", {
       p_request_id: requestId,
       p_note: note,

@@ -5,11 +5,13 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { isCommunicationLocale } from "@/lib/i18n/config";
 import {
   MESSAGE_RATE_CAP,
   evaluateRateCap,
   rateCapWindowStartIso,
 } from "@/lib/communication/rate-caps";
+import { notifyNewMessageRecipients } from "@/lib/communication/communication-core";
 
 /**
  * Work-instructions server actions (slice work-instructions-v1).
@@ -82,7 +84,7 @@ export async function sendWorkInstructionAction(
     return { ok: false, code: "invalid" };
   }
 
-  const { error } = projectId
+  const { data: messageId, error } = projectId
     ? await asAny(supabase).rpc("send_work_instruction_to_project", {
         p_worker_profile_id: workerProfileId,
         p_body: body,
@@ -104,6 +106,19 @@ export async function sendWorkInstructionAction(
     return { ok: false, code: "error", message: error.message };
   }
 
+  // MSG-3: the worker is told a new message arrived, through the one emitter
+  // every message uses. The RPC returns the message id; its thread is read
+  // under the sender's own session. Best-effort: the instruction is sent.
+  if (typeof messageId === "string" && messageId) {
+    const { data: row } = await asAny(supabase)
+      .from("conversation_messages")
+      .select("conversation_id")
+      .eq("id", messageId)
+      .maybeSingle();
+    const conversationId = (row as { conversation_id?: string } | null)?.conversation_id;
+    if (conversationId) await notifyNewMessageRecipients(supabase, user.id, conversationId);
+  }
+
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -117,6 +132,11 @@ export async function sendWorkInstructionAction(
 export async function requestInstructionClarificationAction(
   conversationId: string,
   body: string,
+  /** The worker's language (their UI locale). Stamped as `original_language`
+   *  through the same communication-language rule as `sendMessage`, so the
+   *  manager reads the reply through the translation resolver like any other
+   *  message instead of an unlabelled, never-translated line. Unknown → NULL. */
+  locale?: string,
 ): Promise<InstructionActionResult> {
   const supabase = await createClient();
   const {
@@ -146,14 +166,30 @@ export async function requestInstructionClarificationAction(
     return { ok: false, code: "rate_limited" };
   }
 
-  const { error } = await asAny(supabase)
+  const originalLanguage =
+    typeof locale === "string" && isCommunicationLocale(locale) ? locale : null;
+  let insert = await asAny(supabase)
     .from("conversation_messages")
     .insert({
       conversation_id: conversationId,
       author_id: user.id,
       body: text.slice(0, 10000),
       is_clarification_request: true,
+      original_language: originalLanguage,
     });
+  if (insert.error?.code === UNDEFINED_COLUMN && /original_language/.test(insert.error.message ?? "")) {
+    // Same honest degrade as sendMessage: a stack without the language
+    // column still accepts the reply, unlabelled.
+    insert = await asAny(supabase)
+      .from("conversation_messages")
+      .insert({
+        conversation_id: conversationId,
+        author_id: user.id,
+        body: text.slice(0, 10000),
+        is_clarification_request: true,
+      });
+  }
+  const { error } = insert;
 
   if (error) {
     if (migMissing(error.code)) return { ok: false, code: "needs_migration" };
@@ -161,6 +197,9 @@ export async function requestInstructionClarificationAction(
     console.error("[instructions] clarification failed:", error.message);
     return { ok: false, code: "error", message: error.message };
   }
+
+  // MSG-3: the manager is told the worker replied (the one emitter).
+  await notifyNewMessageRecipients(supabase, user.id, conversationId);
 
   revalidatePath("/", "layout");
   return { ok: true };

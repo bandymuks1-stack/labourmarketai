@@ -2,14 +2,23 @@ import "server-only";
 
 import {
   loadWorkerOpportunities,
+  loadWorkerPlatformDemand,
   type OpportunityCard,
   type SavedVacancyRow,
   type WorkerReadiness,
 } from "@/lib/opportunities/load-worker-opportunities";
-import { getWorkerJobRecommendations } from "@/lib/opportunities/recommendations";
+import {
+  getWorkerJobRecommendations,
+  loadUnseenRecommendationCount,
+  loadUnseenRecommendations,
+} from "@/lib/opportunities/recommendations";
 import type { DiscoveryFilterState } from "@/lib/opportunities/discovery-filters";
 import type { JobRecommendation } from "@/lib/opportunities/recommendations-model";
-import type { MyInterestViewRow } from "@/lib/opportunities/my-interest-view";
+import type { InterestStatus } from "@/lib/opportunities/interest-snapshot";
+import { buildMyInterestView, type MyInterestViewRow } from "@/lib/opportunities/my-interest-view";
+import { listMyInterestSignals } from "@/lib/opportunities/interest";
+import { createClient } from "@/lib/supabase/server";
+import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import type {
   ExternalOpportunityCardV1,
   ExternalVacanciesResultV1,
@@ -81,6 +90,8 @@ export interface MarketplaceCapabilities {
   readonly seenReadDegraded: boolean;
   /** The owner-gated interest table exists. */
   readonly interestAvailable: boolean;
+  /** The vacancy source of the interest table exists (20260917160000). */
+  readonly vacancyInterestAvailable: boolean;
   /** The #723 saved-opportunities store exists. */
   readonly savedAvailable: boolean;
 }
@@ -95,9 +106,13 @@ export type MarketplaceBoardView =
        *  of invented state this layer exists to remove. */
       readonly capabilities: Pick<
         MarketplaceCapabilities,
-        "boardAvailable" | "interestAvailable" | "savedAvailable"
+        "boardAvailable" | "interestAvailable" | "vacancyInterestAvailable" | "savedAvailable"
       >;
       readonly readiness: WorkerReadiness;
+      /** Own interest status per public vacancy id (external cards). */
+      readonly vacancyInterestById: ReadonlyMap<string, InterestStatus>;
+      /** Own commercial handoff per vacancy id (own RLS rows). */
+      readonly handoffByVacancy: ReadonlyMap<string, { status: string; outreachState: string }>;
       /** Ranked, explained cards — best first (shared §19 comparator). */
       readonly opportunities: readonly OpportunityCard[];
       readonly savedRequestIds: readonly string[];
@@ -168,9 +183,12 @@ export async function loadWorkerOpportunityBoard(
     capabilities: {
       boardAvailable: !board.needsDataAccess,
       interestAvailable: board.interestAvailable,
+      vacancyInterestAvailable: board.vacancyInterestAvailable,
       savedAvailable: board.savedAvailable,
     },
     readiness: board.readiness,
+    vacancyInterestById: board.vacancyInterestById,
+    handoffByVacancy: board.handoffByVacancy,
     opportunities: board.opportunities,
     savedRequestIds: board.savedRequestIds,
     savedVacancies: board.savedVacancies,
@@ -222,6 +240,36 @@ export async function loadWorkerOpportunityMatches(input: {
   };
 }
 
+/** An older response still belongs to the caller's own interest record,
+ * even if the demand is no longer visible on the current board. */
+export async function loadWorkerInterestNotice(
+  userId: string,
+  signalId: string,
+  expectedRequestId?: string,
+): Promise<{ kind: "ok"; row: MyInterestViewRow } | { kind: "missing" | "unavailable" }> {
+  const supabase = await createClient();
+  const worker = await readWorkerCoreRow({ supabase, userId });
+  if (!worker.ok) return { kind: "unavailable" };
+  if (!worker.value) return { kind: "missing" };
+  const signals = await listMyInterestSignals(supabase, worker.value.id, signalId);
+  if (!signals.available) return { kind: "unavailable" };
+  const signal = signals.rows.find((row) =>
+    row.requestId && (!expectedRequestId || row.requestId === expectedRequestId),
+  );
+  if (!signal) return { kind: "missing" };
+  const board = await loadWorkerPlatformDemand();
+  if (board.kind !== "ready" || board.needsDataAccess) return { kind: "unavailable" };
+  const live = board.opportunities.find(({ need }) => need.id === signal.requestId)?.need;
+  const facts = live ? [[live.id, {
+    roleText: live.roleText ?? null,
+    companyName: live.companyName ?? null,
+    locationLabel: live.locationLabel ?? null,
+    country: live.country ?? null,
+  }] as const] : [];
+  const [row] = buildMyInterestView([signal], new Map(facts));
+  return row ? { kind: "ok", row } : { kind: "missing" };
+}
+
 /** Default ports: the real seen repository + the app's error reporting. */
 const defaultPorts: MarkShownPorts = {
   writeSeen: (ids) => writeOpportunitySeen(ids),
@@ -260,6 +308,9 @@ export async function markOpportunitiesShown(
   return runMarkShown(ports, input);
 }
 
+/** The exact platform jobs behind the unseen-match notification. */
+export const loadUnseenMarketplaceMatches = loadUnseenRecommendations;
+
 /** The aggregate "new matching jobs" attention count, through the canonical
  *  use case. `newCount` is derived over ALL recommendable matches (never the
  *  displayed slice), so the limit is irrelevant here. DEFENSIVE by design: any
@@ -271,8 +322,11 @@ export async function getNewMarketplaceMatchCount(): Promise<number> {
     // attention count. Before W3 row 5 it borrowed the worker-overview card's
     // tag; that card is gone, and borrowing another render surface's name
     // would say the person was shown rows they were not.
-    const view = await loadWorkerOpportunityMatches({});
-    return view.kind === "ready" ? view.newCount : 0;
+    //
+    // The count reads only the platform's own demand (the same derivation
+    // `newCount` uses), never the external ads: this runs on every dashboard
+    // page, and the external supply reads were the heaviest part of it.
+    return await loadUnseenRecommendationCount();
   } catch {
     return 0;
   }

@@ -3,6 +3,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { respondBookingAction } from "@/lib/booking/booking-actions";
 import { DECLINE_REASON_KINDS, REASON_NOTE_MAX } from "@/lib/booking/booking-state";
 import { trackFunnel } from "@/lib/telemetry/task";
@@ -48,13 +52,30 @@ export function BookingRespondButtons({
   const [reasonNote, setReasonNote] = useState("");
   const [state, setState] = useState<
     | { kind: "idle" }
-    | { kind: "done"; status: "accepted" | "declined"; reasonStored?: boolean }
+    | {
+        kind: "done";
+        status: "accepted" | "declined";
+        reasonStored?: boolean;
+        /** RED #5 — how many already-accepted bookings this accept knowingly
+         *  overlapped. Undefined on an ordinary accept. */
+        acknowledgedClashes?: number;
+      }
     | { kind: "conflict" }
+    /** The person acknowledged the clash and the database still could not
+     *  record the overlapping accept. Terminal for accepting: the
+     *  acknowledgement button is NOT shown again, so it cannot loop. */
+    | { kind: "overlap-not-recordable" }
+    | { kind: "need-closed" }
     | { kind: "unavailable" }
     | { kind: "error" }
   >({ kind: "idle" });
 
-  function respond(decision: "accepted" | "declined") {
+  function respond(
+    decision: "accepted" | "declined",
+    /** RED #5 — set ONLY by the explicit second action below, never by the
+     *  ordinary accept. */
+    acknowledgeClash = false,
+  ) {
     startTransition(async () => {
       const res = await respondBookingAction({
         locale,
@@ -62,6 +83,7 @@ export function BookingRespondButtons({
         decision,
         reasonKind: decision === "declined" ? reasonKind : null,
         reasonNote: decision === "declined" ? reasonNote : null,
+        acknowledgeClash,
       });
       if (res.kind === "ok") {
         // Funnel: the worker acted on an offer. Fire-and-forget, bounded
@@ -73,14 +95,35 @@ export function BookingRespondButtons({
             : FUNNEL_EVENTS.bookingDeclined,
           { surface: "booking", success: true },
         );
-        setState({ kind: "done", status: decision, reasonStored: res.reasonStored });
+        setState({
+          kind: "done",
+          status: decision,
+          reasonStored: res.reasonStored,
+          acknowledgedClashes: res.acknowledgedClashes,
+        });
         router.refresh();
       } else if (res.kind === "conflict") {
-        // W12 Slice 1: a conflict is a TERMINAL, truthful outcome — the dates
-        // really are taken by an already-accepted booking. Re-read the server
-        // state so the row stops presenting a stale "proposed" offer, and stop
-        // rendering the accept CTA (retrying can only fail the same way).
+        // The dates really are taken by an already-accepted booking, and the
+        // plain accept CTA stays gone — retrying it can only fail the same
+        // way. What CHANGED with RED #5 is that this is no longer the end of
+        // the road: the person may say they know, and accept anyway. That is
+        // a separate, explicit action rendered below, never an auto-retry.
         setState({ kind: "conflict" });
+        router.refresh();
+      } else if (res.kind === "overlap-not-recordable") {
+        // The acknowledgement was given and still could not be recorded
+        // (production 2026-10-25). NOT the conflict state again — that
+        // re-offered the same button, which then did visibly nothing. What is
+        // left is to decline, or to leave the offer open for the company to
+        // change its dates; the booking itself is still `proposed`.
+        setDeclineOpen(false);
+        setState({ kind: "overlap-not-recordable" });
+      } else if (res.kind === "need-closed") {
+        // The employer closed the need before the answer arrived; the database
+        // refused the accept. Say so, keep decline, and offer no accept again:
+        // it can only be refused the same way.
+        setAcceptOpen(false);
+        setState({ kind: "need-closed" });
         router.refresh();
       } else if (res.kind === "needs-migration") {
         setState({ kind: "unavailable" });
@@ -88,6 +131,67 @@ export function BookingRespondButtons({
         setState({ kind: "error" });
       }
     });
+  }
+
+  /** The ONE decline step — the reason select, the note, the confirm — shared
+   *  by the ordinary row and the overlap answer, so there is no second
+   *  decline wording or path. */
+  function declineForm() {
+    return (
+      <div
+        className="flex w-full flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/60 p-2.5"
+        data-testid="booking-decline-form"
+      >
+        <label className="flex flex-col gap-1 text-meta text-text-muted">
+          {t("reason.optionalTitle")}
+          <Select
+            value={reasonKind}
+            onChange={(e) => setReasonKind(e.target.value)}
+            data-testid="booking-decline-reason"
+            className="max-sm:text-base"
+          >
+            <option value="">{t("reason.none")}</option>
+            {DECLINE_REASON_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {t(`reason.decline.${kind}`)}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label className="flex flex-col gap-1 text-meta text-text-muted">
+          {t("reason.noteLabel")}
+          <Input
+            type="text"
+            maxLength={REASON_NOTE_MAX}
+            value={reasonNote}
+            onChange={(e) => setReasonNote(e.target.value)}
+            className="max-sm:text-base"
+          />
+        </label>
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+          <Button
+            type="button"
+            disabled={pending}
+            onClick={() => respond("declined")}
+            data-testid="booking-decline-confirm"
+            variant="secondary"
+            size="sm"
+            className="min-h-11 w-full sm:w-auto"
+          >
+            {t("reason.confirmDecline")}
+          </Button>
+          <Button
+            type="button"
+            onClick={() => setDeclineOpen(false)}
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+          >
+            {t("reason.cancel")}
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   if (state.kind === "done") {
@@ -99,6 +203,16 @@ export function BookingRespondButtons({
         >
           {state.status === "accepted" ? labels.accepted : labels.declined}
         </span>
+        {state.acknowledgedClashes ? (
+          // Says what was overridden, and says plainly that it was not fixed.
+          // Silence here would be the same defect as erasing the clash.
+          <span
+            className="text-meta text-state-amber"
+            data-testid="booking-clash-acknowledged"
+          >
+            {t("clash.acknowledged", { count: state.acknowledgedClashes })}
+          </span>
+        ) : null}
         {state.reasonStored === false ? (
           // Honest partial: the ANSWER landed, the reason could not be
           // stored yet (v2 not installed) — one calm sentence, no jargon.
@@ -110,17 +224,91 @@ export function BookingRespondButtons({
     );
   }
 
-  if (state.kind === "conflict") {
-    // Terminal: no accept/decline CTA is rendered, because the slot is really
-    // taken. The row itself is refreshed above and now reflects server truth.
+  if (state.kind === "overlap-not-recordable") {
+    // The person said "I know it overlaps" and the database still could not
+    // record it. One calm sentence says so and names what is left. There is
+    // deliberately NO accept and NO accept-anyway control here: repeating
+    // either can only fail the same way, which is what made the button loop.
     return (
-      <span
-        className="text-meta text-state-warning"
-        role="status"
-        data-testid="booking-conflict"
-      >
-        {labels.conflict}
-      </span>
+      <div className="flex flex-col gap-1.5" data-testid="booking-overlap-not-recordable-decision">
+        <span
+          className="text-meta text-state-warning"
+          role="status"
+          data-testid="booking-overlap-not-recordable"
+        >
+          {t("clash.notRecordable")}
+        </span>
+        {declineOpen ? (
+          declineForm()
+        ) : (
+          <Button
+            type="button"
+            disabled={pending}
+            onClick={() => setDeclineOpen(true)}
+            data-testid="booking-overlap-decline-open"
+            variant="secondary"
+            size="sm"
+            className="min-h-11 w-full sm:w-auto"
+          >
+            {labels.decline}
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  if (state.kind === "need-closed") {
+    return (
+      <div className="flex flex-col gap-1.5" data-testid="booking-need-closed-decision">
+        <span className="text-meta text-state-warning" role="status" data-testid="booking-need-closed">
+          {t("actions.needClosed")}
+        </span>
+        {declineOpen ? (
+          declineForm()
+        ) : (
+          <Button
+            type="button"
+            disabled={pending}
+            onClick={() => setDeclineOpen(true)}
+            data-testid="booking-need-closed-decline-open"
+            variant="secondary"
+            size="sm"
+            className="min-h-11 w-full sm:w-auto"
+          >
+            {labels.decline}
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  if (state.kind === "conflict") {
+    // The plain accept CTA stays gone — the slot really is taken. What is
+    // offered instead is ONE deliberate second action, with the consequence
+    // stated before it is taken: the overlap is not removed, it is recorded
+    // that the person chose it. No auto-retry, no default, no pre-selection.
+    return (
+      <div className="flex flex-col gap-1.5" data-testid="booking-conflict-decision">
+        <span
+          className="text-meta text-state-warning"
+          role="status"
+          data-testid="booking-conflict"
+        >
+          {labels.conflict}
+        </span>
+        <span className="text-meta text-text-muted">{t("clash.stillStands")}</span>
+        <Button
+          type="button"
+          disabled={pending}
+          onClick={() => respond("accepted", true)}
+          variant="secondary"
+          size="sm"
+          className="min-h-11 w-full sm:w-auto"
+          data-testid="booking-accept-anyway"
+        >
+          {t("clash.acceptAnyway")}
+        </Button>
+      </div>
     );
   }
 
@@ -136,7 +324,7 @@ export function BookingRespondButtons({
             the profile card while the engagement is active — BEFORE the
             predicate widens. The conversation surface has said this since
             #1097; a second accept door that stayed silent was the gap. */}
-        <button
+        <Button
           type="button"
           disabled={pending}
           onClick={() => {
@@ -144,11 +332,13 @@ export function BookingRespondButtons({
             setDeclineOpen(false);
           }}
           data-testid="booking-accept-open"
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-state-success/50 bg-state-success/10 px-3 text-xs font-semibold text-state-success hover:bg-state-success/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue disabled:opacity-50 sm:w-auto"
+          variant="primary"
+          size="sm"
+          className="min-h-11 w-full sm:w-auto"
         >
           {labels.accept}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           disabled={pending}
           onClick={() => {
@@ -156,10 +346,12 @@ export function BookingRespondButtons({
             setAcceptOpen(false);
           }}
           data-testid="booking-decline-open"
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-ink-500 px-3 text-xs font-medium text-text-secondary hover:bg-ink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue disabled:opacity-50 sm:w-auto"
+          variant="secondary"
+          size="sm"
+          className="min-h-11 w-full sm:w-auto"
         >
           {labels.decline}
-        </button>
+        </Button>
       </div>
       {acceptOpen ? (
         <div
@@ -173,76 +365,30 @@ export function BookingRespondButtons({
             {tBooking("confirmAcceptDisclosure")}
           </p>
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-            <button
+            <Button
               type="button"
               disabled={pending}
               onClick={() => respond("accepted")}
               data-testid="booking-accept-confirm"
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-state-success/50 bg-state-success/10 px-3 text-xs font-semibold text-state-success hover:bg-state-success/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue disabled:opacity-50 sm:w-auto"
+              variant="primary"
+              size="sm"
+              className="min-h-11 w-full sm:w-auto"
             >
               {labels.accept}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => setAcceptOpen(false)}
-              className="min-h-11 text-meta text-text-muted hover:text-text-secondary sm:min-h-0"
+              variant="ghost"
+              size="sm"
+              className="min-h-11"
             >
               {t("reason.cancel")}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}
-      {declineOpen ? (
-        <div
-          className="flex w-full flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/60 p-2.5"
-          data-testid="booking-decline-form"
-        >
-          <label className="flex flex-col gap-1 text-meta text-text-muted">
-            {t("reason.optionalTitle")}
-            <select
-              value={reasonKind}
-              onChange={(e) => setReasonKind(e.target.value)}
-              data-testid="booking-decline-reason"
-              className="min-h-11 rounded-md border border-ink-500 bg-ink-900 px-2 py-1 text-xs text-text-primary"
-            >
-              <option value="">{t("reason.none")}</option>
-              {DECLINE_REASON_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {t(`reason.decline.${kind}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-meta text-text-muted">
-            {t("reason.noteLabel")}
-            <input
-              type="text"
-              maxLength={REASON_NOTE_MAX}
-              value={reasonNote}
-              onChange={(e) => setReasonNote(e.target.value)}
-              className="min-h-11 rounded-md border border-ink-500 bg-ink-900 px-2 py-1 text-xs text-text-primary"
-            />
-          </label>
-          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => respond("declined")}
-              data-testid="booking-decline-confirm"
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-ink-500 px-3 text-xs font-medium text-text-secondary hover:bg-ink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue disabled:opacity-50 sm:w-auto"
-            >
-              {t("reason.confirmDecline")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setDeclineOpen(false)}
-              className="min-h-11 text-meta text-text-muted hover:text-text-secondary sm:min-h-0"
-            >
-              {t("reason.cancel")}
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {declineOpen ? declineForm() : null}
       {state.kind === "unavailable" ? (
         <span className="text-meta text-text-muted">{labels.unavailable}</span>
       ) : state.kind === "error" ? (

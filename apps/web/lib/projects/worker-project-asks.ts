@@ -5,6 +5,7 @@ import {
   type CapabilityAssessment,
   type CapabilityEvidence,
 } from "@/lib/qualification/capability-standing";
+import { recognitionAnswersDocumentTypes, type RecognitionRow } from "@/lib/skills/recognition-model";
 
 /**
  * WHAT THE PROJECT STILL NEEDS FROM ME: pure derivation (owner contract §11
@@ -50,7 +51,10 @@ export interface OwnReadinessItemLike {
   readonly status: "needed" | "missing" | "rejected" | "expired";
 }
 
-export type OwnDocumentLike = Pick<WorkerDocumentRow, "documentTypeSlug" | "storedStatus" | "validUntil">;
+export type OwnDocumentLike = Pick<
+  WorkerDocumentRow,
+  "documentTypeSlug" | "storedStatus" | "validUntil" | "verification"
+>;
 
 /** How many asks one project line names. */
 export const WORKER_PROJECT_ASK_LIMIT = 4;
@@ -75,14 +79,32 @@ export function deriveWorkerProjectAsks(
    *  answer the question gets exactly the previous behaviour, never a guess
    *  in either direction. */
   evidence?: CapabilityEvidence | null,
+  /** The person's own recognition records (SKL-9). OPTIONAL and empty today:
+   *  the relation is an unapplied owner packet, so no caller can supply a
+   *  record yet. When one exists, an assessor's current, un-revoked,
+   *  positive recognition of one of this row's document types is the ONLY
+   *  thing that sets `hasRecognizedEquivalence` - recorded work never does. */
+  recognitions?: readonly RecognitionRow[] | null,
 ): Map<string, WorkerProjectAsk[]> {
   const byType = new Map<string, OwnDocumentState>();
+  // WHETHER THE BEST RECORD IS VERIFIED. A document the worker recorded
+  // themselves answers "do you have it" (`own`); it does NOT meet a FORMAL
+  // requirement until an authorized reviewer verified it. Until 2026-09-19
+  // `hasValidCredential` was `own === "ready"` — self-recorded paper became
+  // `valid_credential` / `formalRequirementMet: true`, the exact self-award
+  // the doctrine forbids (SEP-6: demonstrated ≠ formal ≠ valid credential).
+  const verifiedByType = new Map<string, boolean>();
   for (const d of documents ?? []) {
     const st = deriveDocumentStatus(d, now);
     const state: OwnDocumentState = st === "ready" ? "ready" : st === "expiring" ? "expiring" : "none";
     const prev = byType.get(d.documentTypeSlug);
     // Best state wins: one ready record answers the row.
-    if (!prev || rank(state) > rank(prev)) byType.set(d.documentTypeSlug, state);
+    if (!prev || rank(state) > rank(prev)) {
+      byType.set(d.documentTypeSlug, state);
+      verifiedByType.set(d.documentTypeSlug, d.verification === "verified");
+    } else if (rank(state) === rank(prev) && d.verification === "verified") {
+      verifiedByType.set(d.documentTypeSlug, true);
+    }
   }
   const out = new Map<string, WorkerProjectAsk[]>();
   for (const it of items) {
@@ -90,11 +112,17 @@ export function deriveWorkerProjectAsks(
     if (list.length >= WORKER_PROJECT_ASK_LIMIT) continue;
     const slugs = documentTypesForReadinessItem(it.itemKey);
     let own: OwnDocumentState | null = null;
+    let ownVerified = false;
     if (slugs.length > 0 && documents !== null) {
       own = "none";
       for (const s of slugs) {
         const st = byType.get(s);
-        if (st && rank(st) > rank(own)) own = st;
+        if (st && rank(st) > rank(own)) {
+          own = st;
+          ownVerified = verifiedByType.get(s) ?? false;
+        } else if (st && rank(st) === rank(own) && verifiedByType.get(s)) {
+          ownVerified = true;
+        }
       }
     }
     // The capability assessment runs only for the capability row, and only
@@ -105,8 +133,14 @@ export function deriveWorkerProjectAsks(
         ? assessCapability(
             {
               ...evidence,
-              hasValidCredential: own === "ready",
-              hasExpiringCredential: own === "expiring",
+              // Only a REVIEWER-VERIFIED record is a credential. An
+              // unverified one leaves the formal answer where it was —
+              // the real-work ladder below still speaks.
+              hasValidCredential: own === "ready" && ownVerified,
+              hasExpiringCredential: own === "expiring" && ownVerified,
+              hasRecognizedEquivalence:
+                recognitions != null &&
+                recognitionAnswersDocumentTypes(recognitions, slugs, now.toISOString().slice(0, 10)),
             },
             { formalRequirementRequired: true },
           )
@@ -126,6 +160,6 @@ export function deriveWorkerProjectAsks(
 
 /** The first ask the person can close by recording a document: the chip. */
 export function firstRecordableAsk(asks: Iterable<readonly WorkerProjectAsk[]>): WorkerProjectAsk | null {
-  for (const list of asks) for (const a of list) if (a.documentTypeSlug && a.own === "none") return a;
+  for (const list of asks) for (const a of list) if (a.documentTypeSlug && a.own === "none" && !a.capability?.formalRequirementMet) return a;
   return null;
 }

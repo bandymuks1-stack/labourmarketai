@@ -71,6 +71,9 @@ export function SaveVacancyButton({
         onClick={toggle}
         disabled={pending}
         aria-pressed={saved}
+        data-testid="public-job-save"
+        data-saved={saved ? "true" : "false"}
+        data-pending={pending ? "true" : "false"}
         onMouseEnter={() => setHovering(true)}
         onMouseLeave={() => setHovering(false)}
         onFocus={() => setHovering(true)}
@@ -78,7 +81,7 @@ export function SaveVacancyButton({
       >
         {label}
       </Button>
-      <p className="mt-2 text-xs text-muted-foreground">{copy.note}</p>
+      <p className="mt-2 text-xs text-text-muted">{copy.note}</p>
       {problem && (
         <p className="mt-1 text-xs text-destructive" role="status">
           {problem}

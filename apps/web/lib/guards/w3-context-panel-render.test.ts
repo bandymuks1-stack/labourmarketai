@@ -15,7 +15,9 @@ import { join } from "node:path";
  * comes out:
  *
  *   1. the panel is a complementary landmark, not a dialog;
- *   2. it opens in work-context mode (always available, never blank);
+ *   2. a QUIET HOME draws no panel at all — never an empty frame, never an
+ *      empty column (owner production walk 2026-09-28: an empty "Tavo darbas
+ *      dabar" rail took a third of the home screen);
  *   3. its markup contains no link and no navigation of any kind;
  *   4. its copy is real localized copy, not a raw key.
  *
@@ -79,12 +81,18 @@ vi.mock("@/components/app/workspace/player-card-result", () => ({
   PlayerCardResult: () => null,
 }));
 
+// The result body is its own tested surface; here only the panel's OWN markup
+// (landmark, header, copy) is asserted, so the body is stubbed.
+vi.mock("@/components/app/workspace/result-body", () => ({
+  ResultBody: () => null,
+}));
+
 const { ContextPanel } = await import("@/components/app/world-state/context-panel");
 const { WorldStateProvider } = await import(
   "@/components/app/world-state/world-state-provider"
 );
 
-function render(): string {
+function render(props: Record<string, unknown> = {}): string {
   return renderToStaticMarkup(
     createElement(
       WorldStateProvider,
@@ -93,25 +101,28 @@ function render(): string {
       // demands them in the props object. The repo uses the same escape in
       // journal-card-render-order.test.ts.
       { avatarId: "u1" } as never,
-      createElement(ContextPanel, { locale: "lt", onChip: () => {} }),
+      createElement(ContextPanel, { locale: "lt", onChip: () => {}, ...props }),
     ),
   );
 }
 
+describe("W3 render proof — a quiet home takes no room", () => {
+  it("draws nothing while the home has nothing to say — no empty frame, no empty rail", () => {
+    // Nothing selected, no result, the work read not yet answered: the panel
+    // does not paint an empty column first and then fill it.
+    expect(render()).toBe("");
+  });
+});
+
 describe("W3 render proof — the panel is part of the workspace", () => {
-  const html = render();
+  // A result is open: the panel has something to say, so it is drawn.
+  const html = render({ result: "calendar", resultNavigation: {} as never });
 
   it("is a complementary landmark, never a dialog", () => {
     expect(html).toContain("<aside");
     expect(html).not.toContain('role="dialog"');
     expect(html).not.toContain("aria-modal");
-  });
-
-  it("opens in work-context mode — always available, never blank", () => {
-    expect(html).toContain('data-panel-mode="work_context"');
     expect(html).toContain('data-testid="context-panel"');
-    // Nothing is selected, so there is nothing to close.
-    expect(html).not.toContain('data-testid="context-panel-close"');
   });
 
   it("contains no navigation at all", () => {
@@ -123,13 +134,29 @@ describe("W3 render proof — the panel is part of the workspace", () => {
 
   it("renders REAL localized copy, not raw keys", () => {
     expect(html).toContain(ltPanel.regionLabel);
-    expect(html).toContain(ltPanel.workTitle);
     // A raw key leaking into the DOM is the failure this catches.
     expect(html).not.toContain("workspace.panel");
     expect(html).not.toContain("regionLabel");
   });
+});
 
-  it("states that it is reading, instead of showing an empty shell", () => {
-    expect(html).toContain(ltPanel.loading);
+describe("W3 render proof — a requested result is open from the first render", () => {
+  // Production P-15 (375 px): the sheet opened one effect after mount, so the
+  // first render said "collapsed" and a tap in that window toggled the sheet
+  // shut again. Static markup is exactly that first render.
+  it("a result renders its sheet open: the chevron says expanded, the body is displayed", () => {
+    const html = render({ result: "calendar", resultNavigation: {} as never });
+    const toggle = html.match(/<button[^>]*data-testid="context-panel-toggle"[^>]*>/)?.[0] ?? "";
+    expect(toggle, "the sheet's chevron is rendered").not.toBe("");
+    expect(toggle).toContain('aria-expanded="true"');
+    const body = html.match(/<div[^>]*id="context-panel-body"[^>]*>/)?.[0] ?? "";
+    expect(body, "the sheet's body is rendered").not.toBe("");
+    expect(body).not.toMatch(/class="[^"]*(?<![\w:-])hidden(?![\w-])/);
+  });
+
+  it("the first state comes from whether a result is shown, not from a constant", () => {
+    const src = readFileSync(join(CWD, "components/app/world-state/context-panel.tsx"), "utf8");
+    expect(src).toMatch(/const \[expanded, setExpanded\] = useState\(\(\) => showsResult \|\| isFull\);/);
   });
 });
+

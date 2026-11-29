@@ -1,15 +1,30 @@
 import "server-only";
 
+import { withoutCounterpartyRows } from "@/lib/journal/review-status";
 import { z } from "zod";
+import { isIsoCountry, resolveCountryCode } from "@/lib/location/country-model";
 import { getTranslations } from "next-intl/server";
 
-import { createJournalEntryCore } from "@/lib/journal/journal-write-core";
+import {
+  createJournalEntryCore,
+  projectsToChooseFrom,
+} from "@/lib/journal/journal-write-core";
+import { alreadyRecordedJournalEntry } from "@/lib/journal/confirmed-draft-replay";
+import { journalChainFingerprint } from "@/lib/journal/journal-chain-fingerprint";
 import { fd } from "@/lib/conversation/executor-contract";
 import { readProfileRow } from "@/lib/auth/session-profile";
+import { readHeldProfileRoles } from "@/lib/auth/profile-roles";
 import { readWorkerCoreRow, readWorkerSkillRows } from "@/lib/data/worker-core";
 import { listJournalEntries } from "@/lib/journal/journal-list-core";
-import { listWorkspaceMemberships } from "@/lib/company/active-organization";
+import { WORK_PERIOD_KEYS } from "@/lib/journal/work-intelligence";
+import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
+import {
+  readWorkspaceMemberships,
+  resolveActiveWorkspaceForCaller,
+} from "@/lib/company/active-organization";
+import { workspaceLabeller } from "@/lib/capabilities/workspace-labels";
 import { switchActiveWorkspaceCore } from "@/lib/company/workspace-switch-core";
+import { followWorkspaceRoleCore } from "@/lib/auth/active-role-core";
 import {
   expressInterestCore,
   interestStateFingerprint,
@@ -18,10 +33,26 @@ import {
 import { safeApprovedCompanyName } from "@/lib/opportunities/opportunity-fit";
 
 import {
+  capabilityTokenIssuedAt,
   mintCapabilityConfirmation,
   verifyCapabilityConfirmation,
 } from "./confirmable";
+import { demandContextRefusal } from "./employer-context-refusal";
+import { EMPLOYER_OPERATIONS_CAPABILITIES } from "./employer-operations-capabilities";
+import { COUNTERPARTY_REVIEW_CAPABILITIES } from "./counterparty-review-capabilities";
+import { JOURNAL_CORRECTION_CAPABILITIES } from "./journal-correction-capabilities";
+import { MARKETPLACE_CAPABILITIES } from "./marketplace-capabilities";
+import { TEAM_ASSIGNMENT_CAPABILITIES } from "./team-assignment-capabilities";
+import { MESSAGING_CAPABILITIES } from "./messaging-capabilities";
+import { COMPANY_INGEST_CAPABILITIES } from "./company-ingest-capabilities";
+import { COMPANY_CLAIM_CAPABILITIES } from "./company-claim-capabilities";
 import { EVIDENCE_IMPORT_CAPABILITIES } from "./evidence-import-capabilities";
+import { PEOPLE_INGEST_CAPABILITIES } from "./people-ingest-capabilities";
+import { CONVERSATION_ACTION_BRIDGE_CAPABILITIES } from "./conversation-action-bridge";
+import { WORKSPACE_READ_CAPABILITIES } from "./workspace-read-capabilities";
+import { DOMAIN_ACTION_CAPABILITIES } from "./domain-action-capabilities";
+import { PUBLIC_JOBS_CAPABILITIES } from "./public-jobs-capabilities";
+import { FORECAST_CAPABILITIES } from "./forecast-capabilities";
 import {
   workerExpressInterestSchema,
   workerLogWorkSchema,
@@ -29,6 +60,7 @@ import {
   workerSaveWorkCardSchema,
 } from "@/lib/conversation/worker-schemas";
 import {
+  normalizeCountry,
   normalizeCountryList,
   saveWorkerCardCore,
   workCardStateFingerprint,
@@ -40,10 +72,18 @@ import {
 import { requireEmployerCompanyForCaller } from "@/lib/company/employer-company-context";
 import { whoIsAvailableCore } from "@/lib/conversation/capacity-core";
 import { companyCreateDemandFields } from "@/lib/conversation/company-schemas";
+import { structuredV2FromDeclaredDemand } from "@/lib/demand/structured-demand-v2";
+import { logWorkFields } from "@/lib/journal/log-work-fields";
 import {
+  activeOrganizationOf,
+  orderContextsForChoice,
   resolveEngagementContext,
   type EngagementCandidate,
 } from "@/lib/journal/engagement-context-selection";
+import {
+  composeDistinctEngagementLabels,
+  unnamedOrganizationKind,
+} from "@/lib/journal/engagement-label";
 import { PROFESSIONAL_HISTORY_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
 import { orgDisplayName } from "@/lib/company/org-display";
 import type { ExecResult } from "@/lib/conversation/executor-contract";
@@ -71,9 +111,11 @@ const profileGet: CapabilityDescriptor = {
   kind: "read",
   title: "My LabourMarket profile",
   description:
-    "The caller's own profile record: name, locale, country, onboarding " +
-    "state, and whether a worker profile exists. Facts as recorded — no " +
-    "derived scores.",
+    "The caller's own profile record: account id, name, email address, " +
+    "locale, country, onboarding state, active role, whether a worker " +
+    "profile exists (and its id), and the roles the account actually " +
+    "holds. Facts as recorded — no derived scores, and a read that failed " +
+    "is reported as unavailable rather than as an absence.",
   exposed: true,
   annotations: {
     readOnlyHint: true,
@@ -87,7 +129,30 @@ const profileGet: CapabilityDescriptor = {
     // (`getSessionProfile` → readProfileRow) and the SAME workers-row core
     // every web navigation reads (`getWorkerCoreRow` → readWorkerCoreRow) —
     // one query contract per table, no capability-side re-implementation.
-    const read = await readProfileRow(caller);
+    //
+    // CONCURRENT, because they are independent: both are keyed on the
+    // caller's own id (`profiles.id` and `workers.profile_id`), so neither
+    // read's query depends on the other's result. Run sequentially they cost
+    // two round trips — measured at 417 ms of pure waiting in the real
+    // ChatGPT trace of 2026-09-10 (profiles 10:29:59.952 → workers
+    // 10:30:00.369), which was most of this capability's server time.
+    //
+    // Authorization is untouched: both still execute under the caller's own
+    // RLS-scoped client. The only behavioural difference is that the workers
+    // read is also issued when the profile turns out to be missing or
+    // unreadable — a wasted query in a rare case, never a disclosed one,
+    // because RLS answers it exactly as before.
+    const [read, workerRead, heldRolesRead] = await Promise.all([
+      readProfileRow(caller),
+      readWorkerCoreRow(caller),
+      // The PLURAL of `activeRole`. Same subject — the caller's own identity
+      // facts — so it rides this capability rather than a second round trip a
+      // phone would have to make on every launch. Through the canonical
+      // `profile_roles` core, never a query written here: this registry is
+      // exactly the transport adapter `g4-domain-core-reuse` keeps out of the
+      // tables the web already owns.
+      readHeldProfileRoles(caller),
+    ]);
     if (!read.ok) {
       // A failed read is "unavailable", never "you have no profile" (#1314).
       return { ok: false, code: "unavailable", message: "Profile read failed." };
@@ -96,8 +161,6 @@ const profileGet: CapabilityDescriptor = {
     if (!profile) {
       return { ok: false, code: "not_found", message: "No profile row for this account." };
     }
-
-    const workerRead = await readWorkerCoreRow(caller);
 
     return {
       ok: true,
@@ -117,6 +180,16 @@ const profileGet: CapabilityDescriptor = {
           : workerRead.value
             ? { status: "exists" as const, workerId: workerRead.value.id }
             : { status: "none" as const },
+        // Same reason, and the reason this is not simply an array: a failed
+        // roles read that arrived as `[]` would tell a person who manages
+        // three companies that they hold nothing. That defect was live on the
+        // web shell on 2026-08-28 and is why the core throws rather than
+        // returning empty. `roles` is the RBAC set as recorded — it carries
+        // `admin`, which is not a participation mode, so a consumer mapping
+        // these to modes must FILTER rather than assume.
+        heldRoles: heldRolesRead.ok
+          ? { status: "known" as const, roles: heldRolesRead.value }
+          : { status: "unavailable" as const },
       },
     };
   },
@@ -130,7 +203,18 @@ const livingCvSkillsGet: CapabilityDescriptor = {
   title: "My Living CV skills",
   description:
     "The caller's own declared and journal-backed skills with their " +
-    "verification state and source — the same rows the web Living CV reads.",
+    "verification state and source — the same rows the web Living CV reads — " +
+    "and, per skill, what the caller's own Work Journal records for it " +
+    "(`practice`, the same figures the Living CV chip shows): the skill's OWN " +
+    "hours (`attributedHours`, of which `confirmedHours` a manager confirmed), " +
+    "`involvedUnattributedHours` — time of entries the skill took part in " +
+    "that could not be attributed to it (shared with other skills, or split " +
+    "between kinds of work without saying where; its own part is unknown — " +
+    "never split, never a total, never added to attributed hours) — entries, " +
+    "days, first and last worked day, " +
+    "the evidence tier of the skill row and how the links came to be. " +
+    "`practiceStatus` is `unavailable` when the journal could not be read " +
+    "(unknown, never zero).",
   exposed: true,
   annotations: {
     readOnlyHint: true,
@@ -161,17 +245,54 @@ const livingCvSkillsGet: CapabilityDescriptor = {
       return { ok: false, code: "unavailable", message: "Skills read failed." };
     }
 
+    // P0-B parity: the Living CV chip's figures come from the ONE work
+    // intelligence reader; MCP reads the same model, so a skill's hours are
+    // the same number on the web, in the app and to an assistant. A failed
+    // read is UNKNOWN (`practiceStatus: unavailable`), never zero (SEP-7).
+    const wi = await loadWorkIntelligence(caller, worker.id).catch(() => null);
+    const practiceBySlug = new Map((wi?.skills ?? []).map((sk) => [sk.slug, sk] as const));
+
     return {
       ok: true,
       data: {
         workerId: worker.id,
-        skills: skillsRead.value.map((r) => ({
-          skillId: r.skill_id,
-          slug: r.skills?.slug ?? null,
-          verified: r.verified,
-          source: r.source,
-          verifiedAt: r.verified_at,
-        })),
+        practiceStatus: wi ? ("known" as const) : ("unavailable" as const),
+        skills: skillsRead.value.map((r) => {
+          const slug = r.skills?.slug ?? null;
+          const sk = wi && slug ? (practiceBySlug.get(slug) ?? null) : null;
+          return {
+            skillId: r.skill_id,
+            slug,
+            verified: r.verified,
+            source: r.source,
+            verifiedAt: r.verified_at,
+            practice: !wi
+              ? null
+              : sk
+                ? {
+                    attributedHours: sk.attributedHours,
+                    confirmedHours: sk.confirmedHours,
+                    involvedUnattributedHours: sk.sharedHours,
+                    entries: sk.entries,
+                    days: sk.days,
+                    firstWorkedDay: sk.firstWorkedDay,
+                    lastWorkedDay: sk.lastWorkedDay,
+                    tier: sk.tier,
+                    linkProvenance: sk.provenance,
+                  }
+                : {
+                    attributedHours: 0,
+                    confirmedHours: 0,
+                    involvedUnattributedHours: 0,
+                    entries: 0,
+                    days: 0,
+                    firstWorkedDay: null,
+                    lastWorkedDay: null,
+                    tier: null,
+                    linkProvenance: null,
+                  },
+          };
+        }),
       },
     };
   },
@@ -232,8 +353,121 @@ const journalList: CapabilityDescriptor = {
             valueNumeric: m.value_numeric,
             unitSlug: m.unit_slug,
           })),
-          confirmations: (e.journal_entry_confirmations ?? []).length,
+          // Employer-path decisions only (decision 0018): a client's acceptance
+          // is not an employer confirmation.
+          confirmations: withoutCounterpartyRows(e.journal_entry_confirmations).length,
         })),
+      },
+    };
+  },
+};
+
+// ── journal.work_intelligence.get ──────────────────────────────────────────
+
+const journalWorkIntelligenceInput = z
+  .object({
+    period: z.enum(WORK_PERIOD_KEYS).optional(),
+  })
+  .strict();
+
+const journalWorkIntelligenceGet: CapabilityDescriptor = {
+  id: "journal.work_intelligence.get",
+  kind: "read",
+  title: "My work in numbers",
+  description:
+    "What the caller's own Work Journal adds up to — the SAME figures the " +
+    "web 'work in numbers' section shows, from the one work-time rule: hours, " +
+    "confirmed hours, entries and days worked per period (today / 7 / 30 / " +
+    "365 days / all, UTC calendar days ending today); per skill the hours it " +
+    "can claim (attributed), the confirmed part, hours shared with other " +
+    "skills (involvement — never a total), share of attributed hours, " +
+    "entries, days, contexts, first and last worked day and a 30-day trend; " +
+    "hours per kind of work; and `coverage` — how many entries the figures " +
+    "rest on and whether a bounded read stopped short. `period` scopes the " +
+    "skill and activity sections (default `all`); `scope` names it. No " +
+    "score, rating or rank; nothing about other people or organizations.",
+  exposed: true,
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  inputSchema: journalWorkIntelligenceInput,
+  run: async (caller, input): Promise<ExecResult> => {
+    const parsed = journalWorkIntelligenceInput.parse(input);
+    // G4 bridge: the same workers-row core the web reads (readWorkerCoreRow).
+    const workerRead = await readWorkerCoreRow(caller);
+    if (!workerRead.ok) {
+      return { ok: false, code: "unavailable", message: "Worker read failed." };
+    }
+    const worker = workerRead.value;
+    if (!worker) {
+      return {
+        ok: false,
+        code: "no_worker_profile",
+        message: "This account has no worker profile, so it has no Work Journal.",
+      };
+    }
+    // THE one reader the section, the Living CV and the chat use — the
+    // canonical journal-list read + the link read + the declared skills,
+    // under the caller's own RLS. A failed read is UNKNOWN (unavailable),
+    // never an empty model that reads as "no work" (SEP-7).
+    const wi = await loadWorkIntelligence(caller, worker.id, {
+      focus: parsed.period ?? "all",
+    });
+    if (!wi) {
+      return { ok: false, code: "unavailable", message: "Work intelligence read failed." };
+    }
+    // The person's OWN figures only. The organization's hour ledger
+    // (`organizationRecords`), context ids, and plausibility checks are
+    // deliberately not exposed here — they name other parties' records.
+    return {
+      ok: true,
+      data: {
+        workerId: worker.id,
+        scope: wi.scope,
+        periods: wi.periods.map((p) => ({
+          key: p.key,
+          startIso: p.startIso,
+          endIso: p.endIso,
+          hours: p.hours,
+          confirmedHours: p.confirmedHours,
+          dayUnits: p.dayUnits,
+          entries: p.entries,
+          daysWorked: p.daysWorked,
+        })),
+        skills: wi.skills.map((sk) => ({
+          slug: sk.slug,
+          attributedHours: sk.attributedHours,
+          confirmedHours: sk.confirmedHours,
+          sharedHours: sk.sharedHours,
+          share: sk.share,
+          entries: sk.entries,
+          days: sk.days,
+          contexts: sk.contexts,
+          firstWorkedDay: sk.firstWorkedDay,
+          lastWorkedDay: sk.lastWorkedDay,
+          trend: sk.trend,
+          // P0-B parity with the Living CV: the evidence tier of the skill
+          // row and how its links came to be (recognized / manual /
+          // confirmed / unrecorded) — counts, never a person score.
+          tier: sk.tier,
+          linkProvenance: sk.provenance,
+        })),
+        activities: wi.activities.map((a) => ({
+          key: a.key,
+          hours: a.hours,
+          share: a.share,
+          entries: a.entries,
+          lastWorkedDay: a.lastWorkedDay,
+          trend: a.trend,
+        })),
+        coverage: {
+          entriesRead: wi.coverage.entriesRead,
+          truncated: wi.coverage.truncated,
+          linksTruncated: wi.coverage.linksTruncated,
+        },
       },
     };
   },
@@ -243,54 +477,10 @@ const journalList: CapabilityDescriptor = {
 // (Confirmation wiring lives in ./confirmable — ONE minting/verification
 // semantics for every bridged write capability, G4 tail wagon 1.)
 
-/**
- * The confirmation token's state fingerprint is the caller's JOURNAL CHAIN
- * HEAD — which is what makes the token genuinely ONE-TIME: a successful
- * confirm appends an entry, the head moves, and a replay of the same token
- * (a duplicate retry, a stolen token, a double-tap) fails as `stale_state`
- * instead of writing a second entry. A constant fingerprint here would have
- * made "one-time" a five-minute lie.
- */
-async function journalChainFingerprint(
-  caller: CapabilityCaller,
-): Promise<{ ok: true; fingerprint: string } | { ok: false; result: ExecResult }> {
-  // G4 bridge: the same workers-row core the web reads (readWorkerCoreRow).
-  const workerRead = await readWorkerCoreRow(caller);
-  if (!workerRead.ok) {
-    return {
-      ok: false,
-      result: { ok: false, code: "unavailable", message: "Worker read failed." },
-    };
-  }
-  const worker = workerRead.value;
-  if (!worker) {
-    return {
-      ok: false,
-      result: {
-        ok: false,
-        code: "no_worker_profile",
-        message: "This account has no worker profile, so it has no Work Journal.",
-      },
-    };
-  }
-  const { data: head, error: headError } = await caller.supabase
-    .from("journal_entries")
-    .select("hash_self")
-    .eq("worker_id", worker.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (headError) {
-    return {
-      ok: false,
-      result: { ok: false, code: "unavailable", message: "Journal read failed." },
-    };
-  }
-  return {
-    ok: true,
-    fingerprint: `journal-head:v1:${worker.id}:${head?.hash_self ?? "genesis"}`,
-  };
-}
+// The confirmation token's state fingerprint is the caller's JOURNAL CHAIN
+// HEAD (`journalChainFingerprint`, lib/journal/journal-chain-fingerprint) —
+// the ONE fingerprint the conversation dispatcher binds `worker.log-work` to
+// as well, so both transports' tokens are one-time against the same fact.
 
 /**
  * A CONFIRMATION HASH MUST NOT DEPEND ON null-vs-absent. The draft side may
@@ -305,12 +495,21 @@ function normalizedDraftForHash(draft: {
   notes: string;
   workDate: string;
   siteName?: string | null;
+  projectId?: string | null;
+  voice?: { language: string; disclosureVersion: string } | null;
 }): Record<string, unknown> {
   return {
     engagementContextId: draft.engagementContextId,
     notes: draft.notes,
     workDate: draft.workDate,
     siteName: draft.siteName ?? null,
+    // The project the hours belong to ("none" = deliberately not project
+    // work) is part of what the human confirmed, so it is part of the hash.
+    projectId: draft.projectId ?? null,
+    // Voice provenance is bound too, but only when stated: a typed draft's
+    // hash is unchanged, and a confirm cannot add a voice label the draft
+    // never carried (AI-3).
+    ...(draft.voice ? { voice: { language: draft.voice.language, disclosureVersion: draft.voice.disclosureVersion } } : {}),
   };
 }
 
@@ -321,7 +520,9 @@ function normalizedDraftForHash(draft: {
  * `engagementContextId` is an internal id no external client can discover, so
  * the draft capability resolves it the SAME way the web work-log flow does:
  * the caller's own active professional contexts under their own RLS, decided
- * by the canonical rule hierarchy (`resolveEngagementContext`, rules B/C/D).
+ * by the canonical rule hierarchy (`resolveEngagementContext`, rules W/B/C/D)
+ * — with the SAME active-workspace signal the web surfaces pass (rule W, owner
+ * P0 2026-10-29), resolved by the one transport-neutral workspace core.
  * On real ambiguity (rule C) it returns the labeled options and mints NO
  * token — the client must ask the human, exactly like the web flow. A
  * requested id that is NOT one of the caller's own contexts gets the same
@@ -329,11 +530,12 @@ function normalizedDraftForHash(draft: {
  * draft anyway, and a token for an unconfirmable draft is a lie in waiting.
  */
 type DraftEngagementOutcome =
-  | { kind: "selected"; id: string; label: string | null }
+  | { kind: "selected"; id: string; label: string | null; activeWorkspaceNotice?: string | null }
   | {
       kind: "choice";
       reason: "ambiguous" | "unknown_requested_id";
       options: { id: string; label: string }[];
+      activeWorkspaceNotice?: string | null;
     }
   | { kind: "refused"; result: ExecResult };
 
@@ -345,7 +547,7 @@ async function resolveDraftEngagementContext(
   const { data: rows, error } = await caller.supabase
     .from("engagement_contexts")
     .select(
-      "id, relationship_slug, title, is_primary, organization_id, status, started_at, ended_at, organizations(display_name, legal_name)",
+      "id, relationship_slug, title, is_primary, organization_id, status, started_at, ended_at, organizations(display_name, legal_name, organization_type)",
     )
     .eq("profile_id", caller.userId)
     .eq("status", "active")
@@ -364,6 +566,7 @@ async function resolveDraftEngagementContext(
   });
   const relationshipLabel = (slug: string): string =>
     tRelationships.has(slug) ? tRelationships(slug) : slug;
+  const tJournal = await getTranslations({ locale: caller.locale, namespace: "journal" });
 
   type Row = {
     id: string;
@@ -374,35 +577,57 @@ async function resolveDraftEngagementContext(
     status: string | null;
     started_at: string | null;
     ended_at: string | null;
-    organizations: { display_name: string | null; legal_name: string | null } | null;
+    organizations: {
+      display_name: string | null;
+      legal_name: string | null;
+      organization_type?: string | null;
+    } | null;
   };
-  const contexts = (rows ?? []) as unknown as Row[];
 
-  // Same qualification rule as the web work-log selector
-  // (lib/conversation/worklog-engagements.ts): a base label that occurs more
-  // than once is qualified by its relationship, a unique one is left as-is.
-  // Without it, two contexts at the same organization (or two org-less ones
-  // sharing a relationship) render as the identical word and the choice the
-  // options exist to offer cannot actually be made.
-  const withBase = contexts.map((row) => ({
-    row,
-    base:
-      orgDisplayName(row.organizations?.display_name, row.organizations?.legal_name) ??
-      row.title ??
-      relationshipLabel(row.relationship_slug),
-  }));
-  const baseCounts = new Map<string, number>();
-  for (const { base } of withBase) {
-    baseCounts.set(base, (baseCounts.get(base) ?? 0) + 1);
+  // The ACTIVE WORKSPACE, from the one transport-neutral core (the same one
+  // `context.list` reads). `identity: null` — a bearer token carries no
+  // person/company signal, so an unset pointer stays personal and no
+  // organization is inferred. A failed read is no signal: the rules then run
+  // exactly as before.
+  let activeOrganizationId: string | null = null;
+  let actingWorkspace: { name: string; organizationType?: string } | null = null;
+  try {
+    const workspace = await resolveActiveWorkspaceForCaller(caller, null);
+    activeOrganizationId = activeOrganizationOf(workspace);
+    actingWorkspace = workspace.workspaces.find((w) => w.id === activeOrganizationId) ?? null;
+  } catch {
+    activeOrganizationId = null;
   }
-  const labelById = new Map<string, string>();
-  for (const { row, base } of withBase) {
-    const duplicated = (baseCounts.get(base) ?? 0) > 1;
-    labelById.set(
-      row.id,
-      duplicated ? `${base} — ${relationshipLabel(row.relationship_slug)}` : base,
-    );
-  }
+
+  // The ONE choice order (owner P0 2026-10-29): the active workspace's
+  // organization first, other organizations next, personal last.
+  const contexts = orderContextsForChoice(
+    (rows ?? []) as unknown as Row[],
+    activeOrganizationId,
+    (r) => r.organization_id,
+  );
+
+  // THE ONE LABEL COMPOSER (lib/journal/engagement-label.ts) — the same one
+  // the journal composer and the web work-log selector use, so an MCP client
+  // reads a context by the very name the person sees on the web. An
+  // organization without a name says so ("Agency without a name · Owner"),
+  // never its bare type or relationship alone — that read like a real choice.
+  const labels = composeDistinctEngagementLabels(
+    contexts.map((row) => ({
+      orgName: orgDisplayName(row.organizations?.display_name, row.organizations?.legal_name),
+      orgTypeLabel: row.organizations
+        ? tJournal(
+            `unnamedOrganization.${unnamedOrganizationKind(row.organizations.organization_type)}`,
+          )
+        : null,
+      title: row.title,
+      relationshipLabel: relationshipLabel(row.relationship_slug),
+      personalEntryLabel: tJournal("personalEntry"),
+      isPersonal: !row.organizations,
+      startedAt: row.started_at,
+    })),
+  );
+  const labelById = new Map<string, string>(contexts.map((row, i) => [row.id, labels[i]]));
 
   // An explicitly named context must be one of the caller's OWN — the real
   // ChatGPT write E2E (2026-08-30) showed a model fabricating a nil-UUID id,
@@ -445,12 +670,28 @@ async function resolveDraftEngagementContext(
     endedAt: r.ended_at,
     isPrimary: r.is_primary === true,
   }));
-  const resolution = resolveEngagementContext({ candidates, workDay: workDate });
+  const resolution = resolveEngagementContext({
+    candidates,
+    workDay: workDate,
+    activeOrganizationId,
+  });
+  // Acting for an organization with no recorded work relationship: said
+  // plainly to the client (and so to the human), never silently omitted.
+  const activeWorkspaceNotice = resolution.activeWorkspaceWithoutContext
+    ? tJournal("activeWorkspaceNoRelationship", {
+        org:
+          actingWorkspace?.name ||
+          tJournal(
+            `unnamedOrganization.${unnamedOrganizationKind(actingWorkspace?.organizationType)}`,
+          ),
+      })
+    : null;
   if (resolution.selectedId) {
     return {
       kind: "selected",
       id: resolution.selectedId,
       label: labelById.get(resolution.selectedId) ?? null,
+      activeWorkspaceNotice,
     };
   }
   if (resolution.rule === "C") {
@@ -461,6 +702,7 @@ async function resolveDraftEngagementContext(
       options: contexts
         .filter((r) => applicable.has(r.id))
         .map((r) => ({ id: r.id, label: labelById.get(r.id)! })),
+      activeWorkspaceNotice,
     };
   }
   return {
@@ -522,12 +764,30 @@ const journalCreateDraft: CapabilityDescriptor = {
         data: {
           status: "engagement_choice_required",
           options: engagement.options,
+          ...(engagement.activeWorkspaceNotice
+            ? { activeWorkspaceNotice: engagement.activeWorkspaceNotice }
+            : {}),
           note:
             engagement.reason === "unknown_requested_id"
               ? "The given engagementContextId is not one of this account's active work contexts — nothing was drafted. Ask the user to choose one of these options, then draft again with the chosen engagementContextId."
               : "This entry could belong to more than one work context. Ask the user to choose, then draft again with the chosen engagementContextId.",
         },
       };
+    }
+    if (!draft.projectId) {
+      const choices = await projectsToChooseFrom(caller.supabase, caller.userId, engagement.id);
+      if (choices) {
+        // NOTHING preselected, NO token minted — same shape as the
+        // engagement choice. "none" answers "not project work".
+        return {
+          ok: true,
+          data: {
+            status: "project_required",
+            options: choices.map((p) => ({ projectId: p.id, label: p.label })),
+            note: 'This worker has more than one active project here. Ask the user which project these hours belong to (or "not project work", projectId "none"), then draft again with projectId.',
+          },
+        };
+      }
     }
     const state = await journalChainFingerprint(caller);
     if (!state.ok) return state.result;
@@ -536,6 +796,9 @@ const journalCreateDraft: CapabilityDescriptor = {
       notes: draft.notes,
       workDate: draft.workDate,
       siteName: draft.siteName ?? null,
+      projectId: draft.projectId ?? null,
+      // Dictated text keeps its provenance through confirm (AI-3).
+      ...(draft.voice ? { voice: draft.voice } : {}),
     };
     const token = mintCapabilityConfirmation({
       actionId: "journal.confirm",
@@ -551,17 +814,77 @@ const journalCreateDraft: CapabilityDescriptor = {
           siteName: resolved.siteName,
           notes: resolved.notes,
           engagementContextId: resolved.engagementContextId,
+          projectId: resolved.projectId,
+          ...(draft.voice ? { inputOrigin: "voice" } : {}),
           // The RESOLVED context, named — the human must SEE which context
           // the entry will land in before confirming (preselect-and-show,
           // never silently assign).
           engagementLabel: engagement.label,
         },
         confirmationToken: token,
+        ...(engagement.activeWorkspaceNotice
+          ? { activeWorkspaceNotice: engagement.activeWorkspaceNotice }
+          : {}),
         note: "Nothing was saved. Confirming requires journal.confirm with this exact draft and token.",
       },
     };
   },
 };
+
+/** THE FormData mapping journal.confirm sends to the write core — one
+ *  function, so the "already recorded" lookup compares exactly what the
+ *  confirm writes (every signed field). */
+function journalConfirmFields(
+  locale: string,
+  draft: z.infer<typeof workerLogWorkSchema>,
+): Record<string, string> {
+  // THE ONE mapping the chat's worker.log-work sends too (AI-3): the stated
+  // time becomes time on the record (#1689) and a dictated entry keeps its
+  // voice provenance.
+  return logWorkFields(locale, draft);
+}
+
+/**
+ * The entry a refused confirm's draft ALREADY became, as a confirm result —
+ * or null. Only for a GENUINE token of this caller for this exact draft
+ * (signature, input, user, TTL all verified; only the state moved or the
+ * token was spent), and only when a live entry with the draft's exact
+ * engagement, words, day and project was recorded after the token was
+ * issued (`findConfirmedDraftEntry`). Writes no entry: the skill pipeline it
+ * re-reads is idempotent (the create core's duplicate path does the same).
+ */
+async function alreadyRecordedEntry(
+  caller: CapabilityCaller,
+  draft: z.infer<typeof workerLogWorkSchema>,
+  confirmationToken: string,
+): Promise<ExecResult | null> {
+  const issuedAtMs = capabilityTokenIssuedAt({
+    actionId: "journal.confirm",
+    token: confirmationToken,
+    input: normalizedDraftForHash(draft),
+    userId: caller.userId,
+  });
+  if (issuedAtMs === null) return null;
+  const found = await alreadyRecordedJournalEntry(caller, journalConfirmFields(caller.locale, draft), issuedAtMs);
+  if (!found) return null;
+  const { entryId, skills } = found;
+  return {
+    ok: true,
+    data: {
+      entryId,
+      // This confirm wrote nothing: the entry was recorded by the first call.
+      alreadyRecorded: true,
+      skills: {
+        status: skills.status,
+        added: skills.added,
+        strengthened: skills.strengthened,
+        reviewNeeded: skills.reviewNeeded,
+        claimsSaved: skills.claimsSaved,
+        cvUpdated: skills.cvUpdated,
+      },
+    },
+  };
+}
 
 const journalConfirmInput = workerLogWorkSchema.extend({
   confirmationToken: z.string().min(10),
@@ -595,7 +918,7 @@ const journalConfirm: CapabilityDescriptor = {
     const { confirmationToken, ...draft } = parsed;
     const state = await journalChainFingerprint(caller);
     if (!state.ok) return state.result;
-    const verdict = verifyCapabilityConfirmation({
+    const verdict = await verifyCapabilityConfirmation({
       actionId: "journal.confirm",
       token: confirmationToken,
       // Same null-vs-absent normalization the draft hashed — see
@@ -605,6 +928,15 @@ const journalConfirm: CapabilityDescriptor = {
       currentStateFingerprint: state.fingerprint,
     });
     if (!verdict.ok) {
+      // A retry after a lost response (mobile network drop, client timeout):
+      // the single-use token was spent by the FIRST call, which did write.
+      // Answer with that entry instead of "not saved — draft again", which
+      // invited a second copy of the same day (P0-A 2026-10-30).
+      const replay =
+        verdict.reason === "stale_state"
+          ? await alreadyRecordedEntry(caller, draft, confirmationToken)
+          : null;
+      if (replay) return replay;
       return {
         ok: false,
         code: "confirmation_rejected",
@@ -618,15 +950,20 @@ const journalConfirm: CapabilityDescriptor = {
     });
     const result = await createJournalEntryCore(
       { supabase: caller.supabase, userId: caller.userId, t },
-      fd({
-        locale: caller.locale,
-        engagement_context_id: draft.engagementContextId,
-        notes: draft.notes,
-        work_date: draft.workDate,
-        site_name: draft.siteName ?? "",
-      }),
+      fd(journalConfirmFields(caller.locale, draft)),
     );
     if (!result.ok) {
+      if (result.code === "project_required" && result.projects) {
+        // The write core is the net: surface the choices, never a bare error.
+        return {
+          ok: true,
+          data: {
+            status: "project_required",
+            options: result.projects.map((p) => ({ projectId: p.id, label: p.label })),
+            note: "Nothing was saved. Ask the user which project, then draft again with projectId.",
+          },
+        };
+      }
       return { ok: false, code: result.code, message: result.message };
     }
     return {
@@ -815,7 +1152,7 @@ const interestExpressConfirm: CapabilityDescriptor = {
     const parsed = interestConfirmInput.parse(input);
     const { confirmationToken, ...draft } = parsed;
     const fingerprint = await interestStateFingerprint(caller, draft.requestId);
-    const verdict = verifyCapabilityConfirmation({
+    const verdict = await verifyCapabilityConfirmation({
       actionId: "interest.express_confirm",
       token: confirmationToken,
       input: normalizedInterestForHash(draft),
@@ -881,14 +1218,110 @@ const contextSwitchInput = z
   })
   .strict();
 
+/**
+ * WHICH WORKSPACES AM I IN — the READ half of the context pair.
+ *
+ * `context.switch` could already be made to list the options, by handing it a
+ * value it cannot resolve. That is not a read: its `readOnlyHint` is false and
+ * a strict MCP client is entitled to ask a human before every call to it. A
+ * client that only wants to SHOW a person which workspaces they hold — the
+ * mobile settings screen is the first — needs an answer it can fetch without
+ * proposing a write.
+ *
+ * It opens NO new path. The list is `readWorkspaceMemberships`, the same
+ * RLS-scoped sources behind the web workspace chip, `context.switch` and
+ * `switchActiveWorkspaceCore`; the labels are the canonical builder, through
+ * the same `workspaceLabeller` the switch uses. There is no second membership
+ * source and no second set of names to drift.
+ *
+ * It reports the ACTIVE workspace as the durable pointer records it, so a
+ * client can show which one a write would land in — the thing a phone could
+ * not tell anyone before this existed. An open browser session may hold its
+ * own in-session choice; that is stated rather than guessed at.
+ */
+const contextList: CapabilityDescriptor = {
+  id: "context.list",
+  kind: "read",
+  title: "Which workspaces I hold",
+  description:
+    "The caller's own workspaces — their personal space and every " +
+    "organization they are a member of — with the label a person actually " +
+    "reads, and which one the DURABLE pointer currently makes active. " +
+    "Membership as recorded; no derived authority and no score.",
+  exposed: true,
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  inputSchema: z.object({}).strict(),
+  run: async (caller): Promise<ExecResult> => {
+    // `resolveActiveWorkspaceForCaller` is THE transport-neutral core — its
+    // own note says it exists so that "acting for organization X" means one
+    // thing for the web session, this capability layer and mobile alike. It
+    // returns the membership list AND the resolved pointer, so there is no
+    // second read and no second resolution rule here.
+    //
+    // `identity: null` is correct for a bearer caller: it is the web session's
+    // person/company signal, which a token does not carry. Its only effect is
+    // the single-organization default for a COMPANY identity; withholding it
+    // means an unset pointer resolves to the personal workspace rather than
+    // inferring an organization this caller never chose.
+    const { workspaces, activeWorkspaceId, pointerAvailable, membershipsComplete } =
+      await resolveActiveWorkspaceForCaller(caller, null);
+    // A SHORTER LIST IS NOT A SMALLER TRUTH. The three membership sources
+    // degrade a failure to omitted rows, so without this an ordinary
+    // PostgREST or RLS blip would answer `ok` with some of the caller's
+    // organizations missing — and a person would read "these are your
+    // workspaces" with no hedge at all. Refusing is the #1314 rule: absence
+    // of an answer is never rendered as an answer of absence.
+    if (membershipsComplete === false) {
+      return {
+        ok: false,
+        code: "unavailable",
+        message:
+          "Your workspaces could not be read in full, so this list would be missing some. Nothing was changed.",
+      };
+    }
+    const labelOf = await workspaceLabeller(caller.locale, workspaces);
+    return {
+      ok: true,
+      data: {
+        workspaces: workspaces.map((w) => ({
+          id: w.id,
+          label: labelOf(w),
+          kind: w.kind,
+          organizationType: w.kind === "organization" ? (w.organizationType ?? null) : null,
+          relationship: w.relationship ?? null,
+          active: w.id === activeWorkspaceId,
+        })),
+        activeWorkspaceId,
+        // `pointerAvailable: false` means the owner-gated pointer migration is
+        // unapplied on this environment, so `activeWorkspaceId` is the
+        // RESOLVER's default rather than a recorded choice, and a bearer
+        // client cannot switch. Saying so is the difference between a client
+        // showing the truth and one showing a confident wrong answer about
+        // where a write will land.
+        pointerAvailable,
+        note: pointerAvailable
+          ? "This is the DURABLE pointer. An organization chosen here wins in every session; choosing personal here clears the durable pointer, and a browser that holds its own choice keeps it until switched there."
+          : "No durable active-workspace pointer is recorded on this environment: the active workspace shown is the resolver's default, not a stored choice, and a bearer client cannot switch yet.",
+      },
+    };
+  },
+};
+
 const contextSwitch: CapabilityDescriptor = {
   id: "context.switch",
   kind: "execute",
   title: "Switch my active workspace",
   description:
-    "Switches the caller's DURABLE active-workspace pointer — the default " +
-    "new sessions and bearer clients resolve against. An already-open " +
-    "browser session keeps its own in-session choice until changed there. " +
+    "Switches the caller's DURABLE active-workspace pointer: an organization " +
+    "chosen here wins in every session; choosing personal here clears the " +
+    "durable pointer, and a browser that holds its own choice keeps it until " +
+    "switched there. The caller's acting identity follows their relationship " +
+    "to the workspace. " +
     "`workspace` is 'personal', a workspace id, or an organization name " +
     "from the caller's own memberships; an unknown or ambiguous value " +
     "returns the labeled options and switches NOTHING.",
@@ -906,34 +1339,25 @@ const contextSwitch: CapabilityDescriptor = {
     const parsed = contextSwitchInput.parse(input);
     // G4 bridge: the SAME membership list the web workspace chip renders,
     // and the SAME switch core the web server actions run.
-    const memberships = await listWorkspaceMemberships(caller);
-
-    const t = await getTranslations({
-      locale: caller.locale,
-      namespace: "capabilities",
-    });
-    const tRelationships = await getTranslations({
-      locale: caller.locale,
-      namespace: "relationshipTypes",
-    });
-    const relationshipLabel = (slug: string): string =>
-      tRelationships.has(slug) ? tRelationships(slug) : slug;
-    // Same duplicate-qualification rule as the work-log selector (#1360):
-    // a base label that occurs more than once gains its relationship.
-    const baseOf = (w: (typeof memberships)[number]): string =>
-      w.kind === "personal" ? t("workspacePersonal") : w.name.trim() || t("notSet");
-    const baseCounts = new Map<string, number>();
-    for (const w of memberships) {
-      const base = baseOf(w);
-      baseCounts.set(base, (baseCounts.get(base) ?? 0) + 1);
+    //
+    // The COMPLETE-aware read, because this capability SHOWS the list: on an
+    // unresolvable value it answers `workspace_choice_required` with the
+    // options a person then picks from. A degraded list is doubly wrong here —
+    // a missing row can be the very reason the requested workspace failed to
+    // match, so the person would be told their own workspace is not theirs and
+    // handed a short list to choose from instead.
+    const membershipRead = await readWorkspaceMemberships(caller);
+    if (!membershipRead.complete) {
+      return {
+        ok: false,
+        code: "unavailable",
+        message:
+          "Your workspaces could not be read in full, so nothing was switched and the options would be incomplete.",
+      };
     }
-    const labelOf = (w: (typeof memberships)[number]): string => {
-      const base = baseOf(w);
-      const duplicated = (baseCounts.get(base) ?? 0) > 1;
-      return duplicated && w.kind === "organization" && w.relationship
-        ? `${base} — ${relationshipLabel(w.relationship)}`
-        : base;
-    };
+    const memberships = membershipRead.workspaces;
+
+    const labelOf = await workspaceLabeller(caller.locale, memberships);
 
     // Resolution is deliberately EXACT (id, the personal sentinel, or a
     // full case-insensitive name) — fuzzy sentence matching stays the web
@@ -975,6 +1399,14 @@ const contextSwitch: CapabilityDescriptor = {
       }
       return { ok: false, code: "unavailable", message: "Workspace switch failed." };
     }
+    // THE ACTING IDENTITY FOLLOWS THE WORKSPACE (owner program 2026-09-23,
+    // d3) — through the SAME role core the web switch runs, from the SAME
+    // verified membership row the switch core just accepted. Before this, a
+    // switch here moved only the pointer, so the web session that read it
+    // afterwards could act as an employer inside a workspace where the person
+    // is an employee. A failed follow does not un-switch the pointer (it is the
+    // truth now); it is reported, never hidden.
+    const followed = await followWorkspaceRoleCore(caller, result.workspace);
     return {
       ok: true,
       data: {
@@ -982,6 +1414,8 @@ const contextSwitch: CapabilityDescriptor = {
         workspaceId: target.id,
         label: labelOf(target),
         durablePointer: true,
+        actingRole: followed.ok ? followed.role : null,
+        identityFollowed: followed.ok,
       },
     };
   },
@@ -1035,7 +1469,9 @@ const workCardSaveDraft: CapabilityDescriptor = {
     "available-from date, salary range, location country, preferred " +
     "countries) and returns a preview of exactly what would change plus a " +
     "one-time confirmation token. NOTHING is saved. Omitted fields keep " +
-    "their current values; a field sent as null clears it. Confirming " +
+    "their current values, and so does a field sent as null (the canonical " +
+    "save keeps a null value). To empty the preferred countries send an " +
+    "empty list []. Confirming " +
     "requires work_card.save_confirm with this exact draft and token.",
   exposed: true,
   // Read-only is HONEST: the draft reads the current card and mints a token —
@@ -1091,7 +1527,10 @@ const workCardSaveDraft: CapabilityDescriptor = {
         field === "preferredCountries"
           ? normalizeCountryList(draft.preferredCountries ?? null)
           : field === "locationCountry"
-            ? (draft.locationCountry?.toUpperCase() ?? null)
+            // The preview shows the ISO code the save will write; a typed
+            // country that does not resolve is shown as typed — the save
+            // itself refuses it (`location_country`), never truncates it.
+            ? (normalizeCountry(draft.locationCountry) ?? draft.locationCountry?.trim() ?? null)
             : (draft[field as keyof WorkCardDraft] ?? null),
     }));
 
@@ -1139,7 +1578,7 @@ const workCardSaveConfirm: CapabilityDescriptor = {
     const parsed = workCardConfirmInput.parse(input);
     const { confirmationToken, ...draft } = parsed;
     const fingerprint = await workCardStateFingerprint(caller);
-    const verdict = verifyCapabilityConfirmation({
+    const verdict = await verifyCapabilityConfirmation({
       actionId: "work_card.save_confirm",
       token: confirmationToken,
       input: normalizedWorkCardForHash(draft),
@@ -1211,47 +1650,30 @@ const DEMAND_FIELDS = [
   "accommodation",
   "transport",
   "opportunityType",
+  // Bound by the token too: a confirm cannot swap in other dates or another
+  // team split than the person saw in the draft.
+  "startDate",
+  "endDate",
+  "teamCount",
+  "perTeamSize",
 ] as const;
 
 /** null-vs-absent must not change the hash for optional fields — absent and
  *  null both mean "not stated" to the canonical submit. */
+/** The country as the person typed it — a code or a name in any supported
+ *  language — resolved to ISO by the ONE canonical resolver, in the draft AND
+ *  the confirm, so the token binds the resolved code both times. A name the
+ *  resolver does not know stays as typed and is refused as `country_required`
+ *  below: never a guessed market. */
+function withResolvedCountry(draft: DemandDraftInput): DemandDraftInput {
+  if (!draft.country) return draft;
+  return { ...draft, country: resolveCountryCode(draft.country) ?? draft.country };
+}
+
 function normalizedDemandForHash(draft: DemandDraftInput): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const f of DEMAND_FIELDS) out[f] = draft[f] ?? null;
   return out;
-}
-
-/** Employer-context refusal → an honest capability failure. `context.switch`
- *  is named because it is the caller's own way out of the personal space. */
-function demandContextRefusal(reason: string): ExecResult {
-  if (reason === "personal-workspace") {
-    return {
-      ok: false,
-      code: "personal_workspace",
-      message:
-        "The caller is acting in their personal space. A structured need belongs to an organization — switch with context.switch first.",
-    };
-  }
-  if (reason === "no-organization") {
-    return {
-      ok: false,
-      code: "no_organization",
-      message: "This account belongs to no organization, so it cannot create a demand.",
-    };
-  }
-  if (reason === "needs-migration") {
-    return {
-      ok: false,
-      code: "needs_migration",
-      message: "The organization store is not enabled on this environment.",
-    };
-  }
-  return {
-    ok: false,
-    code: "no_company_context",
-    message:
-      "No employer company resolves for this caller right now (workspace not company-bound, membership missing, or the read failed).",
-  };
 }
 
 const demandCreateDraft: CapabilityDescriptor = {
@@ -1264,9 +1686,15 @@ const demandCreateDraft: CapabilityDescriptor = {
     "ACTING FOR (their active workspace), and returns a human-readable " +
     "preview naming that organization plus a one-time confirmation token. " +
     "NOTHING is created or sent. `description` is the need in the caller's " +
-    "own words (required); role/location/skills/urgency/notes are optional " +
-    "free text; workType/country/teamSize/accommodation/transport are " +
-    "structured facts a worker's board may later see. Confirming requires " +
+    "own words (required) and `country` (required: ISO-3166 alpha-2 code, or " +
+    "the country's name in any supported language, which is resolved to the code, of " +
+    "the country where the work is; ASK the person when they have not said " +
+    "it, never guess); role/location/skills/urgency/notes are optional " +
+    "free text; workType/teamSize/accommodation/transport are structured " +
+    "facts a worker's board may later see. startDate/endDate (YYYY-MM-DD) and " +
+    "teamCount × perTeamSize (teams of a stated size, only when they multiply " +
+    "to teamSize) are kept only when the person stated them. Without a country the draft " +
+    "returns missing: [\"country\"] and no token. Confirming requires " +
     "demand.create_confirm with this exact draft and token.",
   exposed: true,
   annotations: {
@@ -1277,10 +1705,22 @@ const demandCreateDraft: CapabilityDescriptor = {
   },
   inputSchema: companyCreateDemandFields,
   run: async (caller, input): Promise<ExecResult> => {
-    const draft = companyCreateDemandFields.parse(input);
+    const draft = withResolvedCountry(companyCreateDemandFields.parse(input));
     // THE employer-workspace gate — same chain as the web (wagon 3 core).
     const employer = await requireEmployerCompanyForCaller(caller);
     if (!employer.ok) return demandContextRefusal(employer.reason);
+    // No country, no token: the canonical submit refuses a need without one
+    // (`country_required`), so the draft says what to ask before anything
+    // could be confirmed. Never a guessed market.
+    if (!draft.country || !isIsoCountry(draft.country.toUpperCase())) {
+      return {
+        ok: false,
+        code: "country_required",
+        missing: ["country"],
+        message:
+          "Ask the person which country the work is in and pass its ISO-3166 alpha-2 code as `country`. Nothing was drafted.",
+      };
+    }
 
     const fingerprint = await demandStateFingerprint(caller);
     const token = mintCapabilityConfirmation({
@@ -1301,6 +1741,10 @@ const demandCreateDraft: CapabilityDescriptor = {
           country: draft.country ?? null,
           workType: draft.workType ?? null,
           urgency: draft.urgency ?? null,
+          startDate: draft.startDate ?? null,
+          endDate: draft.endDate ?? null,
+          teamCount: draft.teamCount ?? null,
+          perTeamSize: draft.perTeamSize ?? null,
         },
         confirmationToken: token,
         note: "Nothing was created. Confirming requires demand.create_confirm with this exact draft and token; the demand will be created for the named organization.",
@@ -1309,7 +1753,7 @@ const demandCreateDraft: CapabilityDescriptor = {
   },
 };
 
-const demandConfirmInput = companyCreateDemandFields.extend({
+const demandConfirmInput = companyCreateDemandFields.safeExtend({
   confirmationToken: z.string().min(10),
 });
 
@@ -1336,9 +1780,10 @@ const demandCreateConfirm: CapabilityDescriptor = {
   inputSchema: demandConfirmInput,
   run: async (caller, input): Promise<ExecResult> => {
     const parsed = demandConfirmInput.parse(input);
-    const { confirmationToken, ...draft } = parsed;
+    const { confirmationToken, ...typed } = parsed;
+    const draft = withResolvedCountry(typed);
     const fingerprint = await demandStateFingerprint(caller);
-    const verdict = verifyCapabilityConfirmation({
+    const verdict = await verifyCapabilityConfirmation({
       actionId: "demand.create_confirm",
       token: confirmationToken,
       input: normalizedDemandForHash(draft),
@@ -1362,7 +1807,7 @@ const demandCreateConfirm: CapabilityDescriptor = {
 
     const result = await submitDemandRequestCore(
       caller,
-      { organizationId: employer.organizationId },
+      employer,
       draft.intent,
       {
         description: draft.description,
@@ -1376,9 +1821,10 @@ const demandCreateConfirm: CapabilityDescriptor = {
         teamSize: draft.teamSize ?? undefined,
         accommodation: draft.accommodation ?? undefined,
         transport: draft.transport ?? undefined,
-        // Declared opportunity type → structured cluster (same as the web
-        // and chat legs); absent when not stated.
-        structuredV2: draft.opportunityType ? { opportunity_type: draft.opportunityType } : undefined,
+        // The ONE mapper the chat uses too: opportunity type, start and end
+        // day, team split. Absent when not stated; the canonical submit drops
+        // a team that no longer explains teamSize.
+        structuredV2: structuredV2FromDeclaredDemand(draft),
       },
     );
     if (!result.ok) {
@@ -1386,13 +1832,15 @@ const demandCreateConfirm: CapabilityDescriptor = {
         ok: false,
         code: result.code,
         message:
-          result.code === "needs_migration"
+          result.code === "country_required"
+            ? "The demand needs the country where the work is (ISO-3166 alpha-2 `country`). Nothing was created."
+            : result.code === "needs_migration"
             ? "The demand intake is not enabled on this environment."
             : result.code === "no_company_context"
               ? "No employer company resolves for this caller."
               : result.code === "over_open_need_limit"
                 ? result.next === "individual_plan"
-                  ? "This organization has reached the 10 active positions of the Organization plan. Nothing was charged. For more than 10, contact LabourMarket.ai for an individual plan."
+                  ? "This organization has reached the active-position limit of its plan. Nothing was charged. Contact LabourMarket.ai."
                   : "This organization's free plan allows 1 active position. Close one, or activate the Organization plan in the organization account."
                 : "Demand submit failed.",
       };
@@ -1509,22 +1957,82 @@ const CAPABILITIES: readonly CapabilityDescriptor[] = [
   profileGet,
   livingCvSkillsGet,
   journalList,
+  // The figures the section shows, for an authorized assistant (#1689,
+  // lane B) — a read over the one reader, never a second derivation.
+  journalWorkIntelligenceGet,
   journalCreateDraft,
   journalConfirm,
+  // A worker corrects their OWN entry through the web journal's own
+  // supersede (`journal-correction-capabilities.ts`, P0-A parity).
+  ...JOURNAL_CORRECTION_CAPABILITIES,
   interestExpressDraft,
   interestExpressConfirm,
   workCardSaveDraft,
   workCardSaveConfirm,
   demandCreateDraft,
   demandCreateConfirm,
+  contextList,
   contextSwitch,
   workforceAvailability,
-  // Organization evidence import — the ELEVEN capabilities that give an
+  // Employer operations — what the organization needs, who it has, where
+  // they work, what waits for its review — over the SAME cores and RPCs the
+  // web company surfaces call (`employer-operations-capabilities.ts`).
+  ...EMPLOYER_OPERATIONS_CAPABILITIES,
+  // The counterparty of a worker's work (client / customer / contracting
+  // party): list, read and decide the entries submitted to it, and the
+  // worker's explicit submit - decision 0018, over the SAME core the web
+  // queue uses (`counterparty-review-capabilities.ts`).
+  ...COUNTERPARTY_REVIEW_CAPABILITIES,
+  // A team assigned to a project / work object / task as ONE relationship:
+  // draft -> confirm over the SAME core the web project page uses
+  // (`team-assignment-capabilities.ts`, WRK-6).
+  ...TEAM_ASSIGNMENT_CAPABILITIES,
+  // The marketplace meeting point — candidate search and the shortlist over
+  // the SAME scouting/shortlist cores the web page runs, plus the named
+  // conditions that keep a person from being matchable or discoverable.
+  ...MARKETPLACE_CAPABILITIES,
+  // In-app conversations over the SAME core the web composer runs.
+  ...MESSAGING_CAPABILITIES,
+  // Real market companies in as DISCOVERED organizations (owner NULL) —
+  // the marketplace_company_ingest capability only; import is never a claim.
+  ...COMPANY_INGEST_CAPABILITIES,
+  ...COMPANY_CLAIM_CAPABILITIES,
+  // Organization evidence import — the FIFTEEN capabilities (thirteen steps;
+  // attest and withdraw are each a draft→confirm pair) that give an
   // authorized assistant the same historical-import flow the web UI performs,
   // over the same domain core (`lib/organization-evidence/import-core.ts`).
-  // Declared as a group because they are one flow, not eleven unrelated
+  // Declared as a group because they are one flow, not fifteen unrelated
   // actions; each descriptor is still reviewed individually in its own file.
   ...EVIDENCE_IMPORT_CAPABILITIES,
+  // Organization people ingestion — the roster half of the same architecture.
+  // The evidence import READS the roster; this is what puts people on it, for
+  // a company's employees, an agency's candidates and an institution's
+  // learners alike. One flow (preview → answer → commit), one domain service
+  // shared with the web import panel.
+  ...PEOPLE_INGEST_CAPABILITIES,
+  // The web chat's executable actions that had no capability yet, through the
+  // ONE conversation dispatcher (same schema, role gate, tier, token and
+  // executor as the web chat). Runs as the bearer caller via the bearer
+  // caller scope. See conversation-action-bridge.ts.
+  ...CONVERSATION_ACTION_BRIDGE_CAPABILITIES,
+  // What the web chat already ANSWERS (calendar, conflicts, capacity, tasks,
+  // stages, readiness, agency/client bridges, person reads), over the same
+  // loaders, through the same bearer caller scope. See
+  // workspace-read-capabilities.ts.
+  ...WORKSPACE_READ_CAPABILITIES,
+  // The web's typed canonical actions no earlier capability covered:
+  // organization legal data, marketplace, commercial, bookings, notifications,
+  // leave, hours review and reports. See domain-action-capabilities.ts.
+  ...DOMAIN_ACTION_CAPABILITIES,
+  // The PUBLIC vacancy board for a bearer client (the phone's Jobs screen,
+  // 2026-10-16): the same read the website's /jobs page performs, in the same
+  // anonymous projection. See public-jobs-capabilities.ts.
+  ...PUBLIC_JOBS_CAPABILITIES,
+  // Project FORECASTS (Stage 7, owner order 2026-10-24): the latest forecast
+  // and its history for a managed project, and the organization's recompute
+  // cadence (draft → confirm, administrators only, audited). See
+  // forecast-capabilities.ts.
+  ...FORECAST_CAPABILITIES,
 ];
 
 export function listCapabilities(): readonly CapabilityDescriptor[] {

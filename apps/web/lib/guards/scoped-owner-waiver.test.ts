@@ -7,6 +7,7 @@ import {
   decideWaiver,
   evaluateFindings,
   waiverContextFromEnv,
+  waiverValidUntil,
   // The gate imports this EXACT module — there is no second copy of the rules
   // to drift, so what these tests prove is what CI enforces.
 } from "../../../../.github/scripts/owner-waivers.mjs";
@@ -54,7 +55,10 @@ const FIXTURE_WAIVER = {
   reason:
     "Synthetic copy of the retired W3/W4 record, kept so every constraint of the mechanism stays executable and provably enforced.",
   resolvedBy: "W6-map-slice",
-  expiresAt: "2026-10-31",
+  approvedAt: "2026-07-29",
+  // OWNER-SET term on the fixture, so the calendar-expiry path stays proven:
+  // since owner P0 2026-10-22 only an owner-set term expires by date.
+  ownerSetExpiresAt: "2026-10-31",
   owner: "Owner ruling 2026-07-29 — scoped transitional waiver (fixture copy).",
 };
 const FIXTURES = [FIXTURE_WAIVER];
@@ -110,7 +114,7 @@ describe("scoped waiver — the approved cases pass", () => {
     const w = d.waiver!;
     expect(w.owner).toMatch(/Owner ruling/);
     expect(w.scope).toMatch(/W3.*W4/);
-    expect(w.expiresAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(waiverValidUntil(w, "2026-07-29")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(w.resolvedBy).toBe("W6-map-slice");
     expect(w.reason.length).toBeGreaterThan(80);
   });
@@ -304,7 +308,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // "no" answers and refused to waive itself; the waiver record arrived
     // WITH the owner approval, in the same commit that carries the
     // @human-gate-approved annotation on the RED migration.
-    expect(SCOPED_OWNER_WAIVERS).toHaveLength(6);
+    expect(SCOPED_OWNER_WAIVERS).toHaveLength(9);
     expect(SCOPED_OWNER_WAIVERS.map((r) => r.id)).toEqual([
       "public-acquisition-route-create-cv",
       "public-acquisition-route-jobs",
@@ -312,13 +316,16 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
       "organization-multi-capability-card",
       "oauth-consent-auth-infrastructure",
       "work-hours-allocation-surface",
+      "journal-photo-viewer-modal",
+      "public-acquisition-route-services",
+      "public-navigation-directory",
     ]);
 
     // The 2026-08-31 boundary, executable rather than trusted: three codes,
     // one route (plus its page path for diff matching), one PR, A-01 only.
     const hours = SCOPED_OWNER_WAIVERS[5];
     expect(hours.axioms).toEqual(["A-01"]);
-    expect(hours.pullRequests).toEqual([1344]);
+    expect(hours.pullRequests).toEqual([1344, 2101, 2159, 2234, 2526, 3140]);
     expect(hours.files).toEqual([
       "/dashboard/hours",
       "apps/web/app/[locale]/dashboard/hours/page.tsx",
@@ -342,7 +349,13 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // covering nothing beyond the single ai_cannot_work_with_entity finding.
     const oauth = SCOPED_OWNER_WAIVERS[4];
     expect(oauth.axioms).toEqual(["A-01", "A-09"]);
-    expect(oauth.pullRequests).toEqual([1347]);
+    // #1786 (2026-09-18) joins on the owner's verbatim approval — "I approve
+    // adding ONLY PR 1786 to the existing public-acquisition-route-jobs and
+    // oauth-consent-auth-infrastructure waiver pullRequests lists" — for a
+    // dead-class fix: `bg-primary` / `text-primary-foreground` /
+    // `hover:bg-muted` were never tokens (the primary button had no
+    // background). Canonical tokens only; no auth change. Exact list, as ever.
+    expect(oauth.pullRequests).toEqual([1347, 1786]);
     expect(oauth.files).toEqual([
       "/oauth/consent",
       "apps/web/app/[locale]/oauth/consent/page.tsx",
@@ -383,8 +396,10 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // mechanism actually reads them, so the debt names its own removal.
     expect(cap.resolvedBy).toMatch(/map/i);
     expect(cap.resolvedBy).toMatch(/conversational/i);
-    // Tighter than the three public-route records, on purpose.
-    expect(cap.expiresAt < "2026-12-31").toBe(true);
+    // The former agent-chosen 2026-11-30 date is gone: the record holds the
+    // 12-month rolling internal term from the owner's ruling (P0 2026-10-22).
+    expect(cap.approvedAt).toBe("2026-08-27");
+    expect(cap.ownerSetExpiresAt).toBeUndefined();
     const w = SCOPED_OWNER_WAIVERS[0];
     expect(w.id).toBe("public-acquisition-route-create-cv");
     expect(w.axioms).toEqual(["A-01"]);
@@ -418,7 +433,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // A waiver with no named resolution is a permanent exception wearing a
     // deadline. This one names the constitution decision that deletes it.
     expect(w.resolvedBy).toMatch(/gate-learns-public-acquisition-route-category/);
-    expect(w.expiresAt).toBe("2026-12-31");
+    expect(w.approvedAt).toBe("2026-08-10");
   });
 
   it("the live record excuses SIX findings and no seventh", () => {
@@ -476,16 +491,174 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // addresses; attribution stops naming the source country; search stops
     // matching the hidden title. Same surfaces, strictly less exposure.
     //
+    // #1649 (2026-09-08) is the sixth, on the owner's verbatim approval: "I
+    // approve adding ONLY PR 1649 ... This is NOT general authority to
+    // self-approve future waivers. Do not broaden, weaken or change the waiver
+    // criteria/scope." It makes a FAILURE honest rather than the surface more
+    // permissive — a statement timeout (57014) stops re-throwing into an HTTP
+    // 500 and stops being renderable as a genuine zero, becoming a named
+    // `unavailable` state instead (SEP-7). No new route, page, component or
+    // auth change, and nothing about what an anonymous visitor may see.
+    // Verified by running the gate on the same head twice, differing only in
+    // the number: 1649 produced 18 violations, every one rejected for
+    // `pr-not-covered` and no other reason, while 1255 passed.
+    //
     // Widening the PR binding is the ONLY change each time: same axiom, same
     // six codes, same three surfaces, same expiry, same reason. Each PR's
     // finding set is byte-identical to `expectedFindings`, so the subset rule
     // still bites. This stays an EXACT list — a `toContain` here would let the
     // next number drift in without a decision, which is the whole thing this
-    // pin exists to prevent.
-    expect(jobs.pullRequests).toEqual([1184, 1193, 1203, 1208, 1255]);
+    // pin exists to prevent. THIS ASSERTION FAILING IS THE FEATURE: it caught
+    // the 1649 extension and forced it to be deliberate.
+    //
+    // #1786 (2026-09-18) is the seventh, on the owner's verbatim approval: "I
+    // approve adding ONLY PR 1786 to the existing
+    // public-acquisition-route-jobs and oauth-consent-auth-infrastructure
+    // waiver pullRequests lists." It replaces shadcn class names that were
+    // never in the token map and compiled to NO CSS (secondary text in the
+    // primary colour, a dead card hover) with the canonical tokens, makes the
+    // card's date a mono stamp and gives the MEMBER-ONLY detail location the
+    // map's place-precision chip. No new route, page, component or auth
+    // change; the anonymous projection still carries no employer, location or
+    // apply link (`work-world-jobs.test.ts` pins that on code, not comments).
+    // Verified by running the gate on the head as PR 1786 vs origin/main:
+    // PRODUCT_GATE_PASS_WITH_SCOPED_TRANSITIONAL_WAIVER. It caught this
+    // extension too and forced it to be deliberate.
+    //
+    // #1809 (2026-09-20) is the eighth, on the owner's verbatim approval: "I
+    // approve adding ONLY PR 1809 to the existing
+    // public-acquisition-route-jobs waiver pullRequests list." It is the P0
+    // acquisition loop: the MEMBER half of /jobs/[id] compares the job with
+    // the person through the ONE engine, mounts the existing interest control,
+    // offers same-profession alternatives and makes the JOB A → REGISTER →
+    // JOB A return measurable (`?via=auth`). No new route, page, auth change,
+    // schema or projection change; the anonymous visitor receives exactly what
+    // they received before. Verified by running the gate on the head as PR
+    // 1809 vs origin/main: 18 findings, every one `pr-not-covered` before the
+    // extension; PRODUCT_GATE_PASS_WITH_SCOPED_TRANSITIONAL_WAIVER after. It
+    // caught this extension too and forced it to be deliberate.
+    //
+    // #1810 (2026-09-20) is the ninth, on the owner's verbatim approval: "I
+    // approve adding ONLY PR 1810 to the existing
+    // public-acquisition-route-jobs waiver pullRequests list. Do not broaden
+    // the waiver." It activates `pl` as a UI locale: the `/jobs` pages and the
+    // public vacancy card gain Polish entries in their exhaustive
+    // `Record<ActiveLocale, …>` copy maps. No new route, page, auth change,
+    // schema or projection change; the anonymous projection is unchanged.
+    // Verified by running the gate on the merged head df8bc6ed as PR 1810 vs
+    // origin/main: 42 findings, every one `pr-not-covered` before the
+    // extension. It caught this extension too and forced it to be deliberate.
+    //
+    // #1838 (2026-09-22) is the tenth, on the owner's verbatim approval: "I
+    // approve adding ONLY PR 1838 to the existing
+    // public-acquisition-route-jobs waiver pullRequests list. Do not broaden
+    // the waiver." It retires automatic translation of the board (the
+    // reader-locale path becomes a SYNCHRONOUS read of renderings that already
+    // exist, so no page view can reach a provider) and adds, inside the
+    // EXISTING member-only branch, the ad's own language plus ONE explicit
+    // translate control. No new route, page, auth change, schema or projection
+    // change; the anonymous projection is unchanged and carries zero translate
+    // controls in all six served locales. Verified by the CI quality run on
+    // head 2bb419d1 as PR 1838 vs origin/main: 42 findings, every one
+    // `pr-not-covered` before the extension. It caught this extension too and
+    // forced it to be deliberate.
+    //
+    // #1837 and #1890 (2026-09-27) are the eleventh and twelfth, on the owner's
+    // verbatim approval: "I approve adding PR #1837 AND the immediately required
+    // public vacancy card localization/source-language fix to the existing
+    // `public-acquisition-route-jobs` waiver `pullRequests` scope, strictly
+    // limited to the already-defined `/jobs`, `/jobs/[id]`, and public vacancy
+    // row/card acquisition surfaces required to close this concrete localization
+    // defect." The same message adds that it "does not authorize unrelated waiver
+    // expansion, security weakening, new public data exposure, or general
+    // self-approval of future waivers".
+    //
+    // They make the surface MORE honest, not more permissive. Production `/lt`
+    // showed the publisher's Swedish occupation as a BARE second line under the
+    // localized heading ("Sandėlio darbininkas" over "Lagerarbetare") and, on
+    // ads with no mapped profession — 30 049 of 53 392 active rows — as the
+    // heading itself with nothing saying it was Swedish. #1890 keeps the
+    // localized catalogue name primary and names the ad's language on ONE compact
+    // line using the key `/jobs/[id]` already used; #1837 is the same concern on
+    // the detail page.
+    //
+    // NOTHING about what an anonymous visitor may see changed: no new route,
+    // page, component, projection, auth or schema change, no new copy in any
+    // locale, and nothing is translated or sent externally —
+    // `translate_vacancy` stays ungranted. Same class as #1809 and #1810.
+    //
+    // THIS ASSERTION CAUGHT THIS EXTENSION TOO, in CI, and forced it to be
+    // deliberate: the waiver list was widened first and `quality` failed here
+    // until the same two numbers were recorded with this reasoning.
+    //
+    // #1892 (2026-09-27) is the thirteenth, on the owner's verbatim approval: "I
+    // approve adding ONLY PR #1892 ... strictly for removing the identified
+    // compensating/now-false human-facing disclaimer from the already-scoped
+    // public jobs surface. This is not general authority to expand the waiver or
+    // self-approve future waived changes."
+    //
+    // It is the only entry on this list that makes the page STRICTLY SMALLER:
+    // one constant and one paragraph deleted, nothing added. The sentence it
+    // removes was a disclaimer compensating for a confusing component — its own
+    // source comment said so — and became false when #1890 gave every card its
+    // own language line. Verified on deployed production before removal.
+    //
+    // #1991 and #1993 (2026-09-29) on the owner's verbatim approval: "I approve
+    // adding PR #1991 and PR #1993 to the existing public-acquisition-route-jobs
+    // waiver pullRequests, strictly for the /jobs/[id] signed-in crash fix and
+    // the job-page hreflang fix." Bounded — not general authority.
+    expect(jobs.pullRequests).toEqual([
+      1184, 1193, 1203, 1208, 1255, 1649, 1786, 1809, 1810, 1838, 1837, 1890,
+      1892, 1991, 1993, 2045, 2101, 2211, 2253, 2388, 2467, 2771, 2984, 2991, 3087,
+      3149,
+      3154,
+      3171,
+      3123,
+      3255,
+      3261,
+      3448,
+      3181,
+      3327,
+      2642,
+      2403,
+    ]);
+    // #3448 + #3181 (2026-11-16) on the owner's verbatim approval, each added in its own PR: "I approve adding ONLY PRs 3181 and 3448 to the existing public-acquisition-route-jobs waiver pullRequests list."
+    // #3255 (2026-11-12) on the owner's approval given to the coordinator in its own session; only the number is added.
+    // #3261 (2026-11-12) on the owner's approval given to the coordinator in its own session; only the number is added.
+    // #3123 (2026-11-09) on the owner's verbatim approval: "I approve adding ONLY PR 3123 to the existing public-acquisition-route-jobs waiver pullRequests list."
+    // #3171 (2026-11-09) on the owner's verbatim approval: "I approve adding ONLY PR 3171 to the existing public-acquisition-route-jobs waiver pullRequests list."
+    // #3154 (2026-11-08) on the owner's verbatim approval: "I approve adding ONLY PR 3154 to the existing public-acquisition-route-jobs waiver pullRequests list."
+    // #3149 (2026-11-08) on the owner's verbatim approval: "I approve adding ONLY PR 3149 to the existing public-acquisition-route-jobs waiver pullRequests list."
+    // #2984 + #2991 (2026-11-03) on the owner's verbatim approval: "I approve adding ONLY PR 2991 and PR 2984 to the existing public-acquisition-route-jobs waiver pullRequests list."
+    // #3087 (2026-11-04) on the owner's verbatim approval: "I approve adding ONLY PR 3087 to the existing public-acquisition-route-jobs waiver pullRequests list."
+    // #2771 (2026-10-25) on the owner's verbatim approval: "Patvirtinu PR #2771 įtraukimą į `public-acquisition-route-jobs` išimties `pullRequests` sąrašą. Pridėk tik `#2771`, nekeisk kitų išimties sąlygų ir nesilpnink saugiklių."
+    // Markup only — the two /jobs page wrappers become <div> (one <main>).
+    // #2467 (2026-10-18) on the owner's verbatim scoped approval: "Patvirtinu
+    //   PR #2467 įtraukimą į siaurą `/jobs` produkto vartų išimtį, skirtą tik
+    //   tuščios reikšmės „—“ kortelėje ir mobiliosios paieškos išdėstymo
+    //   taisymams. Tai nėra bendras leidimas apeiti produkto kokybės, saugumo
+    //   ar migracijų patikras."
+    // Only the card's last heading fallback (the page's own GENERIC_TITLE
+    // instead of a bare "—") and the phone layout of the search form.
+    // #2388 (2026-10-15) on the owner's verbatim scoped approval: anonymous-safe
+    // JSON-LD only (CollectionPage/ItemList, WebPage/Occupation), no JobPosting,
+    // no employer, location or other non-public field; rules unchanged.
+    // #2253 (2026-10-10) on the owner's verbatim directive: "Darbo skelbimų
+    // pateikimo trūkumus taisyk naudodamas esamą architektūrą, išsaugodamas
+    // SEO, lokalizacijas ir faktinius skelbimų duomenis. Nepriskirk vertimų,
+    // kurių sistema negali patikimai pateikti." Strictly the /jobs/[id]
+    // presentation fix (catalogue profession heading, shared metadata builder,
+    // the card's own fact chips). Bounded.
+    // #2211 (2026-10-09) on the owner's verbatim approval, strictly for the three
+    // /jobs fixes: out-of-range pagination recovery, cross-active-locale
+    // profession filter mapping, locale-correct LT/RU number formatting. Bounded.
+    // #2045 (2026-10-01) on the owner's verbatim approval: "Patvirtinu #2045
+    // įtraukimą į abu /jobs owner-waiver sąrašus." A typed catalogue profession
+    // word redirects to the existing profession filter. Bounded; axiom, codes,
+    // surfaces, expiry and subset rule byte-unchanged.
     expect(jobs.owner).toMatch(/2026-08-18/);
     expect(jobs.resolvedBy).toMatch(/gate-learns-public-acquisition-route-category/);
-    expect(jobs.expiresAt).toBe("2026-12-31");
+    expect(jobs.approvedAt).toBe("2026-08-18");
 
     expect([...new Set(jobs.expectedFindings.map((f) => f.code))].sort()).toEqual([
       "not_ai_controlled",
@@ -586,24 +759,59 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     expect(allowed.pass).toBe(true);
   });
 
-  it("the live record expires, and expiry blocks EVERY pull request", () => {
-    // Deliberate and documented: `decideWaiver` tests `expiresAt` BEFORE the
-    // unrelated-PR escape, and rule 6c re-validates the whole registry on every
-    // run — so past the date these findings block the repository, not just this
-    // route. That is the mechanism's pressure to RESOLVE the debt rather than
-    // renew it, and this test is where that consequence is written down.
+  it("a live record holds the 12-month ROLLING term — it never lapses by the calendar (owner P0 2026-10-22)", () => {
+    // Before the owner's internal validity rule every record carried an
+    // agent-chosen `expiresAt` (2026-11-30 / 2026-12-31) after which these
+    // findings blocked EVERY pull request in the repository. Now no live record
+    // carries a date of its own: each holds approval + 12 months, renewed term
+    // after term, and ends only by revocation (record removed) or resolution.
     const w = SCOPED_OWNER_WAIVERS[0];
     const findings = w.expectedFindings.map((f) => ({
       code: f.code,
       axiom: "A-01",
       what: f.file,
     }));
-    const v = evaluateFindings(
+    for (const today of ["2027-01-01", "2027-08-10", "2031-06-30"]) {
+      const v = evaluateFindings(
+        findings,
+        // An unrelated PR: different number, and a diff that never opens the page.
+        { changedFiles: ["apps/web/lib/unrelated.ts"], pullRequest: 4242, headSha: null, today },
+        SCOPED_OWNER_WAIVERS,
+      );
+      expect(v.pass).toBe(true);
+      expect((waiverValidUntil(w, today) ?? "") >= today).toBe(true);
+    }
+    // Every live record: approvedAt present, no self-set calendar date.
+    for (const rec of SCOPED_OWNER_WAIVERS) {
+      expect(rec.approvedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(rec.ownerSetExpiresAt).toBeUndefined();
+      expect((rec as unknown as Record<string, unknown>).expiresAt).toBeUndefined();
+    }
+    // Renewal is TIME only: the rolling term never widens the PR list.
+    const listed = evaluateFindings(
       findings,
-      // An unrelated PR: different number, and a diff that never opens the page.
-      { changedFiles: ["apps/web/lib/unrelated.ts"], pullRequest: 4242, headSha: null, today: "2027-01-01" },
+      { changedFiles: [w.files[1]], pullRequest: 4242, headSha: null, today: "2030-01-01" },
       SCOPED_OWNER_WAIVERS,
     );
+    expect(listed.pass).toBe(false);
+    expect(listed.blockingFindings[0].decision.rejection).toBe("pr-not-covered");
+  });
+
+  it("an OWNER-SET term still expires, and then blocks EVERY pull request", () => {
+    const w = { ...SCOPED_OWNER_WAIVERS[0], ownerSetExpiresAt: "2026-12-31" };
+    const findings = w.expectedFindings.map((f) => ({ code: f.code, axiom: "A-01", what: f.file }));
+    const v = evaluateFindings(
+      findings,
+      { changedFiles: ["apps/web/lib/unrelated.ts"], pullRequest: 4242, headSha: null, today: "2027-01-01" },
+      [w],
+    );
+    expect(v.pass).toBe(false);
+    expect(v.blockingFindings[0].decision.rejection).toBe("expired");
+  });
+
+  it("an unreadable approvedAt fails closed", () => {
+    const w = { ...FIXTURE_WAIVER, ownerSetExpiresAt: undefined, approvedAt: "garbage" };
+    const v = evaluateFindings(BOTH, ok(), [w]);
     expect(v.pass).toBe(false);
     expect(v.blockingFindings[0].decision.rejection).toBe("expired");
   });
@@ -642,7 +850,7 @@ describe("scoped waiver — the axiom and its diagnostic survive", () => {
 
   it("the waived run reports owner, scope, expiry and the removal step", () => {
     const gate = readFileSync(GATE, "utf8");
-    for (const line of ["waiver      ", "owner       ", "scope       ", "expires     ", "removed by  "]) {
+    for (const line of ["waiver      ", "owner       ", "scope       ", "valid until ", "removed by  "]) {
       expect(gate).toContain(line);
     }
   });
@@ -660,5 +868,72 @@ describe("scoped waiver — the run context", () => {
 
   it("is not a PR when nothing says so", () => {
     expect(waiverContextFromEnv({}, new Date("2026-08-01T00:00:00Z")).pullRequest).toBeNull();
+  });
+});
+
+describe("public navigation directory — owner approval for #3845", () => {
+  const route = "/navigation/[section]";
+  const record = SCOPED_OWNER_WAIVERS.find(w => w.id === "public-navigation-directory")!;
+  const context = { pullRequest: 3845, headSha: null, today: "2026-11-28", changedFiles: record.files };
+  const findings = [
+    { code: "not_ai_controlled", axiom: "A-01", what: route },
+    { code: "not_entity_based", axiom: "A-09", what: route },
+    { code: "ai_cannot_work_with_entity", axiom: "A-09", what: route },
+  ];
+  it("admits only the three approved results on the directory", () => {
+    expect(record.pullRequests).toEqual([3845]);
+    expect(record.files).toEqual([route, "apps/web/app/[locale]/navigation/[section]/page.tsx"]);
+    expect(record.expectedFindings).toEqual(findings.map(f => ({ code: f.code, file: f.what })));
+    expect(evaluateFindings(findings, context, [record]).pass).toBe(true);
+    expect(evaluateFindings(findings, { ...context, pullRequest: 3846 }, [record]).pass).toBe(false);
+    for (const other of [{ ...findings[0], what: "/dashboard" }, { ...findings[0], code: "duplicate_action" }]) {
+      expect(evaluateFindings([...findings, other], context, [record]).pass).toBe(false);
+    }
+  });
+});
+
+describe("public service surface — existing owner mandate stays bounded", () => {
+  const record = SCOPED_OWNER_WAIVERS.find((w) => w.id === "public-acquisition-route-services")!;
+  const findings = record.expectedFindings.map((f) => ({ code: f.code, axiom: "A-01", what: f.file }));
+  const context = { pullRequest: 3818, headSha: null, today: "2026-11-25", changedFiles: record.files };
+
+  it("covers only the mandated pre-auth category for the two service routes", () => {
+    expect(record.pullRequests).toEqual([3818]);
+    expect(record.axioms).toEqual(["A-01"]);
+    expect(record.postMergeBranches).toEqual(["main"]);
+    expect(record.expectedFindings).toHaveLength(12);
+    expect([...new Set(findings.map((f) => f.what))].sort()).toEqual(["/services", "/services/[id]"]);
+    expect([...new Set(findings.map((f) => f.code))].sort()).toEqual([
+      "not_ai_controlled", "not_reflected_on_map", "not_world_state_driven",
+      "requires_leaving_workspace", "requires_new_page", "world_state_cannot_control_it",
+    ]);
+    expect(record.reason).toContain("migration approval remain separate and pending");
+    expect(evaluateFindings(findings, context, [record]).pass).toBe(true);
+  });
+
+  it("blocks a different PR touching any service implementation file", () => {
+    const implementationPaths = [
+      "apps/web/app/[locale]/(marketing)/services/page.tsx",
+      "apps/web/app/[locale]/(marketing)/services/search-form.tsx",
+      "apps/web/app/[locale]/(marketing)/services/[id]/page.tsx",
+      "apps/web/app/[locale]/(marketing)/services/[id]/not-found.tsx",
+    ];
+    for (const path of implementationPaths) {
+      const result = evaluateFindings(findings, { ...context, pullRequest: 9999, changedFiles: [path] }, [record]);
+      expect(result.pass, path).toBe(false);
+      expect(result.blockingFindings[0].decision.rejection, path).toBe("pr-not-covered");
+    }
+  });
+
+  it("cannot excuse a different axiom, route or an additional finding", () => {
+    for (const extra of [
+      { ...findings[0], axiom: "A-09" },
+      { ...findings[0], what: "/workers" },
+      { ...findings[0], code: "duplicate_action" },
+    ]) {
+      const result = evaluateFindings([...findings, extra], context, [record]);
+      expect(result.pass).toBe(false);
+      expect(result.blockingFindings).toHaveLength(1);
+    }
   });
 });

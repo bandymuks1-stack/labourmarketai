@@ -40,7 +40,12 @@ describe("employer capability is read from HELD roles, not the active one", () =
     // same set AuthState.roles carries. If that gate ever moved to
     // active_role, this chip would start promising a redirect.
     const gate = read("lib", "auth", "require-role.ts");
-    expect(gate).toMatch(/from\("profile_roles"\)/);
+    // The gate reads through the request-cached `readActiveRoleRows` (perf
+    // 2026-10-23), whose body is the `profile_roles` / `is_active` select.
+    expect(gate).toMatch(/readActiveRoleRows\(/);
+    expect(read("lib", "auth", "profile-roles.ts")).toMatch(
+      /const readActiveRoleRowsOnce = cache\([\s\S]{0,300}from\("profile_roles"\)[\s\S]{0,120}\.eq\("is_active", true\)/,
+    );
     expect(gate).toMatch(/heldRoles\.has\(expectedRole\)/);
     // Comments stripped: the file's own doc-block SAYS "active_role" while
     // explaining that it deliberately does not read it, so asserting on raw
@@ -71,7 +76,7 @@ describe("a sentence about hiring never dead-ends for an employer", () => {
     // The employer standing in their personal space gets the door, not a shrug.
     expect(branch).toMatch(/else if \(canActAsEmployer\)/);
     expect(branch).toMatch(/employerBridgeHint/);
-    expect(branch).toMatch(/link:\/dashboard\/company#demand-intake/);
+    expect(branch).toMatch(/link:\/dashboard\/company\/needs#demand-intake/);
     // And somebody who genuinely holds no company role must NOT see the
     // employer chip — the demand-intake door is for employers only. Since
     // 2026-09-06 (real-user fitness walk) that person is no longer shrugged
@@ -92,10 +97,11 @@ describe("a sentence about hiring never dead-ends for an employer", () => {
     );
     expect(branch.length).toBeGreaterThan(0);
     expect(branch).toMatch(/identity === "company" \|\| canActAsEmployer/);
-    // 2026-09-04: the not-understood answer is the context-aware
-    // `fallbackText` (worker / employer / agency / education), never the
-    // worker copy read directly.
-    expect(branch).toMatch(/fallbackText/);
+    // 2026-11-24 (owner order, decision 0034 rule 3): somebody with no
+    // organization that can do it is told so, with the one door that makes
+    // it possible: never the generic menu (it was `fallbackText`).
+    expect(branch).toMatch(/answerNeedsOrganization\(\)/);
+    expect(branch).not.toMatch(/fallbackText/);
   });
 
   it("nothing is switched on the person's behalf", () => {
@@ -173,7 +179,7 @@ describe("a workforce statement is not called ambiguous", () => {
     const bodyStart = CHAT.indexOf(") {", j);
     const body = CHAT.slice(bodyStart, CHAT.indexOf("return;", bodyStart));
     expect(body).toMatch(/employerBridgeHint/);
-    expect(body).toMatch(/link:\/dashboard\/company#demand-intake/);
+    expect(body).toMatch(/link:\/dashboard\/company\/needs#demand-intake/);
   });
 
   it("the employer workspace still opens the real intake form", () => {

@@ -34,6 +34,7 @@ export interface WorkerInvitationsLabels {
   readonly outcomeLinked: string;
   readonly outcomeAlreadyLinked: string;
   readonly outcomeNoInvitation: string;
+  readonly outcomeEmailUnverified: string;
   readonly outcomeNoWorker: string;
   readonly outcomeError: string;
   readonly outcomeNeedsMigration: string;
@@ -63,6 +64,8 @@ function InvitationRow({
           return { text: labels.outcomeNoInvitation, ok: false };
         case "no_worker_profile":
           return { text: labels.outcomeNoWorker, ok: false };
+        case "email_unverified":
+          return { text: labels.outcomeEmailUnverified, ok: false };
       }
     }
     if (state.code === "needs_migration")
@@ -78,7 +81,7 @@ function InvitationRow({
       data-testid={`worker-invitation-${inv.kind}-${inv.orgId}`}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-meta uppercase tracking-label text-brand-orange">
+        <span className="font-mono text-meta uppercase tracking-label text-text-muted">
           {inv.kind === "company" ? labels.companyLabel : labels.agencyLabel}
         </span>
         <span className="text-sm font-semibold text-text-primary">
@@ -98,7 +101,7 @@ function InvitationRow({
           <button
             type="submit"
             disabled={isPending}
-            className="self-start rounded-md bg-brand-blue px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-brand-blue/80 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center self-start rounded-md bg-brand-blue px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-brand-blue/80 disabled:opacity-50 sm:min-h-9"
             data-testid={`worker-invitation-accept-${inv.kind}-${inv.orgId}`}
           >
             {isPending ? labels.accepting : labels.accept}

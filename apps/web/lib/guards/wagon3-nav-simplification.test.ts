@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isCanonicallyRedirected } from "./canonical-redirects";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * Wagon 3 — Dashboard and Navigation Simplification (UX Recovery Train).
@@ -21,7 +22,7 @@ import { join } from "node:path";
 const APP = process.cwd();
 const read = (rel: string): string => readFileSync(join(APP, rel), "utf-8");
 
-const ACTIVE_LOCALES = ["lt", "en", "de", "nl", "ru"] as const;
+const ACTIVE_LOCALES = activeLocales;
 
 // Architecture terms a worker must never see in the primary nav. Deliberately
 // scoped to NAV LABELS only — content surfaces (admin, intelligence
@@ -78,9 +79,9 @@ describe("Wagon 3 — route consolidation redirects stay canonical", () => {
 describe("Wagon 3 — the workforce-need readback keeps its one canonical home", () => {
   // The compact-home order pin died with the org overview page (W3 Package 4
   // deleted the second dashboard and its section components).
-  it("the workforce-need readback renders exactly once, on the company page", () => {
+  it("the workforce-need readback renders exactly once, on the Needs door", () => {
     expect(
-      (read("app/[locale]/dashboard/company/page.tsx").match(/<DemandRequestsReadback/g) ?? [])
+      (read("app/[locale]/dashboard/company/needs/page.tsx").match(/<DemandRequestsReadback/g) ?? [])
         .length,
     ).toBe(1);
   });

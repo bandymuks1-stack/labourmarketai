@@ -43,13 +43,13 @@ describe("OptionCards is a one-tap native-radio control (no native dropdown)", (
 describe("finite company choices use OptionCards, not native <select>", () => {
   const setupForm = read("components/app/company-setup-form.tsx");
   const demandForm = read("components/app/demand-draft-form.tsx");
-  const companyPage = read("app/[locale]/dashboard/company/page.tsx");
+  const companyPage = read("app/[locale]/dashboard/company/needs/page.tsx");
 
   it("company setup imports + uses OptionCards for company type + requester role", () => {
     expect(setupForm).toMatch(/import \{ OptionCards \}/);
     // company_type is now radio cards, not a native dropdown.
-    expect(setupForm).not.toMatch(/<select[\s\S]{0,80}name="company_type"/);
-    expect(setupForm).not.toMatch(/<select[\s\S]{0,80}name="requester_role"/);
+    expect(setupForm).not.toMatch(/<[sS]elect[\s\S]{0,80}name="company_type"/);
+    expect(setupForm).not.toMatch(/<[sS]elect[\s\S]{0,80}name="requester_role"/);
     // The guard-pinned canonical mapping is preserved.
     expect(setupForm).toMatch(/COMPANY_TYPES\.map/);
     expect(setupForm).toMatch(/company-setup-company-type/);

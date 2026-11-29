@@ -35,6 +35,7 @@
  */
 
 import type { ChatLabels } from "@/components/app/conversation/chat/conversation-chat";
+import { actsAsAgency } from "@/lib/company/agency-capability";
 
 /** Owner ruling 2026-07-29 §D: the greeting offers 1–3 meaningful starts. */
 export const STARTER_CAP = 3;
@@ -157,8 +158,8 @@ const CHIP = {
   inviteCandidate: { id: "f:company.invite-worker", labelKey: "chipInviteCandidate" },
   clientDemand: { id: "agency:demand", labelKey: "chipClientDemand" },
   proposalStatus: { id: "agency:progress", labelKey: "chipProposalStatus" },
-  inviteLearner: { id: "link:/dashboard/network?relationship=student", labelKey: "chipInviteStudent" },
-  programmes: { id: "link:/dashboard/company#institution-programs-title", labelKey: "chipProgrammes" },
+  inviteLearner: { id: "link:/dashboard/network?invite=1&type=join_organization&relationship=student", labelKey: "chipInviteStudent" },
+  programmes: { id: "link:/dashboard/company/education?view=programs#institution-programs-title", labelKey: "chipProgrammes" },
   eduCapabilities: { id: "link:/dashboard/company", labelKey: "chipEduCapabilities" },
   logWork: { id: "logwork", labelKey: "chipLogWork" },
   cv: { id: "cv", labelKey: "chipCv" },
@@ -213,17 +214,65 @@ export function personStarters(
  * its client chain; an education-first institution's is its learners; a plain
  * employer's is its need. After that, round-robin.
  */
+
+/**
+ * WHICH TRACKS DOES THIS ORGANIZATION ACTUALLY HOLD?
+ *
+ * ── The defect (owner walkthrough E + F, 2026-09-10) ──────────────────────
+ * This read ONE capability (`training_provider`) out of the ten the owner
+ * named, took "is this an agency?" from a DIFFERENT column
+ * (`companies.company_type`), and assumed `employer` for everybody.
+ *
+ * Production says why that is wrong. `organization_roles` is applied and IN
+ * USE — 15 rows over 14 organizations — carrying `employer` (10),
+ * `workforce_provider` (3) and `training_provider` (2), and at least one
+ * organization holds two roles at once. Meanwhile `companies.company_type`
+ * holds `construction` (6), `staffing_agency` (4) and `other` (4): a single
+ * exclusive field mixing a SECTOR with a RELATIONSHIP. A construction firm
+ * that also supplies people had to pick one, picked `construction`, and was
+ * then framed as a plain employer with its agency work invisible.
+ *
+ * ── What changed ──────────────────────────────────────────────────────────
+ * Tracks are derived from the CAPABILITY rows, and the legacy column is kept
+ * as an ADDITIONAL agency signal rather than the only one — production has
+ * four `staffing_agency` companies but three `workforce_provider`
+ * organizations, so dropping either source would erase a real agency.
+ *
+ * ── WHAT DELIBERATELY DID NOT CHANGE ──────────────────────────────────────
+ * `employer` and `operations` stay UNIVERSAL. A first draft of this fix gated
+ * `employer` on the declared role, which reads as more honest and is an
+ * architecture regression: a school or an agency may perfectly well hire, and
+ * the previous behaviour let them. That is review question B — "did we make
+ * impossible something the architecture allowed?" — and the answer was yes.
+ * Any organization may state a need and may run work; what E is about is that
+ * an agency was never RECOGNISED as one, not that employers were over-served.
+ *
+ * The change is therefore strictly ADDITIVE: no organization loses a track,
+ * and one whose capability rows say it supplies people finally gains the
+ * agency track and the agency frame.
+ */
 export function companyTracks(
   signals: Pick<StarterSignals, "capabilities" | "staffingAgency" | "educationFirst">,
 ): CapabilityTrack[] {
-  const hasEducation = signals.capabilities.includes("training_provider");
-  const primary: CapabilityTrack = signals.staffingAgency
+  const held = new Set(signals.capabilities);
+  const hasEducation = held.has("training_provider");
+  // UNION, not replacement. Production carries four `staffing_agency`
+  // companies and three `workforce_provider` organizations; reading either
+  // source alone erases a real agency.
+  // The ONE rule (lib/company/agency-capability) — the same one the chat, the
+  // partners page and the agency RPCs apply.
+  const hasAgency = actsAsAgency(
+    signals.staffingAgency ? "staffing_agency" : null,
+    signals.capabilities,
+  );
+
+  const primary: CapabilityTrack = hasAgency
     ? "agency"
     : signals.educationFirst && hasEducation
       ? "education"
       : "employer";
   const all: CapabilityTrack[] = ["employer", "operations"];
-  if (signals.staffingAgency) all.push("agency");
+  if (hasAgency) all.push("agency");
   if (hasEducation) all.push("education");
   return [primary, ...all.filter((t) => t !== primary)];
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { excludeSyntheticFixtures } from "@/lib/qa/synthetic-fixture";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -34,10 +35,22 @@ import { createClient } from "@/lib/supabase/server";
  * function itself, not from a check here.
  *
  * ── HONEST STATES ──────────────────────────────────────────────────────────
- * The migration behind this ships owner-gated and is NOT applied. `needs
- * -migration` is therefore a real, expected state today, and it is reported as
- * itself — never as "no workforce is available", which would be a lie about
+ * The migration behind this is APPLIED to production (owner-approved 2026-09-07
+ * as decision DEM-9, ledger version `20260907180546`). `needs-migration` is
+ * therefore no longer the expected state on production — but it is KEPT, and
+ * must be, because it is still the truth in any environment where the function
+ * is absent (a fresh local reset, a preview branch, a rollback). It is reported
+ * as itself — never as "no workforce is available", which would be a lie about
  * the market rather than a fact about this environment (#1314, §54).
+ *
+ * VERIFIED AGAINST THE LIVE FUNCTION, 2026-09-08, under four real auth
+ * contexts: a manager of two organizations who authored neither row read 2 of
+ * 2; the agency that authored one read 1 of 2 (self-exclusion); a manager of
+ * one organization read 2 of 2; a person who manages nothing read 0 with no
+ * error; `anon` is refused `42501` at the privilege level rather than filtered
+ * inside the body. Authorization fails closed AND quietly, which is what lets
+ * the empty state below be rendered without distinguishing "no supply" from
+ * "not allowed".
  */
 
 /** The gated read's row, as the product reads it. */
@@ -109,7 +122,12 @@ export async function listAvailableSupplyForEmployer(
   const cap = Math.min(Math.max(opts.limit ?? 50, 1), 100);
   return {
     kind: "ok",
-    rows: ((data ?? []) as Record<string, unknown>[]).slice(0, cap).map(
+    rows: excludeSyntheticFixtures(
+      ((data ?? []) as Record<string, unknown>[]).slice(0, cap),
+      // Synthetic QA offers are not supply an employer can hire
+      // (lib/qa/synthetic-fixture.ts).
+      (r) => [r.role_text as string | null],
+    ).map(
       (r): AvailableSupplyRow => ({
         id: r.id as string,
         roleText: toText(r.role_text),

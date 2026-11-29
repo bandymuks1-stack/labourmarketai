@@ -1,4 +1,7 @@
 import "server-only";
+import { liveJournalEntriesOnly } from "@/lib/journal/journal-list-core";
+import { readConfirmedWorkBySkill } from "@/lib/evidence/confirmed-work-read";
+import { deriveConfirmedWorkTier } from "@/lib/evidence/evidence-tier";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
@@ -6,6 +9,11 @@ import { buildOwnWorkerContext } from "@/lib/opportunities/worker-subject";
 import { getWorkerJobRecommendations } from "@/lib/opportunities/recommendations";
 import { getOwnWorkerEducation } from "@/lib/worker/worker-education";
 import { listMyEngagements } from "@/lib/invitations/network";
+import {
+  type PublicDemandRead,
+  demandCountFor,
+  publicDemandRead,
+} from "@/lib/market/public-demand";
 import {
   buildLearningCompass,
   isStudentPath,
@@ -39,6 +47,8 @@ function asAny(c: SupabaseClient): any {
 
 /** Same ceiling the institution side uses; the function clamps to 100. */
 const DEMAND_LIMIT = 100;
+/** At most this many of the person's own live cohorts are read, newest first. */
+const COHORT_LIMIT = 20;
 
 type CohortMembershipRow = {
   cohort_id: string;
@@ -68,10 +78,13 @@ type CohortMembershipRow = {
  * (`organizationNameById`), so nothing of the institution's is read here.
  *
  * Demand per direction is the same authenticated count the institution sees
- * (`count_public_vacancies_by_profession_v1`, imported public vacancy pool):
- * when the returned list is shorter than the limit it is exhaustive, so an
- * absent direction is a real 0; when it is full, an absent direction is
- * `null` (not measured) — never a made-up zero.
+ * (`count_public_vacancies_by_profession_v1`, imported public vacancy pool),
+ * read through the SHARED `lib/market/public-demand` rule: when the returned
+ * list is shorter than the limit it is exhaustive, so an absent direction is a
+ * real 0; when it is full, an absent direction is `null` (not measured) —
+ * never a made-up zero. This module had that rule right and inline while
+ * `lib/education/programs.ts` had a second, wrong copy; it now reads the one
+ * rule so the two cannot answer differently about the same profession again.
  */
 async function readOwnCohorts(
   supabase: SupabaseClient,
@@ -85,7 +98,13 @@ async function readOwnCohorts(
     )
     .eq("profile_id", profileId)
     .eq("status", "active")
-    .limit(20);
+    // Newest membership first, with a stable tiebreak. Without an order the
+    // limit kept an ARBITRARY 20: a learner in 21 live cohorts lost one at
+    // random, and in production the one dropped was the cohort they had just
+    // joined (prod-qa-walk learning-practice L-5, run 45240106971).
+    .order("added_at", { ascending: false })
+    .order("cohort_id", { ascending: true })
+    .limit(COHORT_LIMIT);
   if (res.error) return [];
   const rows = (res.data ?? []) as CohortMembershipRow[];
   const live = rows.filter(
@@ -94,14 +113,14 @@ async function readOwnCohorts(
   if (live.length === 0) return [];
 
   const wantsDemand = live.some((r) => r.education_cohorts?.education_programs?.target_profession_slug);
-  let demandBySlug: Map<string, number> | null = null;
-  let exhaustive = false;
+  let demand: PublicDemandRead | null = null;
   if (wantsDemand) {
     const demandRes = await asAny(supabase).rpc("count_public_vacancies_by_profession_v1", { p_limit: DEMAND_LIMIT });
     if (!demandRes.error) {
-      const list = (demandRes.data ?? []) as Array<{ profession_slug: string; active_vacancies: number | string }>;
-      demandBySlug = new Map(list.map((r) => [String(r.profession_slug), Number(r.active_vacancies ?? 0)]));
-      exhaustive = list.length < DEMAND_LIMIT;
+      demand = publicDemandRead(
+        (demandRes.data ?? []) as Array<{ profession_slug: string; active_vacancies: number | string }>,
+        DEMAND_LIMIT,
+      );
     }
   }
 
@@ -109,11 +128,7 @@ async function readOwnCohorts(
     const c = r.education_cohorts!;
     const p = c.education_programs!;
     const slug = p.target_profession_slug ?? null;
-    let demandCount: number | null = null;
-    if (slug && demandBySlug) {
-      const found = demandBySlug.get(slug);
-      demandCount = found !== undefined ? found : exhaustive ? 0 : null;
-    }
+    const demandCount = demandCountFor(slug, demand);
     return {
       cohortId: c.id,
       cohortName: c.name,
@@ -142,13 +157,16 @@ export async function readLearningCompass(): Promise<LearningCompassRead> {
     getOwnWorkerEducation(),
     getWorkerJobRecommendations({ limit: 5 }).catch(() => ({ kind: "no-worker" as const })),
     listMyEngagements().catch(() => []),
-    asAny(supabase)
-      .from("journal_entries")
-      .select("id", { count: "exact", head: true })
-      .eq("worker_id", ctx.workerId)
-      .is("deleted_at", null)
-      .then((r: { count: number | null; error: unknown }) => (r.error ? 0 : (r.count ?? 0)))
-      .catch(() => 0),
+    liveJournalEntriesOnly(
+      asAny(supabase)
+        .from("journal_entries")
+        .select("id", { count: "exact", head: true })
+        .eq("worker_id", ctx.workerId),
+    )
+      // A failed count is UNKNOWN, never 0 (SEP-7) — 0 would advise "log your
+      // first entry" to a person with a full journal.
+      .then((r: { count: number | null; error: unknown }) => (r.error ? null : (r.count ?? 0)))
+      .catch(() => null),
   ]);
 
   const education: CompassEducation[] =
@@ -197,9 +215,20 @@ export async function readLearningCompass(): Promise<LearningCompassRead> {
     engagements.find((e) => e.relationshipSlug === "student" && e.organizationName?.trim())
       ?.organizationName ?? null;
 
+  // Confirmed REAL WORK per skill, as the person's own caller (RLS). It only
+  // weakens a "weak evidence" recommendation; unknown (null) changes nothing.
+  const confirmedWork = await readConfirmedWorkBySkill(supabase, [
+    { id: ctx.workerId, profileId: user.id },
+  ]);
+  const ownConfirmedWork = confirmedWork?.get(ctx.workerId);
+
   const compass = buildLearningCompass({
     professionSlug: ctx.subject.professionSlug ?? null,
-    skills: ctx.subject.skills.map((s) => ({ slug: s.uri, evidence: s.evidence })),
+    skills: ctx.subject.skills.map((s) => ({
+      slug: s.uri,
+      evidence: s.evidence,
+      confirmedWork: deriveConfirmedWorkTier(ownConfirmedWork?.get(s.uri)),
+    })),
     journalEntryCount: journalCount,
     education,
     opportunities,

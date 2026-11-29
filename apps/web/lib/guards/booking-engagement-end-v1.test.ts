@@ -365,7 +365,9 @@ describe("a failed read is never shown as `you have none`", () => {
   it("a GDPR-detached row is never presented as the worker's own", () => {
     // `worker_id is null` is the erasure model from 20260723120000. Such a row
     // can still be the COMPANY's row, and the company may still end it.
-    expect(READER).toMatch(/r\.worker_id !== null && r\.workers\?\.profile_id === user\.id/);
+    expect(READER).toMatch(/row\.worker_id !== null && row\.workers\?\.profile_id === profileId/);
+    expect(READER).toContain("isEngagedWorker(r, user.id)");
+    expect(READER).toContain("isEngagedWorker(record, user.id)");
   });
 
   it("the end CTA exists only on an active row", () => {
@@ -1137,6 +1139,19 @@ describe("the migration set is exactly what this slice declared", () => {
       // additions are the allocation source, the allocation-wins dedupe and
       // the combined 500-line cap. The marker lets CI classify it; merge and
       // production apply stay with the main session after review.
+      // 2026-08-30, APPROVED AND APPLIED 2026-09-08 (owner decision on #1635).
+      // The 67-row ESCO canonical linkage. The marker began as the doctrine
+      // ACKNOWLEDGEMENT that a data migration (UPDATE of
+      // skills/professions.esco_uri) is RED by classification; the owner then
+      // approved it by name and it was applied via Supabase MCP
+      // apply_migration as ledger 20260908082301. Write-if-null,
+      // corpus-asserted, paired rollback - it can only fill a NULL and refuses
+      // to overwrite a different esco_uri. Verified after the apply by
+      // FINGERPRINT rather than by eye: the applied rows and this file both
+      // hash to 4a86d46c3701871e06d8c355d76173f4 over 65 sorted
+      // type|slug|uri triples, so no transcription error exists. RED class is
+      // unchanged by having been applied.
+      "20260830100000_esco_canonical_linkage_67.sql",
       "20260831170000_timesheet_compute_allocations_v1.sql",
       // 2026-09-01: the agency disclosure-revocation package
       // (20260901052300) carries the marker because its RED content is the
@@ -1181,6 +1196,17 @@ describe("the migration set is exactly what this slice declared", () => {
       // grants nothing, and imports nothing. Owner-approved 2026-09-01 per
       // docs/intelligence/labour-economics-metrics-v1.md §6.
       "20260901140000_labour_economics_metric_widening_v1.sql",
+      // 2026-09-02, UNAPPLIED (#1436 port). The legacy roster accept links a
+      // worker into company_workers and writes NO engagement_contexts row, so
+      // `belongs_to_organization` is false for them and six RLS policies lock
+      // them out of their own employer — the `organizations` row included.
+      // Four of seven active company_workers are in that state on production.
+      // It binds a RELATIONSHIP, never a governance seat: company_memberships
+      // is deliberately untouched. The marker is the risk ACKNOWLEDGEMENT that
+      // lets a RED file pass the static gate; the owner directed the
+      // investigation and said explicitly not to apply without separate
+      // approval. RED (SECURITY DEFINER body replace).
+      "20260902230000_accept_invitation_binds_org_membership_v1.sql",
       // 2026-09-03: RED batch A: supply-counts row (definer swap + grants); owner approval "Apply batch 2026-09-03 A+B+C"; APPLIED TO PROD, ledger recorded in FINAL_COMPLETION_REGISTER §4.
       "20260903100000_public_vacancy_supply_counts_v1.sql",
       // 2026-09-03: RED batch A: agency offer decision (CHECK widening + definer + grants); owner approval "Apply batch 2026-09-03 A+B+C"; APPLIED TO PROD, ledger recorded in FINAL_COMPLETION_REGISTER §4.
@@ -1197,6 +1223,13 @@ describe("the migration set is exactly what this slice declared", () => {
       // approval sentence "Apply Lane A ownership 2026-09-04" pending — the
       // marker records the RED classification, not a granted approval.
       "20260904060000_owns_company_governance_membership_v1.sql",
+      // 2026-09-04, OWNER-APPROVED 2026-09-09 for this migration only: the
+      // first-party supply bridge — a new consent purpose, the
+      // partner_supply_representation declaration table, and six SECURITY
+      // DEFINER functions (first_party_supply_feed_v1 granted to service_role
+      // ONLY). RED by classification; the approval is recorded here, and a
+      // marker never reclassifies a file to GREEN.
+      "20260904120000_first_party_supply_representation_v1.sql",
       "20260905190000_public_plans_v1.sql", // 2026-09-05: public_plans_v1 — anon-safe price catalogue RPC (RED, owner-approved, APPLIED to prod 2026-09-05, #1548 merged)
       // 2026-09-05: billing safety invariants v1 (owner directive "BILLING
       // SAFETY — MANDATORY BEFORE REAL CUSTOMERS"). RED (billing): additive
@@ -1207,6 +1240,21 @@ describe("the migration set is exactly what this slice declared", () => {
       // (chat); APPLIED TO PROD 2026-09-05 18:49 UTC as ledger
       // 20260905184921, readback recorded in FINAL_COMPLETION_REGISTER §4.
       "20260905200000_billing_safety_invariants_v1.sql",
+      // 2026-09-06: notification_events service-role write grant (RED: GRANT =
+      // privilege-surface change, gate rule h). The emitters run through the
+      // admin client and have failed 42501 since July; marker records the RED
+      // classification, owner applies via MCP apply_migration (#1566).
+      "20260906060000_notification_events_service_role_grant.sql",
+      // 2026-09-06, APPROVED WITH A CONDITION and applied 2026-09-08 (#1572).
+      // `count(*) over ()` window-counted every live row on every anonymous
+      // call, so the board exceeded anon's statement_timeout=3s and answered
+      // HTTP 500. Body-only replace: same signature, same projection, no
+      // GRANT, `title_raw` and `attribution_code` still NULL. The owner's
+      // condition was a dedicated guard, which is
+      // lib/guards/jobs-count-secdef-v2.test.ts — the original branch shipped
+      // none. RED (SECURITY DEFINER body replace); applying it does not make
+      // it GREEN.
+      "20260906080000_search_public_vacancy_previews_count_v2.sql",
       // 2026-09-06 (owner window 7 §4): the worker board's gated read
       // served agency SUPPLY offers to workers as open jobs — measured 2 of
       // 9 rows on production. The fix is a SECURITY DEFINER body replace =
@@ -1233,7 +1281,594 @@ describe("the migration set is exactly what this slice declared", () => {
       // new tables with explicit GRANTs are not made GREEN by a marker.
       "20260907114500_organization_evidence_import_v1.sql",
       "20260907153000_employer_supply_discovery_v1.sql",
-]);
+
+      // 2026-09-07, APPROVED AND APPLIED 2026-09-08 (owner decision EVID-1).
+      // The marker began as a risk ACKNOWLEDGEMENT with no decision behind it;
+      // the owner then approved it by name and it was applied via Supabase MCP
+      // apply_migration as ledger 20260908080950. Verified afterwards against
+      // production: all four formerly-recursing tables read, a full write chain
+      // ran in a rolled-back transaction, and residue was re-counted at 0. RED
+      // (SECURITY DEFINER + policy replace) - a marker never makes it GREEN.
+      "20260907220000_evidence_parties_recursion_fix_v1.sql",
+      // 2026-09-08: the recipient-discovery half of the same repair (RED:
+      // GRANT = privilege-surface change, gate rule h). The write grant alone
+      // left the cron returning 503 - the sweep could not READ
+      // journal_entries or workers to find a recipient, so it failed 42501
+      // before any insert. SELECT only on both; owner-approved and applied
+      // via MCP apply_migration (#1566).
+      "20260908070000_notification_recipient_discovery_service_role_select.sql",
+      // An institution can CORRECT a programme it created - the field that
+      // turns the employer-demand count on was fixed at creation. RED,
+      // owner-gated, unapplied.
+      "20260908120000_education_program_correction_v1.sql",
+      // 2026-09-14: MKT-3 (one open asset assignment) gained its marker
+      // under "OWNER DECISIONS — APPROVED EXECUTION WAVE" (2026-09-14),
+      // which approved the minimum RED tightening that stops the same asset
+      // being issued twice. Merged behind the human gate; the production
+      // apply stays a separate owner act.
+      "20260914120000_asset_single_open_assignment_v1.sql",
+      // 2026-09-14: DEM-8 (saved searches) gained its marker under the same
+      // owner decision, which approved the narrow query/criteria persistence
+      // it introduces. Merged behind the human gate; the production apply
+      // stays a separate owner act.
+      "20260914140000_worker_saved_searches_v1.sql",
+      // 2026-09-14, owner decision 2a: WRK-8. `defects.assignee_profile_id`
+      // recorded who must fix a defect and appeared in no policy, so the one
+      // person the row exists to instruct could not read it. ONE disjunct
+      // added to `defects_select`. RED by route (any ALTER/DROP POLICY is),
+      // semantically a pure widening; `defects` held 0 rows at apply time.
+      // Marker added in the same commit as the owner's recorded decision.
+      // Applied via MCP apply_migration as ledger 20260914195053.
+      "20260914200000_defects_assignee_read_v1.sql",
+      // 2026-09-15, PER-11: the owner reviewed the full approval packet and
+      // approved this split as the canonical minimal implementation, with
+      // three pre-apply conditions (privacy export, deletion-plan accounting,
+      // guard re-pointing) met in the same slice. The annotation was added in
+      // the commit that records that approval — not spread from an earlier one.
+      "20260914210000_external_profiles_v1.sql",
+      // 2026-09-15, RED #4 + #5: the subject-scoped contest event and the
+      // clash-acknowledgement receipt. The marker records that the RED content
+      // (a new SECURITY DEFINER function, its GRANT/REVOKE, and the
+      // drop-and-widen of the booking_request_events event_type CHECK) is
+      // INTENTIONAL. It carries a PREPARE approval only — the owner's decision
+      // of 2026-09-15, recorded in
+      // docs/DECISIONS/RED-4-5-subject-authority-packet.md — and NO APPLY
+      // APPROVAL. The migration is unapplied; the marker was added in the same
+      // commit as the packet, not spread from an earlier approval.
+      "20260915180000_subject_contest_and_clash_receipt.sql",
+      // 2026-09-17 — universal invitation / referral network v1. The marker
+      // records that the RED content (seven new SECURITY DEFINER functions
+      // with their GRANT/REVOKE — two executable by service_role only, the
+      // partner door and the logged-out preview; two DROP NOT NULL on
+      // `invitations` so an open link needs no addressee and an approved
+      // external source needs no person as inviter; the drop-and-widen of
+      // the invitations type/context CHECKs and of the notification_events
+      // CHECKs) is INTENTIONAL. It carries NO approval of any kind yet: the
+      // migration is PREPARED, NOT APPLIED, and the PR is a draft behind
+      // `needs-human-gate`. Rollback:
+      // supabase/rollbacks/20260917120000_universal_invitation_referral_network_v1.down.sql.
+      "20260917120000_universal_invitation_referral_network_v1.sql",
+      // 2026-09-17 — forward correction to the file above, which was APPLIED
+      // to production the same day (ledger 20260917080303, owner-authorized
+      // proof run). The marker records that the RED content (CREATE OR
+      // REPLACE of a SECURITY DEFINER function + its GRANT/REVOKE floor) is
+      // INTENTIONAL: one identifier — `role_text` → `role_or_work_type` — in
+      // get_invitation_preview_v2, found by the post-apply production proof.
+      // PREPARED, NOT APPLIED; owner gate. Rollback drops the function (the
+      // app falls back to get_invitation_preview_v1).
+      "20260917130000_invitation_preview_demand_column_fix_v1.sql",
+      // 2026-09-17 — owner decision RED-1: widen the original_language CHECK to
+      // add 'uk' + 'ka' across the four tables that carry it. A CHECK widening
+      // (additive, reversible, paired rollback, no RLS/data change). The marker
+      // records the owner's explicit RED-1 approval; added in the same commit as
+      // docs/launch/OWNER_GATE_MESSAGE_LANGUAGE_SET_2026-09-17.md.
+      "20260917140000_widen_original_language_uk_ka.sql",
+      // 2026-09-17 — worker → real vacancy → interest → Nonstop commercial
+      // handoff v1: second source on demand_interest_signals,
+      // commercial_handoffs, two SECDEF functions, a withdrawal trigger. RED,
+      // PREPARED, NOT APPLIED — owner gate; dry-run proven in a rolled-back
+      // production transaction. Paired rollback refuses to drop written rows.
+      "20260917160000_vacancy_interest_commercial_handoff_v1.sql",
+      // 2026-09-17 — forward fix to the one above (APPLIED 2026-09-17, ledger
+      // 20260917145229): a closed, never-delivered handoff is re-queued in
+      // place when the worker raises their hand again. RED (SECDEF replace),
+      // PREPARED, NOT APPLIED — owner gate; dry-run proven, rolled back.
+      "20260917170000_commercial_handoff_requeue_on_reexpress_v1.sql",
+      // 2026-09-18 — roster-link subject consent guard: a BEFORE UPDATE trigger
+      // that refuses anyone but the linked subject from turning a roster row
+      // into (linked, worker_confirmed). The manager policy admitted the
+      // forgery live (#1770 finding). RED, APPLIED 2026-09-18 under owner
+      // approval "APPLY ROSTER CONSENT GUARD 2026-09-18", ledger
+      // 20260918070510; hostile tests proven on the live trigger, rolled back.
+      "20260918070000_roster_link_subject_consent_guard_v1.sql",
+      // 2026-09-19 — R-1 (HIGH, completion audit): revoke direct
+      // insert/update/delete on company_workers / agency_workers from
+      // `authenticated` and drop the two FOR ALL write policies; every
+      // legitimate writer is a SECURITY DEFINER RPC (invite → the WORKER
+      // accepts → owner-gated manage). Forge ADMITTED live before (rows=1,
+      // rolled back). RED, APPLIED 2026-09-19 under the owner's verbatim
+      // approval sentence, ledger 20260919104526; hostile contract (5 × 42501)
+      // and the legitimate path proven live, rolled back. PR #1791.
+      "20260919100000_roster_writes_rpc_only_v1.sql",
+      // 2026-09-19 — R-16 (HIGH, completion window): `add_org_member` minted an
+      // active `employee` engagement context for ANY worker (no roster row, no
+      // invitation, no consent) — proven live, rolled back; the forged row
+      // unlocks can_view_worker. The RPC now requires an active consent-backed
+      // roster row ('not_linked' otherwise). RED, owner-approved and APPLIED
+      // 2026-09-19 (ledger 20260919143247); contract run on the live function,
+      // rolled back.
+      "20260919120000_add_org_member_requires_consented_roster_v1.sql",
+      // 2026-09-19 — R-3 (completion audit): `update_project_facts_v1`, the ONE
+      // gated write for a project's title / city / country / start / end dates
+      // (can_manage_project, validation before read, completed = read-only,
+      // granularity kept truthful). RED, owner-approved and APPLIED 2026-09-19
+      // (ledger 20260919145731); contract run on the live function, rolled back.
+      "20260919130000_update_project_facts_v1.sql",
+      // 2026-09-19 — R-13: `alter function … set search_path = public` on the
+      // two usage_cost_events trigger functions (advisor WARN; SECURITY INVOKER
+      // bodies that only RAISE). Owner-packet item → human gate; owner-approved
+      // and APPLIED 2026-09-19 (ledger 20260919153945).
+      "20260919140000_usage_cost_trigger_search_path_v1.sql",
+      // 2026-09-19 — R-9: `end_roster_link_v1` — the worker or the owner ends a
+      // roster relationship (status 'removed', employee engagement ended,
+      // audited, never a DELETE). RED, owner-approved and APPLIED 2026-09-19
+      // (ledger 20260919151920); contract run on the live function, rolled back.
+      "20260919150000_end_roster_link_v1.sql",
+      // 2026-09-19 — R-15: close_demand_v1 / reopen_demand_v1 (colleague lifecycle, status only). RED, owner-approved and APPLIED 2026-09-20 (ledger 20260920051619); contract run live and rolled back (PR #1805).
+      "20260919190000_demand_lifecycle_colleague_v1.sql",
+      // 2026-09-19 — institution loop: relationship_types.journal_reviewable + data-driven set_engagement_journal_review. RED, owner-approved and APPLIED 2026-09-20 (ledger 20260920052103); contract run live and rolled back (PR #1807).
+      "20260919210000_relationship_journal_reviewable_v1.sql",
+      // 2026-09-20 — PL consent legal texts (#1810): three data-only UPDATEs
+      // re-pinning privacy_consent_purposes.current_text_hash because
+      // consentTextHash() covers every locale and `pl` joined CONSENT_LOCALES;
+      // versions unchanged, paired rollback. RED by route (data-dml);
+      // owner-approved 2026-09-20 ("APPROVE MIGRATION 20260920173000_…"),
+      // UNAPPLIED until the #1810 deploy — applied in the same step, read back.
+      "20260920173000_privacy_consent_locale_pl_hash_repin_v1.sql",
+      // 2026-09-22: submit_company_need_public_v1 kept a 10-market country list that
+      // its own comment calls the "PR #675 10-market target list" — a market gate, not
+      // an abuse control; one condition becomes membership in public.countries.
+      // RED by route (SECDEF body replace); marker added under the owner directive
+      // of 2026-09-22 ("Complete and production-verify #1829"), PR #1829.
+      "20260922130000_company_need_intake_country_registry_v1.sql",
+      // 2026-09-22: the three consent grant RPCs still refused p_locale = pl while
+      // CONSENT_LOCALES carries it (measured on production) — one condition per
+      // function, bodies byte-identical to production, paired rollback. RED by
+      // route (SECDEF body replace); marker added under the owner directive of
+      // 2026-09-22 ("Complete and production-verify #1828"), PR #1828.
+      "20260922140000_privacy_consent_rpc_locale_pl_v1.sql",
+      // 2026-09-23 — owner decision "one canonical Nonstop Group": additive
+      // organizations.archived_at/archived_reason + one data DO block (grant
+      // workforce_provider to 20b2c802, Donatas' manager membership, two pointer
+      // repoints, one engagement ended, one test need closed, four duplicate/test
+      // orgs archived — nothing deleted, every change logged to audit_logs).
+      // RED (data DML + a read-only dynamic FK sweep); UNAPPLIED — the lead
+      // applies after a rolled-back production dry run. Paired rollback.
+      "20260923114500_nonstop_org_consolidation_v1.sql",
+      // 2026-09-24 — K2-1 v2 (supersedes the unapplied #1430 draft): companies
+      // SELECT narrowed to the discovery columns for authenticated + ONE
+      // SECURITY DEFINER private reader (creator, active ROLES_THAT_OPEN
+      // member, admin). No data change. RED (grant/revoke + definer);
+      // owner-approved 2026-09-24, app half deployed first (#1868), then
+      // APPLIED (ledger 20260924083740) and read back.
+      "20260924120000_companies_contact_minimization_v2.sql",
+      // 2026-09-24 — company description save: ONE SECURITY DEFINER write
+      // (set_company_description_v1) gated by owns_company, description only,
+      // <= 2000, EXECUTE for authenticated only. RED (definer + grant/revoke);
+      // owner-approved; APPLIED 2026-09-24 (ledger 20260924092646) after
+      // #1870 deployed, read back.
+      "20260924130000_set_company_description_v1.sql",
+      // 2026-09-24 — manager RLS: projects select/insert/update and
+      // company_workers select gain OR manages_organization(...); no DELETE,
+      // no other table. RED (ALTER POLICY); owner-approved; APPLIED
+      // 2026-09-24 (ledger 20260924092836) before the app half merged.
+      "20260924140000_manager_projects_roster_rls_v1.sql",
+      // 2026-09-24 — invitation management by permission, never by job title:
+      // per-person delegation on company_memberships, the org-invitation
+      // authority narrowed to owner / owner-admin / delegated member, one
+      // audited grant command. RED (definer + grant/revoke + ALTER POLICY);
+      // owner-approved (#1875); APPLIED 2026-09-24 (ledger 20260924120147)
+      // before its app half merged.
+      "20260924150000_invitation_management_delegation_v1.sql",
+      // 2026-09-27 — a person's own words for what they do: `label` +
+      // generated `normalized_label` + a separate `esco_occupation_id` on the
+      // EXISTING worker_professions, and `profession_id` becomes nullable so
+      // a profession the 49-row registry does not carry can be recorded at
+      // all. RED for exactly one reason — rule (l), `alter column ... drop
+      // not null`. No new table, policy, grant, definer or RPC; no data
+      // touched and no backfill. Owner-approved 2026-09-27; the marker was
+      // added in the same commit as the migration, per this gate's procedure.
+      // APPLIED 2026-09-27 (ledger 20260927060325) after the owner's final
+      // approval, readback recorded in docs/APPLIED_LEDGER.md.
+      "20260927053000_worker_self_declared_profession_v1.sql",
+      // 2026-09-28 — an ACCEPTED booking is not rewritten by proposing again:
+      // one guard added before the upsert of the SECURITY DEFINER
+      // `propose_booking_request` (rest byte-identical to production). RED by
+      // rule (redefined definer). Found by the production walk (worker
+      // recorded as accepting terms they never saw); the app half (#1922)
+      // refuses first. DRAFT + needs-human-gate — NOT APPLIED until the owner
+      // approves this exact diff.
+      "20260928140000_booking_accepted_not_rewritten_v1.sql",
+      // 2026-09-28 — owner-approved RED: one agency rule (type OR declared
+      // workforce role) in the two agency definers; and the reopened-booking
+      // lifecycle edges (engagement ended when changed terms are not accepted;
+      // expiry measured from the latest proposal).
+      "20260928180000_agency_capability_one_rule_v1.sql",
+      "20260928181000_booking_reopen_lifecycle_edges_v1.sql",
+      // owner-approved RED 2026-09-28: agency drafts client need / share-scoped read / placement lifecycle.
+      "20260928190000_agency_delegated_demand_and_placement_v1.sql",
+      // #2913: restored byte-exact, production-applied, human-gated as historical SQL (owner option 2, 2026-11-01).
+      "20260928190100_agency_drafted_needs_output_column_v1.sql",
+      // walk 2026-09-28: a re-accepted booking restores the engagement it minted.
+      "20260928200000_booking_reaccept_restores_engagement_v1.sql",
+      // walk 2026-09-28: an agency placement booking carries the need's role.
+      "20260928210000_agency_placement_booking_role_v1.sql",
+      // owner decision 2026-09-28 (Option A): agency placement opens a client collaborator context.
+      "20260928220000_placement_opens_client_collaboration_v1.sql",
+      // owner 2026-09-28: the last assignment's end closes the placement's client collaboration.
+      "20260928230000_placement_end_closes_client_collaboration_v1.sql",
+      // owner 2026-09-29: own history keeps naming a former organization (names only).
+      "20260929090000_historical_organization_names_v1.sql",
+      // owner 2026-09-30 (#2001 APPROVED): assistant writes leave an audit receipt.
+      "20260930090000_external_action_receipts_v1.sql",
+      // owner 2026-09-30 (#2000 model approved): discovered organizations + company ingest.
+      "20260930110000_discovered_organizations_v1.sql",
+      // owner 2026-09-30: PASVINTINIAI duplicate marked, nothing deleted.
+      "20260930120000_project_duplicate_marker_v1.sql",
+      // owner 2026-09-30: continuing-business history periods (RED, GRANT on a new table).
+      "20260930130000_organization_history_periods_v1.sql",
+      // owner 2026-09-30 (D1 #2015 APPROVED): a worker photo for real work relationships.
+      "20260930133500_worker_avatar_path_for_relations_v1.sql",
+      // owner 2026-09-30: correction-chain integrity guards (RED, constraint on an existing table).
+      "20260930140000_evidence_correction_integrity_v1.sql",
+      // owner 2026-10-01 (#2029 APPROVED in chat): M3 source preservation only.
+      "20260930160000_historical_timesheet_m3_source_preservation.sql",
+      // owner 2026-10-01 (#2041 APPROVED): the human decision on a staffing collision is audited.
+      "20261001100000_assignment_decision_audit_v1.sql",
+      // stream N (owner approval PENDING): service_role SELECT for the job-alert sweep.
+      "20261001120000_job_alert_sweep_service_role_select.sql",
+      // owner 2026-10-01 (#2052 APPROVED): an application shows name + photo to the need's owner.
+      "20261001163000_applicant_identity_v1.sql",
+      // owner 2026-10-01 (#2065 APPROVED in chat): board reads without parallel workers; drop the unused 129 MB GIN.
+      "20261001180000_public_vacancy_board_no_parallel_v1.sql",
+      "20261001180100_drop_unused_vacancy_fulltext_gin_v1.sql",
+      // owner approval PENDING (stream L): search function plpgsql branches so a rare profession is index-driven.
+      "20261001200100_search_public_vacancy_previews_plan_v3.sql",
+      "20261002120000_journal_explicit_project_attribution_v1.sql",
+      // 2026-10-03: SECURITY forward-fix (NULL-safe authorization guards, auth-core) — marker is the human-gate acknowledgement; PR is draft + needs-human-gate, NOT applied.
+      "20261002141500_work_task_authz_null_safe_v1.sql",
+      // owner 2026-10-01: a manager staffs a project they manage from that project company roster.
+      "20261002142000_manager_assigns_roster_worker_on_managed_project_v1.sql",
+      // 2026-10-03: EVID-6 policy narrowing (experience_responses_select resolves the reply moderation status) — marker is the human-gate acknowledgement; draft + needs-human-gate, NOT applied.
+      "20261002143000_experience_responses_select_reply_status_v1.sql",
+      // stage/subtask structure on work_tasks: RED draft, needs-human-gate.
+      "20261002150000_work_tasks_stage_and_subtask_v1.sql",
+      // 2026-10-03: #1815/ARCH-4 disclosure-authority forward fix (list_agency_offered_candidates_for_request_v2 regains the connection/share gate) — marker is the human-gate acknowledgement.
+      "20261003100000_list_agency_offered_candidates_v2_connection_gate_v1.sql",
+      "20261003110000_subject_contest_withdraw_v1.sql",
+      // 2026-10-03: PER-12 subject-safe export projection (new SECURITY DEFINER read fn) — marker is the human-gate acknowledgement; PR is draft + needs-human-gate, NOT applied.
+      "20261003120000_privacy_export_import_lines_subject_v1.sql",
+      "20261003140000_subject_contest_withdraw_constraint_reconcile_v1.sql",
+      // 2026-10-03: ORG-2 agency capability authority (RED, needs-human-gate, NOT applied): list_open_demand_for_agencies / mark_agency_can_offer / job_demands_select re-gated on owns_company + company_acts_as_agency.
+      "20261003150000_org2_agency_capability_authority_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003150100_commitment_override_receipts_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003150200_work_plan_entries_v2.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003150300_marketplace_index_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003150400_marketplace_public_business_expiry_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003150500_journal_counterparty_review_authority_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003150550_counterparty_link_assignment_kinds_review_doors_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003150555_batch_review_exceptions_employer_only_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003150600_brigade_work_assignment_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003150700_brigade_journal_context_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003150800_ai_runs_retention_classes_v2.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003150900_commitment_override_receipt_brigade_basis_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003150950_commitment_override_collision_validation_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003151000_email_verified_boundary_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003151100_staff_invitation_email_binding_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003151200_market_org_capabilities_for_visible_listings_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003151300_integrity_doors_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003151400_marketplace_v1_write_rpcs_closed_v1.sql",
+      // integration 2026-10-04: marker = human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261003151500_invitation_v1_doors_not_api_callable_v1.sql",
+      // 2026-10-05: the subject's refuse / withdraw door (SECURITY DEFINER) - marker is the human-gate acknowledgement; PR is draft + needs-human-gate, NOT applied.
+      "20261005100000_roster_link_subject_answer_v1.sql",
+      // 2026-10-06: authority closure first package (audit A1/F-1/F-4/F-8) - markers are the human-gate risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261006100000_work_hour_allocations_integrity_guard_v1.sql",
+      "20261006100100_conversation_participants_server_authority_v1.sql",
+      "20261006100200_employer_authority_not_self_asserted_v1.sql",
+      "20261006100300_lmc_ledger_server_only_execute_v1.sql",
+      // 2026-10-06: append-only privilege closure (#2164) - REVOKE UPDATE/DELETE/TRUNCATE on evidence tables; marker is the risk acknowledgement, NOT approval; draft + needs-human-gate, NOT applied.
+      "20261006100400_append_only_privilege_closure_v1.sql",
+      // 2026-10-06: service-role-only read of the invited address for the frictionless signup page - marker is the human-gate acknowledgement; PR is draft + needs-human-gate, NOT applied.
+      "20261006100500_invitation_signup_context_v1.sql",
+      // 2026-10-06 (#2166): org storage usage fn + durable email send ledger (renumbered after #2161 took 20261006100000).
+      "20261006120000_org_storage_usage_v1.sql",
+      "20261006130000_email_send_ledger_v1.sql",
+      // 2026-10-07 (#2176, owner-approved RED): photo link to a stated evidence record (new table + GRANT) - marker is the human-gate acknowledgement.
+      "20261007100000_evidence_record_media_link_v1.sql",
+      // 2026-10-07 (#2180, owner-approved RED): competency recognitions (new table + SECURITY DEFINER doors + GRANT) - marker is the human-gate acknowledgement.
+      "20261007120000_competency_recognitions_v1.sql",
+      // 2026-10-07: historical sites become completed projects (INSERT projects + link work_objects) - marker is the human-gate acknowledgement; PR is draft + needs-human-gate, NOT applied.
+      "20261007130000_historical_projects_from_work_objects_v1.sql",
+      "20261007140000_work_plan_scope_roster_engagement_v1.sql",
+      // 2026-10-07 (E6, owner decision): a team/brigade offered against one demand (new table + SECURITY DEFINER doors + GRANT) - marker is the human-gate acknowledgement; owner-approved 2026-10-08 (separate hand-off RPC).
+      "20261007150000_team_demand_offer_v1.sql",
+      // #2913: restored byte-exact, production-applied, human-gated as historical SQL (owner option 2, 2026-11-01).
+      "20261007155339_20261006100100_conversation_participants_service_role_insert_grant_v1.sql",
+      // 2026-10-07: private evidence-media bucket + storage.objects policies (RED storage policy) - marker is the human-gate acknowledgement; owner-approved in chat 2026-10-08 (PR #2189).
+      "20261007180000_evidence_media_bucket_v1.sql",
+      // 2026-10-08 (#2195, owner-approved RED, narrower audience: subject + CURRENT engagement only): company-side recognitions read (SECURITY DEFINER + GRANT) - marker is the human-gate acknowledgement.
+      "20261007210000_worker_recognitions_for_viewer_v1.sql",
+      // 2026-10-08 (#2191, owner-approved RED): unshare withdraws live agency offers (SECURITY DEFINER replace + data DML) - marker is the human-gate acknowledgement.
+      "20261008090000_chain_proof_unshare_withdraws_offers_v1.sql",
+      // 2026-10-08 (R-5, owner-approved in chat, RED): manager approval raises skill confidence - one SECURITY DEFINER function + GRANT; marker is the human-gate acknowledgement.
+      "20261008120000_manager_approval_skill_confidence_v1.sql",
+      // 2026-10-08 (RED by GRANT, needs-human-gate): SELECT to authenticated on five RLS tables whose policies were unreachable - marker is the human-gate acknowledgement.
+      "20261008210000_rls_tables_missing_select_grant_v1.sql",
+      // 2026-10-11 (RED by SECURITY DEFINER replace, needs-human-gate): free-text job search matches lower() collate "C" instead of a per-row ICU ilike - marker is the human-gate acknowledgement.
+      "20261011090000_search_public_vacancy_previews_c_like_v4.sql",
+      // 2026-10-11 (RED by SECURITY DEFINER + RLS policy, needs-human-gate): employers see/approve absences of invitation-joined employees - marker is the human-gate acknowledgement.
+      "20261011160000_absence_authority_engagement_v1.sql",
+      // 2026-10-11 (supply offer negotiation: organization offers, versioned terms, need titles; RED by SECURITY DEFINER replace, needs-human-gate) - marker is the human-gate acknowledgement.
+      "20261011200000_supply_offer_negotiation_v1.sql",
+      // 2026-10-12 (RED, needs-human-gate, NOT applied): service_role-only aggregate product metrics - marker is the human-gate acknowledgement.
+      "20261012090000_ops_product_metrics_v1.sql",
+      // 2026-10-12 (RED, needs-human-gate, NOT applied): Chat First transcript per person + workspace - marker is the human-gate acknowledgement.
+      "20261012100000_assistant_transcript_v1.sql",
+      // 2026-10-12 (owner-approved RED in chat, APPLIED): party-gated offer thread read.
+      "20261012110000_team_offer_thread_party_v1.sql",
+      // 2026-10-12 (owner-approved RED in chat, APPLIED): exact service_role reads for notifications and intakes.
+      "20261012120000_service_role_notification_reads_v1.sql",
+      // 2026-10-12 (owner-approved RED in chat): conversation_messages.team_offer_id + party guard trigger (owner decision 3, refined).
+      "20261012180000_conversation_message_team_offer_v1.sql",
+      // 2026-10-12 (owner-approved RED in chat, APPLIED): staff review notice acceptance fact + record RPC (owner decision 1, step 2).
+      "20261012190000_staff_review_notice_on_acceptance_v1.sql",
+      // 2026-10-13 (RED, needs-human-gate, NOT applied): single-use confirmation tokens.
+      "20261013120000_confirmation_spends_v1.sql",
+      // 2026-10-13 (RED, needs-human-gate, NOT applied): monitor integrity rule v2 (#2327).
+      "20261013140000_ops_product_metrics_staff_acceptance_v2.sql",
+      // 2026-10-14 (RED, needs-human-gate, NOT applied): historical consolidation ledger + package.
+      "20261014090000_historical_consolidation_ledger_v1.sql",
+      "20261014090100_historical_consolidation_package_v1.sql",
+      // 2026-10-14 (RED, needs-human-gate, NOT applied): brigade disband v1.
+      "20261014190000_team_disband_v1.sql",
+      // #2913: restored byte-exact, production-applied, human-gated as historical SQL (owner option 2, 2026-11-01).
+      "20261015193211_20261015120000_esco_label_search_v1.sql",
+      // 2026-10-18: the worker identity split (RED RLS policy + SECURITY DEFINER + GRANT). The
+      // annotation acknowledges the RED class so CI can run; the PR stays a draft with
+      // needs-human-gate and is applied only on the owner's explicit approval.
+      "20261018160000_worker_identity_split_v1.sql",
+      // 2026-10-19 (RED, needs-human-gate, NOT applied): an open account deletion request pauses discoverability.
+      "20261019070000_discoverability_paused_by_open_deletion_request_v1.sql",
+      "20261019140000_privacy_erasure_executor_v3.sql",
+      // 2026-10-19 (RED by data UPDATE, owner-approved with the executor): two registry rows.
+      "20261019150000_privacy_erasure_registry_not_null_authors_v1.sql",
+      // 2026-10-19 (RED by SECURITY DEFINER + GRANT): the person's own public summary (PER-2).
+      "20261019160000_worker_public_summary_v1.sql",
+      // 2026-10-19 (RED by SECURITY DEFINER replace): the language save RPC accepts uk.
+      "20261019180000_worker_language_uk_rpc_v1.sql",
+      // 2026-10-19 incident fix (RED by auth.users update): sentinel banned until 2999.
+      "20261019190000_erasure_sentinel_finite_ban_v1.sql",
+      // 2026-10-19 (RED by SECURITY DEFINER replace): worker board company via the need's organization.
+      "20261019200000_worker_board_org_company_v1.sql",
+      // 2026-10-19 (RED by SECURITY DEFINER + GRANT): B2B-9 hours-only door for the project manager.
+      "20261019210000_project_team_journal_hours_v1.sql",
+      // 2026-10-19 (RED by SECURITY DEFINER replace): B2B-9 review fixes.
+      "20261019220000_project_team_journal_hours_v2.sql",
+      // 2026-10-20 (RED by SECURITY DEFINER replace): one demand-company rule.
+      "20261020010000_demand_company_one_rule_v1.sql",
+      // 2026-10-20 (RED by helper replace): org-less need → no company (review fix).
+      "20261020015000_demand_company_one_rule_v2.sql",
+      // 2026-10-20 (RED by GRANT + RLS policies on a new table): My Space pins restored.
+      "20261020020000_workspace_pins_v1.sql",
+      // 2026-10-20 (RED by SECURITY DEFINER replace; owner-approved #2558): counterparty metrics carry their order.
+      "20261020080000_counterparty_detail_metric_order_v1.sql",
+      // 2026-10-20 (RED by SECURITY DEFINER + GRANT; owner-approved #2563 principle): worked-organization names + periods.
+      "20261020100000_worked_organization_history_v1.sql",
+      // 2026-10-20 (RED by CREATE TRIGGER; owner-approved #2589 with conditions): a roster link is cleared whole.
+      "20261020170000_roster_link_clears_both_sides_v1.sql",
+      // 2026-10-20 (RED by SECURITY DEFINER trigger + backfill; owner-approved #2590 with conditions): thread last activity.
+      "20261020171000_conversation_last_activity_v1.sql",
+      // 2026-10-20 (RED by SECURITY DEFINER + GRANT; owner-approved #2591 with conditions): Agree names the version seen.
+      "20261020172000_team_offer_agree_seen_terms_v1.sql",
+      // 2026-10-21 (RED by SECURITY DEFINER replace + trigger; owner-approved #2596): server clock + offer lock.
+      "20261020173000_conversation_activity_server_clock_v1.sql",
+      "20261020174000_team_offer_agree_lock_offer_v1.sql",
+      // 2026-10-21 (owner-approved #2601): atomic hours correction + edit-only-by-correction guard.
+      "20261021090000_work_hours_corrections_atomic_v1.sql",
+      // 2026-10-21 (owner-approved #2604): B2B hours supersede walk + team assignment names.
+      "20261021091000_project_team_journal_hours_v3.sql",
+      "20261021092000_team_assignment_names_v1.sql",
+      // 2026-10-21 (owner-approved #2607): membership end closes owner authority + invitations follow authority.
+      "20261021093000_membership_end_closes_owner_authority_v1.sql",
+      "20261021094000_invitations_follow_org_authority_v1.sql",
+      // 2026-10-21 (owner-approved #2606): interest org managers + worker interest writes + booking proposal reach/open/declined.
+      "20261021095000_demand_interest_org_managers_v1.sql",
+      "20261021095100_demand_interest_worker_writes_v1.sql",
+      "20261021095200_booking_propose_reachable_open_v1.sql",
+      // 2026-10-22: owner approved #2608 in chat ("I approve PR #2608 migration
+      // 20261021095500_worker_skill_confirmation_standing_v1.sql, including its
+      // reviewed SECURITY DEFINER function and GRANT permissions").
+      "20261021095500_worker_skill_confirmation_standing_v1.sql",
+      // 2026-10-21 (owner-approved #2613): a brigade whose only offer is on a closed need can be disbanded
+      "20261021120000_team_disband_closed_need_offers_v1.sql",
+      // 2026-10-21 (RED, needs-human-gate): stale booking proposals expire daily (system function + pg_cron).
+      "20261021130000_booking_expiry_system_schedule_v1.sql",
+      // 2026-10-22 (RED, needs-human-gate): aggregate counts for the Agentai OS capability readback (SECURITY DEFINER + GRANT).
+      "20261022150000_agentai_capability_readback_counts_v1.sql",
+      // 2026-10-23: owner approved #2439 in chat (same approval as #2709/#2712; owner decision N-9;
+      // authorized GDPR erasure must keep working): server-side journal hash
+      // chain + immutable evidence, erasure-executor-v3 compatible (renumbered from 20261016190000).
+      "20261023132610_journal_evidence_integrity_v1.sql",
+      // 2026-10-23: owner approved #2709 in chat ("I APPROVE deploying the features of
+      // #2709, #2439 and #2712 and their required migrations"; conflicts warn, never block).
+      // CAL-8 shift patterns — one nullable column on work_plan_entries,
+      // create_work_plan_entry_v2, plan branch of the override validator.
+      "20261023160000_work_plan_shift_patterns_v1.sql",
+      // 2026-10-23: owner approved #2712 in chat (same approval as #2709; WEB_PUSH_ENABLED stays
+      // false until keys + a real delivery test). COM-3 web push channel — device
+      // subscriptions table, register command, 'push' value on the preferences channel CHECK.
+      "20261023171500_web_push_subscriptions_v1.sql",
+      // 2026-10-23: owner approved #2719 in chat (apply before deploy, then merge). Runtime
+      // stall sampler evidence table — numbers only, service_role only, 14-day retention.
+      "20261023190000_ops_runtime_samples_v1.sql",
+      // #2913: restored byte-exact, production-applied, human-gated as historical SQL (owner option 2, 2026-11-01).
+      "20261025045152_project_forecasts_v1.sql",
+      // 2026-10-27: owner approved #2841 in chat (apply + merge). Two service_role-only
+      // SECURITY DEFINER functions that rotate one unsent partner referral token; ledger
+      // 20261027193124.
+      // 2026-11-27: owner approved exact #2795 payload; manual RED release only.
+      "20261025190000_booking_clash_acknowledged_marker_v1.sql",
+      "20261027120000_reissue_external_referral_v1.sql",
+      // 2026-10-28: owner approved #2843 in chat (apply + merge). Read-only service_role
+      // candidate list that flags already-mailed addresses; ledger 20261028044705.
+      "20261027210000_external_referral_reprocess_candidates_v2.sql",
+      // 2026-10-28: owner approved #2846 in chat (apply + merge). The caller-scoped
+      // invitations read carries the partner source; ledger 20261028034356.
+      "20261027231000_list_invitations_for_me_source_slug_v1.sql",
+      // 2026-10-28: owner approved #2855 in chat (apply + merge, at 35e749fc3).
+      // Address lock + send reservation for partner referral sends; ledger 20261028081810.
+      "20261028070000_referral_send_address_guard_v1.sql",
+      // 2026-10-28: owner approved #2858 in chat (apply + merge, at d0159eb).
+      // Recovery counts only this reservation's ledger row; ledger 20261028091725.
+      "20261028090000_resolve_reservation_exact_window_v1.sql",
+      // 2026-10-28: owner approved #2876 in chat (conditional apply, at a3a10eb7d).
+      // Synthetic QA needs out of the three cross-org demand readers.
+      "20261028123000_synthetic_demand_cross_org_readers_v1.sql",
+      // 2026-10-29: owner approved #2887 in chat (production apply, at dbd1363ef).
+      // The worker reader projects the need's required skills as catalogue slugs.
+      "20261029190000_worker_board_need_skill_slugs_v1.sql",
+      // 2026-11-28: owner approved the exact #2946 SQL pair for manual release — accepted service request → proposal link.
+      "20261102154500_service_request_proposal_link_v1.sql",
+      // 2026-11-02: J-12 learner join requests (#2959) — RED draft, the marker is the
+      // human-gate acknowledgement, NOT applied until the owner approves.
+      "20261102160000_education_cohort_join_requests_v1.sql",
+      // 2026-11-03: J-12 follow-up — the member command refuses request rows. RED draft,
+      // the marker is the human-gate acknowledgement, NOT applied until the owner approves.
+      "20261103090000_education_cohort_member_request_guard_v1.sql",
+      // 2026-11-03: work-plan scope predicate made internal only (client EXECUTE revoked). RED, owner-approved, the marker is the
+      // human-gate acknowledgement; APPLIED ledger 20261103170942.
+      "20261103120000_work_plan_worker_in_scope_internal_only_v1.sql",
+      // 2026-11-03: agency docs readiness reads the live agency roster. RED, owner-approved, the marker is the
+      // human-gate acknowledgement; APPLIED ledger 20261103171024.
+      "20261103130000_agency_pool_docs_readiness_live_roster_v1.sql",
+      // 2026-11-03: agency client records follow owns_company. RED, owner-approved, the marker is the
+      // human-gate acknowledgement; APPLIED ledger 20261103171134.
+      "20261103140000_agency_clients_company_authority_v1.sql",
+      // 2026-11-03: pg_trgm for the job search trigram index (create-extension). RED draft,
+      // the marker is the human-gate acknowledgement, NOT applied until the owner approves.
+      "20261103171000_pg_trgm_extension_v1.sql",
+      // 2026-11-03: production rollback record of the trigram index (drop index). RED, APPLIED ledger 20261103194208.
+      "20261103171300_public_vacancies_occupation_trgm_idx_rollback_v1.sql",
+      // 2026-11-04: one scan for the free-text job search (SECURITY DEFINER replace). RED draft,
+      // the marker is the human-gate acknowledgement, NOT applied until the owner approves.
+      "20261104160100_search_public_vacancy_previews_live_scan_v5.sql",
+      // 2026-11-05: narrow search table for the free-text job search. RED draft, NOT applied.
+      "20261105100000_public_vacancy_search_table_v1.sql",
+      "20261105100100_search_public_vacancy_previews_narrow_v6.sql",
+      // #3111: one CV statement once; marker acknowledges RED review, not apply approval.
+      "20261106090000_cv_rows_one_statement_once.sql",
+      // 2026-11-09: the holder cancels their own account-deletion request; 30-day grace (owner decision); row lock
+      // in the erasure runner and executor. RED draft #3172, the marker is the human-gate acknowledgement, NOT applied.
+      "20261109120000_privacy_cancel_account_deletion.sql",
+      // 2026-11-10: the company-need intake keeps the visitor's locale (SECURITY DEFINER replace, one line).
+      // RED draft #3195, the marker is the human-gate acknowledgement, NOT applied.
+      "20261110140000_company_need_intake_keep_locale_v1.sql",
+      // 2026-11-10: partner registration Slice 1, company takeover invitation + two-operator decision + link.
+      // RED draft, the marker is the human-gate acknowledgement, NOT applied.
+      "20261110190000_organization_claim_invitation_v1.sql",
+      // 2026-11-12: team_offer_counterpart_v1, the gated recipient of a team offer's notification
+      // (SECURITY DEFINER + EXECUTE to authenticated). RED draft #3231, the marker is the human-gate
+      // acknowledgement, NOT applied.
+      "20261112213100_team_offer_counterpart_v1.sql",
+      // 2026-11-13: owner P0 invitation delivery reliability, codes-only send diagnostics +
+      // retry / dead-letter / bounce fields. RED draft #3318, the marker is the human-gate
+      // acknowledgement, NOT applied.
+      "20261113190000_invitation_delivery_attempts_v1.sql",
+      // 2026-11-14 owner-chosen RED: a closed need refuses a new proposal or a first accept (draft, needs-human-gate, NOT applied).
+      "20261114100000_booking_refuses_closed_need_v1.sql",
+      // 2026-11-14: owner decision, NEW/ACTIVE counts for five platform groups, aggregate only.
+      // RED draft (SECURITY DEFINER + GRANT), the marker is the human-gate acknowledgement, NOT applied.
+      "20261114120000_lm_registrations_daily_v1.sql",
+      // 2026-11-14: owner decision, invitation 862a91f4 KNOWN_HISTORICAL_UNKNOWN_OUTCOME — one integer count,
+      // service_role only. RED draft (SECURITY DEFINER + GRANT), the marker is the human-gate acknowledgement, NOT applied.
+      "20261114150000_invitation_known_historical_unknown_v1.sql",
+      // 2026-11-15: owner decision, an organization reads a learner's journal only while the learning link
+      // is active and review is on (one RLS policy replaced). RED draft, the marker is the human-gate
+      // acknowledgement, NOT applied.
+      "20261115120000_journal_learning_access_follows_link_v1.sql",
+      // 2026-09-20 — COMM-1: nullable profiles.communication_locale (CHECK = the 13 communication languages; NULL = follow the UI locale). RED by owner classification, DRAFT needs-human-gate, NOT applied.
+      "20261118100100_profiles_communication_locale_v1.sql",
+      // 2026-11-20: owner decision (coordinator relay) approves the 11.8 training migration at R2's reviewed
+      // version; the marker is its first line, the body is pinned by md5 in
+      // training-assignment-engaged-groups-v1.test.ts. NOT applied by this repository.
+      "20261118143000_training_assignment_engaged_groups_v1.sql",
+      // 2026-11-17: owner decision, a former employer keeps limited access (retained journal up to the end
+      // date, nothing new, no more writes). RED draft, the marker is the human-gate acknowledgement, NOT applied.
+      "20261118164500_former_employer_limited_access_v1.sql",
+      // 2026-11-20: owner approval, the two #3474 chain fixes (direct corrections only move into an ended
+      // context; cycle-safe chain root). RED draft, the marker is the human-gate acknowledgement, NOT applied.
+      "20261120190000_former_employer_chain_fixes_v1.sql",
+      // 2026-11-21: owner P0 security directive (sign-up role allow-list, admin grant guard, manager grant
+      // consent; journal lineage and manager-labelled metrics). RED draft, the marker is the human-gate
+      // acknowledgement, NOT applied.
+      "20261121100000_signup_role_admin_guard_manager_consent_v1.sql",
+      "20261121100100_journal_lineage_and_metrics_authorship_v1.sql",
+      // 2026-11-21: owner P0 security (B): access arms follow ended governance membership; the inviter is
+      // shown on a membership invitation. RED draft, the marker is the human-gate acknowledgement, NOT applied.
+      "20261121100200_former_member_access_arms_v1.sql",
+      "20261121100300_membership_invitation_inviter_v1.sql",
+      // 2026-11-22: owner decision, a demoted owner loses owner rights at once. RED draft, the marker is the
+      // human-gate acknowledgement, NOT owner approval of the SQL; NOT applied.
+      "20261122140000_demoted_owner_loses_owner_authority_v1.sql",
+      // 2026-11-22: owner decision (open agency board, no client identity). RED draft, the marker is the
+      // human-gate acknowledgement, NOT owner approval of the SQL; NOT applied.
+      "20261122170000_open_need_board_no_client_identity_v1.sql",
+      // 2026-11-22: owner order, privacy requests never shared with an agency. RED draft, the marker is the
+      // human-gate acknowledgement, NOT owner approval of the SQL; NOT applied.
+      "20261122180000_share_refuses_privacy_requests_v1.sql",
+      // 2026-11-22: owner request, erasure within one month of receipt. Owner-approved 2026-11-24,
+      // APPLIED ledger 20261124052729.
+      "20261122190500_privacy_deletion_within_one_month_v1.sql",
+      // 2026-11-23: owner P0 #3679, three bypassed v1 doors revoked. RED draft, the marker is the
+      // human-gate acknowledgement, NOT owner approval of the SQL; NOT applied.
+      "20261123060000_revoke_bypassed_v1_doors_v1.sql",
+      // 2026-11-27: owner approved the exact #3722 SQL and manual apply after required checks.
+      "20261123113700_booking_hire_opens_work_relationship_v1.sql",
+      // 2026-11-24: time-boxed read-only history grant (owner request 2026-11-23; RED draft, needs-human-gate, NOT applied).
+      "20261124053000_history_read_grant_v1.sql",
+      // 2026-11-26: owner approved the exact public personal-service SQL in PR #3818.
+      // RED; manual owner-channel apply after merge and required checks.
+      "20261125133404_public_personal_service_search_v1.sql",
+      // 2026-11-27: exact source-label SQL approved by the owner; RED manual apply remains gated.
+      "20261127120000_public_vacancy_source_labels_v1.sql",
+      // 2026-11-27: owner approved both exact #3837 SQL payloads and manual production apply.
+      // Scheduling: A5202D18C79DF732D956553BF6ED987FF36E340AA8AD25EDACF4A2C3A3E1B9EE.
+      // Erasure integration: 54F50FEC6C8284A5110A87C572E1BC0DECC12FF379971C8A4C05B3B5DDEF9165.
+      "20261127163000_timesheet_schedules_v1.sql",
+      "20261127180000_timesheet_schedule_privacy_v1.sql",
+      // Exact owner-approved booking protection, applied before the overlap marker.
+      "20261128080150_booking_hire_interval_support_v1.sql",
+      // #3301 reply moderation. RED, separate owner gate and manual apply.
+      "20261128142955_experience_reply_moderation_atomic_v1.sql",
+    ]);
   });
 
   it("the ROLLBACK carries no marker — there is nothing to approve in undoing", () => {

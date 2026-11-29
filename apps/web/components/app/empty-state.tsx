@@ -31,17 +31,14 @@ export function EmptyState({
 }) {
   // min-h-11 = 44px touch targets (audit PR8).
   const PRIMARY =
-    "mt-1 inline-flex min-h-11 w-fit items-center gap-2 rounded-md bg-gradient-to-r from-brand-blue to-brand-cyan px-4 text-sm font-semibold text-ink-900 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+    "mt-1 inline-flex min-h-11 w-fit items-center gap-2 rounded-md bg-gradient-cta px-4 text-sm font-semibold text-text-on-brand transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
   const SECONDARY =
     "mt-1 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-ink-500 px-3 text-xs font-semibold text-text-primary transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
   const cls = cta?.variant === "secondary" ? SECONDARY : PRIMARY;
   const isInternalRoute = !!cta && cta.href.startsWith("/");
 
-  return (
-    <div
-      data-testid={testId}
-      className="card-border flex flex-col items-start gap-2 p-6"
-    >
+  const content = (
+    <>
       <h3 className="font-display text-base font-semibold text-text-primary">
         {title}
       </h3>
@@ -55,17 +52,17 @@ export function EmptyState({
           {next}
         </p>
       ) : null}
-      {cta ? (
-        isInternalRoute ? (
-          <Link href={cta.href as "/dashboard"} className={cls} data-testid={`${testId}-cta`}>
-            {cta.label} →
-          </Link>
-        ) : (
-          <a href={cta.href} className={cls} data-testid={`${testId}-cta`}>
-            {cta.label} →
-          </a>
-        )
-      ) : null}
+      {cta && <span className={cls}>{cta.label} <span aria-hidden>→</span></span>}
+    </>
+  );
+  const surface = "flex min-h-11 w-full flex-col items-start gap-2 rounded-[inherit] p-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue";
+  return (
+    <div data-testid={testId} className="card-border">
+      {cta && isInternalRoute ? (
+        <Link href={cta.href as "/dashboard"} className={surface} data-testid={`${testId}-cta`}>{content}</Link>
+      ) : cta ? (
+        <a href={cta.href} className={surface} data-testid={`${testId}-cta`}>{content}</a>
+      ) : <div className={surface}>{content}</div>}
     </div>
   );
 }

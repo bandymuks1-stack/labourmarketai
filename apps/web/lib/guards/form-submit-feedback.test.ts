@@ -55,6 +55,11 @@ const NATIVE_NAV = new Set([
   // form → redirect to the conversation; feedback is the navigation itself
   // (failure lands on the honest ?notice=cannot_open messages state).
   "app/[locale]/dashboard/bookings/page.tsx",
+  // The organization pilot pass — a native POST answered with a 303 to
+  // Stripe's hosted page, or back to the account page with an honest
+  // ?pilot_pass_refused= state rendered as a role="status" line. Feedback IS
+  // the navigation.
+  "components/app/pilot-pass-section.tsx",
   // Work tasks (control room PR D) — create/status/edit forms are
   // NATIVE-NAV server actions that ALWAYS redirect back to the tasks page
   // with an honest ?notice= outcome (rendered as a role="status" banner);
@@ -131,6 +136,12 @@ const NATIVE_NAV = new Set([
   // banner at the top of the page), exactly the tasks/finance pattern.
   // Pure server component — no client state.
   "app/[locale]/dashboard/projects/[id]/operations/page.tsx",
+  // Project facts form (R-3, 2026-09-19) — mounted in the same manage strip:
+  // setProjectFactsAction ALWAYS redirects back with ?notice= (updated /
+  // invalid / invalid_dates / completed_read_only / needs_migration / …),
+  // rendered by the operations page's role="status" banner. Pure server
+  // component — no client state.
+  "components/app/project-facts-form.tsx",
   // Admin privacy-request review verbs (V9 phase 1) — a NATIVE-NAV server
   // action that ALWAYS redirects back to the admin control room with an
   // honest ?privacyReviewNotice= outcome (rendered as a role="status"
@@ -192,11 +203,24 @@ const NATIVE_NAV = new Set([
   // no async submit to show a pending state for: the browser performs a full
   // navigation. Same reasoning as the agreements-register filter form above.
   "app/[locale]/(marketing)/jobs/page.tsx",
+  // Goal navigator — its ONE form is the same plain GET search, submitted to
+  // the public board: the feedback is the board itself.
+  "components/navigation/goal-navigator.tsx",
+  // Review queue (Lane H) — the ONE form on this page is the plain GET
+  // project filter (`method="get"`, no server action, no client state): the
+  // browser navigates and the feedback is the narrowed queue with its
+  // "showing N of M" line. The approve/reject controls are client components
+  // in their own files and stay under the general rule.
+  "app/[locale]/dashboard/inbox/quick/page.tsx",
 ]);
 
 const PENDING_SIGNAL =
   /disabled=\{|aria-busy|useTransition|startTransition|status\s*===\s*["']sending["']/;
-const FEEDBACK_SURFACE = /role=\s*["'](?:alert|status)["']/;
+const FEEDBACK_SURFACE = /role=\s*["'](?:alert|status)["']|<Notice\b[^>]*\btone="(?:error|warning)"/;
+// The shared `ui/Notice` (DESIGN.md §10) IS a role-based surface: error and
+// warning render role="alert". Pinned below, so a Notice counts only while
+// that stays true.
+const NOTICE_SRC = readFileSync(join(APP_ROOT, "components", "ui", "Notice.tsx"), "utf8");
 const CLIENT_ASYNC = /useTransition|startTransition/;
 
 const formFiles = [
@@ -210,6 +234,10 @@ const formFiles = [
 const clientAsyncForms = formFiles.filter((f) => !NATIVE_NAV.has(f));
 
 describe("Guard: no silent form submits (pending + feedback surface)", () => {
+  it("ui/Notice announces errors and warnings (role=\"alert\"), so it counts as a feedback surface", () => {
+    expect(NOTICE_SRC).toMatch(/role=\{tone === "error" \|\| tone === "warning" \? "alert" : "status"\}/);
+  });
+
   it(`discovered a non-trivial set of form files (not a no-op): ${formFiles.length}`, () => {
     expect(clientAsyncForms.length).toBeGreaterThanOrEqual(15);
   });

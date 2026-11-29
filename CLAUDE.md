@@ -1,36 +1,78 @@
 # Agent Operating Contract — labourmarket.ai
 
+> **Mandatory session continuity:** before starting or resuming work, follow
+> [AGENTS.md — Mandatory continuity between agents](AGENTS.md#mandatory-continuity-between-agents).
+> Open the [current Claude Code handoff](docs/program/COORDINATION_REGISTER.md#claude-code-handoff) for the deployed version, evidence and pending owner decisions.
+> Recover the previous executor's work, continue the existing unfinished change,
+> verify current PR/production state, and leave a usable continuation receipt.
+> Do not assign work to or wait for an inactive agent. This is the same binding
+> rule for Claude Code, Codex and every other executor.
+
 > ⚡ **FIRST COMMAND — run this before any architectural or product change:**
 >
 > ```bash
 > node .github/scripts/product-truth.mjs
 > ```
 >
-> It prints what LabourMarket.ai IS (one labour/work graph, 24 nodes), the
-> eleven reductions it must never be narrowed into, the eight distinctions that
-> may never collapse, the honest status and evidence level of every capability,
+> It prints what LabourMarket.ai IS (one labour/work graph), the eleven
+> reductions it must never be narrowed into, the eight distinctions that may
+> never collapse, the honest status and evidence level of every capability,
 > which canonical journeys are broken, and the open owner decisions. No network,
 > no database, no credentials.
+>
+> **It measures all 28 target nodes.** INSTITUTIONS, SUPPLY, MATCHING and
+> RECOGNITION/RPL became first-class nodes by owner decision **ARCH-1**
+> (APPROVED 2026-09-14) and are realized entirely by pre-existing capabilities
+> — ARCH-1 was semantic, and explicitly not authorization to build four
+> duplicate modules, routes, databases or UI sections. See the canonical
+> architecture §1.9 before touching any of them.
 >
 > This is enforced, not advised: `apps/web/lib/guards/capability-register.test.ts`,
 > `apps/web/lib/guards/product-graph-journeys.test.ts` and the `Product truth`
 > step in `quality.yml` fail on the same data. Full rationale: `AGENTS.md`
 > § FIRST COMMAND.
 
-> 🧭 **START HERE: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** — the ONE
-> canonical architecture entry point (owner directive 2026-08-27). It carries
-> the authority order, the product invariants, the three loops, the capability
-> inventory and the **extensibility contract**.
+> 🧭 **START HERE: [`docs/OWNER_TARGET_ARCHITECTURE_V1.md`](docs/OWNER_TARGET_ARCHITECTURE_V1.md)**
+> — V1, 2026-09-14, **the ONE canonical architecture and the single source of
+> truth.** Read it before any other architecture, product, vision or completion
+> document. It carries the 28-node target graph, the six journeys, the eleven
+> reductions, the eight separations, the six distribution surfaces, the
+> precedence rule, the ACTIVE/SUPPORTING/SUPERSEDED document registry, and the
+> open owner decisions.
 >
-> Before ANY change, run its §7 process. Two review questions, not one:
-> **(A) did we break something that worked?** and **(B) did we make impossible
-> something the architecture previously allowed?** A change can pass every test
-> and still fail B — that is an architecture regression.
+> **TARGET is not STATUS.** Missing code never weakens the target architecture;
+> existing code never silently redefines an owner decision. Current status is a
+> separate section and a separate document.
+>
+> Two supporting documents, NEITHER of which is the architecture:
+> [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — navigation, the §5 owner
+> directions, the §6 extensibility contract, the §7 process (its own §2 graph
+> is NARROWER than the canonical one — do not read it as the target); and
+> [`docs/ARCHITECTURE_UNIVERSAL_LABOURMARKETAI.md`](docs/ARCHITECTURE_UNIVERSAL_LABOURMARKETAI.md)
+> — one vertical only.
+>
+> Before ANY change, run the canonical file's §12 process. Two review
+> questions, not one: **(A) did we break something that worked?** and
+> **(B) did we make impossible something the architecture previously allowed?**
+> A change can pass every test and still fail B — that is an architecture
+> regression.
 >
 > The canonical architecture is the **minimum known possibility space, not its
 > maximum boundary**. Preserve what exists, add what is now known, keep the
-> extension points.
+> extension points. A new direction EXTENDS the canonical file; it never spawns
+> a competing architecture.
 
+> ⚖️ **Owner execution principle — delivery over legacy constraints**
+> ([`docs/DECISIONS/0016-delivery-over-legacy-constraints.md`](docs/DECISIONS/0016-delivery-over-legacy-constraints.md),
+> 2026-09-13): never duplicate; always reuse or extend when that realizes the
+> approved intent without degrading UX / architecture / security; add the
+> smallest coherent structure (capability, component, view, route, …) when an
+> owner-approved decision cannot be realized properly by what exists; never
+> force a requirement into an unsuitable old page; if a constitution clause
+> blocks approved intent, name the exact conflict and propose the smallest
+> amendment (A-14, decision 0015) — never a silent workaround. Optimize for the
+> shortest path to a real, production-usable end-to-end result.
+>
 > 📜 **Read [`docs/PLATFORM_DOCTRINE.md`](docs/PLATFORM_DOCTRINE.md) first** — canonical, permanent, binding platform doctrine. If a task spec contradicts it, the doctrine wins (flag the conflict in the PR).
 >
 > 🧭 Prieš planuojant ar įgyvendinant produkto funkcijas privaloma perskaityti
@@ -41,6 +83,14 @@
 > (axiom A-13). Joks feature/UX/copy sprendimas negali produkto suvesti į
 > "tik job board / tik recruitment / tik CV / tik marketplace / tik ERP /
 > tik žurnalas / tik chatbot" struktūrą.
+
+## No second implementation (binding, owner P0 2026-11-23)
+
+Before building any new function, page, route, component, navigation, store, API/RPC, SQL
+function, table, agent tool or assistant, run the pre-build check in
+[`docs/AGENT_CHANGE_RULES.md`](docs/AGENT_CHANGE_RULES.md) and fill the PR template's
+"Reuse check". One owner per capability, one module, one change path. Reviewers block a PR
+without it.
 
 ## Auto-commit policy
 
@@ -160,9 +210,22 @@ repo setting *Allow auto-merge* must be ON, and branch protection on `main` must
 require both `quality` and `migration-safety` status checks. Until those are set,
 auto-merge is inert and Claude Code falls back to waiting for CI then merging.
 
+## Deploy freeze emergency — the owner only, in person (binding, owner P0 2026-11-24)
+
+`deploy-vps.yml` refuses every deploy while an issue labelled `deploy-freeze` is
+open (a post-deploy check genuinely failed). Its `emergency=true` dispatch goes
+through the freeze. The workflow can only check that the actor is the
+repository owner's GitHub ACCOUNT — and every agent session acts through that
+same account, so the check cannot tell an agent from the owner.
+
+Therefore: **agents never dispatch `deploy-vps.yml` with `emergency=true`, and
+never remove the `deploy-freeze` label or close a freeze issue to get a deploy
+through.** Only the owner does, in person. An agent that needs a deploy during a
+freeze reports the blocker and the fix PR to the owner and waits.
+
 ## Branch strategy
 
-- `main` — production branch, auto-deployed by Vercel
+- `main` — production branch, deployed to the VPS by `.github/workflows/deploy-vps.yml` after Quality Gates passes on `main`
 - Small fixes (≤3 files OR ≤200 LOC): commit directly to `main` is OK
 - Larger features (>3 files OR new module): use feature branch
   - Claude Code: `feat/cc/<short-name>` or `fix/cc/<short-name>`
@@ -170,6 +233,85 @@ auto-merge is inert and Claude Code falls back to waiting for CI then merging.
   - Manual DI work: `feat/manual/...`
 - Feature branches: GREEN-class PRs auto-merge once CI is green (see **Merge
   model** above); RED-class PRs open as **draft** with `needs-human-gate` for DI.
+
+## Reading owner instructions (binding, decision 0022)
+
+"Don't touch / mix / pause X while doing Y" is **task-local**: keep the current task
+isolated and preserve X during it. It never means "freeze X permanently" or "leave X's
+known defects unfixed". Only treat something as permanently prohibited, deferred or
+owner-gated when the owner explicitly said so; when wording is ambiguous, choose the
+narrower task-local reading. Known technical defects within existing authority are fixed
+without waiting for the owner to repeat the instruction. See
+`docs/DECISIONS/0022-task-local-instructions-are-not-permanent-restrictions.md`.
+
+## One memory, one context (binding, decision 0024)
+
+Long-term memory is the canonical tables under RLS — no second AI memory, vector store or
+external notebook. Keep facts, events, confirmations, derived readings, AI output and short-term
+chat apart; AI output never overwrites a confirmed fact. Every read/write is bound to the user,
+the server-resolved workspace and the object; one organization's context never shows in another.
+Confirmations are single-use. See `docs/DECISIONS/0024-memory-and-context-architecture.md`.
+
+## Living CV infers, never narrows (binding, decision 0023)
+
+Living CV is a model of a person's real work, learning and evidence — not a declared-skills list.
+Keep direct AND indirect/potential capability discovery, growth and reskilling paths across every
+sector; keep evidence states apart (recorded / declared / potential / confirmed / certified). Fix a
+wrong label or a false certainty without disabling inference. See
+`docs/DECISIONS/0023-living-cv-direct-indirect-potential-capabilities.md`.
+
+## One person, one continuous professional history (binding, decision 0025)
+
+A person's experience is one history, whoever recorded the work and under whichever role: journal
+entries, organization-supplied history (day and period records) and the person's relationships to
+organizations (employment, ownership, management, with the organization's earlier business periods).
+Every surface reads `lib/journal/professional-experience.ts` — one total, every work hour once, no
+invented days, provenance and confirmation state visible inside it, roles without hours, UNKNOWN never
+zero. Never attribute an organization's records about other people to a leader. See
+`docs/DECISIONS/0025-one-person-one-continuous-professional-history.md`.
+
+## No interface noise (binding, decision 0032)
+
+Never add primitive, redundant or patronising interface text. That includes „Paskyros nereikia" /
+"No account needed" badges, instructions for obvious actions, repeated explanations, demonstration
+captions and other noise. Aim for professional, minimal, Apple/macOS-level design: short, clear
+function names, only information the user needs, and no new helper text without a real need. Keep
+legal, consent, security and essential action-consequence texts. The rule applies to every agent,
+every PR and every locale, and it never changes functionality. See
+`docs/DECISIONS/0032-no-interface-noise.md`.
+
+## Direct counterparty and responsibility chain (binding, decision 0033)
+
+This applies to every party: employers, workers, agencies, contractors, subcontractors, suppliers,
+service providers and other partners.
+- A client works only with its direct partner.
+- Each party sees only the data its own relationships and functions need.
+- Each party answers to its direct client for its own obligations and for the partners it brings in.
+- Other chain participants' identity and commercial terms are not disclosed, unless the law requires
+  it.
+- The whole chain is kept for internal audit, under access rights.
+
+The rule applies to LabourMarket.ai, Agentai OS and related projects. It is not a mandate to build or
+rework anything without a concrete need and the owner's permission. See
+`docs/DECISIONS/0033-direct-counterparty-and-responsibility-chain.md`.
+
+## Internal validity rule (binding, owner P0 2026-10-22, all projects)
+
+An INTERNAL approval, owner decision, internal contract or temporary internal permission is valid
+for **12 months** and renews automatically in 12-month terms, without the owner, unless the owner set
+another term for that specific item. No 24 h / 72 h / 7-day / 30-day internal expiry otherwise.
+Renewal is TIME only — never scope, rate, source or authority, and never past a revocation.
+New code takes the term from the ONE central module
+`apps/web/lib/authority/internal-authority-validity.mjs` (`rollingInternalExpiryIso`,
+`INTERNAL_AUTHORITY_TERM_*`; plain ESM so the CI gate on Node 20 can import it, typed by its
+`.d.mts`) — never a new hard-coded date or short TTL, never a second copy. First consumer: the
+product gate's scoped owner waivers (`.github/scripts/owner-waivers.mjs`: `approvedAt` + rolling
+term; only an owner-set `ownerSetExpiresAt` expires by date).
+It NEVER re-dates: fact freshness (advert / vacancy recency, verification age, measured data),
+external legal permits, certificates and credential validity, OAuth / API / session tokens and keys,
+signed URLs, invitation / magic / password-reset links, one-shot security codes, confirmation tokens,
+anti-replay windows, payment / billing items and value grants, or anything user-facing security.
+When unsure whether something is internal authority or security / fact freshness: leave it.
 
 ## Policy overrides
 

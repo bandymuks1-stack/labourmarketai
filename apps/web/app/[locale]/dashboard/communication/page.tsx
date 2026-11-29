@@ -1,8 +1,9 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Link } from "@/lib/i18n/navigation";
-import { Lock } from "lucide-react";
+import { Lock, MessageSquare } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { Card } from "@/components/ui/Card";
 import { SupportConversationLauncher } from "@/components/app/support-conversation-launcher";
 import { AttentionInstructions } from "@/components/app/attention-instructions";
 import { RefreshOnFocus } from "@/components/app/refresh-on-focus";
@@ -10,8 +11,9 @@ import { createClient } from "@/lib/supabase/server";
 import { describeConversationCard } from "@/lib/communication/conversation-display";
 import { readCounterpartIdentities } from "@/lib/communication/contact-permission";
 import { readConversationSourceContexts } from "@/lib/communication/conversation-source";
-import { getUnreadConversationIds } from "@/lib/communication/unread";
+import { getUnreadConversationIdsResult } from "@/lib/communication/unread";
 import { getConversationPreviews } from "@/lib/communication/inbox-preview";
+import { isSyntheticFixtureLabel, isSyntheticViewer } from "@/lib/qa/synthetic-fixture";
 import {
   deriveInboxPriority,
   sortByInboxPriority,
@@ -19,6 +21,12 @@ import {
 import { ConversationQuickReply } from "@/components/app/conversation-quick-reply";
 import { getPendingIncomingBookingCount } from "@/lib/booking/booking-actions";
 import { formatUtcDateTime } from "@/lib/time/display";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/communication", "communication.title");
+
 
 /**
  * Communication v1 — thread list page.
@@ -50,34 +58,75 @@ export default async function CommunicationListPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ notice?: string }>;
+  searchParams: Promise<{ notice?: string; support?: string; view?: string }>;
 }) {
   const { locale } = await params;
   // Honest failure surface for the "message worker / company" entry points:
   // when openDirectConversationAction cannot open a conversation it lands here
   // with ?notice=cannot_open so we can show a restricted state — never a silent
   // bounce, never a fake "sent".
-  const { notice } = await searchParams;
+  const { notice, support, view } = await searchParams;
+  const unreadOnly = view === "unread";
   const showCannotOpen = notice === "cannot_open";
+  // A thread the person was removed from (its page redirects here): say so,
+  // with nothing about the thread itself.
+  const showUnavailable = notice === "unavailable";
   setRequestLocale(locale);
   const t = await getTranslations("communication");
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/auth/login?next=/${locale}/dashboard/communication`);
+  if (!user) {
+    const suffix = support === "work-review" || support === "access" ? `?support=${support}` : unreadOnly ? "?view=unread" : "";
+    const next = `/${locale}/dashboard/communication${suffix}`;
+    redirect(`/${locale}/auth/login?next=${encodeURIComponent(next)}`);
+  }
 
-  const { data: conversationsRaw } = await asAny(supabase)
+  if (support === "work-review") {
+    const review = await getTranslations("companyModel.today");
+    return (
+      <div className="mx-auto flex w-full max-w-content flex-col gap-4">
+        <PageTitle>{review("reviewHelp")}</PageTitle>
+        <SupportConversationLauncher locale={locale} initialSubject={review("reviewHelp")} />
+      </div>
+    );
+  }
+  if (support === "access") {
+    return <div className="mx-auto flex w-full max-w-content flex-col gap-4">
+      <PageTitle>{t("launcher.openLabel")}</PageTitle>
+      <SupportConversationLauncher locale={locale} initialSubject={t("launcher.openLabel")} />
+    </div>;
+  }
+
+  // A PERSONAL inbox (2026-10-18): only threads the viewer actively takes part
+  // in. `conversations_select` also admits `is_admin()`, so a platform admin's
+  // inbox listed every other person's private threads (and every QA walk's
+  // synthetic thread). Admin oversight belongs on admin surfaces, never here.
+  const inboxQuery = () => asAny(supabase)
     .from("conversations")
-    .select("id, subject, kind, created_by, updated_at")
-    .order("updated_at", { ascending: false })
-    .limit(100);
-  const fetched: ConversationRow[] = (conversationsRaw ?? []) as ConversationRow[];
-
-  // REAL unread state (audit PR5): a counterpart message newer than the
-  // caller's last_read_at — shared with the nav badge and the bell, so the
-  // list, badge and panel can never drift apart.
-  const unreadIds = await getUnreadConversationIds();
+    .select("id, subject, kind, created_by, updated_at, conversation_participants!inner(profile_id)")
+    .eq("conversation_participants.profile_id", user.id)
+    .is("conversation_participants.revoked_at", null)
+    .order("updated_at", { ascending: false });
+  const [unread, inbox] = await Promise.all([
+    getUnreadConversationIdsResult(),
+    unreadOnly ? null : inboxQuery().limit(100),
+  ]);
+  // Focused inboxes start from the bell's IDs so older unread threads cannot
+  // fall out of the ordinary 100-row inbox. Batches bound each query URL.
+  const unreadIds = unread.status === "ok" ? unread.ids : new Set<string>();
+  const unreadBatches: string[][] = [];
+  if (unreadOnly) {
+    const ids = [...unreadIds];
+    for (let offset = 0; offset < ids.length; offset += 75) unreadBatches.push(ids.slice(offset, offset + 75));
+  }
+  const results = inbox ? [inbox] : await Promise.all(unreadBatches.map((ids) => inboxQuery().in("id", ids)));
+  // Keep the personal participation and revocation checks in every focused read.
+  const conversationsFailed = (unreadOnly && unread.status !== "ok") || results.some((res) => res.error);
+  const fetched: ConversationRow[] = conversationsFailed
+    ? []
+    : results.flatMap((res) => (res.data ?? []) as ConversationRow[]);
 
   // Inbox contract: unread first, then latest activity. Both groups keep
   // the query's updated_at desc order (stable partition), so on mobile the
@@ -85,15 +134,19 @@ export default async function CommunicationListPage({
   // recently-bumped read threads. Owner UX recovery v1: the two groups now
   // render as LABELLED sections (unread / earlier) so prioritisation is
   // visible structure, not just an invisible sort.
-  const unreadConversations = fetched.filter((c) => unreadIds.has(c.id));
-  const readConversations = fetched.filter((c) => !unreadIds.has(c.id));
-
   // Newest-message preview per thread (sender + first line) — WHAT is new,
   // visible without opening every thread.
-  const previews = await getConversationPreviews(
-    fetched.map((c) => c.id),
-    user.id,
-  );
+  const previews = unreadOnly
+    ? new Map((await Promise.all(unreadBatches.map((ids) => getConversationPreviews(ids, user.id))))
+        .flatMap((batch) => [...batch]))
+    : await getConversationPreviews(fetched.map((c) => c.id), user.id);
+  // Synthetic QA threads never reach a real person's inbox (the one rule in
+  // lib/qa/synthetic-fixture.ts); a documented QA identity still sees them.
+  const listed = isSyntheticViewer(user)
+    ? fetched
+    : fetched.filter((c) => !isSyntheticFixtureLabel(c.subject, previews.get(c.id)?.text));
+  const unreadConversations = listed.filter((c) => unreadIds.has(c.id));
+  const readConversations = listed.filter((c) => !unreadIds.has(c.id));
 
   // §8.1 PRIORITY — derived from real thread state (who wrote last, is it
   // unread, how long has it waited). No priority column is invented: the
@@ -139,7 +192,7 @@ export default async function CommunicationListPage({
   // home is here under Žinutės. Surface them ONLY when there is a real pending
   // incoming count (> 0); 0 on any missing-data state, so no fake badge.
   const tBookings = await getTranslations("bookings");
-  const pendingBookings = await getPendingIncomingBookingCount();
+  const pendingBookings = unreadOnly ? 0 : await getPendingIncomingBookingCount();
 
   // ONE card renderer for both sections (unread / earlier) — the card model,
   // honesty rules and testids are identical wherever a thread renders.
@@ -244,6 +297,17 @@ export default async function CommunicationListPage({
                       : (card.counterpartyName ?? t("byOther")))}
                 {": "}
               </span>
+              {/* The list shows the ORIGINAL first line; when it was written
+                  in another language the same badge as the thread says so —
+                  translation happens on the thread read, never on a list. */}
+              {preview.originalLanguage && preview.originalLanguage !== locale ? (
+                <span
+                  className="mr-1 rounded-sm border border-ink-500 px-1 font-mono text-meta uppercase tracking-label text-text-muted"
+                  data-testid={`conversation-preview-lang-${c.id}`}
+                >
+                  {preview.originalLanguage}
+                </span>
+              ) : null}
               {preview.text.length > 0
                 ? preview.text
                 : t("preview.attachmentOnly")}
@@ -355,12 +419,11 @@ export default async function CommunicationListPage({
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
-          {t("title")}
-        </h1>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
+    <div className="flex flex-col gap-4">
+      {/* One name for one surface: the nav says "Žinutės", so does the page.
+          No explanatory subtitle — the workspace below says what it is. */}
+      <header>
+        <PageTitle>{t("title")}</PageTitle>
       </header>
 
       {/* Honest restricted state when a "message" entry point could not open a
@@ -386,6 +449,25 @@ export default async function CommunicationListPage({
           </span>
         </div>
       )}
+      {showUnavailable && (
+        <div
+          role="status"
+          data-testid="communication-unavailable"
+          className="flex items-start gap-2 rounded-md border border-ink-600/60 bg-ink-800/40 px-3 py-2 text-xs leading-relaxed text-text-secondary"
+        >
+          <Lock
+            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-muted"
+            strokeWidth={2}
+            aria-hidden
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="font-medium text-text-primary">
+              {t("noLongerAvailable.title")}
+            </span>
+            <span className="text-text-muted">{t("noLongerAvailable.body")}</span>
+          </span>
+        </div>
+      )}
 
       {/* Real server-state refresh on focus + gentle interval — returning to
           this tab reflects new messages and cleared unread without a manual
@@ -395,13 +477,13 @@ export default async function CommunicationListPage({
       {/* "Reikia jūsų dėmesio" — real new work instructions surfaced here so an
           urgent instruction is not hidden on a separate page. Renders nothing
           when there is nothing to attend to (honest, no fake urgency). */}
-      <AttentionInstructions />
+      {!unreadOnly && <AttentionInstructions />}
 
       {/* Booking proposals live here (request/communication objects). Shown only
           when there is a REAL pending incoming count — never a fake badge. */}
       {pendingBookings > 0 && (
         <Link
-          href={"/dashboard/bookings" as "/dashboard"}
+          href={"/dashboard/bookings?view=incoming-pending" as "/dashboard"}
           data-testid="communication-bookings-link"
           className="flex items-center justify-between gap-3 rounded-md border border-brand-blue/40 bg-brand-blue/5 px-3 py-2 text-sm text-text-primary hover:border-brand-blue"
         >
@@ -409,59 +491,135 @@ export default async function CommunicationListPage({
             <span className="font-medium">{tBookings("pendingLink")}</span>
             <span className="text-meta text-text-muted">{tBookings("pendingNote")}</span>
           </span>
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1.5 text-meta font-bold text-white">
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1.5 text-meta font-bold text-text-on-brand">
             {pendingBookings}
           </span>
         </Link>
       )}
 
-      {conversations.length === 0 ? (
-        <p className="card-border p-4 text-sm text-text-secondary">
-          {t("empty")}
-        </p>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {/* Unread first, as a labelled section — what needs attention is
-              visible structure, not just sort order. */}
-          {unreadConversations.length > 0 && (
-            <section
-              className="flex flex-col gap-2"
-              data-testid="communication-unread-section"
+      {/* THE COMMUNICATION WORKSPACE (owner production walk 2026-09-28: the
+          empty page was a heading, an explanation, two stacked CTAs and a
+          privacy note — not a place to talk). Conversations on one side, the
+          conversation pane on the other; an empty inbox is a state INSIDE
+          this frame, never a page instead of it. A conversation still opens
+          on its own thread route (translation, attachments, composer). */}
+      <div
+        data-testid="communication-workspace"
+        className={unreadOnly ? "grid gap-4" : "grid gap-4 lg:min-h-[28rem] lg:grid-cols-[minmax(18rem,24rem)_1fr]"}
+      >
+        <section
+          data-testid="communication-list-pane"
+          className="flex min-w-0 flex-col gap-3"
+        >
+        {conversationsFailed ? (
+          <p
+            role="alert"
+            className="card-border border-state-danger/40 p-4 text-sm text-text-secondary"
+            data-testid="communication-load-error"
+          >
+            {t("loadError")}
+          </p>
+        ) : conversations.length === 0 && unreadOnly ? (
+          <p role="status" className="card-border p-4 text-sm text-text-secondary">
+            {t("sections.unread")} <span className="font-mono tabular-nums">0</span>
+          </p>
+        ) : conversations.length === 0 ? (
+          <div className="card-border flex flex-col gap-3 p-4" data-testid="communication-empty">
+            <p className="text-sm text-text-secondary">{t("empty")}</p>
+            {/* A dead end is not an empty state (2026-09-19): the next useful
+                canonical action is to find someone to work with. */}
+            <Link
+              href="/dashboard/network"
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/40 px-4 text-sm font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
+              data-testid="communication-empty-cta"
             >
-              <h2 className="flex items-baseline gap-2 font-display text-sm font-semibold text-text-primary">
-                {t("sections.unread")}
-                <span className="font-mono text-xs font-normal text-text-muted tabular-nums">
-                  {unreadConversations.length}
-                </span>
-              </h2>
-              <ul className="flex flex-col gap-2">
-                {unreadConversations.map(renderConversation)}
-              </ul>
-            </section>
-          )}
-          {readConversations.length > 0 && (
-            <section
-              className="flex flex-col gap-2"
-              data-testid="communication-read-section"
-            >
-              {unreadConversations.length > 0 && (
-                <h2 className="font-display text-sm font-semibold text-text-secondary">
-                  {t("sections.earlier")}
+              {t("emptyCta")} →
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {/* Unread first, as a labelled section — what needs attention is
+                visible structure, not just sort order. */}
+            {unreadConversations.length > 0 && (
+              <section
+                className="flex flex-col gap-2"
+                data-testid="communication-unread-section"
+              >
+                <h2 className="flex items-baseline gap-2 font-display text-sm font-semibold text-text-primary">
+                  {t("sections.unread")}
+                  <span className="font-mono text-xs font-normal text-text-muted tabular-nums">
+                    {unreadConversations.length}
+                  </span>
                 </h2>
+                <ul className="flex flex-col gap-2">
+                  {unreadConversations.map(renderConversation)}
+                </ul>
+              </section>
+            )}
+            {readConversations.length > 0 && (
+              <section
+                className="flex flex-col gap-2"
+                data-testid="communication-read-section"
+              >
+                {unreadConversations.length > 0 && (
+                  <h2 className="font-display text-sm font-semibold text-text-secondary">
+                    {t("sections.earlier")}
+                  </h2>
+                )}
+                <ul className="flex flex-col gap-2">
+                  {readConversations.map(renderConversation)}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
+        </section>
+
+        {/* THE CONVERSATION PANE. With conversations it asks for one; empty or
+            not, it carries the secondary support entry (after the list — real
+            conversations own the first place) and the one privacy line. No
+            composer here: a composer needs a real conversation to send into,
+            and a disabled one would pretend otherwise. */}
+        {/* With nothing to open, the pane is only a support card. It used to be
+            hidden below `lg` so it would not stack a second call to action on a
+            phone — which left a phone with an empty inbox no support door at
+            all (local UX review 2026-10-24, row 5.17). It stays visible at
+            every width; on a phone it is compact (no icon, less padding), so
+            the empty state's own CTA keeps the first place. */}
+        {!unreadOnly && <section
+          data-testid="communication-thread-pane"
+          className="flex min-w-0 flex-col"
+        >
+          {/* Card wraps its children in one block, so the pane's own column
+              lives inside it: icon, the pick prompt, support, privacy. */}
+          <Card className="flex flex-1 flex-col justify-center">
+            <div
+              className={
+                conversations.length === 0
+                  ? "flex flex-col items-center gap-3 py-2 text-center lg:gap-4 lg:py-6"
+                  : "flex flex-col items-center gap-3 py-2 text-center lg:gap-4 lg:py-6"
+              }
+            >
+              <MessageSquare
+                className="hidden h-8 w-8 text-text-muted lg:block"
+                strokeWidth={1.5}
+                aria-hidden
+              />
+              {conversations.length > 0 && (
+                // "Pick a conversation in the list" points at a list BESIDE the
+                // pane — true from lg only. On a phone the list is above and a
+                // tap opens the thread, so the prompt (and its icon) read as an
+                // empty second screen under the list (design audit 2026-11-22).
+                <p className="hidden text-sm text-text-secondary lg:block" data-testid="communication-pane-pick">
+                  {t("panePick")}
+                </p>
               )}
-              <ul className="flex flex-col gap-2">
-                {readConversations.map(renderConversation)}
-              </ul>
-            </section>
-          )}
-        </div>
-      )}
-
-      {/* Support entry — secondary by design: real conversations own the top
-          of this page; help lives below the list, still one tap away. */}
-      <SupportConversationLauncher locale={locale} />
-
-      <p className="text-meta text-text-muted">{t("footnote")}</p>
+              <SupportConversationLauncher locale={locale} />
+              <p className="max-w-sm text-meta text-text-muted">{t("footnote")}</p>
+            </div>
+          </Card>
+        </section>}
+      </div>
     </div>
   );
 }

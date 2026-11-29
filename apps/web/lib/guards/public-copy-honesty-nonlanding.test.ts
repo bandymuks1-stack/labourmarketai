@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * Non-landing public copy honesty guard (launch repair Scope B + G).
@@ -62,7 +63,7 @@ const flatten = (
 };
 
 describe("public marketing i18n copy makes no false capability claims", () => {
-  for (const locale of ["en", "lt", "ru"] as const) {
+  for (const locale of activeLocales) {
     it(`${locale}.json public namespaces are clean`, () => {
       const catalog = JSON.parse(read(`messages/${locale}.json`)) as Record<
         string,
@@ -78,6 +79,28 @@ describe("public marketing i18n copy makes no false capability claims", () => {
         .filter(([, v]) => BANNED_IN_MESSAGES.some((re) => re.test(v)))
         .map(([k, v]) => `${k}: ${v.slice(0, 80)}`);
       expect(offenders).toEqual([]);
+    });
+  }
+});
+
+/**
+ * Entity-name consistency (SEO/GEO gap, 2026-09-20): every SEO signal names
+ * the product "LabourMarket.ai"; /about said "Labour Market AI". The spaced
+ * form is the licensor's legal name and stays ONLY where it names the
+ * company ("Labour Market AI Sp. z o.o.").
+ */
+describe("/about names the product LabourMarket.ai, not the spaced legal form", () => {
+  const SPACED_PRODUCT = /Labour Market AI(?! Sp\. z o\.o)/;
+  for (const locale of activeLocales) {
+    it(`${locale}.json about.* uses the brand form`, () => {
+      const catalog = JSON.parse(read(`messages/${locale}.json`)) as Record<string, unknown>;
+      const leaves = flatten(catalog.about as Record<string, unknown>, "about", {});
+      const offenders = Object.entries(leaves)
+        .filter(([, v]) => SPACED_PRODUCT.test(v))
+        .map(([k, v]) => `${k}: ${v.slice(0, 80)}`);
+      expect(offenders).toEqual([]);
+      // The brand must actually appear on the page, not merely be absent.
+      expect(Object.values(leaves).some((v) => v.includes("LabourMarket.ai"))).toBe(true);
     });
   }
 });
@@ -134,7 +157,6 @@ describe("curated SEO copy stays honest", () => {
 
 describe("demo previews on /for-* pages carry the always-visible Example frame", () => {
   const PAGES = [
-    "app/[locale]/(marketing)/for-workers/page.tsx",
     "app/[locale]/(marketing)/for-companies/page.tsx",
     "app/[locale]/(marketing)/for-agencies/page.tsx",
   ];
@@ -142,7 +164,9 @@ describe("demo previews on /for-* pages carry the always-visible Example frame",
   it("every fabricated preview is wrapped in ExamplePreviewFrame", () => {
     for (const rel of PAGES) {
       const src = read(rel);
-      expect(src, rel).toMatch(/<ExamplePreviewFrame>/);
+      // Containment 2026-10-08: fabricated previews were removed; a page may
+      // carry one only inside the always-visible Example frame.
+      if (/Preview/.test(src)) expect(src, rel).toMatch(/<ExamplePreviewFrame>/);
     }
   });
 
@@ -156,7 +180,7 @@ describe("demo previews on /for-* pages carry the always-visible Example frame",
   });
 
   it("conceptNote exists in every active locale", () => {
-    for (const locale of ["en", "lt", "ru"]) {
+    for (const locale of activeLocales) {
       const catalog = JSON.parse(read(`messages/${locale}.json`)) as {
         shared?: { preview?: { conceptNote?: string } };
       };

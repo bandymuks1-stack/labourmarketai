@@ -1,8 +1,8 @@
 {
-  "read_at": "2026-09-07T03:46:32Z",
-  "method": "Supabase MCP execute_sql (read-only): select version, name from supabase_migrations.schema_migrations, read in two ordered halves (version < 20260713000000 and >= ). Refreshed during the 2026-09-07 full product reconciliation: the previous snapshot was 32 applies stale (234 -> 266). read_at is the confirming read: count(*) = 266, max(version) = 20260906202628, taken at that instant - never stamped later than the read it describes.",
+  "read_at": "2026-09-08T11:07:02Z",
+  "method": "Supabase MCP execute_sql (read-only). Refreshed 2026-09-08 immediately after applying 20260906080000_search_public_vacancy_previews_count_v2 (#1572, owner-approved with a condition), which entered the ledger as version 20260908110702. Appended to the 272-row snapshot taken earlier the same day; the confirming read returned count(*) = 273 and max(version) = 20260908110702, so 272 + 1 = 273 closes exactly. read_at is that confirming read and is never stamped later than the read it describes.",
   "project_ref": "gorgitwvdzxbnaxhrsrw",
-  "row_count": 266,
+  "row_count": 273,
   "rows": [
     {
       "version": "0001",
@@ -1067,6 +1067,34 @@
     {
       "version": "20260906202628",
       "name": "agency_board_excludes_supply_v1"
+    },
+    {
+      "version": "20260907180546",
+      "name": "employer_supply_discovery_v1"
+    },
+    {
+      "version": "20260907180944",
+      "name": "organization_evidence_import_v1"
+    },
+    {
+      "version": "20260908061619",
+      "name": "notification_events_service_role_grant"
+    },
+    {
+      "version": "20260908065654",
+      "name": "notification_recipient_discovery_service_role_select"
+    },
+    {
+      "version": "20260908080950",
+      "name": "evidence_parties_recursion_fix_v1"
+    },
+    {
+      "version": "20260908082301",
+      "name": "esco_canonical_linkage_67"
+    },
+    {
+      "version": "20260908110702",
+      "name": "search_public_vacancy_previews_count_v2"
     }
   ]
 }

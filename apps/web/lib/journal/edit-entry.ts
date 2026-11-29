@@ -1,3 +1,4 @@
+import { resolveWorkDay } from "@/lib/journal/work-time";
 /**
  * Pure builder that reconstructs a Work Journal entry's FULL editable state
  * from its persisted metrics + linked skills, so opening "Redaguoti įrašą"
@@ -15,12 +16,24 @@
  * `work_direction`, `site_name`, `institution_name`, `topic`.
  */
 
+import {
+  readModuleFieldValues,
+  type ModuleFieldValues,
+} from "./journal-module-fields";
+
 export type EditEntryMetricRow = {
   metric_slug: string;
   value_text: string | null;
   value_numeric: number | null;
   unit_slug: string | null;
+  /** Row provenance (`journal_entry_metrics.source`): `worker_input` when the
+   *  person reviewed the fragment, `ai_extracted` when a transport persisted
+   *  the deterministic parse after a summary-level confirmation. Optional so
+   *  pure tests and older callers stay valid; absent reads as unknown. */
+  source?: string | null;
 };
+
+export type EditEntryProvenance = "worker_input" | "ai_extracted";
 
 export type EditEntryAmount = { value: number; unitSlug: string };
 
@@ -44,6 +57,13 @@ export type EditEntryActivity = {
   time: EditEntryAmount | null;
   /** Worker-typed clarification for an unknown fragment, when present. */
   userLabel: string | null;
+  /** Provenance of the fragment's persisted rows — the `fragment_time` row's
+   *  source, else the `parsed_fragment` row's; null when the rows carry none.
+   *  A re-save that leaves the fragment untouched keeps this (issue #1689,
+   *  observed 2026-09-12: the compact editor re-sent every `ai_extracted`
+   *  fragment as `worker_input`, turning a machine reading the person never
+   *  typed into "the worker's own input"). */
+  source: EditEntryProvenance | null;
 };
 
 export type JournalEditingEntry = {
@@ -67,6 +87,11 @@ export type JournalEditingEntry = {
   skillSlugs: string[];
   /** Persisted activity fragments with their OWN times (index-grouped). */
   activities: EditEntryActivity[];
+  /** Owner §12 — archetype module fields the entry carries (slug → the
+   *  person's text), preloaded so an untouched edit re-sends them: the
+   *  supersede rebuilds metrics from the form, so anything not here would
+   *  be silently lost. Empty for an entry with none. */
+  moduleFields: ModuleFieldValues;
 };
 
 /** Units that mean the `quantity` metric is a DURATION, not a productivity count. */
@@ -79,6 +104,9 @@ export function buildEditingEntry(args: {
   linkedSkillSlugs?: ReadonlyArray<string> | null;
   /** The entry's own engagement/org context, preloaded so an edit re-sends it. */
   engagementContextId?: string | null;
+  /** When the entry was recorded — the day an entry WITHOUT a stated
+   *  `work_date` is counted on (resolveWorkDay). */
+  createdAt?: string | null;
 }): JournalEditingEntry {
   const metrics = args.metrics ?? [];
   const first = (slug: string): EditEntryMetricRow | null =>
@@ -101,7 +129,11 @@ export function buildEditingEntry(args: {
     id: args.id,
     originalText: args.originalText,
     engagementContextId: args.engagementContextId ?? null,
-    workDate: textOf("work_date"),
+    // An entry with no stated work date is counted on the day it was recorded
+    // (resolveWorkDay — the calendar's and the history's rule). The editor
+    // defaulted such an edit to TODAY, so fixing a typo moved an older entry
+    // to the edit day everywhere (audit 2026-10-20). It now keeps its day.
+    workDate: textOf("work_date") ?? (args.createdAt ? resolveWorkDay(metrics, args.createdAt) : null),
     time,
     quantity,
     workDirectionSlug: textOf("work_direction"),
@@ -110,7 +142,13 @@ export function buildEditingEntry(args: {
     topic: textOf("topic"),
     skillSlugs: [...new Set((args.linkedSkillSlugs ?? []).filter(Boolean))],
     activities: buildActivities(metrics),
+    moduleFields: readModuleFieldValues(metrics),
   };
+}
+
+/** The DB CHECK vocabulary (0013) as a typed value; anything else is unknown. */
+function provenanceOf(source: string | null | undefined): EditEntryProvenance | null {
+  return source === "worker_input" || source === "ai_extracted" ? source : null;
 }
 
 /** Split an `"N|rest"` metric value into its index + payload (null when the
@@ -138,7 +176,7 @@ function buildActivities(
   const get = (index: number): EditEntryActivity => {
     let a = byIndex.get(index);
     if (!a) {
-      a = { index, rawPhrase: null, activityLabel: null, time: null, userLabel: null };
+      a = { index, rawPhrase: null, activityLabel: null, time: null, userLabel: null, source: null };
       byIndex.set(index, a);
     }
     return a;
@@ -150,6 +188,8 @@ function buildActivities(
         if (p && p.rest.trim()) {
           const a = get(p.index);
           if (a.rawPhrase === null) a.rawPhrase = p.rest.trim();
+          // the time row's provenance wins; the phrase row's is the fallback
+          if (a.source === null) a.source = provenanceOf(m.source);
         }
         break;
       }
@@ -172,6 +212,8 @@ function buildActivities(
           const a = get(index);
           if (a.time === null) {
             a.time = { value: m.value_numeric, unitSlug: m.unit_slug };
+            const src = provenanceOf(m.source);
+            if (src !== null) a.source = src;
           }
         }
         break;

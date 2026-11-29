@@ -23,11 +23,11 @@ describe("rows 9/10 — the spine carries both service-request signals", () => {
   const signals = read("lib/notifications/spine-signals.ts");
 
   it("incoming-service-requests + service-request-responses exist with the canonical href", () => {
-    for (const id of ["incoming-service-requests", "service-request-responses"]) {
+    for (const [id, view] of [["incoming-service-requests", "incoming-pending"], ["service-request-responses", "responses"]]) {
       const at = signals.indexOf(`id: "${id}"`);
       expect(at, `${id} missing from the spine catalogue`).toBeGreaterThan(-1);
       const block = signals.slice(at, at + 300);
-      expect(block).toMatch(/href:\s*"\/dashboard\/service-requests"/);
+      expect(block).toContain(`href: "/dashboard/service-requests?view=${view}"`);
     }
   });
 
@@ -48,7 +48,8 @@ describe("rows 2/3 — the hub cards' destinations stay canonical", () => {
   // The door-panel cards themselves died with the route (W3 Package 4);
   // their per-file no-write pins went with them.
   it("the destinations the cards deep-linked are real canonical anchors/routes", () => {
-    const company = read("app/[locale]/dashboard/company/page.tsx");
+    // Re-anchored 2026-09-16: the team anchor lives on the People door.
+    const company = read("app/[locale]/dashboard/company/people/page.tsx");
     expect(company).toMatch(/id="company-team"/);
     // The surviving spaces hub carries the company door (route-deletion safe).
     expect(read("app/[locale]/dashboard/start/page.tsx")).toMatch(

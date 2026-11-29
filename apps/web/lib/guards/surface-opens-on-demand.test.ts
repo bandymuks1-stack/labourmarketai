@@ -78,15 +78,26 @@ describe("administration opens on demand, it is not served by default", () => {
   it("the relationship reads do not run when an administration area is open", () => {
     // The org list is shared (both screens need it). Everything else belongs
     // to the relationship screen and must sit AFTER the early return.
-    const early = src.indexOf("if (openArea)");
+    // A dedicated invitation notice may read its own mailbox before the org list.
+    // Its guard explicitly excludes all administration areas, including a mixed URL.
+    const inviteStart = src.indexOf('if (!openArea && view === "pending-invitations")');
+    const inviteEnd = src.indexOf("\n  }\n", inviteStart);
+    expect(inviteStart).toBeGreaterThan(0);
+    expect(inviteEnd).toBeGreaterThan(inviteStart);
+    const invite = src.slice(inviteStart, inviteEnd);
+    expect(invite).toContain("listInvitationsForMe()");
+    expect(invite).not.toMatch(/listMyEngagementsResult\(|listMySentInvitations\(|listMyTeamEnquiries\(/);
+    const general = src.slice(0, inviteStart) + src.slice(inviteEnd);
+    const early = general.indexOf("if (openArea)");
+    expect(early).toBeGreaterThan(0);
     for (const read of [
-      "listMyEngagements()",
+      "listMyEngagementsResult()",
       "listInvitationsForMe()",
       "listMySentInvitations()",
       "listMyTeamEnquiries()",
     ]) {
       expect(
-        src.indexOf(read),
+        general.indexOf(read),
         `${read} runs before the administration early-return — an admin area must not pay for the relationship screen`,
       ).toBeGreaterThan(early);
     }
@@ -98,10 +109,12 @@ describe("forms open after an explicit action", () => {
     const src = read("components/app/invite-panel.tsx");
     // Closed by default…
     expect(src).toContain("const [open, setOpen] = useState(");
-    // …unless the caller already named what to invite (?invite=1&type=…&org=…),
-    // which is itself the explicit action and a real entry point.
+    // …unless the caller already named what to invite (?type=…&org=…), or
+    // arrived through the plain `?invite=1` door that an empty search or an
+    // empty relationships list offers (2026-09-19) — each is itself the
+    // explicit action and a real entry point.
     expect(src).toContain(
-      "Boolean(defaultType || defaultOrganizationId || defaultProjectId)",
+      "Boolean(defaultOpen || defaultType || defaultOrganizationId || defaultProjectId)",
     );
     expect(src).toContain('data-testid="invite-panel-open"');
   });
@@ -178,8 +191,11 @@ describe("the heaviest dashboard does not queue its reads", () => {
   });
 
   it("batches the independent reads instead", () => {
+    // Since the IA correction 2026-09-16 the hub is Dabar: ONE batch of
+    // eight reads. The domains it used to stack read on their own doors.
     const batches = src.match(/await Promise\.all\(/g) ?? [];
-    expect(batches.length).toBeGreaterThanOrEqual(3);
+    expect(batches.length).toBeGreaterThanOrEqual(1);
+    expect(src.split("\n").length).toBeLessThan(420);
   });
 });
 
@@ -228,7 +244,7 @@ describe("an organization with no name still has a label", () => {
   });
 
   it("uses the same unnamed vocabulary the switcher uses, in every active locale", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de"]) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
       const messages = JSON.parse(read(`messages/${loc}.json`));
       const chat = messages.conversation?.chat;
       for (const key of [
@@ -314,7 +330,7 @@ describe("the surfaces that moved are still reachable in words", () => {
   });
 
   it("carries all three routing strings in every active locale", () => {
-    for (const loc of ["lt", "en", "ru", "nl", "de"]) {
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
       const messages = JSON.parse(read(`messages/${loc}.json`));
       const chat = messages.conversation?.chat ?? {};
       for (const key of ["adminRouteHint", "adminApprovalsChip", "adminRequestsChip"]) {

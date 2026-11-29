@@ -71,7 +71,12 @@ for (const theme of ["dark", "light"] as Theme[]) {
 
       // ── Worker: log in, create a journal entry ────────────────────────
       const worker = await loginAs(browser, WORKER, theme);
-      await worker.goto("/lt/dashboard/journal");
+      // The full composer is behind the explicit "detaliau" door
+      // (`?compose=full`) since #1724 (2026-09-13); the bare journal page
+      // shows the one-sentence quick recorder, which has a textarea but no
+      // `journal-save-entry` button — so the old URL filled a textarea and
+      // then timed out on the click.
+      await worker.goto("/lt/dashboard/journal?compose=full");
       // The composer renders only with an active worker engagement — its
       // absence means the fixtures are not applied, which we want to FAIL,
       // not skip.
@@ -90,12 +95,29 @@ for (const theme of ["dark", "light"] as Theme[]) {
         path: testInfo.outputPath(`journal-${theme}.png`),
         fullPage: true,
       });
+      const workDay = await worker.getByTestId("journal-day-group").filter({ hasText: entryText }).getAttribute("data-day");
+      expect(workDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      await worker.goto(`/lt/dashboard/journal?date=${workDay}`);
+      await worker.getByTestId("journal-status-details").locator("summary").first().click();
+      await worker.getByTestId("journal-evidence-status-strip").getByTestId("evidence-awaiting-review-link").click();
+      await expect(worker).toHaveURL(/evidence=awaiting#journal-focused-records$/);
+      const waitingRecordsUrl = new URL(worker.url());
+      expect(waitingRecordsUrl.searchParams.get("date")).toBe(workDay);
+      await expect(worker.locator("#journal-focused-records").getByText(entryText)).toBeVisible();
 
       // ── Manager: the entry is reviewable in the inbox ─────────────────
       const manager = await loginAs(browser, MANAGER, theme);
       await manager.goto("/lt/dashboard/inbox");
+      await manager.getByTestId("inbox-evidence-status-strip").getByTestId("evidence-awaiting-review-link").click();
+      await expect(manager).toHaveURL(/\/dashboard\/inbox#inbox-pending-entries$/);
+      // Scoped to <main>: the page streams in through a hidden
+      // `<div id="S:n">` that Next.js swaps into place, and for that moment
+      // the same card exists twice — an unscoped locator then fails strict
+      // mode at once (isolated run 2026-10-16), which is not a product state
+      // a person ever sees.
       const entryCard = manager
-        .locator('li[data-testid^="inbox-entry-"]')
+        .getByRole("main")
+        .locator('#inbox-pending-entries li[data-testid^="inbox-entry-"]')
         .filter({ hasText: entryText });
       await expect(entryCard).toBeVisible({ timeout: 15_000 });
 
@@ -138,6 +160,8 @@ for (const theme of ["dark", "light"] as Theme[]) {
         path: testInfo.outputPath(`journal-after-approve-${theme}.png`),
         fullPage: true,
       });
+      await worker.goto(waitingRecordsUrl.toString());
+      await expect(worker.locator("#journal-focused-records").getByText(entryText)).toHaveCount(0);
 
       await worker.context().close();
       await manager.context().close();

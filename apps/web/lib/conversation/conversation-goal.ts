@@ -55,6 +55,15 @@ import {
 import type { UnsupportedDimension } from "@/lib/ai-workspace/world-state-language";
 import { fold, UNICODE_WORD_BOUNDARY } from "@/lib/conversation/intent-router";
 import type { ConversationIntent } from "@/lib/conversation/intent-router";
+import { extractWorkLog } from "@/lib/conversation/worklog-extract";
+import {
+  emptyEvidenceDraft,
+  mergeEvidenceDraft,
+  type DerivedWorkReadings,
+  type StatedWorkFacts,
+  type WorkEvidenceDraft,
+} from "./evidence-goal";
+import { looksSwedish } from "@/lib/structuring/looks-swedish";
 
 /**
  * ONE pattern builder, the same two corrections the router's `p()` makes —
@@ -98,6 +107,13 @@ export const GOAL_BEARING_INTENTS: ReadonlySet<ConversationIntent> = new Set([
   // VCA." Four turns, ONE capacity statement — and it must never flip into
   // "we need 20 welders" on the way.
   "offer-capacity",
+  // WORK EVIDENCE (addendum §5). "Šiandien montavau PERI klojinius." →
+  // "Sienas." → "Pats montavau." is ONE account of one day's work, and before
+  // this each sentence re-classified from scratch. It accumulates on the
+  // goal's `evidence` payload, NEVER on `filters`: what a person DID and what
+  // a person is LOOKING FOR are different questions and must not share a
+  // field. See lib/conversation/evidence-goal.ts.
+  "log-work",
 ]);
 
 /**
@@ -145,6 +161,17 @@ export interface ConversationGoal {
    * thread's own transcript is a separate, already-existing mechanism.
    */
   readonly said: readonly string[];
+  /**
+   * WORK-EVIDENCE accumulation, for a goal that is about what the person DID
+   * rather than what they are looking for.
+   *
+   * Beside `filters`, never inside it. `filters` is the discovery vocabulary
+   * (profession, country, start…); this is the evidence vocabulary (object,
+   * role, duration, quantity, context) plus the recognizer's separate derived
+   * readings. Null for every discovery goal, and `filters` stays empty for an
+   * evidence goal — neither ever holds the other's meaning.
+   */
+  readonly evidence: WorkEvidenceDraft | null;
 }
 
 /** How many sentences of one goal are kept for prefill composition. */
@@ -176,8 +203,21 @@ export function emptyGoal(intent: ConversationIntent): ConversationGoal {
     declined: [],
     useKnownState: false,
     said: [],
+    evidence: EVIDENCE_BEARING_INTENTS.has(intent) ? emptyEvidenceDraft() : null,
   };
 }
+
+/**
+ * The goals whose memory is EVIDENCE-shaped rather than search-shaped.
+ *
+ * One member today. It is a set rather than an equality check because the
+ * distinction is a property of the intent, not of `log-work` specifically:
+ * confirming work, or importing a shift, would belong here too and must not
+ * have to edit a conditional to say so.
+ */
+export const EVIDENCE_BEARING_INTENTS: ReadonlySet<ConversationIntent> = new Set([
+  "log-work",
+]);
 
 /**
  * The words this goal has been described with, as ONE sentence for a handler
@@ -263,6 +303,17 @@ const CONFIRMATION: readonly RegExp[] = [
 ];
 
 /**
+ * The same two shapes in SWEDISH — read only for a sentence `looksSwedish`
+ * reads as Swedish. "Okej" is also Polish and "absolut" German: a bare word
+ * with no Swedish marker beside it keeps the neutral reading, exactly as on
+ * every other language's sentence before Swedish was activated.
+ */
+const SV_CONFIRMATION: readonly RegExp[] = [
+  rx("^\\s*(okej|japp|visst|absolut|garna|ja\\s+tack|det\\s+stammer)\\b\\s*[.!]?\\s*$"),
+  rx("^\\s*(fortsatt|kor\\s+pa)\\b"),
+];
+
+/**
  * A short sentence that adds or narrows a fact rather than starting something
  * new: "Nuo spalio.", "Nyderlanduose arba Belgijoje.", "Jie turi VCA."
  *
@@ -307,9 +358,25 @@ const CONTINUATION_OPENER: readonly RegExp[] = [
   // DE
   rx("^\\s*(ab|bis|und|oder|auch|nur|lieber|sie|wir|kann)\\b"),
 ];
+// SV — "från oktober", "och i Malmö", "bara heltid", "helst i Göteborg". No
+// `de` / `men`: a Dutch article and an English noun open with them. Swedish
+// sentences only (`looksSwedish`): "till", "bara" and "vi" open other
+// languages' sentences too.
+const SV_CONTINUATION_OPENER = rx("^\\s*(fran|till|och|eller|ocksa|bara|endast|helst|kanske|vi)\\b");
 
 const anyMatch = (patterns: readonly RegExp[], folded: string): boolean =>
   patterns.some((re) => re.test(folded));
+
+/**
+ * A BARE affirmation - the whole sentence is "yes"/"ok"/"taip"... and nothing
+ * else (the end-anchored first CONFIRMATION pattern only; "continue with X"
+ * carries content and is not bare). Used by the voice-turn policy: speech noise
+ * must never read as acceptance.
+ */
+export function isPlainAffirmation(text: string): boolean {
+  const folded = fold((text ?? "").trim());
+  return CONFIRMATION[0].test(folded) || (looksSwedish(text) && SV_CONFIRMATION[0].test(folded));
+}
 
 /** Words in the sentence — Unicode-aware, so LT and Cyrillic count correctly. */
 function wordCount(folded: string): number {
@@ -342,6 +409,24 @@ export interface ClassifyTurnInput {
  *   6. a short continuation phrase refines the goal in flight;
  *   7. everything else is unrelated and routes normally.
  */
+/** Reference days for reading what a sentence STATES (never "now"). */
+const REF_TODAY = "2000-01-15";
+const NO_DAY = "1999-01-01";
+function statedFacts(text: string): { day: string | null; minutes: number | null } {
+  const p = extractWorkLog(text, REF_TODAY, NO_DAY);
+  return { day: p.date === NO_DAY ? null : p.date, minutes: p.workedMinutes };
+}
+
+/** The new sentence is its own work account when it states a duration the
+ *  goal already has, or a day that differs from the goal's stated day. */
+export function isSecondWorkAccount(said: readonly string[], text: string): boolean {
+  if (said.length === 0) return false;
+  const before = statedFacts(said.join(" "));
+  const now = statedFacts(text);
+  if (now.minutes != null && before.minutes != null) return true;
+  return now.day != null && before.day != null && now.day !== before.day;
+}
+
 export function classifyTurn(input: ClassifyTurnInput): TurnKind {
   const folded = fold((input.text ?? "").trim());
   if (folded === "") return "unrelated";
@@ -362,7 +447,8 @@ export function classifyTurn(input: ClassifyTurnInput): TurnKind {
   }
 
   if (anyMatch(REJECTION, folded)) return "rejection";
-  if (anyMatch(CONFIRMATION, folded)) return "confirmation";
+  const swedish = looksSwedish(input.text);
+  if (anyMatch(CONFIRMATION, folded) || (swedish && anyMatch(SV_CONFIRMATION, folded))) return "confirmation";
 
   // A goal-bearing reading this weak is a side effect of one matched word,
   // not a stated destination (see NEW_GOAL_MIN_SCORE).
@@ -370,6 +456,21 @@ export function classifyTurn(input: ClassifyTurnInput): TurnKind {
 
   // (4) a different destination, actually asserted.
   if (opensGoal && routedIntent !== goal.intent && !weak) return "new-goal";
+
+  // (4b) a SECOND complete work account is a new entry, not more of the
+  //      first (walk 2026-10-11: "Wczoraj malowałem … 6 godzin." then
+  //      "Dzisiaj spawałem 8 godzin." became one card with 6 h, yesterday,
+  //      and both sentences — saving both cards counted the 6 h twice).
+  //      Answers and refinements ("Sienas.", "8 valandas" to a question with
+  //      no hours yet, "vakar" to a goal with no day) still follow up.
+  if (
+    opensGoal &&
+    routedIntent === goal.intent &&
+    goal.intent === "log-work" &&
+    isSecondWorkAccount(goal.said, input.text ?? "")
+  ) {
+    return "new-goal";
+  }
 
   // (5) the same goal said again, usually with more in it.
   if (opensGoal && routedIntent === goal.intent) return "follow-up";
@@ -391,6 +492,7 @@ export function classifyTurn(input: ClassifyTurnInput): TurnKind {
     weak &&
     wordCount(folded) <= FOLLOW_UP_MAX_WORDS &&
     (anyMatch(CONTINUATION_OPENER, folded) ||
+      (swedish && SV_CONTINUATION_OPENER.test(folded)) ||
       CARRIES_VALUE.test(folded) ||
       input.routedScore > 0)
   ) {
@@ -436,6 +538,16 @@ export interface AdvanceGoalInput {
   readonly unsupported?: readonly UnsupportedDimension[];
   /** The sentence this turn carried — kept on the goal for prefill. */
   readonly text?: string;
+  /**
+   * What this turn added to a WORK-EVIDENCE goal, already split into what the
+   * person stated and what the recognizer derived. Ignored for discovery
+   * goals, which have no evidence payload — passing it to one cannot
+   * accidentally create one.
+   */
+  readonly evidence?: {
+    readonly stated?: Partial<StatedWorkFacts>;
+    readonly derived?: Partial<DerivedWorkReadings>;
+  };
 }
 
 /**
@@ -456,6 +568,13 @@ export function advanceGoal(input: AdvanceGoalInput): ConversationGoal | null {
       filters: mergeFilters(fresh.filters, turnFilters),
       unsupported: turnUnsupported,
       said: said ? [said] : [],
+      evidence: fresh.evidence
+        ? mergeEvidenceDraft(
+            fresh.evidence,
+            input.evidence?.stated ?? {},
+            input.evidence?.derived,
+          )
+        : null,
     };
   }
 
@@ -479,6 +598,17 @@ export function advanceGoal(input: AdvanceGoalInput): ConversationGoal | null {
     useKnownState: goal.useKnownState || kind === "use-known-state",
     said:
       carriesFacts && said ? [...goal.said, said].slice(-SAID_MEMORY) : goal.said,
+    // Evidence accumulates on exactly the turns that carry facts, by the same
+    // rule as `said`: a refusal or a bare "yes" is not part of the account of
+    // the work. A discovery goal has no payload and gets none here.
+    evidence:
+      goal.evidence && carriesFacts
+        ? mergeEvidenceDraft(
+            goal.evidence,
+            input.evidence?.stated ?? {},
+            input.evidence?.derived,
+          )
+        : goal.evidence,
   };
 
   return merged.turns > GOAL_MAX_TURNS ? null : merged;

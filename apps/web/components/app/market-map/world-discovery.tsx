@@ -1,15 +1,26 @@
 "use client";
 
+import { PlacePrecision } from "@/components/app/work-world/primitives";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { MarketMap, type MarketMapViewport } from "./market-map";
-import type { MarketAnchor } from "./market-map-model";
+import type {
+  MarketAnchor,
+  MarketMapLayer,
+  MarketMapMode,
+  MarketMapView,
+} from "./market-map-model";
+import {
+  MapLocationControls,
+  overlayFor,
+  useOwnLocation,
+} from "./map-location-controls";
+import type { MapIdentity } from "./own-location-layer";
 import { loadWorldViewAction } from "@/lib/market-map/world-actions";
 import {
   WORLD_LAYERS,
   WORLD_LAYER_TO_MAP_LAYER,
-  WORLD_OBJECT_CAP,
   WORLD_ROW_LIMIT,
   type WorldCluster,
   type WorldLayer,
@@ -39,17 +50,84 @@ const FETCH_DEBOUNCE_MS = 250;
 
 type LayerStateKind = "ok" | "empty" | "error" | "unavailable" | "not_authenticated" | "invalid" | "fetch_failed";
 
+/**
+ * FROM A PLACE TO ITS OPPORTUNITIES (owner direction 2026-09-13: "iš
+ * žemėlapio pereinama į kompaktišką rezultatą/detalę").
+ *
+ * The map answers "where is there work"; the compact banded list answers
+ * "what of it fits me, and why". This prop is the one edge between them: a
+ * place's row gets a link into the SAME page's EXISTING country filter
+ * (`?country=`), so selecting a place narrows the list the person is
+ * already reading. No second board, no second filter vocabulary.
+ *
+ * `hrefTemplate` carries `{country}`, replaced with the cluster's ISO-2
+ * code. It is a template rather than a callback because this is a client
+ * component and its server parent cannot hand it a function.
+ */
+export interface WorldPlaceLink {
+  readonly hrefTemplate: string;
+  readonly label: string;
+}
+
+/** Layers drawn from a prepared view instead of the bounded world read. */
+export type StaticLayerKey = "jobs" | "territory";
+export interface StaticLayer {
+  readonly view: MarketMapView;
+  /** One quiet line under the map (e.g. the vacancy count). */
+  readonly caption?: string;
+}
+type LayerKey = WorldLayer | StaticLayerKey;
+const STATIC_LAYER_ORDER: readonly StaticLayerKey[] = ["jobs", "territory"];
+const STATIC_TO_MAP_LAYER: Record<StaticLayerKey, MarketMapLayer> = {
+  jobs: "jobs",
+  territory: "territory",
+};
+
 export function WorldDiscovery({
   initial,
   initialLayer = "demand",
+  placeLink,
+  mapMode = "dashboard",
+  ownLocation,
+  staticLayers,
 }: {
   /** The first view, rendered on the server for the default viewport. */
   initial: WorldViewResult;
   initialLayer?: WorldLayer;
+  placeLink?: WorldPlaceLink;
+  /**
+   * The canonical container height (`MODE_HEIGHT`). The market map page is
+   * the map's own screen and keeps `dashboard` (60vh). On PASAULIS the map
+   * is the BASE of a page whose next section is the banded list, so it uses
+   * `result` (32vh): on a 390 px phone the map and the first rows of the
+   * list share one screen, which is the point of putting them together.
+   * Not a new size — one of the four the model already defines.
+   */
+  mapMode?: MarketMapMode;
+  /**
+   * Location + radius as controls OF this map. When present the viewer's own
+   * saved location and search radius are drawn on the map and the compact
+   * control bar is shown (use my location / radius / change). Omit to render
+   * the world without any own-location chrome.
+   */
+  ownLocation?: { identity?: MapIdentity; suppressOwnMarker?: boolean };
+  /**
+   * Further layers of the SAME map whose data is already read on the server
+   * and is not viewport-bounded (public vacancy volume, the owner company's
+   * territory). A layer is offered only when its entry exists — never a
+   * placeholder for data that is not there.
+   */
+  staticLayers?: Partial<Record<StaticLayerKey, StaticLayer>>;
 }) {
   const t = useTranslations("marketMap.world");
   const locale = useLocale();
-  const [layer, setLayer] = useState<WorldLayer>(initialLayer);
+  const [layerKey, setLayerKey] = useState<LayerKey>(initialLayer);
+  const own = useOwnLocation();
+  const isStatic = (STATIC_LAYER_ORDER as readonly string[]).includes(layerKey);
+  const staticLayer = isStatic ? staticLayers?.[layerKey as StaticLayerKey] : undefined;
+  // The bounded read only ever runs for a world layer.
+  const layer: WorldLayer = isStatic ? initialLayer : (layerKey as WorldLayer);
+  const availableStatic = STATIC_LAYER_ORDER.filter((k) => staticLayers?.[k]);
   const [result, setResult] = useState<WorldViewResult>(initial);
   const [fetchFailed, setFetchFailed] = useState(false);
   const [pending, setPending] = useState(false);
@@ -113,16 +191,16 @@ export function WorldDiscovery({
   const onViewportChange = useCallback(
     (viewport: MarketMapViewport) => {
       viewportRef.current = viewport;
-      refresh(layer);
+      if (!isStatic) refresh(layer);
     },
-    [layer, refresh],
+    [layer, isStatic, refresh],
   );
 
-  const chooseLayer = (next: WorldLayer) => {
-    if (next === layer) return;
-    setLayer(next);
+  const chooseLayer = (next: LayerKey) => {
+    if (next === layerKey) return;
+    setLayerKey(next);
     setSelectedKey(null);
-    refresh(next);
+    if (!(STATIC_LAYER_ORDER as readonly string[]).includes(next)) refresh(next as WorldLayer);
   };
 
   const onSelectAnchor = useCallback((anchor: MarketAnchor) => {
@@ -130,20 +208,52 @@ export function WorldDiscovery({
   }, []);
 
   const view = result.kind === "ok" ? result.view : null;
-  const clusters: readonly WorldCluster[] = view?.clusters ?? [];
-  const counts = view?.counts ?? null;
-  const stateKind: LayerStateKind = fetchFailed
-    ? "fetch_failed"
-    : result.kind === "ok"
-      ? result.view.state.kind
-      : result.kind;
+  const worldClusters: readonly WorldCluster[] = view?.clusters ?? [];
+  // A prepared layer lists the same places the map draws (design S: the list
+  // equivalent), in the one row shape.
+  const staticRows: readonly ListRow[] = staticLayer
+    ? staticLayer.view.regions.flatMap((r) =>
+        r.anchors.map((a) => ({
+          key: a.id,
+          label: a.label,
+          country: a.country,
+          precision: a.precision ?? "city",
+          provenance: a.precision === "country" ? ("derived" as const) : ("fact" as const),
+          count: typeof a.weight === "number" ? a.weight : null,
+          members: [] as readonly { id: string; label: string }[],
+          moreMembers: 0,
+        })),
+      )
+    : [];
+  const rows: readonly ListRow[] = staticLayer
+    ? staticRows
+    : worldClusters.map((c) => ({
+        key: c.key,
+        label: c.label,
+        country: c.country,
+        precision: c.precision,
+        provenance: c.provenance,
+        count: c.count,
+        members: c.members,
+        moreMembers: c.moreMembers,
+      }));
+  const counts = staticLayer ? null : (view?.counts ?? null);
+  const stateKind: LayerStateKind = staticLayer
+    ? rows.length > 0
+      ? "ok"
+      : "empty"
+    : fetchFailed
+      ? "fetch_failed"
+      : result.kind === "ok"
+        ? result.view.state.kind
+        : result.kind;
 
   const stateText = (() => {
     switch (stateKind) {
       case "ok":
         return null;
       case "empty":
-        return t(`state.empty.${layer}`);
+        return t(`state.empty.${layerKey}`);
       case "error":
         return t("state.error");
       case "unavailable":
@@ -157,51 +267,64 @@ export function WorldDiscovery({
     }
   })();
 
+  const mapLayer: MarketMapLayer = staticLayer
+    ? STATIC_TO_MAP_LAYER[layerKey as StaticLayerKey]
+    : WORLD_LAYER_TO_MAP_LAYER[layer];
+  const pillKeys: readonly LayerKey[] = [...WORLD_LAYERS, ...availableStatic];
+  // A place opens the opportunities list only where the layer IS opportunities.
+  const linkApplies = placeLink && (layerKey === "demand" || layerKey === "jobs");
+  const caption = staticLayer?.caption ?? null;
+
   return (
-    <section className="flex flex-col gap-2" data-testid="market-map-world" data-world-layer={layer}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-mono text-meta uppercase tracking-label text-brand-cyan">
-          {t("title")}
-        </h2>
-        <div
-          role="group"
-          aria-label={t("layersLabel")}
-          className="flex flex-wrap gap-1"
-          data-testid="world-layers"
-        >
-          {WORLD_LAYERS.map((l) => {
-            const active = l === layer;
-            return (
-              <button
-                key={l}
-                type="button"
-                aria-pressed={active}
-                data-testid={`world-layer-${l}`}
-                onClick={() => chooseLayer(l)}
-                className={`min-h-11 rounded-md border px-3 py-1.5 text-sm transition-colors ${
-                  active
-                    ? "border-brand-cyan bg-brand-cyan/15 text-text-primary"
-                    : "border-ink-500 bg-ink-800/40 text-text-secondary hover:border-brand-blue"
-                }`}
-              >
-                {t(`layers.${l}`)}
-              </button>
-            );
-          })}
-        </div>
+    <section className="flex flex-col gap-3" data-testid="market-map-world" data-world-layer={layerKey}>
+      {/* Layers — filters of the SAME map. Only layers whose data exists. */}
+      <div
+        role="group"
+        aria-label={t("layersLabel")}
+        className="flex flex-wrap gap-1"
+        data-testid="world-layers"
+      >
+        {pillKeys.map((l) => {
+          const active = l === layerKey;
+          return (
+            <button
+              key={l}
+              type="button"
+              aria-pressed={active}
+              data-testid={`world-layer-${l}`}
+              onClick={() => chooseLayer(l)}
+              className={`min-h-11 rounded-md border px-3 py-1.5 text-sm transition-colors ${
+                active
+                  ? "border-brand-cyan bg-brand-cyan/15 text-text-primary"
+                  : "border-ink-500 bg-ink-800/40 text-text-secondary hover:border-brand-blue"
+              }`}
+            >
+              {t(`layers.${l}`)}
+            </button>
+          );
+        })}
       </div>
-      <p className="text-sm leading-relaxed text-text-secondary">{t("lead")}</p>
+
+      {ownLocation ? <MapLocationControls state={own} /> : null}
 
       <MarketMap
-        view={view?.view ?? EMPTY_VIEW}
-        mode="dashboard"
-        layer={WORLD_LAYER_TO_MAP_LAYER[layer]}
-        autoFly={false}
+        view={staticLayer ? staticLayer.view : (view?.view ?? EMPTY_VIEW)}
+        mode={mapMode}
+        layer={mapLayer}
+        autoFly={staticLayer ? true : false}
         onViewportChange={onViewportChange}
         onSelectAnchor={onSelectAnchor}
+        own={
+          ownLocation
+            ? overlayFor(own, {
+                identity: ownLocation.identity,
+                suppress: ownLocation.suppressOwnMarker,
+              })
+            : undefined
+        }
       />
 
-      {/* Counts — the honest "what is and is not on screen" strip. */}
+      {/* What is and is not on screen — only the parts that are non-zero. */}
       <div
         className="flex flex-wrap gap-x-3 gap-y-1 text-xs leading-relaxed text-text-muted"
         data-testid="world-counts"
@@ -214,9 +337,6 @@ export function WorldDiscovery({
                 places: counts.renderedClusters,
                 objects: counts.inViewObjects,
               })}
-            </span>
-            <span data-testid="world-counts-scale">
-              {t("scale.label", { scale: t(`scale.${view!.scale}`) })}
             </span>
             {counts.overflowClusters > 0 ? (
               <span data-testid="world-counts-overflow" className="text-state-amber">
@@ -243,25 +363,8 @@ export function WorldDiscovery({
             ) : null}
           </>
         ) : null}
-        <span data-testid="world-counts-cap">{t("counts.cap", { cap: WORLD_OBJECT_CAP })}</span>
+        {caption ? <span data-testid="world-caption">{caption}</span> : null}
         {pending ? <span data-testid="world-loading">{t("loading")}</span> : null}
-      </div>
-
-      {/* FACT / DERIVED — material AND words (never colour alone). */}
-      <div
-        className="flex flex-wrap gap-x-4 gap-y-1 text-xs leading-relaxed text-text-secondary"
-        data-testid="world-provenance-legend"
-      >
-        <span className="inline-flex items-center gap-1.5">
-          <i aria-hidden className="inline-block size-3 rounded-full border-2 border-current bg-current/50" />
-          <strong className="font-semibold text-text-primary">{t("provenance.fact")}</strong>
-          <span>— {t("provenance.factHint")}</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <i aria-hidden className="inline-block size-3 rounded-full border-2 border-dashed border-current" />
-          <strong className="font-semibold text-text-primary">{t("provenance.derived")}</strong>
-          <span>— {t("provenance.derivedHint")}</span>
-        </span>
       </div>
 
       {stateText ? (
@@ -278,20 +381,20 @@ export function WorldDiscovery({
         </p>
       ) : null}
 
-      {view?.notes.includes("aggregate_only") ? (
+      {view?.notes.includes("aggregate_only") && layerKey === "supply" ? (
         <p className="text-xs leading-relaxed text-text-muted" data-testid="world-note-aggregate">
           {t("notes.aggregateOnly")}
         </p>
       ) : null}
 
       {/* The list equivalent — the same places, always present (design S). */}
-      <div className="flex flex-col gap-1" data-testid="world-list">
-        <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
-          {t("list.title", { count: clusters.length })}
-        </h3>
-        {clusters.length > 0 ? (
+      {rows.length > 0 ? (
+        <div className="flex flex-col gap-1" data-testid="world-list">
+          <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">
+            {t("list.title", { count: rows.length })}
+          </h3>
           <ol className="flex flex-col divide-y divide-ink-700 rounded-md border border-ink-600 bg-ink-800/30">
-            {clusters.map((c) => {
+            {rows.map((c) => {
               const selected = c.key === selectedKey;
               return (
                 <li
@@ -310,12 +413,18 @@ export function WorldDiscovery({
                         <span className="font-normal text-text-secondary"> · {countryName(c.country)}</span>
                       ) : null}
                     </span>
-                    <span className="font-mono text-xs text-text-secondary">
-                      {t("list.count", { count: c.count })}
-                      {" · "}
-                      {t(`provenance.${c.provenance}`)}
-                      {c.precision === "country" ? ` · ${t("list.approx")}` : ""}
-                      {selected ? ` · ${t("list.selected")}` : ""}
+                    <span className="flex flex-wrap items-center gap-1.5 font-mono text-xs text-text-secondary">
+                      {/* WHERE-precision (work-world grammar): a stated city is
+                          cyan fact, a country-only position is a dashed
+                          approximation — the chip says which, so the row can
+                          never read more precisely than the record does. */}
+                      <PlacePrecision kind={c.precision} label={t(`precision.${c.precision}`)} />
+                      {c.count !== null ? (
+                        <span>
+                          {t("list.count", { count: c.count })}
+                          {selected ? ` · ${t("list.selected")}` : ""}
+                        </span>
+                      ) : null}
                     </span>
                   </div>
                   {selected && c.members.length > 0 ? (
@@ -326,14 +435,36 @@ export function WorldDiscovery({
                       {c.moreMembers > 0 ? <li>{t("list.more", { count: c.moreMembers })}</li> : null}
                     </ul>
                   ) : null}
+                  {linkApplies && placeLink ? (
+                    <a
+                      href={placeLink.hrefTemplate.replace("{country}", c.country)}
+                      data-testid="world-place-link"
+                      data-country={c.country}
+                      className="inline-flex min-h-11 w-fit items-center text-xs font-medium text-brand-blue underline-offset-4 hover:underline"
+                    >
+                      {placeLink.label} →
+                    </a>
+                  ) : null}
                 </li>
               );
             })}
           </ol>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </section>
   );
+}
+
+interface ListRow {
+  readonly key: string;
+  readonly label: string;
+  readonly country: string;
+  readonly precision: "city" | "country";
+  readonly provenance: "fact" | "derived";
+  /** `null` = the place stands for itself, no quantity (UNKNOWN is not zero). */
+  readonly count: number | null;
+  readonly members: readonly { id: string; label: string }[];
+  readonly moreMembers: number;
 }
 
 /** A view with nothing in it — drawn while a non-ok result is explained in words. */

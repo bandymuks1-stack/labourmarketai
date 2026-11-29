@@ -2,7 +2,10 @@
 
 import { useTranslations } from "next-intl";
 
-import { sentenceFromReturnPath } from "@/lib/marketing/public-entry";
+// The carry half only: `@/lib/marketing/public-entry` also holds the intent
+// classifier and its lexicons (about 250 KiB of client JavaScript the sign-in
+// and sign-up pages never run; perf 2026-11-22).
+import { sentenceFromReturnPath } from "@/lib/marketing/public-entry-carry";
 
 /**
  * WHAT YOU ASKED FOR IS STILL HERE (owner window 11 §21).
@@ -33,7 +36,7 @@ export function AuthCarriedIntent({ next }: { next: string | null }) {
       data-testid="auth-carried-intent"
       className="rounded-md border border-brand-blue/35 bg-ink-900/60 px-3 py-2.5"
     >
-      <p className="font-mono text-meta uppercase tracking-label text-brand-cyan">
+      <p className="font-mono text-meta uppercase tracking-label text-text-muted">
         {t("label")}
       </p>
       <p className="mt-1 text-sm leading-relaxed text-text-primary">

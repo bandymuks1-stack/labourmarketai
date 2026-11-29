@@ -29,7 +29,11 @@ import {
   type ActiveLocale,
 } from "@/lib/i18n/config";
 import { CANONICAL_ORIGIN } from "@/lib/domain/canonical";
-import { notificationEventHref } from "@/lib/notifications/events";
+import {
+  notificationEventHref,
+  notificationRenderedType,
+  type NotificationEventMetadata,
+} from "@/lib/notifications/events";
 
 export interface RenderedNotificationEmail {
   readonly subject: string;
@@ -40,6 +44,21 @@ export interface RenderedNotificationEmail {
 
 function isActiveLocale(value: string): value is ActiveLocale {
   return (activeLocales as readonly string[]).includes(value);
+}
+
+/**
+ * The language an e-mail is written in. A routed locale is used as stored. A
+ * STORED but unrouted language (a Swedish or Danish reader before that UI
+ * exists) gets English — the same rule the pages follow
+ * (`lib/i18n/entry-locale.ts`), never Lithuanian, which that reader most
+ * likely cannot read. No stored locale at all keeps the platform default.
+ * Pure.
+ */
+export function notificationEmailLocale(stored: string | null | undefined): ActiveLocale {
+  const value = (stored ?? "").trim().toLowerCase().split(/[-_]/)[0] ?? "";
+  if (!value) return defaultLocale;
+  if (isActiveLocale(value)) return value;
+  return "en";
 }
 
 type MessageTree = Record<string, unknown>;
@@ -64,10 +83,14 @@ async function loadMessages(locale: ActiveLocale): Promise<MessageTree> {
 export async function renderNotificationEmail(input: {
   readonly eventType: string;
   readonly entityType: string;
+  readonly entityId?: string;
   readonly locale?: string;
+  /** The stored row's safe render hints (e.g. a digest's `focus`), so the
+   *  e-mail says exactly what the bell says and links where the bell links.
+   *  Absent = the plain type key, as before. */
+  readonly metadata?: NotificationEventMetadata;
 }): Promise<RenderedNotificationEmail | null> {
-  const locale: ActiveLocale =
-    input.locale && isActiveLocale(input.locale) ? input.locale : defaultLocale;
+  const locale = notificationEmailLocale(input.locale);
   let messages: MessageTree;
   try {
     messages = await loadMessages(locale);
@@ -75,18 +98,28 @@ export async function renderNotificationEmail(input: {
     return null;
   }
 
+  // The SAME type key the bell renders (`notificationRenderedType`): a
+  // focused weekly digest is its own key, so an e-mail about the journal is
+  // titled as the journal digest, never as "work and opportunities". A
+  // focused key without copy falls back to the plain type, then to generic.
+  const renderedType = notificationRenderedType(input.eventType, input.metadata);
   const subject =
+    readString(messages, ["auth", "notifications", "types", renderedType]) ??
     readString(messages, [
       "auth",
       "notifications",
       "types",
       `event_${input.eventType}`,
-    ]) ?? readString(messages, ["auth", "notifications", "types", "generic"]);
+    ]) ??
+    readString(messages, ["auth", "notifications", "types", "generic"]);
   if (!subject) return null;
 
-  // The entity's canonical surface — the same href the bell row links.
-  // An unmapped entity falls back to the activity centre (the durable feed).
-  const path = notificationEventHref(input.entityType) ?? "/dashboard/activity";
+  // The entity's canonical surface — the same href the bell row links,
+  // metadata included (a profile-completion digest lands on the profile, a
+  // journal digest on the journal). An unmapped entity falls back to the
+  // activity centre (the durable feed).
+  const path =
+    notificationEventHref(input.entityType, input.metadata, input.entityId, input.eventType) ?? "/dashboard/activity";
   const deepLink = `${CANONICAL_ORIGIN}/${locale}${path}`;
   const manageLink = `${CANONICAL_ORIGIN}/${locale}/dashboard/account`;
 
@@ -95,8 +128,17 @@ export async function renderNotificationEmail(input: {
   const manageLine =
     readString(messages, ["auth", "notifications", "email", "manage"]) ?? "";
 
+  // JOB ALERT first layer: the position and, only when the ad stated it, its
+  // pay — public-ad facts from the stored row, no matching reasoning.
+  const jobLine = input.metadata?.title
+    ? input.metadata.salary
+      ? `${input.metadata.title} — ${input.metadata.salary}`
+      : input.metadata.title
+    : null;
+
   const text = [
     subject,
+    ...(jobLine ? ["", jobLine] : []),
     "",
     openLine ? `${openLine} ${deepLink}` : deepLink,
     "",

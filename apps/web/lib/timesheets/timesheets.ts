@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { getOwnWorkerId } from "@/lib/projects/worker-project-access";
+import { countedOnce } from "@/lib/journal/counted-once";
+import { readAllPages } from "@/lib/journal/journal-list-core";
 import {
   TIMESHEET_READ_LIMIT,
   isTimesheetMigrationMissingCode,
@@ -14,6 +16,7 @@ import {
 import {
   deriveEntryWorkTime,
   workTimeHoursByDay,
+  type EntryWorkTime,
   type WorkTimeDayHours,
   type WorkTimeMetricRow,
 } from "@/lib/journal/work-time";
@@ -360,7 +363,9 @@ async function readTemplateStates(
  * One bounded, RLS-scoped pass building everything the timesheets section
  * renders. Never throws; never fabricates.
  */
-export async function getTimesheetsOverview(): Promise<TimesheetsOverviewResult> {
+export async function getTimesheetsOverview(
+  { syncDecisions = true }: { syncDecisions?: boolean } = {},
+): Promise<TimesheetsOverviewResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -402,7 +407,9 @@ export async function getTimesheetsOverview(): Promise<TimesheetsOverviewResult>
   // synced through the gated RPC (which only copies the engine outcome) and
   // re-read. Bounded to the visible page; failures degrade silently — the
   // UI still shows the engine timeline, so nothing is hidden.
+  // Read-only consumers retain both recorded states without synchronizing a document.
   const stale = sheets.filter((s) => {
+    if (!syncDecisions) return false;
     if (s.status !== "submitted") return false;
     const wf = workflows.get(s.id);
     return wf !== undefined && wf.instanceStatus !== "pending";
@@ -536,10 +543,8 @@ export async function getTimesheetForExport(
 export type DayHours = WorkTimeDayHours;
 
 const DAY_RX = /^\d{4}-\d{2}-\d{2}$/;
-const WORKLOAD_READ_LIMIT = 500;
-/** Metric rows per entry are small (a handful); this bound keeps the second
- *  read proportional to the first without truncating a real worker's day. */
-const WORKLOAD_METRIC_READ_LIMIT = WORKLOAD_READ_LIMIT * 8;
+/** 20 pages of 1000 live entries: the ceiling for ONE person's journal. */
+const WORKLOAD_MAX_PAGES = 20;
 
 /**
  * The caller's OWN recorded work hours inside [rangeStart, rangeEnd], grouped
@@ -564,53 +569,87 @@ export async function getMyJournalWorkHours(
   if (!DAY_RX.test(rangeStart) || !DAY_RX.test(rangeEnd)) {
     return { status: "unavailable" };
   }
+  const read = await readMyEntryWorkTime();
+  if (read.status !== "ok") return { status: "unavailable" };
+  return { status: "ok", days: workTimeHoursByDay(read.entries, rangeStart, rangeEnd) };
+}
+
+/** Where an entry was recorded — ids only; names are resolved by the caller
+ *  that needs them (the hours export). */
+export type EntryWorkRefs = {
+  readonly engagementContextId: string | null;
+  readonly projectId: string | null;
+};
+
+/**
+ * The caller's OWN live journal entries with their canonical work time — ONE
+ * read shared by the workload strip and the hours export, so a day's hours
+ * can never differ between the calendar and the file a person downloads.
+ * Unchanged rules: every live entry (paged), one active entry per
+ * correction chain, `deriveEntryWorkTime` over `journal_entry_metrics`, and a
+ * failed read is `unavailable`, never a confident zero.
+ */
+export async function readMyEntryWorkTime(): Promise<
+  | { readonly status: "unavailable" }
+  | {
+      readonly status: "ok";
+      readonly entries: readonly EntryWorkTime[];
+      readonly refs: ReadonlyMap<string, EntryWorkRefs>;
+    }
+> {
   const workerId = await getOwnWorkerId();
   if (!workerId) return { status: "unavailable" };
   const supabase = await createClient();
 
-  // The caller's own LIVE entries. Deleted and superseded rows are excluded
-  // here; entries replaced by a live correction are dropped below, so an
-  // edited entry is counted once — never twice.
-  const entriesRes = await asAny(supabase)
-    .from("journal_entries")
-    .select("id, created_at, original_text, correction_of")
-    .eq("worker_id", workerId)
-    .is("deleted_at", null)
-    .is("superseded_by", null)
-    .limit(WORKLOAD_READ_LIMIT);
-  if (entriesRes.error) return { status: "unavailable" };
-
+  // The caller's own LIVE entries, WITH their metric rows embedded, read in
+  // full (audit 2026-10-20). Before: the newest 500 entries, then ONE capped
+  // metrics read of up to 4000 rows with no order — but the server answers at
+  // most 1000 rows, so past ~250 entries arbitrary entries lost their
+  // fragment_time / work_date rows and showed 0 h or the wrong day, in the
+  // planning strip AND the hours export, while the journal (paged) showed the
+  // full figure. Embedding keeps an entry and its metrics in one answer; the
+  // read pages to the end on a stable order; past the ceiling it is
+  // `unavailable`, never a confident partial figure. Deleted and superseded
+  // rows are excluded here; entries replaced by a live correction are dropped
+  // below, so an edited entry is counted once — never twice.
+  type MetricRow = WorkTimeMetricRow & { entry_id?: string };
   type EntryRow = {
     id: string;
     created_at: string;
     original_text: string | null;
     correction_of: string | null;
+    engagement_context_id: string | null;
+    project_id: string | null;
+    journal_entry_metrics: MetricRow[] | null;
   };
-  const rows = (entriesRes.data ?? []) as EntryRow[];
-  if (rows.length === 0) return { status: "ok", days: [] };
-  const correctedIds = new Set(
-    rows.map((r) => r.correction_of).filter((v): v is string => Boolean(v)),
+  const entriesRes = await readAllPages<EntryRow>(
+    () =>
+      asAny(supabase)
+        .from("journal_entries")
+        .select(
+          "id, created_at, original_text, correction_of, engagement_context_id, project_id, " +
+            "journal_entry_metrics(id, metric_slug, value_text, value_numeric, unit_slug, source, created_at)",
+        )
+        .eq("worker_id", workerId)
+        .is("deleted_at", null)
+        .is("superseded_by", null)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false }),
+    { pageSize: 1000, maxPages: WORKLOAD_MAX_PAGES },
   );
-  const liveRows = rows.filter((r) => !correctedIds.has(r.id));
-  const entryIds = liveRows.map((r) => r.id);
-  if (entryIds.length === 0) return { status: "ok", days: [] };
+  // A failed read must NOT degrade to a confident "0 hours" — that is exactly
+  // the shape of the defect this function was fixed for.
+  if (entriesRes.error || entriesRes.truncated) return { status: "unavailable" };
 
-  const metricsRes = await asAny(supabase)
-    .from("journal_entry_metrics")
-    .select("id, entry_id, metric_slug, value_text, value_numeric, unit_slug, source, created_at")
-    .in("entry_id", entryIds)
-    .limit(WORKLOAD_METRIC_READ_LIMIT);
-  // A failed metric read must NOT degrade to a confident "0 hours" — that is
-  // exactly the shape of the defect this function was fixed for.
-  if (metricsRes.error) return { status: "unavailable" };
+  const rows = entriesRes.rows;
+  if (rows.length === 0) return { status: "ok", entries: [], refs: new Map() };
+  // ONE ACTIVE ENTRY PER CORRECTION CHAIN — the same rule the journal list,
+  // the section, the CV and the calendar apply (`counted-once.ts`).
+  const liveRows = countedOnce(rows);
+  if (liveRows.length === 0) return { status: "ok", entries: [], refs: new Map() };
 
-  type MetricRow = WorkTimeMetricRow & { entry_id: string };
   const metricsByEntry = new Map<string, WorkTimeMetricRow[]>();
-  for (const m of (metricsRes.data ?? []) as MetricRow[]) {
-    const list = metricsByEntry.get(m.entry_id);
-    if (list) list.push(m);
-    else metricsByEntry.set(m.entry_id, [m]);
-  }
+  for (const r of liveRows) metricsByEntry.set(r.id, r.journal_entry_metrics ?? []);
 
   const derived = liveRows.map((row) =>
     deriveEntryWorkTime({
@@ -621,5 +660,11 @@ export async function getMyJournalWorkHours(
     }),
   );
 
-  return { status: "ok", days: workTimeHoursByDay(derived, rangeStart, rangeEnd) };
+  const refs = new Map<string, EntryWorkRefs>(
+    liveRows.map((r) => [
+      r.id,
+      { engagementContextId: r.engagement_context_id, projectId: r.project_id },
+    ]),
+  );
+  return { status: "ok", entries: derived, refs };
 }

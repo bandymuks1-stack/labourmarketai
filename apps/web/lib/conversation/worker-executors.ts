@@ -14,6 +14,8 @@ import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { expressInterestAction } from "@/lib/opportunities/interest-actions";
 import { createJournalEntry } from "@/lib/journal/actions";
+import { logWorkFields } from "@/lib/journal/log-work-fields";
+import type { JournalSkillPipelineResult } from "@/lib/journal/skill-pipeline";
 import { z } from "zod";
 
 import {
@@ -169,6 +171,10 @@ export const WORKER_EXECUTORS: {
       decision: input.decision,
       reasonKind: input.reasonKind ?? null,
       reasonNote: input.reasonNote ?? null,
+      // RED #5. Absent stays absent: the ordinary accept still goes down the
+      // v3 path, byte-identical to before. Only an explicit acknowledgement
+      // reaches v4, and only from a confirmation token minted for it.
+      acknowledgeClash: input.acknowledgeClash ?? false,
     });
     if (r.kind === "ok") {
       return {
@@ -177,6 +183,9 @@ export const WORKER_EXECUTORS: {
           status: r.status,
           reasonStored: r.reasonStored ?? null,
           engagement: r.engagement ?? null,
+          // What was overridden, from the SAME call. Not reporting it would
+          // be the same defect as hiding the clash.
+          acknowledgedClashes: r.acknowledgedClashes ?? null,
         },
       };
     }
@@ -196,7 +205,12 @@ export const WORKER_EXECUTORS: {
     // dispatcher's "persisted" event never counts an invitation that was
     // already answered, expired or not the caller's.
     if (input.source === "invitation") {
-      const r = await acceptInvitationByIdAction({ invitationId: input.invitationId, locale: ctx.locale });
+      const r = await acceptInvitationByIdAction({
+        invitationId: input.invitationId,
+        locale: ctx.locale,
+        noticeSurface: "conversation",
+        reviewNotice: input.reviewNotice ?? null,
+      });
       if (r.status === "needs-migration") return { ok: false, code: "needs_migration" };
       if (r.status === "not-authed") return { ok: false, code: "auth" };
       if (r.outcome !== "accepted") return { ok: false, code: r.outcome === "error" ? "error" : r.outcome };
@@ -228,23 +242,39 @@ export const WORKER_EXECUTORS: {
     // append-only + hash-chained). `notes` is the evidence text; date + site
     // become metrics. Skills are recognized from the notes by the journal's own
     // pipeline — this executor declares nothing.
-    const r = await createJournalEntry(
-      fd({
-        locale: ctx.locale,
-        engagement_context_id: input.engagementContextId,
-        notes: input.notes,
-        work_date: input.workDate,
-        site_name: input.siteName ?? "",
-      }),
-    );
+    //
+    // The TIME the person stated becomes time on the record (issue #1689):
+    // the same deterministic parse the composer persists as fragments, with
+    // machine-extraction provenance. Without this every chat-logged day read
+    // 0 h downstream (lib/journal/intake-work-time.ts).
+    const r = await createJournalEntry(fd(logWorkFields(ctx.locale, input)));
     if (!r.ok) return { ok: false, code: r.code, message: r.message };
-    // PR-C "what changed" visibility: pass the REAL awaited pipeline outcome
-    // through to the chat surface (a read-through of the canonical result —
-    // nothing computed or invented here; §7 the UI may only show these facts).
-    return {
-      ok: true,
-      data: {
+    return { ok: true, data: logWorkResultData(r.entryId, r.skills, r.dayCheck ?? null) };
+  },
+});
+
+/** THE FormData mapping worker.log-work sends to the canonical save — the
+ *  ONE shared with the MCP `journal.confirm` (lib/journal/log-work-fields.ts),
+ *  so the dispatcher's "already recorded" lookup compares exactly what the
+ *  executor writes (every signed field). */
+export { logWorkFields };
+
+/** The chat's `worker.log-work` result for a recorded entry — the executor's
+ *  own answer, and the dispatcher's "already recorded" answer to a retried
+ *  confirm (P0-A 2026-10-30), so the chat renders both the same way. */
+export function logWorkResultData(
+  entryId: string,
+  skills: JournalSkillPipelineResult,
+  dayCheck: unknown,
+  alreadyRecorded = false,
+): Record<string, unknown> {
+  const r = { entryId, skills, dayCheck };
+  // PR-C "what changed" visibility: pass the REAL awaited pipeline outcome
+  // through to the chat surface (a read-through of the canonical result —
+  // nothing computed or invented here; §7 the UI may only show these facts).
+  return {
         entryId: r.entryId,
+        ...(alreadyRecorded ? { alreadyRecorded: true } : {}),
         skills: {
           status: r.skills.status,
           addedSkills: r.skills.addedSkills.map((s) => s.slug),
@@ -255,9 +285,16 @@ export const WORKER_EXECUTORS: {
             slug: c.slug ?? null,
             kind: c.kind,
           })),
+          // The derivation version the candidates belong to — every
+          // confirm/reject action re-derives server-side and refuses a
+          // stale one (trust boundary), so the chat's offer controls carry
+          // it exactly as the journal composer does.
+          pipelineVersion: r.skills.recognition.pipelineVersion,
           cvUpdated: r.skills.cvUpdated,
         },
-      },
-    };
-  },
-});
+        // Owner §13: the day-level plausibility check the saved entry now
+        // takes part in (read-through of the canonical result; null = none
+        // or not readable — never invented).
+        dayCheck: r.dayCheck ?? null,
+  };
+}
