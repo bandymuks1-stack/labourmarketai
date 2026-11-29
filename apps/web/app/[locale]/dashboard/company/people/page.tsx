@@ -10,6 +10,7 @@ import { ManagerScopeNotice } from "@/components/app/organization/manager-scope-
 import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
 import {
   getActiveOrganizationContext,
+  getWorkspaceContext,
   governedActiveOrganizationId,
 } from "@/lib/company/active-organization";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
@@ -17,7 +18,9 @@ import {
   listActiveCompanyWorkers,
   listCompanyWorkerInvitations,
 } from "@/lib/company/company-workers";
-import { getOrgMembersData } from "@/lib/operations/org-members";
+import { getOrgMembersData, readOrgMemberReviewSelection } from "@/lib/operations/org-members";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import { getTeamBrigadesData } from "@/lib/company/team-brigades";
 import { listManagedProjects } from "@/lib/projects/projects";
 import { getWorkerReadiness } from "@/lib/company/worker-readiness";
@@ -52,10 +55,12 @@ import { OrganizationRosterSection } from "@/components/app/organization-roster-
 import { WorkerReadinessSummary } from "@/components/app/worker-readiness-summary";
 import { ManagerEvidenceCard } from "@/components/app/manager-evidence-card";
 import { OrgMembersPanel } from "@/components/app/org-members-panel";
+import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
 import { LifecycleSection } from "../lifecycle-section";
 import { CompanyNoProfileGuide } from "@/components/app/company-next-actions";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { PageBack } from "@/components/app/premium/page-back";
+import { Notice } from "@/components/ui/Notice";
 import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
 import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
@@ -68,6 +73,58 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/company/people
 
 const PEOPLE_HREF = "/dashboard/company/people";
 const MEMBERS_LINK = "?view=members#org-members";
+
+async function ReviewWorkspaceRecovery({ organizationId, title }: { organizationId: string | null; title: string }) {
+  const review = await getTranslations("companyModel.today");
+  const workspaces = organizationId ? (await getWorkspaceContext()).workspaces : [];
+  const target = workspaces.find((workspace) => workspace.kind === "organization"
+    && workspace.companyBound === true && workspace.id === organizationId);
+  if (!target) {
+    return <Notice title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-unavailable"
+      destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("workspaceUnavailable")}</Notice>;
+  }
+  const open = await getTranslations("companyWorkHistory.business.workspace");
+  return (
+    <Notice title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-changed"
+      action={<OpenWorkspaceButton organizationId={target.id} label={review("openWorkspace")}
+        pendingLabel={open("opening")} errorLabel={open("error")} />}>
+      {review("workspaceChanged")}
+    </Notice>
+  );
+}
+
+async function MemberReviewStation({ organizationId, mode, title }: {
+  organizationId: string;
+  mode: "off" | "recorded";
+  title: string;
+}) {
+  const [selection, labels, activity, review, attention] = await Promise.all([
+    readOrgMemberReviewSelection(organizationId, mode),
+    readOrgMembersLabels(),
+    getTranslations("activityCentre"),
+    getTranslations("companyModel.today"),
+    getTranslations("todayScreen.home.open"),
+  ]);
+  return (
+    <section id="org-members" className="flex scroll-mt-20 flex-col gap-4" data-testid="company-people-review"
+      data-review={mode}>
+      <header className="flex flex-col gap-1">
+        <PageBack href={`${PEOPLE_HREF}${MEMBERS_LINK}`} prefetch={false}>{labels.title}</PageBack>
+        <PageTitle>{title}</PageTitle>
+      </header>
+      {selection.kind === "unavailable" ? (
+        <Notice testId="member-review-unavailable" tone="warning"
+          destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("notReviewer")}</Notice>
+      ) : selection.kind === "unreadable" ? (
+        <Notice testId="member-review-unreadable" tone="warning">{attention("unknown")}</Notice>
+      ) : selection.members.length === 0 ? (
+        <Notice testId="member-review-empty">{activity("rowClear")}</Notice>
+      ) : (
+        <OrgMembersPanel orgId={organizationId} members={selection.members} addable={[]} labels={labels} reviewOnly />
+      )}
+    </section>
+  );
+}
 
 /**
  * The organization’s people directory opens on the team’s daily work.
@@ -87,6 +144,7 @@ export default async function CompanyPeoplePage({
   const rawLc = typeof sp.lc === "string" ? sp.lc : "";
   const lifecycleNotice = isLifecycleNotice(rawLc) ? rawLc : null;
   const requestedView = typeof sp.view === "string" ? sp.view : lifecycleNotice ? "employment" : "team";
+  const reviewMode = requestedView === "members" && (sp.review === "off" || sp.review === "recorded") ? sp.review : null;
   const wantsTeam = !["menu", "import", "members", "employment", "more"].includes(requestedView);
   await requireRoleOrRedirect(locale, "company");
 
@@ -94,6 +152,13 @@ export default async function CompanyPeoplePage({
   const tNetwork = await getTranslations("network");
 
   const employerCtx = await resolveEmployerCompanyContext();
+  const reviewedOrganizationId = isUuid(sp.organization) ? sp.organization.toLowerCase() : null;
+  const reviewTitle = reviewMode === "off" ? (await getTranslations("orgMembers"))("reviewOff")
+    : reviewMode === "recorded" ? (await getTranslations("roleDashboards.company.decisions"))("reviewOff") : null;
+  if (reviewMode && reviewTitle && (!reviewedOrganizationId || employerCtx.kind !== "ok"
+    || employerCtx.organizationId !== reviewedOrganizationId)) {
+    return <ReviewWorkspaceRecovery organizationId={reviewedOrganizationId} title={reviewTitle} />;
+  }
   // READ access (any governance role the resolver accepted) — a manager
   // opens the People door of the organization they belong to.
   const companyProfile =
@@ -109,6 +174,9 @@ export default async function CompanyPeoplePage({
         />
       </div>
     );
+  }
+  if (reviewMode && reviewTitle && employerCtx.kind === "ok") {
+    return <MemberReviewStation organizationId={employerCtx.organizationId} mode={reviewMode} title={reviewTitle} />;
   }
   // `manage-invitations` (owner direction 2026-09-24): owner/admin, never a
   // job title. Without it the invitations are not read at all — the database

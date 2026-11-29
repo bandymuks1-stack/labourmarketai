@@ -10,6 +10,14 @@
   },
   "companyModel": {
     "today": {
+      "unknownOrganization": "Nie udało się ustalić organizacji dla części wpisów oczekujących na zatwierdzenie.",
+      "unassignedAction": "Pokaż wpisy o nieznanej organizacji",
+      "otherPending": "Oczekujące wpisy w innych organizacjach",
+      "reviewTitle": "Zatwierdzanie godzin pracy",
+      "reviewHelp": "Pomoc w sprawie zatwierdzania godzin",
+      "workspaceChanged": "Aktywny obszar roboczy się zmienił. Wybierz organizację, w której otwarto to powiadomienie.",
+      "workspaceUnavailable": "Ten obszar roboczy jest niedostępny dla Twojego konta.",
+      "openWorkspace": "Otwórz ten obszar roboczy",
       "goApprove": "Sprawdź i zatwierdź",
       "amount": {
         "hours": "{n} godz.",
@@ -22,7 +30,7 @@
       "noHours": "Bez godzin: {n}",
       "noFigure": "Nie podano godzin",
       "elsewhere": "Gdzie indziej na Państwa zatwierdzenie czeka jeszcze: {n}.",
-      "notReviewer": "W tej organizacji nie zatwierdzają Państwo godzin: wymaga to relacji kierownika lub właściciela.",
+      "notReviewer": "Nie masz uprawnień do zatwierdzania godzin w tej organizacji. W sprawie uprawnień skontaktuj się z jej zarejestrowanym właścicielem.",
       "decisionsClear": "Teraz nie czekają żadne inne decyzje.",
       "doors": "Ludzie i projekty"
     },
@@ -5137,6 +5145,7 @@
       "emptyTitle": "Nic nie wymaga teraz Państwa uwagi.",
       "emptyBody": "Jeśli pojawi się coś ważnego, zobaczą to Państwo tutaj.",
       "switchRoleCta": "Przełącz na rolę {role}, aby zobaczyć",
+      "switchFailed": "Nie udało się zmienić obszaru roboczego. Spróbuj ponownie.",
       "markAllRead": "Oznacz wszystkie jako przeczytane",
       "close": "Zamknij",
       "viewAll": "Zobacz całą aktywność",

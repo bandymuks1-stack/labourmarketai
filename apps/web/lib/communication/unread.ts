@@ -49,7 +49,8 @@ export const getUnreadConversationIdsResult = cache(
     const { data: participantsRaw, error: pErr } = await asAny(supabase)
       .from("conversation_participants")
       .select("conversation_id, last_read_at")
-      .eq("profile_id", user.id);
+      .eq("profile_id", user.id)
+      .is("revoked_at", null);
     if (pErr) return { status: "unavailable" };
     const lastReadByConv = new Map<string, string | null>(
       ((participantsRaw ?? []) as { conversation_id: string; last_read_at: string | null }[]).map(

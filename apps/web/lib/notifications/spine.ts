@@ -152,8 +152,7 @@ export const getSpineCounts = cache(async (): Promise<SpineCounts> => {
 /** Nav badges from the same spine counts, derived from the signal catalogue:
  *  a tab is badged ONLY when a spine signal declares that tab's featureKey,
  *  and only signals whose own clearing surface is that tab may do so
- *  (Messages: unread clears by reading the thread; Overview: a pending
- *  invitation clears via the accept/decline card on the overview). A badge
+ *  (Messages: unread clears by reading a thread in the inbox). A badge
  *  that cannot clear is permanent noise, not a signal — adding a featureKey
  *  to a signal is a conscious catalogue change, guard-pinned. */
 export function buildNavBadges(
@@ -244,7 +243,7 @@ export async function readDurableNotifications(
       // The stored row already knows which entity it is about; this turns that
       // into somewhere the reader can actually go. Clearing still happens by
       // marking read, not by visiting — see NOTIFICATION_ENTITY_HREF.
-      href: notificationEventHref(e.entityType, e.metadata),
+      href: notificationEventHref(e.entityType, e.metadata, e.entityId),
       metadata: e.metadata,
     })),
   };

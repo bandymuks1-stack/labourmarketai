@@ -5,9 +5,46 @@ import {
   markAllNotificationEventsRead,
   markNotificationEventRead,
   notificationDedupeKey,
+  notificationEventHref,
   NOTIFICATION_EVENT_TYPES,
   readMyNotificationEvents,
 } from "./events";
+
+describe("durable entity destinations", () => {
+  const id = "f02b8d6b-4f8f-494b-99c3-284af789de6c";
+
+  it("opens the specific task and approval from the persisted ID", () => {
+    expect(notificationEventHref("work_task", {}, id.toUpperCase()))
+      .toBe(`/dashboard/tasks?task=${id}#task-${id}`);
+    expect(notificationEventHref("workflow_instance", {}, id))
+      .toBe(`/dashboard/network?area=approvals&instance=${id}#approvals`);
+  });
+
+  it.each([undefined, "", "../x", `${id}&instance=other`])("keeps the lawful lists for an invalid ID (%s)", (invalid) => {
+    expect(notificationEventHref("work_task", {}, invalid)).toBe("/dashboard/tasks");
+    expect(notificationEventHref("workflow_instance", {}, invalid)).toBe("/dashboard/network?area=approvals#approvals");
+  });
+
+  it("opens the need associated with an interest signal and never treats the signal ID as a need", () => {
+    const signal = "19d717bf-a45c-41af-b86d-7764a4bc796b";
+    expect(notificationEventHref("demand_interest_signal", { requestId: id }, signal))
+      .toBe(`/dashboard/company/scouting?request=${id}`);
+    expect(notificationEventHref("demand_interest_signal", {}, signal)).toBe("/dashboard/company/scouting");
+    expect(notificationEventHref("demand_interest_signal", { requestId: "../x" }, signal)).toBe("/dashboard/company/scouting");
+  });
+
+  it("opens the journal entry rather than the review decision's deduplication ID", () => {
+    const decisionId = "19d717bf-a45c-41af-b86d-7764a4bc796b";
+    expect(notificationEventHref("journal_entry", { journalEntryId: id }, decisionId))
+      .toBe(`/dashboard/journal?entry=${id}#journal-focused-records`);
+    expect(notificationEventHref("journal_entry", { decision: "approved" }, decisionId))
+      .toBe(`/dashboard/journal?reviewNotice=${decisionId}&decision=approved#journal-focused-records`);
+    expect(notificationEventHref("journal_entry", { journalEntryId: "../x" }, decisionId))
+      .toBe(`/dashboard/journal?reviewNotice=${decisionId}#journal-focused-records`);
+    expect(notificationEventHref("journal_entry", {}, "../x"))
+      .toBe("/dashboard/journal?reviewNotice=unavailable#journal-focused-records");
+  });
+});
 
 /**
  * Durable notification events — adapter behaviour.

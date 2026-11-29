@@ -772,6 +772,7 @@ function undelivered(reason: string, detail?: string): void {
  * The facts the write path hands this emitter. Every one is resolved by the
  * write path from ITS OWN authoritative reads — never from the browser:
  *   - `signalId`      — `.select("id")` of the upsert, under the worker's RLS;
+ *   - `requestId`     — the reviewed board demand or accepted invitation's target;
  *   - `ownerProfileId`— `contact_demand_owner_v1` (SECURITY DEFINER, applied
  *                        20260723053000), called under the CALLER's session
  *                        right after the write. The RPC reveals the owner only
@@ -784,6 +785,7 @@ function undelivered(reason: string, detail?: string): void {
  */
 export interface DemandInterestNotificationFacts {
   readonly signalId: string;
+  readonly requestId?: string;
   readonly ownerProfileId: string | null;
   readonly actorProfileId: string;
   readonly country: string | null;
@@ -812,7 +814,7 @@ export async function emitDemandInterestNotification(
   facts: DemandInterestNotificationFacts,
 ): Promise<NotificationEmitResult> {
   try {
-    const { signalId, actorProfileId, country } = facts;
+    const { signalId, requestId, actorProfileId, country } = facts;
     if (!signalId) {
       undelivered("signal_unreadable");
       return { delivered: false, reason: "signal_unreadable" };
@@ -842,14 +844,16 @@ export async function emitDemandInterestNotification(
       return { delivered: false, reason: "suppressed_preference" };
     }
 
+    const metadata = {
+      ...(requestId ? { requestId } : {}),
+      ...(/^[A-Z]{2}$/.test(country ?? "") ? { country: country as string } : {}),
+    };
     const outcome = await emitNotificationEvent(admin, {
       recipientProfileId: owner,
       eventType: "demand_interest_expressed",
       entityType: "demand_interest_signal",
       entityId: signalId,
-      metadata: /^[A-Z]{2}$/.test(country ?? "")
-        ? { country: country as string }
-        : {},
+      metadata,
     });
     if (outcome.kind === "unexpected_error") {
       // `duplicate` and `feature_unavailable` are approved outcomes and stay
@@ -863,6 +867,7 @@ export async function emitDemandInterestNotification(
           recipientProfileId: owner,
           eventType: "demand_interest_expressed",
           entityType: "demand_interest_signal",
+          metadata,
         },
         prefRows,
       );
@@ -1893,8 +1898,8 @@ export async function emitMessageReceivedNotifications(
  * granted `workers` read) - the offline party who otherwise learns the
  * outcome only by opening the journal. Never the reviewer: a manager
  * reviewing their own entry is not told about their own tap. The reviewer's
- * NOTE is free text and never reaches the event; metadata carries only the
- * decision.
+ * NOTE is free text and never reaches the event; metadata carries the
+ * decision and the journal record's opaque link target.
  */
 export interface JournalReviewNotificationFacts {
   readonly entryId: string;
@@ -1926,7 +1931,7 @@ export async function emitJournalReviewDecisionNotification(
       eventType: "journal_review_decided",
       entityType: "journal_entry",
       entityId: journalReviewEntityId(facts.entryId, facts.decision),
-      metadata: { decision: facts.decision },
+      metadata: { decision: facts.decision, journalEntryId: facts.entryId },
     });
     return resultFromOutcome(d.outcome, d.email?.kind ?? null);
   } catch (err) {

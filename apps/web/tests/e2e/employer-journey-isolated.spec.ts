@@ -471,6 +471,30 @@ for (const w of WIDTHS) {
       s.entryId = entries[0]!.id;
 
       const co2 = await open(browser, w, COMPANY);
+      const members = `${BASE}/en/dashboard/company/people?view=members`;
+      await co2.page.goto(`${members}&review=off&organization=00000000-0000-4000-8000-000000000000#org-members`);
+      await expect(co2.page.getByTestId("member-review-workspace-unavailable")).toBeVisible();
+      await expect(co2.page.getByTestId("org-members-panel")).toHaveCount(0);
+
+      await co2.page.goto(members);
+      const memberToggle = co2.page.getByTestId(`toggle-review-${s.engagementId}`);
+      await expect(memberToggle).toBeVisible();
+      await memberToggle.click();
+      await expect(co2.page.getByTestId(`org-member-${s.engagementId}`)).toHaveAttribute("data-review", "off");
+
+      await co2.page.goto(`${members}&review=off&organization=${s.orgId}#org-members`);
+      const focused = co2.page.getByTestId("company-people-review");
+      await expect(focused).toHaveAttribute("data-review", "off");
+      await expect(focused.getByTestId(`org-member-${s.engagementId}`)).toHaveCount(0);
+
+      await co2.page.goto(`${members}&review=recorded&organization=${s.orgId}#org-members`);
+      await expect(focused).toHaveAttribute("data-review", "recorded");
+      await expect(focused.getByTestId(`org-member-${s.engagementId}`)).toHaveAttribute("data-review", "off");
+      await expect(focused.getByTestId("org-add-member-select")).toHaveCount(0);
+      await expect(focused.getByTestId(`remove-member-${s.engagementId}`)).toHaveCount(0);
+      await focused.getByTestId(`toggle-review-${s.engagementId}`).click();
+      await expect(focused.getByTestId(`org-member-${s.engagementId}`)).toHaveCount(0);
+
       await co2.page.goto(`${BASE}/en/dashboard/inbox`);
       const m2 = co2.page.getByRole("main");
       await expect(m2.getByTestId(`inbox-entry-${s.entryId}`), "the day waits in the company's queue").toBeVisible({ timeout: 60_000 });

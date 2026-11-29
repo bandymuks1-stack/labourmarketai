@@ -13,6 +13,13 @@ import { notificationDestination } from "../../../mobile/src/notification-destin
 const ID = "3f2c1a4e-9b7d-4c21-8e0f-5a6b7c8d9e01";
 
 describe("mobile notification destination", () => {
+  it("keeps exact task and workflow routes on the website", () => {
+    expect(notificationDestination(notificationEventHref("work_task", {}, ID), "event_work_task_assigned"))
+      .toEqual({ kind: "web", path: `/dashboard/tasks?task=${ID}#task-${ID}` });
+    expect(notificationDestination(notificationEventHref("workflow_instance", {}, ID), "event_workflow_decided"))
+      .toEqual({ kind: "web", path: `/dashboard/network?area=approvals&instance=${ID}#approvals` });
+  });
+
   it("a message notification opens THE thread in the app", () => {
     const href = notificationEventHref("conversation", { conversationId: ID });
     expect(notificationDestination(href)).toEqual({
@@ -39,13 +46,15 @@ describe("mobile notification destination", () => {
   });
 
   it("a review decision opens on the website, where the reviewer's note is shown", () => {
-    // Same href as the digest; the phone's journal does not show the decision
-    // or the note, so every decision goes to the web journal.
+    // The phone's journal cannot show the decision or its note.
     for (const decision of ["approved", "changes_requested", "rejected"] as const) {
       const meta = { decision };
       expect(
         notificationDestination(notificationEventHref("journal_entry", meta), notificationRenderedType("journal_review_decided", meta)),
       ).toEqual({ kind: "web", path: "/dashboard/journal" });
+      const entry = { ...meta, journalEntryId: ID };
+      expect(notificationDestination(notificationEventHref("journal_entry", entry), notificationRenderedType("journal_review_decided", entry)))
+        .toEqual({ kind: "web", path: `/dashboard/journal?entry=${ID}#journal-focused-records` });
     }
   });
 
@@ -67,6 +76,8 @@ describe("mobile notification destination", () => {
       kind: "web",
       path: "/dashboard/bookings",
     });
+    expect(notificationDestination(notificationEventHref("demand_interest_signal", { requestId: ID })))
+      .toEqual({ kind: "web", path: `/dashboard/company/scouting?request=${ID}` });
   });
 
   it("no path, or a path that is not one, goes nowhere", () => {

@@ -144,11 +144,8 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
   {
     id: "pending-invitations",
     type: "pending_invitations",
-    // The invitations card (accept/decline) lives on the dashboard overview —
-    // accepting or declining there IS what clears the signal, so the overview
-    // tab may carry this count as a badge.
-    href: "/dashboard",
-    featureKey: "overview",
+    // The pending view combines both invitation systems represented by this count.
+    href: "/dashboard/network?view=pending-invitations",
     count: (c) => c.pendingInvitations,
   },
   {
@@ -160,7 +157,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // gated. The Activity Setup Hub renders the invitations panel for every
     // authenticated person, and accepting or declining there clears the
     // count. No featureKey: the hub is not a primary-nav tab.
-    href: "/dashboard/start",
+    href: "/dashboard/start#membership-invitations",
     count: (c) => c.pendingMembershipInvitations,
   },
   {
@@ -170,38 +167,38 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // door carries the accept / decline controls, so answering there IS
     // what clears it. No featureKey: partners is a door inside the company
     // workspace, not a primary-nav tab (the badge stays on the company card).
-    href: "/dashboard/company/partners",
+    href: "/dashboard/company/partners#pending-connection-invites",
     count: (c) => c.pendingConnectionInvites,
   },
   {
     id: "unread-messages",
     type: "unread_messages",
-    href: "/dashboard/communication",
+    href: "/dashboard/communication?view=unread",
     featureKey: "communication",
     count: (c) => c.unreadConversations,
   },
   {
     id: "incoming-service-requests",
     type: "incoming_service_requests",
-    href: "/dashboard/service-requests",
+    href: "/dashboard/service-requests?view=incoming-pending",
     count: (c) => c.pendingIncomingServiceRequests,
   },
   {
     id: "service-request-responses",
     type: "service_request_responses",
-    href: "/dashboard/service-requests",
+    href: "/dashboard/service-requests?view=responses",
     count: (c) => c.serviceRequestResponsesNew,
   },
   {
     id: "pending-bookings",
     type: "pending_bookings",
-    href: "/dashboard/bookings",
+    href: "/dashboard/bookings?view=incoming-pending",
     count: (c) => c.pendingIncomingBookings,
   },
   {
     id: "booking-responses",
     type: "booking_responses",
-    href: "/dashboard/bookings",
+    href: "/dashboard/bookings?view=responses",
     count: (c) => c.bookingResponsesNew,
   },
   {
@@ -212,7 +209,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // (state-derived; a withdrawn offer, or a placement the worker declined /
     // that ended, makes it wait again — `sharedNeedsAwaitingWorker`). No featureKey,
     // same reasoning as the connection invites above.
-    href: "/dashboard/company/partners",
+    href: "/dashboard/company/partners?view=awaiting-offer#shared-requests-awaiting-offer",
     count: (c) => c.sharedRequestsAwaitingOffer,
   },
   {
@@ -241,7 +238,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // what clears this signal — the count is derived from current task state
     // (like pending-bookings), never from a fake read marker. No featureKey:
     // tasks is a module card, not a primary-nav tab (badge stays card-level).
-    href: "/dashboard/tasks",
+    href: "/dashboard/tasks?view=attention",
     count: (c) => c.openTaskAttention,
   },
   {
@@ -252,7 +249,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // (same shape as pending-bookings). A person waiting on you, so it ranks
     // above passive news; no featureKey because absences is a module card,
     // not a primary-nav tab, so the badge stays card-level.
-    href: "/dashboard/absences",
+    href: "/dashboard/absences#pending-absence-reviews",
     count: (c) => c.pendingAbsenceReviews,
   },
   {

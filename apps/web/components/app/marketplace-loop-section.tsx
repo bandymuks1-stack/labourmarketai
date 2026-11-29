@@ -263,6 +263,7 @@ export function MarketplaceLoopSection({
   needsMigration,
   labels,
   filter = { country: "", category: "", active: false },
+  view = "all",
 }: {
   discoverable: DiscoverableOfferingRow[];
   outgoing: OutgoingRequestRow[];
@@ -272,6 +273,7 @@ export function MarketplaceLoopSection({
   /** The discovery filter as applied by the page (already normalized) —
    *  rendered back into the plain GET form so the URL stays the truth. */
   filter?: { country: string; category: string; active: boolean };
+  view?: "all" | "incoming" | "outgoing";
 }) {
   const router = useRouter();
   const locale = useLocale();
@@ -343,7 +345,7 @@ export function MarketplaceLoopSection({
           find/request → see what I sent → respond to incoming. */}
 
       {/* 1 — Discover active offerings (find / request a service) */}
-      <section className="space-y-2">
+      {view === "all" && <section className="space-y-2">
         <h3 className="text-sm font-medium text-text-secondary">{labels.discoverHeading}</h3>
         {/* Discovery filter (G-E1): a plain GET form — the URL carries the
             filter, the server applies the exact country equality (bounded,
@@ -500,14 +502,16 @@ export function MarketplaceLoopSection({
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       {/* 2 — My requests (see what I sent) — buyer-facing status of my own
           outgoing requests, shown before the provider inbox per the real-use
           journey order. */}
-      <section className="space-y-2">
+      {view !== "incoming" && <section className="space-y-2">
         <h3 className="text-sm font-medium text-text-secondary">{labels.outgoingHeading}</h3>
-        {outgoing.length === 0 ? (
+        {outgoing.length === 0 ? view === "outgoing" ? (
+          <p role="status" className="text-sm text-text-secondary">{labels.outgoingEmpty}</p>
+        ) : (
           <EmptyState
             testId="marketplace-outgoing-empty"
             title={labels.outgoingEmpty}
@@ -575,13 +579,15 @@ export function MarketplaceLoopSection({
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       {/* 3 — Provider inbox (respond to incoming) — incoming requests for my
           own offerings. */}
-      <section className="space-y-2">
+      {view !== "outgoing" && <section className="space-y-2">
         <h3 className="text-sm font-medium text-text-secondary">{labels.incomingHeading}</h3>
-        {incoming.length === 0 ? (
+        {incoming.length === 0 ? view === "incoming" ? (
+          <p role="status" className="text-sm text-text-secondary">{labels.incomingEmpty}</p>
+        ) : (
           <EmptyState
             testId="marketplace-incoming-empty"
             title={labels.incomingEmpty}
@@ -717,7 +723,7 @@ export function MarketplaceLoopSection({
             })}
           </ul>
         )}
-      </section>
+      </section>}
 
       {error && (
         <p role="alert" className="text-sm text-state-warning" data-testid="marketplace-loop-error">

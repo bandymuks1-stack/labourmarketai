@@ -331,6 +331,13 @@ check for the narrowest phone layout. Check both document overflow and clipped
 controls. See the [role-aware navigation contract](docs/launch/role-aware-navigation-contract-v1.md)
 for interaction evidence.
 
+Make the entire single-action notice, including its number and label, a keyboard-
+accessible link to the exact record, filtered queue or form. Keep independent
+actions as sibling controls. Use the existing `Notice` destination for a
+navigable message. Pure status text may remain static. Show a lawful recovery
+action when access has changed, and test the displayed count against the
+destination in the same workspace.
+
 ---
 
 ## 5. Layout Principles

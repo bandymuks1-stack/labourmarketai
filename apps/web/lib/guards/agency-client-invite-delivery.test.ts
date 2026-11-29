@@ -279,8 +279,8 @@ describe("4. the bridge's spine signals are state-derived, mapped and localized"
 
   it("exist, route to the door whose action clears them, and badge no primary tab", () => {
     const byId = new Map(SPINE_SIGNALS.map((s) => [s.id, s]));
-    expect(byId.get("pending-connection-invites")?.href).toBe("/dashboard/company/partners");
-    expect(byId.get("shared-requests-awaiting-offer")?.href).toBe("/dashboard/company/partners");
+    expect(byId.get("pending-connection-invites")?.href).toBe("/dashboard/company/partners#pending-connection-invites");
+    expect(byId.get("shared-requests-awaiting-offer")?.href).toBe("/dashboard/company/partners?view=awaiting-offer#shared-requests-awaiting-offer");
     expect(byId.get("open-candidate-offers")?.href).toBe("/dashboard/company/scouting");
     for (const id of IDS) expect(byId.get(id)?.featureKey, id).toBeUndefined();
   });

@@ -12,6 +12,7 @@ vi.mock("@/lib/email/notification-email", () => ({
 
 import { webPushClientConfig, webPushStatus } from "./web-push-config";
 import { maybeDispatchWebPush } from "./web-push-dispatch";
+import { renderNotificationEmail } from "@/lib/email/notification-email";
 import { PUSH_OPT_IN_TYPE, resolvePushOptIn, type NotificationPreferenceRow } from "./notification-preferences";
 
 const vapid = createECDH("prime256v1");
@@ -137,6 +138,16 @@ describe("maybeDispatchWebPush — gates in order, each named", () => {
     const out = await maybeDispatchWebPush(admin, INPUT, OPTED_IN, { env: ENV_ON, fetchImpl: fetchImpl as never });
     expect(out).toEqual({ kind: "send_failed", reason: "gone" });
     expect(deleted).toEqual(["s1"]);
+  });
+
+  it("uses the same renderer for a specific workflow notification", async () => {
+    const fetchImpl = vi.fn(async () => new Response(null, { status: 201 }));
+    const entityId = "f02b8d6b-4f8f-494b-99c3-284af789de6c";
+    const out = await maybeDispatchWebPush(fakeAdmin([SUB]).admin, {
+      recipientProfileId: "p1", eventType: "workflow_decided", entityType: "workflow_instance", entityId,
+    }, OPTED_IN, { env: ENV_ON, fetchImpl: fetchImpl as never });
+    expect(out).toEqual({ kind: "sent", devices: 1 });
+    expect(renderNotificationEmail).toHaveBeenLastCalledWith(expect.objectContaining({ entityType: "workflow_instance", entityId }));
   });
 
   it("never throws — a transport failure is a tagged outcome", async () => {

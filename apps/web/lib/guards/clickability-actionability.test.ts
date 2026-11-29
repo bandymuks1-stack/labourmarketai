@@ -60,8 +60,8 @@ describe("1+2. counters navigate or are covered by monitoring-only notes", () =>
   it("organization decisions navigate to their doors; people counts are one sentence on the People door", () => {
     // Re-anchored 2026-09-16: the ops KPI tiles became the People door's
     // summary line; the decisions strip on Dabar links each queue's door.
-    expect(companyPage).toMatch(/href: `\/\$\{locale\}\/dashboard\/inbox`/);
-    expect(companyPage).toMatch(/dashboard\/company\/people#company-invitations/);
+    expect(companyPage).toContain("organizationQueueHref(orgContext.activeOrganizationId)");
+    expect(companyPage).toContain("/dashboard/company/people?view=team#company-invitations");
     expect(read("app/[locale]/dashboard/company/people/page.tsx")).toMatch(
       /data-testid="company-people-summary"/,
     );
@@ -69,6 +69,21 @@ describe("1+2. counters navigate or are covered by monitoring-only notes", () =>
 });
 
 describe("3. readiness incomplete rows act", () => {
+  it("makes every single-destination Notice a native link around the message and keeps submissions separate", () => {
+    const notice = read("components/ui/Notice.tsx");
+    expect(notice).toMatch(/<Link href=\{destination.href\}[\s\S]*?\{content\}[\s\S]*?<\/Link>/);
+    expect(notice).toContain("action?: never; destination:");
+    expect(notice).toMatch(/role=\{tone === "error" \|\| tone === "warning" \? "alert" : "status"\}/);
+    expect(notice).not.toMatch(/onClick=|onPointerDown=|dangerouslySetInnerHTML/);
+  });
+
+  it("keeps a held-role change tied to the original notification destination", () => {
+    expect(notifPanel).toContain("roles.includes(role)");
+    expect(notifPanel).toMatch(/await switchRole\(role\);[\s\S]*?router\.push\(n.href/);
+    expect(notifPanel).toContain('role="alert"');
+    expect(notifPanel).not.toContain("addRole(");
+  });
+
   // The `id="work-card"` anchor lived on the second dashboard, deleted by
   // W3 Package 4 — the editor's open-event contract stays pinned by the
   // click-target guard (work-card-missing-chip → work-card-editor).

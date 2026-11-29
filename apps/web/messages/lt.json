@@ -10,6 +10,14 @@
   },
   "companyModel": {
     "today": {
+      "unknownOrganization": "Daliai laukiančių įrašų nepavyko nustatyti organizacijos.",
+      "unassignedAction": "Peržiūrėti įrašus, kurių organizacija neaiški",
+      "otherPending": "Kitose organizacijose laukiantys įrašai",
+      "reviewTitle": "Darbo valandų tvirtinimas",
+      "reviewHelp": "Pagalba dėl valandų tvirtinimo",
+      "workspaceChanged": "Pasikeitė aktyvi darbo erdvė. Pasirinkite organizaciją, kurioje atidarėte šį pranešimą.",
+      "workspaceUnavailable": "Ši darbo erdvė jūsų paskyrai nepasiekiama.",
+      "openWorkspace": "Atverti šią darbo erdvę",
       "goApprove": "Peržiūrėti ir patvirtinti",
       "amount": {
         "hours": "{n} val.",
@@ -22,7 +30,7 @@
       "noHours": "Be valandų: {n}",
       "noFigure": "Valandų nenurodyta",
       "elsewhere": "Kitur jūsų patvirtinimo laukia dar: {n}.",
-      "notReviewer": "Šioje organizacijoje valandų nepatvirtinate: tam reikia vadovo ar savininko ryšio su organizacija.",
+      "notReviewer": "Šioje organizacijoje neturite teisės tvirtinti valandų. Dėl šios teisės kreipkitės į registruotą organizacijos savininką.",
       "decisionsClear": "Kitų sprendimų dabar nelaukia.",
       "doors": "Žmonės ir projektai"
     },
@@ -5137,6 +5145,7 @@
       "emptyTitle": "Šiuo metu nieko nereikia daryti.",
       "emptyBody": "Jei atsiras svarbus prašymas ar žinutė, matysite tai čia.",
       "switchRoleCta": "Persijungti į {role} norėdami pamatyti",
+      "switchFailed": "Nepavyko pakeisti darbo erdvės. Bandykite dar kartą.",
       "markAllRead": "Pažymėti visus skaitytais",
       "close": "Uždaryti",
       "viewAll": "Visa veikla",

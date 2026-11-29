@@ -10,6 +10,14 @@
   },
   "companyModel": {
     "today": {
+      "unknownOrganization": "Organisationen kunde inte fastställas för vissa väntande poster.",
+      "unassignedAction": "Visa poster med okänd organisation",
+      "otherPending": "Väntande poster i andra organisationer",
+      "reviewTitle": "Godkännande av arbetstimmar",
+      "reviewHelp": "Få hjälp med att godkänna arbetstimmar",
+      "workspaceChanged": "Din aktiva arbetsyta har ändrats. Välj organisationen där du öppnade meddelandet.",
+      "workspaceUnavailable": "Ditt konto har inte tillgång till den här arbetsytan.",
+      "openWorkspace": "Öppna den här arbetsytan",
       "goApprove": "Granska och godkänn",
       "amount": {
         "hours": "{n} h",
@@ -22,7 +30,7 @@
       "noHours": "Inga timmar angivna: {n}",
       "noFigure": "Inga timmar angivna",
       "elsewhere": "{n} till väntar på ditt godkännande på annat ställe.",
-      "notReviewer": "Du godkänner inte timmar i den här organisationen: det kräver att du är chef eller ägare i den.",
+      "notReviewer": "Du saknar behörighet att godkänna arbetstimmar i organisationen. Kontakta organisationens registrerade ägare om behörigheten.",
       "decisionsClear": "Inget annat väntar på beslut just nu.",
       "doors": "Personer och projekt"
     },
@@ -5137,6 +5145,7 @@
       "emptyTitle": "Inget kräver din uppmärksamhet just nu.",
       "emptyBody": "Om något viktigt dyker upp ser du det här.",
       "switchRoleCta": "Växla till {role} för att visa",
+      "switchFailed": "Det gick inte att byta arbetsyta. Försök igen.",
       "markAllRead": "Markera alla som lästa",
       "close": "Stäng",
       "viewAll": "Visa all aktivitet",

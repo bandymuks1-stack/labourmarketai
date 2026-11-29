@@ -141,14 +141,17 @@ describe("one organization", () => {
     const queue = [row("unknown", { organizationId: null })];
     expect(rowsOfOrganization(ORG, queue)).toEqual([]);
     const view = todayViewApprovals(input({ queue }));
-    expect(view.state).toBe("empty");
-    expect(view.elsewhere).toBe(1);
+    expect(view.state).toBe("unreadable");
+    expect(view.incomplete).toBe(true);
+    expect(view.elsewhere).toBe(0);
   });
 
   it("entries the set counted but the row read did not return are never silently gone", () => {
     const view = todayViewApprovals(input({ reviewable: 3, queue: [row("e1")] }));
-    expect(view.waiting).toBe(1);
-    expect(view.elsewhere).toBe(2);
+    expect(view.cards.map(row => row.id)).toEqual(["e1"]);
+    expect(view.waiting).toBeNull();
+    expect(view.elsewhere).toBe(0);
+    expect(view.incomplete).toBe(true);
   });
 });
 
@@ -285,8 +288,8 @@ describe("what needs a decision", () => {
   it("lists only what waits, each with its door", () => {
     const view = todayViewDecisions({ ...none, absences: 2, invitations: 1 });
     expect(view.items).toEqual([
-      { key: "absences", count: 2, href: "/dashboard/absences" },
-      { key: "invitations", count: 1, href: "/dashboard/company/people#company-invitations" },
+      { key: "absences", count: 2, href: "/dashboard/absences#pending-absence-reviews" },
+      { key: "invitations", count: 1, href: "/dashboard/company/people?view=team#company-invitations" },
     ]);
     expect(view.clear).toBe(false);
   });

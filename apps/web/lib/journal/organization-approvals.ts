@@ -3,10 +3,22 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { OrganizationEmployeeReview } from "@/lib/journal/organization-approvals-model";
 import { isConfirmedEntry, type ConfirmationRow } from "@/lib/journal/review-status";
+import { countedOnce } from "@/lib/journal/counted-once";
+import { readOtherEmployeeApprovalCounts } from "@/lib/operations/org-members";
 
 const OWN_ENTRIES_LIMIT = 200;
 /** The relationships the review RPC accepts as a reviewer in the entry's organization. */
 const REVIEWER_RELATIONSHIPS = new Set(["manager", "owner", "external_manager"]);
+
+/** Explain a previously valid queue link after its reader's relationship changes. */
+export async function readerReviewsOrganization(client: Awaited<ReturnType<typeof createClient>>, userId: string, organizationId: string) {
+  const { data, error } = await client.from("engagement_contexts")
+    .select("relationship_slug")
+    .eq("organization_id", organizationId)
+    .eq("profile_id", userId)
+    .eq("status", "active");
+  return error ? null : (data ?? []).some((row) => REVIEWER_RELATIONSHIPS.has(row.relationship_slug));
+}
 
 /**
  * The facts beside the review queue on the organization's first screen, read under the
@@ -38,44 +50,51 @@ export async function readOrganizationApprovalFacts(organizationId: string): Pro
   const rows = data ?? [];
   const own = rows.filter((r) => r.profile_id === user.id);
   const others = rows.filter((r) => r.profile_id !== user.id);
-  // `employee`: the one relationship the enable door switches on.
-  const employees = others.filter((r) => r.relationship_slug === "employee");
   // Only a reader who manages the organization can see its other managers. For anyone
   // else, seeing none says nothing.
   const readerManages = own.some((r) => REVIEWER_RELATIONSHIPS.has(r.relationship_slug));
   const otherReviewer = readerManages ? others.some((r) => REVIEWER_RELATIONSHIPS.has(r.relationship_slug)) : null;
 
+  const [employees, unconfirmed] = await Promise.all([
+    readOtherEmployeeApprovalCounts(supabase, organizationId, user.id),
+    ownUnconfirmedIds(supabase, own.map((r) => r.id), user.id),
+  ]);
   return {
-    employees: {
-      total: employees.length,
-      reviewOff: employees.filter((r) => r.journal_review_enabled !== true).length,
-    },
-    ownUnconfirmed: await countOwnUnconfirmed(
-      supabase,
-      own.map((r) => r.id),
-      user.id,
-    ),
+    employees,
+    ownUnconfirmed: unconfirmed?.length ?? null,
     otherReviewer,
     readerReviews: readerManages,
   };
 }
 
-async function countOwnUnconfirmed(
+/** Same set as the company notice, under the signed-in person's own active engagements. */
+export async function readOwnUnconfirmedEntryIds(organizationId: string): Promise<string[] | null> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase.from("engagement_contexts")
+    .select("id").eq("profile_id", user.id).eq("organization_id", organizationId).eq("status", "active");
+  return error ? null : ownUnconfirmedIds(supabase, (data ?? []).map((row) => row.id), user.id);
+}
+
+async function ownUnconfirmedIds(
   supabase: Awaited<ReturnType<typeof createClient>>,
   contextIds: string[],
   userId: string,
-): Promise<number | null> {
-  if (contextIds.length === 0) return 0;
+): Promise<string[] | null> {
+  if (contextIds.length === 0) return [];
   const { data: entries, error: entryError } = await supabase
     .from("journal_entries")
-    .select("id")
+    .select("id, correction_of")
     .in("engagement_context_id", contextIds)
     .is("superseded_by", null)
     .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(OWN_ENTRIES_LIMIT);
   if (entryError) return null;
-  const entryIds = (entries ?? []).map((e) => e.id);
-  if (entryIds.length === 0) return 0;
+  const entryIds = countedOnce(entries ?? []).map((e) => e.id);
+  if (entryIds.length === 0) return [];
   // By the one rule: only someone else's decision confirms, and the latest one stands.
   const { data: confirmations, error: confirmationError } = await supabase
     .from("journal_entry_confirmations")
@@ -86,5 +105,5 @@ async function countOwnUnconfirmed(
   for (const c of (confirmations ?? []) as (ConfirmationRow & { entry_id: string })[]) {
     byEntry.set(c.entry_id, [...(byEntry.get(c.entry_id) ?? []), c]);
   }
-  return entryIds.filter((id) => !isConfirmedEntry(byEntry.get(id), userId)).length;
+  return entryIds.filter((id) => !isConfirmedEntry(byEntry.get(id), userId));
 }
