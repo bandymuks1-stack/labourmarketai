@@ -46,10 +46,13 @@ describe("authenticated nav chrome — accessible names are translated", () => {
     expect(header).toContain('label={t("common.nav.menu")}');
     expect(header).toContain('label={t("common.nav.more")}');
     expect(header).toMatch(/<h1\b[^>]*>\{t\("common\.nav\.areas"\)\}<\/h1>/);
+    expect(header).toContain('<h1 className={headingClass}>{active === "company" ? companyLabel : placesLabel}</h1>');
+    expect(header).toContain('const companyLabel = t("companyModel.title")');
+    expect(header).toContain('const placesLabel = t("todayScreen.home.stations.title")');
     expect(header).toMatch(/<NavigationBack\b[^>]*label=\{t\("auth\.onboarding\.back"\)\}/);
     for (const locale of activeLocales) {
-      const { common, auth } = JSON.parse(readFileSync(resolve(ROOT, `messages/${locale}.json`), "utf8"));
-      for (const label of [common.dashboardSections, common.nav.menu, common.nav.more, common.nav.areas, auth.onboarding.back]) {
+      const { common, auth, companyModel, todayScreen } = JSON.parse(readFileSync(resolve(ROOT, `messages/${locale}.json`), "utf8"));
+      for (const label of [common.dashboardSections, common.nav.menu, common.nav.more, common.nav.areas, auth.onboarding.back, companyModel.title, todayScreen.home.stations.title]) {
         expect(label, locale).toMatch(/\S/);
       }
     }

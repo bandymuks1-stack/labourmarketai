@@ -184,7 +184,7 @@ export function ConversationHeader({
         <Link
           href="/dashboard"
           data-testid="shell-logo-home"
-          className="relative flex flex-none items-center justify-center gap-2 min-h-11 min-w-11 rounded-sm outline-none ring-brand-blue focus-visible:ring-2"
+          className="flex flex-none items-center relative justify-center gap-2 min-h-11 min-w-11 rounded-sm outline-none ring-brand-blue focus-visible:ring-2"
         >
           {/* The canonical mark (owner §19) — never a letter standing in for
               it. The visually hidden title already names the product. */}
@@ -555,13 +555,15 @@ export function DashboardAreaDirectory({ children, goalGroups, menuGroup, organi
     );
   }
 
-  const title = active === "company" ? companyLabel : active === "places" ? placesLabel : t("common.nav.areas");
+  const headingClass = "font-display text-2xl font-bold max-md:text-xl";
 
   return (
     <section data-navigation-screen="menu" data-menu-pane={active ?? "root"} className="mx-auto grid max-w-5xl gap-4 max-md:gap-2">
       <NavigationBack href={active ? dashboardGoalHref("menu") : "/dashboard"}
         label={t("auth.onboarding.back")} testId="navigation-back" />
-      <h1 className="font-display text-2xl font-bold max-md:text-xl">{title}</h1>
+      {active
+        ? <h1 className={headingClass}>{active === "company" ? companyLabel : placesLabel}</h1>
+        : <h1 className={headingClass}>{t("common.nav.areas")}</h1>}
       {!active && <DashboardMenuGoals groups={goalGroups} phoneDirectory />}
       {!active && children && (
         <div className="contents" data-menu-area="organization" onClick={event => {
