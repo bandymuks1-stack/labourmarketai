@@ -877,7 +877,7 @@
       "incoming_service_requests": "Verschwindet, wenn Sie die Anfrage beantworten.",
       "service_request_responses": "Verschwindet, wenn Sie die Seite mit den Serviceanfragen öffnen.",
       "pending_bookings": "Verschwindet, wenn Sie auf den Buchungsvorschlag reagieren.",
-      "booking_responses": "Verschwindet, wenn Sie die Buchungsseite öffnen.",
+      "booking_responses": "Verschwindet, wenn Sie die vollständige Buchungsliste öffnen.",
       "open_task_attention": "Verschwindet, sobald die Aufgabe auf der Aufgabenseite abgeschlossen, entsperrt oder neu terminiert wurde.",
       "pending_absence_reviews": "Verschwindet, sobald Sie den Antrag auf der Seite Urlaub & Abwesenheit genehmigen oder ablehnen.",
       "new_job_matches": "Verschwindet, sobald Sie die Stellenübersicht öffnen (oder die Jobs auf der Übersichtskarte sehen).",

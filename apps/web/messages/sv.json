@@ -877,7 +877,7 @@
       "incoming_service_requests": "Försvinner när du svarar på förfrågan.",
       "service_request_responses": "Försvinner när du öppnar sidan för tjänsteförfrågningar.",
       "pending_bookings": "Försvinner när du svarar på bokningsförslaget.",
-      "booking_responses": "Försvinner när du öppnar sidan för bokningar.",
+      "booking_responses": "Försvinner när du öppnar hela bokningslistan.",
       "open_task_attention": "Försvinner när uppgiften slutförs, avblockeras eller planeras om på uppgiftssidan.",
       "pending_absence_reviews": "Försvinner när du godkänner eller avvisar begäran på sidan för ledighet och frånvaro.",
       "new_job_matches": "Försvinner när du öppnar möjlighetstavlan (eller ser jobben på översiktskortet).",

@@ -202,7 +202,7 @@ export default async function NetworkPage({
     );
   }
 
-  if (view === "pending-invitations") {
+  if (!openArea && view === "pending-invitations") {
     const incoming = await listInvitationsForMe();
     // The same mailbox proof as the bell gates both sources together.
     const roster = incoming.status === "ok"

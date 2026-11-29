@@ -106,7 +106,7 @@ describe("the absence review signal reaches the bell", () => {
   });
 
   it("routes to the review surface that clears it", () => {
-    expect(signal?.href).toBe("/dashboard/absences");
+    expect(signal?.href).toBe("/dashboard/absences#pending-absence-reviews");
   });
 
   it("renders exactly when something is actually waiting", () => {
@@ -121,7 +121,7 @@ describe("the absence review signal reaches the bell", () => {
       "company",
     ).find((n) => n.id === "pending-absence-reviews");
     expect(withOne?.count).toBe(2);
-    expect(withOne?.href).toBe("/dashboard/absences");
+    expect(withOne?.href).toBe("/dashboard/absences#pending-absence-reviews");
   });
 
   it("ranks below people-waiting-on-you but above passive news", () => {

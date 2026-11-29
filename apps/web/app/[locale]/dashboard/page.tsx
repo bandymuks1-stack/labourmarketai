@@ -12,7 +12,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { type Role } from "@/lib/auth/actions";
-import { listMyBookings } from "@/lib/booking/booking-actions";
+import { listMyPendingIncomingBookings } from "@/lib/booking/booking-actions";
 import {
   ConversationChat,
   type PersonalIntroPayload,
@@ -536,10 +536,9 @@ async function loadBookingOffers(
   if (activeRole !== "worker") return { offers: [], labels: null };
   let offers: BookingOffer[] = [];
   try {
-    const [res, tBookings] = await Promise.all([listMyBookings(), getTranslations("bookings")]);
+    const [res, tBookings] = await Promise.all([listMyPendingIncomingBookings(), getTranslations("bookings")]);
     if (res.kind === "ok") {
       offers = res.incoming
-        .filter((b) => b.status === "proposed")
         .slice(0, 5)
         .map((b) => ({
           bookingId: b.id,

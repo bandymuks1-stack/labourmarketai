@@ -877,7 +877,7 @@
       "incoming_service_requests": "Znika, gdy odpowiedzą Państwo na zapytanie.",
       "service_request_responses": "Znika, gdy otworzą Państwo stronę zapytań o usługi.",
       "pending_bookings": "Znika, gdy odpowiedzą Państwo na propozycję rezerwacji.",
-      "booking_responses": "Znika, gdy otworzą Państwo stronę rezerwacji.",
+      "booking_responses": "Znika po otwarciu pełnej listy rezerwacji.",
       "open_task_attention": "Znika, gdy zadanie zostanie zakończone, odblokowane lub przełożone na stronie zadań.",
       "pending_absence_reviews": "Znika, gdy zatwierdzą lub odrzucą Państwo wniosek na stronie urlopów i nieobecności.",
       "new_job_matches": "Znika, gdy otworzą Państwo tablicę możliwości (lub zobaczą oferty na karcie przeglądu).",

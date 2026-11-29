@@ -1,7 +1,12 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { CalendarDays, MapPin, MessageSquare, NotebookPen, Store } from "lucide-react";
 
-import { getBookingRequestsSeenAt, listMyBookings, type BookingRow } from "@/lib/booking/booking-actions";
+import {
+  getBookingRequestsSeenAt,
+  listMyBookings,
+  listMyPendingIncomingBookings,
+  type BookingRow,
+} from "@/lib/booking/booking-actions";
 import { openBookingConversationAction } from "@/lib/booking/booking-conversation";
 import { BookingRespondButtons } from "@/components/app/booking-respond-buttons";
 import { BookingWithdrawButton } from "@/components/app/booking-withdraw-button";
@@ -80,10 +85,10 @@ export default async function BookingsPage({
   const tProposeForm = await getTranslations("scouting.booking");
   // The "read again" wording is the home regions' own (one retry, one wording).
   const tRetry = await getTranslations("homeRegions");
-  const [result, workspace, seenAt] = await Promise.all([
-    listMyBookings(),
+  const [result, workspace, watermark] = await Promise.all([
+    incomingOnly ? listMyPendingIncomingBookings() : listMyBookings(),
     focused ? null : getWorkspaceContext().catch(() => null),
-    responsesOnly ? getBookingRequestsSeenAt() : null,
+    incomingOnly ? null : getBookingRequestsSeenAt(),
   ]);
   // Only an organization proposes bookings. A person with no organization
   // has never sent one and cannot, so "Offers you sent — workers you offered
@@ -100,9 +105,9 @@ export default async function BookingsPage({
 
   return (
     <div className="flex flex-col gap-6" data-testid="bookings-page">
-      {/* Opening this page IS the read event for booking responses — clears
-          the "new responses" dashboard/bell markers (audit PR5). */}
-      {!incomingOnly && result.kind === "ok" && <MarkBookingsSeen />}
+      {/* The existing receipt advances to the current time across all
+          bookings. Only the full register opens that read boundary. */}
+      {!focused && result.kind === "ok" && watermark && watermark.kind !== "unavailable" && <MarkBookingsSeen />}
       <header className="flex flex-col gap-1">
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("eyebrow")}
@@ -131,7 +136,7 @@ export default async function BookingsPage({
         >
           {t("unavailable")}
         </p>
-      ) : result.kind === "read-failed" ? (
+      ) : result.kind === "read-failed" || (responsesOnly && watermark?.kind === "unavailable") ? (
         // UNKNOWN is not ZERO: a failed read is named and can be retried —
         // never rendered as "no proposals yet" (row 5.13 follow-up).
         <div
@@ -153,7 +158,7 @@ export default async function BookingsPage({
             title={incomingOnly && tNotice ? tNotice("pending_bookings") : t("incoming.title")}
             help={t("incoming.help")}
             empty={incomingOnly ? "0" : t("incoming.empty")}
-            rows={incomingOnly ? result.incoming.filter((row) => row.status === "proposed") : result.incoming}
+            rows={result.incoming}
             t={t}
             direction="incoming"
             nowIso={nowIso}
@@ -189,12 +194,21 @@ export default async function BookingsPage({
               ) : null
             }
           />}
-          {!incomingOnly && (responsesOnly || result.outgoing.length > 0 || mayHaveSent) ? (
+          {responsesOnly && (
+            <Link
+              href="/dashboard/bookings#booking-outgoing"
+              data-testid="booking-responses-open-register"
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-3 text-sm text-text-secondary hover:bg-ink-700"
+            >
+              {t("outgoing.title")}
+            </Link>
+          )}
+          {!incomingOnly && (responsesOnly ? watermark?.kind === "seen" : result.outgoing.length > 0 || mayHaveSent) ? (
           <Section
             title={responsesOnly && tNotice ? tNotice("booking_responses") : t("outgoing.title")}
             help={t("outgoing.help")}
             empty={responsesOnly ? "0" : t("outgoing.empty")}
-            rows={responsesOnly ? ownerResponsesSince(result.outgoing, seenAt) : result.outgoing}
+            rows={responsesOnly && watermark?.kind === "seen" ? ownerResponsesSince(result.outgoing, watermark.seenAt) : result.outgoing}
             t={t}
             direction="outgoing"
             nowIso={nowIso}
@@ -422,7 +436,7 @@ function Section({
   renderManage?: (row: BookingRow) => React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3">
+    <section id={direction === "outgoing" ? "booking-outgoing" : undefined} className="flex scroll-mt-20 flex-col gap-3">
       <div className="flex flex-col gap-0.5">
         <h2 className="font-display text-lg font-semibold text-text-primary">{title}</h2>
         <p className="text-xs text-text-secondary">{help}</p>

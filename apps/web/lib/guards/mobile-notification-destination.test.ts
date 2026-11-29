@@ -51,7 +51,10 @@ describe("mobile notification destination", () => {
       const meta = { decision };
       expect(
         notificationDestination(notificationEventHref("journal_entry", meta), notificationRenderedType("journal_review_decided", meta)),
-      ).toEqual({ kind: "web", path: "/dashboard/journal" });
+      ).toEqual({ kind: "web", path: `/dashboard/journal?reviewNotice=unavailable&decision=${decision}#journal-focused-records` });
+      expect(
+        notificationDestination(notificationEventHref("journal_entry", meta, ID), notificationRenderedType("journal_review_decided", meta)),
+      ).toEqual({ kind: "web", path: `/dashboard/journal?reviewNotice=${ID}&decision=${decision}#journal-focused-records` });
       const entry = { ...meta, journalEntryId: ID };
       expect(notificationDestination(notificationEventHref("journal_entry", entry), notificationRenderedType("journal_review_decided", entry)))
         .toEqual({ kind: "web", path: `/dashboard/journal?entry=${ID}#journal-focused-records` });
