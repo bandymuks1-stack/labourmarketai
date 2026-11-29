@@ -82,8 +82,8 @@ export function PremiumActionCard({
   const Link = documentLink ? LocalizedDocumentLink : ClientLink;
   return (
     <Link
-      id={id}
       href={href as "/dashboard"}
+      id={id}
       {...(documentLink ? {} : { prefetch, onNavigate })}
       aria-current={active ? "page" : undefined}
       data-testid={testId}
