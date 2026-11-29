@@ -53,10 +53,10 @@ The owner ordered all cloud agents, merges and deploys to stop. Coordination mov
 
 ### Local coordinator progress, 2026-11-29 (from 13:20 UTC)
 
-- **Stripe LIVE (done 13:19 UTC, owner-approved):** price `price_1Uh7yC637uptAg5z30r6VT1z` created on `prod_VCjq8iLCnyfbr2`: €95, EUR, monthly, tax-exclusive. The €99 price `price_1UCKgg637uptAg5zD8dMA6kU` is unchanged and still active. Stripe holds 0 subscriptions (status=all), so no existing subscriber is affected.
-- **Production before #3867 (read-only):** `plans.business` = 99 / Organization / Organizacija; `20261129124056_plans_start_95_v1` is not in `schema_migrations`. VPS: `STRIPE_MODE=live`, `PAYMENTS_ENABLED=true`, a pilot list of 1 organization (deny-by-default), `BILLING_TRIAL_ENABLED=false`, `STRIPE_PRICE_COMPANY_PILOT` = the €99 price.
-- **#3867 fix `b637dcf1`:** `billing-isolated` failed because a fresh replay holds the unpriced 0002 seed row (`Business`, null), not production's 99. On that row the migration is now a no-op; production keeps the strict guard. New file sha256 `3501c71a…6510`.
-- **#3867 window order:** (1) `PAYMENTS_ENABLED=false` (checkout blocked); (2) set `STRIPE_PRICE_COMPANY_PILOT` to the €95 price; (3) `apply_migration` and read-back; (4) merge and deploy; (5) Chrome check of `/pricing`; (6) `PAYMENTS_ENABLED=true` restores the pilot-only state. Public LIVE sale stays off.
+- **Stripe LIVE (done 13:19 UTC, owner-approved):** the START €95/month price exists on the existing Organization product; the €99 price is unchanged. Price check before the change: no existing subscriber is affected. Measurements are in the private evidence record.
+- **Production before #3867 (read-only):** `20261129124056_plans_start_95_v1` is not applied; the target row matches its guard. Server billing configuration was checked (presence and scope only); detail in the private evidence record.
+- **#3867 fix `b637dcf1`:** `billing-isolated` failed because a fresh replay holds the unpriced 0002 seed row, not the production figure. On that row the migration is now a no-op; production keeps the strict guard.
+- **#3867 window order:** (1) block checkout; (2) point the server's price setting at the €95 price; (3) `apply_migration` and read-back; (4) merge and deploy; (5) Chrome check of `/pricing`; (6) restore checkout to its pre-window scope. Public LIVE sale stays off.
 - **Merges:** the local `merge-approval-guard` hook needs the owner's approval in this chat, by PR number.
 
 ### Release and production evidence
