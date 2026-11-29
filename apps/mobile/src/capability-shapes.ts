@@ -836,5 +836,5 @@ export type MyAbsencesData =
   | { readonly applied: false }
   | { readonly applied: true; readonly workerId: string | null; readonly absences: readonly WorkerAbsence[] };
 export type ManagerAbsencesData =
-  | { readonly applied: false }
+  | { readonly applied: false; readonly readFailed?: true }
   | { readonly applied: true; readonly pending: readonly WorkerAbsence[] };
