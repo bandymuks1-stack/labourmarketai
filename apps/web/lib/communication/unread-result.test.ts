@@ -17,6 +17,7 @@ function fakeClient(opts: {
   user?: { id: string } | null;
   participants?: { data?: Row[]; error?: unknown };
   messages?: { data?: Row[]; error?: unknown };
+  omitParticipantCount?: boolean;
   throws?: boolean;
 }) {
   const user = opts.user === undefined ? { id: "me" } : opts.user;
@@ -26,11 +27,43 @@ function fakeClient(opts: {
     from: (table: string) => {
       if (opts.throws) throw new Error("boom");
       if (table === "conversation_participants") {
-        return { select: () => ({ eq: async () => result(opts.participants) }) };
+        return {
+          select: () => ({
+            eq: (field: string, owner: string) => ({
+              is: (revokedField: string, unrevoked: null) => {
+                const response = result(opts.participants);
+                const rows = response.data
+                  .map((row) => ({ profile_id: user?.id, revoked_at: null, ...row }) as Row)
+                  .filter((row) => row[field] === owner && row[revokedField] === unrevoked);
+                return { order: (column: string) => {
+                  const sorted = [...rows].sort((a, b) => String(a[column]).localeCompare(String(b[column])));
+                  const page = (data: Row[]) => ({ limit: (size: number) => Promise.resolve({
+                    ...response, count: opts.omitParticipantCount ? null : data.length, data: data.slice(0, size),
+                  }) });
+                  return { ...page(sorted), gt: (key: string, cursor: string) => page(sorted.filter(row => String(row[key]) > cursor)) };
+                } };
+              },
+            }),
+          }),
+        };
       }
       return {
         select: () => ({
-          in: () => ({ neq: () => ({ order: () => ({ limit: async () => result(opts.messages) }) }) }),
+          in: (field: string, ids: string[]) => ({
+            neq: (authorField: string, author: string) => ({
+              order: () => ({
+                limit: async (max: number) => {
+                  const response = result(opts.messages);
+                  return {
+                    ...response,
+                    data: response.data
+                      .filter((row) => ids.includes(String(row[field])) && row[authorField] !== author)
+                      .slice(0, max),
+                  };
+                },
+              }),
+            }),
+          }),
         }),
       };
     },
@@ -75,7 +108,38 @@ describe("getUnreadConversationIdsResult", () => {
     expect(r.status === "ok" && r.ids.size).toBe(0);
   });
 
-  it("a successful read returns exactly the threads with someone else's newer message", async () => {
+  it("a busy thread cannot displace the only unread message in a quieter thread", async () => {
+    const m = await load(fakeClient({
+      participants: { data: [
+        { conversation_id: "busy", last_read_at: "2026-11-27T00:00:00Z" },
+        { conversation_id: "quiet", last_read_at: null },
+      ] },
+      messages: { data: [
+        ...Array.from({ length: 501 }, () => ({ conversation_id: "busy", author_id: "other", created_at: "2026-11-26T00:00:00Z" })),
+        { conversation_id: "quiet", author_id: "other", created_at: "2026-11-24T00:00:00Z" },
+      ] },
+    }));
+    const result = await m.getUnreadConversationIdsResult();
+    expect(result.status === "ok" && [...result.ids]).toEqual(["quiet"]);
+  });
+
+  it.each([false, true])("finds the unread thread past the participant cap even with count omitted=%s, excluding revoked", async (omitParticipantCount) => {
+    const m = await load(fakeClient({
+      omitParticipantCount,
+      participants: { data: [
+        ...Array.from({ length: 1001 }, (_, i) => ({ conversation_id: String(i).padStart(4, "0"), last_read_at: null })),
+        { conversation_id: "revoked", last_read_at: null, revoked_at: "2026-11-20T00:00:00Z" },
+      ] },
+      messages: { data: [
+        { conversation_id: "1000", author_id: "other", created_at: "2026-11-26T00:00:00Z" },
+        { conversation_id: "revoked", author_id: "other", created_at: "2026-11-26T00:00:00Z" },
+      ] },
+    }));
+    const result = await m.getUnreadConversationIdsResult();
+    expect(result.status === "ok" && [...result.ids]).toEqual(["1000"]);
+  });
+
+  it("only shows unrevoked personal threads with someone else's newer message", async () => {
     const m = await load(
       fakeClient({
         participants: {
@@ -83,6 +147,9 @@ describe("getUnreadConversationIdsResult", () => {
             { conversation_id: "read", last_read_at: "2026-10-04T10:00:00Z" },
             { conversation_id: "unread", last_read_at: "2026-10-01T10:00:00Z" },
             { conversation_id: "never", last_read_at: null },
+            { conversation_id: "sent", last_read_at: null },
+            { conversation_id: "revoked", last_read_at: null, revoked_at: "2026-10-02T12:00:00Z" },
+            { conversation_id: "foreign", last_read_at: null, profile_id: "other-viewer" },
           ],
         },
         messages: {
@@ -90,6 +157,9 @@ describe("getUnreadConversationIdsResult", () => {
             { conversation_id: "read", author_id: "x", created_at: "2026-10-03T10:00:00Z" },
             { conversation_id: "unread", author_id: "x", created_at: "2026-10-04T10:00:00Z" },
             { conversation_id: "never", author_id: "x", created_at: "2026-09-01T10:00:00Z" },
+            { conversation_id: "sent", author_id: "me", created_at: "2026-10-04T10:00:00Z" },
+            { conversation_id: "revoked", author_id: "x", created_at: "2026-10-04T10:00:00Z" },
+            { conversation_id: "foreign", author_id: "x", created_at: "2026-10-04T10:00:00Z" },
           ],
         },
       }),

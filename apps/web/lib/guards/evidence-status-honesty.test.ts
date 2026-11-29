@@ -122,8 +122,19 @@ describe("Guard: the confirmed state is only shown when real data supports it", 
   it("journal page adds 'confirmed' only when an approved confirmation exists", () => {
     const page = read("app/[locale]/dashboard/journal/page.tsx");
     expect(page).toMatch(
-      /if \(evidenceStatuses\.some\(\(s\) => s === "approved"\)\)\s*\n?\s*journalEvidenceActive\.push\("confirmed"\)/,
+      /const evidenceResultOf = \(e: JournalEntryRow\) =>\s*deriveIndependentReviewResult\(e\.journal_entry_confirmations, user\.id\)/,
     );
+    expect(page).toMatch(
+      /if \(visibleDayGroups\.some\(\(group\) => group\.entries\.some\(\(entry\) => evidenceResultOf\(entry\) === "approved"\)\)\)\s*journalEvidenceActive\.push\("confirmed"\)/,
+    );
+  });
+
+  it("the reviewer inbox uses a real independently confirmed count before activating the chip", () => {
+    const inbox = read("app/[locale]/dashboard/inbox/page.tsx");
+    expect(inbox).toMatch(/if \(!confError && Array\.isArray\(confRows\)\) \{\s*[\s\S]{0,220}const counted = countConfirmedEntriesFromRows\(/);
+    expect(inbox).toMatch(/subject_profile_id: r\.journal_entries\?\.workers\?\.profile_id \?\? null/);
+    expect(inbox).toContain("confirmedCount = counted.confirmed");
+    expect(inbox).toContain('if (confirmedCount !== null && confirmedCount > 0) reviewLegend.push("confirmed")');
   });
 
   it("the strip component never hardcodes an always-confirmed state", () => {
