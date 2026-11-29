@@ -82,6 +82,12 @@ describe("staffing-agency mode is a typed view on the company room", () => {
     );
     const agencyImports =
       companyPage.match(/@\/lib\/agency\/[a-z-]+/g) ?? [];
+    // This is the canonical bridge's placement-aware predicate, shared with
+    // the attention count. Only its named pure import serves this pane.
+    const bridgeModel = companyPage.match(/import\s+([^;]+?)\s+from "@\/lib\/agency\/bridge-model"/g);
+    expect(bridgeModel).toEqual(['import { sharedNeedsAwaitingWorker } from "@/lib/agency/bridge-model"']);
+    expect(companyPage).toMatch(/const awaitingOfferIds = awaitingOfferOnly\s*\? new Set\(sharedNeedsAwaitingWorker\(bridgeShared, bridgeProgress, delegatedPlacements\)/);
+    expect(companyPage).toMatch(/visibleShared[\s\S]*?row\.status !== "closed" && row\.status !== "draft" && awaitingOfferIds\.delete\(row\.requestId\)/);
     for (const imp of agencyImports) {
       expect([
         "@/lib/agency/clients",
@@ -89,6 +95,7 @@ describe("staffing-agency mode is a typed view on the company room", () => {
         "@/lib/agency/clients-actions",
         // real two-subject bridge (issue #859) — read service imported by the page
         "@/lib/agency/bridge-read",
+        "@/lib/agency/bridge-model",
         // the agency's delegated demand + placement lifecycle (owner 2026-09-28)
         "@/lib/agency/delegation-read",
       ]).toContain(imp);

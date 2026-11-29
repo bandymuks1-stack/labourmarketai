@@ -5,7 +5,8 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getSessionProfile } from "@/lib/auth/session-profile";
-import { getWorkerCoreRow } from "@/lib/data/worker-core";
+import { getWorkerCoreRow, readWorkerCoreRow } from "@/lib/data/worker-core";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { createClient } from "@/lib/supabase/server";
 import {
   ABSENCE_STATUSES,
@@ -37,6 +38,9 @@ export {
 
 const RELATION_NOT_FOUND = "42P01";
 const UNDEFINED_COLUMN = "42703";
+const MANAGER_QUEUE_LIMIT = 200;
+const ADMIN_AUTHORITY_BATCH = 10;
+const ADMIN_DETAILS_BATCH = 50;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(c: SupabaseClient): any {
@@ -109,6 +113,37 @@ async function callerWorkerId(): Promise<string | null> {
   return (await getWorkerCoreRow())?.id ?? null;
 }
 
+/** Resolve only the record named by the notice, under the normal caller's RLS. */
+export async function readAbsenceNotice(id: unknown, userId: string, isManager: boolean): Promise<
+  | { kind: "own" | "review"; absence: WorkerAbsence }
+  | { kind: "unavailable" | "read-failed" }
+> {
+  if (!isUuid(id)) return { kind: "unavailable" };
+  const supabase = await createClient();
+  const self = await readWorkerCoreRow({ supabase, userId });
+  if (!self.ok) return { kind: "read-failed" };
+  const selfWorkerId = self.value?.id ?? null;
+  if (!selfWorkerId && !isManager) return { kind: "unavailable" };
+  let query = asAny(supabase).from("worker_absences")
+    .select("id, worker_id, requested_by, absence_type, start_date, end_date, half_day, status, workers(display_name)")
+    .eq("id", id);
+  if (!isManager) query = query.eq("worker_id", selfWorkerId);
+  const { data, error } = await query.maybeSingle();
+  if (error) return { kind: "read-failed" };
+  if (!data) return { kind: "unavailable" };
+  const own = data.worker_id === selfWorkerId;
+  if (!own && (!isManager || data.requested_by === userId || data.status !== "requested")) return { kind: "unavailable" };
+  if (!own) {
+    // Operators may read more rows than they can decide. Use the mutation's own authority predicate.
+    const authority = await asAny(supabase).rpc("caller_manages_worker_absence", { p_worker_id: data.worker_id });
+    if (authority.error) return { kind: "read-failed" };
+    if (authority.data !== true) return { kind: "unavailable" };
+  }
+  const absence = toAbsence({ ...data, note: null }, own ? null : data.workers?.display_name ?? null);
+  if (!absence) return { kind: "read-failed" };
+  return { kind: own ? "own" : "review", absence };
+}
+
 /** Pending absence requests for workers the caller manages (RLS-scoped).
  *  ONE read per server render per client (perf 2026-10-23: the bell, the
  *  company home and the opening brief each read the same list) — request
@@ -121,36 +156,81 @@ export async function getManagerPendingAbsences(): Promise<ManagerAbsencesData> 
 const readManagerPendingAbsencesOnce = cache(async function readManagerPendingAbsences(
   supabase: SupabaseClient,
 ): Promise<ManagerAbsencesData> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) return { applied: false, readFailed: true };
   if (!user) return { applied: false };
 
-  // The own worker id only filters the result (nobody reviews their own time
-  // off), so it is read alongside the list, not before it.
-  const [selfWorkerId, res] = await Promise.all([
-    callerWorkerId(),
-    asAny(supabase)
-      .from("worker_absences")
-      .select("id, worker_id, absence_type, start_date, end_date, half_day, note, status, workers(display_name)")
-      .eq("status", "requested")
-      .order("start_date", { ascending: true })
-      .limit(200),
-  ]);
-
-  if (res.error) {
-    if (res.error.code === RELATION_NOT_FOUND || res.error.code === UNDEFINED_COLUMN) {
-      return { applied: false };
+  try {
+    const [self, admin] = await Promise.all([
+      readWorkerCoreRow({ supabase, userId: user.id }),
+      supabase.rpc("is_admin"),
+    ]);
+    if (!self.ok || (self.value && !self.value.id) || admin.error || typeof admin.data !== "boolean") {
+      return { applied: false, readFailed: true };
     }
-    return { applied: true, pending: [] };
+    const selfWorkerId = self.value?.id ?? null;
+    const request = (columns: string) => {
+      const query = asAny(supabase).from("worker_absences").select(columns)
+        .eq("status", "requested").neq("requested_by", user.id);
+      return selfWorkerId ? query.neq("worker_id", selfWorkerId) : query;
+    };
+    const ordered = (columns: string) => request(columns)
+      .order("start_date", { ascending: true }).order("id", { ascending: true });
+    const detailColumns = "id, worker_id, requested_by, absence_type, start_date, end_date, half_day, note, status, workers(display_name)";
+    type Candidate = { id: string; worker_id: string; requested_by: string };
+    type Detail = Row & Candidate & { workers?: { display_name?: string | null } };
+    const otherWorker = (row: Candidate) => row.worker_id !== selfWorkerId && row.requested_by !== user.id;
+    const rows: Detail[] = [];
+
+    if (!admin.data) {
+      const result = await ordered(detailColumns).limit(MANAGER_QUEUE_LIMIT);
+      if (result.error) return managerQueueReadError(result.error.code);
+      rows.push(...(result.data as Detail[]));
+    } else {
+      // The administrator's SELECT policy is broader than the review RPC.
+      // Load no names, reasons, or notes until the workers are authorized.
+      const result = await ordered("id, worker_id, requested_by").limit(MANAGER_QUEUE_LIMIT + 1);
+      if (result.error) return managerQueueReadError(result.error.code);
+      const candidates = (result.data as Candidate[]).filter(otherWorker);
+      if (result.data.length > MANAGER_QUEUE_LIMIT) return { applied: false, readFailed: true };
+      const workerIds = [...new Set(candidates.map((row) => row.worker_id))];
+      const managed = new Set<string>();
+      for (let start = 0; start < workerIds.length; start += ADMIN_AUTHORITY_BATCH) {
+        const ids = workerIds.slice(start, start + ADMIN_AUTHORITY_BATCH);
+        const checks = await Promise.all(ids.map((id) => asAny(supabase)
+          .rpc("caller_manages_worker_absence", { p_worker_id: id })));
+        for (const [index, check] of checks.entries()) {
+          if (check.error || typeof check.data !== "boolean") return { applied: false, readFailed: true };
+          if (check.data) managed.add(ids[index]!);
+        }
+      }
+      const admitted = new Map(candidates.filter((row) => managed.has(row.worker_id))
+        .map((row) => [row.id, row.worker_id]));
+      const ids = [...admitted.keys()];
+      for (let start = 0; start < ids.length; start += ADMIN_DETAILS_BATCH) {
+        const details = await request(detailColumns).in("id", ids.slice(start, start + ADMIN_DETAILS_BATCH));
+        if (details.error) return managerQueueReadError(details.error.code);
+        rows.push(...(details.data as Detail[]).filter((row) => admitted.get(row.id) === row.worker_id));
+      }
+      const order = new Map(ids.map((id, index) => [id, index]));
+      rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+    }
+
+    const pending = rows.filter(otherWorker)
+      .map((r) => toAbsence(r, r.workers?.display_name ?? null))
+      .filter((a): a is WorkerAbsence => a !== null);
+    return { applied: true, pending: pendingAbsenceReviews(pending, selfWorkerId) };
+  } catch {
+    return { applied: false, readFailed: true };
   }
-  const rows = ((res.data ?? []) as (Row & { workers?: { display_name?: string | null } })[])
-    .map((r) => toAbsence(r, r.workers?.display_name ?? null))
-    .filter((a): a is WorkerAbsence => a !== null);
-  // The `self` branch of the SELECT policy hands back the caller's OWN
-  // request; nobody reviews their own time off. See pendingAbsenceReviews.
-  return { applied: true, pending: pendingAbsenceReviews(rows, selfWorkerId) };
 });
+
+function managerQueueReadError(code?: string): ManagerAbsencesData {
+  if (code === RELATION_NOT_FOUND || code === "PGRST205" || code === UNDEFINED_COLUMN) {
+    return { applied: false };
+  }
+  return { applied: false, readFailed: true };
+}
 
 /**
  * How many absence requests are waiting on THIS person — the notification
@@ -161,24 +241,19 @@ const readManagerPendingAbsencesOnce = cache(async function readManagerPendingAb
  * every count for every role in one pass, so without this gate a worker's bell
  * would carry a review row the page would never show them.
  *
- * Returns 0 — never throws — on: signed out, a non-reviewing role, and the
- * unapplied-migration states the read model already reports as
- * `applied: false`.
+ * A missing count does not produce a badge. Keep unreadable distinct from
+ * the genuine zero for a known role that never reviews.
  */
-export async function getPendingAbsenceReviewCount(): Promise<number> {
+export async function getPendingAbsenceReviewCount(): Promise<number | null> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error) return null;
   if (!user) return 0;
 
-  // The role comes from the request-cached session profile row (perf
-  // 2026-10-23) — the same `profiles.active_role` this used to re-read. A
-  // failed profile read is `profile: null` there, which reviews nothing:
-  // exactly what the old `.single()` read answered on an error.
-  const { profile } = await getSessionProfile();
+  const { profile, profileRead } = await getSessionProfile();
+  if (profileRead === "failed") return null;
   if (!canReviewAbsences(profile?.active_role)) return 0;
 
   const data = await getManagerPendingAbsences();
-  return data.applied ? data.pending.length : 0;
+  return data.applied ? data.pending.length : null;
 }
