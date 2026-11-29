@@ -33,7 +33,7 @@ The owner ordered all cloud agents, merges and deploys to stop. Coordination mov
 - **Merged today:** #3858 (handoff), #3861 (inventory), #3859, #3860, #3752 (tier decision record). Lane D merged #3670 by itself.
 - **Ready but NOT merged:**
   - #3417 VIP: owner-approved, review "no" on `7af54dd4`, CI green. Merge and deploy when the local coordinator decides.
-  - #3867 START €95 (RED): review "no" on `8df86c39`. Order: (1) the owner's local session creates the €95 price on `prod_VCjq8iLCnyfbr2` (owner approved 2026-11-29); (2) apply the migration `20261129124056_plans_start_95_v1` with MCP `apply_migration`; (3) set `STRIPE_PRICE_COMPANY_PILOT` with `ops/vps/lm-env-set.sh`; (4) merge #3867. Live selling still needs a separate owner permission.
+  - #3867 START €95 (RED): review "no" on `8df86c39`. Order: (1) the owner's local session creates the €95 price (owner approved 2026-11-29); (2) apply the migration `20261129124056_plans_start_95_v1` with MCP `apply_migration`; (3) set `STRIPE_PRICE_COMPANY_PILOT` with `ops/vps/lm-env-set.sh`; (4) merge #3867. Live selling still needs a separate owner permission.
   - #3865 (this register rule PR): CI was running, not reviewed.
 - **Pushed, waiting for CI and review:**
   - UI: #3708, #3709, #3721.
