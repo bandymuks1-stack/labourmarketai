@@ -2,6 +2,8 @@ import { expect, test, type Browser, type Locator, type Page } from "@playwright
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
+import { clickUntilVisible } from "./click-until-visible";
+
 /**
  * TWO EXAMPLE CVs, SCREENSHOTTED (owner decision 2026-11-14: a CI check with
  * synthetic test accounts; screenshots kept as CI artifacts).
@@ -76,16 +78,9 @@ async function db<T>(path: string): Promise<T> {
 }
 
 /** Click until the expected result shows: a click before hydration is a no-op. */
-async function clickUntil(target: Locator, result: Locator, timeout = 60_000): Promise<void> {
-  await expect(async () => {
-    if (!(await result.isVisible().catch(() => false))) await target.click({ timeout: 5_000 });
-    await expect(result).toBeVisible({ timeout: 5_000 });
-  }).toPass({ timeout });
-}
-
 async function choose(page: Page, listbox: Locator, name: RegExp): Promise<void> {
   const option = page.getByRole("option", { name }).first();
-  await clickUntil(listbox, option);
+  await clickUntilVisible(listbox, option);
   await option.click();
 }
 
@@ -118,7 +113,7 @@ async function fillProfile(page: Page, ex: Example): Promise<void> {
   // Education.
   const education = page.getByTestId("worker-education");
   await expect(education).toBeVisible({ timeout: 30_000 });
-  await clickUntil(education.getByTestId("worker-education-add-open"), education.getByTestId("worker-education-form"));
+  await clickUntilVisible(education.getByTestId("worker-education-add-open"), education.getByTestId("worker-education-form"));
   await education.getByTestId("worker-education-institution").fill(ex.school);
   await choose(page, education.getByTestId("worker-education-type"), ex.educationType);
   await education.getByTestId("worker-education-save").click();
@@ -129,7 +124,7 @@ async function fillProfile(page: Page, ex: Example): Promise<void> {
     await page.goto(`${BASE}/en/dashboard/profile#capabilities`);
     await page.reload();
     const main = page.getByRole("main");
-    await clickUntil(main.getByTestId("add-experience-open"), main.getByTestId("add-experience-form"));
+    await clickUntilVisible(main.getByTestId("add-experience-open"), main.getByTestId("add-experience-form"));
     await main.getByTestId("add-experience-title").fill(job.title);
     await main.getByTestId("add-experience-start-year").fill(job.from);
     if (job.to === null) {
@@ -144,15 +139,24 @@ async function fillProfile(page: Page, ex: Example): Promise<void> {
 }
 
 /** What the CV must say: exactly what was entered, with education marked as stated by the person. */
-async function checkCv(page: Page, ex: Example): Promise<void> {
-  await page.goto(`${BASE}/en/cv`);
+// The Living CV shows one block at a time (`?tab=`, `CvTabPanel` hides the
+// others): work history is in `experience` (the default), education and
+// languages in `documents`. Each is checked and captured on its own block.
+const CV_TABS = ["experience", "documents"] as const;
+type CvTab = (typeof CV_TABS)[number];
+
+async function checkCv(page: Page, ex: Example, tab: CvTab): Promise<void> {
+  await page.goto(`${BASE}/en/cv?tab=${tab}`);
   const main = page.getByRole("main").first();
   await expect(main).toBeVisible({ timeout: 30_000 });
   await expect(main).toContainText(ex.name, { timeout: 30_000 });
-  await expect(page.getByTestId("cv-education-row").filter({ hasText: ex.school })).toBeVisible();
-  await expect(page.getByTestId("cv-education-self-stated"), "education is marked as the person's own statement").toBeVisible();
-  await expect(page.getByTestId("cv-languages")).toContainText(ex.language.shown);
-  for (const job of ex.jobs) await expect(main, `work line "${job.title}"`).toContainText(job.title);
+  if (tab === "experience") {
+    for (const job of ex.jobs) await expect(main, `work line "${job.title}"`).toContainText(job.title);
+  } else {
+    await expect(page.getByTestId("cv-education-row").filter({ hasText: ex.school })).toBeVisible();
+    await expect(page.getByTestId("cv-education-self-stated"), "education is marked as the person's own statement").toBeVisible();
+    await expect(page.getByTestId("cv-languages")).toContainText(ex.language.shown);
+  }
 }
 
 async function shoot(browser: Browser, address: string, ex: Example): Promise<void> {
@@ -177,14 +181,16 @@ async function shoot(browser: Browser, address: string, ex: Example): Promise<vo
         await page.locator('input[name="password"]').fill(PASSWORD);
         await page.locator('form button[type="submit"]').first().click();
         await page.waitForURL(/\/en\/dashboard/, { timeout: 60_000 });
-        await checkCv(page, ex);
-        await page.waitForLoadState("networkidle").catch(() => {});
-        expect(await page.evaluate(() => document.documentElement.dataset.theme), "theme applied").toBe(theme);
-        const over = await page.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        );
-        expect(over, `${ex.key} ${size.label} ${theme}: no sideways scrolling`).toBeLessThanOrEqual(1);
-        await page.screenshot({ path: join(OUT, `cv-${ex.key}-${size.label}-${theme}.png`), fullPage: true });
+        for (const tab of CV_TABS) {
+          await checkCv(page, ex, tab);
+          await page.waitForLoadState("networkidle").catch(() => {});
+          expect(await page.evaluate(() => document.documentElement.dataset.theme), "theme applied").toBe(theme);
+          const over = await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          );
+          expect(over, `${ex.key} ${tab} ${size.label} ${theme}: no sideways scrolling`).toBeLessThanOrEqual(1);
+          await page.screenshot({ path: join(OUT, `cv-${ex.key}-${tab}-${size.label}-${theme}.png`), fullPage: true });
+        }
       } finally {
         await ctx.close();
       }
@@ -207,7 +213,7 @@ for (const ex of EXAMPLES) {
         `worker_education?profile_id=eq.${profile.id}&select=institution_name`,
       );
       expect(edu.map((e) => e.institution_name)).toEqual([ex.school]);
-      await checkCv(page, ex);
+      for (const tab of CV_TABS) await checkCv(page, ex, tab);
     } finally {
       await ctx.close();
     }

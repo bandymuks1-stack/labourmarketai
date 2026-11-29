@@ -24,7 +24,7 @@ name: Signup Isolated (local Supabase)
 #     2026-11-21, synthetic worker), and cv-shown-twice-isolated uploads its
 #     375 / 390 / 768 / 1440 px Living CV screenshots as `cv-shown-twice`
 #     (owner P0 2026-11-23, synthetic worker), and cv-examples-isolated uploads
-#     its two example CVs at 375 / 1440 px, light and dark, as `cv-examples`
+#     its two example CVs (experience and documents blocks) at 375 / 1440 px, light and dark, as `cv-examples`
 #     (owner decision 2026-11-14, two synthetic accounts in two sectors).
 #     No other walk's output is kept.
 
