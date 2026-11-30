@@ -49,29 +49,20 @@ the route calls `markCheckoutOperationFailed()`, and that writes
 row. The route then answers HTTP 400 `{ ok:false, reason }`. Nothing else
 records it: there is no server log line and no funnel event.
 
-**What production shows (read-only SQL, 2026-10-23):**
+**What production showed (read-only, 2026-10-23).** Detailed production
+evidence (rows, timestamps, amounts, identifiers, event counts) is kept in the
+owner's private Internal Brain (labourmarketai namespace), not in this public
+repository (AGENTS.md § Capability pre-flight). Status-level conclusions only:
 
-| created (UTC) | plan | status | test_mode | provider_session_id | failure_reason |
-|---|---|---|---|---|---|
-| 2026-09-05 19:25 | company_pilot | expired | false | `cs_live_…` | null |
-| 2026-09-22 07:33 | company_pilot | open (past expiry) | false | `cs_live_…` | null |
-| 2026-10-02 16:08 | company_pilot | open (past expiry) | false | `cs_live_…` | null |
-
-No row is `failed`. All three have a live Checkout Session id, so **Stripe
-created all three live sessions with `automatic_tax.enabled = true`**. The
-starting hypothesis ("Stripe rejects the session, so the €99 path cannot take
-a payment") is **not** what happened, at least up to 2026-10-02. Stripe
-refuses `automatic_tax` only when Stripe Tax is not set up on the account at
-all (no head-office address / tax settings). It accepts the session when tax
-settings exist but no tax **registration** has been added, and it then
-calculates **0 VAT** everywhere.
-
-Live webhook events received so far: one `checkout.session.completed`, one
-`invoice.paid` and one `invoice.payment_succeeded`, all from the €1 pass on
-2026-10-23. There has been no live `checkout.session.expired`, which is why two
-rows still say `open` after their expiry. That is harmless, because admission
-closes a stale row on the next click (`isOperationReusable`), but the evidence
-table is misleading (see §5).
+- No live subscription Checkout session had been refused. Stripe accepted
+  sessions created with `automatic_tax.enabled = true`. Stripe refuses
+  `automatic_tax` only when Stripe Tax is not set up on the account at all. It
+  accepts it when tax settings exist but no tax **registration** has been
+  added, and then calculates **0 VAT**.
+- No live Organization-plan subscription had completed.
+- Expired Checkout operations can stay `open` in `billing_checkout_operations`
+  because the live endpoint does not receive `checkout.session.expired` (§5).
+  Admission closes a stale row on the next click (`isOperationReusable`).
 
 **Not verifiable from the repo:** the live Stripe dashboard state (Tax status,
 head-office address, registrations, whether the €99 price's tax behaviour is
@@ -160,7 +151,7 @@ The live webhook endpoint has not delivered `checkout.session.expired`, so
 expired operations stay `open` in the evidence table. To fix it, subscribe the
 live endpoint to `checkout.session.expired` (a Stripe dashboard act by the owner).
 
-## 6. Recommendation
+## 6. Recommendation (superseded by the owner decision above)
 
 The owner recorded a refusal of Stripe Tax registration on 2026-10-23, so the
 consistent path is **Option B**. The prices should be **VAT-inclusive**, which
@@ -186,37 +177,15 @@ LT-registered seller selling SaaS to EU businesses and consumers before any
   the VAT number at
   https://ec.europa.eu/taxation_customs/vies/ (LT 100010790613).
 
-**€1 pilot pass — completed end to end in live mode.**
-- Stripe → webhook: `checkout.session.completed` (livemode, `mode=payment`,
-  `payment_status=paid`, `amount_total=100` EUR, purpose `lm_pilot_pass`,
-  `pilot_days=30`), plus `invoice.paid` and `invoice.payment_succeeded`. All
-  three arrived within about 2 s of the event (2026-10-23 05:34:48 UTC) and are
-  `processed=true` with no error.
-- Database: one `billing_subscriptions` row, `pilotpass_cs_live_…`,
-  `plan_key=company_pilot`, `status=active`, `test_mode=false`,
-  `cancel_at_period_end=true`, `current_period_end=2026-11-22 05:34:48 UTC`,
-  organization 20b2c802-….
-- Entitlements: `getEffectiveEntitlements` reads that row (organization
-  subject, `test_mode` matching the live config). `effectivePilotPassStatus`
-  keeps it `active` until 2026-11-22 05:34:48 and `expired` after, so the
-  organization holds the Organization plan for 30 days.
-- Cancellation: by design there is nothing to cancel. It is a one-time
-  payment, no Stripe subscription exists, nothing renews, and access ends by
-  itself on 2026-11-22. A refund (`charge.refunded`) is recorded but does not
-  revoke access, which is by design (webhook-core). **Not tested:** cancelling
-  a real recurring €99 subscription (portal → `customer.subscription.deleted`).
-  That needs a paid €99 subscription first.
-
-**The three €99 Checkout sessions — created, NOT paid.**
-- All three operations have a `cs_live_…` session id. None is `completed`, and
-  `completed_at` is null.
-- No live `checkout.session.completed` exists for them. The only live one is the
-  €1 pass. There is no live `billing_subscriptions` row other than the
-  pilot pass.
-- Caveat: the earliest live webhook event stored is from 2026-10-23. A payment
-  in September would only be missed if the live webhook endpoint did not exist
-  yet. To rule that out finally, check Stripe → Payments for €99 charges,
-  which also needs the dashboard.
+**Payment chain and the Organization-plan sessions.** The transaction-level
+verification is in the private Internal Brain record for this memo. In
+summary: the one-time pilot-pass chain (payment → signed webhook →
+`billing_subscriptions` → entitlements) was verified end to end in live mode.
+The pass has no renewal and nothing to cancel. A refund is recorded and does not
+revoke access, by design (webhook-core). No subscription Checkout session had
+been paid. **Not tested:** cancelling a real recurring subscription (portal →
+`customer.subscription.deleted`), which needs a paid subscription first. To
+rule out unrecorded payments finally, check Stripe → Payments in the dashboard.
 
 **Code change prepared (draft, not merged):** keeps `automatic_tax` and both pin
 tests. It removes the customer-facing VAT promise from
