@@ -116,6 +116,7 @@ function matchTerm(r: Record<string, unknown>, term: string): boolean {
   const [col, op, ...rest] = term.split(".");
   const val = rest.join(".");
   if (op === "is" && val === "null") return (r[col] ?? null) === null;
+  if (op === "eq") return String(r[col] ?? "") === val;
   if (op === "lte") return typeof r[col] === "string" && Date.parse(r[col] as string) <= Date.parse(val);
   throw new Error(`fake: unsupported filter ${term}`);
 }

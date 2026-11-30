@@ -257,6 +257,40 @@ describe("upsertTaxEvidence", () => {
     expect(calls2.find((c) => c.op === "update")!.args[0]).toMatchObject({ tax_id_verification_status: "verified", review_required: false });
   });
 
+  // Codex #2685: a retained (stored) verification must still be the one read at write time.
+  it("a verification that lands between the read and the write is not overwritten by a retained-status decision", async () => {
+    const pendingAt = "2026-11-30T09:00:00.000Z";
+    let selects = 0;
+    let updates = 0;
+    const calls = installFakeAdmin((c) => {
+      if (c.op === "select") {
+        selects += 1;
+        return {
+          data:
+            selects === 1
+              ? { id: "row-1", last_event_created_at: null, reviewed_at: null, tax_id_verification_status: "pending", tax_id_verification_event_at: pendingAt }
+              : { id: "row-1", last_event_created_at: null, reviewed_at: null, tax_id_verification_status: "verified", tax_id_verification_event_at: "2026-11-30T09:01:00.000Z" },
+        };
+      }
+      updates += 1;
+      // The first UPDATE still expects pending; the verified event changed it.
+      return updates === 1 ? { data: [] } : {};
+    });
+    // The capture read failed ("unknown"): the stored status is retained.
+    const r = await upsertTaxEvidence({ evidence: DE_REVERSE, testMode: true, verification: { status: "unknown", verifiedName: null }, event: EVENT });
+    expect(r).toBe("ok");
+    const ups = calls.filter((c) => c.op === "update");
+    expect(ups).toHaveLength(2);
+    const firstOr = ups[0].filters.find(([k]) => k === "or")![1] as string;
+    expect(firstOr).toContain("tax_id_verification_status.eq.pending");
+    expect(firstOr).toContain(`tax_id_verification_event_at.lte.${pendingAt}`);
+    expect(ups[0].args[0]).toMatchObject({ review_required: true });
+    // Re-decided on the fresh verified row: no review, the verified status kept.
+    expect(ups[1].args[0]).toMatchObject({ review_required: false });
+    expect(ups[1].args[0]).not.toHaveProperty("tax_id_verification_status");
+    expect(ups[1].filters.find(([k]) => k === "or")![1]).toContain("tax_id_verification_status.eq.verified");
+  });
+
   it("a capture read OLDER than the stored verification keeps the stored result", async () => {
     const stored = "2026-11-30T09:05:00.000Z";
     const calls = installFakeAdmin((c) =>

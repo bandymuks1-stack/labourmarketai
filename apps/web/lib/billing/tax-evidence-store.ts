@@ -196,12 +196,21 @@ async function upsertOnce(input: UpsertInput): Promise<Attempt> {
 
   const groups: string[] = [];
   if (eventAt) groups.push(notNewerThan("last_event_created_at", eventAt));
+  const storedAtIso = storedAt !== null ? new Date(storedAt).toISOString() : null;
   if (!keepStored) {
     // With a watermark: no newer verification than this read. Without one:
     // the stored verification is unchanged since it was read.
-    const seenAt = watermark ?? (storedAt !== null ? new Date(storedAt).toISOString() : null);
+    const seenAt = watermark ?? storedAtIso;
     groups.push(
       seenAt ? notNewerThan("tax_id_verification_event_at", seenAt) : "tax_id_verification_event_at.is.null",
+    );
+  } else {
+    // The review decision used the STORED verification: it must still be the
+    // one read (same status, no newer verification), or the decision is
+    // retaken on the fresh row.
+    groups.push(`tax_id_verification_status.eq.${storedStatus}`);
+    groups.push(
+      storedAtIso ? notNewerThan("tax_id_verification_event_at", storedAtIso) : "tax_id_verification_event_at.is.null",
     );
   }
   let q = sb.from("billing_tax_evidence").update(data).eq("id", existing.id);
