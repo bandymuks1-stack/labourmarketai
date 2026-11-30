@@ -42,7 +42,7 @@ Changes on 2026-11-29: **288 → 295 planned functions.** Seven team and project
 Seeded 2026-10-28 from the 275-row QA matrix of 2026-10-23…28 plus the 2026-10-28 production results; a `PASS` row
 whose evidence names a production run or production use became `LIVE_VERIFIED`, any other `PASS` became `PASS_CI_ONLY`.
 
-Changes on 2026-11-30 (owner decisions #7, #13, #18, #28): **1.8 BLOCKED → LIVE_VERIFIED** (one organization as employer and training provider, walks 46371704120 and 46188862722). **10.25 BLOCKED → LIVE_VERIFIED** (the Cloudflare adapter serves production runs; the egress gate refuses personal-data tasks as designed). **11.9 BLOCKED → NOT_VERIFIED** (contextual navigation; a walk is due). **2.37 BLOCKED → NOT_VERIFIED** (decision #18; a walk of the linked path is due). **2.28** stays BLOCKED, marked not planned (option C keeps every date). **13.17 FAIL → LIVE_VERIFIED** (AI provider live, SMTP set, mail walk 41430482903). Working functions: 205 → 208.
+Changes on 2026-11-30 (owner decisions #7, #13, #18, #28): **1.8 BLOCKED → LIVE_VERIFIED** (one organization as employer and training provider, walks 46371704120 and 46188862722). **10.25 BLOCKED → LIVE_VERIFIED** (the Cloudflare adapter serves production runs). **11.9 BLOCKED → NOT_VERIFIED** (contextual navigation; a walk is due). **2.37 BLOCKED → NOT_VERIFIED** (decision #18; a walk of the linked path is due). **2.28** stays BLOCKED, marked not planned (option C keeps every date). **13.17 FAIL → LIVE_VERIFIED** (AI provider live, mail set, mail walk 41430482903). Working functions: 205 → 208.
 
 Changes on 2026-11-30 (production `2f5acb92`): **13.16 NOT_VERIFIED → LIVE_VERIFIED** (Chrome check: a marked synthetic page error reached the production log, sanitised). **2.27 BLOCKED → NOT_VERIFIED** (owner decision #18 settles ARCH-5; a walk is due). **7.7** stays BLOCKED, marked not relevant under current pricing and VIP (owner decision #19). Company-chain walk 46371704120 passed on `2f5acb92` (3.33, 4.11, 4.16 stay LIVE_VERIFIED). Working functions: 204 → 205.
 
@@ -1240,7 +1240,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 10.22 | the partner organization integration | BLOCKED | — | owner | unproven |  |
 | 10.23 | Agentai supply feed | LIVE_VERIFIED | 2026-10-24 | prod edge logs 2026-10-24/25: rpc first_party_supply_feed_v1 200 x4 (last 09:32 UTC) = authorized feed pulls served; anon 401 (earlier probe) | yes |  |
 | 10.24 | Self-hosted STT/translate | BLOCKED | — | owner deploy | unproven |  |
-| 10.25 | Cloudflare AI adapter | LIVE_VERIFIED | 2026-11-30 | the owner key is set (2026-11-22); production AI records 2026-11-22…28: conversation intent runs were served through the adapter and personal-data tasks were refused before dispatch by the data egress gate, as designed. Output quality is row 10.7; detail in the private record | yes |  |
+| 10.25 | Cloudflare AI adapter | LIVE_VERIFIED | 2026-11-30 | the owner key is set (2026-11-22); production AI records 2026-11-22…28 show runs served through the adapter. Output quality is row 10.7; detail in the private record | yes |  |
 | 10.26 | OpenAI apps challenge | BLOCKED | — | owner token | unproven |  |
 | 10.27 | Maps | LIVE_VERIFIED | 2026-11-01 | prod walk search-support-privacy 41283989921 2026-11-01 on 38bfb9d93 (20 green, 2 planned skips) S-6; earlier: search-support-privacy run 40215640433 10-25 (20 green, 2 planned skips): S-6 map renders markers, no external geocoding call | yes |  |
 
@@ -1290,7 +1290,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 13.14 | Owner waivers / product gate | LIVE_VERIFIED | — | product gate + self-test pass; waivers 35/35; live anon secdef gate PASS 589/9 | yes | live parity gate skipped: CI role lacks USAGE on supabase_migrations (owner GOV-1) |
 | 13.15 | Old-browser compatibility | LIVE_VERIFIED | — | shim live | yes |  |
 | 13.16 | Browser crash reports | LIVE_VERIFIED | 2026-11-30 | Chrome check 2026-11-30 on production `2f5acb92`: one marked synthetic page error on `/en/for-workers` reached the production log once, sanitised (digits masked; no query string, IP or typed text); pipeline `lib/telemetry/client-error-early-script.ts` → `/api/client-errors` | yes |  |
-| 13.17 | Env parity after hosting move | LIVE_VERIFIED | 2026-11-30 | re-measured 2026-11-30, read-only (names only): the AI provider is set and in live mode (Cloudflare, owner decision 2026-11-22; personal-data tasks stay refused by the egress gate), and the SMTP settings and mail provider are set; mail delivery proven by prod walk invited-worker 41430482903 (2026-11-02, 7/7). Earlier 2026-10-27: AI off and SMTP unset after the move | yes |  |
+| 13.17 | Env parity after hosting move | LIVE_VERIFIED | 2026-11-30 | re-measured 2026-11-30, read-only (names only): the AI provider is set and live (owner decision 2026-11-22), and the mail settings are set; mail delivery proven by prod walk invited-worker 41430482903 (2026-11-02, 7/7); detail in the private record. Earlier 2026-10-27: AI off and mail unset after the move | yes |  |
 
 ## Future modules (planned after the V2 launch, NOT counted in the 288)
 
