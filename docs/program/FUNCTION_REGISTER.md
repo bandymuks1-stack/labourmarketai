@@ -39,8 +39,6 @@ Full planned scope 2026-11-01: 277 rows − 2 DUPLICATE (7.10 = 4.22, 4.17 = 2.3
 
 Changes on 2026-11-29: **288 → 295 planned functions.** Seven team and project functions, rows 3.37–3.43, were proposed in #3282 (closed 2026-11-27 before the rows landed) and are now added as `NOT_IMPLEMENTED`: none is on `main` 8d5bda5f. Each row names its carrier PR (#3289, #3295; #3275 for the merged part of 3.42). No other status changed. The table above and the tables dated 2026-11-03 or 2026-11-04 keep their own 288 count.
 
-Changes on 2026-11-29 (evening, production `c75970a0`): **11.8 BLOCKED → LIVE_VERIFIED** (its only blocker, RED #2816, is applied; company-governance walk 46308096848 passed on phone). **7.27 FAIL → LIVE_VERIFIED** (#3417, Chrome, both VIP organizations). 7.2 gains isolated proof (billing walk 46313505680, 5/5) and stays PASS_CI_ONLY. 7.28 stays FAIL (live terms lack the B2B clauses). Rows 10.6–10.10, 7.12 and 13.17 say the AI runtime is off: that is out of date (the provider mode is live), so each AI door needs a production check before any status change. Working functions: 201 → 203.
-
 Seeded 2026-10-28 from the 275-row QA matrix of 2026-10-23…28 plus the 2026-10-28 production results; a `PASS` row
 whose evidence names a production run or production use became `LIVE_VERIFIED`, any other `PASS` became `PASS_CI_ONLY`.
 
