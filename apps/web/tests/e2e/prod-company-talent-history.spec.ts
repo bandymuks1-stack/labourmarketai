@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
+import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
@@ -517,7 +518,14 @@ test("H-2 (1.15). Alfa offers the roster record to its employee", async ({ brows
 test("H-3 (1.15). the employee sees the offer on their own profile (phone) and accepts it", async ({ browser }) => {
   test.skip(!linkTouched, "H-2 did not offer the link");
   const { ctx, page } = await as(browser, "worker", { phone: true });
-  const offer = await profileOffer(page);
+  await expect(await profileOffer(page), "the existing profile entry remains reachable").toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("notification-bell").first().click();
+  const link = page.locator(`[data-testid="notification-row"][data-notification-type="event_history_link_offered"] a[href$="/dashboard/profile?historyOffer=${personId}"]:visible`);
+  await expect(link).toBeVisible({ timeout: 30_000 });
+  await link.click();
+  const focused = inMain(page).getByTestId("roster-link-notice");
+  const offer = focused.locator(`[data-testid="roster-link-offer"][data-person-id="${personId}"]`);
+  await expect(inMain(page).getByTestId("roster-link-offer")).toHaveCount(1);
   await expect(offer, "the offer waits on the employee's profile").toBeVisible({ timeout: 30_000 });
   await expect(offer).toContainText(ROSTER_PERSON);
   await fitsPhone(page, "profile with the history offer");
@@ -771,4 +779,12 @@ test.afterAll(async ({ browser }) => {
     await useWorkspace(page, ALFA);
     console.info(`[cleanup] teams disbanded=${await disbandSyntheticTeams(page)}`);
   });
+});
+
+// Owner order 2026-11-22: no synthetic need this walk posted — or an earlier
+// run left — stays open on the market, even when a step above failed
+// (tests/e2e/prod-synthetic-needs.ts; the workflow sweeps again in always()).
+test.afterAll(async () => {
+  test.setTimeout(120_000);
+  await closeOpenSyntheticNeedsOrFail("company-talent-history");
 });

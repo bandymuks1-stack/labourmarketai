@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { dashboardChromeMode } from "../config/navigation";
+import { selectedDashboardGoal } from "../navigation/dashboard-goal";
 
 /**
  * The conversation DELEGATES — it never grows a second copy of a canonical
@@ -202,7 +204,13 @@ describe("structure — exactly one conversation surface", () => {
     // role check.
     expect(page).toMatch(/conversationOpeningContext\(\{/);
     expect(page).not.toMatch(/dashboardRootSurface|hasConversationParams/);
-    expect(read("components/app/dashboard-chrome.tsx")).not.toMatch(/hasConversationParams|useSearchParams/);
+    const chrome = read("components/app/dashboard-chrome.tsx");
+    expect(chrome).toContain('category ? "panel" : dashboardChromeMode(pathname)');
+    expect(page).toContain("selectedDashboardGoal(query)");
+    expect(dashboardChromeMode("/dashboard")).toBe("conversation");
+    for (const query of [{}, { ask: "1" }, { result: "journal" }, { intent: "work" }, { category: "work", say: "hello" }]) {
+      expect(selectedDashboardGoal(query)).toBeNull();
+    }
     // ŠIANDIEN carries no conversation of its own.
     const today = read("components/app/today/today-screen.tsx");
     expect(today).not.toMatch(/ConversationChat|ConversationThread|useConversation/);

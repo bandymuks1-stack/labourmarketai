@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { WorkflowTimeline } from "@/components/app/workflow-timeline";
+import { PageBack } from "@/components/app/premium/page-back";
 import {
   createWorkflowDefinitionAction,
   cancelWorkflowInstanceAction,
@@ -28,10 +29,15 @@ import {
   WORKFLOW_TITLE_MAX,
   WORKFLOW_TITLE_MIN,
   WORKFLOW_DETAILS_MAX,
+  workflowApprovalsHref,
+  type WorkflowApproverSlotRow,
   type WorkflowInstanceRow,
+  type WorkflowInstanceStepRow,
   type WorkflowNotice,
+  type WorkflowTransitionRow,
 } from "@/lib/approvals/approvals-model";
 import {
+  getApprovalInstance,
   getApprovalsOverview,
   getWorkflowTemplateAdministration,
   listVisibleWorkflowDefinitions,
@@ -72,20 +78,16 @@ const INSTANCE_TONE: Record<WorkflowInstanceRow["status"], string> = {
 export async function ApprovalsSection({
   locale,
   notice,
-  organizations,
+  organizations = [],
+  instanceId,
 }: {
   locale: string;
   notice: WorkflowNotice | null;
-  organizations: readonly { id: string; name: string }[];
+  organizations?: readonly { id: string; name: string }[];
+  instanceId?: string;
 }) {
   const t = await getTranslations("approvals");
   const dateFmt = createUtcFormatter(locale, { dateStyle: "medium" });
-
-  const [overview, definitionsResult, templateAdmin] = await Promise.all([
-    getApprovalsOverview(organizations.map((o) => o.id)),
-    listVisibleWorkflowDefinitions(),
-    getWorkflowTemplateAdministration(organizations.map((o) => o.id)),
-  ]);
 
   const header = (
     <div className="flex flex-col gap-1">
@@ -118,6 +120,79 @@ export async function ApprovalsSection({
       {t(`notice.${notice}`)}
     </p>
   ) : null;
+
+  function detailTarget() {
+    return instanceId ? <input type="hidden" name="approvalDetail" value="1" /> : null;
+  }
+
+  function timelineDetails(
+    steps: readonly WorkflowInstanceStepRow[],
+    slots: readonly WorkflowApproverSlotRow[],
+    transitions: readonly WorkflowTransitionRow[],
+    open?: boolean,
+  ) {
+    return (
+      <details open={open} className="rounded-md border border-ink-600 bg-ink-800/20 p-2">
+        <summary className="cursor-pointer text-xs text-text-secondary">{t("timeline.open")}</summary>
+        <div className="mt-2"><WorkflowTimeline locale={locale} steps={steps} slots={slots} transitions={transitions} /></div>
+      </details>
+    );
+  }
+
+  if (instanceId) {
+    const selected = await getApprovalInstance(instanceId);
+    const row = selected.status === "ok" ? selected.instance : null;
+    return (
+      <section id="approvals" className="flex flex-col gap-4" data-testid="network-approval-detail"
+        data-approval-status={row?.status}>
+        <PageBack href={workflowApprovalsHref()} prefetch={false}>{t("title")}</PageBack>
+        {noticeBanner}
+        {selected.status === "ok" && row ? (
+          <>
+            <h1 className="break-words font-display text-2xl font-bold">{row.title}</h1>
+            <p className="flex flex-wrap items-center gap-2">
+              <span className={`rounded-full border px-2 py-0.5 font-mono text-meta ${INSTANCE_TONE[row.status]}`}>
+                {t(`status.${row.status}`)}
+              </span>
+              <span className="text-meta text-text-muted">{dateFmt(row.createdAt)}</span>
+            </p>
+            {selected.decisionStep && (
+              <>
+                <p className="text-sm text-text-secondary">{t("inbox.stepLabel")}: {selected.decisionStep.name}</p>
+                {decisionForms(row.id, selected.canDelegate)}
+              </>
+            )}
+            {selected.canWithdraw || selected.canCancel ? (
+              <form action={selected.canWithdraw ? withdrawWorkflowInstanceAction : cancelWorkflowInstanceAction}>
+                {hiddenLocale()}
+                {detailTarget()}
+                <input type="hidden" name="instanceId" value={row.id} />
+                <Button type="submit" variant="secondary" size="sm"
+                  data-testid={`approvals-${selected.canWithdraw ? "withdraw" : "cancel"}-${row.id}`}>
+                  {t(selected.canWithdraw ? "actions.withdraw" : "actions.cancel")}
+                </Button>
+              </form>
+            ) : null}
+            {timelineDetails(selected.timeline.steps, selected.timeline.slots, selected.timeline.transitions, true)}
+          </>
+        ) : (
+          <>
+            <h1 className="font-display text-2xl font-bold">{t("title")}</h1>
+            <p role="status" data-testid="approval-detail-unavailable">
+              {t(selected.status === "needs-migration" ? "unavailable"
+                : selected.status === "error" ? "loadError" : "notice.not_found")}
+            </p>
+          </>
+        )}
+      </section>
+    );
+  }
+
+  const [overview, definitionsResult, templateAdmin] = await Promise.all([
+    getApprovalsOverview(organizations.map((o) => o.id)),
+    listVisibleWorkflowDefinitions(),
+    getWorkflowTemplateAdministration(organizations.map((o) => o.id)),
+  ]);
 
   if (overview.status === "not-authed") {
     return null;
@@ -159,22 +234,88 @@ export async function ApprovalsSection({
     return <input type="hidden" name="locale" value={locale} />;
   }
 
-  function timelineFor(instanceId: string) {
+  function decisionForms(id: string, canDelegate: boolean) {
     return (
-      <details className="rounded-md border border-ink-600 bg-ink-800/20 p-2">
-        <summary className="cursor-pointer text-xs text-text-secondary">
-          {t("timeline.open")}
-        </summary>
-        <div className="mt-2">
-          <WorkflowTimeline
-            locale={locale}
-            steps={ok.steps.get(instanceId) ?? []}
-            slots={ok.slots.get(instanceId) ?? []}
-            transitions={ok.transitions.get(instanceId) ?? []}
-          />
-        </div>
-      </details>
+      <>
+        {/* Decide — one form, two honest submit verbs, shared reason. */}
+        <form
+          action={decideWorkflowStepAction}
+          className="flex flex-col gap-2"
+        >
+          {hiddenLocale()}
+          {detailTarget()}
+          <input type="hidden" name="instanceId" value={id} />
+          <label className="flex flex-col gap-1">
+            <Label>{t("form.reasonLabel")}</Label>
+            <Input
+              name="reason"
+              maxLength={WORKFLOW_REASON_MAX}
+              placeholder={t("form.reasonOptional")}
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="submit"
+              name="decision"
+              value="approved"
+              size="sm"
+              data-testid={`approvals-approve-${id}`}
+            >
+              {t("actions.approve")}
+            </Button>
+            <Button
+              type="submit"
+              name="decision"
+              value="rejected"
+              variant="secondary"
+              size="sm"
+              data-testid={`approvals-reject-${id}`}
+            >
+              {t("actions.reject")}
+            </Button>
+          </div>
+        </form>
+
+        {/* Delegate — hand the slot to a same-org colleague. */}
+        {canDelegate ? <details className="rounded-md border border-ink-600 bg-ink-800/40 p-2">
+          <summary className="cursor-pointer text-xs text-text-secondary">
+            {t("actions.delegate")}
+          </summary>
+          <form
+            action={delegateWorkflowStepAction}
+            className="mt-2 flex flex-col gap-2"
+          >
+            {hiddenLocale()}
+            {detailTarget()}
+            <input
+              type="hidden"
+              name="instanceId"
+              value={id}
+            />
+            <label className="flex flex-col gap-1">
+              <Label>{t("form.delegateEmailLabel")}</Label>
+              <Input name="toEmail" type="email" required />
+            </label>
+            <p className="text-xs text-text-muted">
+              {t("form.delegateHint")}
+            </p>
+            <label className="flex flex-col gap-1">
+              <Label>{t("form.reasonLabel")}</Label>
+              <Input name="reason" maxLength={WORKFLOW_REASON_MAX} />
+            </label>
+            <div>
+              <Button type="submit" variant="secondary" size="sm">
+                {t("actions.delegateSubmit")}
+              </Button>
+            </div>
+          </form>
+        </details> : null}
+      </>
     );
+  }
+
+  function timelineFor(instanceId: string) {
+    return timelineDetails(ok.steps.get(instanceId) ?? [], ok.slots.get(instanceId) ?? [], ok.transitions.get(instanceId) ?? []);
   }
 
   return (
@@ -217,7 +358,7 @@ export async function ApprovalsSection({
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {ok.inbox.map(({ instance, step }) => (
+            {ok.inbox.map(({ instance, step, canDelegate }) => (
               <li
                 key={instance.id}
                 className="flex flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/30 p-3"
@@ -240,78 +381,7 @@ export async function ApprovalsSection({
                   </span>
                 </div>
 
-                {/* Decide — one form, two honest submit verbs, shared reason. */}
-                <form
-                  action={decideWorkflowStepAction}
-                  className="flex flex-col gap-2"
-                >
-                  {hiddenLocale()}
-                  <input type="hidden" name="instanceId" value={instance.id} />
-                  <label className="flex flex-col gap-1">
-                    <Label>{t("form.reasonLabel")}</Label>
-                    <Input
-                      name="reason"
-                      maxLength={WORKFLOW_REASON_MAX}
-                      placeholder={t("form.reasonOptional")}
-                    />
-                  </label>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="submit"
-                      name="decision"
-                      value="approved"
-                      size="sm"
-                      data-testid={`approvals-approve-${instance.id}`}
-                    >
-                      {t("actions.approve")}
-                    </Button>
-                    <Button
-                      type="submit"
-                      name="decision"
-                      value="rejected"
-                      variant="secondary"
-                      size="sm"
-                      data-testid={`approvals-reject-${instance.id}`}
-                    >
-                      {t("actions.reject")}
-                    </Button>
-                  </div>
-                </form>
-
-                {/* Delegate — hand the slot to a same-org colleague. */}
-                <details className="rounded-md border border-ink-600 bg-ink-800/40 p-2">
-                  <summary className="cursor-pointer text-xs text-text-secondary">
-                    {t("actions.delegate")}
-                  </summary>
-                  <form
-                    action={delegateWorkflowStepAction}
-                    className="mt-2 flex flex-col gap-2"
-                  >
-                    {hiddenLocale()}
-                    <input
-                      type="hidden"
-                      name="instanceId"
-                      value={instance.id}
-                    />
-                    <label className="flex flex-col gap-1">
-                      <Label>{t("form.delegateEmailLabel")}</Label>
-                      <Input name="toEmail" type="email" required />
-                    </label>
-                    <p className="text-xs text-text-muted">
-                      {t("form.delegateHint")}
-                    </p>
-                    <label className="flex flex-col gap-1">
-                      <Label>{t("form.reasonLabel")}</Label>
-                      <Input name="reason" maxLength={WORKFLOW_REASON_MAX} />
-                    </label>
-                    <div>
-                      <Button type="submit" variant="secondary" size="sm">
-                        {t("actions.delegateSubmit")}
-                      </Button>
-                    </div>
-                  </form>
-                </details>
-
+                {decisionForms(instance.id, canDelegate)}
                 {timelineFor(instance.id)}
               </li>
             ))}
