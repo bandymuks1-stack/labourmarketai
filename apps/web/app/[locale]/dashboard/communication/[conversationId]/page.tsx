@@ -8,6 +8,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Link } from "@/lib/i18n/navigation";
 import { Lock } from "lucide-react";
 import { AdminJoinConversation } from "@/components/app/admin-join-conversation";
+import { ConversationParticipants } from "@/components/app/conversation-participants";
+import { readConversationParticipants } from "@/lib/communication/conversation-participants";
 import { CommunicationComposer } from "@/components/app/communication-composer";
 import { MarkReadOnMount } from "@/components/app/mark-read-on-mount";
 import { readTeamOfferMessageLabels, readTeamOfferThreadContext } from "@/lib/company/team-offer-thread-context";
@@ -212,6 +214,8 @@ export default async function ConversationDetailPage({
     .eq("profile_id", user.id)
     .maybeSingle();
   const viewerIsParticipant = !!viewerParticipantRow;
+  // Participant management: the thread's creator or a platform admin only.
+  const canManageParticipants = conversation.created_by === user.id || viewerIsAdmin;
 
   // The language the composer starts in: what this person wrote last here,
   // else their browser's language, else the page's (chat audit defect 2).
@@ -351,6 +355,20 @@ export default async function ConversationDetailPage({
         isAdmin={viewerIsAdmin}
         isParticipant={viewerIsParticipant}
       />
+
+      {/* Its own boundary: the panel's reads never hold back the thread
+          (awaited in the page, they delayed the shell and changed how the
+          message boundaries stream — hiring-chain H-6 on #3878). */}
+      {canManageParticipants && (
+        <Suspense fallback={null}>
+          <ParticipantsSection
+            supabase={supabase}
+            viewerId={user.id}
+            conversation={conversation}
+            locale={locale}
+          />
+        </Suspense>
+      )}
 
       {messagesFailed ? (
         <p
@@ -530,6 +548,30 @@ async function ViewerMessageText({
         </details>
       ) : null}
     </>
+  );
+}
+
+/** The participants panel (creator or admin), streamed on its own. */
+async function ParticipantsSection({
+  supabase,
+  viewerId,
+  conversation,
+  locale,
+}: {
+  supabase: SupabaseClient;
+  viewerId: string;
+  conversation: { id: string; created_by: string };
+  locale: string;
+}) {
+  const view = await readConversationParticipants(supabase, viewerId, conversation);
+  return (
+    <ConversationParticipants
+      conversationId={conversation.id}
+      locale={locale}
+      participants={view.participants}
+      former={view.former}
+      candidates={view.candidates}
+    />
   );
 }
 

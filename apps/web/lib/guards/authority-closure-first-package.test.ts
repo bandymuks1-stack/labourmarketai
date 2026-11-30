@@ -273,6 +273,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261128142955_experience_reply_moderation_atomic_v1.sql",
       // 2026-11-29 START €95: one-row plans data UPDATE, independent of the 2026-10-06 closure.
       "20261129124056_plans_start_95_v1.sql",
+      // 2026-11-30 owner approval: chat participants added later read only from when they are added;
+      // the service-only add RPC. RED draft, needs-human-gate, NOT applied.
+      "20261130080000_conversation_participant_add_and_visible_from_v1.sql",
       // 2026-11-22 owner order: a privacy request is never shared with an agency (one SECURITY DEFINER body;
       // RED draft, needs-human-gate, NOT applied).
       "20261122180000_",
@@ -401,7 +404,9 @@ describe("F-1 - conversation creation: the server decides, the database refuses 
   it("in the core, the service client is used ONLY to add the OTHER participants, after the authority gate", () => {
     const core = strip(rd("lib/communication/communication-core.ts", APP));
     const uses = core.match(/createAdminClient\(\)/g) ?? [];
-    expect(uses).toHaveLength(1);
+    // Two since 20261130080000: the creation insert, and the add to an EXISTING
+    // thread (addConversationParticipantsCore), pinned in the test below.
+    expect(uses).toHaveLength(2);
     expect(core.indexOf("isContactAuthority(authority)")).toBeGreaterThan(-1);
     expect(core.indexOf("!isContactAuthority(authority)")).toBeLessThan(core.indexOf("createAdminClient()"));
     expect(core).toMatch(/createAdminClient\(\)\)\s*\.from\("conversation_participants"\)/);
@@ -422,6 +427,19 @@ describe("F-1 - conversation creation: the server decides, the database refuses 
       const body = strip(rd(`supabase/migrations/${f}.sql`));
       expect(body, f).not.toMatch(/grant [^;]*on (table )?public\.(conversations|conversation_messages)\b[^;]*to service_role/);
     }
+  });
+  it("the second service-client use is ONE call of the service-only add RPC, after a per-person authority check", () => {
+    const core = strip(rd("lib/communication/communication-core.ts", APP));
+    const at = core.lastIndexOf("createAdminClient()");
+    const call = core.slice(at, core.indexOf("});", at));
+    expect(call).toMatch(/^createAdminClient\(\)\)\.rpc\("add_conversation_participant_v1", \{/);
+    expect(call).not.toMatch(/\.(from|select|insert|update|delete|upsert)\(/);
+    const gate = core.indexOf("ids.every((id) => isContactAuthority(authorities.get(id)))");
+    expect(gate).toBeGreaterThan(-1);
+    expect(gate).toBeLessThan(at);
+    const sql = strip(rd("supabase/migrations/20261130080000_conversation_participant_add_and_visible_from_v1.sql"));
+    expect(sql).toMatch(/grant execute on function public\.add_conversation_participant_v1\(uuid, uuid, uuid\) to service_role;/);
+    expect(sql).not.toMatch(/grant [^;]*on (table )?public\.conversation[a-z_]*\b[^;]*to service_role/);
   });
 });
 
