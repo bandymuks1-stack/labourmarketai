@@ -51,8 +51,9 @@
 --      the actor is the thread's creator or a platform admin, the 21-person
 --      cap (creator + 20, the creation cap), and writes the same audit_logs
 --      row shape as revoke_conversation_participant. A direct (1:1) thread
---      that gains a third person becomes a team thread, so the 1:1 dedupe
---      never lands two people in a group someone else is in.
+--      that gains a third LIVE person becomes a team thread, so the 1:1 dedupe
+--      never lands two people in a group someone else is in; re-adding the
+--      other person of a 1:1 thread keeps it direct.
 --
 -- Removal stays revoke_conversation_participant (20260612170000), unchanged.
 -- Rollback: supabase/rollbacks/20261130080000_conversation_participant_add_and_visible_from_v1.down.sql
@@ -215,6 +216,7 @@ declare
   v_revoked_by uuid;
   v_exists boolean := false;
   v_live int;
+  v_to_team boolean := false;
 begin
   if p_actor is null or p_conversation_id is null or p_profile_id is null then
     raise exception 'invalid_input';
@@ -271,8 +273,11 @@ begin
     values (p_conversation_id, p_profile_id, p_actor);
   end if;
 
-  if v_kind = 'direct' then
+  -- Only a real group changes the thread's kind: re-adding the other person
+  -- of a 1:1 thread keeps it direct, so the 1:1 dedupe still finds it.
+  if v_kind = 'direct' and v_live + 1 > 2 then
     update public.conversations set kind = 'team' where id = p_conversation_id;
+    v_to_team := true;
   end if;
 
   insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
@@ -286,7 +291,7 @@ begin
       'profile_id', p_profile_id,
       'previous_revoked_at', v_revoked_at,
       'previous_revoked_by', v_revoked_by,
-      'kind_changed_from', case when v_kind = 'direct' then 'direct' end
+      'kind_changed_from', case when v_to_team then 'direct' end
     ))
   );
 

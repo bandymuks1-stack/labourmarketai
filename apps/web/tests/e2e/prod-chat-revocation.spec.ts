@@ -366,7 +366,22 @@ test("10. C cannot re-add or un-revoke itself, nor add someone to read for it", 
 const MSG3 = `QA-SYNTHETIC ${RUN} message three`;
 
 test("11. A re-adds C: C reads nothing written before, only what comes after", async ({ browser }) => {
-  await addInPanel(browser, C);
+  // The removed person is listed as a former participant with "add again"
+  // (not in the ordinary candidate list): the product path for a re-add.
+  {
+    const { ctx, page } = await as(browser, "owner");
+    await page.goto(`/lt/dashboard/communication/${conv}`);
+    const panel = page.getByTestId("conversation-participants");
+    const former = panel.locator(`[data-testid="conversation-participant-former"][data-profile-id="${C}"]`);
+    await expect(former, "C is listed as a former participant").toBeVisible({ timeout: 60_000 });
+    await former.getByTestId("conversation-participant-readd").click();
+    await expect(panel.locator(`[data-testid="conversation-participant"][data-profile-id="${C}"]`)).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(former).toHaveCount(0);
+    await expect(panel.getByTestId("conversation-participants-error")).toHaveCount(0);
+    await ctx.close();
+  }
   const c = bearerOf("worker2");
   const thread = await qaApi(`/rest/v1/conversations?select=id&id=eq.${conv}`, c);
   expect(((await thread.json()) as unknown[]).length, "C sees the thread again").toBe(1);

@@ -216,9 +216,6 @@ export default async function ConversationDetailPage({
   const viewerIsParticipant = !!viewerParticipantRow;
   // Participant management: the thread's creator or a platform admin only.
   const canManageParticipants = conversation.created_by === user.id || viewerIsAdmin;
-  const participantsView = canManageParticipants
-    ? await readConversationParticipants(supabase, user.id, conversation)
-    : null;
 
   // The language the composer starts in: what this person wrote last here,
   // else their browser's language, else the page's (chat audit defect 2).
@@ -359,14 +356,18 @@ export default async function ConversationDetailPage({
         isParticipant={viewerIsParticipant}
       />
 
-      {participantsView && (
-        <ConversationParticipants
-          conversationId={conversationId}
-          locale={locale}
-          participants={participantsView.participants}
-          former={participantsView.former}
-          candidates={participantsView.candidates}
-        />
+      {/* Its own boundary: the panel's reads never hold back the thread
+          (awaited in the page, they delayed the shell and changed how the
+          message boundaries stream — hiring-chain H-6 on #3878). */}
+      {canManageParticipants && (
+        <Suspense fallback={null}>
+          <ParticipantsSection
+            supabase={supabase}
+            viewerId={user.id}
+            conversation={conversation}
+            locale={locale}
+          />
+        </Suspense>
       )}
 
       {messagesFailed ? (
@@ -547,6 +548,30 @@ async function ViewerMessageText({
         </details>
       ) : null}
     </>
+  );
+}
+
+/** The participants panel (creator or admin), streamed on its own. */
+async function ParticipantsSection({
+  supabase,
+  viewerId,
+  conversation,
+  locale,
+}: {
+  supabase: SupabaseClient;
+  viewerId: string;
+  conversation: { id: string; created_by: string };
+  locale: string;
+}) {
+  const view = await readConversationParticipants(supabase, viewerId, conversation);
+  return (
+    <ConversationParticipants
+      conversationId={conversation.id}
+      locale={locale}
+      participants={view.participants}
+      former={view.former}
+      candidates={view.candidates}
+    />
   );
 }
 

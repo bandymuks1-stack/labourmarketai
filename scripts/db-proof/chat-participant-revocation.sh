@@ -282,5 +282,16 @@ $PSQL -c "insert into public.conversation_messages(conversation_id, author_id, b
 check "a server-side insert in a later request is stamped by the wall clock" "1" "$(q "select count(*) from public.conversation_participants where conversation_id='$WJ' and profile_id='$LIVE' and visible_from > '-infinity';")"
 check "and the first message after it is readable" "1" "$(as $LIVE "select count(*) from public.conversation_messages where conversation_id='$WJ';")"
 
+echo; echo "== 8k. A 1:1 thread stays direct when its other person is re-added (Codex P2 on #3878)"
+DK=c0000000-0000-4000-8000-000000000007
+$PSQL -c "insert into public.conversations(id, created_by, subject, kind) values ('$DK','$OWNER','pair','direct');" >/dev/null
+$PSQL -c "insert into public.conversation_participants(conversation_id, profile_id, added_by) values ('$DK','$OWNER','$OWNER'), ('$DK','$LIVE','$OWNER');" >/dev/null
+check "the creator removes the other person of the 1:1 thread" "ok" "$(as $OWNER "select public.revoke_conversation_participant('$DK','$LIVE');")"
+check "and re-adds them" "readded" "$(add $OWNER $DK $LIVE)"
+check "two live people again: the thread is still direct" "direct" "$(q "select kind from public.conversations where id='$DK';")"
+check "the re-add audit row claims no kind change" "0" "$(q "select count(*) from public.audit_logs where entity_id='$DK' and payload ? 'kind_changed_from';")"
+check "a third live person turns it into a team thread" "added team" "$(add $OWNER $DK $NEWBIE) $(q "select kind from public.conversations where id='$DK';")"
+check "that add records the kind change" "1" "$(q "select count(*) from public.audit_logs where entity_id='$DK' and payload->>'kind_changed_from'='direct';")"
+
 echo; echo "Result: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
