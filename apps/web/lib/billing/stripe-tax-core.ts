@@ -475,10 +475,36 @@ export interface StoredEvidenceForReview {
   readonly review_reason: string | null;
   readonly reviewed_at: string | null;
   readonly tax_id_verification_event_at: string | null;
+  /** The stored status; decides a same-second tie (see decideVerificationApply). */
+  readonly tax_id_verification_status?: string | null;
 }
+
+/**
+ * A verified result moving back to pending / unknown. Never accepted on a
+ * same-second tie without a fresh provider read: Stripe times have whole
+ * seconds, so within one second delivery order is not verification order.
+ */
+export function isVerificationDowngrade(
+  stored: string | null | undefined,
+  incoming: TaxIdVerificationStatus | null | undefined,
+): boolean {
+  return stored === "verified" && (incoming === "pending" || incoming === "unknown");
+}
+
+/**
+ * How a same-second tie was resolved by the caller:
+ *   "fresh_read"    — `status` is what the provider returns NOW; it wins;
+ *   "no_fresh_read" — the fresh read was not possible; the incoming status
+ *                     applies unless it downgrades a verified result.
+ */
+export type VerificationTieResolution = "fresh_read" | "no_fresh_read";
 
 export type VerificationApply =
   | { readonly apply: false; readonly reason: "stale_event" }
+  /** Same second as the watermark, different status: resolve with a fresh read, then decide again. */
+  | { readonly apply: false; readonly reason: "same_second_tie" }
+  /** Same-second tie, no fresh read: a verified result is never downgraded. */
+  | { readonly apply: false; readonly reason: "same_second_downgrade" }
   | {
       readonly apply: true;
       /** null = leave the review columns as they are. */
@@ -488,6 +514,13 @@ export type VerificationApply =
 /**
  * A `customer.tax_id.updated` result applied to one stored evidence row:
  *   - an event OLDER than the one that last set the status is skipped;
+ *   - an event in the SAME second as the watermark with a DIFFERENT status is
+ *     ambiguous (Stripe times have whole seconds): it returns
+ *     `same_second_tie` and the caller decides again with a fresh provider
+ *     read (`tie: "fresh_read"`, that status wins) or, when no fresh read is
+ *     possible (`tie: "no_fresh_read"`), applies it unless it downgrades a
+ *     verified result. A newer same-second event is therefore never rejected
+ *     outright, and an older one never silently reopens a verified row;
  *   - a row a platform admin already reviewed keeps its review state (only
  *     the status columns move — a human decision is not overridden);
  *   - otherwise the rules are re-run with the new status. A flag is CLEARED
@@ -496,14 +529,23 @@ export type VerificationApply =
  */
 export function decideVerificationApply(
   row: StoredEvidenceForReview,
-  incoming: { readonly status: TaxIdVerificationStatus; readonly eventCreated: number | null },
+  incoming: {
+    readonly status: TaxIdVerificationStatus;
+    readonly eventCreated: number | null;
+    readonly tie?: VerificationTieResolution;
+  },
 ): VerificationApply {
-  if (
-    row.tax_id_verification_event_at &&
-    incoming.eventCreated !== null &&
-    incoming.eventCreated * 1000 < Date.parse(row.tax_id_verification_event_at)
-  ) {
-    return { apply: false, reason: "stale_event" };
+  const watermark = row.tax_id_verification_event_at ? Date.parse(row.tax_id_verification_event_at) : NaN;
+  if (Number.isFinite(watermark) && incoming.eventCreated !== null) {
+    if (incoming.eventCreated * 1000 < watermark) return { apply: false, reason: "stale_event" };
+    const stored = row.tax_id_verification_status ?? null;
+    const sameSecond = incoming.eventCreated === Math.floor(watermark / 1000);
+    if (sameSecond && stored !== null && stored !== incoming.status) {
+      if (!incoming.tie) return { apply: false, reason: "same_second_tie" };
+      if (incoming.tie === "no_fresh_read" && isVerificationDowngrade(stored, incoming.status)) {
+        return { apply: false, reason: "same_second_downgrade" };
+      }
+    }
   }
   if (row.reviewed_at) return { apply: true, review: null };
   const taxes = Array.isArray(row.taxes) ? row.taxes : null;

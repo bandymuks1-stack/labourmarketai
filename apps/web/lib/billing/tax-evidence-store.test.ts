@@ -294,6 +294,19 @@ describe("upsertTaxEvidence", () => {
     expect(ups[1].args[0]).not.toHaveProperty("tax_id_verification_status");
   });
 
+  it("a capture read in the same second as a stored verified result never downgrades it", async () => {
+    const stored = "2026-11-30T09:05:00.000Z";
+    const calls = installFakeAdmin((c) =>
+      c.op === "select"
+        ? { data: { id: "row-1", last_event_created_at: null, reviewed_at: null, tax_id_verification_status: "verified", tax_id_verification_event_at: stored } }
+        : {},
+    );
+    await upsertTaxEvidence({ evidence: DE_REVERSE, testMode: true, verification: { status: "pending", verifiedName: null, readAt: Date.parse(stored) + 400 }, event: EVENT });
+    const patch = calls.find((c) => c.op === "update")!.args[0] as Record<string, unknown>;
+    expect(patch).not.toHaveProperty("tax_id_verification_status");
+    expect(patch.review_required).toBe(false);
+  });
+
   it("a capture read OLDER than the stored verification keeps the stored result", async () => {
     const stored = "2026-11-30T09:05:00.000Z";
     const calls = installFakeAdmin((c) =>
@@ -353,6 +366,69 @@ describe("applyTaxIdVerification", () => {
     const r = await applyTaxIdVerification({ providerCustomerId: "cus_de", taxIdValue: "DE123456789", status: "pending", verifiedName: null, event: EVENT });
     expect(r).toBe("ok");
     expect(calls.filter((c) => c.op === "update")).toEqual([]);
+  });
+
+  // Codex #2685: same-second verification updates are resolved by a fresh provider read.
+  describe("same-second tie with the watermark", () => {
+    const T = Date.UTC(2026, 10, 30, 9, 0, 0);
+    // Capture read the VAT id at 09:00:00.750 → verified; watermark floored to 09:00:00.
+    const verifiedRow = {
+      ...flagged, tax_id_verification_status: "verified", review_required: false, review_reason: null,
+      tax_id_verification_event_at: new Date(T).toISOString(), updated_at: "v1",
+    };
+    const latePending = { providerCustomerId: "cus_de", taxIdValue: "DE123456789", status: "pending" as const, verifiedName: null, event: { id: "evt_p", created: T / 1000 } };
+
+    it("a delayed pending from the same second, no fresh read possible → verified is not downgraded", async () => {
+      const calls = installFakeAdmin((c) => (c.op === "select" ? { data: [verifiedRow] } : {}));
+      expect(await applyTaxIdVerification(latePending)).toBe("ok");
+      expect(calls.filter((c) => c.op === "update")).toEqual([]);
+    });
+
+    it("a fresh read that fails or cannot find the VAT id counts as no fresh read", async () => {
+      const reads = [
+        async () => null,
+        async () => ({ status: "unknown" as const, verifiedName: null }),
+        async (): Promise<null> => { throw new Error("read failed"); },
+      ];
+      for (const readCurrent of reads) {
+        const calls = installFakeAdmin((c) => (c.op === "select" ? { data: [verifiedRow] } : {}));
+        expect(await applyTaxIdVerification({ ...latePending, readCurrent })).toBe("ok");
+        expect(calls.filter((c) => c.op === "update")).toEqual([]);
+      }
+    });
+
+    it("the fresh provider read wins: it says verified → verified is written, the review stays closed", async () => {
+      const readCurrent = vi.fn(async () => ({ status: "verified" as const, verifiedName: "Beispiel GmbH" }));
+      const calls = installFakeAdmin((c) => (c.op === "select" ? { data: [verifiedRow, { ...verifiedRow, id: "row-2" }] } : {}));
+      expect(await applyTaxIdVerification({ ...latePending, readCurrent })).toBe("ok");
+      expect(readCurrent).toHaveBeenCalledTimes(1); // one read shared by every row
+      const ups = calls.filter((c) => c.op === "update");
+      expect(ups).toHaveLength(2);
+      expect(ups[0].args[0]).toMatchObject({ tax_id_verification_status: "verified", tax_id_verified_name: "Beispiel GmbH", review_required: false });
+      expect(ups[0].filters).toEqual([["id", "row-1"], ["updated_at", "v1"]]);
+    });
+
+    it("the fresh provider read wins: it says pending → pending is written and the row is flagged", async () => {
+      const readCurrent = async () => ({ status: "pending" as const, verifiedName: null });
+      const calls = installFakeAdmin((c) => (c.op === "select" ? { data: [verifiedRow] } : {}));
+      await applyTaxIdVerification({ ...latePending, readCurrent });
+      expect(calls.find((c) => c.op === "update")!.args[0]).toMatchObject({ tax_id_verification_status: "pending", review_required: true });
+    });
+
+    it("a strictly newer second applies without a fresh read", async () => {
+      const readCurrent = vi.fn(async () => ({ status: "verified" as const, verifiedName: null }));
+      const calls = installFakeAdmin((c) => (c.op === "select" ? { data: [verifiedRow] } : {}));
+      await applyTaxIdVerification({ ...latePending, event: { id: "evt_p2", created: T / 1000 + 1 }, readCurrent });
+      expect(readCurrent).not.toHaveBeenCalled();
+      expect(calls.find((c) => c.op === "update")!.args[0]).toMatchObject({ tax_id_verification_status: "pending", review_required: true });
+    });
+
+    it("a newer verified event in the same second as a pending read is still applied", async () => {
+      const pendingRow = { ...flagged, tax_id_verification_event_at: new Date(T).toISOString() };
+      const calls = installFakeAdmin((c) => (c.op === "select" ? { data: [pendingRow] } : {}));
+      await applyTaxIdVerification({ ...latePending, status: "verified", verifiedName: null });
+      expect(calls.find((c) => c.op === "update")!.args[0]).toMatchObject({ tax_id_verification_status: "verified", review_required: false });
+    });
   });
 
   it("the verification write is conditional on the row version it read", async () => {

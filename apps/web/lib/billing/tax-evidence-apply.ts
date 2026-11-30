@@ -90,15 +90,32 @@ export async function captureTaxEvidence(
   });
 }
 
-export async function applyTaxIdUpdate(event: BillingWebhookEvent): Promise<TaxEvidenceStoreResult | null> {
+export async function applyTaxIdUpdate(
+  event: BillingWebhookEvent,
+  provider?: BillingProvider,
+): Promise<TaxEvidenceStoreResult | null> {
   if (event.type !== "customer.tax_id.updated") return null;
   const view = parseTaxIdObject(event.object);
   if (!view || !view.providerCustomerId || !view.value) return null;
+  const customerId = view.providerCustomerId;
+  const value = view.value;
+  // A same-second tie with the stored result is resolved by reading the VAT
+  // id's verification again (READ-ONLY, the same adapter read as capture).
+  const read = provider?.retrieveTaxEvidenceSources?.bind(provider);
+  const readCurrent = read
+    ? async () => {
+        const r = await read({ sessionId: null, customerId });
+        if (!r.ok) return null;
+        const v = verificationFor(value, taxIdViews(r.taxIds));
+        return v.status ? { status: v.status, verifiedName: v.verifiedName } : null;
+      }
+    : undefined;
   return applyTaxIdVerification({
     providerCustomerId: view.providerCustomerId,
     taxIdValue: view.value,
     status: view.status,
     verifiedName: view.verifiedName,
     event: { id: event.id, created: typeof event.created === "number" ? event.created : null },
+    readCurrent,
   });
 }

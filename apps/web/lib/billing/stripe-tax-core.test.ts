@@ -420,6 +420,41 @@ describe("customer.tax_id.updated on stored evidence", () => {
     expect(decideVerificationApply(row, { status: "pending", eventCreated: 1_800_000_000 })).toEqual({ apply: false, reason: "stale_event" });
   });
 
+  // Codex #2685: Stripe times have whole seconds; within one second delivery
+  // order is not verification order.
+  it("same second, different status → a tie the caller resolves (never applied blindly)", () => {
+    const at = new Date(1_800_000_000 * 1000).toISOString();
+    const row = storedFrom(DE_B2B_REVERSE, "verified", { tax_id_verification_event_at: at, tax_id_verification_status: "verified" });
+    expect(decideVerificationApply(row, { status: "pending", eventCreated: 1_800_000_000 })).toEqual({ apply: false, reason: "same_second_tie" });
+    // Without a fresh read a verified result is never downgraded.
+    expect(decideVerificationApply(row, { status: "pending", eventCreated: 1_800_000_000, tie: "no_fresh_read" })).toEqual({ apply: false, reason: "same_second_downgrade" });
+    expect(decideVerificationApply(row, { status: "unknown", eventCreated: 1_800_000_000, tie: "no_fresh_read" })).toEqual({ apply: false, reason: "same_second_downgrade" });
+    // A fresh provider read wins, whatever it says.
+    expect(decideVerificationApply(row, { status: "pending", eventCreated: 1_800_000_000, tie: "fresh_read" })).toMatchObject({ apply: true });
+  });
+
+  it("same second, pending → verified still applies without a fresh read (the earlier same-second fix holds)", () => {
+    const at = new Date(1_800_000_000 * 1000).toISOString();
+    const row = storedFrom(DE_B2B_REVERSE, "pending", { tax_id_verification_event_at: at, tax_id_verification_status: "pending" });
+    expect(decideVerificationApply(row, { status: "verified", eventCreated: 1_800_000_000 })).toEqual({ apply: false, reason: "same_second_tie" });
+    expect(decideVerificationApply(row, { status: "verified", eventCreated: 1_800_000_000, tie: "no_fresh_read" })).toEqual({
+      apply: true,
+      review: { reviewRequired: false, reviewReason: null },
+    });
+  });
+
+  it("a strictly newer second applies directly, even verified → pending", () => {
+    const at = new Date(1_800_000_000 * 1000).toISOString();
+    const row = storedFrom(DE_B2B_REVERSE, "verified", { tax_id_verification_event_at: at, tax_id_verification_status: "verified" });
+    expect(decideVerificationApply(row, { status: "pending", eventCreated: 1_800_000_001 })).toMatchObject({ apply: true });
+  });
+
+  it("same second, same status is not a conflict", () => {
+    const at = new Date(1_800_000_000 * 1000).toISOString();
+    const row = storedFrom(DE_B2B_REVERSE, "verified", { tax_id_verification_event_at: at, tax_id_verification_status: "verified" });
+    expect(decideVerificationApply(row, { status: "verified", eventCreated: 1_800_000_000 })).toMatchObject({ apply: true });
+  });
+
   it("a row an admin reviewed keeps its review state; only the status moves", () => {
     const row = storedFrom(DE_B2B_REVERSE, "pending", { review_required: false, reviewed_at: "2026-10-23T10:00:00Z" });
     expect(decideVerificationApply(row, { status: "unverified", eventCreated: 1_800_000_000 })).toEqual({ apply: true, review: null });

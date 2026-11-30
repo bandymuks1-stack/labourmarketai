@@ -99,7 +99,7 @@ describe("3. the ONE webhook route, extended — not forked", () => {
     expect(isHandledEventType("customer.tax_id.updated")).toBe(true);
     expect(isRecordOnlyEventType("customer.tax_id.updated")).toBe(false);
     expect(route).toContain('event.type === "customer.tax_id.updated"');
-    expect(route).toContain("applyTaxIdUpdate(event)");
+    expect(route).toContain("applyTaxIdUpdate(event, provider)");
   });
 
   it("no second webhook route exists for tax", () => {

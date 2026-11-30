@@ -191,7 +191,7 @@ export async function POST(req: Request) {
     } else if (event.type === "customer.tax_id.updated") {
       // Stripe Tax: the VAT id verification result lands on the tax evidence
       // rows of that customer (only rows that exist; no subscription state).
-      const verified = await applyTaxIdUpdate(event);
+      const verified = await applyTaxIdUpdate(event, provider);
       if (verified === "error") result = "tax-evidence-error";
     }
 

@@ -5,6 +5,7 @@ import { isSuperadmin } from "@/lib/auth/superadmin";
 import {
   decideVerificationApply,
   evaluateTaxReview,
+  isVerificationDowngrade,
   joinReviewReasons,
   normalizeTaxIdValue,
   reviewInputFromEvidence,
@@ -126,7 +127,9 @@ async function upsertOnce(input: UpsertInput): Promise<Attempt> {
   // read is unreadable ("unknown") or older than the stored result.
   // Stripe event times have whole seconds: the read time is floored to its
   // second, so a verification event in the SAME second as the read counts as
-  // not older and is applied (the later result wins an ambiguous tie).
+  // not older and is applied (the later result wins an ambiguous tie) —
+  // except that a same-second read never downgrades a verified result
+  // (isVerificationDowngrade: the read may have started before it).
   const readAt =
     typeof input.verification.readAt === "number" && Number.isFinite(input.verification.readAt)
       ? Math.floor(input.verification.readAt / 1000) * 1000
@@ -138,7 +141,11 @@ async function upsertOnce(input: UpsertInput): Promise<Attempt> {
   const keepStored =
     storedStatus !== null &&
     storedStatus !== "unknown" &&
-    (input.verification.status === "unknown" || (storedAt !== null && (readAt === null || storedAt > readAt)));
+    (input.verification.status === "unknown" ||
+      (storedAt !== null &&
+        (readAt === null ||
+          storedAt > readAt ||
+          (storedAt === readAt && isVerificationDowngrade(storedStatus, input.verification.status)))));
   const status = keepStored ? storedStatus : input.verification.status;
   const watermark =
     !keepStored && readAt !== null && status !== null && status !== "unknown"
@@ -208,7 +215,11 @@ async function upsertOnce(input: UpsertInput): Promise<Attempt> {
  * evidence row of that customer + VAT id. Rows are matched by the provider
  * customer and the NORMALIZED VAT id; no match = nothing to do ("ok").
  * An event older than the row's verification watermark (an earlier event or
- * the capture-time read) is ignored. Each write is conditional on the row
+ * the capture-time read) is ignored. An event in the SAME second as the
+ * watermark with a different status is resolved by `readCurrent` — a fresh
+ * READ-ONLY provider read of the VAT id, done at most once per call — and the
+ * fresh status is applied; without a fresh read the event applies unless it
+ * downgrades a verified result. Each write is conditional on the row
  * version the decision read; a concurrent change re-reads the row and decides
  * again.
  */
@@ -218,8 +229,17 @@ export async function applyTaxIdVerification(input: {
   readonly status: TaxIdVerificationStatus;
   readonly verifiedName: string | null;
   readonly event: { readonly id: string; readonly created: number | null };
+  /** Fresh provider read of this VAT id's verification; null = not possible. */
+  readonly readCurrent?: () => Promise<{ status: TaxIdVerificationStatus; verifiedName: string | null } | null>;
 }): Promise<TaxEvidenceStoreResult> {
   const sb = admin();
+  // The fresh read for a same-second tie: at most one per call, shared by rows.
+  let fresh: Promise<{ status: TaxIdVerificationStatus; verifiedName: string | null } | null> | null = null;
+  const readFresh = () =>
+    (fresh ??= (input.readCurrent ? input.readCurrent() : Promise.resolve(null)).then(
+      (r) => (r && r.status !== "unknown" ? r : null),
+      () => null,
+    ));
   const { data: rows, error } = await sb
     .from("billing_tax_evidence")
     .select(STORED_REVIEW_COLUMNS)
@@ -235,11 +255,21 @@ export async function applyTaxIdVerification(input: {
     if (normalizeTaxIdValue(first.tax_id_value) !== want) continue;
     let row: Row | null = first;
     for (let attempt = 0; row !== null; attempt++) {
-      const decision = decideVerificationApply(row, { status: input.status, eventCreated: input.event.created });
+      let result: { status: TaxIdVerificationStatus; verifiedName: string | null } = input;
+      let decision = decideVerificationApply(row, { status: input.status, eventCreated: input.event.created });
+      if (!decision.apply && decision.reason === "same_second_tie") {
+        const current = await readFresh();
+        if (current) result = current;
+        decision = decideVerificationApply(row, {
+          status: result.status,
+          eventCreated: input.event.created,
+          tie: current ? "fresh_read" : "no_fresh_read",
+        });
+      }
       if (!decision.apply) break;
       const patch: Record<string, unknown> = {
-        tax_id_verification_status: input.status,
-        tax_id_verified_name: input.verifiedName,
+        tax_id_verification_status: result.status,
+        tax_id_verified_name: result.verifiedName,
         tax_id_verification_event_at: eventAt,
         updated_at: nextVersion(row.updated_at),
       };
