@@ -335,5 +335,20 @@ check "the message committed before the add stays closed to PROBE" "0" "$(as $PR
 check "the message time is the insert's wall clock, after the grant" "t" "$(q "select (select created_at from public.conversation_messages where body='sent after the add') > (select visible_from from public.conversation_participants where conversation_id='$MC' and profile_id='$PROBE');")"
 check "an explicit created_at (import / backfill) is kept as given" "2020-01-01 00:00:00+00" "$(printf '%s\n' "set timezone='UTC'; insert into public.conversation_messages(conversation_id, author_id, body, created_at) values ('$MC','$OWNER','imported','2020-01-01T00:00:00Z') returning created_at;" | $PSQL -f - 2>&1 | tr -d '\r' | grep -E '^[0-9]{4}-' | head -1)"
 
+echo; echo "== 8p. createConversationCore's real order: thread, creator row, others, then the first message (prod walk 46493799864 follow-up)"
+CP=c0000000-0000-4000-8000-00000000000a
+# request 1: the creator's session inserts the thread
+printf '%s\n' "set role authenticated; set request.jwt.claim.sub='$OWNER'; insert into public.conversations(id, created_by, subject, kind) values ('$CP','$OWNER','core order','direct');" | $PSQL -f - >/dev/null 2>&1
+# request 2: the creator's session adds itself (a later transaction: wall-clock stamp)
+printf '%s\n' "set role authenticated; set request.jwt.claim.sub='$OWNER'; insert into public.conversation_participants(conversation_id, profile_id, added_by) values ('$CP','$OWNER','$OWNER');" | $PSQL -f - >/dev/null 2>&1
+# request 3: the server adds the other person (service_role)
+printf '%s\n' "set role service_role; insert into public.conversation_participants(conversation_id, profile_id, added_by) values ('$CP','$LIVE','$OWNER');" | $PSQL -f - >/dev/null 2>&1
+# later: the creator's first message through the composer
+printf '%s\n' "set role authenticated; set request.jwt.claim.sub='$OWNER'; insert into public.conversation_messages(conversation_id, author_id, body) values ('$CP','$OWNER','first message');" | $PSQL -f - >/dev/null 2>&1
+check "both initial rows are stamped by the wall clock (not -infinity)" "2" "$(q "select count(*) from public.conversation_participants where conversation_id='$CP' and visible_from > '-infinity';")"
+check "the creator reads its own first message" "1" "$(as $OWNER "select count(*) from public.conversation_messages where conversation_id='$CP';")"
+check "the other person reads the first message" "1" "$(as $LIVE "select count(*) from public.conversation_messages where conversation_id='$CP';")"
+check "the first message is after every initial grant" "0" "$(q "select count(*) from public.conversation_participants cp join public.conversation_messages m on m.conversation_id=cp.conversation_id where cp.conversation_id='$CP' and m.created_at < cp.visible_from;")"
+
 echo; echo "Result: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
