@@ -1,4 +1,4 @@
--- Rollback for 20261130080000_conversation_participant_add_and_history_v1.sql
+-- Rollback for 20261130080000_conversation_participant_add_and_visible_from_v1.sql
 -- Restores the three read policies to the pre-migration predicate
 -- (is_conversation_participant / is_conversation_participant_path), removes
 -- the add RPC, the read helpers and the visible_from trigger.

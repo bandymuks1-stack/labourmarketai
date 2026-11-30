@@ -273,7 +273,7 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261129124056_plans_start_95_v1.sql",
       // 2026-11-30 owner approval: chat participants added later read only from when they are added;
       // the service-only add RPC. RED draft, needs-human-gate, NOT applied.
-      "20261130080000_conversation_participant_add_and_history_v1.sql",
+      "20261130080000_conversation_participant_add_and_visible_from_v1.sql",
       // 2026-11-22 owner order: a privacy request is never shared with an agency (one SECURITY DEFINER body;
       // RED draft, needs-human-gate, NOT applied).
       "20261122180000_",
@@ -435,7 +435,7 @@ describe("F-1 - conversation creation: the server decides, the database refuses 
     const gate = core.indexOf("ids.every((id) => isContactAuthority(authorities.get(id)))");
     expect(gate).toBeGreaterThan(-1);
     expect(gate).toBeLessThan(at);
-    const sql = strip(rd("supabase/migrations/20261130080000_conversation_participant_add_and_history_v1.sql"));
+    const sql = strip(rd("supabase/migrations/20261130080000_conversation_participant_add_and_visible_from_v1.sql"));
     expect(sql).toMatch(/grant execute on function public\.add_conversation_participant_v1\(uuid, uuid, uuid\) to service_role;/);
     expect(sql).not.toMatch(/grant [^;]*on (table )?public\.conversation[a-z_]*\b[^;]*to service_role/);
   });

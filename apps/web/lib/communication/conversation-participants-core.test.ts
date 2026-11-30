@@ -226,7 +226,7 @@ describe("removeConversationParticipantCore — the existing revoke RPC, the cal
 
 describe("20261130080000 — what a newly added person may read (static)", () => {
   const sql = readFileSync(
-    join(__dirname, "..", "..", "..", "..", "supabase", "migrations", "20261130080000_conversation_participant_add_and_history_v1.sql"),
+    join(__dirname, "..", "..", "..", "..", "supabase", "migrations", "20261130080000_conversation_participant_add_and_visible_from_v1.sql"),
     "utf8",
   ).replace(/--[^\n]*/g, "");
 
@@ -264,7 +264,7 @@ describe("20261130080000 — what a newly added person may read (static)", () =>
 
   it("ships its rollback", () => {
     const down = readFileSync(
-      join(__dirname, "..", "..", "..", "..", "supabase", "rollbacks", "20261130080000_conversation_participant_add_and_history_v1.down.sql"),
+      join(__dirname, "..", "..", "..", "..", "supabase", "rollbacks", "20261130080000_conversation_participant_add_and_visible_from_v1.down.sql"),
       "utf8",
     );
     expect(down).toMatch(/drop function if exists public\.add_conversation_participant_v1/);

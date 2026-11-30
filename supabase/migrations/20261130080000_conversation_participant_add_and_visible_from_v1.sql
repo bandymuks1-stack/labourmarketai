@@ -46,7 +46,7 @@
 --      never lands two people in a group someone else is in.
 --
 -- Removal stays revoke_conversation_participant (20260612170000), unchanged.
--- Rollback: supabase/rollbacks/20261130080000_conversation_participant_add_and_history_v1.down.sql
+-- Rollback: supabase/rollbacks/20261130080000_conversation_participant_add_and_visible_from_v1.down.sql
 -- ============================================================================
 
 begin;
@@ -275,7 +275,7 @@ grant execute on function public.add_conversation_participant_v1(uuid, uuid, uui
 commit;
 
 -- ─────────────────────────────────────────────────────────────────────────
--- ROLLBACK: supabase/rollbacks/20261130080000_conversation_participant_add_and_history_v1.down.sql
+-- ROLLBACK: supabase/rollbacks/20261130080000_conversation_participant_add_and_visible_from_v1.down.sql
 -- (restores the three read policies to is_conversation_participant, drops the
 -- functions and the trigger; keeps the visible_from column — dropping it would
 -- discard who-could-read-from-when evidence).

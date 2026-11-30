@@ -40,7 +40,7 @@ LFD="$(mktemp -d)"
 for f in "$M"/0021_communication.sql "$M"/20260612170000_conversation_participant_revocation.sql \
          "$M"/20260712130000_conversation_message_attachments.sql \
          "$M"/20261006100100_conversation_participants_server_authority_v1.sql \
-         "$M"/20261130080000_conversation_participant_add_and_history_v1.sql; do
+         "$M"/20261130080000_conversation_participant_add_and_visible_from_v1.sql; do
   tr -d '\r' < "$f" > "$LFD/$(basename "$f")"
 done
 
@@ -77,7 +77,7 @@ insert into public.conversation_messages(conversation_id, author_id, body) value
 SQL
 # 20261130080000 is applied AFTER the seed, as in production: the rows above
 # already exist and must keep their whole history.
-tr -d '\r' < "$LFD/20261130080000_conversation_participant_add_and_history_v1.sql" | $PSQL -v ON_ERROR_STOP=1 -f - >/dev/null 2>"$LFD/err" || { echo "MIGRATION FAILED: 20261130080000"; cat "$LFD/err"; exit 1; }
+tr -d '\r' < "$LFD/20261130080000_conversation_participant_add_and_visible_from_v1.sql" | $PSQL -v ON_ERROR_STOP=1 -f - >/dev/null 2>"$LFD/err" || { echo "MIGRATION FAILED: 20261130080000"; cat "$LFD/err"; exit 1; }
 
 pass=0; fail=0
 as() { local who="$1"; shift
