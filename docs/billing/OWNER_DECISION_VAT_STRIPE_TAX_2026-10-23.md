@@ -1,4 +1,4 @@
-# Owner decision memo — VAT / Stripe Tax on the €99 Organization plan
+# Owner decision memo — VAT / Stripe Tax on the START plan
 
 Date: 2026-10-23 · Status: **DECIDED — Option A (keep Stripe Tax), CONDITIONAL** · Class: billing / tax (owner-gated)
 
@@ -7,6 +7,14 @@ Date: 2026-10-23 · Status: **DECIDED — Option A (keep Stripe Tax), CONDITIONA
 > `automatic_tax`, the €99 price and the tax-exclusive principle stay as they are.
 > Nothing changes on them without confirmed data. Results of the verification
 > are in §7.
+
+> **Update 2026-11-30 (owner decision 4).** The plan is now **START, €95/month,
+> B2B, excluding VAT, monthly only, no public trial** (`plans_start_95_v1`, #3867).
+> The €99 figures below are the state measured on 2026-10-23 and are kept as
+> dated evidence; read every forward-looking "€99" as the current START price.
+> Stripe Tax follows the accountant's model: `BILLING_STRIPE_TAX_ENABLED` stays
+> OFF (#2685) until the accountant confirms it. Nothing customer-facing promises
+> VAT handling before a live START payment has completed with a correct tax line.
 
 Nothing in this memo arms live billing, changes Stripe account settings, or
 promises customers any tax handling. No tax statement goes on a customer page
@@ -107,7 +115,7 @@ whether OSS (EU B2C) applies. Check that the €99 price has tax behaviour
   final amount before you pay".
 - Leave `employer.vat-via-stripe-tax` **RETIRED** and leave `/pricing` without
   "+ VAT" until a real live subscription has completed with a correct tax line.
-  Only then does a follow-up PR restate "€99/month + VAT" on `/pricing`
+  Only then does a follow-up PR restate "€95/month + VAT" on `/pricing`
   (`pricing.faq[2].a` or the price card) and set the claim LIVE with that page key.
 
 Trade-off: correct VAT on every invoice and EU reverse charge via the collected
@@ -215,5 +223,5 @@ tests. It removes the customer-facing VAT promise from
 `accountBilling.subscribe.chargedToday` (en, lt, de, nl, pl, ru) and updates the
 `employer.vat-via-stripe-tax` note (the claim stays RETIRED). It adds a
 re-confirmation comment to `plan-catalogue.ts`. `/pricing` is unchanged.
-"+ VAT" goes on `/pricing` and the claim goes LIVE only after a real live €99
+"+ VAT" goes on `/pricing` and the claim goes LIVE only after a real live START (€95)
 subscription has completed with a correct tax line.
