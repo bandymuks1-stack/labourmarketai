@@ -203,10 +203,10 @@
           "done": "[EN] Saved. Your need is now visible in your space.",
           "error": "[EN] Couldn't send. Please try again.",
           "progressHelper": "[EN] These steps show progress. Active actions are shown below.",
-          "errorOpenNeedLimitUpgrade": "Denne organisations gratis plan tillader 1 aktiv stilling. Luk én, eller aktivér planen „Organisation“ (99 €/md.) i din organisationskonto.",
+          "errorOpenNeedLimitUpgrade": "Denne organisations gratis plan tillader 1 aktiv stilling. Luk én, eller aktivér planen „START“ (95 €/md.) i din organisationskonto.",
           "errorOpenNeedLimitIndividual": "Denne organisation har nået grænsen for aktive stillinger i sin plan. Intet blev opkrævet eller ændret. Kontakt os.",
           "openNeedUsage": "Aktive stillinger: {used} af {limit} brugt · {remaining} tilbage",
-          "openNeedUsageUpgradeCta": "Aktivér planen „Organisation“",
+          "openNeedUsageUpgradeCta": "Aktivér planen „START“",
           "openNeedUsageIndividual": "Du har nået grænsen for din plan. Kontakt os for at drøfte dine behov.",
           "form": {
             "countryRequired": "Vælg det land, hvor arbejdet udføres."
@@ -1002,7 +1002,7 @@
     "faq": [
       {
         "q": "Hvorfor kun én betalt plan?",
-        "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Det, der ændrer sig, er omfanget: 1 aktiv stilling gratis og ingen fast grænse for aktive stillinger for 99 €/måned."
+        "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Det, der ændrer sig, er omfanget: 1 aktiv stilling gratis og ingen fast grænse for aktive stillinger for 95 €/måned."
       },
       {
         "q": "Forbliver gratisniveauet gratis?",
@@ -1014,7 +1014,7 @@
       },
       {
         "q": "Er der en grænse for aktive stillinger?",
-        "a": "Gratis omfatter 1 aktiv stilling. Planen „Organisation“ har ingen fast grænse for aktive stillinger. Almindelig beskyttelse mod misbrug, f.eks. begrænsning af antal forespørgsler, gælder stadig."
+        "a": "Gratis omfatter 1 aktiv stilling. Planen „START“ har ingen fast grænse for aktive stillinger. Almindelig beskyttelse mod misbrug, f.eks. begrænsning af antal forespørgsler, gælder stadig."
       }
     ],
     "faqTitle": "[EN] Pricing FAQ",
@@ -1032,7 +1032,7 @@
         "tagline": "[EN] For staffing partners."
       },
       "business": {
-        "name": "Organization",
+        "name": "START",
         "tagline": "For organizations actively hiring and building teams",
         "features": [
           "Ingen fast grænse for aktive stillinger",
@@ -2572,7 +2572,7 @@
       "reopen": "[EN] Reopen this need",
       "closedNote": "[EN] Closed — hidden from workers.",
       "error": "[EN] Could not save. Try again.",
-      "limitUpgrade": "Denne organisations gratis plan tillader 1 aktiv stilling. Luk én, eller aktivér planen „Organisation“ (99 €/md.) i din organisationskonto.",
+      "limitUpgrade": "Denne organisations gratis plan tillader 1 aktiv stilling. Luk én, eller aktivér planen „START“ (95 €/md.) i din organisationskonto.",
       "limitIndividual": "Denne organisation har nået grænsen for aktive stillinger i sin plan. Intet blev opkrævet eller ændret. Kontakt os.",
       "closedCandidatesHistory": "[EN] This need is closed. Below is who was compared and what was decided while it was open — history, not an action list. Reopen the need to assess candidates again."
     },
@@ -3997,7 +3997,7 @@
         "errorInvalid": "[EN] Please check the fields and try again.",
         "errorNeedsMigration": "[EN] This isn't enabled yet. Please try later.",
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
-        "errorOpenNeedLimitUpgrade": "Denne organisations gratis plan tillader 1 aktiv stilling. Luk én, eller aktivér planen „Organisation“ (99 €/md.) i din organisationskonto.",
+        "errorOpenNeedLimitUpgrade": "Denne organisations gratis plan tillader 1 aktiv stilling. Luk én, eller aktivér planen „START“ (95 €/md.) i din organisationskonto.",
         "errorOpenNeedLimitIndividual": "Denne organisation har nået grænsen for aktive stillinger i sin plan. Intet blev opkrævet eller ændret. Kontakt os.",
         "errorCountryRequired": "Angiv stedets land (navn eller kode, f.eks. Sverige eller SE)."
       },

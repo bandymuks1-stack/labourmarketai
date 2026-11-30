@@ -57,6 +57,16 @@ describe("living-CV promotion — honesty contract", () => {
     expect(promoIdx).toBeGreaterThan(saveIdx);
   });
 
+  it("saved claims are promoted even when the person left the review during the save", () => {
+    // Codex P2 on #3730: Rescan / Back to text while the save ran returned
+    // before the promotion, leaving profile_skill_claims saved but the
+    // catalogued worker_skills absent. The stale-run branch must still promote.
+    const after = flow.slice(flow.indexOf("await cvProposals.saveConfirmed(confirmedClaims)"));
+    expect(after).toMatch(
+      /^await cvProposals\.saveConfirmed\(confirmedClaims\);\s*if \(id !== importRun\.current\) \{[\s\S]{0,400}?cvProposals\.promote\(saved\)[\s\S]{0,40}?return;\s*\}/,
+    );
+  });
+
   it("delta line renders only from the real promotion result", () => {
     expect(flow).toMatch(/promotion && promotion\.applicable/);
     expect(flow).toMatch(/promotion\.promoted > 0/);

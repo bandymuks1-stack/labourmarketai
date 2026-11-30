@@ -225,7 +225,7 @@ test("M-3. a notification e-mail: the invited person registers and the inviter i
     await signIn(home, APP, WORKER);
     await home.goto(`${APP}/en/dashboard`);
     await home.getByTestId("notification-bell").first().click();
-    const link = home.locator(`[data-notification-type="event_invitation_accepted"] a[href$="/dashboard/network?sentInvitation=${receipt.entity_id}"]`);
+    const link = home.locator(`[data-notification-type="event_invitation_accepted"] a[href$="/dashboard/network?sentInvitation=${receipt.entity_id}"]:visible`);
     await expect(link).toBeVisible();
     await link.click();
     await expect(home.getByTestId("sent-invitation-notice").getByTestId("sent-invitations").locator(":scope > li")).toHaveCount(1);

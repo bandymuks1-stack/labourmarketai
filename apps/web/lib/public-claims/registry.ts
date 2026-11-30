@@ -265,14 +265,14 @@ export const PUBLIC_CLAIMS: readonly ClaimSpec[] = [
     pages: [{ path: P.companies, locales: ALL, fragments: [k("companies.faq.items[1].a")] }],
   },
   {
-    claimId: "employer.organization-plan-99-per-month",
+    claimId: "employer.start-plan-95-per-month",
     audience: "EMPLOYER",
     capabilityId: "MKT-7",
     capabilityCaveat: BILLING_CAVEAT,
     status: "LIVE",
     structural: null,
     note:
-      "English only, on purpose: the plan card's NAME is read from plans.name_en / name_lt in en / lt (every other locale reads its own catalog name, and the i18n key is the fallback everywhere), so only `en` is known to render this key's text from the DB-or-catalog pair checked here. The price figure is read per request from plans.price_eur_monthly by the same rule as PricingTable (owner-confirmed only) and formatted by pricing.pricePerMonth; when the page shows no price, the fragment is omitted. A monthly subscription, VAT on top — never a one-time fee.",
+      "The paid organization plan is sold as START (owner decision 2026-11-29, decision record docs/commercial/paid-tiers-proposal-2026-11-23.md): €95/month excl. VAT, plan key company_pilot, DB row plans.business. English only, on purpose: the plan card's NAME is read from plans.name_en / name_lt in en / lt (every other locale reads its own catalog name, and the i18n key is the fallback everywhere), so only `en` is known to render this key's text from the DB-or-catalog pair checked here. The price figure is read per request from plans.price_eur_monthly by the same rule as PricingTable (owner-confirmed only) and formatted by pricing.pricePerMonth; when the page shows no price, the fragment is omitted. A monthly subscription, VAT on top — never a one-time fee.",
     pages: [
       {
         path: P.pricing,
@@ -356,6 +356,15 @@ export const PUBLIC_CLAIMS: readonly ClaimSpec[] = [
     status: "RETIRED",
     structural: null,
     note: "Promised \"Up to 10 active positions\" and \"VAT applied by Stripe Tax\" — both no longer true. Superseded by employer.organization-plan-99-per-month.",
+    pages: [],
+  },
+  {
+    claimId: "employer.organization-plan-99-per-month",
+    audience: "EMPLOYER",
+    capabilityId: "MKT-7",
+    status: "RETIRED",
+    structural: null,
+    note: "The ORGANIZATION plan at €99/month. Renamed START and repriced to €95/month for new buyers (owner decision 2026-11-29). Superseded by employer.start-plan-95-per-month.",
     pages: [],
   },
   {

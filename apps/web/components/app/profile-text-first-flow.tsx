@@ -309,7 +309,14 @@ export function ProfileTextFirstFlow({
       // The confirmed chips MOVE from `confirmed` → `saved` inside the
       // shared state once the save succeeded (SAVE-STATE LIFECYCLE below).
       const saved = await cvProposals.saveConfirmed(confirmedClaims);
-      if (id !== importRun.current) return;
+      if (id !== importRun.current) {
+        // The person moved on (Rescan / Back to text) while the save ran, but
+        // these claims ARE saved: still promote them, so the Living CV's
+        // catalogued skills never lag the saved claims. Only the screen
+        // updates for the abandoned review are skipped.
+        if (saved.length > 0) void cvProposals.promote(saved);
+        return;
+      }
 
       // Pilot telemetry — fire-and-forget. We send a count of confirmed
       // skill claims (number, not labels) so the admin can see funnel

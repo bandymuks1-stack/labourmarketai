@@ -520,7 +520,7 @@ test("H-3 (1.15). the employee sees the offer on their own profile (phone) and a
   const { ctx, page } = await as(browser, "worker", { phone: true });
   await expect(await profileOffer(page), "the existing profile entry remains reachable").toBeVisible({ timeout: 30_000 });
   await page.getByTestId("notification-bell").first().click();
-  const link = page.locator(`[data-testid="notification-row"][data-notification-type="event_history_link_offered"] a[href$="/dashboard/profile?historyOffer=${personId}"]`);
+  const link = page.locator(`[data-testid="notification-row"][data-notification-type="event_history_link_offered"] a[href$="/dashboard/profile?historyOffer=${personId}"]:visible`);
   await expect(link).toBeVisible({ timeout: 30_000 });
   await link.click();
   const focused = inMain(page).getByTestId("roster-link-notice");

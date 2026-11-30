@@ -268,10 +268,10 @@
   "orders-bookings|phone": {
    "spec": "orders-bookings",
    "device": "phone",
-   "run": 45535535067,
-   "result": "success",
-   "build": "9351c8f2",
-   "at": "2026-11-25T03:02:08Z"
+   "run": 46253602887,
+   "result": "failure",
+   "build": "964231f2",
+   "at": "2026-11-29T10:48:58Z"
   },
   "orders-bookings|desktop": {
    "spec": "orders-bookings",

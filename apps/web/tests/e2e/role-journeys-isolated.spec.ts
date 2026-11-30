@@ -634,7 +634,7 @@ test("J-AGY. an agency sees the shared need, proposes its worker; the company ac
   await co.goto(`${BASE}/en/dashboard`);
   await co.getByTestId("notification-bell").first().click();
   const bellRow = co
-    .locator('[data-testid="notification-row"][data-notification-type="event_candidate_offer_received"]')
+    .locator('[data-testid="notification-row"][data-notification-type="event_candidate_offer_received"]:visible')
     .first();
   await expect(bellRow, "the bell shows the agency's proposal").toBeVisible({ timeout: 30_000 });
   await bellRow.locator('[data-testid^="notification-signal-"]').click();
