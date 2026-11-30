@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { activeLocales } from "@/lib/i18n/config";
 import { isHandledEventType, isRecordOnlyEventType } from "@/lib/billing/webhook-core";
+import { EXPORTED_RELATIONS } from "@/lib/privacy/personal-relations";
 
 /**
  * Guard: Stripe Tax integration (owner order 2026-10-23) stays TEST-first,
@@ -49,7 +50,7 @@ describe("2. billing_tax_evidence keeps the billing-table posture", () => {
   it("RLS on, ONE select policy = the billing_subscriptions predicate", () => {
     expect(code).toMatch(/alter table public\.billing_tax_evidence enable row level security;/);
     expect(code).toMatch(
-      /create policy billing_tax_evidence_select on public\.billing_tax_evidence\s+for select to authenticated\s+using \(\s*\(owner_id = auth\.uid\(\)\s+and \(organization_id is null or public\.is_active_org_member\(organization_id\)\)\)\s+or public\.is_admin\(\)\s*\);/,
+      /create policy billing_tax_evidence_select on public\.billing_tax_evidence\s+for select to authenticated\s+using \(\s*\(owner_id = \(select auth\.uid\(\)\)\s+and \(organization_id is null or public\.is_active_org_member\(organization_id\)\)\)\s+or public\.is_admin\(\)\s*\);/,
     );
     expect(code).toMatch(/set local lock_timeout = '5s';/);
     expect((code.match(/create policy/g) ?? []).length).toBe(1);
@@ -92,8 +93,19 @@ describe("2. billing_tax_evidence keeps the billing-table posture", () => {
     expect(readRepo(ROLLBACK)).toMatch(/ROLLBACK REFUSED: billing_tax_evidence holds/);
   });
 
-  it("the person's own evidence is in the GDPR export register", () => {
-    expect(read("lib/privacy/personal-relations.ts")).toMatch(/table: "billing_tax_evidence", key: "profile_id", column: "owner_id"/);
+  it("the person's own evidence is in the GDPR export register, read within the column grant", () => {
+    const rel = EXPORTED_RELATIONS.find((r) => r.table === "billing_tax_evidence");
+    expect(rel).toBeDefined();
+    expect(rel!.key).toBe("profile_id");
+    expect(rel!.column).toBe("owner_id");
+    // The authenticated grant is column-level: `select *` would be refused
+    // (42501) and the export would list the table unavailable for everyone.
+    const grant = code.match(/grant select \(([^)]*)\)\s+on public\.billing_tax_evidence to authenticated;/);
+    const granted = new Set(grant![1].split(",").map((c) => c.trim()));
+    expect(rel!.selectColumns?.length).toBeGreaterThan(0);
+    for (const c of rel!.selectColumns!) expect(granted.has(c)).toBe(true);
+    expect(granted.has(rel!.column!)).toBe(true);
+    expect(granted.has(rel!.orderColumn!)).toBe(true);
   });
 });
 

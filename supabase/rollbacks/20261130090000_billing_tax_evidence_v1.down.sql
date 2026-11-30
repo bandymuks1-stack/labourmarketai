@@ -5,10 +5,13 @@
 -- Switch BILLING_STRIPE_TAX_ENABLED off before applying (the webhook then
 -- writes nothing here).
 begin;
+set local lock_timeout = '5s';
 do $$
 declare n bigint;
 begin
   if to_regclass('public.billing_tax_evidence') is not null then
+    -- Lock first, so no webhook insert can land between the count and the drop.
+    execute 'lock table public.billing_tax_evidence in access exclusive mode';
     execute 'select count(*) from public.billing_tax_evidence' into n;
     if n > 0 then
       raise exception 'ROLLBACK REFUSED: billing_tax_evidence holds % row(s) - archive them first', n;

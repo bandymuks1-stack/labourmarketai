@@ -35,15 +35,20 @@
 --
 -- RLS (no loosening; the same posture as billing_subscriptions /
 --   billing_checkout_operations):
---   SELECT: `owner_id = auth.uid() or public.is_admin()` — the exact
---     billing_subscriptions read predicate (the paying profile + admins).
+--   SELECT: the paying profile, only while it is an active member of the
+--     payment's organization (`owner_id = (select auth.uid()) and
+--     (organization_id is null or public.is_active_org_member(organization_id))`),
+--     or a platform admin (`public.is_admin()`). Tighter than the
+--     billing_subscriptions predicate: renewal invoices keep the original
+--     payer, who must not keep reading after leaving the organization.
 --   NO insert/update/delete policy: the service role is the only write path.
 --   Grants: explicit — revoke the bootstrap default from public/anon/
 --     authenticated AND service_role (where default privileges grant ALL to
 --     service_role, as on the local Supabase stack, it would otherwise keep
---     DELETE/TRUNCATE — found on the local TEST stack 2026-10-23), then SELECT
---     to authenticated (RLS-scoped) and SELECT/INSERT/UPDATE to service_role
---     (no DELETE for anyone).
+--     DELETE/TRUNCATE — found on the local TEST stack 2026-10-23), then a
+--     COLUMN-LEVEL SELECT of 14 columns to authenticated (RLS-scoped; the
+--     internal review fields stay service-role only) and SELECT/INSERT/UPDATE
+--     to service_role (no DELETE for anyone).
 --
 -- ERASURE (v3 registry): owner_id = sever_sentinel (accounting record retained,
 -- the person re-pointed to the sentinel, legal review pending — the same
@@ -133,7 +138,7 @@ alter table public.billing_tax_evidence enable row level security;
 create policy billing_tax_evidence_select on public.billing_tax_evidence
   for select to authenticated
   using (
-    (owner_id = auth.uid()
+    (owner_id = (select auth.uid())
       and (organization_id is null or public.is_active_org_member(organization_id)))
     or public.is_admin()
   );
