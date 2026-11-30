@@ -123,9 +123,24 @@ async function sendAsA(browser: Browser, body: string, withFile: boolean): Promi
       timeout: 60_000,
     });
   }
+  // Production walk 46493799864: the send was clicked right after the page
+  // loaded, before the composer was interactive, and nothing was sent; the old
+  // check (the text anywhere on the page) still passed. Wait until the page is
+  // settled, then require the rendered message AND the stored row.
+  await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
   await input.fill(body);
+  await expect(input, "the composer holds the text before the send").toHaveValue(body);
   await page.locator("form", { has: input }).locator('button[type="submit"]').click();
-  await expect(page.getByText(body).first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("communication-composer-error"), "the composer reports no send error").toHaveCount(0);
+  await expect(page.locator('[data-testid^="message-text-"]', { hasText: body }).first(), "the message is rendered in the thread").toBeVisible({
+    timeout: 60_000,
+  });
+  await expect
+    .poll(async () => (await visibleMessages(bearerOf("owner"))).includes(body), {
+      message: "the message is stored (read back with A's own token)",
+      timeout: 30_000,
+    })
+    .toBe(true);
   await ctx.close();
 }
 
