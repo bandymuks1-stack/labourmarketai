@@ -55,6 +55,15 @@
 --      thread, so no 1:1 lookup resolves a pair to a thread holding someone
 --      else; re-adding the other person of a 1:1 thread keeps it direct.
 --
+--   5. A message's created_at is the wall clock of its insert, the same
+--      clock as visible_from (Codex P2 on #3878). It was the transaction
+--      start (now()): a send whose transaction began before an add committed
+--      but inserted after it got created_at < visible_from, so the added
+--      person never saw a message written after they joined. The server-time
+--      trigger (20261020173000) now stamps clock_timestamp() for end-user
+--      sessions, and the column default becomes clock_timestamp() for the
+--      server's own inserts (work-instruction RPCs). An explicit created_at
+--      (imports, backfills) is still kept as given.
 -- Removal stays revoke_conversation_participant (20260612170000), unchanged.
 -- Rollback: supabase/rollbacks/20261130080000_conversation_participant_add_and_visible_from_v1.down.sql
 -- ============================================================================
@@ -98,6 +107,24 @@ drop trigger if exists conversation_participants_0_visible_from_v1 on public.con
 create trigger conversation_participants_0_visible_from_v1
   before insert on public.conversation_participants
   for each row execute function public.conversation_participant_visible_from_v1();
+
+-- 1b. Message time = the wall clock of the insert, the clock visible_from uses.
+create or replace function public.conversation_message_server_time_v1()
+ returns trigger
+ language plpgsql
+ set search_path to 'public'
+as $function$
+begin
+  if current_user in ('authenticated', 'anon') then
+    new.created_at := clock_timestamp();
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function public.conversation_message_server_time_v1() from public, anon, authenticated;
+
+alter table public.conversation_messages
+  alter column created_at set default clock_timestamp();
 
 -- 2. The read checks.
 create or replace function public.can_read_conversation_message(

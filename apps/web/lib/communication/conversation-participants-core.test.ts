@@ -281,6 +281,12 @@ describe("20261130080000 — what a newly added person may read (static)", () =>
     expect(sql).not.toMatch(/visible_from = now\(\)/);
   });
 
+  it("a message's time is the insert's wall clock, the same clock as visible_from (Codex P2 on #3878)", () => {
+    expect(sql).toMatch(/create or replace function public\.conversation_message_server_time_v1\(\)[\s\S]*new\.created_at := clock_timestamp\(\);/);
+    expect(sql).not.toMatch(/new\.created_at := now\(\)/);
+    expect(sql).toMatch(/alter table public\.conversation_messages\s+alter column created_at set default clock_timestamp\(\);/);
+  });
+
   it("ships its rollback", () => {
     const down = readFileSync(
       join(__dirname, "..", "..", "..", "..", "supabase", "rollbacks", "20261130080000_conversation_participant_add_and_visible_from_v1.down.sql"),
@@ -288,6 +294,8 @@ describe("20261130080000 — what a newly added person may read (static)", () =>
     );
     expect(down).toMatch(/drop function if exists public\.add_conversation_participant_v1/);
     expect(down).toMatch(/alter policy conversation_messages_select/);
+    expect(down).toMatch(/new\.created_at := now\(\);/);
+    expect(down).toMatch(/alter column created_at set default now\(\);/);
   });
 });
 

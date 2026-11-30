@@ -40,6 +40,8 @@ LFD="$(mktemp -d)"
 for f in "$M"/0021_communication.sql "$M"/20260612170000_conversation_participant_revocation.sql \
          "$M"/20260712130000_conversation_message_attachments.sql \
          "$M"/20261006100100_conversation_participants_server_authority_v1.sql \
+         "$M"/20261020171000_conversation_last_activity_v1.sql \
+         "$M"/20261020173000_conversation_activity_server_clock_v1.sql \
          "$M"/20261130080000_conversation_participant_add_and_visible_from_v1.sql; do
   tr -d '\r' < "$f" > "$LFD/$(basename "$f")"
 done
@@ -55,7 +57,9 @@ for f in "$HERE/chat-participant-revocation.prelude.sql" \
          "$LFD/0021_communication.sql" \
          "$LFD/20260612170000_conversation_participant_revocation.sql" \
          "$LFD/20260712130000_conversation_message_attachments.sql" \
-         "$LFD/20261006100100_conversation_participants_server_authority_v1.sql"; do
+         "$LFD/20261006100100_conversation_participants_server_authority_v1.sql" \
+         "$LFD/20261020171000_conversation_last_activity_v1.sql" \
+         "$LFD/20261020173000_conversation_activity_server_clock_v1.sql"; do
   tr -d '\r' < "$f" | $PSQL -v ON_ERROR_STOP=1 -f - >/dev/null 2>"$LFD/err" || { echo "BASELINE FAILED: $f"; cat "$LFD/err"; exit 1; }
 done
 
@@ -307,6 +311,29 @@ $PSQL -c "insert into public.conversation_participants(conversation_id, profile_
 as $OWNER "select public.revoke_conversation_participant('$DS','$LIVE');" >/dev/null
 check "swapping the other person for someone else makes it a team thread" "added team" "$(add $OWNER $DS $NEWBIE) $(q "select kind from public.conversations where id='$DS';")"
 check "so no direct thread pairs OWNER with LIVE any more" "0" "$(q "select count(*) from public.conversations c where c.kind='direct' and c.id='$DS';")"
+
+echo; echo "== 8m. A message whose transaction began before an add, inserted after it, is visible (Codex P2 on #3878)"
+PROBE=99999999-9999-4999-8999-999999999999
+MC=c0000000-0000-4000-8000-000000000009
+MATT=a0000000-0000-4000-8000-0000000000d1
+MPATH="$MC/$LIVE/$MATT/m.png"
+$PSQL -c "insert into public.profiles(id) values ('$PROBE');" >/dev/null
+$PSQL -c "insert into public.conversations(id, created_by, subject, kind) values ('$MC','$OWNER','probe','team');" >/dev/null
+$PSQL -c "insert into public.conversation_participants(conversation_id, profile_id, added_by) values ('$MC','$OWNER','$OWNER'), ('$MC','$LIVE','$OWNER');" >/dev/null
+# Before the add: a message inserted and committed now must stay closed to PROBE.
+printf '%s\n' "set role authenticated; set request.jwt.claim.sub='$LIVE'; insert into public.conversation_messages(conversation_id, author_id, body) values ('$MC','$LIVE','before the add');" | $PSQL -f - >/dev/null 2>&1
+# tx M (LIVE's send) begins and runs a statement; tx G adds PROBE and commits;
+# then M inserts its message (and an attachment) and commits.
+( printf '%s\n' "begin; set local role authenticated; set local request.jwt.claim.sub='$LIVE'; select 1; select pg_sleep(1.5); insert into public.conversation_messages(conversation_id, author_id, body) values ('$MC','$LIVE','sent after the add'); insert into storage.objects(bucket_id, name) values ('conversation-attachments','$MPATH'); select public.register_conversation_message_attachment('$MATT', (select id from public.conversation_messages where body='sent after the add'), 'm.png','image/png',10,'$MPATH'); commit;" | $PSQL -f - > "$LFD/m.out" 2>&1 ) &
+sleep 0.5
+check "tx G adds PROBE while tx M is open" "added" "$(add $OWNER $MC $PROBE)"
+wait
+check "tx M committed its message and attachment" "1 1" "$(q "select count(*) from public.conversation_messages where conversation_id='$MC' and body='sent after the add';") $(q "select count(*) from public.conversation_message_attachments where id='$MATT';")"
+check "PROBE reads the message inserted after its add (begun before it)" "sent after the add" "$(as $PROBE "select string_agg(body, ',') from public.conversation_messages where conversation_id='$MC';")"
+check "PROBE sees that message's attachment row and its stored file" "1 1" "$(as $PROBE "select count(*) from public.conversation_message_attachments where conversation_id='$MC';") $(as $PROBE "select count(*) from storage.objects where name='$MPATH';")"
+check "the message committed before the add stays closed to PROBE" "0" "$(as $PROBE "select count(*) from public.conversation_messages where conversation_id='$MC' and body='before the add';")"
+check "the message time is the insert's wall clock, after the grant" "t" "$(q "select (select created_at from public.conversation_messages where body='sent after the add') > (select visible_from from public.conversation_participants where conversation_id='$MC' and profile_id='$PROBE');")"
+check "an explicit created_at (import / backfill) is kept as given" "2020-01-01 00:00:00+00" "$(printf '%s\n' "set timezone='UTC'; insert into public.conversation_messages(conversation_id, author_id, body, created_at) values ('$MC','$OWNER','imported','2020-01-01T00:00:00Z') returning created_at;" | $PSQL -f - 2>&1 | tr -d '\r' | grep -E '^[0-9]{4}-' | head -1)"
 
 echo; echo "Result: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

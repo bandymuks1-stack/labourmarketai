@@ -41,4 +41,22 @@ drop function if exists public.conversation_participant_visible_from_v1();
 alter table public.conversation_participants
   alter column visible_from set default '-infinity';
 
+-- Message time back to the transaction start (20261020173000 body, verbatim).
+create or replace function public.conversation_message_server_time_v1()
+ returns trigger
+ language plpgsql
+ set search_path to 'public'
+as $function$
+begin
+  if current_user in ('authenticated', 'anon') then
+    new.created_at := now();
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function public.conversation_message_server_time_v1() from public, anon, authenticated;
+
+alter table public.conversation_messages
+  alter column created_at set default now();
+
 commit;
