@@ -126,7 +126,12 @@ describe("W3 — one dispatcher, one write path", () => {
     // still owns the only accept path.
     const control = read("components/app/worker-invitations.tsx");
     expect(control).toMatch(/acceptWorkerInvitationAction/);
-    // All six outcome states survive the move.
+    const context = read("lib/world-state/work-context-server.ts");
+    expect(context).toContain('import { resolveWorkerInvitations } from "@/lib/worker/invitation-view"');
+    expect(context).toMatch(/const invitations = await resolveWorkerInvitations\(locale, pendingInvitations\)/);
+    expect(context).toMatch(/\binvitations,\s*$/m);
+    const inviteView = read("lib/worker/invitation-view.ts");
+    // All six outcome states survive through the shared, localized presenter.
     for (const outcome of [
       "outcomeLinked",
       "outcomeAlreadyLinked",
@@ -138,7 +143,7 @@ describe("W3 — one dispatcher, one write path", () => {
       expect(control, `${outcome} must survive`).toMatch(outcome);
       // …and the panel's server half must supply the copy for each of them,
       // or the moved control would render raw keys.
-      expect(read("lib/world-state/work-context-server.ts"), outcome).toMatch(outcome);
+      expect(inviteView, outcome).toContain(`${outcome}: t("${outcome}")`);
     }
   });
 
@@ -188,7 +193,7 @@ describe("the chrome title follows the result's own state (IA 2026-09-13 §4; #1
 
   it("the result really declares that state, and the discovery title exists in every active locale", () => {
     expect(read(MESSAGES)).toMatch(/data-discovery-only=\{discoveryOnly \? "true" : undefined\}/);
-    for (const locale of ["lt", "en", "ru", "nl", "de", "pl"] as const) {
+    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
       const json = JSON.parse(read(`messages/${locale}.json`)) as {
         conversation: { results: { opportunities: Record<string, string> } };
       };

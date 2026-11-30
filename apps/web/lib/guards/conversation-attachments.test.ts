@@ -123,7 +123,7 @@ describe("app flow — composer honesty", () => {
   const code = stripComments(composer);
   it("failure paths keep the typed text (setBody('') only after a successful send)", () => {
     // Every early-return error branch precedes the single setBody("") reset.
-    const errorReturn = code.indexOf("setError(result.message)");
+    const errorReturn = code.indexOf("setError(t(`composer.errors.${composerErrorKey(result.code)}`))");
     const bodyReset = code.indexOf('setBody("")');
     expect(errorReturn).toBeGreaterThan(-1);
     expect(bodyReset).toBeGreaterThan(errorReturn);
@@ -147,7 +147,8 @@ describe("app flow — composer honesty", () => {
 
 describe("app flow — private read path", () => {
   it("service reads via RLS + short-lived signed URLs; degrades pre-migration", () => {
-    expect(service).toMatch(/createSignedUrl\(row\.storage_path, 300\)/);
+    // Short-lived: one named constant (<= 60 s), see attachment-link-lifetime.test.ts.
+    expect(service).toMatch(/createSignedUrl\(row\.storage_path, CONVERSATION_ATTACHMENT_SIGNED_URL_TTL_SECONDS\)/);
     expect(service).toMatch(/needs-migration/);
   });
   it("no public URL API anywhere in the communication read/write path", () => {
