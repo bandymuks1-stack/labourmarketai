@@ -7394,7 +7394,25 @@
     "translatedFrom": "Maschinelle Übersetzung aus {lang}",
     "showOriginal": "Originaltext ({lang})",
     "translationUnavailable": "Original ({lang}) — keine Übersetzung verfügbar",
-    "loadError": "Nachrichten konnten gerade nicht geladen werden. Was Sie sehen, ist nicht das vollständige Bild — bitte erneut versuchen."
+    "loadError": "Nachrichten konnten gerade nicht geladen werden. Was Sie sehen, ist nicht das vollständige Bild — bitte erneut versuchen.",
+    "participants": {
+      "title": "Teilnehmende",
+      "you": "Sie",
+      "unnamed": "Teilnehmer/in",
+      "add": "Hinzufügen",
+      "addLabel": "Person hinzufügen",
+      "choose": "Person auswählen",
+      "remove": "Entfernen",
+      "confirmRemove": "Entfernen bestätigen",
+      "cancel": "Abbrechen",
+      "historyNote": "Hinzugefügte Personen sehen Nachrichten ab dem Zeitpunkt, an dem sie hinzugefügt wurden.",
+      "errors": {
+        "notAuthorized": "Nur die Person, die das Gespräch begonnen hat, oder ein Administrator kann Teilnehmende ändern.",
+        "noPermission": "Sie haben keine Verbindung, die das Hinzufügen dieser Person erlaubt.",
+        "cap": "Zu viele Teilnehmende (höchstens 20).",
+        "failed": "Teilnehmende konnten nicht geändert werden. Bitte erneut versuchen."
+      }
+    }
   },
   "orgTier1Warning": {
     "eyebrow": "Ihre Organisation",

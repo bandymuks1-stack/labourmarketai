@@ -7394,6 +7394,24 @@
     "noLongerAvailable": {
       "title": "Den här konversationen är inte längre tillgänglig",
       "body": "Du deltar inte längre i den, så dess meddelanden visas inte."
+    },
+    "participants": {
+      "title": "Deltagare",
+      "you": "Du",
+      "unnamed": "Deltagare",
+      "add": "Lägg till",
+      "addLabel": "Lägg till en person",
+      "choose": "Välj en person",
+      "remove": "Ta bort",
+      "confirmRemove": "Bekräfta borttagning",
+      "cancel": "Avbryt",
+      "historyNote": "Personer du lägger till ser meddelanden från det ögonblick de läggs till.",
+      "errors": {
+        "notAuthorized": "Bara den som startade samtalet eller en administratör kan ändra deltagare.",
+        "noPermission": "Du har ingen koppling som tillåter att lägga till den här personen.",
+        "cap": "För många deltagare (högst 20).",
+        "failed": "Deltagarna kunde inte ändras. Försök igen."
+      }
     }
   },
   "orgTier1Warning": {

@@ -1765,7 +1765,25 @@
       "sent": "[EN] Reply sent."
     },
     "translationUnavailable": "Originaal ({lang}) — tõlge pole saadaval",
-    "loadError": "Sõnumeid ei õnnestunud praegu laadida. See, mida näed, pole täielik pilt — proovi uuesti."
+    "loadError": "Sõnumeid ei õnnestunud praegu laadida. See, mida näed, pole täielik pilt — proovi uuesti.",
+    "participants": {
+      "title": "Osalejad",
+      "you": "Teie",
+      "unnamed": "Osaleja",
+      "add": "Lisa",
+      "addLabel": "Lisa inimene",
+      "choose": "Valige inimene",
+      "remove": "Eemalda",
+      "confirmRemove": "Kinnita eemaldamine",
+      "cancel": "Tühista",
+      "historyNote": "Lisatud inimesed näevad sõnumeid alates lisamise hetkest.",
+      "errors": {
+        "notAuthorized": "Osalejaid saab muuta ainult vestluse looja või administraator.",
+        "noPermission": "Teil ei ole seost, mis lubaks seda inimest lisada.",
+        "cap": "Liiga palju osalejaid (kõige rohkem 20).",
+        "failed": "Osalejaid ei õnnestunud muuta. Proovige uuesti."
+      }
+    }
   },
   "trust": {
     "unreadHint": "Osa sellest ei õnnestunud praegu kokku lugeda ja on näidatud kui „—“. See ei tähenda, et sul neid ei ole — lihtsalt ei õnnestunud numbreid lugeda. Laadi hetke pärast uuesti.",

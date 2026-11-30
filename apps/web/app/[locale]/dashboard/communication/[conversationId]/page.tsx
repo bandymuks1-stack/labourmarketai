@@ -8,6 +8,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Link } from "@/lib/i18n/navigation";
 import { Lock } from "lucide-react";
 import { AdminJoinConversation } from "@/components/app/admin-join-conversation";
+import { ConversationParticipants } from "@/components/app/conversation-participants";
+import { readConversationParticipants } from "@/lib/communication/conversation-participants";
 import { CommunicationComposer } from "@/components/app/communication-composer";
 import { MarkReadOnMount } from "@/components/app/mark-read-on-mount";
 import { readTeamOfferMessageLabels, readTeamOfferThreadContext } from "@/lib/company/team-offer-thread-context";
@@ -212,6 +214,11 @@ export default async function ConversationDetailPage({
     .eq("profile_id", user.id)
     .maybeSingle();
   const viewerIsParticipant = !!viewerParticipantRow;
+  // Participant management: the thread's creator or a platform admin only.
+  const canManageParticipants = conversation.created_by === user.id || viewerIsAdmin;
+  const participantsView = canManageParticipants
+    ? await readConversationParticipants(supabase, user.id, conversation)
+    : null;
 
   // The language the composer starts in: what this person wrote last here,
   // else their browser's language, else the page's (chat audit defect 2).
@@ -351,6 +358,15 @@ export default async function ConversationDetailPage({
         isAdmin={viewerIsAdmin}
         isParticipant={viewerIsParticipant}
       />
+
+      {participantsView && (
+        <ConversationParticipants
+          conversationId={conversationId}
+          locale={locale}
+          participants={participantsView.participants}
+          candidates={participantsView.candidates}
+        />
+      )}
 
       {messagesFailed ? (
         <p

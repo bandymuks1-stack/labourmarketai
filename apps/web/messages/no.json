@@ -1765,7 +1765,25 @@
       "sent": "[EN] Reply sent."
     },
     "translationUnavailable": "Original ({lang}) — ingen oversettelse tilgjengelig",
-    "loadError": "Meldingene kunne ikke lastes nå. Det du ser er ikke hele bildet — prøv igjen."
+    "loadError": "Meldingene kunne ikke lastes nå. Det du ser er ikke hele bildet — prøv igjen.",
+    "participants": {
+      "title": "Deltakere",
+      "you": "Deg",
+      "unnamed": "Deltaker",
+      "add": "Legg til",
+      "addLabel": "Legg til en person",
+      "choose": "Velg en person",
+      "remove": "Fjern",
+      "confirmRemove": "Bekreft fjerning",
+      "cancel": "Avbryt",
+      "historyNote": "Personer du legger til, ser meldinger fra det øyeblikket de blir lagt til.",
+      "errors": {
+        "notAuthorized": "Bare den som startet samtalen, eller en administrator kan endre deltakere.",
+        "noPermission": "Du har ingen forbindelse som tillater å legge til denne personen.",
+        "cap": "For mange deltakere (høyst 20).",
+        "failed": "Deltakerne kunne ikke endres. Prøv igjen."
+      }
+    }
   },
   "trust": {
     "unreadHint": "Noe av dette kunne ikke telles akkurat nå og vises som «—». Det betyr ikke at du ikke har noen — tallene kunne bare ikke leses. Last inn på nytt om et øyeblikk.",

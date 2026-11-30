@@ -7394,7 +7394,25 @@
     "translatedFrom": "Machinevertaling uit {lang}",
     "showOriginal": "Origineel ({lang})",
     "translationUnavailable": "Origineel ({lang}) — geen vertaling beschikbaar",
-    "loadError": "Berichten konden nu niet worden geladen. Wat u ziet is niet het volledige beeld — probeer het opnieuw."
+    "loadError": "Berichten konden nu niet worden geladen. Wat u ziet is niet het volledige beeld — probeer het opnieuw.",
+    "participants": {
+      "title": "Deelnemers",
+      "you": "U",
+      "unnamed": "Deelnemer",
+      "add": "Toevoegen",
+      "addLabel": "Persoon toevoegen",
+      "choose": "Kies een persoon",
+      "remove": "Verwijderen",
+      "confirmRemove": "Verwijderen bevestigen",
+      "cancel": "Annuleren",
+      "historyNote": "Toegevoegde personen zien berichten vanaf het moment dat ze zijn toegevoegd.",
+      "errors": {
+        "notAuthorized": "Alleen de maker van het gesprek of een beheerder kan deelnemers wijzigen.",
+        "noPermission": "U hebt geen relatie die het toevoegen van deze persoon toestaat.",
+        "cap": "Te veel deelnemers (maximaal 20).",
+        "failed": "Deelnemers konden niet worden gewijzigd. Probeer het opnieuw."
+      }
+    }
   },
   "orgTier1Warning": {
     "eyebrow": "Uw organisatie",

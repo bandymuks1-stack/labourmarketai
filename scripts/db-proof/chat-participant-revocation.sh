@@ -4,15 +4,21 @@
 #
 # P0 chat privacy (owner 2026-11-11). Proves, on a THROWAWAY native cluster
 # with the REAL chat migrations (0021, 20260612170000 revocation,
-# 20261006100100 server authority), that once a participant is removed:
-#   3. they cannot read the thread, its messages (old or new) or write to it;
+# 20260712130000 attachments, 20261006100100 server authority), that once a participant is removed:
+#   3. they cannot read the thread, its messages (old or new), its attachments
+#      (metadata rows or stored files) or write to it;
 #   4. they cannot re-add or un-revoke themselves;
 #   6. a removal committed while a send is in flight closes the send on every
 #      path the database decides: the message insert, the sender-side
 #      eligibility re-check the alert fan-out runs before each channel
 #      (communication-core.ts isLiveParticipant), and the read-time bell filter
 #      (events.ts lostConversationIds);
-#   1/7. the live participants keep reading, writing and seeing each other.
+#   1/7. the live participants keep reading, writing and seeing each other;
+#   8. (20261130080000) a person ADDED later reads only what was written from
+#      the moment they were added: no earlier message, attachment row or
+#      stored file; a re-added person does not get the gap back; only the
+#      server (service_role) adds, only for the creator or an admin, within
+#      the cap, and every add writes an audit_logs row.
 # No migration is added or changed by this proof.
 #
 # Every probe runs under `set role authenticated` with a real
@@ -32,7 +38,9 @@ REPO="$(cd "$HERE/../.." && pwd)"
 M="$REPO/supabase/migrations"
 LFD="$(mktemp -d)"
 for f in "$M"/0021_communication.sql "$M"/20260612170000_conversation_participant_revocation.sql \
-         "$M"/20261006100100_conversation_participants_server_authority_v1.sql; do
+         "$M"/20260712130000_conversation_message_attachments.sql \
+         "$M"/20261006100100_conversation_participants_server_authority_v1.sql \
+         "$M"/20261130080000_conversation_participant_add_and_history_v1.sql; do
   tr -d '\r' < "$f" > "$LFD/$(basename "$f")"
 done
 
@@ -42,10 +50,11 @@ case "$PGPROOF_HOST" in 127.0.0.1|localhost|/*) ;; *) echo "refusing non-local h
 PSQL="psql -h $PGPROOF_HOST -p $PGPROOF_PORT -U postgres -d postgres -tA -q"
 
 echo "Rebuilding a clean proof database ..."
-$PSQL -c "drop schema if exists public cascade; create schema public; drop schema if exists auth cascade;" >/dev/null 2>&1
+$PSQL -c "drop schema if exists public cascade; create schema public; drop schema if exists auth cascade; drop schema if exists storage cascade;" >/dev/null 2>&1
 for f in "$HERE/chat-participant-revocation.prelude.sql" \
          "$LFD/0021_communication.sql" \
          "$LFD/20260612170000_conversation_participant_revocation.sql" \
+         "$LFD/20260712130000_conversation_message_attachments.sql" \
          "$LFD/20261006100100_conversation_participants_server_authority_v1.sql"; do
   tr -d '\r' < "$f" | $PSQL -v ON_ERROR_STOP=1 -f - >/dev/null 2>"$LFD/err" || { echo "BASELINE FAILED: $f"; cat "$LFD/err"; exit 1; }
 done
@@ -66,6 +75,9 @@ insert into public.conversation_participants(conversation_id, profile_id, added_
 insert into public.conversation_messages(conversation_id, author_id, body) values
   ('$CONV','$OWNER','before removal'), ('$OTHER','$LIVE','other thread');
 SQL
+# 20261130080000 is applied AFTER the seed, as in production: the rows above
+# already exist and must keep their whole history.
+tr -d '\r' < "$LFD/20261130080000_conversation_participant_add_and_history_v1.sql" | $PSQL -v ON_ERROR_STOP=1 -f - >/dev/null 2>"$LFD/err" || { echo "MIGRATION FAILED: 20261130080000"; cat "$LFD/err"; exit 1; }
 
 pass=0; fail=0
 as() { local who="$1"; shift
@@ -81,9 +93,30 @@ recheck() { as "$1" "select count(*) from public.conversation_participants where
 # READER's session: is any live row of the thread visible to them?
 open_to() { as "$1" "select count(*) from public.conversation_participants where conversation_id='$2' and revoked_at is null;"; }
 
+ATT=a0000000-0000-4000-8000-0000000000a1
+APATH="$CONV/$OWNER/$ATT/photo.png"
+MSG1=$($PSQL -c "select id from public.conversation_messages where conversation_id='$CONV' and body='before removal';" | tr -d '\r' | head -1)
+check "the owner uploads a file into their own folder of the thread" "INSERT 0 1" "$(printf '%s\n' "set role authenticated; set request.jwt.claim.sub='$OWNER'; insert into storage.objects(bucket_id, name) values ('conversation-attachments','$APATH');" | psql -h $PGPROOF_HOST -p $PGPROOF_PORT -U postgres -d postgres -tA -f - 2>&1 | tr -d '\r' | tail -1)"
+as $OWNER "select public.register_conversation_message_attachment('$ATT','$MSG1','photo.png','image/png',120,'$APATH');" >/dev/null
+
 echo; echo "== Before removal: everyone in the thread reads it"
+check "GONE sees the owner's attachment row before removal" "1" "$(as $GONE "select count(*) from public.conversation_message_attachments where conversation_id='$CONV';")"
+check "GONE sees the stored file before removal" "1" "$(as $GONE "select count(*) from storage.objects where bucket_id='conversation-attachments' and name='$APATH';")"
 check "GONE reads the thread's message before removal" "1" "$(as $GONE "select count(*) from public.conversation_messages where conversation_id='$CONV';")"
 check "re-check: GONE is eligible before removal" "1" "$(recheck $OWNER $CONV $GONE)"
+
+# GONE writes one message of its own while still a participant, so the
+# post-removal registration probe below fails for being REMOVED, not for
+# naming someone else's message.
+MSGG=$(as $GONE "insert into public.conversation_messages(conversation_id, author_id, body) values ('$CONV','$GONE','gone before removal') returning id;" | grep -oE '[0-9a-f-]{36}' | head -1)
+check "GONE could write while a participant" "36" "${#MSGG}"
+# Control: while still a participant, GONE can attach a file to its own
+# message (upload into its own folder + register). The same call after the
+# removal must fail for exactly one reason: the participation check.
+GATT=a0000000-0000-4000-8000-0000000000b1
+GPATH="$CONV/$GONE/$GATT/g.png"
+as $GONE "insert into storage.objects(bucket_id, name) values ('conversation-attachments','$GPATH');" >/dev/null
+has "control: an active GONE registers an attachment on its own message" "$GATT" "$(as $GONE "select public.register_conversation_message_attachment('$GATT','$MSGG','g.png','image/png',10,'$GPATH');")"
 
 echo; echo "== The owner removes GONE"
 check "revoke_conversation_participant → ok" "ok" "$(as $OWNER "select public.revoke_conversation_participant('$CONV','$GONE');")"
@@ -94,7 +127,12 @@ check "conversation row hidden" "0" "$(as $GONE "select count(*) from public.con
 check "no message visible (old or new)" "0" "$(as $GONE "select count(*) from public.conversation_messages where conversation_id='$CONV';")"
 check "co-participant rows hidden; only their own revoked row" "1" "$(as $GONE "select count(*) from public.conversation_participants where conversation_id='$CONV';")"
 has "sending is refused by RLS" "row-level security|violates" "$(as $GONE "insert into public.conversation_messages(conversation_id, author_id, body) values ('$CONV','$GONE','still here?');")"
-check "nothing was written by the refused send" "0" "$(q "select count(*) from public.conversation_messages where author_id='$GONE';")"
+check "nothing was written by the refused send" "0" "$(q "select count(*) from public.conversation_messages where author_id='$GONE' and body='still here?';")"
+
+check "attachment rows hidden" "0" "$(as $GONE "select count(*) from public.conversation_message_attachments where conversation_id='$CONV';")"
+check "the stored file is hidden (no download)" "0" "$(as $GONE "select count(*) from storage.objects where bucket_id='conversation-attachments' and name='$APATH';")"
+has "uploading into the thread is refused" "row-level security|violates" "$(as $GONE "insert into storage.objects(bucket_id, name) values ('conversation-attachments','$CONV/$GONE/$ATT/x.png');")"
+has "after removal, the same registration on their OWN message fails on participation" "Not a conversation participant" "$(as $GONE "select public.register_conversation_message_attachment('a0000000-0000-4000-8000-0000000000b2','$MSGG','g2.png','image/png',10,'$CONV/$GONE/a0000000-0000-4000-8000-0000000000b2/g2.png');")"
 
 echo; echo "== 4. A removed participant cannot re-add or un-revoke themselves"
 has "un-revoke via UPDATE is refused (column grant: last_read_at only)" "permission denied" "$(as $GONE "update public.conversation_participants set revoked_at = null where conversation_id='$CONV' and profile_id='$GONE';")"
@@ -122,12 +160,83 @@ has "a send that lands after the concurrent removal commits is refused" "row-lev
 check "re-check after the concurrent removal: GONE not eligible" "0" "$(recheck $LIVE $OTHER $GONE)"
 
 echo; echo "== 1 / 7. The live participants are untouched"
-check "LIVE reads both messages" "2" "$(as $LIVE "select count(*) from public.conversation_messages where conversation_id='$CONV';")"
+check "LIVE reads the thread's messages (incl. GONE's earlier one)" "3" "$(as $LIVE "select count(*) from public.conversation_messages where conversation_id='$CONV';")"
 check "LIVE can still send" "INSERT 0 1" "$(printf '%s\n' "set role authenticated; set request.jwt.claim.sub='$LIVE'; insert into public.conversation_messages(conversation_id, author_id, body) values ('$CONV','$LIVE','hello');" | psql -h $PGPROOF_HOST -p $PGPROOF_PORT -U postgres -d postgres -tA -f - 2>&1 | tr -d '\r' | tail -1)"
 check "re-check: LIVE is still eligible" "1" "$(recheck $OWNER $CONV $LIVE)"
 check "re-check: OWNER is eligible for LIVE's messages" "1" "$(recheck $LIVE $CONV $OWNER)"
 check "read-time bell filter: the thread stays open to LIVE" "2" "$(open_to $LIVE $CONV)"
+check "LIVE still sees the attachment rows and the owner's file" "2 1" "$(as $LIVE "select count(*) from public.conversation_message_attachments where conversation_id='$CONV';") $(as $LIVE "select count(*) from storage.objects where name='$APATH';")"
 check "LIVE still sees GONE's revoked row (why the fan-out must filter it)" "1" "$(as $LIVE "select count(*) from public.conversation_participants where conversation_id='$CONV' and profile_id='$GONE' and revoked_at is not null;")"
+
+echo; echo "== 8. Adding people later (20261130080000): history stays closed to them"
+NEWBIE=55555555-5555-4555-8555-555555555555    # added after the thread already has messages
+ADMIN=66666666-6666-4666-8666-666666666666     # platform admin, not the creator
+$PSQL -v ON_ERROR_STOP=1 >/dev/null <<SQL || { echo "seed 8 FAILED"; exit 1; }
+insert into public.profiles(id) values ('$NEWBIE'),('$ADMIN');
+insert into public.profile_roles(profile_id, role) values ('$ADMIN','admin');
+SQL
+# The app server's call: service_role, after the contact gate held in TypeScript.
+svc() { printf '%s\n' "set role service_role; $*" | $PSQL -f - 2>&1 | tr -d '\r' | sed 's/^psql:<stdin>:[0-9]*: //'; }
+add() { svc "select public.add_conversation_participant_v1('$1','$2','$3');"; }
+TOTAL=$(q "select count(*) from public.conversation_messages where conversation_id='$CONV';")
+
+check "existing participants keep the whole history (visible_from = -infinity)" "0" "$(q "select count(*) from public.conversation_participants where conversation_id='$CONV' and visible_from <> '-infinity';")"
+check "LIVE (an existing participant) still reads every message" "$TOTAL" "$(as $LIVE "select count(*) from public.conversation_messages where conversation_id='$CONV';")"
+has "an end-user session cannot call the add RPC at all" "permission denied" "$(as $OWNER "select public.add_conversation_participant_v1('$OWNER','$CONV','$NEWBIE');")"
+has "the server refuses an actor who is neither creator nor admin" "not_authorized" "$(add $LIVE $CONV $NEWBIE)"
+has "nobody adds themselves through it" "invalid_input" "$(add $OWNER $CONV $OWNER)"
+check "the creator adds NEWBIE" "added" "$(add $OWNER $CONV $NEWBIE)"
+check "adding a live participant again is a no-op" "already_participant" "$(add $OWNER $CONV $NEWBIE)"
+check "the add is audited (actor, thread, person)" "1" "$(q "select count(*) from public.audit_logs where action='conversation_participant_added' and actor_id='$OWNER' and entity_id='$CONV' and payload->>'profile_id'='$NEWBIE';")"
+check "a direct thread that gains a third person becomes a team thread" "team" "$(q "select kind from public.conversations where id='$CONV';")"
+check "NEWBIE sees the thread" "1" "$(as $NEWBIE "select count(*) from public.conversations where id='$CONV';")"
+check "NEWBIE reads none of the $TOTAL earlier messages" "0" "$(as $NEWBIE "select count(*) from public.conversation_messages where conversation_id='$CONV';")"
+check "NEWBIE sees no earlier attachment row" "0" "$(as $NEWBIE "select count(*) from public.conversation_message_attachments where conversation_id='$CONV';")"
+check "NEWBIE cannot read an earlier stored file" "0" "$(as $NEWBIE "select count(*) from storage.objects where bucket_id='conversation-attachments' and name='$APATH';")"
+check "NEWBIE cannot backdate its visibility (column grant: last_read_at only)" "1" "$(as $NEWBIE "update public.conversation_participants set visible_from='-infinity' where conversation_id='$CONV' and profile_id='$NEWBIE';" | grep -c 'permission denied')"
+$PSQL -c "insert into public.conversation_messages(conversation_id, author_id, body) values ('$CONV','$OWNER','after newbie');" >/dev/null
+check "NEWBIE reads exactly the message written after the add" "after newbie" "$(as $NEWBIE "select string_agg(body, ',') from public.conversation_messages where conversation_id='$CONV';")"
+check "NEWBIE can write" "INSERT 0 1" "$(printf '%s\n' "set role authenticated; set request.jwt.claim.sub='$NEWBIE'; insert into public.conversation_messages(conversation_id, author_id, body) values ('$CONV','$NEWBIE','newbie here');" | psql -h $PGPROOF_HOST -p $PGPROOF_PORT -U postgres -d postgres -tA -f - 2>&1 | tr -d '\r' | tail -1)"
+NATT=a0000000-0000-4000-8000-0000000000c1
+NPATH="$CONV/$OWNER/$NATT/later.png"
+MSGN=$(q "select id from public.conversation_messages where conversation_id='$CONV' and body='after newbie';")
+as $OWNER "insert into storage.objects(bucket_id, name) values ('conversation-attachments','$NPATH');" >/dev/null
+as $OWNER "select public.register_conversation_message_attachment('$NATT','$MSGN','later.png','image/png',10,'$NPATH');" >/dev/null
+check "NEWBIE sees the attachment row of the later message only" "$NATT" "$(as $NEWBIE "select string_agg(id::text, ',') from public.conversation_message_attachments where conversation_id='$CONV';")"
+check "NEWBIE reads the later stored file, not the earlier one" "1 0" "$(as $NEWBIE "select count(*) from storage.objects where name='$NPATH';") $(as $NEWBIE "select count(*) from storage.objects where name='$APATH';")"
+check "LIVE still reads every message and attachment" "$((TOTAL+2)) 3" "$(as $LIVE "select count(*) from public.conversation_messages where conversation_id='$CONV';") $(as $LIVE "select count(*) from public.conversation_message_attachments where conversation_id='$CONV';")"
+# A client-chosen visible_from on insert is overwritten by the trigger.
+$PSQL -v ON_ERROR_STOP=1 >/dev/null <<SQL || { echo "seed 8b FAILED"; exit 1; }
+insert into public.conversations(id, created_by, subject, kind) values ('c0000000-0000-4000-8000-000000000003','$OWNER','own','team');
+SQL
+as $OWNER "insert into public.conversation_participants(conversation_id, profile_id, added_by, visible_from) values ('c0000000-0000-4000-8000-000000000003','$OWNER','$OWNER','-infinity');" >/dev/null
+check "a backdated visible_from on insert is replaced by now()" "0" "$(q "select count(*) from public.conversation_participants where conversation_id='c0000000-0000-4000-8000-000000000003' and visible_from = '-infinity';")"
+
+echo; echo "== 8r. Re-adding a removed person does not give back the gap"
+check "the creator re-adds GONE" "readded" "$(add $OWNER $CONV $GONE)"
+check "the re-add is audited with the earlier removal" "1" "$(q "select count(*) from public.audit_logs where action='conversation_participant_readded' and entity_id='$CONV' and payload->>'profile_id'='$GONE' and payload ? 'previous_revoked_at';")"
+check "GONE reads no message from before the re-add (not even its own)" "0" "$(as $GONE "select count(*) from public.conversation_messages where conversation_id='$CONV';")"
+check "GONE sees no earlier attachment row" "0" "$(as $GONE "select count(*) from public.conversation_message_attachments where conversation_id='$CONV';")"
+check "GONE still reads its own earlier upload (its own file), not the owner's" "1 0" "$(as $GONE "select count(*) from storage.objects where name='$GPATH';") $(as $GONE "select count(*) from storage.objects where name='$APATH';")"
+$PSQL -c "insert into public.conversation_messages(conversation_id, author_id, body) values ('$CONV','$LIVE','after readd');" >/dev/null
+check "GONE reads what is written after the re-add" "after readd" "$(as $GONE "select string_agg(body, ',') from public.conversation_messages where conversation_id='$CONV';")"
+check "the creator can remove GONE again" "ok" "$(as $OWNER "select public.revoke_conversation_participant('$CONV','$GONE');")"
+check "after the second removal GONE reads nothing" "0" "$(as $GONE "select count(*) from public.conversation_messages where conversation_id='$CONV';")"
+
+echo; echo "== 8a. Admin, cap"
+check "a platform admin (not the creator) adds someone" "added" "$(add $ADMIN $CONV $FRIEND)"
+check "FRIEND reads none of the earlier messages" "0" "$(as $FRIEND "select count(*) from public.conversation_messages where conversation_id='$CONV';")"
+has "an unknown profile is refused" "participant_not_found" "$(add $OWNER $CONV 77777777-7777-4777-8777-777777777777)"
+CAP=c0000000-0000-4000-8000-000000000004
+$PSQL -v ON_ERROR_STOP=1 >/dev/null <<SQL || { echo "seed cap FAILED"; exit 1; }
+insert into public.conversations(id, created_by, subject, kind) values ('$CAP','$OWNER','cap','team');
+insert into public.profiles(id) select gen_random_uuid() from generate_series(1, 20);
+insert into public.conversation_participants(conversation_id, profile_id, added_by)
+  select '$CAP', id, '$OWNER' from public.profiles where id not in ('$OWNER','$LIVE','$GONE','$FRIEND','$NEWBIE','$ADMIN') limit 20;
+insert into public.conversation_participants(conversation_id, profile_id, added_by) values ('$CAP','$OWNER','$OWNER');
+SQL
+has "the 22nd live person is refused (creator + 20)" "participant_cap" "$(add $OWNER $CAP $NEWBIE)"
+check "the refused add wrote nothing" "0" "$(q "select count(*) from public.conversation_participants where conversation_id='$CAP' and profile_id='$NEWBIE';")"
 
 echo; echo "Result: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

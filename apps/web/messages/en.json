@@ -7394,7 +7394,25 @@
     "translatedFrom": "Machine translation from {lang}",
     "showOriginal": "Original ({lang})",
     "translationUnavailable": "Original ({lang}) — no translation available",
-    "loadError": "Could not load messages right now. What you see is not the full picture — try again."
+    "loadError": "Could not load messages right now. What you see is not the full picture — try again.",
+    "participants": {
+      "title": "Participants",
+      "you": "You",
+      "unnamed": "Participant",
+      "add": "Add",
+      "addLabel": "Add a person",
+      "choose": "Choose a person",
+      "remove": "Remove",
+      "confirmRemove": "Confirm removal",
+      "cancel": "Cancel",
+      "historyNote": "People you add see messages from the moment they are added.",
+      "errors": {
+        "notAuthorized": "Only the conversation's creator or an administrator can change participants.",
+        "noPermission": "You have no connection that allows adding this person.",
+        "cap": "Too many participants (at most 20).",
+        "failed": "Participants could not be changed. Try again."
+      }
+    }
   },
   "orgTier1Warning": {
     "eyebrow": "Your organisation",
