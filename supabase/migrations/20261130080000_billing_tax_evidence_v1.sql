@@ -55,6 +55,7 @@
 -- for it; the switch must stay OFF until this migration is applied.
 -- ROLLBACK: paired supabase/rollbacks/20261130080000_billing_tax_evidence_v1.down.sql
 --   (refuses while the table holds rows — evidence is archived first).
+-- @plan-cache-proof: n/a — new table, empty at apply, written only by the switch-gated webhook; no RPC or SQL function reads it, the indexes back the unique idempotency key and plain PostgREST lookups (review queue, organization, customer)
 --
 -- POST-APPLY VERIFICATION (read-only):
 --   select count(*) from public.billing_tax_evidence;                      -- 0
