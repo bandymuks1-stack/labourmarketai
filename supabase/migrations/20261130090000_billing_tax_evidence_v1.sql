@@ -1,5 +1,5 @@
 -- ============================================================================
--- 20261130080000 (renumbered 2026-11-30 from 20261023120000; never applied) — billing_tax_evidence v1 (Stripe Tax evidence + review
+-- 20261130090000 (renumbered 2026-11-30 from 20261023120000, then from 20261130080000 to avoid the #3878 version; never applied) — billing_tax_evidence v1 (Stripe Tax evidence + review
 -- routing for organization paid plans; owner order 2026-10-23).
 --
 -- SAFETY CLASS: RED (billing + GRANT/REVOKE). Draft PR + `needs-human-gate`;
@@ -53,7 +53,7 @@
 -- COMPATIBILITY / BACKFILL: none — new table, ships empty. Until applied the
 -- webhook treats 42P01 as "evidence not available" and never fails a payment
 -- for it; the switch must stay OFF until this migration is applied.
--- ROLLBACK: paired supabase/rollbacks/20261130080000_billing_tax_evidence_v1.down.sql
+-- ROLLBACK: paired supabase/rollbacks/20261130090000_billing_tax_evidence_v1.down.sql
 --   (refuses while the table holds rows — evidence is archived first).
 -- @plan-cache-proof: n/a — new table, empty at apply, written only by the switch-gated webhook; no RPC or SQL function reads it, the indexes back the unique idempotency key and plain PostgREST lookups (review queue, organization, customer)
 --
@@ -152,7 +152,7 @@ end $$;
 
 commit;
 
--- ROLLBACK (paired file supabase/rollbacks/20261130080000_billing_tax_evidence_v1.down.sql):
+-- ROLLBACK (paired file supabase/rollbacks/20261130090000_billing_tax_evidence_v1.down.sql):
 --   -- refuses while billing_tax_evidence holds rows (archive the evidence first)
 --   delete from public.privacy_erasure_registry_v3 where table_name = 'billing_tax_evidence';
 --   drop policy if exists billing_tax_evidence_select on public.billing_tax_evidence;

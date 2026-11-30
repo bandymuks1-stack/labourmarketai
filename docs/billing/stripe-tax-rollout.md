@@ -99,7 +99,7 @@ UTC. **Nothing in LIVE was touched.**
 
 Steps:
 
-1. Apply migration `20261130080000_billing_tax_evidence_v1` to the **test**
+1. Apply migration `20261130090000_billing_tax_evidence_v1` to the **test**
    environment only, after the human gate approves it.
 2. Subscribe the TEST webhook endpoint to `customer.tax_id.updated`, in
    addition to its current events (`checkout.session.completed`,
@@ -149,7 +149,7 @@ production evidence stays off GitHub.
    to `customer.tax_id.updated`, in addition to `checkout.session.completed`,
    `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed` and
    `customer.subscription.*`.
-7. **Apply the migration** `20261130080000_billing_tax_evidence_v1` to
+7. **Apply the migration** `20261130090000_billing_tax_evidence_v1` to
    production through the owner channel (Supabase MCP `apply_migration`), only
    after the human gate approves it. Never use `supabase db push`.
 8. **Switch on**, as the last step: on the VPS run
@@ -165,6 +165,6 @@ production evidence stays off GitHub.
 - Switch off with `BILLING_STRIPE_TAX_ENABLED=false`. Checkout returns to the
   previous parameters and no new evidence is written. Existing rows stay.
 - The table rollback is
-  `supabase/rollbacks/20261130080000_billing_tax_evidence_v1.down.sql`. It
+  `supabase/rollbacks/20261130090000_billing_tax_evidence_v1.down.sql`. It
   **refuses** while rows exist, because tax evidence is an accounting record:
   archive the rows first.

@@ -99,7 +99,7 @@ describe("root-cause ratchets — counts that may only go down", () => {
     );
     // Baseline 2026-11-03: 213 files. Lower it when you retire one.
     // +2 (#2685, RED, owner-gated): lib/billing/tax-evidence-store.ts and its
-    // test hold the fallback until 20261130080000_billing_tax_evidence_v1 is
+    // test hold the fallback until 20261130090000_billing_tax_evidence_v1 is
     // applied; lower to 213 when that migration is applied and they retire it.
     expect(files.length).toBeLessThanOrEqual(215);
   });

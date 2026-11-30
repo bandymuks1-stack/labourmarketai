@@ -1,4 +1,4 @@
--- DOWN for 20261130080000_billing_tax_evidence_v1.sql
+-- DOWN for 20261130090000_billing_tax_evidence_v1.sql
 -- Tax evidence is an accounting record: the rollback REFUSES while the table
 -- holds rows (archive them first — nothing is dropped silently). Apply ONLY via
 -- Supabase MCP apply_migration after human approval; never `db push`.
