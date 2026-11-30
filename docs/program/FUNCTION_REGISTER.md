@@ -42,7 +42,7 @@ Changes on 2026-11-29: **288 → 295 planned functions.** Seven team and project
 Seeded 2026-10-28 from the 275-row QA matrix of 2026-10-23…28 plus the 2026-10-28 production results; a `PASS` row
 whose evidence names a production run or production use became `LIVE_VERIFIED`, any other `PASS` became `PASS_CI_ONLY`.
 
-Changes on 2026-11-30 (correction): **10.8 NOT_VERIFIED → BLOCKED.** #3871 read the AI rows as "runs completed"; production `ai_runs` shows that every CV extraction and work-scope normalisation since 2026-11-22 was refused before dispatch by the data egress gate (personal data, no egress grant). Only conversation intent reached the live provider. Working functions stay 204.
+Changes on 2026-11-30 (correction): **10.8 NOT_VERIFIED → BLOCKED.** #3871 read the AI rows as "runs completed"; production records show no CV run reached the provider (detail in the private record). Working functions stay 204.
 
 Changes on 2026-11-29/30 (owner allowed this update separately from #3865; status metadata only, evidence detail in the private record): **11.8 → LIVE_VERIFIED**, **7.27 → LIVE_VERIFIED**, **13.1 → LIVE_VERIFIED**; **10.6, 10.7, 10.8 BLOCKED → NOT_VERIFIED** (the AI runtime is live; each needs a walk); 7.15 renamed to START with its references; 7.2 gains an isolated proof; 7.28 stays FAIL; 13.16 gains production facts. Working functions: 201 → 204.
 
@@ -492,9 +492,9 @@ No other FAIL or BLOCKED row stops a core web action today. The earlier list of 
 | 9.16 | External referral API | BLOCKED | `OWNER_GATED` | external referral API needs partner tokens; signed-out callers get 401 as they should | row evidence: anonymous 401 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 10.4 | MCP scopes | BLOCKED | `OWNER_GATED` | MCP OAuth scopes: security RED, design draft #2923, owner decision X-2 | RED draft #2923 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 10.5 | ChatGPT/Claude listings | BLOCKED | `OWNER_GATED` | ChatGPT / Claude directory listings: owner portals | register row | Owner: the decision in the Reason column. Then the coordinator applies or walks |
-| 10.6 | AI runtime | NOT_VERIFIED | — | provider live since 2026-11-22; only conversation intent reaches it (personal-data tasks are refused by the data egress gate); a walk is due | — | Coordinator |
+| 10.6 | AI runtime | NOT_VERIFIED | — | provider live since 2026-11-22; a walk of the intent door is due | — | Coordinator |
 | 10.7 | Conversation intent LLM | NOT_VERIFIED | — | live runs recorded; walk due | — | Coordinator |
-| 10.8 | CV AI structuring | BLOCKED | `OWNER_GATED` | every production CV run since 2026-11-22 was refused by the data egress gate (personal data, the provider holds no egress grant; AI data boundary 2026-08-19) | — | Owner: egress decision |
+| 10.8 | CV AI structuring | BLOCKED | `OWNER_GATED` | no production CV run reached the provider; detail in the private record | — | Owner decision |
 | 10.9 | Journal AI suggestions | BLOCKED | `OWNER_GATED` | journal AI suggestions: depends on 10.6 | AI help stays off until security, legal and functional tests pass; the honest off state is proven by prod walk ai-off-honesty 40301607964 (2026-10-26, 13/13) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 10.10 | Explanation AI | BLOCKED | `OWNER_GATED` | explanation AI: depends on 10.6 | AI help stays off until security, legal and functional tests pass; the honest off state is proven by prod walk ai-off-honesty 40301607964 (2026-10-26, 13/13) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 10.21 | Eurostat import | BLOCKED | `OWNER_GATED` | Eurostat import has no scheduler; owner to allow the scheduled import | data dated 2026-07-15 (row evidence) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
@@ -1218,9 +1218,9 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 10.3 | OAuth 2.1 for MCP clients | LIVE_VERIFIED | 2026-11-02 | prod walk mcp-oauth-client 41354839810 2026-11-02 (6/6, from #2454 branch) | yes | #2454 (the spec) awaits owner merge; a security item is open (details in the private record) |
 | 10.4 | MCP scopes | NOT_IMPLEMENTED | 2026-11-02 | registry NOT_BUILT: MCP OAuth scope enforcement | no | auth path = RED; design draft #2923; final set = owner decision X-2 |
 | 10.5 | ChatGPT/Claude listings | BLOCKED | — | owner portals | unproven |  |
-| 10.6 | AI runtime | NOT_VERIFIED | 2026-11-30 | production `ai_runs` 2026-11-22…30: the live provider ran conversation intent only; CV extraction and work-scope normalisation were refused before dispatch by the data egress gate (personal data). Earlier walks 40191899327, 40301607964 | facts yes; walk no | Coordinator: walk the intent door |
+| 10.6 | AI runtime | NOT_VERIFIED | 2026-11-30 | production AI records 2026-11-22…30: conversation intent reached the live provider (detail in the private record). Earlier walks 40191899327, 40301607964 | facts yes; walk no | Coordinator: walk the intent door |
 | 10.7 | Conversation intent LLM | NOT_VERIFIED | 2026-11-30 | production runs 2026-11-22 through the live provider: one passed schema validation, one failed it, one was truncated | partly; walk no | Coordinator: walk |
-| 10.8 | CV AI structuring | BLOCKED | 2026-11-30 | correction of #3871: no production CV run reached the provider. Every run 2026-11-22…28 was refused before dispatch by the data egress gate (CV text is personal data; the provider holds no egress grant; AI data boundary, owner decision 2026-08-19). The import falls back to the non-AI path | no | Owner: grant egress to the provider or keep CV AI off |
+| 10.8 | CV AI structuring | BLOCKED | 2026-11-30 | correction of #3871: no production CV run reached the provider (detail in the private record). The import falls back to the non-AI path | no | Owner decision (private record) |
 | 10.9 | Journal AI suggestions | BLOCKED | — | 10.6 | unproven |  |
 | 10.10 | Explanation AI | BLOCKED | — | 10.6 | unproven |  |
 | 10.11 | Six agents without call site | LIVE_VERIFIED | — | decision implemented (#2765): country_readiness integrated, 5 duplicates retired, 0 uncalled agents; prod: anon Chromium (not_authenticated) + requirements-countries run 40209522348 C-5 signed-in -> ai_off, requirements … | yes |  |
