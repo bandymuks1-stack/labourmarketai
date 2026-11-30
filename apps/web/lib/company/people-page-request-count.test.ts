@@ -327,12 +327,12 @@ async function renderServerTree(node: unknown, depth = 0): Promise<void> {
 /** Every read of one `/lt/dashboard/company/people` render: the dashboard
  *  layout's bell, the company layout's doors and the page with its async
  *  server components. */
-async function renderPeoplePage(): Promise<void> {
+async function renderPeoplePage(view?: string): Promise<void> {
   const { default: Page } = await import("@/app/[locale]/dashboard/company/people/page");
   const { loadOrganizationDoors } = await import("@/lib/company/organization-doors");
   const { getSpineCounts } = await import("@/lib/notifications/spine");
   const layouts = Promise.all([loadOrganizationDoors(), getSpineCounts()]);
-  const tree = await Page({ params: Promise.resolve({ locale: "lt" }), searchParams: Promise.resolve({}) });
+  const tree = await Page({ params: Promise.resolve({ locale: "lt" }), searchParams: Promise.resolve({ view }) });
   await renderServerTree(tree);
   await layouts;
 }
@@ -407,6 +407,15 @@ describe("one /dashboard/company/people render, 1 vs 15 brigades", () => {
     expect(rpcCount("get_team_capability_summary_v1")).toBe(15);
   });
 
+  it.each(["menu", "import", "members", "employment", "more"])(
+    "%s loads without reading any brigade capabilities",
+    async (view) => {
+      await beginRequest(15);
+      await renderPeoplePage(view);
+      expect(rpcCount("get_team_capability_summary_v1")).toBe(0);
+    },
+  );
+
   it("the shared session facts are read ONCE per render, and again on the next", async () => {
     for (let round = 0; round < 2; round++) {
       await beginRequest(15);
@@ -432,6 +441,30 @@ describe("one /dashboard/company/people render, 1 vs 15 brigades", () => {
 });
 
 describe("the brigade panel stays honest", () => {
+  it("keeps disbanded history when the owner has no active brigades", async () => {
+    await beginRequest(0);
+    const archivedAt = "2026-10-24T12:00:00Z";
+    TABLE_ROWS.organizations = [{
+      id: tid(1),
+      owner_profile_id: USER,
+      organization_type: "team",
+      display_name: "Archived brigade",
+      legal_name: null,
+      created_at: "2026-10-01T00:00:00Z",
+      archived_at: archivedAt,
+    }];
+    const { getTeamBrigadesData } = await import("@/lib/company/team-brigades");
+    const data = await getTeamBrigadesData();
+    if (!data.applied) throw new Error("team model should read as applied");
+    expect(data.teams).toEqual([]);
+    expect(data.disbanded).toEqual([{
+      id: tid(1),
+      name: "Archived brigade",
+      createdAt: "2026-10-01T00:00:00Z",
+      disbandedAt: archivedAt,
+    }]);
+  });
+
   it("a failed capability read is UNKNOWN for that brigade only, never empty or zero", async () => {
     await beginRequest(6);
     capabilityFailsFor.add(tid(2)).add(tid(5));

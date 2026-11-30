@@ -25,8 +25,8 @@ const APP = join(__dirname, "..", "..");
 const REPO = join(APP, "..", "..");
 const read = (rel: string) => readFileSync(join(APP, rel), "utf8");
 const readRepo = (rel: string) => readFileSync(join(REPO, rel), "utf8");
-const MIGRATION = "supabase/migrations/20261023120000_billing_tax_evidence_v1.sql";
-const ROLLBACK = "supabase/rollbacks/20261023120000_billing_tax_evidence_v1.down.sql";
+const MIGRATION = "supabase/migrations/20261130080000_billing_tax_evidence_v1.sql";
+const ROLLBACK = "supabase/rollbacks/20261130080000_billing_tax_evidence_v1.down.sql";
 const sqlNoComments = (s: string) => s.replace(/--[^\n]*/g, "");
 
 describe("1. the switch is OFF by default and validated where it is set", () => {

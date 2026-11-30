@@ -15,7 +15,7 @@ import {
 
 /**
  * Stripe Tax evidence store — the SERVER-only write path for
- * `billing_tax_evidence` (migration 20261023120000). Same posture as every
+ * `billing_tax_evidence` (migration 20261130080000). Same posture as every
  * billing table: the signed webhook has no user session, the table carries NO
  * authenticated write policy, so the service role is the only writer. Never
  * throws into the webhook; returns a status.

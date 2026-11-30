@@ -20,7 +20,7 @@ describe("journal page: a failed list read reads as unavailable", () => {
   it("the list's first branch is the unavailable notice, before any empty state", () => {
     const unavailable = page.indexOf('data-testid="journal-list-unavailable"');
     expect(unavailable).toBeGreaterThan(-1);
-    expect(page).toMatch(/\{entries === null \? \(\s*\/\*[\s\S]*?\*\/\s*<div\s+role="status"/);
+    expect(page).toMatch(/\{entries === null \|\| selectedRecordsUnavailable \? \(\s*\/\*[\s\S]*?\*\/\s*<div\s+id=\{[^}]+\}\s+role="status"/);
     expect(unavailable).toBeLessThan(page.indexOf('data-testid="journal-day-empty"'));
     expect(unavailable).toBeLessThan(page.indexOf('testId="journal-empty-state"'));
   });

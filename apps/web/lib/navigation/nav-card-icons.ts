@@ -22,12 +22,14 @@ export const FUNCTION_ICONS = {
   serviceRequests: "inbox",
   marketListings: "store",
   commercial: "fileSignature",
+  findServices: "search",
   b2bEnquiry: "clipboardList",
   projectEnquiry: "fileText",
   network: "users",
   partnerWithUs: "handshake",
   forAgencies: "info",
   setUpAgency: "building",
+  setUpInstitution: "graduationCap",
 } as const satisfies Record<string, string>;
 
 export const PROFESSION_ICONS = {
@@ -98,7 +100,21 @@ export const AREA_ICONS = {
   projects: "folder",
 } as const satisfies Record<string, string>;
 
+export const ORGANIZATION_DOOR_ICONS = {
+  now: "activity",
+  people: "users",
+  work: "folder",
+  needs: "userSearch",
+  market: "store",
+  calendar: "calendarDays",
+  partners: "handshake",
+  education: "graduationCap",
+  history: "history",
+  settings: "settings",
+} as const satisfies Record<string, string>;
+
 export type NavCardIconKey =
+  | (typeof ORGANIZATION_DOOR_ICONS)[keyof typeof ORGANIZATION_DOOR_ICONS]
   | (typeof AREA_ICONS)[keyof typeof AREA_ICONS]
   | (typeof FUNCTION_ICONS)[keyof typeof FUNCTION_ICONS]
   | (typeof PROFESSION_ICONS)[keyof typeof PROFESSION_ICONS]

@@ -299,7 +299,7 @@ function taxIdObject(customer: string, value: string, status: string, opts: { id
 }
 
 type TaxShape = "total_taxes" | "total_tax_amounts";
-/** invoice.paid — €99 Organization subscription invoice (post-Basil, or the legacy tax list). */
+/** invoice.paid — €95 START subscription invoice (post-Basil, or the legacy tax list). */
 function subscriptionInvoice(opts: {
   id: string;
   customer: string;
@@ -309,7 +309,7 @@ function subscriptionInvoice(opts: {
   reason: string;
   shape: TaxShape;
 }): Json {
-  const subtotal = 9900;
+  const subtotal = 9500;
   const taxes =
     opts.shape === "total_taxes"
       ? {
@@ -506,7 +506,7 @@ describe.each<TaxShape>(["total_taxes", "total_tax_amounts"])("invoice.paid — 
     const id = `in_test_fixture_lt_${shape}`;
     reads.taxIds.set(CUS_LT, [taxIdObject(CUS_LT, LT_VAT, "verified")]);
     const res = await deliver(
-      signed("invoice.paid", subscriptionInvoice({ id, customer: CUS_LT, country: "LT", vat: LT_VAT, tax: 2079, reason: "standard_rated", shape }), {
+      signed("invoice.paid", subscriptionInvoice({ id, customer: CUS_LT, country: "LT", vat: LT_VAT, tax: 1995, reason: "standard_rated", shape }), {
         id: `evt_test_inv_lt_${shape}`,
         created: T0 + 10,
       }),
@@ -521,9 +521,9 @@ describe.each<TaxShape>(["total_taxes", "total_tax_amounts"])("invoice.paid — 
       organization_id: ORG,
       owner_id: OWNER,
       billing_country: "LT",
-      amount_subtotal: 9900,
-      amount_tax: 2079,
-      amount_total: 11979,
+      amount_subtotal: 9500,
+      amount_tax: 1995,
+      amount_total: 11495,
       reverse_charge: false,
       tax_id_verification_status: "verified",
       invoice_id: id,
@@ -532,7 +532,7 @@ describe.each<TaxShape>(["total_taxes", "total_tax_amounts"])("invoice.paid — 
       review_reason: null,
     });
     expect(row?.taxes).toEqual([
-      { rate: 21, jurisdiction: "LT", taxabilityReason: "standard_rated", amount: 2079, taxableAmount: 9900 },
+      { rate: 21, jurisdiction: "LT", taxabilityReason: "standard_rated", amount: 1995, taxableAmount: 9500 },
     ]);
   });
 
@@ -550,7 +550,7 @@ describe.each<TaxShape>(["total_taxes", "total_tax_amounts"])("invoice.paid — 
     expect(row).toMatchObject({
       billing_country: "DE",
       amount_tax: 0,
-      amount_total: 9900,
+      amount_total: 9500,
       reverse_charge: true,
       tax_id_value: DE_VAT,
       tax_id_verification_status: "pending",
@@ -558,14 +558,14 @@ describe.each<TaxShape>(["total_taxes", "total_tax_amounts"])("invoice.paid — 
       review_reason: "foreign_b2b_zero_tax_vat_id_pending",
     });
     expect(row?.taxes).toEqual([
-      { rate: 0, jurisdiction: "DE", taxabilityReason: "reverse_charge", amount: 0, taxableAmount: 9900 },
+      { rate: 0, jurisdiction: "DE", taxabilityReason: "reverse_charge", amount: 0, taxableAmount: 9500 },
     ]);
   });
 });
 
 describe("invoice.finalized / invoice.payment_succeeded", () => {
   it("invoice.finalized is acknowledged and ignored: evidence is captured when the invoice is PAID", async () => {
-    const inv = subscriptionInvoice({ id: "in_test_fixture_fin", customer: CUS_LT, country: "LT", vat: LT_VAT, tax: 2079, reason: "standard_rated", shape: "total_taxes" });
+    const inv = subscriptionInvoice({ id: "in_test_fixture_fin", customer: CUS_LT, country: "LT", vat: LT_VAT, tax: 1995, reason: "standard_rated", shape: "total_taxes" });
     const res = await deliver(signed("invoice.finalized", { ...inv, status: "open", amount_paid: 0 }, { id: "evt_test_inv_fin", created: T0 }));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ ignored: true });
@@ -576,7 +576,7 @@ describe("invoice.finalized / invoice.payment_succeeded", () => {
 
   it("invoice.paid + invoice.payment_succeeded for the same invoice → ONE evidence row", async () => {
     reads.taxIds.set(CUS_LT, [taxIdObject(CUS_LT, LT_VAT, "verified")]);
-    const inv = subscriptionInvoice({ id: "in_test_fixture_pair", customer: CUS_LT, country: "LT", vat: LT_VAT, tax: 2079, reason: "standard_rated", shape: "total_taxes" });
+    const inv = subscriptionInvoice({ id: "in_test_fixture_pair", customer: CUS_LT, country: "LT", vat: LT_VAT, tax: 1995, reason: "standard_rated", shape: "total_taxes" });
     await deliver(signed("invoice.paid", inv, { id: "evt_test_pair_paid", created: T0 + 30 }));
     await deliver(signed("invoice.payment_succeeded", inv, { id: "evt_test_pair_succ", created: T0 + 30 }));
     expect(evidence().filter((r) => r.provider_object_id === "in_test_fixture_pair")).toHaveLength(1);
@@ -687,7 +687,7 @@ describe("replay and retry", () => {
 
   it("an evidence WRITE failure keeps the event open (500) and Stripe's retry completes it", async () => {
     reads.taxIds.set(CUS_LT, [taxIdObject(CUS_LT, LT_VAT, "verified")]);
-    const inv = subscriptionInvoice({ id: "in_test_fixture_retry", customer: CUS_LT, country: "LT", vat: LT_VAT, tax: 2079, reason: "standard_rated", shape: "total_taxes" });
+    const inv = subscriptionInvoice({ id: "in_test_fixture_retry", customer: CUS_LT, country: "LT", vat: LT_VAT, tax: 1995, reason: "standard_rated", shape: "total_taxes" });
     const delivery = signed("invoice.paid", inv, { id: "evt_test_retry", created: T0 });
     // First delivery: the row exists from an earlier event, and its update fails.
     await deliver(signed("invoice.payment_succeeded", inv, { id: "evt_test_retry_seed", created: T0 - 5 }));
@@ -707,7 +707,7 @@ describe("replay and retry", () => {
 
   it("an OLDER invoice event after a newer one is acknowledged but does not overwrite the evidence", async () => {
     reads.taxIds.set(CUS_LT, [taxIdObject(CUS_LT, LT_VAT, "verified")]);
-    const inv = subscriptionInvoice({ id: "in_test_fixture_order", customer: CUS_LT, country: "LT", vat: LT_VAT, tax: 2079, reason: "standard_rated", shape: "total_taxes" });
+    const inv = subscriptionInvoice({ id: "in_test_fixture_order", customer: CUS_LT, country: "LT", vat: LT_VAT, tax: 1995, reason: "standard_rated", shape: "total_taxes" });
     await deliver(signed("invoice.paid", inv, { id: "evt_test_order_new", created: T0 + 50 }));
     const res = await deliver(signed("invoice.payment_succeeded", inv, { id: "evt_test_order_old", created: T0 + 40 }));
     expect(res.status).toBe(200);

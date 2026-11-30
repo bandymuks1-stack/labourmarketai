@@ -24,13 +24,18 @@ owner actions.
 | **Stripe Tax Basic** | **0.5% of each transaction** where you are registered to collect tax (Checkout / Billing usage) | **This integration needs Basic.** It uses Checkout `automatic_tax` and Stripe-hosted invoices only. |
 | Stripe Tax Complete | from **€80/month**, 1-year contract | Not needed: filing / multi-jurisdiction services are out of scope. |
 
-At the current €99/month price, Basic costs about €0.50 per paid invoice in a
+At the current START price (€95/month, B2B, ex VAT, monthly only), Basic costs about €0.48 per paid invoice in a
 registered jurisdiction. Stripe's normal payment fees are separate.
 
-**The €99 Organization price is VAT-EXCLUSIVE.** VAT is added on top only
+**The €95 START price is VAT-EXCLUSIVE.** VAT is added on top only
 once the switch is on and the Stripe price carries `tax_behavior=exclusive`
-(an owner action below). A Lithuanian customer then pays €99 + 21% = €119.79. A
-foreign B2B customer whose reverse charge applies pays €99.
+(an owner action below). A Lithuanian customer then pays €95 + 21% = €114.95. A
+foreign B2B customer whose reverse charge applies pays €95.
+
+**Owner decision 4 (2026-11-30):** Stripe Tax follows the accountant's model.
+The switch stays OFF until the accountant confirms the model (seller
+registration, LT and foreign B2B treatment). Nothing user-visible promises VAT
+handling before then.
 
 ## 2. What the code does
 
@@ -41,7 +46,7 @@ The switch is `BILLING_STRIPE_TAX_ENABLED` (`"true"` / `"false"`, default
 
 | Path | Switch OFF (default) | Switch ON |
 |---|---|---|
-| €99 subscription Checkout | Unchanged. Since the 2026-09-05 launch-pricing decision it already sends `automatic_tax`, `billing_address_collection: required`, `tax_id_collection` and `customer_update: auto` (pinned in `checkout-tax-pins.test.ts`). | Unchanged |
+| €95 START subscription Checkout | Unchanged. Since the 2026-09-05 launch-pricing decision it already sends `automatic_tax`, `billing_address_collection: required`, `tax_id_collection` and `customer_update: auto` (pinned in `checkout-tax-pins.test.ts`). | Unchanged |
 | €1 pilot-pass Checkout | Byte-for-byte what it was before this switch (pinned in `stripe-tax-core.test.ts`) | Adds the same four parameters, and the inline price gets `tax_behavior: "exclusive"` |
 | Webhook `checkout.session.completed`, `invoice.paid`, `invoice.payment_succeeded` | No tax evidence is written | One `billing_tax_evidence` row per Stripe object, plus the review flags |
 | Webhook `customer.tax_id.updated` | Records the verification result on rows that already exist (no rows means nothing to do) | Same |
@@ -71,7 +76,7 @@ following holds:
 | `foreign_b2b_zero_tax_vat_id_<status>` | A foreign customer with a VAT number pays 0 tax and the verification is not `verified`. `pending` stays flagged until `verified` arrives. `unverified`, `unavailable` and `unknown` stay flagged |
 | `foreign_zero_tax_without_vat_id` | A foreign customer pays 0 tax without any VAT number |
 
-A zero-amount session, such as a trial start, is checked against the automatic
+A zero-amount session (for example a fully discounted one; no public trial is offered) is checked against the automatic
 tax status only.
 
 A flag is cleared only in two ways:
@@ -94,13 +99,13 @@ UTC. **Nothing in LIVE was touched.**
 
 Steps:
 
-1. Apply migration `20261023120000_billing_tax_evidence_v1` to the **test**
+1. Apply migration `20261130080000_billing_tax_evidence_v1` to the **test**
    environment only, after the human gate approves it.
 2. Subscribe the TEST webhook endpoint to `customer.tax_id.updated`, in
    addition to its current events (`checkout.session.completed`,
    `invoice.paid`, `invoice.payment_succeeded`, …).
 3. Set `BILLING_STRIPE_TAX_ENABLED=true` in the TEST environment.
-4. Set `tax_behavior=exclusive` on the TEST €99 price, or create a new
+4. Set `tax_behavior=exclusive` on the TEST €95 START price, or create a new
    exclusive TEST price.
 
 Scenarios and expected results:
@@ -133,7 +138,7 @@ production evidence stays off GitHub.
 3. **The UAB's own VAT number on invoices**: in the live account's invoice
    settings, add the account tax ID (the real LT VAT number), so every invoice
    shows it.
-4. **Price tax behaviour**: set `tax_behavior=exclusive` on the live €99
+4. **Price tax behaviour**: set `tax_behavior=exclusive` on the live €95 START
    Organization price. Stripe allows this only once per price; if the price
    already carries a different behaviour, create a new exclusive price and
    switch `STRIPE_PRICE_COMPANY_PILOT` to it with `lm-env-set.sh`.
@@ -144,7 +149,7 @@ production evidence stays off GitHub.
    to `customer.tax_id.updated`, in addition to `checkout.session.completed`,
    `invoice.paid`, `invoice.payment_succeeded`, `invoice.payment_failed` and
    `customer.subscription.*`.
-7. **Apply the migration** `20261023120000_billing_tax_evidence_v1` to
+7. **Apply the migration** `20261130080000_billing_tax_evidence_v1` to
    production through the owner channel (Supabase MCP `apply_migration`), only
    after the human gate approves it. Never use `supabase db push`.
 8. **Switch on**, as the last step: on the VPS run
@@ -160,6 +165,6 @@ production evidence stays off GitHub.
 - Switch off with `BILLING_STRIPE_TAX_ENABLED=false`. Checkout returns to the
   previous parameters and no new evidence is written. Existing rows stay.
 - The table rollback is
-  `supabase/rollbacks/20261023120000_billing_tax_evidence_v1.down.sql`. It
+  `supabase/rollbacks/20261130080000_billing_tax_evidence_v1.down.sql`. It
   **refuses** while rows exist, because tax evidence is an accounting record:
   archive the rows first.

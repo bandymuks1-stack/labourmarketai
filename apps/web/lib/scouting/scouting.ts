@@ -115,23 +115,26 @@ export interface CompanyDemand {
  */
 export async function listCompanyDemands(): Promise<CompanyDemand[]> {
   // A fresh array per caller over the request-shared read (callers filter it).
-  return [...(await readCompanyDemandsOnce())];
+  return [...((await readCompanyDemandsResult())?.rows ?? [])];
 }
 
 /** Read ONCE per server render (perf 2026-10-22): the opening brief's agency
  *  offers line and the bell's team-offer count both listed the company's
  *  demands in the same `/dashboard/company` render. React `cache()` is
  *  request-scoped — every navigation and every server action reads again. */
-const readCompanyDemandsOnce = cache(async (): Promise<readonly CompanyDemand[]> => readCompanyDemands());
+export const readCompanyDemandsResult = cache(readCompanyDemands);
 
-async function readCompanyDemands(): Promise<CompanyDemand[]> {
+const COMPANY_DEMAND_SCAN_LIMIT = 50;
+type CompanyDemandRead = { readonly rows: readonly CompanyDemand[]; readonly truncated: boolean };
+
+async function readCompanyDemands(): Promise<CompanyDemandRead | null> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return [];
+  if (!user) return { rows: [], truncated: false };
   const ctx = await resolveEmployerCompanyContext();
-  if (ctx.kind !== "ok") return [];
+  if (ctx.kind !== "ok") return { rows: [], truncated: false };
   try {
     // DIRECTION (SEP-4). Scouting looks for PEOPLE to fill a need. An agency's
     // own `agency_offer` is a declaration that it HAS people, and it lives in
@@ -142,13 +145,15 @@ async function readCompanyDemands(): Promise<CompanyDemand[]> {
     // active workspace's organization (the SELECT policy already grants a
     // colleague with has_org_demand_access exactly that; this read just
     // stopped asking for less than it was allowed).
-    const { data } = await asAny(supabase)
+    const { data, error } = await asAny(supabase)
       .from("customer_requests")
       .select("id, title, status, payload, created_at, kind, profile_id")
       .or(demandsOfWorkspaceFilter(user.id, ctx.organizationId))
       .order("created_at", { ascending: false })
-      .limit(50);
-    return ((data ?? []) as {
+      .order("id")
+      .limit(COMPANY_DEMAND_SCAN_LIMIT + 1);
+    if (error) return null;
+    const storageRows = (data ?? []) as {
       id: string;
       title: string | null;
       status: string | null;
@@ -156,7 +161,8 @@ async function readCompanyDemands(): Promise<CompanyDemand[]> {
       created_at: string;
       kind: string | null;
       profile_id: string | null;
-    }[]).filter((r) => isLabourDemandRow(r)).map((r) => ({
+    }[];
+    const rows = storageRows.slice(0, COMPANY_DEMAND_SCAN_LIMIT).filter(isLabourDemandRow).map<CompanyDemand>((r) => ({
       ownedByCaller: r.profile_id === user.id,
       id: r.id,
       // RAW stored title. The data layer does not get to pick a display
@@ -172,8 +178,9 @@ async function readCompanyDemands(): Promise<CompanyDemand[]> {
       needSource: parseStructuredNeed(r.payload) !== null ? "human_structured" : null,
       createdAt: r.created_at,
     }));
+    return { rows, truncated: storageRows.length > COMPANY_DEMAND_SCAN_LIMIT };
   } catch {
-    return [];
+    return null;
   }
 }
 

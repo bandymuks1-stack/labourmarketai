@@ -42,9 +42,9 @@ export type RecognitionFormLabels = {
 };
 
 const inputCls =
-  "w-full rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-brand-blue";
+  "min-h-11 w-full rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-brand-blue";
 const btnCls =
-  "inline-flex items-center rounded-md bg-gradient-cta px-3 py-1.5 text-xs font-semibold text-text-on-brand transition-opacity hover:opacity-90 disabled:opacity-60";
+  "inline-flex min-h-11 items-center rounded-md bg-gradient-cta px-3 py-1.5 text-xs font-semibold text-text-on-brand transition-opacity hover:opacity-90 disabled:opacity-60";
 
 function Outcome({ state, labels }: { state: RecognitionActionState; labels: RecognitionFormLabels }) {
   switch (state.status) {
@@ -90,8 +90,8 @@ export function RecordRecognitionForm({
   const togglePick = (id: string) =>
     setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   return (
-    <details className="rounded-md border border-ink-600 p-3" data-testid="record-recognition">
-      <summary className="cursor-pointer text-xs font-semibold text-text-primary">{labels.title}</summary>
+    <section aria-labelledby="institution-recognition-title" data-testid="record-recognition">
+      <h1 id="institution-recognition-title" className="font-display text-lg font-semibold text-text-primary">{labels.title}</h1>
       <form action={action} className="mt-3 flex flex-col gap-2">
         <p className="text-xs leading-relaxed text-text-secondary">{labels.hint}</p>
         <input type="hidden" name="assessorOrganizationId" value={organizationId} readOnly />
@@ -192,6 +192,6 @@ export function RecordRecognitionForm({
           <Outcome state={state} labels={labels} />
         </div>
       </form>
-    </details>
+    </section>
   );
 }

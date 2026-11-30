@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEventHandler, ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
@@ -25,17 +25,23 @@ export function PageBack({
   children,
   "data-testid": testId,
   className,
+  onClick,
+  prefetch,
 }: {
   readonly href: string;
   readonly children: ReactNode;
   /** Passed through as the link's own test id (existing anchors keep working). */
   readonly "data-testid"?: string;
   readonly className?: string;
+  readonly prefetch?: boolean;
+  readonly onClick?: MouseEventHandler<HTMLAnchorElement>;
 }) {
   return (
     <Link
       href={href as "/dashboard"}
+      prefetch={prefetch}
       data-testid={testId}
+      onClick={onClick}
       className={cn(
         "group -my-2 inline-flex min-h-11 items-center gap-1.5 self-start rounded-full pr-2 text-support font-medium text-text-secondary outline-none transition-colors hover:text-text-primary focus-visible:ring-2 focus-visible:ring-brand-blue",
         className,

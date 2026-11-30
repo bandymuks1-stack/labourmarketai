@@ -42,7 +42,7 @@ function session(over: {
   taxes?: Array<{ amount: number; percentage: number; reason: string; taxable: number }> | null;
   taxExempt?: string;
 }): Record<string, unknown> {
-  const subtotal = over.amountSubtotal ?? 9900;
+  const subtotal = over.amountSubtotal ?? 9500;
   const tax = over.amountTax ?? 0;
   return {
     id: "cs_test_1",
@@ -83,22 +83,22 @@ function session(over: {
 
 const LT_B2B_21 = session({
   country: "LT",
-  amountTax: 2079,
+  amountTax: 1995,
   taxIds: [{ type: "eu_vat", value: "LT100001234567" }],
-  taxes: [{ amount: 2079, percentage: 21, reason: "standard_rated", taxable: 9900 }],
+  taxes: [{ amount: 1995, percentage: 21, reason: "standard_rated", taxable: 9500 }],
 });
 const DE_B2B_REVERSE = session({
   country: "DE",
   amountTax: 0,
   taxIds: [{ type: "eu_vat", value: "DE 123 456 789" }],
   taxExempt: "reverse",
-  taxes: [{ amount: 0, percentage: 0, reason: "reverse_charge", taxable: 9900 }],
+  taxes: [{ amount: 0, percentage: 0, reason: "reverse_charge", taxable: 9500 }],
 });
 const AUTOTAX_FAILED = session({ country: "LT", status: "failed", amountTax: 0, taxes: [] });
 const LT_ZERO = session({
   country: "LT",
   amountTax: 0,
-  taxes: [{ amount: 0, percentage: 0, reason: "not_collecting", taxable: 9900 }],
+  taxes: [{ amount: 0, percentage: 0, reason: "not_collecting", taxable: 9500 }],
 });
 
 function taxId(status: string, value = "DE123456789"): Record<string, unknown> {
@@ -114,15 +114,15 @@ const INVOICE_LT_21: Record<string, unknown> = {
   customer_tax_ids: [{ type: "eu_vat", value: "LT100001234567" }],
   customer_tax_exempt: "none",
   automatic_tax: { enabled: true, status: "complete" },
-  subtotal: 9900,
-  total: 11979,
-  total_excluding_tax: 9900,
+  subtotal: 9500,
+  total: 11495,
+  total_excluding_tax: 9500,
   currency: "eur",
   hosted_invoice_url: "https://invoice.stripe.com/i/42",
   invoice_pdf: "https://pay.stripe.com/invoice/42/pdf",
   parent: { subscription_details: { subscription: "sub_1", metadata: { owner_id: "owner-1", organization_id: "org-1" } } },
   total_taxes: [
-    { amount: 2079, taxable_amount: 9900, taxability_reason: "standard_rated", tax_behavior: "exclusive", tax_rate_details: { tax_rate: "txr_lt" } },
+    { amount: 1995, taxable_amount: 9500, taxability_reason: "standard_rated", tax_behavior: "exclusive", tax_rate_details: { tax_rate: "txr_lt" } },
   ],
 };
 
@@ -198,16 +198,16 @@ describe("evidence parsing from Stripe payloads", () => {
       taxIdValue: "LT100001234567",
       automaticTaxRequested: true,
       automaticTaxStatus: "complete",
-      amountSubtotal: 9900,
-      amountTax: 2079,
-      amountTotal: 11979,
+      amountSubtotal: 9500,
+      amountTax: 1995,
+      amountTotal: 11495,
       currency: "eur",
       reverseCharge: false,
       invoiceId: "in_1",
       invoiceUrl: "https://invoice.stripe.com/i/test",
     });
     expect(e.taxes).toEqual([
-      { rate: 21, jurisdiction: "LT", taxabilityReason: "standard_rated", amount: 2079, taxableAmount: 9900 },
+      { rate: 21, jurisdiction: "LT", taxabilityReason: "standard_rated", amount: 1995, taxableAmount: 9500 },
     ]);
   });
 
@@ -219,9 +219,9 @@ describe("evidence parsing from Stripe payloads", () => {
   });
 
   it("a webhook payload WITHOUT the expand-only breakdown parses with taxes = null", () => {
-    const e = parseCheckoutSessionTax(session({ country: "LT", amountTax: 2079, taxes: null }))!;
+    const e = parseCheckoutSessionTax(session({ country: "LT", amountTax: 1995, taxes: null }))!;
     expect(e.taxes).toBeNull();
-    expect(e.amountTax).toBe(2079);
+    expect(e.amountTax).toBe(1995);
   });
 
   it("invoice (post-Basil total_taxes): rate derived from amount / taxable, linkage from subscription metadata", () => {
@@ -230,9 +230,9 @@ describe("evidence parsing from Stripe payloads", () => {
       objectKind: "invoice",
       providerObjectId: "in_42",
       billingCountry: "LT",
-      amountSubtotal: 9900,
-      amountTax: 2079,
-      amountTotal: 11979,
+      amountSubtotal: 9500,
+      amountTax: 1995,
+      amountTotal: 11495,
       organizationId: "org-1",
       ownerId: "owner-1",
       invoiceId: "in_42",
@@ -243,10 +243,10 @@ describe("evidence parsing from Stripe payloads", () => {
   });
 
   it("invoice (legacy total_tax_amounts with an expanded tax rate)", () => {
-    const legacy = { ...INVOICE_LT_21, total_taxes: undefined, total_tax_amounts: [{ amount: 2079, taxable_amount: 9900, taxability_reason: "standard_rated", tax_rate: { percentage: 21, country: "LT" } }] };
+    const legacy = { ...INVOICE_LT_21, total_taxes: undefined, total_tax_amounts: [{ amount: 1995, taxable_amount: 9500, taxability_reason: "standard_rated", tax_rate: { percentage: 21, country: "LT" } }] };
     const e = parseInvoiceTax(legacy)!;
     expect(e.taxes?.[0]).toMatchObject({ rate: 21, jurisdiction: "LT" });
-    expect(e.amountTax).toBe(2079);
+    expect(e.amountTax).toBe(1995);
   });
 
   it("Tax ID objects: verification status, unknown when Stripe sends something else", () => {
@@ -296,7 +296,7 @@ describe("review routing (owner point 6)", () => {
   });
 
   it("requires_location_inputs and a missing status are both review", () => {
-    expect(review(session({ country: "LT", status: "requires_location_inputs", amountTax: 2079, taxes: [{ amount: 2079, percentage: 21, reason: "standard_rated", taxable: 9900 }] }), null).reasons).toEqual(["automatic_tax_requires_location_inputs"]);
+    expect(review(session({ country: "LT", status: "requires_location_inputs", amountTax: 1995, taxes: [{ amount: 1995, percentage: 21, reason: "standard_rated", taxable: 9500 }] }), null).reasons).toEqual(["automatic_tax_requires_location_inputs"]);
     const noStatus = { ...LT_B2B_21, automatic_tax: { enabled: true } };
     expect(review(noStatus, "verified").reasons).toEqual(["automatic_tax_missing"]);
   });
@@ -306,12 +306,12 @@ describe("review routing (owner point 6)", () => {
   });
 
   it("foreign customer at 0 tax without any VAT id → review", () => {
-    const s = session({ country: "FR", amountTax: 0, taxes: [{ amount: 0, percentage: 0, reason: "not_collecting", taxable: 9900 }] });
+    const s = session({ country: "FR", amountTax: 0, taxes: [{ amount: 0, percentage: 0, reason: "not_collecting", taxable: 9500 }] });
     expect(review(s, null).reasons).toEqual(["foreign_zero_tax_without_vat_id"]);
   });
 
   it("no tax breakdown at all while the switch is on → review", () => {
-    expect(review(session({ country: "LT", amountTax: 2079, taxes: null }), null).reasons).toEqual(["no_tax_breakdown"]);
+    expect(review(session({ country: "LT", amountTax: 1995, taxes: null }), null).reasons).toEqual(["no_tax_breakdown"]);
   });
 
   it("automatic tax not requested on a session captured with the switch on → review", () => {
@@ -319,7 +319,7 @@ describe("review routing (owner point 6)", () => {
     expect(review(s, null).reasons[0]).toBe("automatic_tax_not_requested");
   });
 
-  it("a zero-amount session (trial start) needs no tax review when automatic tax completed", () => {
+  it("a zero-amount session (fully discounted) needs no tax review when automatic tax completed", () => {
     const trial = session({ country: "LT", amountSubtotal: 0, amountTax: 0, taxes: [] });
     expect(review(trial, null)).toEqual({ reviewRequired: false, reasons: [] });
   });

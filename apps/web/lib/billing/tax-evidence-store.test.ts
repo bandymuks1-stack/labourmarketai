@@ -70,10 +70,10 @@ const DE_REVERSE: TaxEvidence = parseCheckoutSessionTax({
   metadata: { owner_id: "owner-1", organization_id: "org-1" },
   customer_details: { business_name: "Beispiel GmbH", address: { country: "DE" }, tax_exempt: "reverse", tax_ids: [{ type: "eu_vat", value: "DE123456789" }] },
   automatic_tax: { enabled: true, status: "complete" },
-  amount_subtotal: 9900,
-  amount_total: 9900,
+  amount_subtotal: 9500,
+  amount_total: 9500,
   currency: "eur",
-  total_details: { amount_tax: 0, breakdown: { taxes: [{ amount: 0, taxable_amount: 9900, taxability_reason: "reverse_charge", rate: { percentage: 0, country: "DE" } }] } },
+  total_details: { amount_tax: 0, breakdown: { taxes: [{ amount: 0, taxable_amount: 9500, taxability_reason: "reverse_charge", rate: { percentage: 0, country: "DE" } }] } },
 })!;
 
 const EVENT = { id: "evt_2", created: 1_800_000_000 };
@@ -172,7 +172,7 @@ describe("applyTaxIdVerification", () => {
     automatic_tax_requested: true,
     automatic_tax_status: "complete",
     billing_country: "DE",
-    amount_subtotal: 9900,
+    amount_subtotal: 9500,
     amount_tax: 0,
     taxes: [{ amount: 0 }],
     tax_id_value: "DE 123 456 789",

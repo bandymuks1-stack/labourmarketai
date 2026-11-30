@@ -63,9 +63,10 @@ export function getBillingConfigFor(organizationId: string | null): BillingConfi
   );
 }
 
-/** Server-only: whether a NEW organization subscription starts with the 14-day trial. */
+/** Server-only: whether a NEW organization subscription starts with the 14-day trial.
+ *  Off unless the env says exactly "true" (owner 2026-11-29: no public trial). */
 export function billingTrialEnabled(): boolean {
-  return env.BILLING_TRIAL_ENABLED !== "false";
+  return env.BILLING_TRIAL_ENABLED === "true";
 }
 
 /** Server-only: whether the organization pilot pass (1 € → the plan for the pilot period) is on. */
@@ -77,7 +78,7 @@ export function billingPilotPassEnabled(): boolean {
  * Server-only: whether Stripe Tax is switched on (owner order 2026-10-23,
  * default OFF). Off = the pilot-pass Checkout carries no tax parameters and the
  * webhook records no tax evidence — exactly the behaviour before the switch.
- * The €99 subscription Checkout already asks for automatic tax under the
+ * The €95 START subscription Checkout already asks for automatic tax under the
  * 2026-09-05 launch-pricing decision (checkout-tax-pins.test.ts); the switch
  * does not change it.
  */

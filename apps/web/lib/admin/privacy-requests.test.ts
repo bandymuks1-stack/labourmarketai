@@ -298,7 +298,7 @@ describe("4 · wiring — an existing surface, visibility only", () => {
   it("the admin page passes ?deletionPlanFor= through — the section renders fine without it", () => {
     const page = read("app/[locale]/dashboard/admin/page.tsx");
     expect(page).toMatch(/deletionPlanFor\?: string/);
-    expect(page).toMatch(/deletionPlanFor=\{sp\.deletionPlanFor \?\? null\}/);
+    expect(page).toMatch(/deletionPlanFor=\{typeof query\.deletionPlanFor === "string" \? query\.deletionPlanFor : null\}/);
     const section = read("components/admin/privacy-requests-section.tsx");
     // The prop is optional with a null default — absent param = collapsed.
     expect(section).toMatch(/deletionPlanFor = null/);

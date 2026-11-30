@@ -361,7 +361,7 @@ export interface ReviewDecision {
  *        unavailable / unknown stay flagged);
  *        without any VAT id → flagged (zero tax with no B2B basis).
  *
- * A zero-amount session (a trial start) carries no money, so only rule A
+ * A zero-amount session (for example a fully discounted one) carries no money, so only rule A
  * applies to it. Nothing here changes an amount or grants an exemption.
  */
 export function evaluateTaxReview(input: ReviewInput): ReviewDecision {
