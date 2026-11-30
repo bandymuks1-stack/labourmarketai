@@ -53,7 +53,7 @@ The owner ordered all cloud agents, merges and deploys to stop. Coordination mov
 
 ### Local coordinator progress, 2026-11-29 (from 13:20 UTC)
 
-- **Stripe LIVE (done 13:19 UTC, owner-approved):** the START €95/month price exists on the existing Organization product; the €99 price is unchanged. Price check before the change: no existing subscriber is affected. Measurements are in the private evidence record.
+- **Stripe LIVE (done 13:19 UTC, owner-approved):** the START €95/month price exists on the existing Organization product; the €99 price is unchanged. Measurements are in the private evidence record.
 - **Production before #3867 (read-only):** `20261129124056_plans_start_95_v1` is not applied; the target row matches its guard. Server billing configuration was checked (presence and scope only); detail in the private evidence record.
 - **#3867 fix `b637dcf1`:** `billing-isolated` failed because a fresh replay holds the unpriced 0002 seed row, not the production figure. On that row the migration is now a no-op; production keeps the strict guard.
 - **#3867 window order:** (1) block checkout; (2) point the server's price setting at the €95 price; (3) `apply_migration` and read-back; (4) merge and deploy; (5) Chrome check of `/pricing`; (6) restore checkout to its pre-window scope. Public LIVE sale stays off.
@@ -63,8 +63,8 @@ The owner ordered all cloud agents, merges and deploys to stop. Coordination mov
 
 - **Deployed:** production `c0f2c8ef` contains #3417 (`38c39160`) and #3867 (`c0f2c8ef`). Deploy run 46277827822: gate, build and deploy passed; the first post-deploy smoke failed on one sign-up probe timeout (`/en/company-need` @360) and opened freeze issue #3868; the re-run on the same build passed smoke and signed-in checks. A signed-out check showed the sign-up link opening in one click. #3868 stays open for the owner to close.
 - **Order kept:** checkout blocked → server price set to the START €95 price → `plans_start_95_v1` applied and read back → #3867 merged → deploy → checks → checkout restored to the approved pilot scope. Public sale stays off.
-- **Checked in production:** `/pricing` lt and en at 1440 (Chrome) and 375/390 (Playwright Chromium, signed out): START €95, FREE €0, no €99, no trial text, no buy button, no horizontal scroll; the same after checkout was restored. Signed in (Chrome): both permanent VIP organizations show plan VIP and offer no purchase (named evidence kept privately), before and after the restore. The Stripe price, `plans.business` and the server setting agree on €95; no existing subscriber was affected.
-- **Not checked, with reason:** a FREE organization's limits in production (no non-VIP organization account in the owner's browser; agents do not sign in with credentials on production); checkout initiation (a VIP organization is refused at checkout by design). Both need an owner decision on a synthetic non-VIP pilot organization.
+- **Checked in production:** `/pricing` lt and en at 1440 (Chrome) and 375/390 (Playwright Chromium, signed out): START €95, FREE €0, no €99, no trial text, no buy button, no horizontal scroll; the same after checkout was restored. Signed-in billing checks passed; detail in the private record.
+- **Not checked, with reason:** a FREE organization's limits and checkout initiation in production; both need an owner decision on a synthetic non-VIP pilot organization (detail in the private record).
 - **Codex app:** project "LabourMarket.ai" now opens the canonical repository (app-state backup on the owner's computer). A session of the app's own runtime there loaded the repository `AGENTS.md` and named this register. Old thread history unchanged.
 
 ### Owner decisions, 2026-11-30 (answers to the owner questionnaire)
@@ -123,7 +123,7 @@ Rules for every item below: one owner (executor) at a time, recorded in its row 
 
 | Order | Area and rows | Existing carrier | Executor | Next step | Done when |
 |---|---|---|---|---|---|
-| 1 | Billing 7.27 (VIP), 7.15 (paid plan price) | #3417, #3867 | Claude Code (local coordinator) | required checks green → merge → deploy → #3867 window | Chrome desktop + 375/390 px: START €95 on `/pricing`, no trial text, both VIP organizations on the highest plan, a FREE organization on FREE, Stripe price = DB price |
+| 1 | Billing 7.27 (VIP), 7.15 (paid plan price) | #3417, #3867 | Claude Code (local coordinator) | required checks green → merge → deploy → #3867 window | Chrome desktop + 375/390 px: START €95 on `/pricing`, no trial text, VIP and FREE organizations on their plans, prices agree (checked privately) |
 | 2 | Deploy pipeline 13.1 | `deploy-vps.yml` queue | Claude Code | a deploy of current `main` completes; production `/api/health` serves it | production build = `main` |
 | 3 | Terms 7.28 | #2842 (draft only) | Claude Code | merge as draft; lawyer and accountant review | owner-approved publication PR (separate) |
 | 4 | Register 0 | #3865 | Claude Code | owner decision on public history, then merge | rule and rows on `main` |
