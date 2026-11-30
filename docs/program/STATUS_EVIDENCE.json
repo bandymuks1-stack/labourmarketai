@@ -76,10 +76,10 @@
   "company-governance|phone": {
    "spec": "company-governance",
    "device": "phone",
-   "run": 44243678287,
+   "run": 46308096848,
    "result": "success",
-   "build": "62903b2d",
-   "at": "2026-11-18T05:26:59Z"
+   "build": "c75970a0",
+   "at": "2026-11-29T20:49:52Z"
   },
   "register-gaps|phone": {
    "spec": "register-gaps",
@@ -124,10 +124,10 @@
   "company-chain|desktop": {
    "spec": "company-chain",
    "device": "desktop",
-   "run": 45501303710,
+   "run": 46371704120,
    "result": "success",
-   "build": "9351c8f2",
-   "at": "2026-11-24T22:36:22Z"
+   "build": "2f5acb92",
+   "at": "2026-11-30T07:22:40Z"
   },
   "profile-cv-history|desktop": {
    "spec": "profile-cv-history",
@@ -204,10 +204,10 @@
   "documents-approvals|desktop": {
    "spec": "documents-approvals",
    "device": "desktop",
-   "run": 45543638118,
+   "run": 46317004521,
    "result": "success",
-   "build": "9351c8f2",
-   "at": "2026-11-25T04:07:29Z"
+   "build": "b943541d",
+   "at": "2026-11-29T22:26:51Z"
   },
   "ai-off-honesty|desktop": {
    "spec": "ai-off-honesty",
@@ -236,10 +236,10 @@
   "manager-chat|desktop": {
    "spec": "manager-chat",
    "device": "desktop",
-   "run": 45997912827,
+   "run": 46305099595,
    "result": "success",
-   "build": "9827480a",
-   "at": "2026-11-27T12:31:48Z"
+   "build": "c75970a0",
+   "at": "2026-11-29T20:20:13Z"
   },
   "chat-confirm-once|desktop": {
    "spec": "chat-confirm-once",
@@ -524,18 +524,18 @@
   "manager-chat|phone-375": {
    "spec": "manager-chat",
    "device": "phone-375",
-   "run": 45629398837,
-   "result": "success",
-   "build": "c3963d83",
-   "at": "2026-11-25T14:06:57Z"
+   "run": 46309847996,
+   "result": "failure",
+   "build": "c75970a0",
+   "at": "2026-11-29T21:09:52Z"
   },
   "manager-chat|phone": {
    "spec": "manager-chat",
    "device": "phone",
-   "run": 45627773744,
-   "result": "success",
-   "build": "67fa9b09",
-   "at": "2026-11-25T13:57:24Z"
+   "run": 46318110602,
+   "result": "failure",
+   "build": "b943541d",
+   "at": "2026-11-29T22:37:30Z"
   }
  }
 }
