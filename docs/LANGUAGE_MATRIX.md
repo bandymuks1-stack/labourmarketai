@@ -78,6 +78,15 @@ Two facts, both required to read this honestly:
 Promoting any of the six to routed therefore costs BOTH backfilling ~6,113
 missing leaves AND translating the `[EN]` residue — not just the residue.
 
+**Update 2026-11-30 (owner decision 21, Danish first):** `da` is at parity
+for every non-legal key — base catalog plus the six taxonomy files, every ICU
+message parses with the same argument set as `en`. The legal texts (`legal.*`,
+`consent.*`, `auth.legalNotice.*`) are pinned by `legal-texts-unchanged`
+(owner decision on #3388) and stay as they were: 262 legal leaves absent and
+4 `[EN]` markers, which is also the `da` debt ratchet (4). Their Danish
+translation is its own legal PR. `da` is still NOT in `activeLocales`:
+activation is a separate owner-approved change after review.
+
 ---
 
 ## 3. PER-JOURNEY MATRIX
