@@ -66,7 +66,11 @@ export type CommunicationErrorCode =
   | "rate_limited"
   /** §8.2 abuse cap: the safety count could not be read — write refused
    *  (default-closed; a failed check is never a bypass path). */
-  | "rate_check_unavailable";
+  | "rate_check_unavailable"
+  /** Participant management: only the thread's creator or a platform admin. */
+  | "not_authorized"
+  /** Participant management: the thread already holds the creator + 20 people. */
+  | "participant_cap";
 
 const SUBJECT_MAX = 240;
 const BODY_MIN = 1;
@@ -283,6 +287,147 @@ export async function createConversationCore(
   }
 
   return { ok: true, data: { id: conversationId } };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Map a participant RPC's raised reason to the tagged result. */
+function participantRpcFailure(error: { code?: string; message?: string } | null): {
+  ok: false;
+  code: CommunicationErrorCode;
+  message: string;
+} {
+  const msg = error?.message ?? "";
+  if (/not_authorized/.test(msg)) {
+    return { ok: false, code: "not_authorized", message: "Dalyvius keisti gali tik pokalbio kūrėjas arba administratorius." };
+  }
+  if (/participant_cap/.test(msg)) {
+    return { ok: false, code: "participant_cap", message: `Per daug dalyvių (daugiausia ${MAX_PARTICIPANTS}).` };
+  }
+  if (/conversation_not_found/.test(msg)) {
+    return { ok: false, code: "conversation_not_found", message: "Pokalbis nerastas." };
+  }
+  if (/participant_not_found|invalid_input|cannot_revoke_creator/.test(msg)) {
+    return { ok: false, code: "invalid_input", message: "Netinkamas dalyvis." };
+  }
+  // The function is absent (migration not applied yet): an honest state.
+  if (error?.code === "PGRST202" || error?.code === "42883") {
+    return { ok: false, code: "rpc_unavailable", message: "Dalyvių keitimas dar neįjungtas šioje aplinkoje." };
+  }
+  return { ok: false, code: "update_failed", message: "Dalyvių pakeisti nepavyko. Bandykite dar kartą." };
+}
+
+/**
+ * Add people to an EXISTING thread (owner approval 2026-11-30). The same rules
+ * as `createConversationCore`, for a thread that already has a history:
+ *   - each person needs their OWN ContactAuthority — proof the §8.1 contact
+ *     gate held for the caller and that person (minted only by the gate
+ *     module, see ./direct-conversation-core.ts); default-closed, checked
+ *     before any read or write;
+ *   - only the thread's creator or a platform admin; the same cap (creator +
+ *     20 live people);
+ *   - the write is the server's: `add_conversation_participant_v1`
+ *     (20261130080000, service_role only), which re-checks creator-or-admin
+ *     and the cap in SQL, re-activates a removed person, and writes the
+ *     audit row. The new person reads only what is written from the moment
+ *     they are added (visible_from); earlier messages and files stay closed.
+ */
+export async function addConversationParticipantsCore(
+  caller: CommunicationCaller,
+  input: {
+    conversationId: string;
+    participantProfileIds: readonly string[];
+    /** The caller's real admin signal (deriveIsAdmin), resolved server-side. */
+    callerIsAdmin: boolean;
+  },
+  authorities: ReadonlyMap<string, ContactAuthority>,
+): Promise<CommunicationResult<{ added: string[]; readded: string[]; already: string[] }>> {
+  const ids = [...new Set((input.participantProfileIds ?? []).filter((id) => UUID.test(id ?? "")))].filter(
+    (id) => id !== caller.userId,
+  );
+  if (!UUID.test(input.conversationId ?? "") || ids.length === 0) {
+    return { ok: false, code: "invalid_input", message: "Netinkamas dalyvis." };
+  }
+  if (ids.length > MAX_PARTICIPANTS) {
+    return { ok: false, code: "participant_cap", message: `Per daug dalyvių (daugiausia ${MAX_PARTICIPANTS}).` };
+  }
+  // §8.1 AUTHORITY GATE — one proof per person, before ANY read or write.
+  if (!ids.every((id) => isContactAuthority(authorities.get(id)))) {
+    return {
+      ok: false,
+      code: "no_permission",
+      message: "Nėra ryšio, leidžiančio pridėti šį asmenį.",
+    };
+  }
+
+  const conv = await asAny(caller.supabase)
+    .from("conversations")
+    .select("id, created_by")
+    .eq("id", input.conversationId)
+    .maybeSingle();
+  if (conv.error || !conv.data) {
+    return { ok: false, code: "conversation_not_found", message: "Pokalbis nerastas." };
+  }
+  if (conv.data.created_by !== caller.userId && !input.callerIsAdmin) {
+    return participantRpcFailure({ message: "not_authorized" });
+  }
+
+  const live = await asAny(caller.supabase)
+    .from("conversation_participants")
+    .select("profile_id")
+    .eq("conversation_id", input.conversationId)
+    .is("revoked_at", null);
+  if (live.error) {
+    return { ok: false, code: "update_failed", message: "Dalyvių patikrinti nepavyko. Bandykite dar kartą." };
+  }
+  const liveIds = new Set(((live.data ?? []) as { profile_id: string }[]).map((r) => r.profile_id));
+  const newcomers = ids.filter((id) => !liveIds.has(id));
+  if (liveIds.size + newcomers.length > MAX_PARTICIPANTS + 1) {
+    return participantRpcFailure({ message: "participant_cap" });
+  }
+
+  const added: string[] = [];
+  const readded: string[] = [];
+  const already: string[] = [];
+  for (const id of ids) {
+    const { data, error } = await asAny(createAdminClient()).rpc("add_conversation_participant_v1", {
+      p_actor: caller.userId,
+      p_conversation_id: input.conversationId,
+      p_profile_id: id,
+    });
+    if (error) {
+      console.error("[communication] add participant failed:", error.code ?? "unknown");
+      return participantRpcFailure(error);
+    }
+    if (data === "readded") readded.push(id);
+    else if (data === "already_participant") already.push(id);
+    else added.push(id);
+  }
+  return { ok: true, data: { added, readded, already } };
+}
+
+/**
+ * Remove a person from a thread: the existing `revoke_conversation_participant`
+ * RPC (20260612170000) under the CALLER's own session — creator or admin only,
+ * an UPDATE (never a delete), audited. The removed person loses the thread,
+ * its messages and files at once; the history stays.
+ */
+export async function removeConversationParticipantCore(
+  caller: CommunicationCaller,
+  input: { conversationId: string; profileId: string },
+): Promise<CommunicationResult<{ status: "ok" | "already_revoked" }>> {
+  if (!UUID.test(input.conversationId ?? "") || !UUID.test(input.profileId ?? "")) {
+    return { ok: false, code: "invalid_input", message: "Netinkamas dalyvis." };
+  }
+  const { data, error } = await asAny(caller.supabase).rpc("revoke_conversation_participant", {
+    p_conversation_id: input.conversationId,
+    p_profile_id: input.profileId,
+  });
+  if (error) {
+    console.error("[communication] remove participant failed:", error.code ?? "unknown");
+    return participantRpcFailure(error);
+  }
+  return { ok: true, data: { status: data === "already_revoked" ? "already_revoked" : "ok" } };
 }
 
 /**

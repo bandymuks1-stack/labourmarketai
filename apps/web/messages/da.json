@@ -6933,7 +6933,26 @@
     "translatedFrom": "Maskinoversættelse fra {lang}",
     "showOriginal": "Original ({lang})",
     "translationUnavailable": "Original ({lang}) — ingen oversættelse tilgængelig",
-    "loadError": "Beskederne kunne ikke indlæses lige nu. Det, du ser, er ikke det fulde billede — prøv igen."
+    "loadError": "Beskederne kunne ikke indlæses lige nu. Det, du ser, er ikke det fulde billede — prøv igen.",
+    "participants": {
+      "title": "Deltagere",
+      "you": "Dig",
+      "unnamed": "Deltager",
+      "add": "Tilføj",
+      "readd": "Tilføj igen",
+      "addLabel": "Tilføj en person",
+      "choose": "Vælg en person",
+      "remove": "Fjern",
+      "confirmRemove": "Bekræft fjernelse",
+      "cancel": "Annuller",
+      "historyNote": "Tilføjede personer ser beskeder fra det øjeblik, de bliver tilføjet.",
+      "errors": {
+        "notAuthorized": "Kun samtalens opretter eller en administrator kan ændre deltagere.",
+        "noPermission": "Du har ingen forbindelse, der tillader at tilføje denne person.",
+        "cap": "For mange deltagere (højst 20).",
+        "failed": "Deltagerne kunne ikke ændres. Prøv igen."
+      }
+    }
   },
   "orgTier1Warning": {
     "eyebrow": "Din organisation",

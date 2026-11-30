@@ -7394,7 +7394,26 @@
     "translatedFrom": "Tłumaczenie maszynowe z {lang}",
     "showOriginal": "Oryginał ({lang})",
     "translationUnavailable": "Oryginał ({lang}) — brak tłumaczenia",
-    "loadError": "Nie udało się teraz wczytać wiadomości. To, co Państwo widzą, nie jest pełnym obrazem — proszę spróbować ponownie."
+    "loadError": "Nie udało się teraz wczytać wiadomości. To, co Państwo widzą, nie jest pełnym obrazem — proszę spróbować ponownie.",
+    "participants": {
+      "title": "Uczestnicy",
+      "you": "Pan/Pani",
+      "unnamed": "Uczestnik",
+      "add": "Dodaj",
+      "readd": "Dodaj ponownie",
+      "addLabel": "Dodaj osobę",
+      "choose": "Proszę wybrać osobę",
+      "remove": "Usuń",
+      "confirmRemove": "Potwierdź usunięcie",
+      "cancel": "Anuluj",
+      "historyNote": "Dodane osoby widzą wiadomości od chwili dodania.",
+      "errors": {
+        "notAuthorized": "Uczestników może zmieniać tylko twórca rozmowy lub administrator.",
+        "noPermission": "Brak powiązania, które pozwala dodać tę osobę.",
+        "cap": "Zbyt wielu uczestników (najwyżej 20).",
+        "failed": "Nie udało się zmienić uczestników. Proszę spróbować ponownie."
+      }
+    }
   },
   "orgTier1Warning": {
     "eyebrow": "Państwa organizacja",

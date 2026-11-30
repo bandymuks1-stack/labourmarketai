@@ -7394,7 +7394,26 @@
     "translatedFrom": "Mašininis vertimas iš {lang}",
     "showOriginal": "Originalas ({lang})",
     "translationUnavailable": "Originalas ({lang}) — vertimo nėra",
-    "loadError": "Šiuo metu žinučių įkelti nepavyko. Tai, ką matote, nėra visas vaizdas — bandykite dar kartą."
+    "loadError": "Šiuo metu žinučių įkelti nepavyko. Tai, ką matote, nėra visas vaizdas — bandykite dar kartą.",
+    "participants": {
+      "title": "Dalyviai",
+      "you": "Jūs",
+      "unnamed": "Dalyvis",
+      "add": "Pridėti",
+      "readd": "Pridėti vėl",
+      "addLabel": "Pridėti asmenį",
+      "choose": "Pasirinkite asmenį",
+      "remove": "Pašalinti",
+      "confirmRemove": "Patvirtinti pašalinimą",
+      "cancel": "Atšaukti",
+      "historyNote": "Pridėti asmenys mato žinutes nuo jų pridėjimo momento.",
+      "errors": {
+        "notAuthorized": "Dalyvius keisti gali tik pokalbio kūrėjas arba administratorius.",
+        "noPermission": "Neturite ryšio, leidžiančio pridėti šį asmenį.",
+        "cap": "Per daug dalyvių (daugiausia 20).",
+        "failed": "Dalyvių pakeisti nepavyko. Bandykite dar kartą."
+      }
+    }
   },
   "orgTier1Warning": {
     "eyebrow": "Jūsų organizacija",
