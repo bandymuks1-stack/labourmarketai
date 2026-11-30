@@ -463,7 +463,7 @@ test("A-6. PROJECTS: the owner reads, creates and starts a project; readiness, r
   ).toEqual([]);
 
   const title = PROJECT_TITLE;
-  const created = await prepareConfirm(tok.owner, "project_create", { title, city: "Kaunas" });
+  const created = await prepareConfirm(tok.owner, "project_create", { title, city: "Kaunas", country: "LT" });
   ok(created.done);
   projectId = String(created.done.data?.projectId ?? "");
   expect(projectId).toMatch(/^[0-9a-f-]{36}$/);
