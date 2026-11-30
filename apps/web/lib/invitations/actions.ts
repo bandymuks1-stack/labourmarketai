@@ -481,6 +481,7 @@ async function afterInvitationAccepted(args: {
   if (data?.relationship === "interest_recorded" && data?.relationship_id) {
     await emitDemandInterestNotification({
       signalId: String(data.relationship_id),
+      requestId: typeof data.target_request_id === "string" ? data.target_request_id : undefined,
       ownerProfileId: (data?.inviter_profile_id ?? null) as string | null,
       actorProfileId: userId,
       country: null,

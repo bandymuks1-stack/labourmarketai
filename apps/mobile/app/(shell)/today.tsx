@@ -1,19 +1,18 @@
 import React from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { Link, type Href } from "expo-router";
 
 import type {
   ContextListData,
   JournalListData,
-  ProfileGetData,
   WorkIntelligenceData,
 } from "../../src/capability-shapes";
 import { useLocale } from "../../src/i18n/locale-context";
 import { CapabilityGate } from "../../src/screens/capability-gate";
 import { JournalEntryList } from "../../src/screens/journal-entries";
 import { TodayFigures } from "../../src/screens/work-figures";
-import { Body, Button, Divider, Title } from "../../src/ui/primitives";
+import { Body, Divider, Title } from "../../src/ui/primitives";
 import { theme } from "../../src/ui/theme";
 import { useCapability } from "../../src/use-capability";
 import { useReloadOnReturn } from "../../src/use-reload-on-return";
@@ -36,15 +35,13 @@ const WEEK_SCOPE = { period: "week" } as const;
  * one work-time rule on the server — and a failed figures read renders as
  * the failure it is, never as 0 h (#1314, SEP-7).
  *
- * The stations the web reaches from ŠIANDIEN are reachable from here too:
- * the work journal and the profile with its skills.
+ * Category cards place the existing destinations next to related actions.
+ * Each row opens its screen directly.
  */
 export default function Screen() {
   const { t } = useLocale();
-  const router = useRouter();
   // The SHARED read (ProfileProvider) — one `profile.get` per session, not
-  // one per screen. The rendering below is unchanged: this screen still owns
-  // its loading and failure states.
+  // one per screen. Today still owns its loading and failure states.
   const profile = useProfile();
   const figures = useCapability<WorkIntelligenceData>(
     "journal.work_intelligence.get",
@@ -78,6 +75,35 @@ export default function Screen() {
             </View>
           )}
         </CapabilityGate>
+        <TodayCategory title={t("today.navigation.work")}>
+          <TodayDestination
+            testID="today-open-journal"
+            label={t("today.openJournal")}
+            href="/(shell)/journal"
+          />
+          <TodayDestination
+            testID="today-open-projects"
+            label={t("today.openProjects")}
+            href="/(shell)/projects"
+          />
+          <TodayDestination
+            testID="today-open-profile"
+            label={t("today.openProfile")}
+            href="/(shell)/profile"
+          />
+        </TodayCategory>
+        <TodayCategory title={t("today.navigation.communication")}>
+          <TodayDestination
+            testID="today-open-messages"
+            label={t("today.openMessages")}
+            href="/(shell)/messages"
+          />
+          <TodayDestination
+            testID="today-open-notifications"
+            label={t("today.openNotifications")}
+            href="/(shell)/notifications"
+          />
+        </TodayCategory>
         <Divider />
         <Title>{t("today.figuresTitle")}</Title>
         <CapabilityGate
@@ -89,96 +115,86 @@ export default function Screen() {
         >
           {(data) => <TodayFigures data={data} />}
         </CapabilityGate>
-        <View style={styles.stations}>
-          <Button
-            variant="quiet"
-            testID="today-open-journal"
-            label={t("today.openJournal")}
-            onPress={() => router.push("/(shell)/journal")}
-          />
-          <Button
-            variant="quiet"
-            testID="today-open-projects"
-            label={t("today.openProjects")}
-            onPress={() => router.push("/(shell)/projects")}
-          />
-          <Button
-            variant="quiet"
-            testID="today-open-notifications"
-            label={t("today.openNotifications")}
-            onPress={() => router.push("/(shell)/notifications")}
-          />
-          <Button
-            variant="quiet"
-            testID="today-open-messages"
-            label={t("today.openMessages")}
-            onPress={() => router.push("/(shell)/messages")}
-          />
-          <Button
-            variant="quiet"
-            testID="today-open-profile"
-            label={t("today.openProfile")}
-            onPress={() => router.push("/(shell)/profile")}
-          />
-          <Button
-            variant="quiet"
+        <TodayCategory title={t("today.navigation.market")}>
+          <TodayDestination
             testID="today-open-jobs"
             label={t("today.openJobs")}
-            onPress={() => router.push("/(shell)/jobs")}
+            href="/(shell)/jobs"
           />
-          <Button
-            variant="quiet"
+          <TodayDestination
             testID="today-open-offers"
             label={t("today.openOffers")}
-            onPress={() => router.push("/(shell)/offers")}
+            href="/(shell)/offers"
           />
-          <Button
-            variant="quiet"
+          <TodayDestination
             testID="today-open-opportunities"
             label={t("today.openOpportunities")}
-            onPress={() => router.push("/(shell)/opportunities")}
+            href="/(shell)/opportunities"
           />
-          <Button
-            variant="quiet"
+        </TodayCategory>
+        <TodayCategory title={t("today.navigation.planning")}>
+          <TodayDestination
+            testID="today-open-absences"
+            label={t("absences.title")}
+            href="/(shell)/absences"
+          />
+          <TodayDestination
             testID="today-open-availability"
             label={t("today.openAvailability")}
-            onPress={() => router.push("/(shell)/availability")}
+            href="/(shell)/availability"
           />
-          <Button
-            variant="quiet"
+          <TodayDestination
             testID="today-open-need"
             label={t("today.openNeed")}
-            onPress={() => router.push("/(shell)/need")}
+            href="/(shell)/need"
           />
-          {personal ? null : (
-            <>
-              <Button
-                variant="quiet"
+        </TodayCategory>
+        {personal ? null : (
+          <>
+            <TodayCategory title={t("today.navigation.organization")}>
+              <TodayDestination
                 testID="today-open-candidates"
                 label={t("today.openCandidates")}
-                onPress={() => router.push("/(shell)/candidates")}
+                href="/(shell)/candidates"
               />
-              <Button
-                variant="quiet"
+              <TodayDestination
+                testID="today-open-agencies"
+                label={t("clientBridge.title")}
+                href="/(shell)/agencies"
+              />
+              <TodayDestination
                 testID="today-open-agency-offers"
                 label={t("agencyOffers.title")}
-                onPress={() => router.push("/(shell)/agency-offers")}
+                href="/(shell)/agency-offers"
               />
-              <Button
-                variant="quiet"
+              <TodayDestination
                 testID="today-open-education"
                 label={t("education.title")}
-                onPress={() => router.push("/(shell)/education")}
+                href="/(shell)/education"
               />
-              <Button
-                variant="quiet"
+              <TodayDestination
+                testID="today-open-review"
+                label={t("review.title")}
+                href="/(shell)/review"
+              />
+              <TodayDestination
+                testID="today-open-invite-worker"
+                label={t("inviteWorker.title")}
+                href="/(shell)/invite-worker"
+              />
+              <TodayDestination
                 testID="today-open-agency"
                 label={t("agency.title")}
-                onPress={() => router.push("/(shell)/agency")}
+                href="/(shell)/agency"
               />
-            </>
-          )}
-        </View>
+              <TodayDestination
+                testID="today-open-sent-proposals"
+                label={t("sentProposals.title")}
+                href="/(shell)/sent-proposals"
+              />
+            </TodayCategory>
+          </>
+        )}
         <Divider />
         <Title>{t("today.recentWork")}</Title>
         <CapabilityGate
@@ -195,9 +211,86 @@ export default function Screen() {
   );
 }
 
+function TodayCategory({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={styles.category}>
+      <Text accessibilityRole="header" style={styles.categoryTitle}>
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+function TodayDestination({
+  href,
+  label,
+  testID,
+}: {
+  href: Href;
+  label: string;
+  testID: string;
+}) {
+  return (
+    <Link href={href} push asChild>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={label}
+        testID={testID}
+        style={({ pressed }) => [styles.destination, pressed && styles.destinationPressed]}
+      >
+        <Text style={styles.destinationLabel}>{label}</Text>
+        <View importantForAccessibility="no" style={styles.chevron} />
+      </Pressable>
+    </Link>
+  );
+}
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.background },
   content: { padding: theme.space.md, gap: theme.space.md },
   identity: { gap: theme.space.xs },
-  stations: { gap: theme.space.sm },
+  category: {
+    backgroundColor: theme.color.surface,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.color.border,
+    overflow: "hidden",
+  },
+  categoryTitle: {
+    color: theme.color.text,
+    fontSize: 18,
+    fontWeight: "700",
+    padding: theme.space.md,
+  },
+  destination: {
+    minHeight: theme.minTouchTarget,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.space.md,
+    paddingHorizontal: theme.space.md,
+    paddingVertical: theme.space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: theme.color.border,
+  },
+  destinationPressed: { backgroundColor: theme.color.surfaceRaised },
+  destinationLabel: {
+    flex: 1,
+    color: theme.color.text,
+    fontSize: theme.font.body,
+  },
+  chevron: {
+    width: theme.space.sm,
+    height: theme.space.sm,
+    borderRightWidth: 2,
+    borderTopWidth: 2,
+    borderColor: theme.color.accent,
+    transform: [{ rotate: "45deg" }],
+  },
 });

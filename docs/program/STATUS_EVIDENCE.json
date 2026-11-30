@@ -4,66 +4,66 @@
   "profile-cv-history|phone": {
    "spec": "profile-cv-history",
    "device": "phone",
-   "run": 44245341057,
+   "run": 45495693706,
    "result": "success",
-   "build": "62903b2d",
-   "at": "2026-11-18T05:48:49Z"
+   "build": "9351c8f2",
+   "at": "2026-11-24T22:09:45Z"
   },
   "profile-cv-history|phone-375": {
    "spec": "profile-cv-history",
    "device": "phone-375",
-   "run": 43796558063,
+   "run": 45498621415,
    "result": "success",
-   "build": "648da461",
-   "at": "2026-11-16T03:20:51Z"
+   "build": "9351c8f2",
+   "at": "2026-11-24T22:27:05Z"
   },
   "company-chain|phone": {
    "spec": "company-chain",
    "device": "phone",
-   "run": 43798496941,
+   "run": 45502819504,
    "result": "success",
-   "build": "648da461",
-   "at": "2026-11-16T03:35:16Z"
+   "build": "9351c8f2",
+   "at": "2026-11-24T22:44:15Z"
   },
   "company-chain|phone-375": {
    "spec": "company-chain",
    "device": "phone-375",
-   "run": 43802285890,
+   "run": 45503995400,
    "result": "success",
-   "build": "cc7e5b98",
-   "at": "2026-11-16T04:14:46Z"
+   "build": "9351c8f2",
+   "at": "2026-11-24T22:52:33Z"
   },
   "agency-chain|phone": {
    "spec": "agency-chain",
    "device": "phone",
-   "run": 44241546296,
+   "run": 45508473265,
    "result": "success",
-   "build": "62903b2d",
-   "at": "2026-11-18T05:12:57Z"
+   "build": "9351c8f2",
+   "at": "2026-11-24T23:22:28Z"
   },
   "agency-chain|phone-375": {
    "spec": "agency-chain",
    "device": "phone-375",
-   "run": 43884747629,
+   "run": 45509792010,
    "result": "success",
-   "build": "bdfff68f",
-   "at": "2026-11-16T14:25:20Z"
+   "build": "9351c8f2",
+   "at": "2026-11-24T23:30:39Z"
   },
   "learning-practice|phone": {
    "spec": "learning-practice",
    "device": "phone",
-   "run": 43895965767,
+   "run": 46188862722,
    "result": "success",
-   "build": "bdfff68f",
-   "at": "2026-11-16T15:29:44Z"
+   "build": "7fe307e8",
+   "at": "2026-11-28T21:01:13Z"
   },
   "learning-practice|phone-375": {
    "spec": "learning-practice",
    "device": "phone-375",
-   "run": 43829421484,
+   "run": 45513709123,
    "result": "success",
-   "build": "a26004b3",
-   "at": "2026-11-16T08:16:57Z"
+   "build": "9351c8f2",
+   "at": "2026-11-24T23:57:14Z"
   },
   "cv-readonly|desktop": {
    "spec": "cv-readonly",
@@ -76,10 +76,10 @@
   "company-governance|phone": {
    "spec": "company-governance",
    "device": "phone",
-   "run": 44243678287,
+   "run": 46308096848,
    "result": "success",
-   "build": "62903b2d",
-   "at": "2026-11-18T05:26:59Z"
+   "build": "c75970a0",
+   "at": "2026-11-29T20:49:52Z"
   },
   "register-gaps|phone": {
    "spec": "register-gaps",
@@ -88,6 +88,454 @@
    "result": "success",
    "build": "62903b2d",
    "at": "2026-11-18T05:05:47Z"
+  },
+  "agency-chain|desktop": {
+   "spec": "agency-chain",
+   "device": "desktop",
+   "run": 45507268730,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-24T23:13:34Z"
+  },
+  "need-intake|phone-375": {
+   "spec": "need-intake",
+   "device": "phone-375",
+   "run": 45506567771,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-24T23:05:43Z"
+  },
+  "need-intake|phone": {
+   "spec": "need-intake",
+   "device": "phone",
+   "run": 45505865228,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-24T23:01:28Z"
+  },
+  "need-intake|desktop": {
+   "spec": "need-intake",
+   "device": "desktop",
+   "run": 45505329056,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-24T22:57:11Z"
+  },
+  "company-chain|desktop": {
+   "spec": "company-chain",
+   "device": "desktop",
+   "run": 46371704120,
+   "result": "success",
+   "build": "2f5acb92",
+   "at": "2026-11-30T07:22:40Z"
+  },
+  "profile-cv-history|desktop": {
+   "spec": "profile-cv-history",
+   "device": "desktop",
+   "run": 45493286279,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-24T21:51:51Z"
+  },
+  "learning-practice|desktop": {
+   "spec": "learning-practice",
+   "device": "desktop",
+   "run": 45510927904,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-24T23:37:24Z"
+  },
+  "company-governance|desktop": {
+   "spec": "company-governance",
+   "device": "desktop",
+   "run": 45491824828,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-24T21:37:41Z"
+  },
+  "mobile-surfaces|phone": {
+   "spec": "mobile-surfaces",
+   "device": "phone",
+   "run": 46195336038,
+   "result": "success",
+   "build": "a2f146a7",
+   "at": "2026-11-28T22:26:00Z"
+  },
+  "public-org-locales|phone": {
+   "spec": "public-org-locales",
+   "device": "phone",
+   "run": 45740082641,
+   "result": "success",
+   "build": "d909afd7",
+   "at": "2026-11-26T02:11:42Z"
+  },
+  "staff-review-notice|desktop": {
+   "spec": "staff-review-notice",
+   "device": "desktop",
+   "run": 45744184535,
+   "result": "success",
+   "build": "d909afd7",
+   "at": "2026-11-26T02:45:17Z"
+  },
+  "worker-identity-split|desktop": {
+   "spec": "worker-identity-split",
+   "device": "desktop",
+   "run": 45743513557,
+   "result": "success",
+   "build": "d909afd7",
+   "at": "2026-11-26T02:38:27Z"
+  },
+  "company-talent-history|desktop": {
+   "spec": "company-talent-history",
+   "device": "desktop",
+   "run": 45742162302,
+   "result": "success",
+   "build": "d909afd7",
+   "at": "2026-11-26T02:33:04Z"
+  },
+  "search-support-privacy|desktop": {
+   "spec": "search-support-privacy",
+   "device": "desktop",
+   "run": 45741064892,
+   "result": "success",
+   "build": "d909afd7",
+   "at": "2026-11-26T02:20:33Z"
+  },
+  "documents-approvals|desktop": {
+   "spec": "documents-approvals",
+   "device": "desktop",
+   "run": 46317004521,
+   "result": "success",
+   "build": "b943541d",
+   "at": "2026-11-29T22:26:51Z"
+  },
+  "ai-off-honesty|desktop": {
+   "spec": "ai-off-honesty",
+   "device": "desktop",
+   "run": 45747654933,
+   "result": "success",
+   "build": "d909afd7",
+   "at": "2026-11-26T03:20:27Z"
+  },
+  "mcp-agents|desktop": {
+   "spec": "mcp-agents",
+   "device": "desktop",
+   "run": 45542014095,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T03:47:56Z"
+  },
+  "mcp-chain|desktop": {
+   "spec": "mcp-chain",
+   "device": "desktop",
+   "run": 45541251144,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T03:40:51Z"
+  },
+  "manager-chat|desktop": {
+   "spec": "manager-chat",
+   "device": "desktop",
+   "run": 46305099595,
+   "result": "success",
+   "build": "c75970a0",
+   "at": "2026-11-29T20:20:13Z"
+  },
+  "chat-confirm-once|desktop": {
+   "spec": "chat-confirm-once",
+   "device": "desktop",
+   "run": 45538764036,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T03:19:01Z"
+  },
+  "buyer-workspace|desktop": {
+   "spec": "buyer-workspace",
+   "device": "desktop",
+   "run": 45538119070,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T03:13:42Z"
+  },
+  "marketplace|desktop": {
+   "spec": "marketplace",
+   "device": "desktop",
+   "run": 45537444854,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T03:07:52Z"
+  },
+  "orders-bookings|phone": {
+   "spec": "orders-bookings",
+   "device": "phone",
+   "run": 46253602887,
+   "result": "failure",
+   "build": "964231f2",
+   "at": "2026-11-29T10:48:58Z"
+  },
+  "orders-bookings|desktop": {
+   "spec": "orders-bookings",
+   "device": "desktop",
+   "run": 46135163159,
+   "result": "success",
+   "build": "39c6563d",
+   "at": "2026-11-28T10:45:17Z"
+  },
+  "marketplace-goods-services|phone": {
+   "spec": "marketplace-goods-services",
+   "device": "phone",
+   "run": 45532726069,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T02:29:29Z"
+  },
+  "marketplace-goods-services|desktop": {
+   "spec": "marketplace-goods-services",
+   "device": "desktop",
+   "run": 45531679246,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T02:21:47Z"
+  },
+  "rota-repeat|desktop": {
+   "spec": "rota-repeat",
+   "device": "desktop",
+   "run": 45530906637,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T02:12:54Z"
+  },
+  "calendar-planning|desktop": {
+   "spec": "calendar-planning",
+   "device": "desktop",
+   "run": 45530125520,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T02:06:28Z"
+  },
+  "project-context|desktop": {
+   "spec": "project-context",
+   "device": "desktop",
+   "run": 45528500098,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T01:54:07Z"
+  },
+  "project-execution|desktop": {
+   "spec": "project-execution",
+   "device": "desktop",
+   "run": 46053808125,
+   "result": "success",
+   "build": "bb753c56",
+   "at": "2026-11-27T19:20:53Z"
+  },
+  "brigade-formation|desktop": {
+   "spec": "brigade-formation",
+   "device": "desktop",
+   "run": 45826631016,
+   "result": "success",
+   "build": "ca03976a",
+   "at": "2026-11-26T13:19:34Z"
+  },
+  "org-roster|phone": {
+   "spec": "org-roster",
+   "device": "phone",
+   "run": 45524956787,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T01:23:06Z"
+  },
+  "org-roster|desktop": {
+   "spec": "org-roster",
+   "device": "desktop",
+   "run": 45524151968,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T01:17:26Z"
+  },
+  "notifications-inapp|phone": {
+   "spec": "notifications-inapp",
+   "device": "phone",
+   "run": 45744852320,
+   "result": "success",
+   "build": "d909afd7",
+   "at": "2026-11-26T02:53:13Z"
+  },
+  "worker-records-exports|desktop": {
+   "spec": "worker-records-exports",
+   "device": "desktop",
+   "run": 45745709335,
+   "result": "success",
+   "build": "d909afd7",
+   "at": "2026-11-26T03:00:23Z"
+  },
+  "chat-continuity|phone": {
+   "spec": "chat-continuity",
+   "device": "phone",
+   "run": 45521939136,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T01:00:01Z"
+  },
+  "journal-confirm|phone": {
+   "spec": "journal-confirm",
+   "device": "phone",
+   "run": 45521176371,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T00:53:51Z"
+  },
+  "journal-confirm|desktop": {
+   "spec": "journal-confirm",
+   "device": "desktop",
+   "run": 45520355524,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T00:47:22Z"
+  },
+  "jobs-search|phone": {
+   "spec": "jobs-search",
+   "device": "phone",
+   "run": 45519709774,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T00:41:23Z"
+  },
+  "jobs-search|desktop": {
+   "spec": "jobs-search",
+   "device": "desktop",
+   "run": 46118634337,
+   "result": "success",
+   "build": "8758a581",
+   "at": "2026-11-28T06:55:40Z"
+  },
+  "invited-worker|phone": {
+   "spec": "invited-worker",
+   "device": "phone",
+   "run": 45001807853,
+   "result": "failure",
+   "build": "397710f1",
+   "at": "2026-11-22T08:14:34Z"
+  },
+  "fresh-activation|desktop": {
+   "spec": "fresh-activation",
+   "device": "desktop",
+   "run": 45518118789,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T00:31:16Z"
+  },
+  "role-routes|phone": {
+   "spec": "role-routes",
+   "device": "phone",
+   "run": 45516263167,
+   "result": "success",
+   "build": "9351c8f2",
+   "at": "2026-11-25T00:24:27Z"
+  },
+  "role-routes|desktop": {
+   "spec": "role-routes",
+   "device": "desktop",
+   "run": 46161084029,
+   "result": "success",
+   "build": "fe5cf751",
+   "at": "2026-11-28T15:54:27Z"
+  },
+  "living-cv-screens|desktop": {
+   "spec": "living-cv-screens",
+   "device": "desktop",
+   "run": 45401396990,
+   "result": "failure",
+   "build": "c5f9e3b1",
+   "at": "2026-11-24T13:26:54Z"
+  },
+  "calendar-planning|phone": {
+   "spec": "calendar-planning",
+   "device": "phone",
+   "run": 46207551562,
+   "result": "success",
+   "build": "89717642",
+   "at": "2026-11-29T00:45:28Z"
+  },
+  "admin-console|phone": {
+   "spec": "admin-console",
+   "device": "phone",
+   "run": 46205371181,
+   "result": "success",
+   "build": "ba27f1f3",
+   "at": "2026-11-29T00:17:37Z"
+  },
+  "timesheet-schedule|phone": {
+   "spec": "timesheet-schedule",
+   "device": "phone",
+   "run": 46204765495,
+   "result": "success",
+   "build": "ba27f1f3",
+   "at": "2026-11-29T00:12:30Z"
+  },
+  "worker-records-exports|phone": {
+   "spec": "worker-records-exports",
+   "device": "phone",
+   "run": 46188492326,
+   "result": "success",
+   "build": "7fe307e8",
+   "at": "2026-11-28T20:54:36Z"
+  },
+  "experience-dispute-verify|desktop": {
+   "spec": "experience-dispute-verify",
+   "device": "desktop",
+   "run": 46172892805,
+   "result": "success",
+   "build": "1a883d70",
+   "at": "2026-11-28T18:03:19Z"
+  },
+  "experience-dispute-prepare|desktop": {
+   "spec": "experience-dispute-prepare",
+   "device": "desktop",
+   "run": 46162581020,
+   "result": "success",
+   "build": "5f87fcde",
+   "at": "2026-11-28T16:05:55Z"
+  },
+  "service-request-proposal|desktop-1440": {
+   "spec": "service-request-proposal",
+   "device": "desktop-1440",
+   "run": 46145748625,
+   "result": "success",
+   "build": "32a4e78e",
+   "at": "2026-11-28T12:54:58Z"
+  },
+  "cv-import-duplicates|desktop": {
+   "spec": "cv-import-duplicates",
+   "device": "desktop",
+   "run": 46067486489,
+   "result": "success",
+   "build": "9e2f2d0d",
+   "at": "2026-11-27T21:06:25Z"
+  },
+  "timesheet-schedule|desktop": {
+   "spec": "timesheet-schedule",
+   "device": "desktop",
+   "run": 46053302501,
+   "result": "success",
+   "build": "bb753c56",
+   "at": "2026-11-27T19:10:22Z"
+  },
+  "manager-chat|phone-375": {
+   "spec": "manager-chat",
+   "device": "phone-375",
+   "run": 46309847996,
+   "result": "failure",
+   "build": "c75970a0",
+   "at": "2026-11-29T21:09:52Z"
+  },
+  "manager-chat|phone": {
+   "spec": "manager-chat",
+   "device": "phone",
+   "run": 46318110602,
+   "result": "failure",
+   "build": "b943541d",
+   "at": "2026-11-29T22:37:30Z"
   }
  }
 }

@@ -95,7 +95,7 @@ export interface CompanyWorkersSectionLabels {
   readonly coordinationNextAction: string;
   readonly operations: OpsCellLabels;
   /** Identity-card copy: the worker's own stated availability, by status. */
-  readonly identity: { readonly availability: Record<string, string> };
+  readonly identity: { readonly unnamed: string; readonly availability: Record<string, string> };
   /** Team-at-a-glance copy: the state of each person and the one action it asks for. */
   readonly team: {
     readonly free: string;
@@ -122,8 +122,6 @@ export interface CompanyWorkersTeamView {
 
 const PRIMARY_ACTION =
   "inline-flex min-h-11 items-center rounded-control border border-ink-500 px-3 py-2 text-xs font-semibold text-text-primary transition-colors hover:border-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
-const QUIET_ACTION =
-  "inline-flex min-h-11 items-center rounded-control px-2.5 py-2 text-xs font-medium text-text-secondary underline-offset-4 hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
 
 export interface OpsCellLabels {
   readonly columnHeading: string;
@@ -171,6 +169,7 @@ export function CompanyWorkersSection({
   reviewElsewhere,
   canManageInvitations = false,
   team,
+  inviteFirst = false,
 }: {
   readonly workersResult: ListState<LinkedCompanyWorker>;
   readonly invitationsResult: ListState<CompanyWorkerInvitation>;
@@ -196,6 +195,10 @@ export function CompanyWorkersSection({
   readonly canManageInvitations?: boolean;
   /** Team state from the ONE capacity read (see `derivePeopleTeamState`). */
   readonly team?: CompanyWorkersTeamView;
+  /** An agency's first job on this page is bringing people in (UX gaps
+   *  2026-11-18, A-2): the invite form leads the section instead of
+   *  following the roster. Order only. */
+  readonly inviteFirst?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState<
     InviteCompanyFormState | null,
@@ -238,294 +241,7 @@ export function CompanyWorkersSection({
     return state.message ?? labels.statusError;
   })();
 
-  return (
-    <section
-      className="card-border flex flex-col gap-5 p-5"
-      data-testid="company-workers-section"
-    >
-      <header className="flex flex-col gap-1">
-        <h2 className="font-display text-lg font-semibold text-text-primary">
-          {labels.title}
-        </h2>
-        {labels.subtitle ? <p className="text-sm text-text-secondary">{labels.subtitle}</p> : null}
-      </header>
-
-      {team?.counts ? (
-        <ul
-          className="grid grid-cols-3 gap-2"
-          data-testid="company-team-counts"
-          aria-label={labels.title}
-        >
-          {(
-            [
-              ["free", team.counts.free, labels.team.free],
-              ["working", team.counts.working, labels.team.working],
-              ["away", team.counts.away, labels.team.away],
-            ] as const
-          ).map(([key, n, label]) => (
-            <li
-              key={key}
-              className="flex min-w-0 flex-col rounded-control border border-ink-600 bg-ink-900/40 px-3 py-2"
-              data-testid={`company-team-count-${key}`}
-            >
-              <span className="font-display text-2xl font-bold tabular-nums text-text-primary">{n}</span>
-              <span className="min-w-0 break-words text-meta text-text-secondary">{label}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {migrationNeeded ? (
-        <div
-          className="rounded-md border border-state-warning bg-state-warning/10 p-3"
-          data-testid="company-workers-migration-blocker"
-        >
-          <p className="font-mono text-meta uppercase tracking-label text-state-warning">
-            {labels.migrationBlockerHeading}
-          </p>
-          <p className="mt-1 text-xs text-text-secondary">
-            {labels.migrationBlockerBody}
-          </p>
-        </div>
-      ) : null}
-
-      <section
-        className="flex flex-col gap-2"
-        data-testid="company-workers-active-list"
-      >
-        <h3 className="font-display text-sm font-semibold text-text-primary">
-          {labels.activeWorkersHeading}
-        </h3>
-        {activeWorkers.length === 0 ? (
-          <div
-            className="rounded-md border border-dashed border-ink-500 p-3"
-            data-testid="company-workers-empty"
-          >
-            <p className="text-xs font-semibold text-text-primary">
-              {labels.noWorkersHeading}
-            </p>
-            <p className="text-xs text-text-secondary">{labels.noWorkersBody}</p>
-          </div>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {activeWorkers.map((w) => {
-                const ctx = computeEmploymentJournalContext({
-                  relationship: "company",
-                  operationsRole: w.operationsRole,
-                  journalReviewEnabled: w.journalReviewEnabled,
-                });
-                const roleLabel =
-                  ctx.operationsRole === "not_enabled"
-                    ? labels.operations.notAssigned
-                    : (labels.operations.roleLabels[ctx.operationsRole] ??
-                      labels.operations.notAssigned);
-                const personName = w.displayName?.trim() || w.email || "\u2014";
-                const availabilityText = w.availabilityStatus
-                  ? (labels.identity.availability[w.availabilityStatus] ?? null)
-                  : null;
-                const ts = team?.byWorker[w.workerId] ?? null;
-                const tradeNames = professionsByWorker?.[w.workerId] ?? [];
-                // The one real role: a stated title, or an assigned role. An
-                // unassigned role is simply not said (SEP-5: identity ≠ role).
-                const roleText =
-                  w.operationsTitle?.trim() ||
-                  (ctx.operationsRole === "not_enabled" ? "" : roleLabel);
-                // State in ONE meta line: from the capacity read when it
-                // answered, otherwise the person's own stated availability.
-                const meta: IdentityMeta[] = [];
-                if (ts) {
-                  meta.push({
-                    key: "state",
-                    kind: ts.state === "working" ? "assignment" : "availability",
-                    label: ts.text,
-                    live: ts.state === "free",
-                  });
-                } else {
-                  if (availabilityText) {
-                    meta.push({
-                      key: "avail",
-                      kind: "availability",
-                      label: w.availableFrom
-                        ? `${availabilityText} · ${w.availableFrom.slice(0, 10)}`
-                        : availabilityText,
-                      live: w.availabilityStatus === "available",
-                    });
-                  }
-                  if (w.currentProjects.length > 0) {
-                    meta.push({
-                      key: "project",
-                      kind: "assignment",
-                      label: w.currentProjects.join(" · "),
-                    });
-                  }
-                }
-                if (w.locationCountry) {
-                  meta.push({ key: "loc", kind: "location", label: w.locationCountry });
-                }
-                // The trade leads the card; the role (a different fact, SEP-5)
-                // moves to its own meta entry instead of standing in for it.
-                if (tradeNames.length > 0 && roleText) {
-                  meta.unshift({ key: "role", kind: "role", label: roleText });
-                }
-                // ONE contextual primary action by state; everything else is
-                // quieter. free → give work; working → see it in time; away or
-                // unknown → reach the person.
-                const primary: "assign" | "calendar" | "message" =
-                  ts?.state === "free" ? "assign" : ts?.state === "working" ? "calendar" : "message";
-                return (
-                  <li
-                    key={w.workerId}
-                    className="card-border flex flex-col gap-2 p-3"
-                    data-testid={`company-worker-row-${w.workerId}`}
-                    data-review-capability={ctx.reviewCapability}
-                    data-team-state={ts?.state ?? "unknown"}
-                  >
-                    {/* ONE identity, team depth (owner 2026-10-01): the same
-                        PersonIdentityCard the employer reads an application
-                        with. Layer 1 = who, role, state, place; the role and
-                        journal controls open as a layer. */}
-                    <PersonIdentityCard
-                      variant="team-member"
-                      testid={`company-worker-identity-${w.workerId}`}
-                      name={personName}
-                      initials={personMonogram(personName)}
-                      avatarUrl={avatarByWorker?.[w.workerId] ?? null}
-                      nameHref={`/dashboard/people/${w.workerId}`}
-                      professions={tradeNames.length > 0 ? [...tradeNames] : roleText ? [roleText] : []}
-                      meta={meta}
-                      status={
-                        w.status && w.status !== "active" ? (
-                          <span className="shrink-0 rounded-full border border-ink-500 px-2 py-0.5 text-meta text-text-secondary">
-                            {statusWord(labels, w.status)}
-                          </span>
-                        ) : null
-                      }
-                      actions={
-                        <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
-                          {primary === "assign" ? (
-                            <Link
-                              href={"/dashboard/projects" as "/dashboard"}
-                              className={PRIMARY_ACTION}
-                              data-testid={`company-worker-assign-${w.workerId}`}
-                            >
-                              {labels.team.assign}
-                            </Link>
-                          ) : null}
-                          {primary === "calendar" ? (
-                            <Link
-                              href={"/dashboard/company/planning" as "/dashboard"}
-                              className={PRIMARY_ACTION}
-                              data-testid={`company-worker-calendar-${w.workerId}`}
-                            >
-                              {labels.team.openCalendar}
-                            </Link>
-                          ) : null}
-                          <MessageButton
-                            profileId={w.profileId}
-                            labelKey="messageWorker"
-                            variant={primary === "message" ? "primary" : "quiet"}
-                          />
-                          <Link
-                            href={`/dashboard/people/${w.workerId}`}
-                            className={QUIET_ACTION}
-                            data-testid={`company-worker-open-${w.workerId}`}
-                          >
-                            {labels.openProfile}
-                          </Link>
-                          {/* R-9: the owner ends the relationship through the one
-                              gated write (the RPC re-derives ownership). Destructive,
-                              so it is the quietest control on the card. */}
-                          {canAssignRoles && w.companyId ? (
-                            <span className="ml-auto">
-                              <RosterLinkEndControl
-                                kind="company"
-                                orgLegacyId={w.companyId}
-                                workerId={w.workerId}
-                                side="owner"
-                              />
-                            </span>
-                          ) : null}
-                        </div>
-                      }
-                    >
-                      <IdentityDisclosure
-                        id="operations"
-                        title={labels.operations.columnHeading}
-                      >
-                        <div className="flex flex-col gap-1 text-xs text-text-secondary">
-                          <span>
-                            {roleText}
-                            <span className="ml-1 text-meta text-text-muted">
-                              {"\u00b7 "}
-                              {ctx.reviewCapability === "can_review"
-                                ? labels.operations.reviewEnabled
-                                : labels.operations.reviewNotEnabled}
-                            </span>
-                          </span>
-                          <span
-                            className="text-meta text-text-muted"
-                            data-testid={`company-worker-next-action-${w.workerId}`}
-                          >
-                            {labels.operations.nextActionLabels[ctx.nextAction] ?? ""}
-                          </span>
-                          {w.email ? (
-                            <span className="break-all text-meta text-text-muted">{w.email}</span>
-                          ) : null}
-                        </div>
-                        {canAssignRoles ? (
-                          <WorkerOperationsRoleForm
-                            workerId={w.workerId}
-                            currentRole={w.operationsRole}
-                            currentTitle={w.operationsTitle}
-                            journalReviewEnabled={w.journalReviewEnabled}
-                            engagementContextLinked={w.engagementContextLinked}
-                            action={assignCompanyWorkerRoleAction}
-                            provisionAction={provisionCompanyWorkerEngagementContextAction}
-                            setReviewAction={setCompanyWorkerJournalReviewAction}
-                            reviewElsewhere={reviewElsewhere}
-                            labels={{
-                              ...labels.operations.assign,
-                              roleOptionLabels: labels.operations.roleLabels,
-                            }}
-                          />
-                        ) : null}
-                        <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                          {labels.columnInvitedAt}: {w.createdAt.slice(0, 10)}
-                        </span>
-                      </IdentityDisclosure>
-                    </PersonIdentityCard>
-                  </li>
-                );
-              })}
-          </ul>
-        )}
-      </section>
-
-      {activeWorkers.length > 0 &&
-      activeWorkers.every((w) => !w.operationsRole?.trim()) ? (
-        <p
-          className="rounded-md border border-ink-700 bg-surface-1 px-3 py-2 text-meta text-text-secondary"
-          data-testid="company-workers-ops-setup-note"
-        >
-          {labels.operations.setupNote}
-        </p>
-      ) : null}
-
-      {/* A feature that is not on yet is a quiet line, not a block in the
-          team's way (owner 2026-10-10) — its explanation one tap away. */}
-      {!roleCoordinationEnabled ? (
-        <Explain summary={labels.coordinationHeading}>
-          <p data-testid="company-workers-coordination-note">{labels.coordinationBody}</p>
-          <p>{labels.coordinationNextAction}</p>
-        </Explain>
-      ) : null}
-
-      {/* INVITATIONS — `manage-invitations` only (owner direction 2026-09-24):
-          owner/admin, never a job title. Anyone else reads who handles them
-          instead of an invite form the database refuses and an empty list
-          that reads as "nobody is invited" (SEP-7: refused ≠ empty). */}
-      {canManageInvitations ? (
-        <>
+  const inviteForm = (
           <form
             action={(fd) => {
               setShouldShowOutcome(true);
@@ -599,6 +315,298 @@ export function CompanyWorkersSection({
               />
             ) : null}
           </form>
+  );
+
+  return (
+    <section
+      className="card-border flex flex-col gap-5 p-5"
+      data-testid="company-workers-section"
+    >
+      <header className="flex flex-col gap-1">
+        <h2 className="font-display text-lg font-semibold text-text-primary">
+          {labels.title}
+        </h2>
+        {labels.subtitle ? <p className="text-sm text-text-secondary">{labels.subtitle}</p> : null}
+      </header>
+
+      {inviteFirst && canManageInvitations ? inviteForm : null}
+
+      {team?.counts ? (
+        <ul
+          className="grid grid-cols-3 gap-2"
+          data-testid="company-team-counts"
+          aria-label={labels.title}
+        >
+          {(
+            [
+              ["free", team.counts.free, labels.team.free],
+              ["working", team.counts.working, labels.team.working],
+              ["away", team.counts.away, labels.team.away],
+            ] as const
+          ).map(([key, n, label]) => (
+            <li
+              key={key}
+              className="flex min-w-0 flex-col rounded-control border border-ink-600 bg-ink-900/40 px-3 py-2"
+              data-testid={`company-team-count-${key}`}
+            >
+              <span className="font-display text-2xl font-bold tabular-nums text-text-primary">{n}</span>
+              <span className="min-w-0 break-words text-meta text-text-secondary">{label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {migrationNeeded ? (
+        <div
+          className="rounded-md border border-state-warning bg-state-warning/10 p-3"
+          data-testid="company-workers-migration-blocker"
+        >
+          <p className="font-mono text-meta uppercase tracking-label text-state-warning">
+            {labels.migrationBlockerHeading}
+          </p>
+          <p className="mt-1 text-xs text-text-secondary">
+            {labels.migrationBlockerBody}
+          </p>
+        </div>
+      ) : null}
+
+      <section
+        className="flex flex-col gap-2"
+        data-testid="company-workers-active-list"
+      >
+        <h3 className="font-display text-sm font-semibold text-text-primary">
+          {labels.activeWorkersHeading}
+        </h3>
+        {activeWorkers.length === 0 ? (
+          <div
+            className="rounded-md border border-dashed border-ink-500 p-3"
+            data-testid="company-workers-empty"
+          >
+            <p className="text-xs font-semibold text-text-primary">
+              {labels.noWorkersHeading}
+            </p>
+            <p className="text-xs text-text-secondary">{labels.noWorkersBody}</p>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {activeWorkers.map((w) => {
+                const ctx = computeEmploymentJournalContext({
+                  relationship: "company",
+                  operationsRole: w.operationsRole,
+                  journalReviewEnabled: w.journalReviewEnabled,
+                });
+                const roleLabel =
+                  ctx.operationsRole === "not_enabled"
+                    ? labels.operations.notAssigned
+                    : (labels.operations.roleLabels[ctx.operationsRole] ??
+                      labels.operations.notAssigned);
+                const personName = w.displayName?.trim() || w.email || labels.identity.unnamed;
+                const availabilityText = w.availabilityStatus
+                  ? (labels.identity.availability[w.availabilityStatus] ?? null)
+                  : null;
+                const ts = team?.byWorker[w.workerId] ?? null;
+                const tradeNames = professionsByWorker?.[w.workerId] ?? [];
+                // The one real role: a stated title, or an assigned role. An
+                // unassigned role is simply not said (SEP-5: identity ≠ role).
+                const roleText =
+                  w.operationsTitle?.trim() ||
+                  (ctx.operationsRole === "not_enabled" ? "" : roleLabel);
+                // State in ONE meta line: from the capacity read when it
+                // answered, otherwise the person's own stated availability.
+                const meta: IdentityMeta[] = [];
+                if (ts) {
+                  meta.push({
+                    key: "state",
+                    kind: ts.state === "working" ? "assignment" : "availability",
+                    label: ts.text,
+                    live: ts.state === "free",
+                  });
+                } else {
+                  if (availabilityText) {
+                    meta.push({
+                      key: "avail",
+                      kind: "availability",
+                      label: w.availableFrom
+                        ? `${availabilityText} · ${w.availableFrom.slice(0, 10)}`
+                        : availabilityText,
+                      live: w.availabilityStatus === "available",
+                    });
+                  }
+                  if (w.currentProjects.length > 0) {
+                    meta.push({
+                      key: "project",
+                      kind: "assignment",
+                      label: w.currentProjects.join(" · "),
+                    });
+                  }
+                }
+                if (w.locationCountry) {
+                  meta.push({ key: "loc", kind: "location", label: w.locationCountry });
+                }
+                // The trade leads the card; the role (a different fact, SEP-5)
+                // moves to its own meta entry instead of standing in for it.
+                if (tradeNames.length > 0 && roleText) {
+                  meta.unshift({ key: "role", kind: "role", label: roleText });
+                }
+                // ONE contextual primary action by state; everything else is
+                // quieter. free → give work; working → see it in time; away or
+                // unknown → reach the person.
+                const primary: "assign" | "calendar" | "message" =
+                  ts?.state === "free" ? "assign" : ts?.state === "working" ? "calendar" : "message";
+                return (
+                  <li
+                    key={w.workerId}
+                    className="card-border flex flex-col gap-2 p-3"
+                    data-testid={`company-worker-row-${w.workerId}`}
+                    data-review-capability={ctx.reviewCapability}
+                    data-team-state={ts?.state ?? "unknown"}
+                  >
+                    {/* ONE identity, team depth (owner 2026-10-01): the same
+                        PersonIdentityCard the employer reads an application
+                        with. Layer 1 = who, role, state, place; the role and
+                        journal controls open as a layer. */}
+                    <PersonIdentityCard
+                      variant="team-member"
+                      // Compact (responsive pass 2026-11-22): a roster of 15 was
+                      // 4,400 px at 390 px — an 88 px portrait and four actions per
+                      // person. One line per person; the one primary action sits
+                      // beside the name, the rest one tap away in the layer below.
+                      density="compact"
+                      testid={`company-worker-identity-${w.workerId}`}
+                      name={personName}
+                      initials={personMonogram(personName)}
+                      avatarUrl={avatarByWorker?.[w.workerId] ?? null}
+                      nameHref={`/dashboard/people/${w.workerId}`}
+                      professions={tradeNames.length > 0 ? [...tradeNames] : roleText ? [roleText] : []}
+                      meta={meta}
+                      status={
+                        <>
+                          {w.status && w.status !== "active" ? (
+                            <span className="shrink-0 rounded-full border border-ink-500 px-2 py-0.5 text-meta text-text-secondary">
+                              {statusWord(labels, w.status)}
+                            </span>
+                          ) : null}
+                          {primary === "assign" ? (
+                            <Link
+                              href={"/dashboard/projects" as "/dashboard"}
+                              className={PRIMARY_ACTION}
+                              data-testid={`company-worker-assign-${w.workerId}`}
+                            >
+                              {labels.team.assign}
+                            </Link>
+                          ) : null}
+                          {primary === "calendar" ? (
+                            <Link
+                              href={"/dashboard/company/planning" as "/dashboard"}
+                              className={PRIMARY_ACTION}
+                              data-testid={`company-worker-calendar-${w.workerId}`}
+                            >
+                              {labels.team.openCalendar}
+                            </Link>
+                          ) : null}
+                          {primary === "message" ? (
+                            <MessageButton profileId={w.profileId} labelKey="messageWorker" variant="primary" />
+                          ) : null}
+                        </>
+                      }
+                    >
+                      <IdentityDisclosure
+                        id="operations"
+                        title={labels.operations.columnHeading}
+                      >
+                        <div className="flex flex-col gap-1 text-xs text-text-secondary">
+                          <span>
+                            {roleText}
+                            <span className="ml-1 text-meta text-text-muted">
+                              {"\u00b7 "}
+                              {ctx.reviewCapability === "can_review"
+                                ? labels.operations.reviewEnabled
+                                : labels.operations.reviewNotEnabled}
+                            </span>
+                          </span>
+                          <span
+                            className="text-meta text-text-muted"
+                            data-testid={`company-worker-next-action-${w.workerId}`}
+                          >
+                            {labels.operations.nextActionLabels[ctx.nextAction] ?? ""}
+                          </span>
+                          {w.email ? (
+                            <span className="break-all text-meta text-text-muted">{w.email}</span>
+                          ) : null}
+                        </div>
+                        {canAssignRoles ? (
+                          <WorkerOperationsRoleForm
+                            workerId={w.workerId}
+                            currentRole={w.operationsRole}
+                            currentTitle={w.operationsTitle}
+                            journalReviewEnabled={w.journalReviewEnabled}
+                            engagementContextLinked={w.engagementContextLinked}
+                            action={assignCompanyWorkerRoleAction}
+                            provisionAction={provisionCompanyWorkerEngagementContextAction}
+                            setReviewAction={setCompanyWorkerJournalReviewAction}
+                            reviewElsewhere={reviewElsewhere}
+                            labels={{
+                              ...labels.operations.assign,
+                              roleOptionLabels: labels.operations.roleLabels,
+                            }}
+                          />
+                        ) : null}
+                        <span className="font-mono text-meta uppercase tracking-label text-text-muted">
+                          {labels.columnInvitedAt}: {w.createdAt.slice(0, 10)}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+                          {primary !== "message" ? (
+                            <MessageButton profileId={w.profileId} labelKey="messageWorker" variant="quiet" />
+                          ) : null}
+                          {/* R-9: the owner ends the relationship through the one
+                              gated write (the RPC re-derives ownership). Destructive,
+                              so it is the quietest control, inside the layer. */}
+                          {canAssignRoles && w.companyId ? (
+                            <span className="ml-auto">
+                              <RosterLinkEndControl
+                                kind="company"
+                                orgLegacyId={w.companyId}
+                                workerId={w.workerId}
+                                side="owner"
+                              />
+                            </span>
+                          ) : null}
+                        </div>
+                      </IdentityDisclosure>
+                    </PersonIdentityCard>
+                  </li>
+                );
+              })}
+          </ul>
+        )}
+      </section>
+
+      {activeWorkers.length > 0 &&
+      activeWorkers.every((w) => !w.operationsRole?.trim()) ? (
+        <p
+          className="rounded-md border border-ink-700 bg-surface-1 px-3 py-2 text-meta text-text-secondary"
+          data-testid="company-workers-ops-setup-note"
+        >
+          {labels.operations.setupNote}
+        </p>
+      ) : null}
+
+      {/* A feature that is not on yet is a quiet line, not a block in the
+          team's way (owner 2026-10-10) — its explanation one tap away. */}
+      {!roleCoordinationEnabled ? (
+        <Explain summary={labels.coordinationHeading}>
+          <p data-testid="company-workers-coordination-note">{labels.coordinationBody}</p>
+          <p>{labels.coordinationNextAction}</p>
+        </Explain>
+      ) : null}
+
+      {/* INVITATIONS — `manage-invitations` only (owner direction 2026-09-24):
+          owner/admin, never a job title. Anyone else reads who handles them
+          instead of an invite form the database refuses and an empty list
+          that reads as "nobody is invited" (SEP-7: refused ≠ empty). */}
+      {canManageInvitations ? (
+        <>
+          {inviteFirst ? null : inviteForm}
 
           <section
             id="company-invitations"

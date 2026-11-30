@@ -80,6 +80,8 @@ export interface AgencyBridgeLabels {
   readonly withdrawButton: string;
   readonly openScouting: string;
   readonly errorLabel: string;
+  /** Too many offers in a short time, on one need or in 24 h. */
+  readonly offerLimitLabel: string;
   readonly statusLabels: Record<string, string>;
   readonly stageLabels: Record<string, string>;
   // Delivery through the invitation primitive.
@@ -119,7 +121,8 @@ function failed(s: BridgeActionState): boolean {
     s.status === "error" ||
     s.status === "forbidden" ||
     s.status === "invalid" ||
-    s.status === "not-found"
+    s.status === "not-found" ||
+    s.status === "rate-limited"
   );
 }
 
@@ -127,6 +130,7 @@ export function AgencyBridgeSection({
   agencyCompanyId,
   connections,
   shared,
+  sharedReadMessage,
   progress,
   roster,
   deliveries,
@@ -142,6 +146,7 @@ export function AgencyBridgeSection({
   agencyCompanyId: string;
   connections: AgencyConnectionsState;
   shared: SharedRequestsState;
+  sharedReadMessage?: string | null;
   progress: OfferProgressState;
   roster: readonly { workerId: string; label: string }[];
   /** The agency's sent connection invitations (the primitive's rows), so a
@@ -393,9 +398,11 @@ export function AgencyBridgeSection({
           </div>
 
           {/* Shared requests + offer form */}
-          <div className="flex flex-col gap-2" data-testid="agency-bridge-shared">
+          <div id="shared-requests-awaiting-offer" className="flex scroll-mt-20 flex-col gap-2" data-testid="agency-bridge-shared">
             <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">{labels.sharedHeading}</h3>
-            {sharedRows.length === 0 ? (
+            {sharedReadMessage ? (
+              <p role="status" className="text-xs text-text-muted">{sharedReadMessage}</p>
+            ) : sharedRows.length === 0 ? (
               <p className="text-xs text-text-muted">{labels.noShared}</p>
             ) : (
               <ul className="flex flex-col gap-2">
@@ -510,7 +517,9 @@ export function AgencyBridgeSection({
             <p className="text-xs text-state-danger" role="alert" data-testid="agency-bridge-error">
               {[inviteState, offerState, revokeState, withdrawState, linkState].some((s) => s.status === "invalid")
                 ? labels.invalidLabel
-                : labels.errorLabel}
+                : offerState.status === "rate-limited"
+                  ? labels.offerLimitLabel
+                  : labels.errorLabel}
             </p>
           )}
         </>
