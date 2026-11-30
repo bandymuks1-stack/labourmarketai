@@ -37,8 +37,12 @@ a security/permission row says only that an item is open.
 
 Full planned scope 2026-11-01: 277 rows − 2 DUPLICATE (7.10 = 4.22, 4.17 = 2.35; kept, not counted) + 13 functions found in the vision, architecture and decision documents with no row before (2.36, 2.37, 3.34–3.36, 4.30, 5.20, 5.21, 6.22–6.24, 7.30, 7.31) = **288**. Seven rows were reconciled with product-truth (3.8, 4.6, 11.2, 11.7, 7.5 → NOT_VERIFIED; 2.20, 2.24 → FAIL); their earlier proof stays in the row. Production-verified share of the full scope: **190 / 288 = 66.0 %** (186 after the 2026-11-02 recount; +3.8, 4.6, 6.18, 9.18 from production walks 41350506578 and 41357630136). Targets (conditional, not guaranteed): core product complete and public mid-December 2026; full historical scope February 2027 (preliminary).
 
+Changes on 2026-11-29: **288 → 295 planned functions.** Seven team and project functions, rows 3.37–3.43, were proposed in #3282 (closed 2026-11-27 before the rows landed) and are now added as `NOT_IMPLEMENTED`: none is on `main` 8d5bda5f. Each row names its carrier PR (#3289, #3295; #3275 for the merged part of 3.42). No other status changed. The table above and the tables dated 2026-11-03 or 2026-11-04 keep their own 288 count.
+
 Seeded 2026-10-28 from the 275-row QA matrix of 2026-10-23…28 plus the 2026-10-28 production results; a `PASS` row
 whose evidence names a production run or production use became `LIVE_VERIFIED`, any other `PASS` became `PASS_CI_ONLY`.
+
+Changes on 2026-11-30 (correction): **10.8 NOT_VERIFIED → BLOCKED.** #3871 read the AI rows as "runs completed"; production records show no CV run reached the provider (detail in the private record). Working functions stay 204.
 
 Changes on 2026-11-29/30 (owner allowed this update separately from #3865; status metadata only, evidence detail in the private record): **11.8 → LIVE_VERIFIED**, **7.27 → LIVE_VERIFIED**, **13.1 → LIVE_VERIFIED**; **10.6, 10.7, 10.8 BLOCKED → NOT_VERIFIED** (the AI runtime is live; each needs a walk); 7.15 renamed to START with its references; 7.2 gains an isolated proof; 7.28 stays FAIL; 13.16 gains production facts. Working functions: 201 → 204.
 
@@ -488,9 +492,9 @@ No other FAIL or BLOCKED row stops a core web action today. The earlier list of 
 | 9.16 | External referral API | BLOCKED | `OWNER_GATED` | external referral API needs partner tokens; signed-out callers get 401 as they should | row evidence: anonymous 401 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 10.4 | MCP scopes | BLOCKED | `OWNER_GATED` | MCP OAuth scopes: security RED, design draft #2923, owner decision X-2 | RED draft #2923 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 10.5 | ChatGPT/Claude listings | BLOCKED | `OWNER_GATED` | ChatGPT / Claude directory listings: owner portals | register row | Owner: the decision in the Reason column. Then the coordinator applies or walks |
-| 10.6 | AI runtime | NOT_VERIFIED | — | provider live since 2026-11-22; a walk of one AI door is due | — | Coordinator |
+| 10.6 | AI runtime | NOT_VERIFIED | — | provider live since 2026-11-22; a walk of the intent door is due | — | Coordinator |
 | 10.7 | Conversation intent LLM | NOT_VERIFIED | — | live runs recorded; walk due | — | Coordinator |
-| 10.8 | CV AI structuring | NOT_VERIFIED | — | live runs recorded; walk due | — | Coordinator |
+| 10.8 | CV AI structuring | BLOCKED | `OWNER_GATED` | no production CV run reached the provider; detail in the private record | — | Owner decision |
 | 10.9 | Journal AI suggestions | BLOCKED | `OWNER_GATED` | journal AI suggestions: depends on 10.6 | AI help stays off until security, legal and functional tests pass; the honest off state is proven by prod walk ai-off-honesty 40301607964 (2026-10-26, 13/13) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 10.10 | Explanation AI | BLOCKED | `OWNER_GATED` | explanation AI: depends on 10.6 | AI help stays off until security, legal and functional tests pass; the honest off state is proven by prod walk ai-off-honesty 40301607964 (2026-10-26, 13/13) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 10.21 | Eurostat import | BLOCKED | `OWNER_GATED` | Eurostat import has no scheduler; owner to allow the scheduled import | data dated 2026-07-15 (row evidence) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
@@ -1024,6 +1028,13 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 3.34 | Project forecast engine + recompute modes | NOT_VERIFIED | 2026-11-01 | 2026-11-01: engine wired to the manager project page, computed on read (#2920, capability WRK-11); prod walks register-gaps 41366955536 G-4 (state insufficient_data) and project-execution 41408054477 E-12b 2026-11-02 (17/17; project A forecast state ok): the manager reads a computed forecast in production, labelled a forecast, not a fact; storage, recompute scheduler and cadence modes NOT wired (draft #2738); earlier: built (#2733, lib/forecast: engine, facts, history, scheduler, modes) but not wired to any screen; owner order 2026-10-24 | unproven | wire storage + recompute modes (#2738), then walk a project with enough recorded work |
 | 3.35 | Commitment overlap -> warning -> alternatives -> override -> audit | NOT_VERIFIED | 2026-11-29 | 2026-11-29: RED #2795 merged and applied (ledgers 20261128092135, 20261128102510); production walk 46135163159 proves the recorded override of an acknowledged clash. The full overlap → warning → alternatives flow is still unwalked. Earlier: architecture §5 J-TIME-FREEDOM; MCP calendar_conflicts_get exists; UI flow and override audit unproven; the recorded override of an acknowledged clash needs RED #2795 (clash-marker migration, owner) | unproven | flow + production walk |
 | 3.36 | Company Living CV | LIVE_VERIFIED | 2026-11-18 | prod walk profile-cv-history 44245341057 2026-11-18 on 62903b2d (29/29, phone): P-20b — the organization member sees the company CV projects block (12 rows, plural-aware counts "5 vykdomi · 13 užbaigtų", no raw ICU), opens a project and returns through the members-only project-organization-link to /company/history (#3363, #3452, #3479); owner decided the shape 2026-11-16 | yes | public company-profile block (k≥5 aggregates) is #3464, RED, not merged — member view only until then |
+| 3.37 | Team lead | NOT_IMPLEMENTED | 2026-11-29 | not on main 8d5bda5f; proposed in #3282 (closed 2026-11-27) | no | Owner decision open. Carrier PR: #3295 (RED draft, not approved, not applied). Detail in the private record |
+| 3.38 | Roles inside a team | NOT_IMPLEMENTED | 2026-11-29 | not on main 8d5bda5f; proposed in #3282 (closed 2026-11-27) | no | Depends on 3.37. Carrier PR: #3295 |
+| 3.39 | Remove one member from a team | NOT_IMPLEMENTED | 2026-11-29 | not on main 8d5bda5f | no | Carrier PR: #3289 (draft, not merged; needs a retarget to main) |
+| 3.40 | A person's role on a project | NOT_IMPLEMENTED | 2026-11-29 | not on main 8d5bda5f | no | Owner decision open. Carrier PR: #3295 (RED draft) |
+| 3.41 | Project-manager view | NOT_IMPLEMENTED | 2026-11-29 | not on main 8d5bda5f | no | Owner decision needed first. Carrier PR: none. Detail in the private record |
+| 3.42 | Which company a person or team on a project belongs to | NOT_IMPLEMENTED | 2026-11-29 | part on main: the project page names the teams working on it (#3275, CI only, no production walk) | no | Owner decision open; decision 0033 applies. Carrier PRs: #3275 (merged part), #3295 |
+| 3.43 | Team and project structure view | NOT_IMPLEMENTED | 2026-11-29 | not on main 8d5bda5f | no | Carrier PR: #3289 (draft); depends on #3295 for all teams |
 
 ## Demand, jobs & matching
 
@@ -1207,9 +1218,9 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 10.3 | OAuth 2.1 for MCP clients | LIVE_VERIFIED | 2026-11-02 | prod walk mcp-oauth-client 41354839810 2026-11-02 (6/6, from #2454 branch) | yes | #2454 (the spec) awaits owner merge; a security item is open (details in the private record) |
 | 10.4 | MCP scopes | NOT_IMPLEMENTED | 2026-11-02 | registry NOT_BUILT: MCP OAuth scope enforcement | no | auth path = RED; design draft #2923; final set = owner decision X-2 |
 | 10.5 | ChatGPT/Claude listings | BLOCKED | — | owner portals | unproven |  |
-| 10.6 | AI runtime | NOT_VERIFIED | 2026-11-30 | production facts 2026-11-22…28 (private record); earlier walks 40191899327, 40301607964 | facts yes; walk no | Coordinator: walk one AI door |
-| 10.7 | Conversation intent LLM | NOT_VERIFIED | 2026-11-30 | production facts 2026-11-22 (private record) | facts yes; walk no | Coordinator: walk |
-| 10.8 | CV AI structuring | NOT_VERIFIED | 2026-11-30 | production facts 2026-11-28 (private record) | facts yes; walk no | Coordinator: walk |
+| 10.6 | AI runtime | NOT_VERIFIED | 2026-11-30 | production AI records 2026-11-22…30: conversation intent reached the live provider (detail in the private record). Earlier walks 40191899327, 40301607964 | facts yes; walk no | Coordinator: walk the intent door |
+| 10.7 | Conversation intent LLM | NOT_VERIFIED | 2026-11-30 | production runs 2026-11-22 reached the live provider; outcomes in the private record | partly; walk no | Coordinator: walk |
+| 10.8 | CV AI structuring | BLOCKED | 2026-11-30 | correction of #3871: no production CV run reached the provider (detail in the private record). The import falls back to the non-AI path | no | Owner decision (private record) |
 | 10.9 | Journal AI suggestions | BLOCKED | — | 10.6 | unproven |  |
 | 10.10 | Explanation AI | BLOCKED | — | 10.6 | unproven |  |
 | 10.11 | Six agents without call site | LIVE_VERIFIED | — | decision implemented (#2765): country_readiness integrated, 5 duplicates retired, 0 uncalled agents; prod: anon Chromium (not_authenticated) + requirements-countries run 40209522348 C-5 signed-in -> ai_off, requirements … | yes |  |

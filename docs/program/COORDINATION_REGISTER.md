@@ -25,6 +25,133 @@ or private commercial detail.
 
 This is the active handoff for the owner’s November 29 release. Read the release and evidence rows before taking an open PR. The lane and release notes dated November 2–28 below are historical.
 
+### Cloud coordinator stop and handoff to the owner's local Claude Code, 2026-11-29 13:15 UTC
+
+The owner ordered all cloud agents, merges and deploys to stop. Coordination moves to the local Claude Code on the owner's computer. State at the stop:
+
+- **Production:** `cfa645c1` (#3859) serves. #3860 (merged, `34767760`) is queued for deploy. The next deploy carries it and re-walks `orders-bookings:phone` and `documents-approvals:desktop`.
+- **Merged today:** #3858 (handoff), #3861 (inventory), #3859, #3860, #3752 (tier decision record). Lane D merged #3670 by itself.
+- **Ready but NOT merged:**
+  - #3417 VIP: owner-approved, review "no" on `7af54dd4`, CI green. Merge and deploy when the local coordinator decides.
+  - #3867 START €95 (RED): review "no" on `8df86c39`. Order: (1) the owner's local session creates the €95 price (owner approved 2026-11-29); (2) apply the migration `20261129124056_plans_start_95_v1` with MCP `apply_migration`; (3) set `STRIPE_PRICE_COMPANY_PILOT` with `ops/vps/lm-env-set.sh`; (4) merge #3867. Live selling still needs a separate owner permission.
+  - #3865 (this register rule PR): CI was running, not reviewed.
+- **Pushed, waiting for CI and review:**
+  - UI: #3708, #3709, #3721.
+  - Chat and AI: #2970, #3713, #3166, #3796.
+  - Infrastructure: #2356 (Next 15.5.29), #1617, #1620, #3747, #3748, #3749, #3737, #3350, #3801. #3750 and #1619 close once #3748 and #1617 merge.
+  - Product: #3701, #3731, #3276, #3289.
+  - Billing: #3814, #3614, #3305, #3254.
+  - Restored work: #3862, #3864.
+- **Need one more push before CI can pass:**
+  - #3208: migration count guards +1, marker list.
+  - #3256: MCP fingerprint row, and the formal-address strings in lt/nl/pl.
+  - Both are RED with unapplied SQL.
+- **Held by the owner:** #3697 (auto-merge disabled 2026-11-29; no approval). #3019 and #3324: their SQL must not be applied.
+- **Terms:** #2842, draft v2 with the owner decisions of 2026-11-29. It goes to the accountant and lawyer for review.
+- **Earlier lanes A–S:** all on HOLD. Lane B holds an uncommitted intent-router fix on `fix/cc/intent-publish-subject`. Lane D holds uncommitted €95 work on `feat/cc/paid-tiers-95-495-995`, which duplicates #3867; do not use it.
+- **Cloud agents:** all stopped. No auto-merge is enabled on any open PR.
+
+### Local coordinator progress, 2026-11-29 (from 13:20 UTC)
+
+- **Stripe LIVE (done 13:19 UTC, owner-approved):** the START €95/month price exists on the existing Organization product; the €99 price is unchanged. Measurements are in the private evidence record.
+- **Production before #3867 (read-only):** `20261129124056_plans_start_95_v1` is not applied; the target row matches its guard. Server billing configuration was checked (presence and scope only); detail in the private evidence record.
+- **#3867 fix `b637dcf1`:** `billing-isolated` failed because a fresh replay holds the unpriced 0002 seed row, not the production figure. On that row the migration is now a no-op; production keeps the strict guard.
+- **#3867 window order:** (1) block checkout; (2) point the server's price setting at the €95 price; (3) `apply_migration` and read-back; (4) merge and deploy; (5) Chrome check of `/pricing`; (6) restore checkout to its pre-window scope. Public LIVE sale stays off.
+- **Merges:** the local `merge-approval-guard` hook needs the owner's approval in this chat, by PR number.
+
+### Production result, 2026-11-29 15:55 UTC — #3417 and #3867
+
+- **Deployed:** production `c0f2c8ef` contains #3417 (`38c39160`) and #3867 (`c0f2c8ef`). Deploy run 46277827822: gate, build and deploy passed; the first post-deploy smoke failed on one sign-up probe timeout (`/en/company-need` @360) and opened freeze issue #3868; the re-run on the same build passed smoke and signed-in checks. A signed-out check showed the sign-up link opening in one click. #3868 stays open for the owner to close.
+- **Order kept:** checkout blocked → server price set to the START €95 price → `plans_start_95_v1` applied and read back → #3867 merged → deploy → checks → checkout restored to the approved pilot scope. Public sale stays off.
+- **Checked in production:** `/pricing` lt and en at 1440 (Chrome) and 375/390 (Playwright Chromium, signed out): START €95, FREE €0, no €99, no trial text, no buy button, no horizontal scroll; the same after checkout was restored. Signed-in billing checks passed; detail in the private record.
+- **Not checked, with reason:** a FREE organization's limits and checkout initiation in production; both need an owner decision on a synthetic non-VIP pilot organization (detail in the private record).
+- **Codex app:** project "LabourMarket.ai" now opens the canonical repository (app-state backup on the owner's computer). A session of the app's own runtime there loaded the repository `AGENTS.md` and named this register. Old thread history unchanged.
+
+### Owner decisions, 2026-11-30 (answers to the owner questionnaire)
+
+Binding until the owner changes them. Full text, conditions and parameters: private record `~/.config/labourmarket/private-evidence/owner-decisions-2026-11-30.md` (SHA-256 prefix `8b089c3af20d8152`), section N = row N below. Parameters the owner marked as proposals stay proposals. Status as of 2026-11-30; a function's status stays in FUNCTION_REGISTER.
+
+| # | Topic | Decision | Status |
+|---|---|---|---|
+| 1 | Deploy block (#3870) | A | done: #3870 merged, deploys run again. Waiting for owner: restoring the walk without the admin key needs the participant add/remove change (proposed to the owner 2026-11-30) |
+| 2 | Payments until the terms are published | B now, C later | waiting for owner: no app door starts a new payment today and the webhook keeps working; production settings unchanged until the owner checks Stripe Payment Links |
+| 3 | B2B terms (#2842) | A | waiting for owner: draft v3 #2842 merged; lawyer and accountant review, then a separate publication approval |
+| 4 | VAT and invoices (#2685, #2701, #2704; #2682, #3047) | A | not started: #2685, #2701, #2704 (RED drafts) wait for the Stripe TEST key; #2682, #3047 stay open until their protections are checked |
+| 5 | Isolated Stripe TEST | A | waiting for owner: GitHub environment `stripe-test` exists; the owner adds the restricted TEST key |
+| 6 | Old Stripe price | C | done: the old price stays active; archiving only with a separate approval |
+| 7 | GitHub history (#3865, #2362) | C | in progress: #3872 merged, #2362 closed (branch kept); #3873 under review, then #3865 closes. Waiting for owner: the GitHub Support request |
+| 8 | Function register (#3871) | A | done: #3871 merged; correction of 10.8 in #3873 |
+| 9 | Plans (#2474) | A | not started: #2474 (RED draft) waits for the commercial order |
+| 10 | LMC credits (#2647) | A | deferred by decision: #2647 held |
+| 11 | Agencies (#3353) | A with conditions | waiting for owner: #3353 RED draft needs SQL and security proof for RED approval |
+| 12 | Teams and projects (#3289, #3295) | A, extended later | in progress: #3289 open; #3295 RED draft |
+| 13 | One organization, several activities | A | not started: planned with BUSINESS |
+| 14 | External profile links (#2471) | A | waiting for owner: #2471 RED draft (migration and consent text) |
+| 15 | AI and translation | A in stages | in progress: provider, spend and quotas checked; the #3166 cap value is the owner's; paid providers stay off |
+| 16 | Voice journal | B | not started: research first, free options only |
+| 17 | AI assistant access (#2923) | B | in progress: the audience-binding fix is #3220 (RED draft, needs owner merge approval by number); #2923 not merged in its current form |
+| 18 | Organization history, person without an account | B now, A later | not started: row 2.27 still reads owner-gated; it moves once the 0030 path is checked |
+| 19 | Synthetic test data | B | not started: row 7.7 to be marked for the current pricing and VIP |
+| 20 | Public profiles | A | not started |
+| 21 | Markets and languages | modified B | not started: only fully translated and checked languages are activated |
+| 22 | Mobile apps | A | not started: closed testing preparation; no paid accounts |
+| 23 | Notifications | A | not started: push and admin alerts; no sends to real users |
+| 24 | Goods and logistics (#2713) | A | deferred by decision: #2713 kept |
+| 25 | Service marketplace extensions | A in stages | deferred by decision: staged; #3697 untouched |
+| 26 | Journal documents and automations | modified A | not started: journal, hours, approvals and projects chain first; #2203 RED draft |
+| 27 | AI agents | A with a reservation | deferred by decision: no module now; identity model at M4 |
+| 28 | Learning | A | not started |
+| 29 | ESCO archive (#2463) | A with a restore proof | not started: #2463 RED draft waits for the restore proof |
+| 30 | Eurostat and partners | A | not started |
+| 31 | Admin tools | A with limits | not started |
+| 32 | GitHub and Supabase settings | A | not started: least-privilege setup instruction |
+| 33 | Second Codex project entry | B, later C | in progress: the Codex project opens the canonical repository; old-entry removal waits for the unique-work list |
+
+### Production result, 2026-11-29 evening — owner-approved merges
+
+- **Merged (owner approval by number, Codex clean on the head, required checks green):** #2356 (Next.js 15.5.29 security), #1617, #3708, #3709, #3721, #3713, #2970, #3701, #3731, #3737, #3350, #3866, #3796, #3238, #3864, #3863, #3249, #3862, #3239, #3166. #1619 closed as a duplicate of #1617.
+- **Production:** each group deployed and passed the post-deploy smoke and signed-in checks; no deploy freeze. Key public pages answer 200; `/pricing` lt and en at 1440/375/390 shows START €95, no €99, no trial text, no buy button, no horizontal scroll.
+- **Function proofs:** 11.8 company-governance walk 46308096848 (phone, pass); 7.27 VIP in Chrome (private record); 7.2 isolated billing walk 46313505680 (5/5, no Stripe credential, production untouched).
+- **Open:** #3748 Expo (main merged in, lockfile re-resolved on main: Expo packages only, web versions unchanged; CI and Codex pending); #3276 (main merged in, CI and Codex pending); #3747 and #3749 green after re-running checks the coordinator had cancelled, awaiting owner approval; #2362 and #3865 held by the owner (history clean-up first).
+- **Owner steps:** Stripe TEST arming for the production checkout walk (7.13, 7.15, 7.18, 7.21, 7.25); LIVE configuration unchanged; the €99 price stays active by owner decision.
+
+### Product completion plan, 2026-11-29 (owner order: finish what exists, build nothing new)
+
+Source of status: [`FUNCTION_REGISTER.md`](FUNCTION_REGISTER.md) on `main` `34767760`, 290 function rows: 201 LIVE_VERIFIED, 41 BLOCKED, 21 NOT_IMPLEMENTED, 14 NOT_VERIFIED, 6 FAIL, 4 PASS_CI_ONLY, 2 DUPLICATE, 1 OPTIONAL_TEST. Weakest area: plans, billing and entitlements (5 of 32 rows live). A row is done only when it is LIVE_VERIFIED: deployed, walked in production in Chrome on desktop and phone, and usable by the owner.
+
+Rules for every item below: one owner (executor) at a time, recorded in its row here; Codex and Claude Code never implement the same row in parallel (one implements, the other reviews); continue the named PR, never start a new one for the same row; update this register before stopping.
+
+| Order | Area and rows | Existing carrier | Executor | Next step | Done when |
+|---|---|---|---|---|---|
+| 1 | Billing 7.27 (VIP), 7.15 (paid plan price) | #3417, #3867 | Claude Code (local coordinator) | required checks green → merge → deploy → #3867 window | Chrome desktop + 375/390 px: START €95 on `/pricing`, no trial text, VIP and FREE organizations on their plans, prices agree (checked privately) |
+| 2 | Deploy pipeline 13.1 | `deploy-vps.yml` queue | Claude Code | a deploy of current `main` completes; production `/api/health` serves it | production build = `main` |
+| 3 | Terms 7.28 | #2842 (draft only) | Claude Code | merge as draft; lawyer and accountant review | owner-approved publication PR (separate) |
+| 4 | Register 0 | #3865 | Claude Code | owner decision on public history, then merge | rule and rows on `main` |
+| 5 | Pricing copy | #3814, #3614 | Claude Code | rebase on #3867; split #3814's pricing files | no €99 anywhere; review on the latest commit |
+| 6 | Security and dependencies 9.25 | #2356, #1617, #3747, #3748, #3749 | Claude Code | CI green → merge | CodeQL/dependency alerts row re-measured |
+| 7 | Living CV and evidence 2.x | #3863, #3864, #3825 | Codex implements #3825; Claude Code #3863/#3864 | rebase, review by the other agent | production walk of the Living CV |
+| 8 | Shared UI | #3708, #3709, #3721, #3713 | Claude Code | CI green → merge | phone walk at 375 px |
+| 9 | Tests that prove existing rows | #3701, #3731, #3737, #3276, #3866 | Claude Code | CI green → merge | rows move to LIVE_VERIFIED |
+| 10 | NOT_VERIFIED rows 2.17, 2.36, 3.34, 3.35, 4.30, 5.15, 7.13, 7.18, 7.21, 7.22, 13.13, 13.16 | the walk named in each row | the executor named in each row | run the existing production walk | LIVE_VERIFIED or FAIL with evidence |
+| 11 | FAIL rows 9.25, 10.20, 13.1, 13.17 and BLOCKED rows waiting for the owner | the row's own record | owner decision first | the owner decides; then the executor continues | per row |
+| 12 | RED drafts (group C of the 2026-11-29 PR table) | their own PRs | held | each needs its own owner approval; none is restarted | per PR |
+
+Held by the owner, not in this plan: #3697 (no approval), #3019 and #3324 (SQL must not run), BUSINESS and PREMIUM sale (only once their functions exist, #3752), public LIVE sale (separate permission).
+
+### Local-only work preserved, 2026-11-29 (owner order)
+
+Backups sit on the owner's computer under `%USERPROFILE%/Documents/_agent-workspaces/labourmarketai/backups/2026-11-29/`, each with a `SHA256SUMS` file. Nothing below is merged; each row points to the existing PR that owns it.
+
+| Work | Who | Backup | Owning PR or record | State |
+|---|---|---|---|---|
+| `codex/service-request-fulfilment-3697`: 8 local commits, 28 files | Codex | `codex-service-request-fulfilment-3697.bundle` (verified) | #3697 (held by the owner) | not on GitHub; do not merge |
+| Design context: `CLAUDE.md`, `docs/DESIGN_SYSTEM.md` edits and local skills | Codex | `codex-design-review-20261129-tracked.patch`, `-untracked.tgz` | this handoff, "Private files" row | uncommitted in its worktree; no new design work |
+| 21 local-only branches, 12 stashes, 670 untracked files of the old clone `Documents/labourmarketai` | Claude | `old-clone/` (bundle verified) | none: backups, throwaway walks and WIP; 487 other branches are merged PRs, 9 are closed PRs | the clone is kept until the owner decides |
+| Lane B intent-router fix (`fix/cc/intent-publish-subject`) | Claude cloud | requested a push to that branch; not yet on GitHub | none yet | waiting for the cloud session |
+| Lane D €95 work (`feat/cc/paid-tiers-95-495-995`) | Claude cloud | not preserved by owner order | duplicates #3867 | do not use |
+| Two Codex notice patches only partly on main: `org-documents-register.tsx` and `booking-actions.ts` hunks | Codex | patches in the Codex artifact root | #3856 (shared actionable notices) | needs a code check before any follow-up |
+| #3825 graph labels | Codex | on GitHub | #3825 | not a duplicate of #3841 (different components); conflicts only in `FUNCTION_REGISTER.md` |
+
 ### Release and production evidence
 
 Release receipt, updated by Claude Code on takeover (2026-11-29 11:05 UTC). GitHub main and production are both `964231f2c` (#3857). [Deployment 46251777959](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46251777959) and the earlier f761ee67 deployment [46248238058](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46248238058) each passed public and signed-in smoke. Codex's draft receipt (09:23 UTC) named main `f761ee67` and the last healthy deployment `63d191fa`.
@@ -76,6 +203,22 @@ The local inventory, two masked production screenshots and the saved notice patc
 - [#2642](https://github.com/bandymuks1-stack/labourmarketai/pull/2642) and [#2403](https://github.com/bandymuks1-stack/labourmarketai/pull/2403) had specific public-jobs waivers. A historical or active-row recategorization still needs separate owner approval. [Scoped waiver source](https://github.com/bandymuks1-stack/labourmarketai/blob/63d191fa9d3f3ac894beec8fdd97804cfb7bcdff/.github/scripts/owner-waivers.mjs).
 
 ### Payments and subscriptions
+
+**Stripe LIVE inventory, 2026-11-29 (read-only).** The owner's local session ran `stripe-agent-prod.cjs inventory` with the existing restricted key. Nothing was changed and the key was not printed. The product, the monthly price, the webhook (all required events), the customer portal and Stripe Tax are configured. The START €95 price was created later the same day with owner approval (#3867). Identifiers and detail are kept in the private record.
+
+**Owner commercial decisions, 2026-11-29 (binding; these supersede earlier conflicting pricing and terms notes):**
+
+| Topic | Decision |
+|---|---|
+| Pricing | FREE €0 / START €95 / BUSINESS €495 / PREMIUM €995 / ENTERPRISE by contract. Recorded in [#3752](https://github.com/bandymuks1-stack/labourmarketai/pull/3752), merged 4f5bd8ba. START at €95 replaces the €99 ORGANIZATION price for new buyers; existing subscribers keep their price. BUSINESS and PREMIUM are sold only once their functions pass the sale gate. |
+| Buyers | Business customers (B2B) only. Prices are shown excluding VAT. |
+| Cancellation and refunds | Paid functions stay active until the end of the paid period. There is no proportional refund, except where the law requires one or a payment was made in error. |
+| Trial | Not offered publicly. Free use already exists without buying a plan, so extra free use is not given. |
+| Invoices | Issued by Stripe and reconciled with accounting. |
+| VAT and the final legal text | To be checked by an accountant and a lawyer before publication. |
+| Live charging | None without a separate, explicit owner permission. |
+| VIP ([#3417](https://github.com/bandymuks1-stack/labourmarketai/pull/3417)) | Merge and deploy approved (owner decision of 2026-11-15, confirmed 2026-11-29). |
+
 
 The register and readiness evidence record a real **€1 LIVE pilot checkout, webhook and 30-day pilot entitlement** on 2026-10-23. The limited pilot is the relevant evidence. Recurring €99 checkout remains held while the pilot pass is active, and the recorded payer portal access does not establish a second billing manager’s access. Payment-failure/expiry entitlement withdrawal, refunds/disputes, organization invoice display, complete paid terms and tax readiness have separate acceptance gates. Current provider configuration was not measured in this handoff. [J-14 and production receipts](https://github.com/bandymuks1-stack/labourmarketai/blob/63d191fa9d3f3ac894beec8fdd97804cfb7bcdff/docs/program/COORDINATION_REGISTER.md), [readiness rows 7.15–7.31](https://github.com/bandymuks1-stack/labourmarketai/blob/63d191fa9d3f3ac894beec8fdd97804cfb7bcdff/docs/program/launch/FULL_FUNCTION_READINESS.md), [decision 0029](https://github.com/bandymuks1-stack/labourmarketai/blob/63d191fa9d3f3ac894beec8fdd97804cfb7bcdff/docs/DECISIONS/0029-commercial-sustainability-and-business-health.md).
 
@@ -1030,3 +1173,10 @@ Limits: mergeability and checks are a snapshot. The 8 dependency PRs were compar
 | OI-127 | #3093: docs(register): production results of profile-cv-history and jobs-search | paruoštas sujungti | P3 | coordinator assigns |  | PR merged, or the owner decides otherwise |  | PR #3093: clean, checks pass, no gate. GitHub mergeable/clean, checks 8 ok, 0 failing, 0 running, last run 0 d ago. state only, new PR |
 | OI-128 | #3094: fix(seo): the privacy description uses the brand name LabourMarket.ai | reikalingas | P3 | coordinator assigns |  | PR merged, or the owner decides otherwise | GEO-6 | PR #3094: checks running. GitHub mergeable/blocked, checks 7 ok, 0 failing, 1 running, last run 0 d ago. state only, new PR |
 | OI-129 | #3095: docs(program): function map data with plain Lithuanian catalogue | reikalingas | P3 | coordinator assigns |  | PR merged, or the owner decides otherwise |  | PR #3095: checks running. GitHub mergeable/blocked, checks 5 ok, 0 failing, 3 running, last run 0 d ago. state only, new PR |
+| OI-130 | #3696 (closed 2026-11-27 without a comment): two readers disagree with the Living CV skill tier | lost work | P2 | Claude Code, draft #3864 |  | #3864 merged and its test passes on main | 2.14 | Re-landed unchanged as draft #3864. Detail in the private record |
+| OI-131 | Follow-up to OI-130: a skill evidence tier question | Proposal only | P3 | owner decides, then coordinator | OI-130 | Owner decision, then one change to the canonical ladder (RED) with a decision 0023 test | 2.13, 2.14 | Detail in the private record |
+| OI-132 | #3714 (closed 2026-11-27 as obsolete): six isolated-data gaps (ISO-1..6) from the owner addendum of 2026-11-23 have no tracker. | lost work | P2 | coordinator assigns |  | Each ISO gap has a fix PR or a recorded owner decision | 1.15, 2.26, 3.27, 3.33 | #3714 head 088baeac; decision 0025; gap list and measurements in the private record |
+| OI-133 | #3779 (closed 2026-11-24 only for CI load): the decision 0034 page-length check (script and per-role measurements). | lost work | P3 | Claude Code, draft #3862 |  | #3862 merged |  | Not on main 8d5bda5f. Branch `docs/cc/page-length-audit` head cbd31948 had every check green; re-landed unchanged as draft #3862 |
+| OI-134 | #2780 (closed, Codex P1 follow-up to #2778): a journal parsing defect leaves a second work item's skill unrecognised (decision 0023). **Still present on main.** | defect | P1 | coordinator assigns |  | #2780's rule and its regression tests are on main | 2.13, 2.19 | Re-checked on main 8d5bda5f, 2026-11-29; fix branch `fix/cc/journal-comma-no-shadow` (#2780 head 681ae61e); detail in the private record |
+| OI-135 | #3226: chat new-message e-mail on by default, with opt-out (owner decision 2026-11-11), not shipped. | owner order | P2 | owner decides, then coordinator | the owner's OK for live outreach on this PR; retarget from the merged base `fix/cc/chat-revoked-no-alerts` to main and resolve its conflicts | Merged after the owner's live-outreach OK; a production walk shows the e-mail for a new chat message and the opt-out | 5.7 | On main 8d5bda5f: e-mail defaults OFF for every kind (`lib/notifications/notification-preferences.ts`). #3226 is an open draft with needs-human-gate, head aba22e1b |
+| OI-136 | Owner 2026-11-13, FREE-limit transition (keep existing needs, refuse new ones above the limit, 30 days): the customer notice, the stored 30-day date and the reminder are not built. | owner order | P2 | owner decides, then coordinator | the owner's notice text; #3305 | The notice is shown, the 30-day date is stored, the reminder goes out, and #3305's pin test passes on main | 7.2 | Only the pin test exists, in open draft #3305 (head b00e3df0, not merged); nothing on main 8d5bda5f; no PR for the notice, the date or the reminder |
