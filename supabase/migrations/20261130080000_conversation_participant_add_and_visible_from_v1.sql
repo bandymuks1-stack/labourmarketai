@@ -214,6 +214,9 @@ declare
   v_is_admin boolean;
   v_revoked_at timestamptz;
   v_revoked_by uuid;
+  v_prev_added_at timestamptz;
+  v_prev_added_by uuid;
+  v_prev_visible_from timestamptz;
   v_exists boolean := false;
   v_live int;
   v_to_team boolean := false;
@@ -241,7 +244,11 @@ begin
     raise exception 'participant_not_found';
   end if;
 
-  select true, revoked_at, revoked_by into v_exists, v_revoked_at, v_revoked_by
+  -- The earlier grant fields are kept for the re-add audit record: the update
+  -- below overwrites them, and grants made before this migration were not
+  -- audited (Codex P2 on #3878).
+  select true, revoked_at, revoked_by, added_at, added_by, visible_from
+    into v_exists, v_revoked_at, v_revoked_by, v_prev_added_at, v_prev_added_by, v_prev_visible_from
     from public.conversation_participants
    where conversation_id = p_conversation_id
      and profile_id = p_profile_id;
@@ -298,6 +305,9 @@ begin
       'profile_id', p_profile_id,
       'previous_revoked_at', v_revoked_at,
       'previous_revoked_by', v_revoked_by,
+      'previous_added_at', v_prev_added_at,
+      'previous_added_by', v_prev_added_by,
+      'previous_visible_from', v_prev_visible_from,
       'kind_changed_from', case when v_to_team then 'direct' end
     ))
   );

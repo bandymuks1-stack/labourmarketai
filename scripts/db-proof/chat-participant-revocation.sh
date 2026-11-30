@@ -215,6 +215,11 @@ check "a backdated visible_from on insert is replaced by now()" "0" "$(q "select
 echo; echo "== 8r. Re-adding a removed person does not give back the gap"
 check "the creator re-adds GONE" "readded" "$(add $OWNER $CONV $GONE)"
 check "the re-add is audited with the earlier removal" "1" "$(q "select count(*) from public.audit_logs where action='conversation_participant_readded' and entity_id='$CONV' and payload->>'profile_id'='$GONE' and payload ? 'previous_revoked_at';")"
+# The re-add overwrites added_at / added_by / visible_from on the row; the
+# audit row keeps the earlier grant (Codex P2 on #3878). GONE's row predates
+# 20261130080000, so its earlier visible_from is -infinity.
+check "the re-add audit keeps the earlier grant: added_by, added_at, visible_from" "$OWNER|true|-infinity" "$(q "select (payload->>'previous_added_by') || '|' || ((payload->>'previous_added_at')::timestamptz < (select added_at from public.conversation_participants where conversation_id='$CONV' and profile_id='$GONE'))::text || '|' || (payload->>'previous_visible_from') from public.audit_logs where action='conversation_participant_readded' and entity_id='$CONV' and payload->>'profile_id'='$GONE' order by created_at limit 1;")"
+check "a first add carries no previous grant fields" "0" "$(q "select count(*) from public.audit_logs where action='conversation_participant_added' and (payload ? 'previous_added_at' or payload ? 'previous_added_by' or payload ? 'previous_visible_from');")"
 check "GONE reads no message from before the re-add (not even its own)" "0" "$(as $GONE "select count(*) from public.conversation_messages where conversation_id='$CONV';")"
 check "GONE sees no earlier attachment row" "0" "$(as $GONE "select count(*) from public.conversation_message_attachments where conversation_id='$CONV';")"
 check "GONE still reads its own earlier upload (its own file), not the owner's" "1 0" "$(as $GONE "select count(*) from storage.objects where name='$GPATH';") $(as $GONE "select count(*) from storage.objects where name='$APATH';")"
@@ -258,6 +263,7 @@ as $OWNER "select public.revoke_conversation_participant('$CONV','$LATE');" >/de
 sleep 0.4
 $PSQL -c "insert into public.conversation_messages(conversation_id, author_id, body) values ('$CONV','$LIVE','written before the re-add');" >/dev/null
 wait
+check "a re-add of a post-migration grant records its earlier wall-clock visible_from" "t" "$(q "select (payload->>'previous_visible_from')::timestamptz > '-infinity' and (payload->>'previous_visible_from')::timestamptz < (select visible_from from public.conversation_participants where conversation_id='$CONV' and profile_id='$LATE') from public.audit_logs where action='conversation_participant_readded' and payload->>'profile_id'='$LATE' order by created_at desc limit 1;")"
 check "a re-add stamps its own moment: the message written before it stays closed" "0" "$(as $LATE "select count(*) from public.conversation_messages where conversation_id='$CONV' and body='written before the re-add';")"
 check "the re-add went through" "1" "$(q "select count(*) from public.conversation_participants where conversation_id='$CONV' and profile_id='$LATE' and revoked_at is null;")"
 
