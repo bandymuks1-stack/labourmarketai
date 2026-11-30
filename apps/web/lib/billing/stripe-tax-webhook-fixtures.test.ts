@@ -230,18 +230,18 @@ function deliver(s: { body: string; header: string }): Promise<Response> {
 const address = (country: string) => ({ city: "Fixture", country, line1: "Fixture st. 1", line2: null, postal_code: "00000", state: null });
 const automaticTaxComplete = { enabled: true, liability: { type: "self" }, provider: "stripe", status: "complete" };
 
-/** checkout.session.completed — €1 pilot pass, LT company with a VAT id (webhook payload: no breakdown). */
-function pilotSession(id: string): Json {
+/** checkout.session.completed — €95 START subscription Checkout, LT company with a VAT id (webhook payload: no breakdown). */
+function startSession(id: string): Json {
   return {
     id,
     object: "checkout.session",
-    mode: "payment",
+    mode: "subscription",
     status: "complete",
     payment_status: "paid",
     livemode: false,
     currency: "eur",
-    amount_subtotal: 100,
-    amount_total: 121,
+    amount_subtotal: 9500,
+    amount_total: 11495,
     automatic_tax: automaticTaxComplete,
     billing_address_collection: "required",
     tax_id_collection: { enabled: true, required: "never" },
@@ -258,35 +258,35 @@ function pilotSession(id: string): Json {
       tax_exempt: "none",
       tax_ids: [{ type: "eu_vat", value: LT_VAT }],
     },
-    invoice: "in_test_fixture_pilot",
-    invoice_creation: { enabled: true, invoice_data: { metadata: { organization_id: ORG } } },
-    metadata: { kind: "pilot_pass", organization_id: ORG, owner_id: OWNER, environment: "test", test_mode: "true" },
-    payment_intent: "pi_test_fixture_pilot",
-    subscription: null,
-    total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: 21 },
+    invoice: "in_test_fixture_start",
+    invoice_creation: null,
+    metadata: { plan_key: "company_pilot", organization_id: ORG, owner_id: OWNER, environment: "test", test_mode: "true" },
+    payment_intent: null,
+    subscription: "sub_test_fixture",
+    total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: 1995 },
   };
 }
 
 /** The same session as `checkout.sessions.retrieve(id, {expand: ["total_details.breakdown", "invoice"]})` returns it. */
-function expandedPilotSession(id: string): Json {
-  const s = pilotSession(id);
+function expandedStartSession(id: string): Json {
+  const s = startSession(id);
   return {
     ...s,
     invoice: {
-      id: "in_test_fixture_pilot",
+      id: "in_test_fixture_start",
       object: "invoice",
-      hosted_invoice_url: "https://invoice.stripe.com/i/test_fixture_pilot",
-      invoice_pdf: "https://pay.stripe.com/invoice/test_fixture_pilot/pdf",
+      hosted_invoice_url: "https://invoice.stripe.com/i/test_fixture_start",
+      invoice_pdf: "https://pay.stripe.com/invoice/test_fixture_start/pdf",
     },
     total_details: {
       amount_discount: 0,
       amount_shipping: 0,
-      amount_tax: 21,
+      amount_tax: 1995,
       breakdown: {
         discounts: [],
         taxes: [
           {
-            amount: 21,
+            amount: 1995,
             rate: {
               id: "txr_test_fixture_lt21",
               object: "tax_rate",
@@ -304,7 +304,7 @@ function expandedPilotSession(id: string): Json {
               tax_type: "vat",
             },
             taxability_reason: "standard_rated",
-            taxable_amount: 100,
+            taxable_amount: 9500,
           },
         ],
       },
@@ -432,7 +432,7 @@ afterEach(() => {
 // ─── Signature gate on the real adapter ────────────────────────────────────
 describe("signature: the real adapter verifies every delivery", () => {
   it("a delivery signed with another secret is refused before any record or read", async () => {
-    const good = signed("checkout.session.completed", pilotSession("cs_test_fixture_sig"), { id: "evt_test_sig", created: T0 });
+    const good = signed("checkout.session.completed", startSession("cs_test_fixture_sig"), { id: "evt_test_sig", created: T0 });
     const otherSecret = `whsec_${randomBytes(24).toString("hex")}`;
     const forged = signer.webhooks.generateTestHeaderString({ payload: good.body, secret: otherSecret });
     const res = await deliver({ body: good.body, header: forged });
@@ -443,19 +443,19 @@ describe("signature: the real adapter verifies every delivery", () => {
   });
 
   it("a tampered body is refused (the amount cannot be edited in transit)", async () => {
-    const good = signed("checkout.session.completed", pilotSession("cs_test_fixture_tamper"), { id: "evt_test_tamper", created: T0 });
-    const res = await deliver({ body: good.body.replace('"amount_total":121', '"amount_total":100'), header: good.header });
+    const good = signed("checkout.session.completed", startSession("cs_test_fixture_tamper"), { id: "evt_test_tamper", created: T0 });
+    const res = await deliver({ body: good.body.replace('"amount_total":11495', '"amount_total":9500'), header: good.header });
     expect(res.status).toBe(400);
     expect(evidence()).toHaveLength(0);
   });
 });
 
 // ─── checkout.session.completed ────────────────────────────────────────────
-describe("checkout.session.completed (pilot pass, automatic_tax complete, VAT id collected)", () => {
+describe("checkout.session.completed (START subscription, automatic_tax complete, VAT id collected)", () => {
   it("LT B2B 21%: breakdown read with expand, VAT id verified → evidence row without review", async () => {
-    reads.sessions.set("cs_test_fixture_lt", expandedPilotSession("cs_test_fixture_lt"));
+    reads.sessions.set("cs_test_fixture_lt", expandedStartSession("cs_test_fixture_lt"));
     reads.taxIds.set(CUS_LT, [taxIdObject(CUS_LT, "LT 000 000 000 000", "verified", { verifiedName: "FIXTURE UAB" })]);
-    const res = await deliver(signed("checkout.session.completed", pilotSession("cs_test_fixture_lt"), { id: "evt_test_cs_lt", created: T0 }));
+    const res = await deliver(signed("checkout.session.completed", startSession("cs_test_fixture_lt"), { id: "evt_test_cs_lt", created: T0 }));
 
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ ok: true, processed: true, result: "ok" });
@@ -478,39 +478,39 @@ describe("checkout.session.completed (pilot pass, automatic_tax complete, VAT id
       tax_id_verified_name: "FIXTURE UAB",
       automatic_tax_requested: true,
       automatic_tax_status: "complete",
-      amount_subtotal: 100,
-      amount_tax: 21,
-      amount_total: 121,
+      amount_subtotal: 9500,
+      amount_tax: 1995,
+      amount_total: 11495,
       currency: "eur",
       reverse_charge: false,
-      invoice_id: "in_test_fixture_pilot",
-      invoice_url: "https://invoice.stripe.com/i/test_fixture_pilot",
+      invoice_id: "in_test_fixture_start",
+      invoice_url: "https://invoice.stripe.com/i/test_fixture_start",
       review_required: false,
       review_reason: null,
       last_event_id: "evt_test_cs_lt",
       last_event_created_at: new Date(T0 * 1000).toISOString(),
     });
     expect(row?.taxes).toEqual([
-      { rate: 21, jurisdiction: "LT", taxabilityReason: "standard_rated", amount: 21, taxableAmount: 100 },
+      { rate: 21, jurisdiction: "LT", taxabilityReason: "standard_rated", amount: 1995, taxableAmount: 9500 },
     ]);
     expect(eventRow("evt_test_cs_lt")).toMatchObject({ event_type: "checkout.session.completed", test_mode: true, processed: true });
   });
 
   it("LT B2B with the VAT id still pending: 21% was charged, so no review (pending matters only for zero tax)", async () => {
-    reads.sessions.set("cs_test_fixture_ltp", expandedPilotSession("cs_test_fixture_ltp"));
+    reads.sessions.set("cs_test_fixture_ltp", expandedStartSession("cs_test_fixture_ltp"));
     reads.taxIds.set(CUS_LT, [taxIdObject(CUS_LT, LT_VAT, "pending")]);
-    await deliver(signed("checkout.session.completed", pilotSession("cs_test_fixture_ltp"), { id: "evt_test_cs_ltp", created: T0 }));
+    await deliver(signed("checkout.session.completed", startSession("cs_test_fixture_ltp"), { id: "evt_test_cs_ltp", created: T0 }));
     expect(evidenceFor("cs_test_fixture_ltp")).toMatchObject({ tax_id_verification_status: "pending", review_required: false });
   });
 
   it("a failed Stripe read never blocks the payment: payload-only evidence, status unknown, routed to review", async () => {
     reads.failNext = true;
-    const res = await deliver(signed("checkout.session.completed", pilotSession("cs_test_fixture_readfail"), { id: "evt_test_cs_rf", created: T0 }));
+    const res = await deliver(signed("checkout.session.completed", startSession("cs_test_fixture_readfail"), { id: "evt_test_cs_rf", created: T0 }));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ processed: true, result: "ok" });
     const row = evidenceFor("cs_test_fixture_readfail");
     expect(row).toMatchObject({
-      amount_tax: 21,
+      amount_tax: 1995,
       taxes: null,
       tax_id_verification_status: "unknown",
       review_required: true,
@@ -521,18 +521,38 @@ describe("checkout.session.completed (pilot pass, automatic_tax complete, VAT id
 
   it("switch OFF: the payment is processed exactly as before — no Stripe read, no evidence row", async () => {
     cfg.taxOn = false;
-    reads.sessions.set("cs_test_fixture_off", expandedPilotSession("cs_test_fixture_off"));
-    const res = await deliver(signed("checkout.session.completed", pilotSession("cs_test_fixture_off"), { id: "evt_test_cs_off", created: T0 }));
+    reads.sessions.set("cs_test_fixture_off", expandedStartSession("cs_test_fixture_off"));
+    const res = await deliver(signed("checkout.session.completed", startSession("cs_test_fixture_off"), { id: "evt_test_cs_off", created: T0 }));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ processed: true, result: "ok" });
     expect(reads.calls).toHaveLength(0);
     expect(evidence()).toHaveLength(0);
   });
 
+  it("a one-time payment without automatic tax (the ended pilot pass) is never silently zero-rated: routed to review", async () => {
+    const legacy = {
+      ...startSession("cs_test_fixture_legacy"),
+      mode: "payment",
+      subscription: null,
+      amount_subtotal: 100,
+      amount_total: 100,
+      automatic_tax: { enabled: false, liability: null, provider: null, status: null },
+      metadata: { kind: "pilot_pass", organization_id: ORG, owner_id: OWNER, environment: "test", test_mode: "true" },
+      total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: 0 },
+    };
+    reads.sessions.set("cs_test_fixture_legacy", legacy);
+    const res = await deliver(signed("checkout.session.completed", legacy, { id: "evt_test_cs_legacy", created: T0 }));
+    expect(res.status).toBe(200);
+    const row = evidenceFor("cs_test_fixture_legacy");
+    expect(row).toMatchObject({ automatic_tax_requested: false, amount_tax: 0, review_required: true });
+    expect(String(row?.review_reason)).toContain("automatic_tax_not_requested");
+    expect(String(row?.review_reason)).toContain("lt_zero_tax");
+  });
+
   it("evidence table not applied yet (42P01): the payment is still acknowledged and closed", async () => {
     db.absent.add("billing_tax_evidence");
-    reads.sessions.set("cs_test_fixture_nomig", expandedPilotSession("cs_test_fixture_nomig"));
-    const res = await deliver(signed("checkout.session.completed", pilotSession("cs_test_fixture_nomig"), { id: "evt_test_cs_nomig", created: T0 }));
+    reads.sessions.set("cs_test_fixture_nomig", expandedStartSession("cs_test_fixture_nomig"));
+    const res = await deliver(signed("checkout.session.completed", startSession("cs_test_fixture_nomig"), { id: "evt_test_cs_nomig", created: T0 }));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ processed: true, result: "ok" });
     expect(eventRow("evt_test_cs_nomig")?.processed).toBe(true);
@@ -689,9 +709,9 @@ describe("customer.tax_id.updated", () => {
 // ─── Replay / retry ────────────────────────────────────────────────────────
 describe("replay and retry", () => {
   it("the SAME signed delivery twice → second is a duplicate: no second read, no second write", async () => {
-    reads.sessions.set("cs_test_fixture_replay", expandedPilotSession("cs_test_fixture_replay"));
+    reads.sessions.set("cs_test_fixture_replay", expandedStartSession("cs_test_fixture_replay"));
     reads.taxIds.set(CUS_LT, [taxIdObject(CUS_LT, LT_VAT, "verified")]);
-    const delivery = signed("checkout.session.completed", pilotSession("cs_test_fixture_replay"), { id: "evt_test_replay", created: T0 });
+    const delivery = signed("checkout.session.completed", startSession("cs_test_fixture_replay"), { id: "evt_test_replay", created: T0 });
 
     const first = await deliver(delivery);
     expect(first.status).toBe(200);

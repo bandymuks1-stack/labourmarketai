@@ -75,12 +75,13 @@ export function billingPilotPassEnabled(): boolean {
 }
 
 /**
- * Server-only: whether Stripe Tax is switched on (owner order 2026-10-23,
- * default OFF). Off = the pilot-pass Checkout carries no tax parameters and the
- * webhook records no tax evidence — exactly the behaviour before the switch.
- * The €95 START subscription Checkout already asks for automatic tax under the
- * 2026-09-05 launch-pricing decision (checkout-tax-pins.test.ts); the switch
- * does not change it.
+ * Server-only: whether Stripe Tax evidence is switched on (owner order
+ * 2026-10-23, default OFF). On = the webhook records the tax evidence and the
+ * review flags (billing_tax_evidence); off = it records none — exactly the
+ * behaviour before the switch. The switch never alters a Checkout: the paid
+ * plans' subscription Checkout (START €95, BUSINESS €495, PREMIUM €995) already
+ * asks for automatic tax under the 2026-09-05 pricing decision
+ * (checkout-tax-pins.test.ts).
  */
 export function billingStripeTaxEnabled(): boolean {
   return env.BILLING_STRIPE_TAX_ENABLED === "true";

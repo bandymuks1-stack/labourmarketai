@@ -9996,6 +9996,10 @@
         "ltZero": "Lietuvos klientui taikytas 0 PVM (tikėtina 21%)",
         "foreignVatId": "Užsienio B2B su 0 PVM, PVM kodo patikra: {status}",
         "foreignNoVatId": "Užsienio klientas su 0 PVM be PVM kodo",
+        "ltRate": "Lietuvos klientui taikytas ne 21% PVM tarifas",
+        "foreignTaxed": "Užsienio klientui priskaičiuotas PVM be patvirtinto PVM kodo (patikra: {status})",
+        "euVerifiedTaxed": "ES B2B su patvirtintu PVM kodu apmokestintas PVM (tikėtasi atvirkštinio apmokestinimo)",
+        "nonEu": "Klientas ne ES: PVM taikymą reikia peržiūrėti",
         "other": "Kita: {code}"
       }
     }

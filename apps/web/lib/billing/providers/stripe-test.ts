@@ -3,12 +3,10 @@ import "server-only";
 import Stripe from "stripe";
 
 import {
-  billingStripeTaxEnabled,
   getBillingConfig,
   requireStripeSecret,
   requireStripeWebhookSecret,
 } from "@/lib/billing/config";
-import { checkoutTaxParams, oneTimePriceTaxBehavior } from "@/lib/billing/stripe-tax-core";
 import { trialConsentText } from "@/lib/billing/trial-core";
 import type {
   BillingProvider,
@@ -199,15 +197,10 @@ export function createStripeProvider(): BillingProvider {
     ): Promise<CheckoutSessionResult> {
       try {
         const metadata: Record<string, string> = { ...input.metadata, ...environmentStamp };
-        // Stripe Tax switch (owner order 2026-10-23, default OFF): both helpers
-        // return {} while it is off, so the session below is exactly the one
-        // sent before the switch existed (pinned in stripe-tax-core.test.ts).
-        const taxOn = billingStripeTaxEnabled();
         const session = await client().checkout.sessions.create(
           {
             // One payment, a server-fixed amount: no subscription, no saved
-            // price. No tax computation unless the Stripe Tax switch is on —
-            // then the amount is tax-EXCLUSIVE and Stripe Tax adds VAT.
+            // price, no tax computation (the pilot pass is exactly 1 €).
             mode: "payment",
             line_items: [
               {
@@ -216,7 +209,6 @@ export function createStripeProvider(): BillingProvider {
                   currency: input.currency,
                   unit_amount: input.amountCents,
                   product_data: { name: input.productName },
-                  ...oneTimePriceTaxBehavior(taxOn),
                 },
               },
             ],
@@ -233,7 +225,6 @@ export function createStripeProvider(): BillingProvider {
             cancel_url: input.cancelUrl,
             metadata,
             payment_intent_data: { metadata },
-            ...checkoutTaxParams({ enabled: taxOn, hasCustomer: Boolean(input.providerCustomerId) }),
           },
           { idempotencyKey: input.idempotencyKey },
         );

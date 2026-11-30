@@ -9535,6 +9535,10 @@
         "ltZero": "Litauisk kunde opkrævet 0 moms (21 % forventet)",
         "foreignVatId": "Udenlandsk B2B med 0 moms, kontrol af momsnummer: {status}",
         "foreignNoVatId": "Udenlandsk kunde med 0 moms uden momsnummer",
+        "ltRate": "Litauisk kunde opkrævet en anden momssats end 21%",
+        "foreignTaxed": "Udenlandsk kunde opkrævet moms uden bekræftet momsnummer (kontrol: {status})",
+        "euVerifiedTaxed": "EU-B2B med bekræftet momsnummer opkrævet moms (omvendt betalingspligt forventet)",
+        "nonEu": "Kunde uden for EU: momsbehandlingen skal gennemgås",
         "other": "Andet: {code}"
       }
     }

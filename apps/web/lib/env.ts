@@ -114,11 +114,10 @@ const schema = z.object({
   // The organization pilot pass (pilot-pass-core): 1 € once → the paid
   // Organization plan for the pilot period. Off unless the owner switches it on.
   BILLING_PILOT_PASS_ENABLED: z.enum(["true", "false"]).default("false"),
-  // STRIPE TAX SWITCH (owner order 2026-10-23): "true" = the pilot-pass
-  // Checkout asks Stripe Tax for VAT (tax-exclusive), and the webhook stores the
-  // tax evidence + review flags (billing_tax_evidence). OFF by default: until the
-  // owner finishes the Stripe Tax setup (docs/billing/stripe-tax-rollout.md) every
-  // Checkout Session is exactly what it was before this switch existed.
+  // STRIPE TAX SWITCH (owner order 2026-10-23): "true" = the webhook stores the
+  // tax evidence + review flags (billing_tax_evidence) for the paid plans'
+  // payments. It never changes a Checkout Session. OFF by default until the
+  // owner finishes the Stripe Tax setup (docs/billing/stripe-tax-rollout.md).
   BILLING_STRIPE_TAX_ENABLED: z.enum(["true", "false"]).default("false"),
   // TEST price ids (price_…) per paid plan — owner sets these in Stripe test.
   STRIPE_PRICE_WORKER_PLUS: z.string().optional(),

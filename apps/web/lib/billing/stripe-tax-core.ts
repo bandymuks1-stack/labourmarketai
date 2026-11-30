@@ -2,20 +2,21 @@
  * Stripe Tax — PURE core (owner order 2026-10-23: Stripe Tax for organization
  * paid plans, TEST first, switched OFF by default). No IO, no SDK import.
  *
- * Three jobs:
- *   1. the Checkout tax parameters the switch adds (`checkoutTaxParams`,
- *      `oneTimePriceTaxBehavior`) — EMPTY while the switch is off, so the
- *      session the adapter sends is exactly what it sent before;
- *   2. parsing the tax evidence out of signature-verified Stripe objects
+ * Two jobs (the Checkout side needs none: the START / BUSINESS / PREMIUM
+ * subscription Checkout already asks for automatic tax under the 2026-09-05
+ * pricing decision, pinned in checkout-tax-pins.test.ts; the pilot pass is
+ * over — owner 2026-11-30 — and gets no tax handling of its own):
+ *   1. parsing the tax evidence out of signature-verified Stripe objects
  *      (Checkout Session, Invoice, Tax ID) — tolerant of the pinned post-Basil
  *      API shape AND the legacy shape, like webhook-core;
- *   3. the REVIEW ROUTING rules (owner point 6): when automatic taxation cannot
+ *   2. the REVIEW ROUTING rules (owner point 6): when automatic taxation cannot
  *      be determined reliably the transaction is flagged for a human — we never
  *      create our own exemption and never change an amount Stripe computed.
  *
  * The seller is a Lithuanian UAB: LT customers expect standard 21% VAT; a
- * foreign B2B sale may be reverse-charged by Stripe Tax only when the VAT id's
- * verification is confirmed — until then it stays in review.
+ * foreign EU B2B sale may be reverse-charged by Stripe Tax only when the VAT
+ * id's verification is confirmed — until then it stays in review. Every other
+ * foreign sale (no VAT id, an unconfirmed one, or outside the EU) is review.
  */
 
 /** The seller's country (the UAB's VAT registration). */
@@ -26,47 +27,16 @@ export type TaxIdVerificationStatus = "pending" | "verified" | "unverified" | "u
 
 const VERIFICATION_STATES = new Set(["pending", "verified", "unverified", "unavailable"]);
 
-// ─── 1. Checkout parameters ────────────────────────────────────────────────
+/** The Lithuanian standard VAT rate, percent. */
+export const LT_STANDARD_VAT_RATE = 21;
 
-/** Exactly the Checkout Session fields the switch may add (typed to fit the SDK params). */
-export interface CheckoutTaxParams {
-  automatic_tax?: { enabled: true };
-  billing_address_collection?: "required";
-  tax_id_collection?: { enabled: true };
-  customer_update?: { address: "auto"; name: "auto" };
-}
+/** EU member states (ISO 3166-1 alpha-2, as Stripe reports billing countries). */
+export const EU_COUNTRIES: ReadonlySet<string> = new Set([
+  "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU",
+  "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK",
+]);
 
-/**
- * The four Checkout Session parameters Stripe Tax needs: automatic tax, the
- * billing address it computes from (required), VAT id collection (OPTIONAL — a
- * non-VAT-registered LT company still pays 21%), and — only with an existing
- * customer — permission for Checkout to store the collected name/address on
- * that customer (Stripe refuses automatic tax on a reused customer otherwise).
- * Off → `{}`: the session is byte-for-byte what it was before the switch.
- */
-export function checkoutTaxParams(input: {
-  readonly enabled: boolean;
-  readonly hasCustomer: boolean;
-}): CheckoutTaxParams {
-  if (!input.enabled) return {};
-  return {
-    automatic_tax: { enabled: true },
-    billing_address_collection: "required",
-    tax_id_collection: { enabled: true },
-    ...(input.hasCustomer ? { customer_update: { address: "auto", name: "auto" } } : {}),
-  };
-}
-
-/**
- * Inline `price_data` (the pilot pass) carries its own tax behaviour: the
- * amount is tax-EXCLUSIVE, VAT is added on top. Saved prices carry it on the
- * Stripe price object (an owner action, docs/billing/stripe-tax-rollout.md).
- */
-export function oneTimePriceTaxBehavior(enabled: boolean): { tax_behavior?: "exclusive" } {
-  return enabled ? { tax_behavior: "exclusive" } : {};
-}
-
-// ─── 2. Evidence parsing ───────────────────────────────────────────────────
+// ─── 1. Evidence parsing ───────────────────────────────────────────────────
 
 export interface TaxLine {
   /** Percentage as Stripe reports it (e.g. 21), or derived amount/taxable_amount; null when unknown. */
@@ -327,7 +297,7 @@ export function verificationFor(
   return hit ? { status: hit.status, verifiedName: hit.verifiedName } : { status: "unknown", verifiedName: null };
 }
 
-// ─── 3. Review routing ─────────────────────────────────────────────────────
+// ─── 2. Review routing ─────────────────────────────────────────────────────
 
 export interface ReviewInput {
   readonly automaticTaxRequested: boolean;
@@ -338,6 +308,8 @@ export interface ReviewInput {
   readonly amountTotal: number | null;
   readonly amountTax: number | null;
   readonly hasTaxBreakdown: boolean;
+  /** The rates of the tax lines (null = unknown); absent = not checked. */
+  readonly taxRates?: readonly (number | null)[];
   readonly taxIdValue: string | null;
   readonly taxIdVerificationStatus: TaxIdVerificationStatus | null;
 }
@@ -355,13 +327,19 @@ export interface ReviewDecision {
  *   A. automatic tax not requested, or its status is not `complete`;
  *   B. a PAID sale (subtotal > 0) with no billing country / no tax amount;
  *   C. a paid sale with no tax breakdown at all;
- *   D. LT customer, paid, tax 0 → `lt_zero_tax` (21% expected; even an explicit
- *      Stripe reason goes to a human);
- *   E. foreign customer, paid, tax 0:
+ *   D. LT customer, paid: tax 0 → `lt_zero_tax` (21% expected; even an explicit
+ *      Stripe reason goes to a human); a known line rate other than 21% →
+ *      `lt_rate_not_21`;
+ *   E. foreign customer, paid — the ONLY clean outcome is an EU customer with a
+ *      VERIFIED VAT id at 0 tax (reverse charge, conditions confirmed):
+ *        without any VAT id → flagged, at 0 tax (`foreign_zero_tax_without_vat_id`)
+ *        and when taxed (`foreign_taxed_without_vat_id`);
  *        with a VAT id whose verification is not `verified` → flagged
- *        (pending stays flagged until verified arrives; unverified /
- *        unavailable / unknown stay flagged);
- *        without any VAT id → flagged (zero tax with no B2B basis).
+ *        (`foreign_b2b_zero_tax_vat_id_<status>` / `foreign_b2b_taxed_vat_id_<status>`;
+ *        pending stays flagged until verified arrives);
+ *        verified, EU, but taxed → `eu_b2b_verified_taxed` (reverse charge expected);
+ *        verified, outside the EU → `non_eu_b2b` (the approved VAT rules cover
+ *        LT and EU B2B only).
  *
  * A sale that charged nothing carries no money, so only rule A applies to it:
  * the total after discounts is 0 (a fully discounted session can keep a
@@ -381,15 +359,24 @@ export function evaluateTaxReview(input: ReviewInput): ReviewDecision {
     if (!input.billingCountry) reasons.push("billing_country_missing");
     if (input.amountTax === null) reasons.push("tax_amount_missing");
     if (!input.hasTaxBreakdown) reasons.push("no_tax_breakdown");
-    if (input.amountTax === 0 && input.billingCountry) {
-      if (input.billingCountry === SELLER_COUNTRY) {
-        reasons.push("lt_zero_tax");
-      } else if (input.taxIdValue) {
-        if (input.taxIdVerificationStatus !== "verified") {
-          reasons.push(`foreign_b2b_zero_tax_vat_id_${input.taxIdVerificationStatus ?? "unknown"}`);
+    const country = input.billingCountry;
+    const tax = input.amountTax;
+    if (country && tax !== null) {
+      const zero = tax === 0;
+      if (country === SELLER_COUNTRY) {
+        if (zero) reasons.push("lt_zero_tax");
+        else if ((input.taxRates ?? []).some((r) => r !== null && Math.abs(r - LT_STANDARD_VAT_RATE) > 0.05)) {
+          reasons.push("lt_rate_not_21");
         }
-      } else {
-        reasons.push("foreign_zero_tax_without_vat_id");
+      } else if (!input.taxIdValue) {
+        reasons.push(zero ? "foreign_zero_tax_without_vat_id" : "foreign_taxed_without_vat_id");
+      } else if (input.taxIdVerificationStatus !== "verified") {
+        const status = input.taxIdVerificationStatus ?? "unknown";
+        reasons.push(zero ? `foreign_b2b_zero_tax_vat_id_${status}` : `foreign_b2b_taxed_vat_id_${status}`);
+      } else if (!EU_COUNTRIES.has(country)) {
+        reasons.push("non_eu_b2b");
+      } else if (!zero) {
+        reasons.push("eu_b2b_verified_taxed");
       }
     }
   }
@@ -418,6 +405,7 @@ export function reviewInputFromEvidence(
     amountTotal: e.amountTotal,
     amountTax: e.amountTax,
     hasTaxBreakdown: Array.isArray(e.taxes) && e.taxes.length > 0,
+    taxRates: (e.taxes ?? []).map((l) => l.rate),
     taxIdValue: e.taxIdValue,
     taxIdVerificationStatus: status,
   };
@@ -437,8 +425,12 @@ export type ReviewReasonFamily =
   | "taxMissing"
   | "noBreakdown"
   | "ltZero"
+  | "ltRate"
   | "foreignVatId"
   | "foreignNoVatId"
+  | "foreignTaxed"
+  | "euVerifiedTaxed"
+  | "nonEu"
   | "other";
 
 export function reviewReasonFamily(code: string): { family: ReviewReasonFamily; status: string | null } {
@@ -453,6 +445,13 @@ export function reviewReasonFamily(code: string): { family: ReviewReasonFamily; 
     return { family: "foreignVatId", status: code.slice("foreign_b2b_zero_tax_vat_id_".length) };
   }
   if (code === "foreign_zero_tax_without_vat_id") return { family: "foreignNoVatId", status: null };
+  if (code === "lt_rate_not_21") return { family: "ltRate", status: null };
+  if (code === "foreign_taxed_without_vat_id") return { family: "foreignTaxed", status: null };
+  if (code.startsWith("foreign_b2b_taxed_vat_id_")) {
+    return { family: "foreignTaxed", status: code.slice("foreign_b2b_taxed_vat_id_".length) };
+  }
+  if (code === "eu_b2b_verified_taxed") return { family: "euVerifiedTaxed", status: null };
+  if (code === "non_eu_b2b") return { family: "nonEu", status: null };
   return { family: "other", status: null };
 }
 
@@ -460,7 +459,7 @@ export function splitReviewReasons(stored: string | null | undefined): string[] 
   return (stored ?? "").split(";").map((s) => s.trim()).filter(Boolean);
 }
 
-// ─── 4. Re-evaluation on a verification update ─────────────────────────────
+// ─── 3. Re-evaluation on a verification update ─────────────────────────────
 
 export interface StoredEvidenceForReview {
   readonly automatic_tax_requested: boolean | null;
@@ -557,6 +556,10 @@ export function decideVerificationApply(
     amountTotal: row.amount_total ?? null,
     amountTax: row.amount_tax,
     hasTaxBreakdown: Boolean(taxes && taxes.length > 0),
+    taxRates: (taxes ?? []).map((l) => {
+      const r = l && typeof l === "object" ? (l as Record<string, unknown>).rate : null;
+      return typeof r === "number" && Number.isFinite(r) ? r : null;
+    }),
     taxIdValue: row.tax_id_value,
     taxIdVerificationStatus: incoming.status,
   });

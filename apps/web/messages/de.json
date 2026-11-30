@@ -9996,6 +9996,10 @@
         "ltZero": "Litauischer Kunde mit 0 USt. (21 % erwartet)",
         "foreignVatId": "Ausländisches B2B mit 0 USt., USt-IdNr.-Prüfung: {status}",
         "foreignNoVatId": "Ausländischer Kunde mit 0 USt. ohne USt-IdNr.",
+        "ltRate": "Litauischer Kunde mit einem anderen USt.-Satz als 21%",
+        "foreignTaxed": "Ausländischer Kunde mit USt. ohne bestätigte USt-IdNr. (Prüfung: {status})",
+        "euVerifiedTaxed": "EU-B2B mit bestätigter USt-IdNr. wurde USt. berechnet (Reverse Charge erwartet)",
+        "nonEu": "Kunde außerhalb der EU: USt.-Behandlung prüfen",
         "other": "Sonstiges: {code}"
       }
     }

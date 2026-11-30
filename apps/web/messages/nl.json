@@ -9996,6 +9996,10 @@
         "ltZero": "Litouwse klant met 0 btw (21% verwacht)",
         "foreignVatId": "Buitenlandse B2B met 0 btw, btw-nummercontrole: {status}",
         "foreignNoVatId": "Buitenlandse klant met 0 btw zonder btw-nummer",
+        "ltRate": "Litouwse klant met een ander btw-tarief dan 21%",
+        "foreignTaxed": "Buitenlandse klant met btw zonder bevestigd btw-nummer (controle: {status})",
+        "euVerifiedTaxed": "EU-B2B met bevestigd btw-nummer kreeg btw (btw-verlegging verwacht)",
+        "nonEu": "Klant buiten de EU: btw-behandeling controleren",
         "other": "Overig: {code}"
       }
     }

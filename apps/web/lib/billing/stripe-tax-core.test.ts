@@ -1,5 +1,5 @@
 /**
- * Stripe Tax core (owner order 2026-10-23) — Checkout params, evidence parsing
+ * Stripe Tax core (owner order 2026-10-23) — Checkout pins, evidence parsing
  * from fixture Stripe payloads, and the review routing rules.
  *
  * Fixtures follow the pinned API version (2026-05-27.dahlia): Checkout
@@ -13,12 +13,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  checkoutTaxParams,
   decideVerificationApply,
   evaluateTaxReview,
   joinReviewReasons,
   normalizeTaxIdValue,
-  oneTimePriceTaxBehavior,
   parseCheckoutSessionTax,
   parseInvoiceTax,
   parseTaxIdObject,
@@ -126,58 +124,24 @@ const INVOICE_LT_21: Record<string, unknown> = {
   ],
 };
 
-// ─── 1. Checkout params ────────────────────────────────────────────────────
+// ─── 1. Checkout: the paid plans, not the pilot pass ───────────────────────
 
-describe("Checkout tax params — OFF changes nothing, ON adds the four", () => {
-  it("OFF: both helpers are empty, so the session is byte-for-byte unchanged", () => {
-    expect(checkoutTaxParams({ enabled: false, hasCustomer: true })).toEqual({});
-    expect(checkoutTaxParams({ enabled: false, hasCustomer: false })).toEqual({});
-    expect(oneTimePriceTaxBehavior(false)).toEqual({});
-    // Spreading an empty object leaves a params object identical (keys AND order).
-    const base = { mode: "payment", line_items: [{ quantity: 1 }], metadata: { a: "1" } };
-    const withOff = { ...base, ...checkoutTaxParams({ enabled: false, hasCustomer: true }) };
-    expect(JSON.stringify(withOff)).toBe(JSON.stringify(base));
-  });
-
-  it("ON with an existing customer: automatic tax, required address, optional VAT id, customer_update auto", () => {
-    expect(checkoutTaxParams({ enabled: true, hasCustomer: true })).toEqual({
-      automatic_tax: { enabled: true },
-      billing_address_collection: "required",
-      tax_id_collection: { enabled: true },
-      customer_update: { address: "auto", name: "auto" },
-    });
-  });
-
-  it("ON without a customer: no customer_update (Stripe rejects it without a customer)", () => {
-    expect(checkoutTaxParams({ enabled: true, hasCustomer: false })).toEqual({
-      automatic_tax: { enabled: true },
-      billing_address_collection: "required",
-      tax_id_collection: { enabled: true },
-    });
-  });
-
-  it("VAT id collection is enabled but never REQUIRED (an unregistered LT company still pays 21%)", () => {
-    const p = checkoutTaxParams({ enabled: true, hasCustomer: false }) as Record<string, unknown>;
-    expect(p.tax_id_collection).toEqual({ enabled: true });
-    expect(JSON.stringify(p)).not.toContain("required\":\"if_supported");
-  });
-
-  it("ON: the pilot pass's inline price is tax-exclusive", () => {
-    expect(oneTimePriceTaxBehavior(true)).toEqual({ tax_behavior: "exclusive" });
-  });
-
+describe("Checkout tax — the current paid plans carry it, the ended pilot pass gets none", () => {
   const adapter = readFileSync(join(__dirname, "providers", "stripe-test.ts"), "utf8");
-  it("both checkout paths carry the four params when on: the pilot pass via the helpers, the subscription via its 2026-09-05 literals", () => {
+  it("the subscription Checkout (START / BUSINESS / PREMIUM) asks for automatic tax, a required address and the VAT id", () => {
     const sub = adapter.slice(adapter.indexOf("async createCheckoutSession("), adapter.indexOf("async createOneTimeCheckoutSession("));
     expect(sub).toContain("automatic_tax: { enabled: true }");
     expect(sub).toContain('billing_address_collection: "required"');
     expect(sub).toContain("tax_id_collection: { enabled: true }");
     expect(sub).toContain('customer_update: { address: "auto", name: "auto" }');
-    // The switch does not touch the subscription path (owner decision 2026-09-05 stands).
-    expect(sub).not.toContain("billingStripeTaxEnabled");
+    // The switch gates evidence capture only; it never alters a Checkout.
+    expect(adapter).not.toContain("billingStripeTaxEnabled");
+  });
+  it("the one-time pilot-pass Checkout is left as it is on main: no Stripe Tax handling of its own (the pilot is over)", () => {
     const one = adapter.slice(adapter.indexOf("async createOneTimeCheckoutSession("), adapter.indexOf("async createCustomer("));
-    expect(one).toContain("...checkoutTaxParams({ enabled: taxOn, hasCustomer: Boolean(input.providerCustomerId) })");
-    expect(one).toContain("...oneTimePriceTaxBehavior(taxOn)");
+    expect(one).not.toContain("automatic_tax");
+    expect(one).not.toContain("tax_behavior");
+    expect(one).not.toContain("tax_id_collection");
   });
 });
 
@@ -310,6 +274,30 @@ describe("review routing (owner point 6)", () => {
     expect(review(s, null).reasons).toEqual(["foreign_zero_tax_without_vat_id"]);
   });
 
+  it("LT customer charged a rate other than 21% → review", () => {
+    const s = session({ country: "LT", amountTax: 855, taxes: [{ amount: 855, percentage: 9, reason: "reduced_rated", taxable: 9500 }] });
+    expect(review(s, null).reasons).toEqual(["lt_rate_not_21"]);
+  });
+
+  it("foreign customer charged VAT without a VAT id, or with an unconfirmed one → review", () => {
+    const taxed = (taxIds: Array<{ type: string; value: string }>) =>
+      session({ country: "DE", amountTax: 1995, taxIds, taxes: [{ amount: 1995, percentage: 21, reason: "standard_rated", taxable: 9500 }] });
+    expect(review(taxed([]), null).reasons).toEqual(["foreign_taxed_without_vat_id"]);
+    expect(review(taxed([{ type: "eu_vat", value: "DE123456789" }]), "unverified").reasons).toEqual(["foreign_b2b_taxed_vat_id_unverified"]);
+    expect(review(taxed([{ type: "eu_vat", value: "DE123456789" }]), "pending").reasons).toEqual(["foreign_b2b_taxed_vat_id_pending"]);
+    // Verified EU B2B charged VAT: reverse charge was expected → review.
+    expect(review(taxed([{ type: "eu_vat", value: "DE123456789" }]), "verified").reasons).toEqual(["eu_b2b_verified_taxed"]);
+  });
+
+  it("outside the EU even a verified tax id at 0 tax → review (the approved rules cover LT and EU B2B only)", () => {
+    const s = session({ country: "NO", amountTax: 0, taxIds: [{ type: "no_vat", value: "123456789MVA" }], taxes: [{ amount: 0, percentage: 0, reason: "not_collecting", taxable: 9500 }] });
+    expect(review(s, "verified").reasons).toEqual(["non_eu_b2b"]);
+  });
+
+  it("the only clean foreign outcome is EU B2B, VAT id verified, 0 tax", () => {
+    expect(review(DE_B2B_REVERSE, "verified")).toEqual({ reviewRequired: false, reasons: [] });
+  });
+
   it("no tax breakdown at all while the switch is on → review", () => {
     expect(review(session({ country: "LT", amountTax: 1995, taxes: null }), null).reasons).toEqual(["no_tax_breakdown"]);
   });
@@ -343,8 +331,8 @@ describe("review routing (owner point 6)", () => {
   });
 
   it("a zero-amount session (fully discounted) needs no tax review when automatic tax completed", () => {
-    const trial = session({ country: "LT", amountSubtotal: 0, amountTax: 0, taxes: [] });
-    expect(review(trial, null)).toEqual({ reviewRequired: false, reasons: [] });
+    const zeroAmount = session({ country: "LT", amountSubtotal: 0, amountTax: 0, taxes: [] });
+    expect(review(zeroAmount, null)).toEqual({ reviewRequired: false, reasons: [] });
   });
 
   it("missing country / tax amount on a paid sale → review", () => {
@@ -366,6 +354,11 @@ describe("review routing (owner point 6)", () => {
     expect(reviewReasonFamily("automatic_tax_not_requested").family).toBe("notRequested");
     expect(reviewReasonFamily("foreign_b2b_zero_tax_vat_id_pending")).toEqual({ family: "foreignVatId", status: "pending" });
     expect(reviewReasonFamily("lt_zero_tax").family).toBe("ltZero");
+    expect(reviewReasonFamily("lt_rate_not_21").family).toBe("ltRate");
+    expect(reviewReasonFamily("foreign_taxed_without_vat_id")).toEqual({ family: "foreignTaxed", status: null });
+    expect(reviewReasonFamily("foreign_b2b_taxed_vat_id_pending")).toEqual({ family: "foreignTaxed", status: "pending" });
+    expect(reviewReasonFamily("eu_b2b_verified_taxed").family).toBe("euVerifiedTaxed");
+    expect(reviewReasonFamily("non_eu_b2b").family).toBe("nonEu");
     expect(reviewReasonFamily("something_new").family).toBe("other");
   });
 });

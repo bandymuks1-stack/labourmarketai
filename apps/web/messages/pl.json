@@ -9996,6 +9996,10 @@
         "ltZero": "Klient z Litwy z 0 VAT (oczekiwano 21%)",
         "foreignVatId": "Zagraniczne B2B z 0 VAT, sprawdzenie numeru VAT: {status}",
         "foreignNoVatId": "Klient zagraniczny z 0 VAT bez numeru VAT",
+        "ltRate": "Klient litewski z inną stawką VAT niż 21%",
+        "foreignTaxed": "Klient zagraniczny z naliczonym VAT bez potwierdzonego numeru VAT (weryfikacja: {status})",
+        "euVerifiedTaxed": "B2B z UE z potwierdzonym numerem VAT obciążony VAT (oczekiwano odwrotnego obciążenia)",
+        "nonEu": "Klient spoza UE: traktowanie VAT wymaga przeglądu",
         "other": "Inne: {code}"
       }
     }
