@@ -236,9 +236,22 @@ export async function addConversationParticipantsWithContactGate(
   input: { conversationId: string; participantProfileIds: readonly string[] },
 ): Promise<CommunicationResult<{ added: string[]; readded: string[]; already: string[] }>> {
   const ids = [...new Set(input.participantProfileIds ?? [])].filter((id) => id && id !== caller.userId);
+  // A person who already holds a row in THIS thread (a removed participant,
+  // row kept) shares the conversation with the caller: the same
+  // `allowed_existing_conversation` state the 1:1 dedupe grants, read under
+  // the caller's own RLS. It keeps a re-add reachable when this thread was the
+  // only one the two shared (Codex P2 on #3878).
+  const { data: threadRows } = await asAny(caller.supabase)
+    .from("conversation_participants")
+    .select("profile_id")
+    .eq("conversation_id", input.conversationId)
+    .in("profile_id", ids.length > 0 ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  const inThread = new Set(((threadRows ?? []) as { profile_id: string }[]).map((r) => r.profile_id));
   const authorities = new Map<string, ContactAuthority>();
   for (const id of ids) {
-    const plan = await planDirectContact(caller, id);
+    const plan: DirectContactPlan = inThread.has(id)
+      ? { kind: "existing", conversationId: input.conversationId, permission: "allowed_existing_conversation" }
+      : await planDirectContact(caller, id);
     const authority = plan.kind === "refused" ? null : issueContactAuthority(plan.permission);
     if (!authority) {
       return { ok: false, code: "no_permission", message: "Nėra ryšio, leidžiančio pridėti šį asmenį." };

@@ -364,6 +364,7 @@ export default async function ConversationDetailPage({
           conversationId={conversationId}
           locale={locale}
           participants={participantsView.participants}
+          former={participantsView.former}
           candidates={participantsView.candidates}
         />
       )}

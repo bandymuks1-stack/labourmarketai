@@ -22,9 +22,17 @@
 --      person may read the thread. Every EXISTING row gets '-infinity' (the
 --      column is added with that constant default, a metadata-only change —
 --      no UPDATE of existing rows), so every current participant keeps the
---      whole history exactly as today. The default then becomes now(), and a
---      BEFORE INSERT trigger pins it to now() for every new row, so no client
---      can backdate its own visibility.
+--      whole history exactly as today. A BEFORE INSERT trigger then stamps
+--      every new row, so no client can backdate its own visibility:
+--        * a row inserted in the SAME transaction that created the thread
+--          (the thread is new: conversations.created_at = now()) gets
+--          '-infinity' — there is no earlier history, and the first message
+--          an RPC writes in that transaction (work instructions) stays
+--          readable to everyone it was addressed to;
+--        * any other row gets clock_timestamp(): the wall-clock moment of
+--          the grant itself, NOT the transaction start, so a message
+--          committed while the add waited (e.g. on the thread lock) is never
+--          exposed (Codex P2 on #3878).
 --   2. can_read_conversation_message(conversation, created_at) — the live,
 --      unrevoked participant check of is_conversation_participant() PLUS
 --      created_at >= visible_from. SECURITY DEFINER for the same reason as
@@ -35,7 +43,8 @@
 --      policies are unchanged: a live participant still writes as before.
 --   4. add_conversation_participant_v1(actor, conversation, profile) — the
 --      ONE write path for adding a person to an EXISTING thread, and for
---      re-adding a removed one (clears revoked_at, visible_from = now(), so
+--      re-adding a removed one (clears revoked_at, visible_from =
+--      clock_timestamp() taken after the thread lock, so
 --      the gap while they were removed stays closed). Granted to service_role
 --      ONLY: the app server calls it after the §8.1 contact gate held for
 --      that person (ContactAuthority, lib/communication). It re-checks that
@@ -51,19 +60,34 @@
 
 begin;
 
--- 1. visible_from: existing rows -infinity (full history kept), new rows now().
+-- 1. visible_from: existing rows -infinity (full history kept); new rows are
+--    stamped by the trigger below.
 alter table public.conversation_participants
   add column if not exists visible_from timestamptz not null default '-infinity';
 alter table public.conversation_participants
-  alter column visible_from set default now();
+  alter column visible_from set default clock_timestamp();
 
+-- SECURITY DEFINER: the server inserts participants as service_role, which
+-- holds no SELECT on conversations; the read below is a fixed existence check
+-- on the row's own thread. Trigger-only: EXECUTE revoked from every role.
 create or replace function public.conversation_participant_visible_from_v1()
 returns trigger
 language plpgsql
+security definer
 set search_path = public
 as $$
 begin
-  new.visible_from := now();
+  -- A thread created in this very transaction has no earlier history.
+  if exists (
+    select 1 from public.conversations c
+     where c.id = new.conversation_id
+       and c.created_at = now()
+  ) then
+    new.visible_from := '-infinity';
+  else
+    -- The grant's own wall-clock moment, never the transaction start.
+    new.visible_from := clock_timestamp();
+  end if;
   return new;
 end;
 $$;
@@ -237,7 +261,7 @@ begin
     update public.conversation_participants
        set revoked_at = null,
            revoked_by = null,
-           visible_from = now(),
+           visible_from = clock_timestamp(),
            added_by = p_actor,
            added_at = now()
      where conversation_id = p_conversation_id

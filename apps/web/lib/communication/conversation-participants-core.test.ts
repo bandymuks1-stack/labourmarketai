@@ -12,6 +12,7 @@ let adminReply: (args: Record<string, unknown>) => { data: unknown; error: { cod
 let userRpcReply: { data: unknown; error: { code?: string; message?: string } | null };
 let conversationRow: { id: string; created_by: string } | null;
 let liveRows: { profile_id: string }[];
+let threadRows: { profile_id: string }[];
 
 /** The caller's own RLS-scoped client: reads the thread + live rows, calls the revoke RPC. */
 function userClient() {
@@ -21,6 +22,13 @@ function userClient() {
       eq: () => self,
       is: () => Promise.resolve({ data: table === "conversation_participants" ? liveRows : [], error: null }),
       maybeSingle: async () => ({ data: table === "conversations" ? conversationRow : null, error: null }),
+      single: async () => ({ data: null, error: null }),
+      in: () => Promise.resolve({ data: table === "conversation_participants" ? threadRows : [], error: null }),
+      neq: () => self,
+      order: () => self,
+      limit: () => self,
+      // A plain `await` of the chain: nothing found (default-closed facts).
+      then: (resolve: (v: unknown) => unknown) => resolve({ data: [], error: null }),
     };
     return self;
   };
@@ -48,6 +56,7 @@ import {
   type CommunicationCaller,
 } from "./communication-core";
 import { issueContactAuthority, type ContactAuthority } from "./contact-authority";
+import { addConversationParticipantsWithContactGate } from "./direct-conversation-core";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -63,6 +72,7 @@ beforeEach(() => {
   userRpcReply = { data: "ok", error: null };
   conversationRow = { id: CONV, created_by: ME };
   liveRows = [{ profile_id: ME }];
+  threadRows = [];
 });
 
 describe("addConversationParticipantsCore — the contact gate, per person", () => {
@@ -232,7 +242,12 @@ describe("20261130080000 — what a newly added person may read (static)", () =>
 
   it("existing participants keep the whole history; new rows start now()", () => {
     expect(sql).toMatch(/add column if not exists visible_from timestamptz not null default '-infinity'/);
-    expect(sql).toMatch(/alter column visible_from set default now\(\)/);
+    expect(sql).toMatch(/alter column visible_from set default clock_timestamp\(\)/);
+    // the grant's wall-clock moment, never the transaction start (Codex P2 on #3878)
+    expect(sql).toMatch(/new\.visible_from := clock_timestamp\(\);/);
+    expect(sql).not.toMatch(/new\.visible_from := now\(\)/);
+    // a thread created in this very transaction has no earlier history
+    expect(sql).toMatch(/c\.created_at = now\(\)[\s\S]*new\.visible_from := '-infinity'/);
     expect(sql).toMatch(/before insert on public\.conversation_participants[\s\S]*conversation_participant_visible_from_v1/);
     expect(sql).not.toMatch(/update public\.conversation_participants\s+set visible_from\s*=\s*'-infinity'/);
   });
@@ -259,7 +274,8 @@ describe("20261130080000 — what a newly added person may read (static)", () =>
     expect(sql).toMatch(/if v_live >= 21 then\s+raise exception 'participant_cap'/);
     expect(sql).toMatch(/insert into public\.audit_logs \(actor_id, action, entity, entity_id, payload\)/);
     expect(sql).toMatch(/'conversation_participant_readded'/);
-    expect(sql).toMatch(/visible_from = now\(\)/);
+    expect(sql).toMatch(/visible_from = clock_timestamp\(\)/);
+    expect(sql).not.toMatch(/visible_from = now\(\)/);
   });
 
   it("ships its rollback", () => {
@@ -269,5 +285,37 @@ describe("20261130080000 — what a newly added person may read (static)", () =>
     );
     expect(down).toMatch(/drop function if exists public\.add_conversation_participant_v1/);
     expect(down).toMatch(/alter policy conversation_messages_select/);
+  });
+});
+
+describe("addConversationParticipantsWithContactGate — re-adding a removed person (Codex P2 on #3878)", () => {
+  it("a former participant of THIS thread (row kept) can be added again: they share the conversation", async () => {
+    threadRows = [{ profile_id: B }];
+    adminReply = () => ({ data: "readded", error: null });
+    const r = await addConversationParticipantsWithContactGate(caller(), { conversationId: CONV, participantProfileIds: [B] });
+    expect(r).toEqual({ ok: true, data: { added: [], readded: [B], already: [] } });
+    expect(calls.map((c) => c.fn)).toEqual(["add_conversation_participant_v1"]);
+  });
+
+  it("NEGATIVE: someone with no row in the thread and no relationship is refused, nothing written", async () => {
+    threadRows = [];
+    const r = await addConversationParticipantsWithContactGate(caller(), { conversationId: CONV, participantProfileIds: [C] });
+    expect(r).toMatchObject({ ok: false, code: "no_permission" });
+    expect(calls).toEqual([]);
+  });
+
+  it("NEGATIVE: a former participant does not open the door for a stranger in the same request", async () => {
+    threadRows = [{ profile_id: B }];
+    const r = await addConversationParticipantsWithContactGate(caller(), { conversationId: CONV, participantProfileIds: [B, C] });
+    expect(r).toMatchObject({ ok: false, code: "no_permission" });
+    expect(calls).toEqual([]);
+  });
+
+  it("the creator check still applies to a re-add", async () => {
+    threadRows = [{ profile_id: B }];
+    conversationRow = { id: CONV, created_by: C };
+    const r = await addConversationParticipantsWithContactGate(caller(), { conversationId: CONV, participantProfileIds: [B] });
+    expect(r).toMatchObject({ ok: false, code: "not_authorized" });
+    expect(calls).toEqual([]);
   });
 });

@@ -9,7 +9,10 @@ import { readCounterpartIdentities } from "./contact-permission";
  * own session (RLS) — no service client, no profile read:
  *   - the thread's live participants;
  *   - the people the viewer may add: the counterparts of the viewer's own
- *     direct threads (people they already talk with), minus those already in.
+ *     direct threads (people they already talk with), minus those already in;
+ *   - the thread's FORMER participants (removed, row kept), so a removed
+ *     person can be added again from the thread itself, even when the
+ *     thread was their only conversation with the viewer (Codex P2, #3878).
  * Names come only from the safe identity reader (`readCounterpartIdentities`,
  * the same one the inbox and thread header use); a person without a permitted
  * name stays nameless (null), never invented. Whether a candidate may really
@@ -57,27 +60,31 @@ export async function readConversationParticipants(
   supabase: SupabaseClient,
   viewerId: string,
   conversation: { id: string; created_by: string },
-): Promise<{ participants: ParticipantRow[]; candidates: ParticipantCandidate[] }> {
-  const [live, counterparts] = await Promise.all([
+): Promise<{ participants: ParticipantRow[]; former: ParticipantRow[]; candidates: ParticipantCandidate[] }> {
+  const [rows, counterparts] = await Promise.all([
     asAny(supabase)
       .from("conversation_participants")
-      .select("profile_id, added_at")
+      .select("profile_id, added_at, revoked_at")
       .eq("conversation_id", conversation.id)
-      .is("revoked_at", null)
       .order("added_at", { ascending: true }),
     directCounterparts(supabase, viewerId),
   ]);
-  const liveIds = ((live.data ?? []) as { profile_id: string }[]).map((r) => r.profile_id);
+  const all = (rows.data ?? []) as { profile_id: string; revoked_at: string | null }[];
+  const liveIds = all.filter((r) => r.revoked_at == null).map((r) => r.profile_id);
   const participants = liveIds.map((id) => ({
     profileId: id,
     name: counterparts.get(id) ?? null,
     isSelf: id === viewerId,
     isCreator: id === conversation.created_by,
   }));
-  const inThread = new Set(liveIds);
+  // Re-adding goes through the same §8.1 gate as any add.
+  const former = all
+    .filter((r) => r.revoked_at != null && r.profile_id !== viewerId && r.profile_id !== conversation.created_by)
+    .map((r) => ({ profileId: r.profile_id, name: counterparts.get(r.profile_id) ?? null, isSelf: false, isCreator: false }));
+  const inThread = new Set(all.map((r) => r.profile_id));
   const candidates = [...counterparts.entries()]
     .filter(([id]) => !inThread.has(id) && id !== viewerId)
     .map(([profileId, name]) => ({ profileId, name }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  return { participants, candidates };
+  return { participants, former, candidates };
 }

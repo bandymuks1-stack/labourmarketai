@@ -23,11 +23,14 @@ export function ConversationParticipants({
   conversationId,
   locale,
   participants,
+  former = [],
   candidates,
 }: {
   conversationId: string;
   locale: string;
   participants: Participant[];
+  /** Removed participants (row kept): each can be added again. */
+  former?: Participant[];
   candidates: Candidate[];
 }) {
   const t = useTranslations("communication.participants");
@@ -41,15 +44,18 @@ export function ConversationParticipants({
     setError(t(`errors.${ERROR_KEYS[code] ?? "failed"}`));
   }
 
-  function onAdd() {
-    if (!selected) return;
+  function add(profileId: string) {
     setError(null);
     startTransition(async () => {
-      const r = await addConversationParticipants({ conversationId, participantProfileIds: [selected], locale });
+      const r = await addConversationParticipants({ conversationId, participantProfileIds: [profileId], locale });
       if (!r.ok) return fail(r.code);
       setSelected("");
       router.refresh();
     });
+  }
+
+  function onAdd() {
+    if (selected) add(selected);
   }
 
   function onRemove(profileId: string) {
@@ -111,6 +117,32 @@ export function ConversationParticipants({
           </li>
         ))}
       </ul>
+      {former.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1 border-t border-ink-600/40 pt-2">
+          {former.map((p) => (
+            <li
+              key={p.profileId}
+              className="flex items-center justify-between gap-2"
+              data-testid="conversation-participant-former"
+              data-profile-id={p.profileId}
+            >
+              <span className="text-text-muted line-through">{p.name ?? t("unnamed")}</span>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => add(p.profileId)}
+                className="text-brand-blue hover:underline disabled:opacity-50"
+                data-testid="conversation-participant-readd"
+              >
+                {t("readd")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(candidates.length > 0 || former.length > 0) && (
+        <p className="mt-2 text-text-muted">{t("historyNote")}</p>
+      )}
       {candidates.length > 0 && (
         <div className="mt-3 flex flex-col gap-1">
           <div className="flex items-center gap-2">
@@ -139,7 +171,6 @@ export function ConversationParticipants({
               {t("add")}
             </button>
           </div>
-          <p className="text-text-muted">{t("historyNote")}</p>
         </div>
       )}
       {error && (

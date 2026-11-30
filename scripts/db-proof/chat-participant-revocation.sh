@@ -238,5 +238,49 @@ SQL
 has "the 22nd live person is refused (creator + 20)" "participant_cap" "$(add $OWNER $CAP $NEWBIE)"
 check "the refused add wrote nothing" "0" "$(q "select count(*) from public.conversation_participants where conversation_id='$CAP' and profile_id='$NEWBIE';")"
 
+echo; echo "== 8t. The grant moment is the wall clock, not the transaction start (Codex P2 on #3878)"
+LATE=88888888-8888-4888-8888-888888888888
+$PSQL -c "insert into public.profiles(id) values ('$LATE');" >/dev/null
+# X holds the thread lock (as a concurrent add would); the add for LATE starts,
+# waits on the lock; a message is written and committed during that wait.
+( printf '%s\n' "begin; select 1 from public.conversations where id='$CONV' for update; select pg_sleep(2); commit;" | $PSQL -f - >/dev/null 2>&1 ) &
+sleep 0.3
+( printf '%s\n' "set role service_role; begin; select now(); select public.add_conversation_participant_v1('$OWNER','$CONV','$LATE'); commit;" | $PSQL -f - >/dev/null 2>&1 ) &
+sleep 0.5
+$PSQL -c "insert into public.conversation_messages(conversation_id, author_id, body) values ('$CONV','$LIVE','written while the add waited');" >/dev/null
+wait
+check "the add that waited on the lock went through" "1" "$(q "select count(*) from public.conversation_participants where conversation_id='$CONV' and profile_id='$LATE' and revoked_at is null;")"
+check "LATE cannot read the message committed while its add waited" "0" "$(as $LATE "select count(*) from public.conversation_messages where conversation_id='$CONV';")"
+check "visible_from is after that message (wall clock of the grant)" "t" "$(q "select (select visible_from from public.conversation_participants where conversation_id='$CONV' and profile_id='$LATE') > (select created_at from public.conversation_messages where body='written while the add waited');")"
+# Re-add after a removal, inside a transaction that started earlier: same rule.
+as $OWNER "select public.revoke_conversation_participant('$CONV','$LATE');" >/dev/null
+( printf '%s\n' "set role service_role; begin; select now(); select pg_sleep(1); select public.add_conversation_participant_v1('$OWNER','$CONV','$LATE'); commit;" | $PSQL -f - >/dev/null 2>&1 ) &
+sleep 0.4
+$PSQL -c "insert into public.conversation_messages(conversation_id, author_id, body) values ('$CONV','$LIVE','written before the re-add');" >/dev/null
+wait
+check "a re-add stamps its own moment: the message written before it stays closed" "0" "$(as $LATE "select count(*) from public.conversation_messages where conversation_id='$CONV' and body='written before the re-add';")"
+check "the re-add went through" "1" "$(q "select count(*) from public.conversation_participants where conversation_id='$CONV' and profile_id='$LATE' and revoked_at is null;")"
+
+echo; echo "== 8c. A thread created in the same transaction keeps its first message readable"
+WI=c0000000-0000-4000-8000-000000000005
+$PSQL -v ON_ERROR_STOP=1 >/dev/null <<SQL || { echo "seed 8c FAILED"; exit 1; }
+begin;
+insert into public.conversations(id, created_by, subject) values ('$WI','$OWNER','instruction');
+insert into public.conversation_participants(conversation_id, profile_id, added_by) values ('$WI','$OWNER','$OWNER'), ('$WI','$LIVE','$OWNER');
+insert into public.conversation_messages(conversation_id, author_id, body) values ('$WI','$OWNER','first instruction');
+commit;
+SQL
+check "the worker reads the instruction written in the creating transaction" "1" "$(as $LIVE "select count(*) from public.conversation_messages where conversation_id='$WI';")"
+check "rows inserted with their thread start at -infinity (no earlier history exists)" "2" "$(q "select count(*) from public.conversation_participants where conversation_id='$WI' and visible_from = '-infinity';")"
+# The app server adds the other person in a LATER request (createConversationCore):
+# the row gets the wall clock, and the first message sent after it is readable.
+WJ=c0000000-0000-4000-8000-000000000006
+$PSQL -c "insert into public.conversations(id, created_by, subject) values ('$WJ','$OWNER','later add');" >/dev/null
+$PSQL -c "insert into public.conversation_participants(conversation_id, profile_id, added_by) values ('$WJ','$OWNER','$OWNER');" >/dev/null
+printf '%s\n' "set role service_role; insert into public.conversation_participants(conversation_id, profile_id, added_by) values ('$WJ','$LIVE','$OWNER');" | $PSQL -f - >/dev/null 2>&1
+$PSQL -c "insert into public.conversation_messages(conversation_id, author_id, body) values ('$WJ','$OWNER','hello');" >/dev/null
+check "a server-side insert in a later request is stamped by the wall clock" "1" "$(q "select count(*) from public.conversation_participants where conversation_id='$WJ' and profile_id='$LIVE' and visible_from > '-infinity';")"
+check "and the first message after it is readable" "1" "$(as $LIVE "select count(*) from public.conversation_messages where conversation_id='$WJ';")"
+
 echo; echo "Result: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
