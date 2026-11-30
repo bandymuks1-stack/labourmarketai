@@ -42,6 +42,15 @@ function admin(): any {
 
 export type TaxEvidenceStoreResult = "ok" | "stale-event" | "needs-migration" | "error";
 
+/**
+ * A verification watermark: a provider read's START time floored to its
+ * second, because Stripe event times have whole seconds. Used for the
+ * capture-time read and for a fresh read that resolves a same-second tie.
+ */
+function readWatermarkMs(readStartedAt: number): number {
+  return Math.floor(readStartedAt / 1000) * 1000;
+}
+
 function isoFromUnix(v: number | null | undefined): string | null {
   return typeof v === "number" && Number.isFinite(v) ? new Date(v * 1000).toISOString() : null;
 }
@@ -132,7 +141,7 @@ async function upsertOnce(input: UpsertInput): Promise<Attempt> {
   // (isVerificationDowngrade: the read may have started before it).
   const readAt =
     typeof input.verification.readAt === "number" && Number.isFinite(input.verification.readAt)
-      ? Math.floor(input.verification.readAt / 1000) * 1000
+      ? readWatermarkMs(input.verification.readAt)
       : null;
   const storedStatus = (existing?.tax_id_verification_status ?? null) as TaxIdVerificationStatus | null;
   const storedAt = existing?.tax_id_verification_event_at
@@ -218,7 +227,8 @@ async function upsertOnce(input: UpsertInput): Promise<Attempt> {
  * the capture-time read) is ignored. An event in the SAME second as the
  * watermark with a different status is resolved by `readCurrent` — a fresh
  * READ-ONLY provider read of the VAT id, done at most once per call — and the
- * fresh status is applied; without a fresh read the event applies unless it
+ * fresh status is applied with the read's start time as the watermark (so an
+ * event created before that read is stale afterwards); without a fresh read the event applies unless it
  * downgrades a verified result. Each write is conditional on the row
  * version the decision read; a concurrent change re-reads the row and decides
  * again.
@@ -234,12 +244,20 @@ export async function applyTaxIdVerification(input: {
 }): Promise<TaxEvidenceStoreResult> {
   const sb = admin();
   // The fresh read for a same-second tie: at most one per call, shared by rows.
-  let fresh: Promise<{ status: TaxIdVerificationStatus; verifiedName: string | null } | null> | null = null;
-  const readFresh = () =>
-    (fresh ??= (input.readCurrent ? input.readCurrent() : Promise.resolve(null)).then(
-      (r) => (r && r.status !== "unknown" ? r : null),
+  type Fresh = { status: TaxIdVerificationStatus; verifiedName: string | null; watermark: string };
+  let fresh: Promise<Fresh | null> | null = null;
+  const readFresh = (): Promise<Fresh | null> => {
+    if (fresh) return fresh;
+    const startedAt = Date.now();
+    const read = input.readCurrent ? input.readCurrent() : Promise.resolve(null);
+    return (fresh = read.then(
+      (r) =>
+        r && r.status !== "unknown"
+          ? { status: r.status, verifiedName: r.verifiedName, watermark: new Date(readWatermarkMs(startedAt)).toISOString() }
+          : null,
       () => null,
     ));
+  };
   const { data: rows, error } = await sb
     .from("billing_tax_evidence")
     .select(STORED_REVIEW_COLUMNS)
@@ -256,10 +274,16 @@ export async function applyTaxIdVerification(input: {
     let row: Row | null = first;
     for (let attempt = 0; row !== null; attempt++) {
       let result: { status: TaxIdVerificationStatus; verifiedName: string | null } = input;
+      // The fresh read's start time, when its result is the one written.
+      let resultAt = eventAt;
       let decision = decideVerificationApply(row, { status: input.status, eventCreated: input.event.created });
       if (!decision.apply && decision.reason === "same_second_tie") {
         const current = await readFresh();
-        if (current) result = current;
+        if (current) {
+          result = current;
+          // Never move the watermark back (a clock behind the event's time).
+          if (Date.parse(current.watermark) > Date.parse(eventAt)) resultAt = current.watermark;
+        }
         decision = decideVerificationApply(row, {
           status: result.status,
           eventCreated: input.event.created,
@@ -270,7 +294,7 @@ export async function applyTaxIdVerification(input: {
       const patch: Record<string, unknown> = {
         tax_id_verification_status: result.status,
         tax_id_verified_name: result.verifiedName,
-        tax_id_verification_event_at: eventAt,
+        tax_id_verification_event_at: resultAt,
         updated_at: nextVersion(row.updated_at),
       };
       if (decision.review) {

@@ -4,7 +4,7 @@
  * kept on re-capture, verification updates on matching rows only, 42P01 →
  * needs-migration, and the superadmin gate on the review list / mark reviewed.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/auth/superadmin", () => ({ isSuperadmin: vi.fn() }));
@@ -406,6 +406,42 @@ describe("applyTaxIdVerification", () => {
       expect(ups).toHaveLength(2);
       expect(ups[0].args[0]).toMatchObject({ tax_id_verification_status: "verified", tax_id_verified_name: "Beispiel GmbH", review_required: false });
       expect(ups[0].filters).toEqual([["id", "row-1"], ["updated_at", "v1"]]);
+    });
+
+    // Codex #2685: the written status is the provider's state at the read, so
+    // the watermark is the read's start time (floored), not the event's time.
+    describe("the fresh read advances the watermark", () => {
+      afterEach(() => vi.useRealTimers());
+
+      it("tie at 09:00:00 read at 09:00:10 → watermark 09:00:10; a pending created at 09:00:01 is then stale, a newer one applies", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(T + 10_750);
+        const readCurrent = async () => ({ status: "verified" as const, verifiedName: null });
+        const calls = installFakeAdmin((c) => (c.op === "select" ? { data: [{ ...flagged, tax_id_verification_event_at: new Date(T).toISOString() }] } : {}));
+        await applyTaxIdVerification({ ...latePending, status: "verified", readCurrent });
+        const written = calls.find((c) => c.op === "update")!.args[0] as Record<string, unknown>;
+        expect(written).toMatchObject({ tax_id_verification_status: "verified", review_required: false });
+        expect(written.tax_id_verification_event_at).toBe(new Date(T + 10_000).toISOString());
+
+        // The stored row after that write.
+        const after = { ...flagged, tax_id_verification_status: "verified", review_required: false, review_reason: null, tax_id_verification_event_at: written.tax_id_verification_event_at };
+        const delayed = vi.fn(async () => ({ status: "verified" as const, verifiedName: null }));
+        const calls2 = installFakeAdmin((c) => (c.op === "select" ? { data: [after] } : {}));
+        await applyTaxIdVerification({ ...latePending, event: { id: "evt_late", created: T / 1000 + 1 }, readCurrent: delayed });
+        expect(calls2.filter((c) => c.op === "update")).toEqual([]);
+        expect(delayed).not.toHaveBeenCalled();
+
+        const calls3 = installFakeAdmin((c) => (c.op === "select" ? { data: [after] } : {}));
+        await applyTaxIdVerification({ ...latePending, event: { id: "evt_new", created: T / 1000 + 11 } });
+        expect(calls3.find((c) => c.op === "update")!.args[0]).toMatchObject({ tax_id_verification_status: "pending", review_required: true });
+      });
+
+      it("without a fresh read the watermark stays the event's time", async () => {
+        const pendingRow = { ...flagged, tax_id_verification_event_at: new Date(T).toISOString() };
+        const calls = installFakeAdmin((c) => (c.op === "select" ? { data: [pendingRow] } : {}));
+        await applyTaxIdVerification({ ...latePending, status: "verified", verifiedName: null });
+        expect(calls.find((c) => c.op === "update")!.args[0]).toMatchObject({ tax_id_verification_event_at: new Date(T).toISOString() });
+      });
     });
 
     it("the fresh provider read wins: it says pending → pending is written and the row is flagged", async () => {
