@@ -122,9 +122,12 @@ async function upsertOnce(input: UpsertInput): Promise<Attempt> {
 
   // The verification to write. A status Stripe already gave is kept when this
   // read is unreadable ("unknown") or older than the stored result.
+  // Stripe event times have whole seconds: the read time is floored to its
+  // second, so a verification event in the SAME second as the read counts as
+  // not older and is applied (the later result wins an ambiguous tie).
   const readAt =
     typeof input.verification.readAt === "number" && Number.isFinite(input.verification.readAt)
-      ? input.verification.readAt
+      ? Math.floor(input.verification.readAt / 1000) * 1000
       : null;
   const storedStatus = (existing?.tax_id_verification_status ?? null) as TaxIdVerificationStatus | null;
   const storedAt = existing?.tax_id_verification_event_at

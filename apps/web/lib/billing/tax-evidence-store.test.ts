@@ -238,6 +238,25 @@ describe("upsertTaxEvidence", () => {
     expect(row).toMatchObject({ tax_id_verification_status: "verified", tax_id_verification_event_at: new Date(readAt).toISOString(), review_required: false });
   });
 
+  it("the watermark has whole seconds, so a verification in the same second as the read still applies", async () => {
+    const readAt = Date.UTC(2026, 10, 30, 9, 0, 0) + 750;
+    const calls = installFakeAdmin((c) => (c.op === "select" ? { data: null } : {}));
+    await upsertTaxEvidence({ evidence: DE_REVERSE, testMode: true, verification: { status: "pending", verifiedName: null, readAt }, event: EVENT });
+    const row = calls.find((c) => c.op === "insert")!.args[0] as Record<string, unknown>;
+    expect(row.tax_id_verification_event_at).toBe("2026-11-30T09:00:00.000Z");
+    // The same-second verified event (Stripe `created` in whole seconds) is not stale.
+    const verifiedAt = Math.floor(readAt / 1000);
+    const pendingRow = {
+      id: "row-1", automatic_tax_requested: true, automatic_tax_status: "complete", billing_country: "DE",
+      amount_subtotal: 9500, amount_tax: 0, taxes: [{ amount: 0 }], tax_id_value: "DE123456789",
+      tax_id_verification_status: "pending", review_required: true, review_reason: "foreign_b2b_zero_tax_vat_id_pending",
+      reviewed_at: null, tax_id_verification_event_at: row.tax_id_verification_event_at,
+    };
+    const calls2 = installFakeAdmin((c) => (c.op === "select" ? { data: [pendingRow] } : {}));
+    await applyTaxIdVerification({ providerCustomerId: "cus_de", taxIdValue: "DE123456789", status: "verified", verifiedName: null, event: { id: "evt_v", created: verifiedAt } });
+    expect(calls2.find((c) => c.op === "update")!.args[0]).toMatchObject({ tax_id_verification_status: "verified", review_required: false });
+  });
+
   it("a capture read OLDER than the stored verification keeps the stored result", async () => {
     const stored = "2026-11-30T09:05:00.000Z";
     const calls = installFakeAdmin((c) =>
