@@ -3,9 +3,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 /**
  * Customer-facing read of the LAST payment's tax evidence (account billing
  * section). Runs through the caller's OWN RLS-scoped client: the table's only
- * SELECT policy is the billing_subscriptions predicate
- * (`owner_id = auth.uid() or public.is_admin()`), so a person sees the evidence
- * of payments they made and nothing else. No service role here — ever.
+ * SELECT policy lets the payer read (`owner_id = auth.uid()`) only while still an
+ * active member of the payment's organization, plus platform admins, so a person
+ * sees the evidence of payments they made for a workspace they still belong to,
+ * and nothing else. authenticated holds a column-level SELECT: the columns below
+ * plus the filter/order columns and owner_id. Adding a column here needs the
+ * grant extended in a migration. No service role here — ever.
  *
  * Scoped further by the server-resolved organization and the adapter mode, so
  * a test payment never shows on a live account and one workspace's payment

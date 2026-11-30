@@ -63,10 +63,18 @@
 --    where polrelid = 'public.billing_tax_evidence'::regclass;             -- 1 row, r
 --   select grantee, privilege_type from information_schema.role_table_grants
 --    where table_name = 'billing_tax_evidence' order by 1, 2;
---   -- authenticated: SELECT; service_role: INSERT, SELECT, UPDATE
+--   -- authenticated: none at table level (14 columns via column_privileges);
+--   -- service_role: INSERT, SELECT, UPDATE
+--   select count(*) from information_schema.column_privileges
+--    where table_name = 'billing_tax_evidence' and grantee = 'authenticated'
+--      and privilege_type = 'SELECT';                                      -- 14
 -- ============================================================================
 
 begin;
+
+-- The foreign keys below briefly lock profiles and organizations: give up
+-- rather than queue every profile/organization write behind a long holder.
+set local lock_timeout = '5s';
 
 create table if not exists public.billing_tax_evidence (
   id                           uuid primary key default gen_random_uuid(),
@@ -124,11 +132,26 @@ alter table public.billing_tax_evidence enable row level security;
 
 create policy billing_tax_evidence_select on public.billing_tax_evidence
   for select to authenticated
-  using (owner_id = auth.uid() or public.is_admin());
+  using (
+    (owner_id = auth.uid()
+      and (organization_id is null or public.is_active_org_member(organization_id)))
+    or public.is_admin()
+  );
+-- The payer reads only while still an active member of that organization:
+-- renewal invoices keep carrying the original payer, so a payer who left or
+-- was removed must not keep reading the organization's tax evidence
+-- (independent security review of #2685, finding 1).
 -- No insert/update/delete policies: writes are SERVER-only via the service role.
 
 revoke all on table public.billing_tax_evidence from public, anon, authenticated, service_role;
-grant select on public.billing_tax_evidence to authenticated;
+-- Column-level: only what the customer read (lib/billing/tax-evidence-read.ts)
+-- selects, filters and orders on, plus owner_id for the policy. Internal review
+-- fields (reviewed_by, review_reason, taxes, provider ids, verified name) stay
+-- service-role only (security review finding 2).
+grant select (owner_id, organization_id, test_mode, amount_tax, amount_total, currency,
+              reverse_charge, tax_id_value, tax_id_verification_status, invoice_url,
+              created_at, last_event_created_at, object_kind, provider_object_id)
+  on public.billing_tax_evidence to authenticated;
 grant select, insert, update on public.billing_tax_evidence to service_role;
 
 -- GDPR erasure v3 (20261019140000) refuses while a person-referencing FK has no

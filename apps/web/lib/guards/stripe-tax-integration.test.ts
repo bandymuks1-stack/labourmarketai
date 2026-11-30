@@ -49,8 +49,9 @@ describe("2. billing_tax_evidence keeps the billing-table posture", () => {
   it("RLS on, ONE select policy = the billing_subscriptions predicate", () => {
     expect(code).toMatch(/alter table public\.billing_tax_evidence enable row level security;/);
     expect(code).toMatch(
-      /create policy billing_tax_evidence_select on public\.billing_tax_evidence\s+for select to authenticated\s+using \(owner_id = auth\.uid\(\) or public\.is_admin\(\)\);/,
+      /create policy billing_tax_evidence_select on public\.billing_tax_evidence\s+for select to authenticated\s+using \(\s*\(owner_id = auth\.uid\(\)\s+and \(organization_id is null or public\.is_active_org_member\(organization_id\)\)\)\s+or public\.is_admin\(\)\s*\);/,
     );
+    expect(code).toMatch(/set local lock_timeout = '5s';/);
     expect((code.match(/create policy/g) ?? []).length).toBe(1);
     expect(code).not.toMatch(/for (insert|update|delete|all)/i);
   });
@@ -59,7 +60,16 @@ describe("2. billing_tax_evidence keeps the billing-table posture", () => {
     // service_role is revoked too: where default privileges grant it ALL (the
     // local Supabase stack), DELETE/TRUNCATE would otherwise survive.
     expect(code).toContain("revoke all on table public.billing_tax_evidence from public, anon, authenticated, service_role;");
-    expect(code).toContain("grant select on public.billing_tax_evidence to authenticated;");
+    // Column-level SELECT for authenticated: exactly the customer read's columns.
+    const authGrant = code.match(/grant select \(([^)]*)\)\s+on public\.billing_tax_evidence to authenticated;/);
+    expect(authGrant).not.toBeNull();
+    const cols = authGrant![1].split(",").map((c) => c.trim()).sort();
+    expect(cols).toEqual(
+      ["owner_id", "organization_id", "test_mode", "amount_tax", "amount_total", "currency",
+       "reverse_charge", "tax_id_value", "tax_id_verification_status", "invoice_url",
+       "created_at", "last_event_created_at", "object_kind", "provider_object_id"].sort(),
+    );
+    expect(code).not.toMatch(/grant select on public\.billing_tax_evidence to authenticated;/);
     expect(code).toContain("grant select, insert, update on public.billing_tax_evidence to service_role;");
     expect(code).not.toMatch(/grant[^;]*to\s+(anon|public)\b/i);
     expect(code).not.toMatch(/grant[^;]*delete[^;]*billing_tax_evidence/i);
