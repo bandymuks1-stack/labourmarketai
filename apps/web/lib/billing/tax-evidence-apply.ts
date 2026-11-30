@@ -55,7 +55,11 @@ export async function captureTaxEvidence(
 
   let evidence = fromPayload;
   let taxIds: TaxIdView[] | null = null;
+  // When the VAT id read started: the verification it returns is at least this
+  // fresh, so an older customer.tax_id.updated event must not overwrite it.
+  let readAt: number | null = null;
   if (provider.retrieveTaxEvidenceSources) {
+    const startedAt = Date.now();
     const read = await provider.retrieveTaxEvidenceSources({
       sessionId: isSession ? fromPayload.providerObjectId : null,
       customerId: fromPayload.providerCustomerId,
@@ -74,9 +78,10 @@ export async function captureTaxEvidence(
         }
       }
       taxIds = taxIdViews(read.taxIds);
+      readAt = startedAt;
     }
   }
-  const verification = verificationFor(evidence.taxIdValue, taxIds);
+  const verification = { ...verificationFor(evidence.taxIdValue, taxIds), readAt };
   return upsertTaxEvidence({
     evidence,
     testMode: event.testMode,

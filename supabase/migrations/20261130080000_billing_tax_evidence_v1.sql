@@ -109,7 +109,7 @@ create unique index if not exists billing_tax_evidence_object_uidx
 create index if not exists billing_tax_evidence_review_idx
   on public.billing_tax_evidence (created_at desc) where review_required;
 create index if not exists billing_tax_evidence_org_idx
-  on public.billing_tax_evidence (organization_id, created_at desc);
+  on public.billing_tax_evidence (organization_id, test_mode, last_event_created_at desc nulls last);
 create index if not exists billing_tax_evidence_customer_idx
   on public.billing_tax_evidence (provider_customer_id, tax_id_value);
 

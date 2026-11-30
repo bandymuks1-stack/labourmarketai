@@ -90,6 +90,36 @@ const DEFAULTS: Record<string, () => Record<string, unknown>> = {
   billing_tax_evidence: () => ({ provider: "stripe", review_required: false, reviewed_at: null, tax_id_verification_event_at: null }),
 };
 
+// The PostgREST `or` / `and` subset the evidence store writes with:
+// `col.is.null`, `col.lte.<iso>`, and `and(or(...),or(...))`.
+function splitTop(expr: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of expr) {
+    if (ch === "(") depth += 1;
+    if (ch === ")") depth -= 1;
+    if (ch === "," && depth === 0) {
+      out.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function matchTerm(r: Record<string, unknown>, term: string): boolean {
+  const group = /^(and|or)\((.*)\)$/.exec(term);
+  if (group) {
+    const parts = splitTop(group[2]).map((t) => matchTerm(r, t));
+    return group[1] === "and" ? parts.every(Boolean) : parts.some(Boolean);
+  }
+  const [col, op, ...rest] = term.split(".");
+  const val = rest.join(".");
+  if (op === "is" && val === "null") return (r[col] ?? null) === null;
+  if (op === "lte") return typeof r[col] === "string" && Date.parse(r[col] as string) <= Date.parse(val);
+  throw new Error(`fake: unsupported filter ${term}`);
+}
+
 function fakeAdmin() {
   return {
     from(table: string) {
@@ -121,6 +151,8 @@ function fakeAdmin() {
         update: (p: Record<string, unknown>) => ((op = "update"), (payload = p), b),
         eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), b),
         not: (c: string, o: string, v: unknown) => (filters.push((r) => !(o === "is" && v === null && (r[c] ?? null) === null)), b),
+        is: (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), b),
+        or: (expr: string) => (filters.push((r) => matchTerm(r, `or(${expr})`)), b),
         order: () => b,
         limit: (n: number) => ((limit = n), b),
         maybeSingle: async () => {
@@ -385,9 +417,15 @@ beforeEach(() => {
   reads.taxIds.clear();
   reads.calls.length = 0;
   reads.failNext = false;
+  // The clock sits just after T0: the capture-time VAT id read is stamped with
+  // it (the verification watermark), so the fixture events dated T0 + n are
+  // the later ones, as they would be in a real sequence.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date((T0 + 1) * 1000));
 });
 afterEach(() => {
   cfg.taxOn = true;
+  vi.useRealTimers();
 });
 
 // ─── Signature gate on the real adapter ────────────────────────────────────

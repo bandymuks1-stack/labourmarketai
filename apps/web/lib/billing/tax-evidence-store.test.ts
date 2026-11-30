@@ -12,6 +12,7 @@ vi.mock("@/lib/auth/superadmin", () => ({ isSuperadmin: vi.fn() }));
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSuperadmin } from "@/lib/auth/superadmin";
 import { parseCheckoutSessionTax, type TaxEvidence } from "@/lib/billing/stripe-tax-core";
+import { readLatestTaxEvidence } from "./tax-evidence-read";
 import {
   applyTaxIdVerification,
   listTaxEvidenceForAdmin,
@@ -37,12 +38,16 @@ function installFakeAdmin(handler: (call: Call, index: number) => Outcome): Call
         const idx = calls.length - 1;
         const finish = () => {
           const out = handler(call, idx);
-          return { data: out.data ?? null, error: out.error ?? null };
+          // An UPDATE the script says nothing about matched its one row.
+          const data = out.data !== undefined ? out.data : op === "update" && !out.error ? [{ id: "matched" }] : null;
+          return { data, error: out.error ?? null };
         };
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const b: any = {
           eq(c: string, v: unknown) { call.filters.push([c, v]); return b; },
           not(c: string, _o: string, v: unknown) { call.filters.push([`not.${c}`, v]); return b; },
+          or(v: string) { call.filters.push(["or", v]); return b; },
+          is(c: string, v: unknown) { call.filters.push([`is.${c}`, v]); return b; },
           select() { return b; },
           order() { return b; },
           limit() { return b; },
@@ -143,19 +148,108 @@ describe("upsertTaxEvidence", () => {
     );
     await upsertTaxEvidence({ evidence: DE_REVERSE, testMode: true, verification: { status: "unknown", verifiedName: null }, event: EVENT });
     const patch = calls.find((c) => c.op === "update")!.args[0] as Record<string, unknown>;
-    expect(patch.tax_id_verification_status).toBe("verified");
+    // The stored status is left as it is (not rewritten) and decides the review.
+    expect(patch).not.toHaveProperty("tax_id_verification_status");
     expect(patch.review_required).toBe(false);
   });
 
-  it("a concurrent insert (23505) is applied as an update of the same object", async () => {
+  it("a concurrent insert (23505) is decided again against the row the other delivery wrote", async () => {
+    let selects = 0;
     const calls = installFakeAdmin((c) => {
-      if (c.op === "select") return { data: null };
+      if (c.op === "select") {
+        selects += 1;
+        return selects === 1
+          ? { data: null }
+          : { data: { id: "row-1", last_event_created_at: new Date(EVENT.created * 1000).toISOString(), reviewed_at: null } };
+      }
       if (c.op === "insert") return { error: { code: "23505" } };
       return {};
     });
     const r = await upsertTaxEvidence({ evidence: DE_REVERSE, testMode: true, verification: { status: "pending", verifiedName: null }, event: EVENT });
     expect(r).toBe("ok");
-    expect(calls.find((c) => c.op === "update")!.filters).toContainEqual(["provider_object_id", "cs_de"]);
+    const up = calls.find((c) => c.op === "update")!;
+    expect(up.filters).toContainEqual(["id", "row-1"]);
+    expect(up.filters).toContainEqual(["is.reviewed_at", null]);
+  });
+
+  // Codex #2685 (2): the guards hold at WRITE time, in the UPDATE itself.
+  it("the update is conditional: no newer event, still unreviewed, no newer verification", async () => {
+    const at = new Date(EVENT.created * 1000).toISOString();
+    const calls = installFakeAdmin((c) =>
+      c.op === "select" ? { data: { id: "row-1", last_event_created_at: at, reviewed_at: null, tax_id_verification_event_at: null } } : {},
+    );
+    await upsertTaxEvidence({ evidence: DE_REVERSE, testMode: true, verification: { status: "pending", verifiedName: null }, event: EVENT });
+    const up = calls.find((c) => c.op === "update")!;
+    expect(up.filters).toContainEqual(["is.reviewed_at", null]);
+    const or = up.filters.find(([k]) => k === "or")![1] as string;
+    expect(or).toContain(`last_event_created_at.lte.${at}`);
+    expect(or).toContain("tax_id_verification_event_at.is.null");
+  });
+
+  it("an admin review that lands between the read and the write is never clobbered", async () => {
+    let selects = 0;
+    let updates = 0;
+    const calls = installFakeAdmin((c) => {
+      if (c.op === "select") {
+        selects += 1;
+        return { data: { id: "row-1", last_event_created_at: null, reviewed_at: selects === 1 ? null : "2026-11-30T09:00:00Z", review_required: false } };
+      }
+      updates += 1;
+      // The first UPDATE carries reviewed_at IS NULL; the admin closed the row
+      // in between, so it matches nothing.
+      return updates === 1 ? { data: [] } : {};
+    });
+    const r = await upsertTaxEvidence({ evidence: DE_REVERSE, testMode: true, verification: { status: "pending", verifiedName: null }, event: EVENT });
+    expect(r).toBe("ok");
+    const ups = calls.filter((c) => c.op === "update");
+    expect(ups).toHaveLength(2);
+    const second = ups[1].args[0] as Record<string, unknown>;
+    expect(second).not.toHaveProperty("review_required");
+    expect(second).not.toHaveProperty("review_reason");
+    expect(ups[1].filters).not.toContainEqual(["is.reviewed_at", null]);
+  });
+
+  it("a newer delivery that wins the race makes the older one stale, not a late overwrite", async () => {
+    let selects = 0;
+    const calls = installFakeAdmin((c) => {
+      if (c.op === "select") {
+        selects += 1;
+        const t = selects === 1 ? EVENT.created - 60 : EVENT.created + 60;
+        return { data: { id: "row-1", last_event_created_at: new Date(t * 1000).toISOString(), reviewed_at: null } };
+      }
+      return { data: [] };
+    });
+    const r = await upsertTaxEvidence({ evidence: DE_REVERSE, testMode: true, verification: { status: "pending", verifiedName: null }, event: EVENT });
+    expect(r).toBe("stale-event");
+    expect(calls.filter((c) => c.op === "update")).toHaveLength(1);
+  });
+
+  it("an update that never matches gives up with an error (bounded retries)", async () => {
+    installFakeAdmin((c) => (c.op === "select" ? { data: { id: "row-1", last_event_created_at: null, reviewed_at: null } } : { data: [] }));
+    expect(await upsertTaxEvidence({ evidence: DE_REVERSE, testMode: true, verification: { status: "pending", verifiedName: null }, event: EVENT })).toBe("error");
+  });
+
+  // Codex #2685 (1): the capture-time read is a verification watermark.
+  it("a capture-time verification is stored with its read time as the watermark", async () => {
+    const readAt = Date.UTC(2026, 10, 30, 9, 0, 0);
+    const calls = installFakeAdmin((c) => (c.op === "select" ? { data: null } : {}));
+    await upsertTaxEvidence({ evidence: DE_REVERSE, testMode: true, verification: { status: "verified", verifiedName: "Beispiel GmbH", readAt }, event: EVENT });
+    const row = calls.find((c) => c.op === "insert")!.args[0] as Record<string, unknown>;
+    expect(row).toMatchObject({ tax_id_verification_status: "verified", tax_id_verification_event_at: new Date(readAt).toISOString(), review_required: false });
+  });
+
+  it("a capture read OLDER than the stored verification keeps the stored result", async () => {
+    const stored = "2026-11-30T09:05:00.000Z";
+    const calls = installFakeAdmin((c) =>
+      c.op === "select"
+        ? { data: { id: "row-1", last_event_created_at: null, reviewed_at: null, tax_id_verification_status: "verified", tax_id_verification_event_at: stored } }
+        : {},
+    );
+    await upsertTaxEvidence({ evidence: DE_REVERSE, testMode: true, verification: { status: "pending", verifiedName: null, readAt: Date.parse(stored) - 60_000 }, event: EVENT });
+    const patch = calls.find((c) => c.op === "update")!.args[0] as Record<string, unknown>;
+    expect(patch).not.toHaveProperty("tax_id_verification_status");
+    expect(patch).not.toHaveProperty("tax_id_verification_event_at");
+    expect(patch.review_required).toBe(false);
   });
 
   it("table not applied (42P01) → needs-migration; other failures → error", async () => {
@@ -195,6 +289,42 @@ describe("applyTaxIdVerification", () => {
     expect(updates[0].args[0]).toMatchObject({ tax_id_verification_status: "verified", review_required: false, review_reason: null });
   });
 
+  // Codex #2685 (1): an older tax_id.updated never overwrites a newer verified result.
+  it("an event older than the capture-time verified watermark is ignored", async () => {
+    const watermark = new Date((EVENT.created + 300) * 1000).toISOString();
+    const verified = { ...flagged, tax_id_verification_status: "verified", review_required: false, review_reason: null, tax_id_verification_event_at: watermark };
+    const calls = installFakeAdmin((c) => (c.op === "select" ? { data: [verified] } : {}));
+    const r = await applyTaxIdVerification({ providerCustomerId: "cus_de", taxIdValue: "DE123456789", status: "pending", verifiedName: null, event: EVENT });
+    expect(r).toBe("ok");
+    expect(calls.filter((c) => c.op === "update")).toEqual([]);
+  });
+
+  it("the verification write is conditional on the watermark and on the row still being unreviewed", async () => {
+    const calls = installFakeAdmin((c) => (c.op === "select" ? { data: [flagged] } : {}));
+    await applyTaxIdVerification({ providerCustomerId: "cus_de", taxIdValue: "DE123456789", status: "verified", verifiedName: null, event: EVENT });
+    const up = calls.find((c) => c.op === "update")!;
+    expect(up.filters).toContainEqual(["is.reviewed_at", null]);
+    expect(up.filters.find(([k]) => k === "or")![1]).toContain(`tax_id_verification_event_at.lte.${new Date(EVENT.created * 1000).toISOString()}`);
+  });
+
+  it("a review closed concurrently is re-read and kept (the status still lands)", async () => {
+    let updates = 0;
+    const calls = installFakeAdmin((c) => {
+      if (c.op === "select") {
+        return c.filters.some(([k]) => k === "id")
+          ? { data: { ...flagged, reviewed_at: "2026-11-30T09:00:00Z", review_required: false } }
+          : { data: [flagged] };
+      }
+      updates += 1;
+      return updates === 1 ? { data: [] } : {};
+    });
+    expect(await applyTaxIdVerification({ providerCustomerId: "cus_de", taxIdValue: "DE123456789", status: "verified", verifiedName: null, event: EVENT })).toBe("ok");
+    const ups = calls.filter((c) => c.op === "update");
+    expect(ups).toHaveLength(2);
+    expect(ups[1].args[0]).toMatchObject({ tax_id_verification_status: "verified" });
+    expect(ups[1].args[0]).not.toHaveProperty("review_required");
+  });
+
   it("no evidence table yet → needs-migration (the route treats it as nothing to do)", async () => {
     installFakeAdmin(() => ({ error: { code: "42P01" } }));
     expect(await applyTaxIdVerification({ providerCustomerId: "cus", taxIdValue: "DE1", status: "verified", verifiedName: null, event: EVENT })).toBe("needs-migration");
@@ -222,5 +352,28 @@ describe("superadmin review list and mark reviewed", () => {
     const patch = calls[0].args[0] as Record<string, unknown>;
     expect(patch).toMatchObject({ review_required: false, reviewed_by: "admin-1" });
     expect(Object.keys(patch).some((k) => k.startsWith("amount_") || k === "taxes" || k === "review_reason")).toBe(false);
+  });
+});
+
+// Codex #2685 (3): the customer's "last payment" is the latest by the provider's time.
+describe("readLatestTaxEvidence", () => {
+  it("orders by the provider event time, then invoice over session, then a fixed id — never by insertion time", async () => {
+    const orders: Array<[string, unknown]> = [];
+    const filters: Array<[string, unknown]> = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const b: any = {
+      from() { return b; },
+      select() { return b; },
+      eq(c: string, v: unknown) { filters.push([c, v]); return b; },
+      order(c: string, o: unknown) { orders.push([c, o]); return b; },
+      limit() { return b; },
+      maybeSingle: () => Promise.resolve({ data: { amount_tax: 0, amount_total: 9500, currency: "eur", reverse_charge: true, created_at: "2026-11-30T09:00:00Z" }, error: null }),
+    };
+    const r = await readLatestTaxEvidence(b, { organizationId: "org-1", testMode: true });
+    expect(r?.amountTotal).toBe(9500);
+    expect(filters).toEqual([["organization_id", "org-1"], ["test_mode", true]]);
+    expect(orders.map(([c]) => c)).toEqual(["last_event_created_at", "object_kind", "provider_object_id"]);
+    expect(orders[0][1]).toEqual({ ascending: false, nullsFirst: false });
+    expect(orders.some(([c]) => c === "created_at")).toBe(false);
   });
 });

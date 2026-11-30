@@ -22,7 +22,8 @@ import {
  *
  *   - `upsertTaxEvidence` — idempotent per Stripe object; an OLDER event never
  *     overwrites a newer one; a row a platform admin reviewed keeps its review
- *     state (the data columns still refresh).
+ *     state (the data columns still refresh). Both guards hold at write time
+ *     (a conditional UPDATE), not only in the read before it.
  *   - `applyTaxIdVerification` — a `customer.tax_id.updated` result on the rows
  *     of that customer + VAT id (stripe-tax-core decideVerificationApply).
  *   - `listTaxEvidenceForAdmin` / `markTaxEvidenceReviewed` — the superadmin
@@ -48,16 +49,58 @@ const STORED_REVIEW_COLUMNS =
   "id, automatic_tax_requested, automatic_tax_status, billing_country, amount_subtotal, amount_tax, taxes, tax_id_value, tax_id_verification_status, review_required, review_reason, reviewed_at, tax_id_verification_event_at, last_event_created_at";
 
 /**
+ * A PostgREST filter that holds only when `column` is unset or not newer than
+ * `iso`: the write-time half of an ordering guard, so the check and the write
+ * are ONE statement (a check-then-write could reorder concurrent deliveries).
+ */
+function notNewerThan(column: string, iso: string): string {
+  return `${column}.is.null,${column}.lte.${iso}`;
+}
+
+/** Combine `or` groups into the single `or` filter PostgREST takes. */
+function allOf(groups: readonly string[]): string | null {
+  if (groups.length === 0) return null;
+  if (groups.length === 1) return groups[0];
+  return `and(${groups.map((g) => `or(${g})`).join(",")})`;
+}
+
+/** An update matched no row: a concurrent write changed it; decide again. */
+type Attempt = TaxEvidenceStoreResult | "retry";
+const MAX_ATTEMPTS = 3;
+
+type UpsertInput = {
+  readonly evidence: TaxEvidence;
+  readonly testMode: boolean;
+  readonly verification: {
+    readonly status: TaxIdVerificationStatus | null;
+    readonly verifiedName: string | null;
+    /** When the capture-time read of the VAT id started (ms); null = no read. */
+    readonly readAt?: number | null;
+  };
+  readonly event: { readonly id: string; readonly created: number | null };
+};
+
+/**
  * Upsert the evidence of one Stripe object. `verification` is the VAT id's
  * status as read from Stripe at capture time (null = no VAT id collected;
  * "unknown" = the read failed / no matching id — never overrides a known one).
+ * `readAt` is stored as the verification watermark, so an OLDER
+ * `customer.tax_id.updated` cannot overwrite the result of a newer read.
+ *
+ * The UPDATE is conditional on what the decision was based on: the row's last
+ * event is not newer, an unreviewed row is still unreviewed, and the stored
+ * verification is not newer. If a concurrent write changed any of them, the
+ * update matches no row and the decision is taken again on the fresh row.
  */
-export async function upsertTaxEvidence(input: {
-  readonly evidence: TaxEvidence;
-  readonly testMode: boolean;
-  readonly verification: { readonly status: TaxIdVerificationStatus | null; readonly verifiedName: string | null };
-  readonly event: { readonly id: string; readonly created: number | null };
-}): Promise<TaxEvidenceStoreResult> {
+export async function upsertTaxEvidence(input: UpsertInput): Promise<TaxEvidenceStoreResult> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const r = await upsertOnce(input);
+    if (r !== "retry") return r;
+  }
+  return "error";
+}
+
+async function upsertOnce(input: UpsertInput): Promise<Attempt> {
   const e = input.evidence;
   const sb = admin();
   const { data: existing, error: selErr } = await sb
@@ -77,11 +120,26 @@ export async function upsertTaxEvidence(input: {
     return "stale-event";
   }
 
-  // Never let an unreadable status ("unknown") replace a status Stripe gave us.
-  let status = input.verification.status;
-  if (status === "unknown" && existing?.tax_id_verification_status && existing.tax_id_verification_status !== "unknown") {
-    status = existing.tax_id_verification_status as TaxIdVerificationStatus;
-  }
+  // The verification to write. A status Stripe already gave is kept when this
+  // read is unreadable ("unknown") or older than the stored result.
+  const readAt =
+    typeof input.verification.readAt === "number" && Number.isFinite(input.verification.readAt)
+      ? input.verification.readAt
+      : null;
+  const storedStatus = (existing?.tax_id_verification_status ?? null) as TaxIdVerificationStatus | null;
+  const storedAt = existing?.tax_id_verification_event_at
+    ? Date.parse(existing.tax_id_verification_event_at)
+    : null;
+  const keepStored =
+    storedStatus !== null &&
+    storedStatus !== "unknown" &&
+    (input.verification.status === "unknown" || (storedAt !== null && (readAt === null || storedAt > readAt)));
+  const status = keepStored ? storedStatus : input.verification.status;
+  const watermark =
+    !keepStored && readAt !== null && status !== null && status !== "unknown"
+      ? new Date(readAt).toISOString()
+      : null;
+
   const decision = evaluateTaxReview(reviewInputFromEvidence(e, status));
   const now = new Date().toISOString();
   const data: Record<string, unknown> = {
@@ -96,8 +154,6 @@ export async function upsertTaxEvidence(input: {
     billing_country: e.billingCountry,
     tax_id_type: e.taxIdType,
     tax_id_value: e.taxIdValue ? e.taxIdValue.slice(0, 64) : null,
-    tax_id_verification_status: status,
-    tax_id_verified_name: input.verification.verifiedName,
     automatic_tax_requested: e.automaticTaxRequested,
     automatic_tax_status: e.automaticTaxStatus,
     amount_subtotal: e.amountSubtotal,
@@ -112,37 +168,56 @@ export async function upsertTaxEvidence(input: {
     last_event_created_at: eventAt,
     updated_at: now,
   };
+  if (!keepStored) {
+    data.tax_id_verification_status = status;
+    data.tax_id_verified_name = input.verification.verifiedName;
+    if (watermark) data.tax_id_verification_event_at = watermark;
+  }
   // A human review decision stands: re-capturing the same object refreshes
   // the data columns but never re-opens a row an admin closed.
-  if (!existing?.reviewed_at) {
+  const writesReview = !existing?.reviewed_at;
+  if (writesReview) {
     data.review_required = decision.reviewRequired;
     data.review_reason = joinReviewReasons(decision.reasons);
   }
 
-  if (existing) {
-    const { error } = await sb.from("billing_tax_evidence").update(data).eq("id", existing.id);
-    if (error) return error.code === RELATION_ABSENT ? "needs-migration" : "error";
-    return "ok";
+  if (!existing) {
+    const { error } = await sb.from("billing_tax_evidence").insert(data);
+    if (!error) return "ok";
+    if (error.code === RELATION_ABSENT) return "needs-migration";
+    // A concurrent delivery for the same object won the insert: decide again
+    // against the row it wrote, under the same write-time guards.
+    if (error.code === UNIQUE_VIOLATION) return "retry";
+    return "error";
   }
-  const { error } = await sb.from("billing_tax_evidence").insert(data);
-  if (!error) return "ok";
-  if (error.code === RELATION_ABSENT) return "needs-migration";
-  if (error.code === UNIQUE_VIOLATION) {
-    // A concurrent delivery for the same object won the insert: apply as update.
-    const { error: upErr } = await sb
-      .from("billing_tax_evidence")
-      .update(data)
-      .eq("provider", "stripe")
-      .eq("provider_object_id", e.providerObjectId);
-    return upErr ? "error" : "ok";
+
+  const groups: string[] = [];
+  if (eventAt) groups.push(notNewerThan("last_event_created_at", eventAt));
+  if (!keepStored) {
+    // With a watermark: no newer verification than this read. Without one:
+    // the stored verification is unchanged since it was read.
+    const seenAt = watermark ?? (storedAt !== null ? new Date(storedAt).toISOString() : null);
+    groups.push(
+      seenAt ? notNewerThan("tax_id_verification_event_at", seenAt) : "tax_id_verification_event_at.is.null",
+    );
   }
-  return "error";
+  let q = sb.from("billing_tax_evidence").update(data).eq("id", existing.id);
+  if (writesReview) q = q.is("reviewed_at", null);
+  const cond = allOf(groups);
+  if (cond) q = q.or(cond);
+  const { data: hit, error } = await q.select("id");
+  if (error) return error.code === RELATION_ABSENT ? "needs-migration" : "error";
+  return Array.isArray(hit) && hit.length > 0 ? "ok" : "retry";
 }
 
 /**
  * Record a VAT id verification result (customer.tax_id.updated) on every
  * evidence row of that customer + VAT id. Rows are matched by the provider
  * customer and the NORMALIZED VAT id; no match = nothing to do ("ok").
+ * An event older than the row's verification watermark (an earlier event or
+ * the capture-time read) is ignored. Each write is conditional on that
+ * watermark and, when it sets the review columns, on the row still being
+ * unreviewed; a concurrent change re-reads the row and decides again.
  */
 export async function applyTaxIdVerification(input: {
   readonly providerCustomerId: string;
@@ -162,22 +237,41 @@ export async function applyTaxIdVerification(input: {
   if (error) return error.code === RELATION_ABSENT ? "needs-migration" : "error";
   const want = normalizeTaxIdValue(input.taxIdValue);
   const eventAt = isoFromUnix(input.event.created) ?? new Date().toISOString();
-  for (const row of (rows ?? []) as Array<StoredEvidenceForReview & { id: string; tax_id_value: string | null }>) {
-    if (normalizeTaxIdValue(row.tax_id_value) !== want) continue;
-    const decision = decideVerificationApply(row, { status: input.status, eventCreated: input.event.created });
-    if (!decision.apply) continue;
-    const patch: Record<string, unknown> = {
-      tax_id_verification_status: input.status,
-      tax_id_verified_name: input.verifiedName,
-      tax_id_verification_event_at: eventAt,
-      updated_at: new Date().toISOString(),
-    };
-    if (decision.review) {
-      patch.review_required = decision.review.reviewRequired;
-      patch.review_reason = decision.review.reviewReason;
+  type Row = StoredEvidenceForReview & { id: string; tax_id_value: string | null };
+  for (const first of (rows ?? []) as Row[]) {
+    if (normalizeTaxIdValue(first.tax_id_value) !== want) continue;
+    let row: Row | null = first;
+    for (let attempt = 0; row !== null; attempt++) {
+      const decision = decideVerificationApply(row, { status: input.status, eventCreated: input.event.created });
+      if (!decision.apply) break;
+      const patch: Record<string, unknown> = {
+        tax_id_verification_status: input.status,
+        tax_id_verified_name: input.verifiedName,
+        tax_id_verification_event_at: eventAt,
+        updated_at: new Date().toISOString(),
+      };
+      if (decision.review) {
+        patch.review_required = decision.review.reviewRequired;
+        patch.review_reason = decision.review.reviewReason;
+      }
+      let q = sb
+        .from("billing_tax_evidence")
+        .update(patch)
+        .eq("id", row.id)
+        .or(notNewerThan("tax_id_verification_event_at", eventAt));
+      if (decision.review) q = q.is("reviewed_at", null);
+      const { data: hit, error: upErr } = await q.select("id");
+      if (upErr) return "error";
+      if (Array.isArray(hit) && hit.length > 0) break;
+      if (attempt >= MAX_ATTEMPTS - 1) return "error";
+      const reread: { data: unknown; error: { code?: string } | null } = await sb
+        .from("billing_tax_evidence")
+        .select(STORED_REVIEW_COLUMNS)
+        .eq("id", row.id)
+        .maybeSingle();
+      if (reread.error) return "error";
+      row = (reread.data as Row | null) ?? null;
     }
-    const { error: upErr } = await sb.from("billing_tax_evidence").update(patch).eq("id", row.id);
-    if (upErr) return "error";
   }
   return "ok";
 }

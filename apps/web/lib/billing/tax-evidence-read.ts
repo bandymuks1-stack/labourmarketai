@@ -36,7 +36,13 @@ export async function readLatestTaxEvidence(
     .select(CUSTOMER_TAX_EVIDENCE_COLUMNS)
     .eq("organization_id", scope.organizationId)
     .eq("test_mode", scope.testMode)
-    .order("created_at", { ascending: false })
+    // The LATEST PAYMENT by the provider's time (the Stripe event that
+    // captured it), never by when the row was inserted: an older payment's
+    // late first delivery must not read as the last one. Same payment's
+    // session and invoice: the invoice wins; then a fixed id order.
+    .order("last_event_created_at", { ascending: false, nullsFirst: false })
+    .order("object_kind", { ascending: false })
+    .order("provider_object_id", { ascending: false })
     .limit(1)
     .maybeSingle();
   // 42P01 (not applied) / any error → nothing shown; never a guessed figure.
