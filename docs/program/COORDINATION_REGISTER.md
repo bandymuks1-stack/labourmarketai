@@ -69,43 +69,43 @@ The owner ordered all cloud agents, merges and deploys to stop. Coordination mov
 
 ### Owner decisions, 2026-11-30 (answers to the owner questionnaire)
 
-Binding until the owner changes them. Conditions, parameters and the full text are in the private record; parameters the owner marked as proposals stay proposals.
+Binding until the owner changes them. Full text, conditions and parameters: private record `~/.config/labourmarket/private-evidence/owner-decisions-2026-11-30.md` (SHA-256 prefix `8b089c3af20d8152`), section N = row N below. Parameters the owner marked as proposals stay proposals. Status as of 2026-11-30; a function's status stays in FUNCTION_REGISTER.
 
-| # | Topic | Decision |
-|---|---|---|
-| 1 | Deploy block (#3870) | A |
-| 2 | Payments until the terms are published | B now, C later |
-| 3 | B2B terms (#2842) | A |
-| 4 | VAT and invoices (#2685, #2701, #2704; #2682, #3047) | A |
-| 5 | Isolated Stripe TEST | A |
-| 6 | Old Stripe price | C |
-| 7 | GitHub history (#3865, #2362) | C |
-| 8 | Function register (#3871) | A |
-| 9 | Plans (#2474) | A |
-| 10 | LMC credits (#2647) | A |
-| 11 | Agencies (#3353) | A with conditions |
-| 12 | Teams and projects (#3289, #3295) | A, extended later |
-| 13 | One organization, several activities | A |
-| 14 | External profile links (#2471) | A |
-| 15 | AI and translation | A in stages |
-| 16 | Voice journal | B |
-| 17 | AI assistant access (#2923) | B |
-| 18 | Organization history, person without an account | B now, A later |
-| 19 | Synthetic test data | B |
-| 20 | Public profiles | A |
-| 21 | Markets and languages | modified B |
-| 22 | Mobile apps | A |
-| 23 | Notifications | A |
-| 24 | Goods and logistics (#2713) | A |
-| 25 | Service marketplace extensions | A in stages |
-| 26 | Journal documents and automations | modified A |
-| 27 | AI agents | A with a reservation |
-| 28 | Learning | A |
-| 29 | ESCO archive (#2463) | A with a restore proof |
-| 30 | Eurostat and partners | A |
-| 31 | Admin tools | A with limits |
-| 32 | GitHub and Supabase settings | A |
-| 33 | Second Codex project entry | B, later C |
+| # | Topic | Decision | Status |
+|---|---|---|---|
+| 1 | Deploy block (#3870) | A | done: #3870 merged, deploys run again. Waiting for owner: restoring the walk without the admin key needs the participant add/remove change (proposed to the owner 2026-11-30) |
+| 2 | Payments until the terms are published | B now, C later | waiting for owner: no app door starts a new payment today and the webhook keeps working; production settings unchanged until the owner checks Stripe Payment Links |
+| 3 | B2B terms (#2842) | A | waiting for owner: draft v3 #2842 merged; lawyer and accountant review, then a separate publication approval |
+| 4 | VAT and invoices (#2685, #2701, #2704; #2682, #3047) | A | not started: #2685, #2701, #2704 (RED drafts) wait for the Stripe TEST key; #2682, #3047 stay open until their protections are checked |
+| 5 | Isolated Stripe TEST | A | waiting for owner: GitHub environment `stripe-test` exists; the owner adds the restricted TEST key |
+| 6 | Old Stripe price | C | done: the old price stays active; archiving only with a separate approval |
+| 7 | GitHub history (#3865, #2362) | C | in progress: #3872 merged, #2362 closed (branch kept); #3873 under review, then #3865 closes. Waiting for owner: the GitHub Support request |
+| 8 | Function register (#3871) | A | done: #3871 merged; correction of 10.8 in #3873 |
+| 9 | Plans (#2474) | A | not started: #2474 (RED draft) waits for the commercial order |
+| 10 | LMC credits (#2647) | A | deferred by decision: #2647 held |
+| 11 | Agencies (#3353) | A with conditions | waiting for owner: #3353 RED draft needs SQL and security proof for RED approval |
+| 12 | Teams and projects (#3289, #3295) | A, extended later | in progress: #3289 open; #3295 RED draft |
+| 13 | One organization, several activities | A | not started: planned with BUSINESS |
+| 14 | External profile links (#2471) | A | waiting for owner: #2471 RED draft (migration and consent text) |
+| 15 | AI and translation | A in stages | in progress: provider, spend and quotas checked; the #3166 cap value is the owner's; paid providers stay off |
+| 16 | Voice journal | B | not started: research first, free options only |
+| 17 | AI assistant access (#2923) | B | in progress: the audience-binding fix is #3220 (RED draft, needs owner merge approval by number); #2923 not merged in its current form |
+| 18 | Organization history, person without an account | B now, A later | not started: row 2.27 still reads owner-gated; it moves once the 0030 path is checked |
+| 19 | Synthetic test data | B | not started: row 7.7 to be marked for the current pricing and VIP |
+| 20 | Public profiles | A | not started |
+| 21 | Markets and languages | modified B | not started: only fully translated and checked languages are activated |
+| 22 | Mobile apps | A | not started: closed testing preparation; no paid accounts |
+| 23 | Notifications | A | not started: push and admin alerts; no sends to real users |
+| 24 | Goods and logistics (#2713) | A | deferred by decision: #2713 kept |
+| 25 | Service marketplace extensions | A in stages | deferred by decision: staged; #3697 untouched |
+| 26 | Journal documents and automations | modified A | not started: journal, hours, approvals and projects chain first; #2203 RED draft |
+| 27 | AI agents | A with a reservation | deferred by decision: no module now; identity model at M4 |
+| 28 | Learning | A | not started |
+| 29 | ESCO archive (#2463) | A with a restore proof | not started: #2463 RED draft waits for the restore proof |
+| 30 | Eurostat and partners | A | not started |
+| 31 | Admin tools | A with limits | not started |
+| 32 | GitHub and Supabase settings | A | not started: least-privilege setup instruction |
+| 33 | Second Codex project entry | B, later C | in progress: the Codex project opens the canonical repository; old-entry removal waits for the unique-work list |
 
 ### Production result, 2026-11-29 evening — owner-approved merges
 
