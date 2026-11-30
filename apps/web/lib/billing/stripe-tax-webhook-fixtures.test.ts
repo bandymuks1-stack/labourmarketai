@@ -127,6 +127,7 @@ function fakeAdmin() {
       let op: "select" | "insert" | "update" = "select";
       let payload: Record<string, unknown> | null = null;
       let limit = Infinity;
+      let offset = 0;
       const filters: Array<(r: Record<string, unknown>) => boolean> = [];
       const exec = (): { data: unknown; error: { code: string } | null } => {
         if (db.absent.has(table)) return { data: null, error: { code: "42P01" } };
@@ -144,7 +145,7 @@ function fakeAdmin() {
           for (const r of hit) Object.assign(r, structuredClone(payload!));
           return { data: hit.map((r) => structuredClone(r)), error: null };
         }
-        return { data: hit.slice(0, limit).map((r) => structuredClone(r)), error: null };
+        return { data: hit.slice(offset, offset + limit).map((r) => structuredClone(r)), error: null };
       };
       const b = {
         select: () => b,
@@ -156,6 +157,7 @@ function fakeAdmin() {
         or: (expr: string) => (filters.push((r) => matchTerm(r, `or(${expr})`)), b),
         order: () => b,
         limit: (n: number) => ((limit = n), b),
+        range: (f: number, t: number) => ((offset = f), (limit = t - f + 1), b),
         maybeSingle: async () => {
           const out = exec();
           if (out.error) return out;

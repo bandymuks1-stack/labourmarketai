@@ -18,6 +18,7 @@ import {
   listTaxEvidenceForAdmin,
   markTaxEvidenceReviewed,
   upsertTaxEvidence,
+  VERIFICATION_PAGE,
 } from "./tax-evidence-store";
 
 interface Call {
@@ -51,6 +52,7 @@ function installFakeAdmin(handler: (call: Call, index: number) => Outcome): Call
           select() { return b; },
           order() { return b; },
           limit() { return b; },
+          range(f: number, t: number) { call.filters.push(["range", [f, t]]); return b; },
           maybeSingle: () => Promise.resolve(finish()),
           then(ok: (v: unknown) => unknown, err?: (e: unknown) => unknown) {
             return Promise.resolve(finish()).then(ok, err);
@@ -358,6 +360,27 @@ describe("applyTaxIdVerification", () => {
     expect(updates[0].args[0]).toMatchObject({ tax_id_verification_status: "verified", review_required: false, review_reason: null });
   });
 
+  // Codex #2685: a long history is paged in a stable order, never capped.
+  it("pages through every row: a match beyond the first page is still updated", async () => {
+    const others = Array.from({ length: VERIFICATION_PAGE }, (_, i) => ({ ...flagged, id: `other-${i}`, tax_id_value: "FR999" }));
+    const late = { ...flagged, id: "row-late" };
+    const calls = installFakeAdmin((c) => {
+      if (c.op !== "select") return {};
+      const range = c.filters.find(([k]) => k === "range")?.[1] as [number, number] | undefined;
+      return { data: range && range[0] === 0 ? others : [late] };
+    });
+    const r = await applyTaxIdVerification({ providerCustomerId: "cus_de", taxIdValue: "DE123456789", status: "verified", verifiedName: null, event: EVENT });
+    expect(r).toBe("ok");
+    const reads = calls.filter((c) => c.op === "select");
+    expect(reads.map((c) => c.filters.find(([k]) => k === "range")?.[1])).toEqual([
+      [0, VERIFICATION_PAGE - 1],
+      [VERIFICATION_PAGE, 2 * VERIFICATION_PAGE - 1],
+    ]);
+    const updates = calls.filter((c) => c.op === "update");
+    expect(updates).toHaveLength(1);
+    expect(updates[0].filters).toContainEqual(["id", "row-late"]);
+  });
+
   // Codex #2685 (1): an older tax_id.updated never overwrites a newer verified result.
   it("an event older than the capture-time verified watermark is ignored", async () => {
     const watermark = new Date((EVENT.created + 300) * 1000).toISOString();
@@ -591,6 +614,7 @@ describe("interleaved capture (failed read) and verification", () => {
           not(c: string) { filters.push([`not.${c}`, null]); return b; },
           limit() { return b; },
           order() { return b; },
+          range() { return b; },
           maybeSingle: () => run(),
           then(ok: (v: unknown) => unknown, err?: (e: unknown) => unknown) {
             return run()

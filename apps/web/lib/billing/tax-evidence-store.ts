@@ -33,6 +33,8 @@ import {
  */
 
 const RELATION_ABSENT = "42P01";
+/** Page size of the VAT-verification read (every page is read). */
+export const VERIFICATION_PAGE = 500;
 const UNIQUE_VIOLATION = "23505";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -258,18 +260,28 @@ export async function applyTaxIdVerification(input: {
       () => null,
     ));
   };
-  const { data: rows, error } = await sb
-    .from("billing_tax_evidence")
-    .select(STORED_REVIEW_COLUMNS)
-    .eq("provider", "stripe")
-    .eq("provider_customer_id", input.providerCustomerId)
-    .not("tax_id_value", "is", null)
-    .limit(500);
-  if (error) return error.code === RELATION_ABSENT ? "needs-migration" : "error";
+  // EVERY row of this customer, paged in a stable order: the event is
+  // acknowledged only after all matching rows were considered (Codex P2 on
+  // #2685 — a single capped read silently skipped part of a long history).
+  const rows: unknown[] = [];
+  for (let from = 0; ; from += VERIFICATION_PAGE) {
+    const { data: page, error } = await sb
+      .from("billing_tax_evidence")
+      .select(STORED_REVIEW_COLUMNS)
+      .eq("provider", "stripe")
+      .eq("provider_customer_id", input.providerCustomerId)
+      .not("tax_id_value", "is", null)
+      .order("id", { ascending: true })
+      .range(from, from + VERIFICATION_PAGE - 1);
+    if (error) return error.code === RELATION_ABSENT ? "needs-migration" : "error";
+    const got = (page ?? []) as unknown[];
+    rows.push(...got);
+    if (got.length < VERIFICATION_PAGE) break;
+  }
   const want = normalizeTaxIdValue(input.taxIdValue);
   const eventAt = isoFromUnix(input.event.created) ?? new Date().toISOString();
   type Row = StoredEvidenceForReview & { id: string; tax_id_value: string | null; updated_at?: string | null };
-  for (const first of (rows ?? []) as Row[]) {
+  for (const first of rows as Row[]) {
     if (normalizeTaxIdValue(first.tax_id_value) !== want) continue;
     let row: Row | null = first;
     for (let attempt = 0; row !== null; attempt++) {
