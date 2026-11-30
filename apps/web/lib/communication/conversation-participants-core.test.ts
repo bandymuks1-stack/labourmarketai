@@ -275,7 +275,8 @@ describe("20261130080000 — what a newly added person may read (static)", () =>
     expect(sql).toMatch(/insert into public\.audit_logs \(actor_id, action, entity, entity_id, payload\)/);
     expect(sql).toMatch(/'conversation_participant_readded'/);
     // only a real group changes the kind: re-adding a 1:1 counterpart keeps it direct (Codex P2 on #3878)
-    expect(sql).toMatch(/if v_kind = 'direct' and v_live \+ 1 > 2 then/);
+    // any third person ever (live or removed) makes it a team thread (Codex P1 on #3878)
+    expect(sql).toMatch(/if v_kind = 'direct'\s+and \(select count\(\*\) from public\.conversation_participants\s+where conversation_id = p_conversation_id\) > 2 then/);
     expect(sql).toMatch(/visible_from = clock_timestamp\(\)/);
     expect(sql).not.toMatch(/visible_from = now\(\)/);
   });

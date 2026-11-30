@@ -51,9 +51,9 @@
 --      the actor is the thread's creator or a platform admin, the 21-person
 --      cap (creator + 20, the creation cap), and writes the same audit_logs
 --      row shape as revoke_conversation_participant. A direct (1:1) thread
---      that gains a third LIVE person becomes a team thread, so the 1:1 dedupe
---      never lands two people in a group someone else is in; re-adding the
---      other person of a 1:1 thread keeps it direct.
+--      that ever holds a third person (live or removed) becomes a team
+--      thread, so no 1:1 lookup resolves a pair to a thread holding someone
+--      else; re-adding the other person of a 1:1 thread keeps it direct.
 --
 -- Removal stays revoke_conversation_participant (20260612170000), unchanged.
 -- Rollback: supabase/rollbacks/20261130080000_conversation_participant_add_and_visible_from_v1.down.sql
@@ -273,9 +273,16 @@ begin
     values (p_conversation_id, p_profile_id, p_actor);
   end if;
 
-  -- Only a real group changes the thread's kind: re-adding the other person
-  -- of a 1:1 thread keeps it direct, so the 1:1 dedupe still finds it.
-  if v_kind = 'direct' and v_live + 1 > 2 then
+  -- A 1:1 thread stays direct only while it has never held anyone but its
+  -- original pair: re-adding the other person keeps it direct (the 1:1 dedupe
+  -- still finds it), but ANY third person ever added, live or removed, makes
+  -- it a team thread. The 1:1 lookups and the work-instruction RPCs match
+  -- participant rows without excluding removed ones, so a direct thread that
+  -- swapped B for C would otherwise still resolve A-B contact to the A-C
+  -- thread (Codex P1 on #3878).
+  if v_kind = 'direct'
+     and (select count(*) from public.conversation_participants
+           where conversation_id = p_conversation_id) > 2 then
     update public.conversations set kind = 'team' where id = p_conversation_id;
     v_to_team := true;
   end if;

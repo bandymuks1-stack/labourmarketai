@@ -292,6 +292,15 @@ check "two live people again: the thread is still direct" "direct" "$(q "select 
 check "the re-add audit row claims no kind change" "0" "$(q "select count(*) from public.audit_logs where entity_id='$DK' and payload ? 'kind_changed_from';")"
 check "a third live person turns it into a team thread" "added team" "$(add $OWNER $DK $NEWBIE) $(q "select kind from public.conversations where id='$DK';")"
 check "that add records the kind change" "1" "$(q "select count(*) from public.audit_logs where entity_id='$DK' and payload->>'kind_changed_from'='direct';")"
+# Swap (Codex P1 on #3878): A removes B and adds C. Only A and C are live, but
+# the 1:1 lookups still see B's removed row, so the thread must stop being a
+# direct thread or A-B contact would resolve to the A-C thread.
+DS=c0000000-0000-4000-8000-000000000008
+$PSQL -c "insert into public.conversations(id, created_by, subject, kind) values ('$DS','$OWNER','swap','direct');" >/dev/null
+$PSQL -c "insert into public.conversation_participants(conversation_id, profile_id, added_by) values ('$DS','$OWNER','$OWNER'), ('$DS','$LIVE','$OWNER');" >/dev/null
+as $OWNER "select public.revoke_conversation_participant('$DS','$LIVE');" >/dev/null
+check "swapping the other person for someone else makes it a team thread" "added team" "$(add $OWNER $DS $NEWBIE) $(q "select kind from public.conversations where id='$DS';")"
+check "so no direct thread pairs OWNER with LIVE any more" "0" "$(q "select count(*) from public.conversations c where c.kind='direct' and c.id='$DS';")"
 
 echo; echo "Result: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
