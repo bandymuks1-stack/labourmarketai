@@ -54,7 +54,7 @@ jobs:
     timeout-minutes: 150
     steps:
       # Only the brake script, to wait on the same deploy brake prod-qa-walk.yml uses.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
       - name: Dispatch the next pair, wait for it, hand over
