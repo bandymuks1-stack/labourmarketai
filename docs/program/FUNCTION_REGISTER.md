@@ -42,6 +42,8 @@ Changes on 2026-11-29: **288 → 295 planned functions.** Seven team and project
 Seeded 2026-10-28 from the 275-row QA matrix of 2026-10-23…28 plus the 2026-10-28 production results; a `PASS` row
 whose evidence names a production run or production use became `LIVE_VERIFIED`, any other `PASS` became `PASS_CI_ONLY`.
 
+Changes on 2026-11-30 (production `2f5acb92`): **13.16 NOT_VERIFIED → LIVE_VERIFIED** (Chrome check: a marked synthetic page error reached the production log, sanitised). **2.27 BLOCKED → NOT_VERIFIED** (owner decision #18 settles ARCH-5; a walk is due). **7.7** stays BLOCKED, marked not relevant under current pricing and VIP (owner decision #19). Company-chain walk 46371704120 passed on `2f5acb92` (3.33, 4.11, 4.16 stay LIVE_VERIFIED). Working functions: 204 → 205.
+
 Changes on 2026-11-30 (correction): **10.8 NOT_VERIFIED → BLOCKED.** #3871 read the AI rows as "runs completed"; production records show no CV run reached the provider (detail in the private record). Working functions stay 204.
 
 Changes on 2026-11-29/30 (owner allowed this update separately from #3865; status metadata only, evidence detail in the private record): **11.8 → LIVE_VERIFIED**, **7.27 → LIVE_VERIFIED**, **13.1 → LIVE_VERIFIED**; **10.6, 10.7, 10.8 BLOCKED → NOT_VERIFIED** (the AI runtime is live; each needs a walk); 7.15 renamed to START with its references; 7.2 gains an isolated proof; 7.28 stays FAIL; 13.16 gains production facts. Working functions: 201 → 204.
@@ -460,7 +462,7 @@ No other FAIL or BLOCKED row stops a core web action today. The earlier list of 
 | SR-10 | `/jobs` free text finds the ads that exist | FAIL | `USER_BLOCKER_WEB` | a visitor gets 0 or too few results for ads that exist, because only the occupation label is searched | `byggarbetare` 0 results with 12 live ads carrying it in the title (production, 2026-11-04) | J-13: cost comparison, then a fix for owner approval |
 | 1.8 | Multi-capability organization | BLOCKED | `OWNER_GATED` | owner decision ORG-2 (one organization with several capabilities) | register row; no production test until the decision | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 2.10 | External profile links | BLOCKED | `OWNER_GATED` | per-company grant for external links, RED #2471 | RED draft #2471, not applied | Owner: the decision in the Reason column. Then the coordinator applies or walks |
-| 2.27 | Org historical evidence import | BLOCKED | `OWNER_GATED` | owner decision ARCH-5 (organization history import) | register row | Owner: the decision in the Reason column. Then the coordinator applies or walks |
+| 2.27 | Org historical evidence import | NOT_VERIFIED | — | owner decision 2026-11-30 (#18, B now) settles ARCH-5 for this row (decision 0030); a production walk is due | register row | Coordinator: walk an import into a synthetic organization |
 | 2.28 | Historical consolidation | BLOCKED | `OWNER_GATED` | 165 historical dates wait for the owner OK on RED #2362 | RED draft #2362 | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 2.30 | Voice Work Journal | BLOCKED | `OWNER_GATED` | voice journal needs a speech-to-text host; the typed journal works | typed journal: prod walk fresh-activation 41279196446 (J-1) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 2.37 | Subject refuses an imported record | BLOCKED | `OWNER_GATED` | a LINKED person contests (and withdraws the contest of) an organization's imported record about them: built and CI-proven; a person WITHOUT an account waits on owner decision ARCH-5 | isolated walk EX-6 (#3440); register row | Owner: the decision in the Reason column. Then the coordinator applies or walks |
@@ -527,7 +529,7 @@ No other FAIL or BLOCKED row stops a core web action today. The earlier list of 
 | 10.16 | AI agents as participants | BLOCKED | `OPTIONAL_OR_UNPLANNED` | AI agents as market participants: owner AGENT-1..4 | registry NOT_BUILT | None now. Owner schedules it if wanted |
 | 11.10 | RPL equivalence structure | BLOCKED | `OPTIONAL_OR_UNPLANNED` | RPL equivalence structure: deferred under ARCH-2 until an assessor and requirement set are named | decision 0028 §D-15 | None now. Owner schedules it if wanted |
 | SEO-8 | Job board page 2+ canonical | PASS | — | fixed by #2984 | production check 2026-11-10, build `c175c4a7`: `/en/jobs?page=2` is self-canonical | — |
-| 7.7 | Manual pilot grant (admin) | BLOCKED | `TEST_ONLY` | the walk has no admin session; the grant itself was used for the pilot (paid 2026-10-23) | register row | Coordinator: fix the walk harness, re-run |
+| 7.7 | Manual pilot grant (admin) | BLOCKED | `OPTIONAL_OR_UNPLANNED` | owner decision 2026-11-30 (#19): assessed against current pricing (no public trial) and the permanent VIP; not needed now | register row | None now |
 | 8.9 | Public org profile | BLOCKED | `TEST_ONLY` | no organization has published a public profile, so the walk skips S-10; the product is not shown to fail | prod walk public-org-locales 40205429467 (S-10 skipped) | Coordinator: fix the walk harness, re-run |
 
 The six re-runs of 2026-11-04 ran on build `d69327239`; their run ids are in "Latest production walk per spec".
@@ -854,7 +856,7 @@ Owner rule: a page is not done because CI passed or a sitemap answered 200. Thes
 | 13.13 | Feature-availability catalogue | not proven end to end | Coordinator: Chrome check of the catalogue's surfaces |
 | 13.14 | Owner waivers / product gate | production facts, no walk or Chrome check | Coordinator: restore the live parity read for CI |
 | 13.15 | Old-browser compatibility | production facts, no walk or Chrome check | Coordinator: a Chrome check on an old-browser profile |
-| 13.16 | Browser crash reports | not proven end to end | Coordinator: find primary evidence or mark not built |
+| 13.16 | Browser crash reports | verified 2026-11-30 (Chrome check on production) | — |
 
 ### EU language coverage, 24 official languages plus Norwegian (2026-11-05)
 
@@ -976,7 +978,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 2.24 | Experience records + disputes | LIVE_VERIFIED | 2026-11-29 | 2026-11-29 (Claude Code inventory): #3301 merged, its migration applied (ledger 20261128152916), and production walk 46172892805 passed: both participants read the independent administrator's decision and the published reply. Earlier, 2026-11-13: EVID-6 closed in production (ledger 20261003090939; policy read back 2026-11-13). Still FAIL: no product path decides a dispute or publishes a reply (draft PR #3301); earlier: 2026-11-01 reconciled with product-truth: open RED moderation item (EVID-6); details in the private record; the earlier production proof below stays valid for what it covered; earlier: prod walk profile-cv-history 41282258795 2026-11-01 on 38bfb9d93 (21/21) P-15; earlier: profile-cv-history run 40182648408 10-25 (21/21 green): P-15 experience records open with right of reply | yes |  |
 | 2.25 | Work in numbers | LIVE_VERIFIED | 2026-11-01 | prod walk profile-cv-history 41282258795 2026-11-01 on 38bfb9d93 (21/21) P-17; earlier: profile-cv-history run 40182648408 10-25 (21/21 green): P-17 work in numbers from own recorded work | yes |  |
 | 2.26 | One continuous professional history | LIVE_VERIFIED | 2026-11-01 | prod walk profile-cv-history 41282258795 2026-11-01 on 38bfb9d93 (21/21) P-18; #2894 duration-pending records shown without hours, totals unchanged (CI); earlier: profile-cv-history run 40182648408 10-25 (21/21 green): P-18 one continuous history: one total, every hour once | yes |  |
-| 2.27 | Org historical evidence import | BLOCKED | — | ARCH-5 owner | unproven |  |
+| 2.27 | Org historical evidence import | NOT_VERIFIED | 2026-11-30 | owner decision 2026-11-30 (#18, B now): organization history is kept and becomes visible in the Living CV once linked, under the confirmation rules (decision 0030); a contested record is marked. No production walk of the import yet | no | Coordinator: walk |
 | 2.28 | Historical consolidation | BLOCKED | — | owner OK on #2362 | unproven |  |
 | 2.29 | Living CV potential capabilities | LIVE_VERIFIED | 2026-11-01 | prod walk living-cv-growth 41281984217 2026-11-01 on 38bfb9d93 (3/3, lt/en/ru); earlier: living-cv-growth run 39791708600 (green) 10-22 | yes |  |
 | 2.30 | Voice Work Journal | BLOCKED | — | STT host (owner) | unproven |  |
@@ -1131,7 +1133,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 7.4 | Stripe TEST checkout/portal/webhook | OPTIONAL_TEST | 2026-10-28 | billing-test-mode never executed: the pilot organization is not armed in Stripe TEST; production stays LIVE (owner 10-28) | — | extra TEST scenario; does not block launch and is not a payment defect |
 | 7.5 | Live charging | LIVE_VERIFIED | 2026-11-16 | owner decision 2026-11-16: the earlier real Stripe LIVE payment (pilot, 2026-10-23: charge succeeded, webhook fired, pilot plan activated, owner-confirmed) is the accepted proof that charging works; no further payment-chain test and no switch of production to Stripe TEST unless the payment logic changes or a concrete payment defect appears. Scope: the charge itself; self-serve purchase of the paid plan stays off by owner decision MKT-7 (7.28 terms) | yes | — |
 | 7.6 | Billing recovery cron | BLOCKED | — | #2696 removed the GH cadence that hit nginx-404; recovery still needs the VPS cron line + BILLING_RECOVERY_ENABLED | unproven | owner VPS step |
-| 7.7 | Manual pilot grant (admin) | BLOCKED | — | no admin session | unproven |  |
+| 7.7 | Manual pilot grant (admin) | BLOCKED | 2026-11-30 | not relevant under the current pricing (no public trial) and the permanent VIP (owner decision 2026-11-30, #19); the earlier pilot grant stays in its history | — | None now |
 | 7.8 | LMC credit ledger | BLOCKED | — | owner design | unproven |  |
 | 7.9 | LMC top-ups, VIP, ai_plus, tiers | NOT_IMPLEMENTED | — | registry NOT_BUILT: LMC top-ups, VIP media EUR 24.99, ai_plus, agency tiers, referral rates | no | owner prices; LMC owner-locked |
 | 7.10 | 3 profile views + VIP | DUPLICATE | 2026-11-01 | duplicate of 4.22 (same function); kept for history, NOT counted in the totals; earlier: built in RED draft #2474 (3 free profile views + org VIP), not merged/applied | no | owner approval + figures |
@@ -1285,7 +1287,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 13.13 | Feature-availability catalogue | NOT_VERIFIED | 2026-11-01 | 2026-11-01 code read: the catalogue's UI consumers (feature-availability-grid, role-catalogue-card) are rendered by no page, so it has no dashboard effect to walk (built, not connected); catalog guards green; effect only in signed-in dashboards, no prod walk | unproven |  |
 | 13.14 | Owner waivers / product gate | LIVE_VERIFIED | — | product gate + self-test pass; waivers 35/35; live anon secdef gate PASS 589/9 | yes | live parity gate skipped: CI role lacks USAGE on supabase_migrations (owner GOV-1) |
 | 13.15 | Old-browser compatibility | LIVE_VERIFIED | — | shim live | yes |  |
-| 13.16 | Browser crash reports | NOT_VERIFIED | 2026-11-30 | production facts 2026-11-23…30 (private record); pipeline `lib/telemetry/report-client-error.ts` | facts yes; walk no | Coordinator: one Chrome check |
+| 13.16 | Browser crash reports | LIVE_VERIFIED | 2026-11-30 | Chrome check 2026-11-30 on production `2f5acb92`: one marked synthetic page error on `/en/for-workers` reached the production log once, sanitised (digits masked; no query string, IP or typed text); pipeline `lib/telemetry/client-error-early-script.ts` → `/api/client-errors` | yes |  |
 | 13.17 | Env parity after hosting move | FAIL | 2026-10-27 | 2026-10-27 read-only: last real AI call gemini 2026-10-15 16:07; since then provider=disabled reason=mode_disabled (AI_PROVIDER_MODE not live) - 25 calls to 10-27; lifetime AI spend actual $0.16 (Oct $0.09/234 calls). In… | no | OWNER+LEGAL: AI off coincides with owner 10-15 Gemini personal-data restriction (needs billed key + AI_GEMINI_PAID_TIER_CONFIRMED=1 / DPA). SMTP: LM_SMTP_PASS + INVITE_EMAIL_PROVIDER=smtp via lm-env-set.sh |
 
 ## Future modules (planned after the V2 launch, NOT counted in the 288)
