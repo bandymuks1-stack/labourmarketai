@@ -110,7 +110,7 @@ e-mail, a profession, a CV or a `reach` flag.
 
 | Status | Body | Meaning |
 |---|---|---|
-| `201` | `{ ok: true, outcome: "created", invitationId, inviteUrl, delivery: "sent" \| "delivery_failed" \| "not_sent", leadId }` | Stored. `inviteUrl` is the one-time capability — returned **only** here. `delivery` is the truthful e-mail result (`not_sent` when no provider is configured or no e-mail was given): **the source delivers the link itself unless `delivery` is `sent`.** |
+| `201` | `{ ok: true, outcome: "created", invitationId, inviteUrl, delivery: "sent" \| "delivery_failed" \| "not_sent", leadId }` | Stored. `inviteUrl` is the one-time capability — returned **only** here. `delivery` is the truthful e-mail result (`not_sent` when no provider is configured or no e-mail was given): **the source delivers the link itself unless `delivery` is `sent`.** For referrals received after this change (2026-11-30), LabourMarket.ai's automatic delivery retry re-sends this same link, so it stays valid until the invitation expires. |
 | `200` | `{ ok: true, outcome: "duplicate", invitationId, status, leadId }` | Replay of a known `(source, leadId)`. Nothing written, **no link** (the first link is not recoverable; a replay must not mint a second capability). |
 | `400` | `{ ok: false, reason: "invalid_json" \| "invalid_envelope", issues?: ["path: code"] }` | Schema refusal. Issues name paths and codes only, never values. |
 | `401` | `{ ok: false, reason: "unknown_source" \| "not_configured" \| "unauthorized" }` | Auth refusal, before the body is read. |

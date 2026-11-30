@@ -28,6 +28,14 @@ vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({ get: cookieGetMock })),
 }));
 
+// The retry of a still-pending invitation at sign-in (P1, 2026-11-30): its
+// own behaviour is pinned in lib/onboarding/invited-worker-acceptance.test.ts;
+// here only WHEN the callback calls it.
+const retryMock = vi.fn<(...args: unknown[]) => Promise<{ kind: string }>>(async () => ({ kind: "none" }));
+vi.mock("@/lib/onboarding/invited-worker-context", () => ({
+  retryInvitedAcceptanceAtSignIn: (...args: unknown[]) => retryMock(...args),
+}));
+
 import { GET } from "@/app/[locale]/auth/callback/route";
 
 const ORIGIN = "https://labourmarket.ai";
@@ -37,6 +45,7 @@ function buildRequest(qs: string): Request {
 }
 
 beforeEach(() => {
+  retryMock.mockClear();
   exchangeMock.mockReset();
   verifyOtpMock.mockReset();
   getUserMock.mockReset();
@@ -653,5 +662,74 @@ describe("auth/callback route — behind the VPS proxy (bind host in request.url
       { params: Promise.resolve({ locale: "en" }) },
     );
     expect(res.headers.get("location") ?? "").toMatch(/^https:\/\/labourmarket\.ai\/en\/auth\/login/);
+  });
+});
+
+/** P1 (2026-11-30): the invitation the person came through is accepted on the
+ *  server; a sign-in through this callback (Google, LinkedIn, the e-mail
+ *  confirmation link, the mailbox proof) retries a still-pending one. */
+describe("auth/callback route — invitation acceptance retry at sign-in", () => {
+  const TOKEN = "AbCdEfGhIjKlMnOpQrStUv0123456789_-xyzXYZab";
+  const invite = `/en/invite/${TOKEN}`;
+
+  it("e-mail confirmation, not onboarded: next=/invite/<token> survives into onboarding, no retry here", async () => {
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-new" } } });
+    profile(null);
+    const res = await GET(
+      buildRequest(`token_hash=${HASH}&type=signup&flow=email_confirm&next=${encodeURIComponent(invite)}`),
+      { params: Promise.resolve({ locale: "en" }) },
+    );
+    const loc = new URL(res.headers.get("location")!);
+    expect(loc.pathname).toBe("/en/onboarding");
+    expect(loc.searchParams.get("next")).toBe(invite);
+    expect(retryMock).not.toHaveBeenCalled();
+  });
+
+  it("OAuth (Google / LinkedIn code exchange), not onboarded: the token rides to onboarding", async () => {
+    exchangeMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-oauth" } } });
+    profile(null);
+    const res = await GET(buildRequest(`code=OAUTHCODE&next=${encodeURIComponent(invite)}`), {
+      params: Promise.resolve({ locale: "en" }),
+    });
+    const loc = new URL(res.headers.get("location")!);
+    expect(loc.pathname).toBe("/en/onboarding");
+    expect(loc.searchParams.get("next")).toBe(invite);
+    expect(retryMock).not.toHaveBeenCalled();
+  });
+
+  it("OAuth sign-in of an onboarded person retries with the token from next", async () => {
+    exchangeMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-back" } } });
+    profile("2025-01-01T00:00:00Z");
+    const res = await GET(buildRequest(`code=OAUTHCODE&next=${encodeURIComponent(invite)}`), {
+      params: Promise.resolve({ locale: "en" }),
+    });
+    expect(retryMock).toHaveBeenCalledTimes(1);
+    expect(retryMock.mock.calls[0][0]).toBe(invite);
+    expect(new URL(res.headers.get("location")!).pathname).toBe(invite);
+  });
+
+  it("e-mail link sign-in of an onboarded person with no next retries without a token", async () => {
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-back" } } });
+    profile("2025-01-01T00:00:00Z");
+    await GET(buildRequest(`token_hash=${HASH}&type=magiclink`), {
+      params: Promise.resolve({ locale: "en" }),
+    });
+    expect(retryMock).toHaveBeenCalledTimes(1);
+    expect(retryMock.mock.calls[0][0]).toBeNull();
+  });
+
+  it("a failing retry never blocks the sign-in", async () => {
+    exchangeMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-back" } } });
+    profile("2025-01-01T00:00:00Z");
+    retryMock.mockResolvedValueOnce({ kind: "failed", reason: "email_unverified" } as never);
+    const res = await GET(buildRequest("code=OAUTHCODE&next=%2Fen%2Fdashboard"), {
+      params: Promise.resolve({ locale: "en" }),
+    });
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/en/dashboard");
   });
 });

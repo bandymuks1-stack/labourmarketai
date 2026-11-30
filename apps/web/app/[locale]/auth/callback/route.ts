@@ -25,6 +25,7 @@ import {
   type VerifyResultParam,
 } from "@/lib/auth/email-verification";
 import { routing } from "@/lib/i18n/routing";
+import { retryInvitedAcceptanceAtSignIn } from "@/lib/onboarding/invited-worker-context";
 
 /**
  * E-mail confirmation / OAuth callback. Supabase redirects here after the
@@ -322,6 +323,13 @@ export async function GET(
       if (nextParam) onboarding.searchParams.set("next", nextParam);
       return withLocaleCookie(NextResponse.redirect(onboarding));
     }
+
+    // THE RETRY AT THE NEXT SIGN-IN (P1, 2026-11-30): an onboarded person
+    // whose partner invitation is still pending — a failed accept at the
+    // onboarding finish, or an address proved only now (the mailbox-proof
+    // return lands here) — gets it accepted through the same server helper.
+    // Only a join_platform invitation; never throws, never blocks sign-in.
+    await retryInvitedAcceptanceAtSignIn(nextParam, landingLocale);
 
     // A `next` value carrying its OWN locale prefix is an explicit deep link
     // and keeps it; a bare path gets the landing locale prefixed.
