@@ -1219,7 +1219,7 @@ Evaluate in this order: Poland, Lithuania, Forem, Latvia, then Finland and VDAB;
 | 10.4 | MCP scopes | NOT_IMPLEMENTED | 2026-11-02 | registry NOT_BUILT: MCP OAuth scope enforcement | no | auth path = RED; design draft #2923; final set = owner decision X-2 |
 | 10.5 | ChatGPT/Claude listings | BLOCKED | — | owner portals | unproven |  |
 | 10.6 | AI runtime | NOT_VERIFIED | 2026-11-30 | production AI records 2026-11-22…30: conversation intent reached the live provider (detail in the private record). Earlier walks 40191899327, 40301607964 | facts yes; walk no | Coordinator: walk the intent door |
-| 10.7 | Conversation intent LLM | NOT_VERIFIED | 2026-11-30 | production runs 2026-11-22 through the live provider: one passed schema validation, one failed it, one was truncated | partly; walk no | Coordinator: walk |
+| 10.7 | Conversation intent LLM | NOT_VERIFIED | 2026-11-30 | production runs 2026-11-22 reached the live provider; outcomes in the private record | partly; walk no | Coordinator: walk |
 | 10.8 | CV AI structuring | BLOCKED | 2026-11-30 | correction of #3871: no production CV run reached the provider (detail in the private record). The import falls back to the non-AI path | no | Owner decision (private record) |
 | 10.9 | Journal AI suggestions | BLOCKED | — | 10.6 | unproven |  |
 | 10.10 | Explanation AI | BLOCKED | — | 10.6 | unproven |  |
