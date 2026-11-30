@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 import {
   decideVerificationApply,
   evaluateTaxReview,
+  isLtStandardRate,
   joinReviewReasons,
   normalizeTaxIdValue,
   parseCheckoutSessionTax,
@@ -277,6 +278,31 @@ describe("review routing (owner point 6)", () => {
   it("LT customer charged a rate other than 21% → review", () => {
     const s = session({ country: "LT", amountTax: 855, taxes: [{ amount: 855, percentage: 9, reason: "reduced_rated", taxable: 9500 }] });
     expect(review(s, null).reasons).toEqual(["lt_rate_not_21"]);
+  });
+
+  it("LT 21% on small, discounted or prorated amounts is not a rate mismatch (minor-unit rounding)", () => {
+    // Codex #2685: 21 cents on 99 cents re-derives to 21.21%.
+    for (const [taxable, tax] of [[99, 21], [1, 0], [3, 1], [7, 1], [1234, 259], [4597, 965], [9500, 1995]] as const) {
+      expect(isLtStandardRate({ rate: Math.round((tax / taxable) * 10000) / 100, amount: tax, taxableAmount: taxable })).toBe(true);
+    }
+    const inv = { ...INVOICE_LT_21, subtotal: 99, total: 120, total_excluding_tax: 99, total_taxes: [{ amount: 21, taxable_amount: 99, taxability_reason: "standard_rated", tax_rate_details: { tax_rate: "txr_lt" } }] };
+    const e = parseInvoiceTax(inv)!;
+    expect(e.taxes?.[0].rate).toBeCloseTo(21.21);
+    expect(evaluateTaxReview(reviewInputFromEvidence(e, "verified"))).toEqual({ reviewRequired: false, reasons: [] });
+  });
+
+  it("a real 9% or 0% LT line is still flagged, also on small amounts", () => {
+    expect(isLtStandardRate({ rate: 9, amount: 855, taxableAmount: 9500 })).toBe(false);
+    expect(isLtStandardRate({ rate: 9.09, amount: 9, taxableAmount: 99 })).toBe(false);
+    expect(isLtStandardRate({ rate: 0, amount: 0, taxableAmount: 9500 })).toBe(false);
+    expect(isLtStandardRate({ rate: 9, amount: 0, taxableAmount: null })).toBe(false);
+    expect(isLtStandardRate({ rate: 21, amount: 0, taxableAmount: null })).toBe(true);
+    // A 0% line beside a 21% line (total tax > 0) is flagged by the line check.
+    const mixed = session({ country: "LT", amountTax: 1995, taxes: [
+      { amount: 1995, percentage: 21, reason: "standard_rated", taxable: 9500 },
+      { amount: 0, percentage: 0, reason: "zero_rated", taxable: 5000 },
+    ] });
+    expect(review(mixed, null).reasons).toEqual(["lt_rate_not_21"]);
   });
 
   it("foreign customer charged VAT without a VAT id, or with an unconfirmed one → review", () => {

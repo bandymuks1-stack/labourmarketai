@@ -308,10 +308,34 @@ export interface ReviewInput {
   readonly amountTotal: number | null;
   readonly amountTax: number | null;
   readonly hasTaxBreakdown: boolean;
-  /** The rates of the tax lines (null = unknown); absent = not checked. */
-  readonly taxRates?: readonly (number | null)[];
+  /** The tax lines (rate as reported or derived, amounts in minor units); absent = not checked. */
+  readonly taxLines?: readonly RateCheckLine[];
   readonly taxIdValue: string | null;
   readonly taxIdVerificationStatus: TaxIdVerificationStatus | null;
+}
+
+/** One tax line as the LT rate check reads it. */
+export interface RateCheckLine {
+  readonly rate: number | null;
+  readonly amount: number;
+  readonly taxableAmount: number | null;
+}
+
+/**
+ * Whether one LT tax line is the standard 21%. With a taxable amount the check
+ * is on MONEY, not on a percentage: the tax must equal round(taxable × 21%)
+ * within ±1 minor unit (Stripe rounds each line to the currency's minor unit,
+ * so a rate re-derived from small amounts — 21 cents on 99 → 21.21% — is not a
+ * mismatch). Without a taxable amount, the reported rate is compared. A line
+ * with neither is not judged here (rules B/C already cover missing data).
+ */
+export function isLtStandardRate(line: RateCheckLine): boolean {
+  if (line.taxableAmount !== null && line.taxableAmount >= 0) {
+    const expected = Math.round((line.taxableAmount * LT_STANDARD_VAT_RATE) / 100);
+    return Math.abs(line.amount - expected) <= 1;
+  }
+  if (line.rate === null) return true;
+  return Math.abs(line.rate - LT_STANDARD_VAT_RATE) <= 0.05;
 }
 
 export interface ReviewDecision {
@@ -365,7 +389,7 @@ export function evaluateTaxReview(input: ReviewInput): ReviewDecision {
       const zero = tax === 0;
       if (country === SELLER_COUNTRY) {
         if (zero) reasons.push("lt_zero_tax");
-        else if ((input.taxRates ?? []).some((r) => r !== null && Math.abs(r - LT_STANDARD_VAT_RATE) > 0.05)) {
+        else if ((input.taxLines ?? []).some((l) => !isLtStandardRate(l))) {
           reasons.push("lt_rate_not_21");
         }
       } else if (!input.taxIdValue) {
@@ -405,7 +429,7 @@ export function reviewInputFromEvidence(
     amountTotal: e.amountTotal,
     amountTax: e.amountTax,
     hasTaxBreakdown: Array.isArray(e.taxes) && e.taxes.length > 0,
-    taxRates: (e.taxes ?? []).map((l) => l.rate),
+    taxLines: (e.taxes ?? []).map((l) => ({ rate: l.rate, amount: l.amount, taxableAmount: l.taxableAmount })),
     taxIdValue: e.taxIdValue,
     taxIdVerificationStatus: status,
   };
@@ -556,9 +580,10 @@ export function decideVerificationApply(
     amountTotal: row.amount_total ?? null,
     amountTax: row.amount_tax,
     hasTaxBreakdown: Boolean(taxes && taxes.length > 0),
-    taxRates: (taxes ?? []).map((l) => {
-      const r = l && typeof l === "object" ? (l as Record<string, unknown>).rate : null;
-      return typeof r === "number" && Number.isFinite(r) ? r : null;
+    taxLines: (taxes ?? []).map((l) => {
+      const o = l && typeof l === "object" ? (l as Record<string, unknown>) : {};
+      const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+      return { rate: n(o.rate), amount: n(o.amount) ?? 0, taxableAmount: n(o.taxableAmount) };
     }),
     taxIdValue: row.tax_id_value,
     taxIdVerificationStatus: incoming.status,
