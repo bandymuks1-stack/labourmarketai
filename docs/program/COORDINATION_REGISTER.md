@@ -67,6 +67,12 @@ The owner ordered all cloud agents, merges and deploys to stop. Coordination mov
 - **Not checked, with reason:** a FREE organization's limits and checkout initiation in production; both need an owner decision on a synthetic non-VIP pilot organization (detail in the private record).
 - **Codex app:** project "LabourMarket.ai" now opens the canonical repository (app-state backup on the owner's computer). A session of the app's own runtime there loaded the repository `AGENTS.md` and named this register. Old thread history unchanged.
 
+### Local coordinator result, 2026-11-30
+
+- **#3749** (supabase-js 2.119.2) merged `2f5acb92`: the isolated E-2 failure was a test race (the session was saved before onboarding was stored), fixed in the two tests; `signup-isolated` both shards and `employer-journey-isolated` passed. Production `2f5acb92`: deploy run 46369702407 smoke and signed-in checks passed; company-chain walk 46371704120 passed. A fresh employer sign-up in production needs a new owner-provisioned synthetic company account (the walk never creates one).
+- **#3872** merged `e2cb41a7` (2.28 option C, no date changed); #2362 closed, branch kept. **#3873** merged `22c3b9cc` after a clean review of its final commit; #3865 closed, branch kept. GitHub Support request: owner action (text in the private record).
+- **13.16** LIVE_VERIFIED (Chrome check on production). **2.27** NOT_VERIFIED (owner decision #18). **#3220** (decision #17, RED auth-core) updated to current main; merge needs the owner approval by number.
+
 ### Owner decisions, 2026-11-30 (answers to the owner questionnaire)
 
 Binding until the owner changes them. Full text, conditions and parameters: private record `~/.config/labourmarket/private-evidence/owner-decisions-2026-11-30.md` (SHA-256 prefix `8b089c3af20d8152`), section N = row N below. Parameters the owner marked as proposals stay proposals. Status as of 2026-11-30; a function's status stays in FUNCTION_REGISTER.
