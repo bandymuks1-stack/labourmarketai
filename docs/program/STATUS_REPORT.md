@@ -96,20 +96,7 @@ Paskutinis užbaigtas produkcijos bandymas kiekvienam scenarijui ir ekranui, nep
 
 ## Pokyčiai nuo ankstesnės ataskaitos
 
-Lyginama su ataskaita, sugeneruota 2026-11-30 09:41.
-
-- Veikia produkcijoje: 204 → 208.
-- Atvirų PR: 78 → 78; sujungta per laikotarpį 7.
-- Produkcijos diegimų per laikotarpį: 7 sėkmingi, 0 nepavykę.
-
-Funkcijų būsenų pokyčiai:
-- 1.8 Viena organizacija, keli veiklos tipai: BLOKUOTA → **VEIKIA PRODUKCIJOJE**
-- 2.27 Įmonės istorinių įrašų įkėlimas: BLOKUOTA → **TIK KODE**
-- 2.37 Įrašo atsisakymas: BLOKUOTA → **TIK KODE**
-- 10.25 Debesų dirbtinis intelektas: BLOKUOTA → **VEIKIA PRODUKCIJOJE**
-- 11.9 Mokymosi peržiūra žmogaus akimis: BLOKUOTA → **TIK KODE**
-- 13.16 Naršyklės klaidų pranešimai: TIK KODE → **VEIKIA PRODUKCIJOJE**
-- 13.17 Aplinkos suderinimas po perkėlimo: NEVEIKIA → **VEIKIA PRODUKCIJOJE**
+Ankstesnė ataskaita sugeneruota tuo pačiu metu (2026-11-30 21:41) — palyginimo nėra.
 
 ## B. Trumpa vadovo suvestinė
 
@@ -554,7 +541,7 @@ Papildomos patikros, matuotos ne funkcijų eilutėse (paskutinis matavimas regis
 | 4.18 | Duomenų atskleidimas darbdaviui | BLOKUOTA | Nėra produkcijos įrodymo | A / C (paieška, atranka) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 4.22 | Trys nemokami profilių peržiūrėjimai | NEĮGYVENDINTA | owner approval + figures | A / C (paieška, atranka) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 4.30 | Kandidatas, sprendimas, poreikio uždarymas | TIK KODE | agency commissions (RED #3353, not merged) and agency-to-agency are not built/proven, so the whole row stays unverified | A / C (paieška, atranka) | GREEN executor: decision and history UI. Coordinator: walk |
-| 5.4 | Žinutės ir gijos | VEIKIA PRODUKCIJOJE (dalinai) | adding / removing people in a thread (owner approval 2026-11-30): RED draft PR #3878, migration 20261130080000 NOT applied; db-proof chat-participant-revocation 69/69 on PG16; walk chat-revocation (no service key) not yet run | E (pranešimai) | Pašalinti likusį trūkumą |
+| 5.4 | Žinutės ir gijos | VEIKIA PRODUKCIJOJE (dalinai) | adding / removing people in a thread (owner approval 2026-11-30): #3878 merged 2026-11-30, migration in the production ledger (migration-parity 46487840339, 506/506); db-proof chat-participant-revocation 69/69 on PG16; prod walk chat-revocation desktop FAILED 46493799864 2026-11-30 on c20a1e5c and 46497308521 2026-11-30 on 37b01d1e; cause not yet investigated; the add/remove part stays unproven until a walk passes | E (pranešimai) | Pašalinti likusį trūkumą |
 | 5.5 | Žinučių vertimas | BLOKUOTA | AI provider keys (owner) — honest off-state proven, the AI function itself not | E (pranešimai) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 5.7 | Pranešimai el. paštu | VEIKIA PRODUKCIJOJE (dalinai) | not walked in production | E (pranešimai) | Pašalinti likusį trūkumą |
 | 5.8 | Pranešimai telefone | BLOKUOTA | owner: VAPID keys + real delivery test | E (pranešimai) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
@@ -783,7 +770,7 @@ Stulpeliai: Apimtyje · Kode · Sujungta su main · Įdiegta · CI · Patikrinta
 | 5.1 | Pokalbio pradžia | Pradedi nuo pokalbio ir paprašai, ko reikia. — darbuotojas, ieškantis darbo, įmonė, vadovas | taip | taip | taip | taip | taip | taip | taip | VEIKIA PRODUKCIJOJE | — | run 40191899327 (tikrinta 2026-10-25) | E (pranešimai) | Nereikia; kartoti tik po susijusio pakeitimo |
 | 5.2 | Pokalbio istorija | Pokalbis išlieka ir gali grįžti prie jo vėliau. — darbuotojas, įmonė | taip | taip | taip | taip | taip | taip | taip | VEIKIA PRODUKCIJOJE | — | run 41322286924, run 40662743591, run 40042455002, build 4a5b45828 (tikrinta 2026-11-01) | E (pranešimai) | Nereikia; kartoti tik po susijusio pakeitimo |
 | 5.3 | Vienkartiniai patvirtinimai | Svarbų veiksmą patvirtini vieną kartą. — darbuotojas, įmonė, vadovas | taip | taip | taip | taip | taip | taip | taip | VEIKIA PRODUKCIJOJE | — |  (tikrinta 2026-10-21) | E (pranešimai) | Nereikia; kartoti tik po susijusio pakeitimo |
-| 5.4 | Žinutės ir gijos | Susirašinėji su kitais žmonėmis ir įmonėmis. — darbuotojas, įmonė, agentūra | taip | taip | taip | taip | taip | taip | dalinai | VEIKIA PRODUKCIJOJE | adding / removing people in a thread (owner approval 2026-11-30): RED draft PR #3878, migration 20261130080000 NOT applied; db-proof chat-participant-revocation 69/69 on PG16; walk chat-revocation (no service key) not yet run | run 41717112150, build a10b6c47d (tikrinta 2026-11-03) | E (pranešimai) | Pašalinti likusį trūkumą |
+| 5.4 | Žinutės ir gijos | Susirašinėji su kitais žmonėmis ir įmonėmis. — darbuotojas, įmonė, agentūra | taip | taip | taip | taip | taip | taip | dalinai | VEIKIA PRODUKCIJOJE | adding / removing people in a thread (owner approval 2026-11-30): #3878 merged 2026-11-30, migration in the production ledger (migration-parity 46487840339, 506/506); db-proof chat-participant-revocation 69/69 on PG16; prod walk chat-revocation desktop FAILED 46493799864 2026-11-30 on c20a1e5c and 46497308521 2026-11-30 on 37b01d1e; cause not yet investigated; the add/remove part stays unproven until a walk passes | run 41717112150, build a10b6c47d (tikrinta 2026-11-03) | E (pranešimai) | Pašalinti likusį trūkumą |
 | 5.5 | Žinučių vertimas | Žinutė išverčiama, o originalas lieka matomas. — darbuotojas, įmonė | taip | nenustatyta | nenustatyta | nenustatyta | nenustatyta | ne | ne | BLOKUOTA | AI provider keys (owner) — honest off-state proven, the AI function itself not | run 40191899327, run 40301607964 (tikrinta 2026-10-26) | E (pranešimai) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 5.6 | Pranešimai programoje | Matai naujus pranešimus programoje. — darbuotojas, ieškantis darbo, įmonė | taip | taip | taip | taip | taip | taip | taip | VEIKIA PRODUKCIJOJE | — | run 40012716741, run 40204616787 (tikrinta 2026-10-25) | E (pranešimai) | Nereikia; kartoti tik po susijusio pakeitimo |
 | 5.7 | Pranešimai el. paštu | Gauni svarbias žinias el. paštu. — darbuotojas, ieškantis darbo, įmonė | taip | taip | taip | nenustatyta | taip | taip | dalinai | VEIKIA PRODUKCIJOJE | not walked in production | #2883, run 41488266687, run 40833394554 (tikrinta 2026-11-02) | E (pranešimai) | Pašalinti likusį trūkumą |
@@ -895,7 +882,7 @@ Stulpeliai: Apimtyje · Kode · Sujungta su main · Įdiegta · CI · Patikrinta
 | 9.23 | Duomenų bazės funkcijų kontrolė | Saugo, kad duomenų funkcijos nebūtų per laisvos. — sistema | taip | taip | taip | taip | taip | taip | dalinai | VEIKIA PRODUKCIJOJE | 3 functions mutable search_path (RED R-2) |  (tikrinta 2026-10-23) | R2 (saugumas) | Coordinator: RED R-2, private record |
 | 9.24 | Saugumo incidentų tvarkymas | Reaguojama į saugumo incidentus. — sistema | taip | taip | taip | taip | taip | taip | dalinai | VEIKIA PRODUKCIJOJE | CSP has no report-uri |  (tikrinta —) | R2 (saugumas) | Coordinator: private record |
 | 9.25 | Saugumo perspėjimai | Stebimi saugumo perspėjimai apie kodą. — sistema | taip | taip | taip | ne | nenustatyta | ne | ne | NEVEIKIA | open security/permission item — details kept out of the public repository (owner rule) | #2879, #2880, #2881 (tikrinta 2026-11-01) | R2 (saugumas) | Coordinator: private record |
-| 10.1 | Atvira sąsaja dirbtinio intelekto programoms | Programa gali veikti tavo vardu su tavo leidimu. — darbuotojas, įmonė | taip | taip | taip | taip | taip | taip | dalinai | VEIKIA PRODUKCIJOJE | tools/list 233 tools on c3df7431d; the row title's 229 predates #2889/#2895 | run 41307643008, build c3df7431d (tikrinta 2026-11-01) | F (AI, MCP) | Pašalinti likusį trūkumą |
+| 10.1 | Atvira sąsaja dirbtinio intelekto programoms | Programa gali veikti tavo vardu su tavo leidimu. — darbuotojas, įmonė | taip | taip | taip | taip | taip | taip | dalinai | VEIKIA PRODUKCIJOJE | tools/list 233 tools on c3df7431d; the row title's 229 predates #2889/#2895 | #3880, run 46399436485, run 46386494641, run 46386474411, build c3df7431d (tikrinta 2026-11-01) | F (AI, MCP) | Pašalinti likusį trūkumą |
 | 10.2 | Dirbtinio intelekto scenarijai | Paruošti scenarijai dirbtinio intelekto programoms. — darbuotojas, įmonė | taip | taip | taip | taip | taip | taip | taip | VEIKIA PRODUKCIJOJE | — |  (tikrinta 2026-10-23) | F (AI, MCP) | Nereikia; kartoti tik po susijusio pakeitimo |
 | 10.3 | Prisijungimas dirbtinio intelekto programoms | Programa saugiai gauna tavo leidimą. — darbuotojas, įmonė | taip | taip | taip | taip | taip | taip | dalinai | VEIKIA PRODUKCIJOJE | #2454 (the spec) awaits owner merge; a security item is open (details in the private record) | #2454 (atviras), run 41354839810 (tikrinta 2026-11-02) | F (AI, MCP) | Pašalinti likusį trūkumą |
 | 10.4 | Dirbtinio intelekto leidimų sritys | Nustatai, ką programa gali daryti. — darbuotojas, įmonė | taip | ne | ne | ne | ne | ne | ne | NEĮGYVENDINTA | auth path = RED; design draft #2923; final set = owner decision X-2 |  (tikrinta 2026-11-02) | F (AI, MCP) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
