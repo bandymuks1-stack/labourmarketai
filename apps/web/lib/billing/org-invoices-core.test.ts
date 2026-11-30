@@ -118,10 +118,10 @@ describe("normalization — the figures Stripe reported, nothing invented", () =
   });
   it("Stripe Tax VAT: total_taxes summed, excl. VAT from Stripe", () => {
     const v = normalizeInvoice(
-      invoice({ total: 11979, total_excluding_tax: 9900, total_taxes: [{ amount: 2079, tax_behavior: "exclusive" }] }),
+      invoice({ total: 11495, total_excluding_tax: 9500, total_taxes: [{ amount: 1995, tax_behavior: "exclusive" }] }),
       { livemode: true },
     )!;
-    expect(v).toMatchObject({ total: 11979, amountExcludingTax: 9900, tax: 2079 });
+    expect(v).toMatchObject({ total: 11495, amountExcludingTax: 9500, tax: 1995 });
   });
   it("VAT not reported at all → UNKNOWN (null), never 0", () => {
     const v = normalizeInvoice(invoice({ total_taxes: undefined, total_excluding_tax: null }), { livemode: true })!;
