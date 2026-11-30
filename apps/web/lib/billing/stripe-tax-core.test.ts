@@ -319,6 +319,29 @@ describe("review routing (owner point 6)", () => {
     expect(review(s, null).reasons[0]).toBe("automatic_tax_not_requested");
   });
 
+  it("a fully discounted session (subtotal kept, total 0) needs no tax review when automatic tax completed", () => {
+    // Codex #2685: Stripe keeps amount_subtotal on a 100% discount; amount_total is 0.
+    const discounted = { ...session({ country: "LT", amountSubtotal: 9500, amountTax: 0, taxes: [] }), amount_total: 0 };
+    expect(review(discounted, null)).toEqual({ reviewRequired: false, reasons: [] });
+    // Rule A still applies to it.
+    const incomplete = { ...session({ country: "LT", amountSubtotal: 9500, amountTax: 0, taxes: [], status: "failed" }), amount_total: 0 };
+    expect(review(incomplete, null).reasons).toEqual(["automatic_tax_failed"]);
+    // A paid LT sale at 0 tax is still flagged.
+    expect(review(session({ country: "LT", amountSubtotal: 9500, amountTax: 0, taxes: [] }), null).reasons).toContain("lt_zero_tax");
+  });
+
+  it("the verification re-evaluation treats a fully discounted row as charging nothing", () => {
+    const d = decideVerificationApply(
+      {
+        automatic_tax_requested: true, automatic_tax_status: "complete", billing_country: "DE",
+        amount_subtotal: 9500, amount_total: 0, amount_tax: 0, taxes: [], tax_id_value: "DE123456789",
+        review_required: false, review_reason: null, reviewed_at: null, tax_id_verification_event_at: null,
+      },
+      { status: "unverified", eventCreated: 1_800_000_000 },
+    );
+    expect(d).toEqual({ apply: true, review: { reviewRequired: false, reviewReason: null } });
+  });
+
   it("a zero-amount session (fully discounted) needs no tax review when automatic tax completed", () => {
     const trial = session({ country: "LT", amountSubtotal: 0, amountTax: 0, taxes: [] });
     expect(review(trial, null)).toEqual({ reviewRequired: false, reasons: [] });

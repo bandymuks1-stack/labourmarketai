@@ -46,7 +46,7 @@ function isoFromUnix(v: number | null | undefined): string | null {
 }
 
 const STORED_REVIEW_COLUMNS =
-  "id, automatic_tax_requested, automatic_tax_status, billing_country, amount_subtotal, amount_tax, taxes, tax_id_value, tax_id_verification_status, review_required, review_reason, reviewed_at, tax_id_verification_event_at, last_event_created_at";
+  "id, automatic_tax_requested, automatic_tax_status, billing_country, amount_subtotal, amount_total, amount_tax, taxes, tax_id_value, tax_id_verification_status, review_required, review_reason, reviewed_at, tax_id_verification_event_at, last_event_created_at";
 
 /**
  * A PostgREST filter that holds only when `column` is unset or not newer than

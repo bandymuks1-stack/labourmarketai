@@ -334,6 +334,8 @@ export interface ReviewInput {
   readonly automaticTaxStatus: string | null;
   readonly billingCountry: string | null;
   readonly amountSubtotal: number | null;
+  /** What was charged after discounts (and tax); 0 = nothing was charged. */
+  readonly amountTotal: number | null;
   readonly amountTax: number | null;
   readonly hasTaxBreakdown: boolean;
   readonly taxIdValue: string | null;
@@ -361,8 +363,9 @@ export interface ReviewDecision {
  *        unavailable / unknown stay flagged);
  *        without any VAT id → flagged (zero tax with no B2B basis).
  *
- * A zero-amount session (for example a fully discounted one) carries no money, so only rule A
- * applies to it. Nothing here changes an amount or grants an exemption.
+ * A sale that charged nothing carries no money, so only rule A applies to it:
+ * the total after discounts is 0 (a fully discounted session can keep a
+ * positive subtotal), or, when no total is reported, the subtotal is 0. Nothing here changes an amount or grants an exemption.
  */
 export function evaluateTaxReview(input: ReviewInput): ReviewDecision {
   const reasons: string[] = [];
@@ -372,7 +375,7 @@ export function evaluateTaxReview(input: ReviewInput): ReviewDecision {
     reasons.push(`automatic_tax_${input.automaticTaxStatus ?? "missing"}`);
   }
   const subtotal = input.amountSubtotal;
-  const paid = subtotal === null || subtotal > 0;
+  const paid = input.amountTotal === 0 ? false : subtotal === null || subtotal > 0;
   if (paid) {
     if (subtotal === null) reasons.push("amount_missing");
     if (!input.billingCountry) reasons.push("billing_country_missing");
@@ -396,7 +399,14 @@ export function evaluateTaxReview(input: ReviewInput): ReviewDecision {
 export function reviewInputFromEvidence(
   e: Pick<
     TaxEvidence,
-    "automaticTaxRequested" | "automaticTaxStatus" | "billingCountry" | "amountSubtotal" | "amountTax" | "taxes" | "taxIdValue"
+    | "automaticTaxRequested"
+    | "automaticTaxStatus"
+    | "billingCountry"
+    | "amountSubtotal"
+    | "amountTotal"
+    | "amountTax"
+    | "taxes"
+    | "taxIdValue"
   >,
   status: TaxIdVerificationStatus | null,
 ): ReviewInput {
@@ -405,6 +415,7 @@ export function reviewInputFromEvidence(
     automaticTaxStatus: e.automaticTaxStatus,
     billingCountry: e.billingCountry,
     amountSubtotal: e.amountSubtotal,
+    amountTotal: e.amountTotal,
     amountTax: e.amountTax,
     hasTaxBreakdown: Array.isArray(e.taxes) && e.taxes.length > 0,
     taxIdValue: e.taxIdValue,
@@ -456,6 +467,7 @@ export interface StoredEvidenceForReview {
   readonly automatic_tax_status: string | null;
   readonly billing_country: string | null;
   readonly amount_subtotal: number | null;
+  readonly amount_total?: number | null;
   readonly amount_tax: number | null;
   readonly taxes: unknown;
   readonly tax_id_value: string | null;
@@ -500,6 +512,7 @@ export function decideVerificationApply(
     automaticTaxStatus: row.automatic_tax_status,
     billingCountry: row.billing_country,
     amountSubtotal: row.amount_subtotal,
+    amountTotal: row.amount_total ?? null,
     amountTax: row.amount_tax,
     hasTaxBreakdown: Boolean(taxes && taxes.length > 0),
     taxIdValue: row.tax_id_value,
