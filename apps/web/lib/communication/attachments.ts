@@ -2,16 +2,15 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import {
-  CONVERSATION_ATTACHMENT_BUCKET,
-  CONVERSATION_ATTACHMENT_SIGNED_URL_TTL_SECONDS,
-} from "@/lib/communication/attachment-model";
+import { conversationAttachmentHref } from "@/lib/communication/attachment-model";
 
 /**
  * Conversation message attachments — server read layer (user-journey
- * repair v1). Mirrors the buyer customer-request-attachments service:
- * RLS-scoped metadata reads + short-lived signed URLs from the PRIVATE
- * bucket. No public URLs, no service_role, graceful degradation while the
+ * repair v1): RLS-scoped metadata reads. The bytes are served only by the
+ * app's own door (`app/api/communication/attachments/[attachmentId]`), which
+ * re-checks access on every request: no storage URL, signed or public, ever
+ * reaches the browser (a cached storage URL outlived a removal in production
+ * walk 46509628944). No service_role; graceful degradation while the
  * owner-gated migration 20260712130000 is not applied.
  */
 
@@ -25,8 +24,8 @@ export type ConversationMessageAttachment = {
   fileSizeBytes: number;
   storagePath: string;
   createdAt: string;
-  /** Short-lived signed download URL (5 min) or null when minting failed. */
-  signedUrl: string | null;
+  /** The app's attachment door for this file (access re-checked per request). */
+  href: string;
 };
 
 export type ConversationAttachmentsRead =
@@ -41,9 +40,9 @@ function asAny(supabase: SupabaseClient): any {
   return supabase as unknown;
 }
 
-/** Read every attachment of a conversation (RLS: participants only) and
- *  mint a signed URL per blob. One query + N sign calls, bounded by the
- *  thread page's own message limit. */
+/** Read every attachment of a conversation the caller may see (RLS: live
+ *  participants, from the moment they were added) and link each to the app's
+ *  door. One query, bounded by the thread page's own message limit. */
 export async function listConversationAttachments(
   conversationId: string,
 ): Promise<ConversationAttachmentsRead> {
@@ -80,11 +79,6 @@ export async function listConversationAttachments(
 
   const byMessage = new Map<string, ConversationMessageAttachment[]>();
   for (const row of rows) {
-    // Signed URL minted through the USER-scoped client — storage RLS
-    // re-checks participant access; a revoked participant gets nothing.
-    const { data: signed } = await supabase.storage
-      .from(CONVERSATION_ATTACHMENT_BUCKET)
-      .createSignedUrl(row.storage_path, CONVERSATION_ATTACHMENT_SIGNED_URL_TTL_SECONDS);
     const item: ConversationMessageAttachment = {
       id: row.id,
       conversationId: row.conversation_id,
@@ -95,7 +89,7 @@ export async function listConversationAttachments(
       fileSizeBytes: row.file_size_bytes,
       storagePath: row.storage_path,
       createdAt: row.created_at,
-      signedUrl: signed?.signedUrl ?? null,
+      href: conversationAttachmentHref(row.id),
     };
     const list = byMessage.get(row.message_id);
     if (list) list.push(item);

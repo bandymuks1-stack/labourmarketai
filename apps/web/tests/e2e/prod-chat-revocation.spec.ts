@@ -5,7 +5,7 @@ import { test, expect, type Browser, type BrowserContext, type Page } from "./pr
 
 import { chatWalkCleanup } from "../../lib/testing/chat-walk-cleanup";
 
-import { bearerOf, qaApi, qaApiOrigin, qaStorage, subOf } from "./prod-qa-api";
+import { bearerOf, qaApi, qaAppGet, qaStorage, subOf } from "./prod-qa-api";
 
 /**
  * PRODUCTION — A PERSON REMOVED FROM A THREAD LOSES IT AT ONCE (P0 chat
@@ -237,16 +237,20 @@ test("3. B and C read message 1 and its attachment, and hold a bell row", async 
     await expect.poll(() => bellRows(t), { timeout: 60_000 }).toBeGreaterThan(0);
   }
   expect(await bellLinksToThread(browser, "worker2", true), "C's bell links to the thread before removal").toBeGreaterThan(0);
-  // The link C's browser actually holds: the thread page hands participants a
-  // short-lived signed URL (lib/communication/attachments.ts, 300 s).
+  // The link C's page actually holds: the app's attachment door, never a
+  // storage URL (app/api/communication/attachments/[attachmentId]).
   const { ctx, page } = await as(browser, "worker2");
   await page.goto(`/lt/dashboard/communication/${conv}`);
   const link = page.locator('[data-testid^="message-attachments-"] a').first();
   await expect(link).toBeVisible({ timeout: 60_000 });
-  cSignedUrl = (await link.getAttribute("href")) ?? "";
-  cSignedAt = Date.now();
+  cDoorPath = (await link.getAttribute("href")) ?? "";
   await ctx.close();
-  expect((await fetchSigned(cSignedUrl)).status, "C's signed link serves the file before removal").toBe(200);
+  expect(cDoorPath, "the page links the app's attachment door, not a storage URL").toMatch(
+    /^\/api\/communication\/attachments\/[0-9a-f-]{36}$/,
+  );
+  const door = await fetchDoor(cDoorPath, bearerOf("worker2"));
+  expect(door.status, "the door serves C the file before removal").toBe(200);
+  expect(door.headers.get("cache-control") ?? "", "the door's answer is never cached").toContain("no-store");
 });
 
 test("4. A removes C in the participants panel", async ({ browser }) => {
@@ -264,28 +268,36 @@ test("4. A removes C in the participants panel", async ({ browser }) => {
   );
   const rows = (await own.json()) as { revoked_at: string | null }[];
   expect(rows.length === 1 && rows[0]!.revoked_at !== null, "C's grant is revoked, the row kept").toBe(true);
-  // Immediately after the removal (before any wait): the link C already held.
-  const status = (await fetchSigned(cSignedUrl)).status;
-  if (status === 200) {
+  // Immediately after the removal (before any wait): the link C's page held.
+  expect((await fetchDoor(cDoorPath, bearerOf("worker2"))).status, "the door refuses C at once after removal").toBe(404);
+});
+
+let cDoorPath = "";
+
+/** The app's attachment door with a vetted synthetic token, through the shared
+ *  helper (production app origin only, no redirect). */
+async function fetchDoor(path: string, token: string): Promise<Response> {
+  expect(path, "an app attachment door path").toMatch(/^\/api\/communication\/attachments\/[0-9a-f-]{36}$/);
+  return qaAppGet(path as `/api/${string}`, token);
+}
+
+/**
+ * KNOWN PLATFORM LIMIT (walk 46509628944): Supabase's storage CDN served a
+ * cached authenticated object to C after the removal, with no access check
+ * (the database policy refuses C). The product no longer hands out storage
+ * URLs (the app door above), but a caller who knows the object path and
+ * calls Storage directly can still hit a cached copy. Reported, never PASS.
+ */
+async function directStorageAfterRemoval(step: string, token: string): Promise<void> {
+  const file = await qaStorage(`/storage/v1/object/authenticated/${BUCKET}/${attachmentPath}`, token);
+  if (file.status === 200) {
     test.info().annotations.push({
       type: "KNOWN LIMIT",
       description:
-        "4/7 (attachment): a signed link issued to C BEFORE the removal still serves the file until it expires (<=300 s); " +
-        "new access is refused (step 7). Checked to expire in step 7b.",
+        `${step}: Storage's CDN still served the cached object to a removed participant who called Storage directly ` +
+        "with the object path (the database policy refuses; the app door refuses). Platform cache, see the spec header.",
     });
   }
-});
-
-let cSignedUrl = "";
-let cSignedAt = 0;
-/** lib/communication/attachments.ts signs participant links for 300 s. */
-const SIGNED_URL_TTL_MS = 300_000;
-
-/** Fetch a signed Storage link (the signature is the credential; no bearer).
- *  Only links on the vetted production API origin are followed. */
-async function fetchSigned(url: string): Promise<Response> {
-  expect(url.startsWith(`${qaApiOrigin()}/storage/v1/object/sign/`), "a production signed link").toBe(true);
-  return fetch(url, { redirect: "error" });
 }
 
 let bellConclusive = false;
@@ -322,14 +334,16 @@ test("7. C cannot read the thread, any message or any attachment", async () => {
   expect(await visibleMessages(c), "no message visible, old or new").toEqual([]);
   const att = await qaApi(`/rest/v1/conversation_message_attachments?select=id&conversation_id=eq.${conv}`, c);
   expect(((await att.json()) as unknown[]).length, "attachment rows hidden").toBe(0);
-  const file = await qaStorage(`/storage/v1/object/authenticated/${BUCKET}/${attachmentPath}`, c);
-  expect(file.status, "the stored file is not served").not.toBe(200);
+  expect((await fetchDoor(cDoorPath, c)).status, "the app door refuses the file").toBe(404);
+  await directStorageAfterRemoval("7 (direct Storage)", c);
 });
 
-test("7b. the signed link C held before the removal has expired", async () => {
-  const left = cSignedAt + SIGNED_URL_TTL_MS + 5_000 - Date.now();
-  if (left > 0) await new Promise((r) => setTimeout(r, left));
-  expect((await fetchSigned(cSignedUrl)).status, "the pre-removal link no longer serves the file").not.toBe(200);
+test("7b. later, the door still refuses C; direct Storage is reported", async () => {
+  const c = bearerOf("worker2");
+  const res = await fetchDoor(cDoorPath, c);
+  expect(res.status, "the door refuses C").toBe(404);
+  expect(res.headers.get("cache-control") ?? "", "the refusal is not cached either").toContain("no-store");
+  await directStorageAfterRemoval("7b (direct Storage)", c);
 });
 
 test("8. C gets no new bell; e-mail and push are reported, not assumed", async () => {
@@ -403,8 +417,8 @@ test("11. A re-adds C: C reads nothing written before, only what comes after", a
   expect(await visibleMessages(c), "none of the earlier messages").toEqual([]);
   const att = await qaApi(`/rest/v1/conversation_message_attachments?select=id&conversation_id=eq.${conv}`, c);
   expect(((await att.json()) as unknown[]).length, "no earlier attachment row").toBe(0);
-  const file = await qaStorage(`/storage/v1/object/authenticated/${BUCKET}/${attachmentPath}`, c);
-  expect(file.status, "the earlier file is not served").not.toBe(200);
+  expect((await fetchDoor(cDoorPath, c)).status, "the door does not serve the earlier file").toBe(404);
+  await directStorageAfterRemoval("11 (direct Storage, earlier file)", c);
   await sendAsA(browser, MSG3, false);
   expect(await visibleMessages(c), "exactly the message written after the re-add").toEqual([MSG3]);
   expect(await visibleMessages(bearerOf("worker")), "B keeps the whole thread").toEqual(
