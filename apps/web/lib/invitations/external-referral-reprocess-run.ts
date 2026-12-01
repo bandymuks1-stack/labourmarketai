@@ -80,11 +80,8 @@ export async function runExternalReferralReprocess(input: {
     firstOpenedAt: hasV4 ? ((r.first_opened_at as string | null) ?? null) : null,
     failureClass: hasV4 ? ((r.delivery_failure_class as string | null) ?? null) : null,
   }));
-  const existingAccountEmails = new Set(
-    raw
-      .filter((r) => r.has_account === true && typeof r.invited_email === "string")
-      .map((r) => (r.invited_email as string).trim().toLowerCase()),
-  );
+  // The candidates' `has_account` column is no longer acted on (owner B,
+  // 2026-12-01): an account holder is re-issued a link like anyone else.
   const alreadyMailedEmails = new Set(
     raw
       .filter((r) => r.address_already_sent === true && typeof r.invited_email === "string")
@@ -98,7 +95,6 @@ export async function runExternalReferralReprocess(input: {
   );
   const selection = selectReprocessCandidates(rows, {
     now: new Date(),
-    existingAccountEmails,
     alreadyMailedEmails,
     reservedEmails,
   });

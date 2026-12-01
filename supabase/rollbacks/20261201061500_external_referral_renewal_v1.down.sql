@@ -2,12 +2,14 @@
 -- Restores, verbatim and with their grants:
 --   * reissue_external_referral_v1 and reserve_external_referral_send_v1 —
 --     the 20261028070000 bodies (any 'sent' partner row of the address blocks;
---     intake does not check for an existing account);
+--     intake does not check for an existing account; reissue refuses one with
+--     'has_account' again);
 --   * resend_invitation_v1(uuid, text) — the 20261021094000 body, executable by
 --     authenticated only; the three-argument re-creation is dropped;
 --   * invitation_delivery_retry_candidates_v1 — the 20261113190000 body;
 --   * invitation_delivery_retry_candidates_v2 — PR #3885's 20261130210000 body
 --     (that migration is applied BEFORE 20261201061500, so this restores it).
+--     Both exclude an address with an account again.
 -- Rows renewed meanwhile keep their new token, expiry, resend_count and the
 -- reset first_opened_at / delivery_attempts: those are real requests from the
 -- invited person, and the link they were mailed must keep working. Their

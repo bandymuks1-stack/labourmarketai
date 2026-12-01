@@ -10,8 +10,9 @@ import { MAX_DELIVERY_ATTEMPTS } from "@/lib/email/delivery-failure";
  * whose LAST failure was TEMPORARY. Nothing new is ever created or mailed:
  *   - candidates come from `invitation_delivery_retry_candidates_v1` (due,
  *     TEMPORARY, not dead-lettered, not reserved, never opened by the
- *     recipient, pending, consented, unexpired, no account, address not
- *     mailed or reserved elsewhere);
+ *     recipient, pending, consented, unexpired, address not
+ *     mailed or reserved elsewhere; an account holder is retried like
+ *     anyone else, owner B 2026-12-01);
  *   - each send first goes through `reissue_external_referral_v1`, which
  *     re-checks every one of those rules under the ADDRESS advisory lock and
  *     reserves the row (`delivery_reserved_at`) — so two overlapping runs, or

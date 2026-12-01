@@ -345,11 +345,18 @@ describe("P3 — the database half (migration 20261201061500)", () => {
       expect(body, fn).toMatch(/and \(i\.expires_at is null or i\.expires_at > now\(\)\)/);
     }
     // v1 is the 20261113190000 body with ONLY the sibling predicate changed
+    // and the account exclusion removed (owner B, review round 3)
     const orig = fnBody(read("supabase/migrations/20261113190000_invitation_delivery_attempts_v1.sql"), "invitation_delivery_retry_candidates_v1");
     const before = "                        and (o.delivery_status = 'sent' or o.delivery_reserved_at is not null))";
+    const account =
+      "     and not exists (select 1 from auth.users u\n" +
+      "                      where lower(u.email) = lower(trim(i.invited_email)))\n";
     const mine = fnBody(MIGRATION, "invitation_delivery_retry_candidates_v1");
     expect(orig).toContain(before);
-    expect(mine.replace(/\n\s+and \(o\.delivery_reserved_at is not null[\s\S]*?<= now\(\)\)\)\)\)/, "\n" + before)).toBe(orig);
+    expect(orig).toContain(account);
+    expect(mine.replace(/\n\s+and \(o\.delivery_reserved_at is not null[\s\S]*?<= now\(\)\)\)\)\)/, "\n" + before)).toBe(
+      orig.replace(account, ""),
+    );
   });
 
   it("(b) every reserve refusal is recorded internally with its reason", () => {
@@ -381,10 +388,29 @@ describe("P3 — the database half (migration 20261201061500)", () => {
     // a retirement is never restorable through the renewal-failed path
     expect(release).toContain("'token_rotated'");
     expect(release).not.toContain("link_retired");
-    // reissue keeps main's has_account refusal: it runs only for the internal
-    // retry / owner reprocess (never answered to the partner), and the retry
-    // candidates already exclude an address with an account
-    expect(reissue).toMatch(/return 'has_account'/);
+  });
+
+  it("owner B (review round 3): the automatic paths treat an account holder like anyone else", () => {
+    // reissue (retry + owner reprocess) no longer refuses an account holder
+    expect(reissue).not.toMatch(/auth\.users|has_account/);
+    // neither retry candidate read excludes one
+    for (const fn of ["invitation_delivery_retry_candidates_v1", "invitation_delivery_retry_candidates_v2"]) {
+      expect(fnBody(MIGRATION, fn), fn).not.toMatch(/auth\.users/);
+    }
+    // no function this migration creates reads auth.users at all
+    expect(MIGRATION.replace(/^\s*--.*$/gm, "")).not.toMatch(/auth\.users/);
+    // the reprocess planner and its run no longer act on an account
+    const planner = read("apps/web/lib/invitations/external-referral-reprocess.ts");
+    const run = read("apps/web/lib/invitations/external-referral-reprocess-run.ts");
+    expect(planner).not.toMatch(/has_account|existingAccountEmails/);
+    expect(run).not.toMatch(/r\.has_account|existingAccountEmails/);
+    // the rollback restores the earlier bodies, account checks included
+    expect(ROLLBACK).toMatch(/return 'has_account'/);
+    expect((ROLLBACK.match(/not exists \(select 1 from auth\.users u/g) ?? []).length).toBe(2);
+  });
+
+  it("optional P3: the rotation keeps the old link's open marker in its audit row", () => {
+    expect(partner).toMatch(/'previous_first_opened_at', v_row\.first_opened_at/);
   });
 
   it("P2-2: a rotation starts the new link's counters afresh; resend_count stays shared", () => {

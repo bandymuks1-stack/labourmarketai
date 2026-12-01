@@ -24,6 +24,10 @@
 -- (reserve) mails every consented address as on main, and the renewal treats
 -- an account holder like anyone else (rotate, mail, status 'pending'). The
 -- invite page already serves an account holder ("I already have an account").
+-- The same holds for the automatic paths this file re-creates (review round
+-- 3): the delivery retry candidates and reissue no longer exclude or refuse
+-- an address with an account, so whether a partner's inviteUrl is re-issued
+-- (and stops working) never depends on an account either.
 --
 -- WHAT:
 --   * reserve_external_referral_send_v1(uuid) — the 20261028070000 body with:
@@ -39,7 +43,9 @@
 --         neutral delivery value ('not_sent') for every not-sent reason
 --         (decision 0033).
 --   * reissue_external_referral_v1(uuid, text) — the 20261028070000 body with
---     the same 'address_already_sent' refinement. Everything else verbatim
+--     the same 'address_already_sent' refinement and WITHOUT its 'has_account'
+--     refusal (owner B: an account holder is mailed like anyone else; the
+--     invite page signs them in). Everything else verbatim
 --     (it is still called by the delivery retry and the owner's reprocess with
 --     the SAME hash under PR #3885 — the token is kept when p_new_token_hash
 --     equals the stored hash). PR #3885 does not change this body.
@@ -97,7 +103,8 @@
 --     button, nothing automatic. This migration writes no row.
 --   * invitation_delivery_retry_candidates_v1 (main) and _v2 (#3885): the same
 --     "a mailed sibling that expired unaccepted does not block" exemption, so a
---     new referral behind such a row is retried. Bodies otherwise verbatim
+--     new referral behind such a row is retried; and no account exclusion
+--     (owner B, as reissue). Bodies otherwise verbatim
 --     (v1: 20261113190000; v2: #3885's 20261130210000).
 --
 -- PRIVILEGES: all five SECURITY DEFINER, search_path pinned (pg_temp last).
@@ -325,6 +332,9 @@ begin
     values (null, 'resend_invitation_v1', 'invitations', v_row.id,
       jsonb_build_object('result', 'token_rotated', 'path', 'partner_renewal',
                          'resend_count', coalesce(v_row.resend_count, 0) + 1,
+                         -- the OLD link's open marker, kept here before the
+                         -- rotation resets the column for the new link
+                         'previous_first_opened_at', v_row.first_opened_at,
                          -- sha256 of the link the person held (never the
                          -- token): the proof a failed-renewal release must
                          -- present. It is never put back on the row.
@@ -449,11 +459,9 @@ begin
   if coalesce(v_row.resend_count, 0) >= 3 then
     return 'resend_limit';
   end if;
-  -- A "join the platform" mail to someone who already has an account is wrong.
-  if exists (select 1 from auth.users u
-              where lower(u.email) = v_email) then
-    return 'has_account';
-  end if;
+  -- 20261201061500: no account check (owner B). An account holder gets the
+  -- same invitation mail and signs in from the invite page, so a re-issued
+  -- partner link never depends on an account.
 
   update public.invitations
      set token_hash           = p_new_token_hash,
@@ -533,7 +541,8 @@ grant execute on function public.reserve_external_referral_send_v1(uuid)
 
 -- L3: the automatic retry reads the same exemption — a new referral behind
 -- a mailed sibling that expired unaccepted is retried like any other. v1 is
--- the 20261113190000 body with only the sibling predicate changed.
+-- the 20261113190000 body with the sibling predicate changed and the account
+-- exclusion removed (owner B: retried like anyone else).
 create or replace function public.invitation_delivery_retry_candidates_v1()
 returns table (
   id                     uuid,
@@ -563,8 +572,6 @@ as $$
      and coalesce((i.consent_record ->> 'given')::boolean, false)
      and (i.expires_at is null or i.expires_at > now())
      and nullif(trim(i.invited_email), '') is not null
-     and not exists (select 1 from auth.users u
-                      where lower(u.email) = lower(trim(i.invited_email)))
      and not exists (select 1 from public.invitations o
                       where o.external_source_slug is not null
                         and o.id <> i.id
@@ -584,7 +591,7 @@ grant execute on function public.invitation_delivery_retry_candidates_v1()
   to service_role;
 
 -- v2 is PR #3885's (20261130210000, applied BEFORE this file): its body
--- carried forward verbatim, with only the same sibling predicate changed.
+-- carried forward verbatim, with the same two changes as v1.
 create or replace function public.invitation_delivery_retry_candidates_v2()
 returns table (
   id                     uuid,
@@ -618,8 +625,6 @@ as $$
      and coalesce((i.consent_record ->> 'given')::boolean, false)
      and (i.expires_at is null or i.expires_at > now())
      and nullif(trim(i.invited_email), '') is not null
-     and not exists (select 1 from auth.users u
-                      where lower(u.email) = lower(trim(i.invited_email)))
      and not exists (select 1 from public.invitations o
                       where o.external_source_slug is not null
                         and o.id <> i.id

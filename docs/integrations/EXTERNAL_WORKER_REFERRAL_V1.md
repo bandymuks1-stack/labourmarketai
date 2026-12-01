@@ -115,8 +115,10 @@ provider failure, or the address already holding a live link or a send in
 progress. The partner cannot tell these apart, by design. Whether the address
 already has a LabourMarket.ai account plays no part: such an address is mailed
 like any other, and the invite page signs that person in ("I already have an
-account"). So neither `delivery` nor the `status` of a later replay says
-anything about an account. The reason is recorded inside LabourMarket.ai only.
+account"). The automatic delivery retry and its re-issued links treat such
+an address the same way. So neither `delivery`, nor the `status` of a later
+replay, nor whether and when the `inviteUrl` is replaced says anything about
+an account. The reason is recorded inside LabourMarket.ai only.
 `delivery_failed` stays in the contract for backward compatibility and is no
 longer returned. In every `not_sent` case the source delivers `inviteUrl`
 itself.
