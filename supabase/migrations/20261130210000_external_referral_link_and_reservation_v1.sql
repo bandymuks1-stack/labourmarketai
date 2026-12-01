@@ -32,8 +32,8 @@
 --       writer of email_verifications_v1 'mailbox_proof') gains a second proof
 --       shape, called by the auth callback on the confirmation return:
 --         the session's signed `amr` claim carries method 'email/signup' (GoTrue
---         issues it ONLY when the mailed signup link is verified; production
---         2026-12-01: 53 such sessions, every one confirmed >= 9 s after
+--         issues it ONLY when the mailed signup link is verified; checked read-only
+--         in production 2026-12-01: every such session was confirmed after
 --         signup, never an auto-confirm), its timestamp is within the last hour
 --         and not before auth.users.email_confirmed_at - 1 minute, and the live
 --         address equals the JWT address.
