@@ -106,16 +106,27 @@ export function toMyReferralContext(row: unknown, snap: ProfileSnapshot | null =
 }
 
 /** The person's own profile facts the review is judged against. Null when
- *  any read fails — then only undecided items count, nothing is assumed. */
+ *  any read fails — then only undecided items count, nothing is assumed.
+ *  A person without a worker row holds no trade or language: that is an
+ *  EMPTY snapshot, not an unknown one, so a confirmation whose write could
+ *  not land stays offered after a reload (Codex P2 on #3888). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function readProfileSnapshot(sb: any, profileId: string): Promise<ProfileSnapshot | null> {
   try {
-    const { data: worker } = await sb.from("workers").select("id").eq("profile_id", profileId).maybeSingle();
+    const { data: worker, error: workerError } = await sb
+      .from("workers")
+      .select("id")
+      .eq("profile_id", profileId)
+      .maybeSingle();
+    if (workerError) return null;
     const workerId = (worker as { id?: unknown } | null)?.id;
-    if (typeof workerId !== "string") return null;
+    const hasWorker = typeof workerId === "string";
+    const none = { data: [], error: null };
     const [profs, langs, claims] = await Promise.all([
-      sb.from("worker_professions").select("label, is_primary, professions ( slug )").eq("worker_id", workerId),
-      sb.from("worker_languages").select("lang").eq("worker_id", workerId),
+      hasWorker
+        ? sb.from("worker_professions").select("label, is_primary, professions ( slug )").eq("worker_id", workerId)
+        : none,
+      hasWorker ? sb.from("worker_languages").select("lang").eq("worker_id", workerId) : none,
       sb.from("profile_skill_claims").select("label").eq("profile_id", profileId),
     ]);
     if (profs.error || langs.error || claims.error) return null;
@@ -144,18 +155,64 @@ export const readMyProfileSnapshot = cache(async (): Promise<ProfileSnapshot | n
   }
 });
 
+/** Rows per page of `list_my_referral_context_v1` (its own cap is 50). */
+export const REFERRAL_FEED_PAGE = 50;
+/** Pages read before the feed stops; a person with more partner referrals
+ *  than this still has the newest ones and each one by its own link. */
+export const REFERRAL_FEED_MAX_PAGES = 10;
+
+type FeedPage = { items: unknown[]; next: { before: string; beforeId: string } | null };
+
+/** One page of the RPC's result, read defensively. Pure. */
+export function readFeedPage(data: unknown): FeedPage {
+  const d = data as { items?: unknown; next?: { before?: unknown; before_id?: unknown } | null } | null;
+  const items = Array.isArray(d?.items) ? (d!.items as unknown[]) : [];
+  const n = d?.next;
+  const next =
+    n && typeof n.before === "string" && typeof n.before_id === "string"
+      ? { before: n.before, beforeId: n.before_id }
+      : null;
+  return { items, next };
+}
+
+/** The whole feed, newest first, page by page (Codex P2 on #3888: an older
+ *  acceptance is never cut off by one fixed limit). Null on any read error. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function readReferralFeed(sb: any): Promise<unknown[] | null> {
+  const out: unknown[] = [];
+  let cursor: FeedPage["next"] = null;
+  for (let i = 0; i < REFERRAL_FEED_MAX_PAGES; i += 1) {
+    const { data, error } = await sb.rpc("list_my_referral_context_v1", {
+      p_limit: REFERRAL_FEED_PAGE,
+      ...(cursor ? { p_before: cursor.before, p_before_id: cursor.beforeId } : {}),
+    });
+    if (error) return null;
+    const page = readFeedPage(data);
+    out.push(...page.items);
+    if (!page.next) break;
+    cursor = page.next;
+  }
+  return out;
+}
+
+/** ONE invitation's row for the caller — the lookup a recorded decision is
+ *  applied from, authorized in SQL by the caller's own acceptance. Null on a
+ *  read error; `{ row: null }` when the caller has no such referral. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function readMyReferralByInvitation(sb: any, invitationId: string): Promise<{ row: MyReferralContext | null } | null> {
+  const { data, error } = await sb.rpc("list_my_referral_context_v1", { p_invitation_id: invitationId });
+  if (error) return null;
+  const row = readFeedPage(data)
+    .items.map((r) => toMyReferralContext(r))
+    .find((r) => r?.invitationId === invitationId);
+  return { row: row ?? null };
+}
+
 export const readMyReferralContext = cache(async (): Promise<MyReferralContextRead> => {
   try {
     const supabase = await createClient();
-    const [{ data, error }, snap] = await Promise.all([
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (supabase as any).rpc("list_my_referral_context_v1"),
-      readMyProfileSnapshot(),
-    ]);
-    if (error) return { status: "unavailable" };
-    const rows = Array.isArray((data as { items?: unknown } | null)?.items)
-      ? (data as { items: unknown[] }).items
-      : [];
+    const [rows, snap] = await Promise.all([readReferralFeed(supabase), readMyProfileSnapshot()]);
+    if (!rows) return { status: "unavailable" };
     return {
       status: "ok",
       items: rows

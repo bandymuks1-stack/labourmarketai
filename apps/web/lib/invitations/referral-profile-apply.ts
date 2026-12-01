@@ -9,7 +9,7 @@ import {
 } from "@/lib/invitations/model";
 import { detectNeedProfession } from "@/lib/market/need-skills";
 import { DECLARED_TRADE_HINTS, PROFESSION_HINTS_LT } from "@/lib/structuring/keywords";
-import { normalizeClaimLabel } from "@/lib/profile/skill-claim-extractor";
+import { cleanClaimLabel, normalizeClaimLabel } from "@/lib/profile/skill-claim-extractor";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 import {
   normalizeSelfDeclaredProfession,
@@ -54,7 +54,7 @@ export type ProfileSnapshot = {
   readonly ownProfessionKeys: ReadonlySet<string>;
   readonly hasPrimary: boolean;
   readonly languages: ReadonlySet<string>;
-  /** `normalizeClaimLabel` of each skill claim. */
+  /** `normalizeClaimLabel` of each stored skill claim's label. */
   readonly skillClaimKeys: ReadonlySet<string>;
 };
 
@@ -186,7 +186,10 @@ export function itemProfileEffect(
     case "skills":
       // The same junk filter as a trade ("Yes", "On"), with room for a
       // skill's longer phrase.
-      return isAnswerWords(words) ? { kind: "skill", label: words.trim() } : null;
+      // The label as `saveProfileSkillClaims` stores it (its own
+      // `cleanClaimLabel`: whitespace collapsed, 80 characters), so a long
+      // confirmed skill is recognised in the profile once saved.
+      return isAnswerWords(words) ? { kind: "skill", label: cleanClaimLabel(words) } : null;
     case "languages": {
       const lang = parseWorkerLanguage(declaredLanguageCode(words) ?? "");
       return lang ? { kind: "language", lang } : null;

@@ -26,7 +26,8 @@
 -- the owner keeps the old boundary (the app then offers no suggestions).
 --
 -- PRIVILEGES
---   list_my_referral_context_v1 authenticated: EXECUTE; anon/public: nothing.
+--   list_my_referral_context_v1(uuid, timestamptz, uuid, integer)
+--     authenticated: EXECUTE; anon/public: nothing.
 --
 -- ROLLBACK: supabase/rollbacks/20261201090000_referral_declared_context_to_profile_v1.down.sql
 
@@ -41,7 +42,18 @@ begin;
 -- own acceptance rows, plus (for onboarding) a still-pending partner
 -- referral addressed to their VERIFIED e-mail — the person the declaration
 -- is about. Nothing else: no inviter, no consent record, no address.
-create or replace function public.list_my_referral_context_v1()
+-- PAGED, NOT CAPPED (Codex P2 on #3888): the feed is read page by page
+-- (keyset on the row's time and invitation id, newest first), so an older
+-- acceptance is never cut off by a fixed limit. With `p_invitation_id` it
+-- returns ONLY that invitation's row for the caller — the lookup the app uses
+-- to apply a recorded decision, authorized by the same identity checks
+-- (the caller's own acceptance, or their verified e-mail for a pending one).
+create or replace function public.list_my_referral_context_v1(
+  p_invitation_id uuid        default null,
+  p_before        timestamptz default null,
+  p_before_id     uuid        default null,
+  p_limit         integer     default 20
+)
 returns jsonb
 language plpgsql
 stable
@@ -51,15 +63,19 @@ as $$
 declare
   uid     uuid := auth.uid();
   v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
+  v_limit integer := least(greatest(coalesce(p_limit, 20), 1), 50);
+  v_rows  jsonb;
   v_items jsonb;
+  v_next  jsonb := null;
+  v_last  jsonb;
 begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
   end if;
 
-  select coalesce(jsonb_agg(x.item order by x.ord desc), '[]'::jsonb) into v_items
-    from (
+  with feed as (
       select a.created_at as ord,
+             i.id as inv_id,
              jsonb_build_object(
                'invitation_id', i.id,
                'external_source_slug', i.external_source_slug,
@@ -73,8 +89,10 @@ begin
          and a.decision = 'accepted'
          and i.external_source_slug is not null
          and i.declared_context is not null
+         and (p_invitation_id is null or i.id = p_invitation_id)
       union all
       select i.created_at as ord,
+             i.id as inv_id,
              jsonb_build_object(
                'invitation_id', i.id,
                'external_source_slug', i.external_source_slug,
@@ -90,16 +108,37 @@ begin
          and i.expires_at > now()
          and i.external_source_slug is not null
          and i.declared_context is not null
+         and (p_invitation_id is null or i.id = p_invitation_id)
          and not exists (select 1 from public.invitation_acceptances a2
                           where a2.invitation_id = i.id and a2.profile_id = uid)
-      order by 1 desc
-      limit 20
-    ) x;
+  ), page as (
+      select f.ord, f.inv_id, f.item
+        from feed f
+       where p_before is null or (f.ord, f.inv_id) < (p_before, p_before_id)
+       order by f.ord desc, f.inv_id desc
+       limit v_limit + 1
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('ord', p.ord, 'inv_id', p.inv_id, 'item', p.item)
+                            order by p.ord desc, p.inv_id desc), '[]'::jsonb)
+    into v_rows
+    from page p;
 
-  return jsonb_build_object('items', v_items);
+  select coalesce(jsonb_agg(e.value -> 'item' order by e.n), '[]'::jsonb)
+    into v_items
+    from jsonb_array_elements(v_rows) with ordinality as e(value, n)
+   where e.n <= v_limit;
+
+  -- One row beyond the page means there is more: the cursor is the last
+  -- row shown.
+  if jsonb_array_length(v_rows) > v_limit then
+    v_last := v_rows -> (v_limit - 1);
+    v_next := jsonb_build_object('before', v_last -> 'ord', 'before_id', v_last -> 'inv_id');
+  end if;
+
+  return jsonb_build_object('items', v_items, 'next', v_next);
 end $$;
 
-revoke all on function public.list_my_referral_context_v1() from public, anon;
-grant execute on function public.list_my_referral_context_v1() to authenticated;
+revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) from public, anon;
+grant execute on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) to authenticated;
 
 commit;

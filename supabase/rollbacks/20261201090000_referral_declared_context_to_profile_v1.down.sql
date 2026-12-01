@@ -4,6 +4,6 @@
 
 begin;
 
-drop function if exists public.list_my_referral_context_v1();
+drop function if exists public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer);
 
 commit;

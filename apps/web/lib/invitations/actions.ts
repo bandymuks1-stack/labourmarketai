@@ -9,7 +9,7 @@ import { getTranslations } from "next-intl/server";
 
 import { outboundLinkOrigin } from "@/lib/domain/canonical";
 import { createClient } from "@/lib/supabase/server";
-import { readProfileSnapshot, toMyReferralContext } from "@/lib/invitations/my-referral-context";
+import { readMyReferralByInvitation, readProfileSnapshot } from "@/lib/invitations/my-referral-context";
 import { addOwnProfession, addWorkerDirection, setPrimaryProfessionBySlug } from "@/lib/worker/actions";
 import {
   applyReferralDecision,
@@ -896,14 +896,14 @@ async function applyRecordedReferralDecision(
   },
 ): Promise<ReferralApplyOutcome> {
   try {
-    const [{ data: listed, error: listError }, snap] = await Promise.all([
-      asAny(supabase).rpc("list_my_referral_context_v1"),
+    // The invitation-specific lookup, not the feed: a write never depends on
+    // the referral being among the newest ones (Codex P2 on #3888).
+    const [listed, snap] = await Promise.all([
+      readMyReferralByInvitation(supabase, input.invitationId),
       readProfileSnapshot(supabase, profileId),
     ]);
-    if (listError || !snap) return "failed";
-    const row = ((listed as { items?: unknown[] } | null)?.items ?? [])
-      .map((r) => toMyReferralContext(r))
-      .find((r) => r?.invitationId === input.invitationId && r.state === "accepted");
+    if (!listed || !snap) return "failed";
+    const row = listed.row?.state === "accepted" ? listed.row : null;
     if (!row) return "failed";
     const item = findDeclaredItem(row.declared, input.itemKey);
     if (!item) return "not_written_invalid";

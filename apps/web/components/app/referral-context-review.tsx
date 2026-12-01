@@ -83,7 +83,14 @@ export function ReferralContextReview({
         correction: decision === "corrected" ? (text ?? "") : null,
         languageLevel: languageLevel ?? null,
       });
-      if (r.status === "ok" && r.outcome === "recorded") {
+      if (r.status === "ok" && r.outcome === "recorded" && r.profile === "failed") {
+        // "Decision recorded" is not "applied to the profile" (Codex P2 on
+        // #3888): the line stays open — its buttons, its correction or level
+        // still filled in — so saving again retries the write. After a
+        // reload the server offers it again the same way: a confirmation
+        // whose effect the profile lacks is never shown as settled.
+        setFailed("profile");
+      } else if (r.status === "ok" && r.outcome === "recorded") {
         setReviews((prev) => ({
           ...prev,
           [item.key]: { decision, correction: decision === "corrected" ? text ?? null : null },
@@ -92,7 +99,6 @@ export function ReferralContextReview({
         setCorrection("");
         setLeveling(null);
         setLevel("");
-        if (r.profile === "failed") setFailed("profile");
       } else {
         setFailed(r.status === "needs-migration" ? "not_enabled" : "error");
       }

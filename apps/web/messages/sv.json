@@ -13043,7 +13043,7 @@
       "failed": {
         "not_enabled": "Inte tillgängligt just nu.",
         "error": "Det gick inte att spara ditt svar. Försök igen.",
-        "profile": "Ditt svar är sparat men kunde inte läggas till i profilen. Lägg till det där själv."
+        "profile": "Ditt svar är sparat men kunde inte läggas till i profilen. Försök igen."
       },
       "boundary": "Bekräftade rader visas i din profil som din egen uppgift, inte som kontrollerade fakta. Att avvisa en rad tar inte bort något från din profil.",
       "toProfile": "öppna min profil"

@@ -20,12 +20,17 @@ import {
   type ReferralProfileDeps,
 } from "@/lib/invitations/referral-profile-apply";
 import {
+  REFERRAL_FEED_PAGE,
   declaredProfessionSuggestions,
+  readFeedPage,
+  readMyReferralByInvitation,
+  readProfileSnapshot,
+  readReferralFeed,
   settleReview,
   toMyReferralContext,
 } from "@/lib/invitations/my-referral-context";
 import { declaredLanguageCode } from "@/lib/cv/structured-parse";
-import { normalizeClaimLabel } from "@/lib/profile/skill-claim-extractor";
+import { cleanClaimLabel, normalizeClaimLabel } from "@/lib/profile/skill-claim-extractor";
 import { selfDeclaredProfessionKey } from "@/lib/worker/self-declared-profession";
 import { createFakeSupabase, type FakeRow } from "@/lib/test/fake-supabase";
 import { detectNeedProfession } from "@/lib/market/need-skills";
@@ -483,7 +488,173 @@ describe("wiring — one action records first, then writes through the one profe
     const sql = read("../../supabase/migrations/20261201090000_referral_declared_context_to_profile_v1.sql");
     expect(sql).not.toMatch(/create table/i);
     expect(sql).not.toMatch(/(insert into|update|delete from)\s+public\./i);
-    expect(sql).toMatch(/revoke all on function public\.list_my_referral_context_v1\(\) from public, anon;/);
+    expect(sql).toMatch(
+      /revoke all on function public\.list_my_referral_context_v1\(uuid, timestamptz, uuid, integer\) from public, anon;/,
+    );
+    expect(sql).toMatch(
+      /grant execute on function public\.list_my_referral_context_v1\(uuid, timestamptz, uuid, integer\) to authenticated;/,
+    );
     expect(sql).not.toMatch(/\bto\s+anon\b/i);
+  });
+});
+
+describe("a failed profile write stays retryable (Codex P2 on #3888)", () => {
+  const APP = join(__dirname, "..", "..");
+  const read = (rel: string) => readFileSync(join(APP, rel), "utf8");
+
+  it("the review UI keeps a recorded-but-not-applied line open instead of marking it reviewed", () => {
+    const src = read("components/app/referral-context-review.tsx");
+    const failedAt = src.indexOf('r.outcome === "recorded" && r.profile === "failed"');
+    const settledAt = src.indexOf("setReviews((prev)");
+    expect(failedAt).toBeGreaterThan(-1);
+    // The failure branch comes first and never reaches the line that marks
+    // the item as decided.
+    expect(settledAt).toBeGreaterThan(failedAt);
+    const failedBranch = src.slice(failedAt, src.indexOf("} else if", failedAt));
+    expect(failedBranch).toMatch(/setFailed\("profile"\)/);
+    expect(failedBranch).not.toMatch(/setReviews|setCorrecting\(null\)|setLeveling\(null\)/);
+  });
+
+  it("after a reload the same line is offered again: a confirmation whose effect is missing is not settled", () => {
+    const items = declaredContextItems(DECLARED);
+    const review = { "skills:0": { decision: "accepted" as const, correction: null } };
+    const { settled } = settleReview(items, review, snapshot(tables()));
+    expect(settled["skills:0"]).toBeUndefined();
+    const item = findDeclaredItem(DECLARED, "skills:0")!;
+    expect(itemNeedsReview(item, review["skills:0"], snapshot(tables()))).toBe(true);
+  });
+
+  it("a person without a worker row has an EMPTY profile, not an unknown one — the line stays offered", async () => {
+    const sb = {
+      from(table: string) {
+        const rows: Record<string, unknown[]> = { profile_skill_claims: [{ label: "MIG" }] };
+        const q = {
+          select: () => q,
+          eq: () => q,
+          maybeSingle: async () => ({ data: null, error: null }),
+          then: (res: (v: unknown) => unknown) => res({ data: rows[table] ?? [], error: null }),
+        };
+        return q;
+      },
+    };
+    const snap = await readProfileSnapshot(sb, "p-no-worker");
+    expect(snap).not.toBeNull();
+    expect(snap!.professionSlugs.size).toBe(0);
+    expect(snap!.languages.size).toBe(0);
+    expect(snap!.skillClaimKeys.has("mig")).toBe(true);
+    const item = findDeclaredItem(DECLARED, "professions:0")!;
+    expect(itemNeedsReview(item, { decision: "accepted", correction: null }, snap)).toBe(true);
+  });
+});
+
+describe("a long confirmed skill is recognised once stored (Codex P2 on #3888)", () => {
+  const LONG = "Welding of thin-walled stainless pipelines in food production lines and breweries";
+  const declared = { v: 1, professions: [], sectors: [], skills: [LONG], languages: [], destinations: [] };
+
+  it("the presence check uses the writer's own cleaning: 80 characters, whitespace collapsed", async () => {
+    expect(LONG.length).toBeGreaterThan(80);
+    const t = tables();
+    const item = findDeclaredItem(declared, "skills:0")!;
+    expect(item).not.toBeNull();
+    const calls: string[] = [];
+    // The real writer stores `cleanClaimLabel(label)`.
+    const writer: ReferralProfileDeps = {
+      ...deps(t, calls),
+      saveSkillClaim: async (label) => {
+        calls.push(`claim:${label}`);
+        t.profile_skill_claims.push({ label: cleanClaimLabel(label) });
+      },
+    };
+    const outcome = await applyReferralDecision(writer, snapshot(t), { item, decision: "accepted" });
+    expect(outcome).toBe("written");
+    expect(t.profile_skill_claims[0].label).toHaveLength(80);
+    expect(itemNeedsReview(item, { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
+    // Confirming again settles it and never writes twice.
+    expect(await applyReferralDecision(writer, snapshot(t), { item, decision: "accepted" })).toBe("already_in_profile");
+  });
+
+  it("there is ONE cleaning rule: the writer imports it, no local copy", () => {
+    const APP = join(__dirname, "..", "..");
+    const writer = readFileSync(join(APP, "lib/profile/profile-skill-claims.ts"), "utf8");
+    expect(writer).toMatch(/\.map\(cleanClaimLabel\)/);
+    expect(writer).not.toMatch(/MAX_LABEL_LEN|function cleanLabel/);
+  });
+});
+
+describe("the feed is paged; a decision is applied from its own invitation (Codex P2 on #3888)", () => {
+  type Args = Record<string, unknown> | undefined;
+  function fakeRpc(pages: unknown[]) {
+    const calls: Args[] = [];
+    let i = 0;
+    return {
+      calls,
+      sb: {
+        rpc: async (name: string, args?: Record<string, unknown>) => {
+          expect(name).toBe("list_my_referral_context_v1");
+          calls.push(args);
+          return { data: pages[i++] ?? { items: [], next: null }, error: null };
+        },
+      },
+    };
+  }
+  const row = (id: string) => ({
+    invitation_id: id,
+    external_source_slug: "nonstop",
+    state: "accepted",
+    declared_context: DECLARED,
+    context_review: {},
+  });
+
+  it("reads every page with the keyset cursor the RPC returns", async () => {
+    const { sb, calls } = fakeRpc([
+      { items: [row("i-3"), row("i-2")], next: { before: "2026-11-02T00:00:00+00:00", before_id: "i-2" } },
+      { items: [row("i-1")], next: null },
+    ]);
+    const rows = await readReferralFeed(sb);
+    expect(rows).toHaveLength(3);
+    expect(calls).toEqual([
+      { p_limit: REFERRAL_FEED_PAGE },
+      { p_limit: REFERRAL_FEED_PAGE, p_before: "2026-11-02T00:00:00+00:00", p_before_id: "i-2" },
+    ]);
+  });
+
+  it("a read error is unavailable, never a partial feed", async () => {
+    const sb = { rpc: async () => ({ data: null, error: { code: "42883" } }) };
+    expect(await readReferralFeed(sb)).toBeNull();
+    expect(await readMyReferralByInvitation(sb, "i-1")).toBeNull();
+    expect(readFeedPage({ items: "x", next: { before: 1 } })).toEqual({ items: [], next: null });
+  });
+
+  it("applying a decision asks for that invitation only", async () => {
+    const { sb, calls } = fakeRpc([{ items: [row("i-old")], next: null }]);
+    const found = await readMyReferralByInvitation(sb, "i-old");
+    expect(calls).toEqual([{ p_invitation_id: "i-old" }]);
+    expect(found?.row?.invitationId).toBe("i-old");
+    const { sb: none } = fakeRpc([{ items: [], next: null }]);
+    expect(await readMyReferralByInvitation(none, "i-x")).toEqual({ row: null });
+  });
+
+  it("the action applies from the invitation-specific lookup, not the feed", () => {
+    const APP = join(__dirname, "..", "..");
+    const actions = readFileSync(join(APP, "lib/invitations/actions.ts"), "utf8");
+    const body = actions.slice(actions.indexOf("async function applyRecordedReferralDecision"));
+    expect(body).toMatch(/readMyReferralByInvitation\(supabase, input\.invitationId\)/);
+    expect(body).not.toMatch(/rpc\("list_my_referral_context_v1"/);
+  });
+
+  it("the SQL has no fixed cap: keyset pages, and an invitation filter in BOTH branches", () => {
+    const APP = join(__dirname, "..", "..");
+    const sql = readFileSync(
+      join(APP, "../../supabase/migrations/20261201090000_referral_declared_context_to_profile_v1.sql"),
+      "utf8",
+    );
+    expect(sql).not.toMatch(/limit 20\b/);
+    expect(sql).toMatch(/limit v_limit \+ 1/);
+    expect(sql).toMatch(/least\(greatest\(coalesce\(p_limit, 20\), 1\), 50\)/);
+    expect(sql).toMatch(/\(f\.ord, f\.inv_id\) < \(p_before, p_before_id\)/);
+    expect(sql.match(/and \(p_invitation_id is null or i\.id = p_invitation_id\)/g)?.length).toBe(2);
+    // The caller's own identity still bounds both branches.
+    expect(sql).toMatch(/where a\.profile_id = uid/);
+    expect(sql).toMatch(/public\.session_email_verified_v1\(\)/);
   });
 });

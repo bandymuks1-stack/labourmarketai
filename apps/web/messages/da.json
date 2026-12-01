@@ -12582,7 +12582,7 @@
       "failed": {
         "not_enabled": "Ikke tilgængelig lige nu.",
         "error": "Dit svar kunne ikke gemmes. Prøv igen.",
-        "profile": "Dit svar er gemt, men kunne ikke føjes til din profil. Tilføj det selv der."
+        "profile": "Dit svar er gemt, men kunne ikke føjes til din profil. Prøv igen."
       },
       "boundary": "Bekræftede linjer vises i din profil som din egen erklæring, ikke som kontrollerede fakta. At afvise en linje fjerner ikke noget fra din profil.",
       "toProfile": "åbn min profil"
