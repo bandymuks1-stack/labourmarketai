@@ -38,13 +38,13 @@ multilingual-ready.
 
 | concept | where | value |
 |---|---|---|
-| catalog (files present) | `lib/i18n/config.ts` → `locales` | `en lt lv et nl de da no sv pl ru` (11) |
+| catalog (files present) | `lib/i18n/config.ts` → `locales` | `en lt lv et nl de da no sv pl ru uk` (12) — UK since the owner decision of 2026-12-01 |
 | **routed / selectable** | `lib/i18n/config.ts` → `activeLocales` | **`lt en ru nl de pl sv` (7)** — PL since 2026-09-20, SV since the owner decision of 2026-11-11 (catalog at full parity first) |
 | taxonomy-only, no UI | `lib/i18n/launch-language-scope.ts` → `NON_UI_TAXONOMY_LOCALES` | `fi` |
 | offline recognition packs | `lib/structuring/language-packs/` | `da de et fi lv nl no pl sv` (9) |
 | per-slug recognition status | `lib/structuring/language-packs/recognition-status.ts` | `core` / `deferred` / `not-text-recognizable` |
 
-`lv et da no` have catalogs but **do not route** — no `/lv/…` page
+`lv et da no uk` have catalogs but **do not route** — no `/lv/…` page
 prerenders and the URL↔locale resolver rejects the code. A file is not a
 language.
 
@@ -86,6 +86,15 @@ message parses with the same argument set as `en`. The legal texts (`legal.*`,
 4 `[EN]` markers, which is also the `da` debt ratchet (4). Their Danish
 translation is its own legal PR. `da` is still NOT in `activeLocales`:
 activation is a separate owner-approved change after review.
+
+**Update 2026-12-01 (owner decision: Ukrainian is a full platform language):**
+`uk` joins `locales` with `messages/uk.json` at full EN parity — every key,
+legal texts and privacy notices included — and the six taxonomy files under
+`messages/uk/`. AI-translated (Tier 2, pending §7.4 human review); the legal
+texts need professional legal review. `uk` is NOT in `activeLocales`: the
+owner activates it only after the translations are complete and verified
+(recorded in `CATALOGS_AWAITING_OWNER_VERIFICATION`). Until then `/uk` goes to
+English, never Russian.
 
 ---
 
