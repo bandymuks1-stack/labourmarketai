@@ -431,12 +431,18 @@ export async function removeConversationParticipantCore(
     console.error("[communication] remove participant failed:", error.code ?? "unknown");
     return participantRpcFailure(error);
   }
-  try {
-    await purgeConversationAttachmentCdn(input.conversationId);
-  } catch {
-    // The grant is already gone; a purge failure is logged, never fatal.
-    console.error("[communication] attachment CDN purge failed to start");
-  }
+  // The grant is already gone. The CDN purge runs in the background so the
+  // removal answers at once; its outcome is logged (counts only), never fatal.
+  void Promise.resolve()
+    .then(() => purgeConversationAttachmentCdn(input.conversationId))
+    .then((r) => {
+      if (r.status === "partial" || r.status === "error") {
+        console.error(`[communication] attachment CDN purge ${r.status}: purged ${r.purged}, failed ${r.failed}`);
+      }
+    })
+    .catch(() => {
+      console.error("[communication] attachment CDN purge failed to start");
+    });
   return { ok: true, data: { status: data === "already_revoked" ? "already_revoked" : "ok" } };
 }
 

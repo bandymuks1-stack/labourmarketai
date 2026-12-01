@@ -299,7 +299,7 @@ async function fetchDoor(path: string, token: string): Promise<Response> {
  * (`lib/communication/attachment-cdn-purge.ts`, Supabase's documented
  * per-object purge, up to 60 s to propagate). Until a production run shows C
  * refused here, a 200 stays a KNOWN LIMIT annotation, never PASS and never a
- * silent skip: see docs/integrations/supabase-support-cdn-private-bucket.md.
+ * silent skip (register OI-137).
  * Once C is refused, it is asserted: after B refills the edge copy, and after
  * the re-add in step 11 (C reads nothing written before).
  */
@@ -319,6 +319,9 @@ function knownLimit(step: string): void {
 }
 
 let directStorageClosed = false;
+/** Only an explicit refusal proves the door is shut; 401 (expired token),
+ *  429 or 5xx prove nothing and are reported as inconclusive. */
+const REFUSED = new Set([400, 403, 404]);
 
 /** C calls Storage directly with the object path until the purge deadline;
  *  then B must still download it, and B's refill must not reopen it to C. */
@@ -329,9 +332,14 @@ async function judgeDirectStorageAfterRemoval(): Promise<void> {
     await new Promise((r) => setTimeout(r, 5_000));
     cStatus = await directStorageStatus(c);
   }
-  directStorageClosed = cStatus !== 200;
+  directStorageClosed = REFUSED.has(cStatus);
   const waited = Math.round((Date.now() - removedAt) / 1000);
-  if (directStorageClosed) {
+  if (!directStorageClosed && cStatus !== 200) {
+    test.info().annotations.push({
+      type: "direct Storage",
+      description: `4: INCONCLUSIVE, C got status ${cStatus} (not a refusal), ${waited} s after removal.`,
+    });
+  } else if (directStorageClosed) {
     test.info().annotations.push({
       type: "direct Storage",
       description: `4: a removed participant's direct Storage call is refused (status ${cStatus}, ${waited} s after removal).`,

@@ -19,6 +19,7 @@ let failing: Map<string, number>; // path -> remaining failures
 const purged: string[] = [];
 const filters: [string, unknown][] = [];
 const buckets: string[] = [];
+const signals: unknown[] = [];
 let writes = 0;
 
 function client() {
@@ -49,8 +50,9 @@ function client() {
       from: (bucket: string) => {
         buckets.push(bucket);
         return {
-          purgeCache: async (path: string) => {
+          purgeCache: async (path: string, _opts?: unknown, params?: { signal?: unknown }) => {
             purged.push(path);
+            signals.push(params?.signal);
             const left = failing.get(path) ?? 0;
             if (left > 0) {
               failing.set(path, left - 1);
@@ -80,6 +82,7 @@ beforeEach(() => {
   purged.length = 0;
   filters.length = 0;
   buckets.length = 0;
+  signals.length = 0;
   writes = 0;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -115,12 +118,41 @@ describe("purgeConversationAttachmentCdn — purge the edge copy, change nothing
   it("retries a failed purge once; a second failure is reported as partial, counts only", async () => {
     rows = [{ storage_path: p(1) }, { storage_path: p(2) }, { storage_path: p(3) }];
     failing.set(p(1), 1); // recovers on retry
-    failing.set(p(2), 5); // stays failed
-    const r = await purgeConversationAttachmentCdn(CONV, client());
+    failing.set(p(2), 5); // stays failed through both passes
+    const r = await purgeConversationAttachmentCdn(CONV, client(), { retryDelayMs: 0 });
     expect(r).toEqual({ status: "partial", purged: 2, failed: 1 });
     const logged = (console.error as unknown as { mock: { calls: unknown[][] } }).mock.calls.flat().join(" ");
     expect(logged).toContain("1 of 3 not purged");
     expect(logged).not.toContain(CONV);
+  });
+
+  it("a path that fails both attempts is retried in a second, delayed pass", async () => {
+    rows = [{ storage_path: p(1) }];
+    failing.set(p(1), 2); // both first-pass attempts fail, the retry pass succeeds
+    const r = await purgeConversationAttachmentCdn(CONV, client(), { retryDelayMs: 0 });
+    expect(r).toEqual({ status: "ok", purged: 1, failed: 0 });
+    expect(purged.filter((x) => x === p(1)).length).toBe(3);
+  });
+
+  it("every purge call carries its own abort signal (a hung CDN cannot stall it)", async () => {
+    rows = [{ storage_path: p(1) }, { storage_path: p(2) }];
+    await purgeConversationAttachmentCdn(CONV, client());
+    expect(signals.length).toBe(2);
+    for (const sig of signals) expect(sig).toBeInstanceOf(AbortSignal);
+  });
+
+  it("past the deadline it starts no new call and reports the rest as not purged", async () => {
+    rows = [{ storage_path: p(1) }, { storage_path: p(2) }];
+    const r = await purgeConversationAttachmentCdn(CONV, client(), { deadlineMs: -1 });
+    expect(r).toEqual({ status: "partial", purged: 0, failed: 2 });
+    expect(purged).toEqual([]);
+  });
+
+  it("a thread at the object cap is reported partial, never ok", async () => {
+    rows = Array.from({ length: 2000 }, (_, i) => ({ storage_path: p(i) }));
+    const r = await purgeConversationAttachmentCdn(CONV, client());
+    expect(r.status).toBe("partial");
+    expect(r.purged).toBe(2000);
   });
 
   it("a failed path read is an error result, never a throw", async () => {

@@ -28,12 +28,17 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * `already_revoked`, so repeating the removal retries the purge. The purge is
  * idempotent and order-free: a concurrent re-add or a second removal only
  * causes another origin fetch, never an inconsistency, so it needs no lock.
+ * The caller does not wait for it: the removal answers as soon as the
+ * database accepted it, and the purge finishes in the background within
+ * DEADLINE_MS (each call has its own timeout, failed paths get one delayed
+ * retry pass).
  *
  * WHO. The purge endpoint accepts only the service key (documented), so this
  * runs on the server with the admin client, scoped to the one thread whose
  * removal just succeeded. Object paths never leave the server and are never
  * logged; failures log counts only. A failed purge never fails the removal
- * (the grant is already gone); it is reported to the caller as `partial`.
+ * (the grant is already gone); the result (`partial` / `error`, with
+ * counts) is logged by the caller.
  */
 
 export type AttachmentCdnPurgeResult = {
@@ -47,6 +52,12 @@ export const CDN_PURGE_MAX_OBJECTS = 2000;
 const READ_PAGE = 1000;
 const CONCURRENCY = 4;
 const ATTEMPTS = 2;
+/** One purge call's timeout. */
+export const CDN_PURGE_CALL_TIMEOUT_MS = 5_000;
+/** The whole purge stops starting new calls after this. */
+export const CDN_PURGE_DEADLINE_MS = 60_000;
+/** Pause before the one retry pass over failed paths. */
+export const CDN_PURGE_RETRY_DELAY_MS = 3_000;
 
 type PurgeClient = Pick<SupabaseClient, "from" | "storage">;
 
@@ -58,7 +69,9 @@ function asAny(c: PurgeClient): any {
 async function purgeOne(client: PurgeClient, path: string): Promise<boolean> {
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     try {
-      const { error } = await asAny(client).storage.from(CONVERSATION_ATTACHMENT_BUCKET).purgeCache(path);
+      const { error } = await asAny(client)
+        .storage.from(CONVERSATION_ATTACHMENT_BUCKET)
+        .purgeCache(path, undefined, { signal: AbortSignal.timeout(CDN_PURGE_CALL_TIMEOUT_MS) });
       if (!error) return true;
     } catch {
       // network error: retry once, then report
@@ -70,10 +83,14 @@ async function purgeOne(client: PurgeClient, path: string): Promise<boolean> {
 export async function purgeConversationAttachmentCdn(
   conversationId: string,
   client: PurgeClient = createAdminClient() as unknown as PurgeClient,
+  opts: { retryDelayMs?: number; deadlineMs?: number } = {},
 ): Promise<AttachmentCdnPurgeResult> {
+  const deadline = Date.now() + (opts.deadlineMs ?? CDN_PURGE_DEADLINE_MS);
+  const retryDelayMs = opts.retryDelayMs ?? CDN_PURGE_RETRY_DELAY_MS;
   // Paged under the server's 1000-row cap (row-cap-1000 guard), in id order so
   // pages neither skip nor repeat a row.
   const rows: { storage_path?: string | null }[] = [];
+  let truncated = false;
   for (let from = 0; from < CDN_PURGE_MAX_OBJECTS; from += READ_PAGE) {
     const to = Math.min(from + READ_PAGE, CDN_PURGE_MAX_OBJECTS) - 1;
     const { data, error } = await asAny(client)
@@ -89,6 +106,9 @@ export async function purgeConversationAttachmentCdn(
     const page = (data ?? []) as { storage_path?: string | null }[];
     rows.push(...page);
     if (page.length < to - from + 1) break;
+    // A full last page at the cap: there may be more rows than one removal
+    // purges. Report it; never claim "ok".
+    if (to + 1 >= CDN_PURGE_MAX_OBJECTS) truncated = true;
   }
   const paths = [
     ...new Set(
@@ -99,17 +119,34 @@ export async function purgeConversationAttachmentCdn(
   ];
   if (paths.length === 0) return { status: "none", purged: 0, failed: 0 };
 
-  let purged = 0;
-  let failed = 0;
-  for (let i = 0; i < paths.length; i += CONCURRENCY) {
-    const results = await Promise.all(paths.slice(i, i + CONCURRENCY).map((p) => purgeOne(client, p)));
-    for (const ok of results) {
-      if (ok) purged++;
-      else failed++;
+  const runPass = async (list: string[]): Promise<string[]> => {
+    const failedPaths: string[] = [];
+    for (let i = 0; i < list.length; i += CONCURRENCY) {
+      const batch = list.slice(i, i + CONCURRENCY);
+      if (Date.now() > deadline) {
+        failedPaths.push(...list.slice(i));
+        break;
+      }
+      const results = await Promise.all(batch.map((p) => purgeOne(client, p)));
+      results.forEach((ok, k) => {
+        if (!ok) failedPaths.push(batch[k]);
+      });
     }
+    return failedPaths;
+  };
+
+  let failedPaths = await runPass(paths);
+  if (failedPaths.length > 0 && Date.now() + retryDelayMs < deadline) {
+    await new Promise((r) => setTimeout(r, retryDelayMs));
+    failedPaths = await runPass(failedPaths);
   }
+  const failed = failedPaths.length;
+  const purged = paths.length - failed;
   if (failed > 0) {
     console.error(`[communication] attachment CDN purge: ${failed} of ${paths.length} not purged`);
   }
-  return { status: failed === 0 ? "ok" : "partial", purged, failed };
+  if (truncated) {
+    console.error(`[communication] attachment CDN purge: thread has more than ${CDN_PURGE_MAX_OBJECTS} files; the rest were not purged`);
+  }
+  return { status: failed === 0 && !truncated ? "ok" : "partial", purged, failed };
 }
