@@ -120,7 +120,7 @@ describe("mail-only languages (Nonstop P5): the same keys and arguments as Engli
     it(`${locale}: exactly the English keys, the same ICU arguments, no [EN] marker`, () => {
       const own = flat(
         (
-          JSON.parse(readFileSync(join(APP, "messages", "invitation-email", `${locale}.json`), "utf8")) as {
+          JSON.parse(readFileSync(join(__dirname, `email-${locale}.json`), "utf8")) as {
             invitations: { email: unknown };
           }
         ).invitations.email,
@@ -175,6 +175,43 @@ describe("planInvitationLanguage", () => {
       expect(plan.routeLocale, String(other)).toBe("en");
       expect(plan.emailLocale, String(other)).toBe("en");
       expect(plan.interfaceLanguages, String(other)).toContain("English");
+    }
+  });
+});
+
+describe("the mail states the invitation's real term", () => {
+  const body = (locale: string, validDays?: number | null) =>
+    buildInvitationBody(locale === "uk" ? emailOnlyTranslator("uk")! : translatorFor(locale), {
+      link: "l",
+      personalMessage: null,
+      validDays,
+    });
+
+  it("the number is the one passed, in every catalog that carries the mail", () => {
+    for (const locale of [...activeLocales, "da", "uk"]) {
+      expect(body(locale, 30), locale).toContain("30");
+      expect(body(locale, 30), locale).not.toContain("14");
+      expect(body(locale, 14), locale).toContain("14");
+    }
+  });
+
+  it("plural forms read right", () => {
+    expect(body("en", 30)).toContain("valid for 30 days.");
+    expect(body("en", 1)).toContain("valid for 1 day.");
+    expect(body("lt", 30)).toContain("galioja 30 dienų.");
+    expect(body("lt", 21)).toContain("galioja 21 dieną.");
+    expect(body("ru", 30)).toContain("действительна 30 дней.");
+    expect(body("ru", 2)).toContain("действительна 2 дня.");
+    expect(body("pl", 30)).toContain("przez 30 dni.");
+    expect(body("uk", 30)).toContain("дійсне 30 днів.");
+    expect(body("de", 30)).toContain("30 Tage gültig.");
+  });
+
+  it("an unknown term states none rather than a wrong one", () => {
+    for (const locale of [...activeLocales, "da", "uk"]) {
+      const text = body(locale, null);
+      expect(text, locale).not.toMatch(/\d/);
+      expect(text, locale).not.toContain("invitations.email");
     }
   });
 });

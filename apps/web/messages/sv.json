@@ -16801,7 +16801,8 @@
       },
       "intro": "Du har blivit inbjuden via LabourMarket.ai.",
       "open": "Öppna inbjudan:",
-      "validity": "Länken är giltig i 14 dagar. Om du inte väntade dig detta kan du helt enkelt ignorera mejlet.",
+      "validity": "Länken är giltig i {days, plural, one {# dag} other {# dagar}}. Om du inte väntade dig detta kan du helt enkelt ignorera mejlet.",
+      "ignore": "Om du inte väntade dig detta kan du helt enkelt ignorera mejlet.",
       "interfaceLanguages": "Gränssnittet för LabourMarket.ai finns på: {languages}. Länken öppnar det på engelska."
     }
   },

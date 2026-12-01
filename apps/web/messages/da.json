@@ -16340,7 +16340,8 @@
       },
       "intro": "Du er blevet inviteret via LabourMarket.ai.",
       "open": "Åbn invitationen:",
-      "validity": "Linket er gyldigt i 14 dage. Hvis du ikke forventede dette, kan du blot ignorere denne e-mail.",
+      "validity": "Linket er gyldigt i {days, plural, one {# dag} other {# dage}}. Hvis du ikke forventede dette, kan du blot ignorere denne e-mail.",
+      "ignore": "Hvis du ikke forventede dette, kan du blot ignorere denne e-mail.",
       "interfaceLanguages": "Brugerfladen i LabourMarket.ai findes på: {languages}. Linket åbner den på engelsk."
     }
   },

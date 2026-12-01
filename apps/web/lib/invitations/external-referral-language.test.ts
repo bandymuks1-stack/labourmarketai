@@ -83,6 +83,7 @@ describe("a routed language is followed end to end", () => {
       expect(mail.subject).toBe(expected("subject.platform"));
       expect(mail.text).toContain(expected("intro"));
       expect(mail.text).toContain(r.inviteUrl);
+      expect(mail.text).toContain(expected("validity", { days: 30 }));
       expect(mail.text).not.toContain(expected("interfaceLanguages", { languages: "" }).slice(0, 20));
     });
   }
@@ -100,6 +101,7 @@ describe("Ukrainian: the mail is Ukrainian, the interface opens in English (not 
     expect(mail.text).toContain("Інтерфейс LabourMarket.ai доступний такими мовами: Lietuvių, English, Русский, Nederlands, Deutsch, Polski, Svenska.");
     expect(mail.text).toContain(r.inviteUrl);
     expect(mail.text).not.toContain("/ru/");
+    expect(mail.text).toContain("Посилання дійсне 30 днів.");
   });
 });
 
@@ -112,6 +114,7 @@ describe("a language the product does not have: English mail that names the inte
       expect(stored.p_locale).toBe(locale ?? "en");
       expect(getTranslations).toHaveBeenCalledWith({ locale: "en", namespace: "invitations.email" });
       expect(mail.subject).toBe("Invitation to join LabourMarket.ai");
+      expect(mail.text).toContain("The link is valid for 30 days.");
       expect(mail.text).toContain(
         `${LANGUAGE_LINE} Lietuvių, English, Русский, Nederlands, Deutsch, Polski, Svenska. The link opens it in English.`,
       );

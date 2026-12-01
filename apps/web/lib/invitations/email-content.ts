@@ -8,7 +8,7 @@ import {
   type ActiveLocale,
 } from "@/lib/i18n/config";
 import type { InvitationType } from "@/lib/invitations/model";
-import ukInvitationEmail from "@/messages/invitation-email/uk.json";
+import ukInvitationEmail from "./email-uk.json";
 
 /**
  * Invitation email content (V8 W4-B item 6) — RECIPIENT-oriented language.
@@ -85,6 +85,10 @@ export function buildInvitationBody(
     /** Set when the person's language is not a routed interface language:
      *  the mail then names the languages the interface IS available in. */
     interfaceLanguages?: string | null;
+    /** How many days the link stays valid, from the invitation's real
+     *  expiry. Unknown (e.g. a reissue that keeps the original expiry): the
+     *  mail states no term rather than a wrong one. */
+    validDays?: number | null;
   },
 ): string {
   const lines = [t("intro")];
@@ -95,7 +99,8 @@ export function buildInvitationBody(
   if (input.interfaceLanguages) {
     lines.push("", t("interfaceLanguages", { languages: input.interfaceLanguages }));
   }
-  lines.push("", t("validity"));
+  const days = input.validDays != null && Number.isFinite(input.validDays) ? Math.max(1, Math.round(input.validDays)) : null;
+  lines.push("", days == null ? t("ignore") : t("validity", { days }));
   return lines.join("\n");
 }
 
@@ -111,7 +116,8 @@ export function buildInvitationBody(
  *   Russian for Ukrainian (see lib/i18n/unsupported-language.ts).
  * - `emailLocale`: the language the mail is written in. The routed locale, or
  *   a language with an invitation-mail catalog but no interface yet
- *   (`INVITATION_EMAIL_ONLY_LOCALES`, catalogs in messages/invitation-email/),
+ *   (`INVITATION_EMAIL_ONLY_LOCALES`; catalog lib/invitations/email-uk.json,
+ *   outside messages/ because every directory there is a taxonomy locale),
  *   else English.
  *
  * Whenever the interface is not in the person's language, the mail names the

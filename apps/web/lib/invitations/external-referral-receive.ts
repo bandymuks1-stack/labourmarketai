@@ -70,6 +70,9 @@ function asAny(c: SupabaseClient<any, any, any>): any {
   return c;
 }
 
+/** A partner referral's term; the mail states the same number. */
+const REFERRAL_EXPIRY_DAYS = 30;
+
 function sha256Hex(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
@@ -113,7 +116,7 @@ export async function receiveExternalReferral(input: {
     p_declared_context: toDeclaredContext(envelope),
     p_consent: envelope.consent,
     p_required_consent_version: source.consentVersion,
-    p_expires_in_days: 30,
+    p_expires_in_days: REFERRAL_EXPIRY_DAYS,
   });
   if (error) {
     if (error.code === "42883" || error.code === "42P01") {
@@ -162,6 +165,7 @@ export async function receiveExternalReferral(input: {
         link: inviteUrl,
         personalMessage: null,
         interfaceLanguages: language.interfaceLanguages,
+        validDays: REFERRAL_EXPIRY_DAYS,
       }),
     }, { kind: "invitation", requireLedger: true });
     // A synthetic QA plus-address is never mailed by design: it stays not_sent.
