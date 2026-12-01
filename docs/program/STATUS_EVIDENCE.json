@@ -540,10 +540,10 @@
   "chat-revocation|desktop": {
    "spec": "chat-revocation",
    "device": "desktop",
-   "run": 46595654707,
+   "run": 46709549655,
    "result": "success",
-   "build": "99b3b2d6",
-   "at": "2026-12-01T07:14:21Z"
+   "build": "307f68b6",
+   "at": "2026-12-01T18:13:00Z"
   }
  }
 }

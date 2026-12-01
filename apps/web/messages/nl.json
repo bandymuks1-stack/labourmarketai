@@ -16801,7 +16801,9 @@
       },
       "intro": "U bent uitgenodigd via LabourMarket.ai.",
       "open": "Open de uitnodiging:",
-      "validity": "De link is 14 dagen geldig. Verwachtte u deze uitnodiging niet, negeer deze e-mail dan gewoon."
+      "validity": "De link is {days, plural, one {# dag} other {# dagen}} geldig. Verwachtte u deze uitnodiging niet, negeer deze e-mail dan gewoon.",
+      "ignore": "Verwachtte u deze uitnodiging niet, negeer deze e-mail dan gewoon.",
+      "interfaceLanguages": "De interface van LabourMarket.ai is beschikbaar in: {languages}. De link opent deze in het Engels."
     }
   },
   "approvals": {

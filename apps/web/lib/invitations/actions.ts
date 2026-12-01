@@ -265,6 +265,8 @@ export async function createAndSendInvitations(input: {
       text: buildInvitationBody(tEmail, {
         link: inviteLink,
         personalMessage: input.personalMessage ?? null,
+        // create_invitation_v1 keeps the table default: now() + 14 days.
+        validDays: DEFAULT_INVITATION_EXPIRY_DAYS,
       }),
     }, { kind: "invitation", organizationId: input.organizationId ?? null });
     if (sendResult.status === "suppressed_synthetic_address") {
@@ -389,6 +391,8 @@ export async function resendInvitationAction(input: {
       text: buildInvitationBody(tEmail, {
         link: inviteLink,
         personalMessage: input.personalMessage ?? null,
+        // resend_invitation_v1 sets expires_at = now() + 14 days.
+        validDays: DEFAULT_INVITATION_EXPIRY_DAYS,
       }),
     }, { kind: "invitation" });
     if (sendResult.status === "suppressed_synthetic_address") {
@@ -791,6 +795,7 @@ export async function createShareableInvitationAction(input: {
     text: buildInvitationBody(tEmail, {
       link: inviteLink,
       personalMessage: input.personalMessage ?? null,
+      validDays: expiresInDays,
     }),
   }, { kind: "invitation", organizationId: input.organizationId ?? null });
   if (sendResult.status === "suppressed_synthetic_address") {

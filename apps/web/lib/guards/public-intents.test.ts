@@ -366,8 +366,8 @@ describe("labels exist and are translated in all 11 locales", () => {
     return out;
   }
 
-  it("all 11 catalogues are covered", () => {
-    expect(LOCALES).toHaveLength(11);
+  it("all 12 catalogues are covered (UK since 2026-12-01)", () => {
+    expect(LOCALES).toHaveLength(12);
   });
 
   it.each(LOCALES)("%s carries every siteNav label, translated", (loc) => {

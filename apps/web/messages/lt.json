@@ -16801,7 +16801,9 @@
       },
       "intro": "Jus pakvietė prisijungti per LabourMarket.ai.",
       "open": "Atidarykite kvietimą:",
-      "validity": "Nuoroda galioja 14 dienų. Jei kvietimo nelaukėte, tiesiog ignoruokite šį laišką."
+      "validity": "Nuoroda galioja {days, plural, one {# dieną} few {# dienas} many {# dienos} other {# dienų}}. Jei kvietimo nelaukėte, tiesiog ignoruokite šį laišką.",
+      "ignore": "Jei kvietimo nelaukėte, tiesiog ignoruokite šį laišką.",
+      "interfaceLanguages": "LabourMarket.ai sąsaja prieinama šiomis kalbomis: {languages}. Nuoroda ją atvers anglų kalba."
     }
   },
   "approvals": {
