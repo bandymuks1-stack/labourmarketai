@@ -69,6 +69,9 @@ begin
        and i.status in ('pending', 'expired')
        and p.onboarded
        and u.email_confirmed_at is not null
+       -- Pinned to the reviewed set (independent review L1): only accounts
+       -- that existed when the 10-row dry run was reviewed (2026-12-01).
+       and u.created_at < timestamptz '2026-12-01 05:00:00+00'
        and u.created_at > i.created_at
        and (i.expires_at is null or u.created_at < i.expires_at)
        and not exists (select 1 from public.invitation_acceptances a
@@ -104,6 +107,14 @@ begin
         'repair', v_repair, 'previous_status', v_row.status));
     v_changed := v_changed + 1;
   end loop;
+
+  -- The reviewed dry run found exactly 10 rows. Anything else means the data
+  -- moved since the owner's review: abort the whole transaction (nothing is
+  -- written). A re-run after a successful apply changes 0 rows and passes.
+  if v_changed not in (0, 10) then
+    raise exception '% would accept % invitation(s), expected 10 (reviewed dry run) — aborted, nothing written',
+      v_repair, v_changed;
+  end if;
 
   insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
   values (null, 'invitation_acceptance_repair_v1', 'invitations', null,
