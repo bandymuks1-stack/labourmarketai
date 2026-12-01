@@ -122,6 +122,8 @@ import { endedUnnamedOrganizationContexts } from "@/lib/journal/engagement-label
 import { anyRecordedConfirmation, withStandingConfirmation } from "@/lib/evidence/skill-confirmation-standing";
 import { readOwnStandingConfirmedSkillIds } from "@/lib/evidence/skill-confirmation-standing-read";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { Suspense } from "react";
+import { ReferralReviews } from "@/components/app/referral-reviews";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/profile", "skills.pageTitle");
@@ -1132,6 +1134,15 @@ export default async function ProfilePage({
           </div>
         </div>
       </header>
+
+      {/* What a partner declared about me — every line still to decide,
+          reachable at every sign-in (Nonstop referral P2). A confirmed line
+          is written to the profile below; nothing shows when nothing waits. */}
+      {workerId ? (
+        <Suspense fallback={null}>
+          <ReferralReviews />
+        </Suspense>
+      ) : null}
 
       <nav aria-label={t("pageTitle")} data-testid="profile-tabs" className="flex flex-wrap gap-2">
         {PROFILE_TABS.map((id) => {

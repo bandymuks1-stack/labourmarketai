@@ -9150,6 +9150,7 @@
         "unknown": "Offene Punkte konnten nicht gelesen werden.",
         "offers": "{n, plural, one {# Buchungsangebot wartet} other {# Buchungsangebote warten}} auf Ihre Antwort",
         "invitations": "{n, plural, one {# Einladung wartet} other {# Einladungen warten}} auf Ihre Antwort",
+        "referralReview": "{n, plural, one {# Angabe wartet auf Ihre Bestätigung} other {# Angaben warten auf Ihre Bestätigung}}",
         "unread": "{n, plural, one {# Unterhaltung} other {# Unterhaltungen}} mit ungelesenen Nachrichten"
       },
       "growth": {
@@ -13019,7 +13020,7 @@
     },
     "referralReview": {
       "title": "Was {source} über Sie angegeben hat",
-      "intro": "Diese Zeilen wurden mit Ihrer Einwilligung übermittelt. Es sind Angaben, keine verifizierten Fakten. Bestätigen, korrigieren oder verwerfen Sie jede — Ihre Antwort wird erfasst, und Ihrem Profil wird nichts hinzugefügt, bis Sie es selbst tun.",
+      "intro": "Diese Angaben wurden mit Ihrer Einwilligung übermittelt. Es sind Erklärungen, keine geprüften Fakten. Bestätigen, korrigieren oder verwerfen Sie jede einzelne. Ein bestätigter Beruf, eine Fähigkeit oder Sprache wird Ihrem Profil hinzugefügt, eine verworfene nicht.",
       "groups": {
         "professions": "Gewerke",
         "sectors": "Arbeitsbereiche",
@@ -13041,9 +13042,10 @@
       "correctionPlaceholder": "Ihre Formulierung",
       "failed": {
         "not_enabled": "Derzeit nicht verfügbar.",
-        "error": "Ihre Antwort konnte nicht gespeichert werden. Bitte erneut versuchen."
+        "error": "Ihre Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.",
+        "profile": "Ihre Antwort ist gespeichert, konnte aber nicht ins Profil übernommen werden. Fügen Sie sie dort selbst hinzu."
       },
-      "boundary": "Eine Bestätigung hier erzeugt keine Fähigkeit und kein Gewerk. Fügen Sie Zutreffendes Ihrem Profil selbst hinzu:",
+      "boundary": "Bestätigte Angaben erscheinen in Ihrem Profil als Ihre eigene Angabe, nicht als geprüfte Fakten.",
       "toProfile": "mein Profil öffnen"
     }
   },

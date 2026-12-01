@@ -207,6 +207,29 @@ const SV_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [
 ];
 const ALL_LANGUAGE_RULES: ReadonlyArray<[RegExp, string]> = [...LANGUAGE_RULES, ...SV_LANGUAGE_RULES];
 
+/** Names this lexicon reads ONLY for one whole declared language field (never
+ *  inside CV prose): Ukrainian is a worker language with no CV rule yet, and a
+ *  partner form may answer in French or Spanish. */
+const DECLARED_LANGUAGE_EXTRA_RULES: ReadonlyArray<[RegExp, string]> = [
+  [/ukrain|украин|україн/i, "uk"],
+  [/anglais|ingl[eé]s|inglese/i, "en"],
+];
+
+/**
+ * ONE declared language field ("English", "русский", "ru") → a language code
+ * from the same lexicon the CV import reads, or null. A two-letter value is
+ * read as an ISO code as written; the caller still checks it against the
+ * closed `worker_languages` set. A value that names no known language is null.
+ */
+export function declaredLanguageCode(value: string): string | null {
+  const s = value.trim();
+  if (/^[A-Za-z]{2}$/.test(s)) return s.toLowerCase();
+  for (const [re, code] of [...LANGUAGE_RULES, ...DECLARED_LANGUAGE_EXTRA_RULES]) {
+    if (re.test(s)) return code;
+  }
+  return null;
+}
+
 const CEFR_RE = /\b([ABC][12])\b/;
 const NATIVE_RE = /gimtoji|gimtąja|native|moedertaal|muttersprache|modersmål|родной/i;
 const FLUENT_RE = /laisvai|fluent|fließend|vloeiend|flytande|свободно/i;

@@ -170,9 +170,16 @@ describe("onboarding asks what work the person does", () => {
     // profession, else null); with no sentence the field starts EMPTY.
     // That is the person's statement shown back in a field they still
     // submit — not a platform default (walk-real-person-join, 2026-09-06).
+    // The SECOND seed (owner, Nonstop referral P2, 2026-12-01): the trades a
+    // partner declared about an invited worker, with the worker's consent,
+    // shown for them to edit — again a statement about them, never a
+    // platform default, and only what the page passes (empty otherwise).
     expect(src).toMatch(
-      /useState<readonly ProfessionEntry\[\]>\(\(\) =>\s*defaultProfessionSlug && PROFESSION_SLUGS\.includes\(defaultProfessionSlug\)\s*\? \[\{ slug: defaultProfessionSlug, label: null \}\]\s*: \[\],?\s*\)/,
+      /useState<readonly ProfessionEntry\[\]>\(\(\) =>\s*defaultProfessionSlug && PROFESSION_SLUGS\.includes\(defaultProfessionSlug\)\s*\? \[\{ slug: defaultProfessionSlug, label: null \}\]\s*: defaultProfessions\.filter\(/,
     );
+    expect(src).toMatch(/defaultProfessions = \[\],/);
+    const page = read(join(web, "app", "[locale]", "onboarding", "page.tsx"));
+    expect(page).toMatch(/const declaredProfessions = impliedWorker \? await readDeclaredOnboardingProfessions\(\) : \[\];/);
     expect(src).not.toMatch(/useState<readonly ProfessionEntry\[\]>\(\[\{ slug: professionOptions\[0\]/);
     // The draft field starts empty: nothing is typed on anyone's behalf.
     expect(src).toContain('useState("")');

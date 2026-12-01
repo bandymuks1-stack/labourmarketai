@@ -123,6 +123,7 @@ export function OnboardingWizard({
   invitationToken = null,
   invitationReviewNotice = null,
   defaultProfessionSlug = null,
+  defaultProfessions = [],
   doorIntents = [],
   doorWords = null,
   employerVisibility = null,
@@ -154,6 +155,10 @@ export function OnboardingWizard({
   invitationReviewNotice?: string | null;
   /** Registry profession the sentence named (exactly one), else null. */
   defaultProfessionSlug?: string | null;
+  /** The trades a partner declared about an invited person (Nonstop
+   *  referral P2): pre-filled DEFAULTS the person sees, removes or adds to
+   *  before finishing — never stored on their behalf. */
+  defaultProfessions?: readonly ProfessionEntry[];
   /** The landing DOOR the person came through, when `returnTo` is exactly
    *  the path the first-run router hands these intents (lib/onboarding/
    *  landing-handoff, `nextPathForIntents` inverted). A door is a default,
@@ -237,7 +242,9 @@ export function OnboardingWizard({
   const [professions, setProfessions] = useState<readonly ProfessionEntry[]>(() =>
     defaultProfessionSlug && PROFESSION_SLUGS.includes(defaultProfessionSlug)
       ? [{ slug: defaultProfessionSlug, label: null }]
-      : [],
+      : defaultProfessions.filter((p) =>
+          p.slug ? PROFESSION_SLUGS.includes(p.slug) : Boolean(normalizeSelfDeclaredProfession(p.label)),
+        ),
   );
   // What the person is typing right now. Their words, untouched until they
   // add them — this is never read as a profession on its own.

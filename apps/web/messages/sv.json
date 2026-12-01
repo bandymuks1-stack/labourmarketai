@@ -9150,6 +9150,7 @@
         "unknown": "Öppna punkter kunde inte läsas.",
         "offers": "{n, plural, one {# bokningserbjudande} other {# bokningserbjudanden}} väntar på ditt svar",
         "invitations": "{n, plural, one {# inbjudan} other {# inbjudningar}} väntar på ditt svar",
+        "referralReview": "{n, plural, one {# uppgift väntar på din bekräftelse} other {# uppgifter väntar på din bekräftelse}}",
         "unread": "{n, plural, one {# konversation} other {# konversationer}} med olästa meddelanden"
       },
       "growth": {
@@ -13019,7 +13020,7 @@
     },
     "referralReview": {
       "title": "Vad {source} uppgav om dig",
-      "intro": "De här raderna skickades med ditt samtycke. De är uppgifter, inte verifierade fakta. Godkänn, korrigera eller avvisa var och en – ditt svar registreras, och inget läggs till i din profil förrän du lägger till det själv.",
+      "intro": "Dessa rader skickades med ditt samtycke. De är uppgifter, inte kontrollerade fakta. Bekräfta, rätta eller avvisa var och en. Ett bekräftat yrke, en färdighet eller ett språk läggs till i din profil, ett avvisat inte.",
       "groups": {
         "professions": "Yrken",
         "sectors": "Arbetsområden",
@@ -13041,9 +13042,10 @@
       "correctionPlaceholder": "Din formulering",
       "failed": {
         "not_enabled": "Inte tillgängligt just nu.",
-        "error": "Det gick inte att spara ditt svar. Försök igen."
+        "error": "Det gick inte att spara ditt svar. Försök igen.",
+        "profile": "Ditt svar är sparat men kunde inte läggas till i profilen. Lägg till det där själv."
       },
-      "boundary": "Att bekräfta en rad här skapar ingen färdighet eller något yrke. Lägg själv till det som stämmer i din profil:",
+      "boundary": "Bekräftade rader visas i din profil som din egen uppgift, inte som kontrollerade fakta.",
       "toProfile": "öppna min profil"
     }
   },

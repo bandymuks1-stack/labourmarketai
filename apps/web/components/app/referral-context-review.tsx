@@ -15,11 +15,12 @@ import type { DeclaredContextItem, ReviewDecision } from "@/lib/invitations/mode
  * accepts it, rejects it, or corrects it, and the decision is recorded on
  * their own acceptance row with provenance (`review_referral_context_v1`).
  *
- * WHAT ACCEPTING DOES NOT DO: it does not write a skill, a profession or an
- * evidence row. The profile paths that already exist are the only writers,
- * and the footer points there. That is deliberate — a declared line becoming
- * a profile fact must be the person's own act on the profile, not a side
- * effect of a click on an invitation page.
+ * WHAT CONFIRMING DOES (Nonstop referral P2, 2026-12-01): a confirmed or
+ * corrected trade, skill or language is added to the person's profile by the
+ * server, through the canonical profile writers, after the decision is
+ * recorded — so search and matching see it. A rejected line is never written.
+ * A language asks for the person's level first; nothing is invented. Sectors
+ * and countries are recorded as answers only.
  */
 type ReviewState = { decision: ReviewDecision; correction?: string | null };
 
@@ -40,7 +41,10 @@ export type ReferralReviewLabels = {
   save: string;
   cancel: string;
   correctionPlaceholder: string;
-  failed: { not_enabled: string; error: string };
+  failed: { not_enabled: string; error: string; profile: string };
+  /** The level picker a language asks for before it is confirmed. */
+  level: string;
+  levels: readonly { value: string; label: string }[];
   boundary: string;
   toProfile: string;
 };
@@ -64,10 +68,12 @@ export function ReferralContextReview({
   const [reviews, setReviews] = useState<Record<string, ReviewState>>(initialReviews ?? {});
   const [correcting, setCorrecting] = useState<string | null>(null);
   const [correction, setCorrection] = useState("");
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<"not_enabled" | "error" | "profile" | null>(null);
+  const [leveling, setLeveling] = useState<string | null>(null);
+  const [level, setLevel] = useState("");
   const [pending, startTransition] = useTransition();
 
-  function decide(item: DeclaredContextItem, decision: ReviewDecision, text?: string) {
+  function decide(item: DeclaredContextItem, decision: ReviewDecision, text?: string, languageLevel?: string) {
     setFailed(null);
     startTransition(async () => {
       const r = await reviewReferralContextAction({
@@ -75,6 +81,7 @@ export function ReferralContextReview({
         itemKey: item.key,
         decision,
         correction: decision === "corrected" ? (text ?? "") : null,
+        languageLevel: languageLevel ?? null,
       });
       if (r.status === "ok" && r.outcome === "recorded") {
         setReviews((prev) => ({
@@ -83,6 +90,9 @@ export function ReferralContextReview({
         }));
         setCorrecting(null);
         setCorrection("");
+        setLeveling(null);
+        setLevel("");
+        if (r.profile === "failed") setFailed("profile");
       } else {
         setFailed(r.status === "needs-migration" ? "not_enabled" : "error");
       }
@@ -138,6 +148,39 @@ export function ReferralContextReview({
                       >
                         {labels.decisions[state.decision]}
                       </span>
+                    ) : leveling === item.key ? (
+                      <span className="ml-auto flex items-center gap-1.5">
+                        <select
+                          value={level}
+                          onChange={(e) => setLevel(e.target.value)}
+                          aria-label={labels.level}
+                          data-testid="referral-language-level"
+                          className="min-h-8 rounded border border-ink-500 bg-ink-800/40 px-2 text-xs text-text-primary"
+                        >
+                          <option value="">{labels.level}</option>
+                          {labels.levels.map((l) => (
+                            <option key={l.value} value={l.value}>
+                              {l.label}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={pending || level === ""}
+                          onClick={() => decide(item, "accepted", undefined, level)}
+                          data-testid="referral-language-save"
+                          className="rounded border border-ink-500 px-2 py-1 text-meta text-text-secondary hover:border-brand-blue hover:text-text-primary disabled:opacity-50"
+                        >
+                          {labels.save}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setLeveling(null)}
+                          className="rounded px-2 py-1 text-meta text-text-muted hover:text-text-primary"
+                        >
+                          {labels.cancel}
+                        </button>
+                      </span>
                     ) : correcting === item.key ? (
                       <span className="ml-auto flex items-center gap-1.5">
                         <input
@@ -170,24 +213,30 @@ export function ReferralContextReview({
                         <button
                           type="button"
                           disabled={pending}
-                          onClick={() => decide(item, "accepted")}
+                          onClick={() =>
+                            item.group === "languages" ? setLeveling(item.key) : decide(item, "accepted")
+                          }
                           data-testid="referral-accept"
                           className="rounded border border-ink-500 px-2 py-1 text-meta text-text-secondary hover:border-state-success hover:text-text-primary disabled:opacity-50"
                         >
                           {labels.accept}
                         </button>
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() => {
-                            setCorrecting(item.key);
-                            setCorrection(item.label);
-                          }}
-                          data-testid="referral-correct"
-                          className="rounded border border-ink-500 px-2 py-1 text-meta text-text-secondary hover:border-brand-blue hover:text-text-primary disabled:opacity-50"
-                        >
-                          {labels.correct}
-                        </button>
+                        {/* A language is confirmed with a level; a wrong one is
+                            rejected and added in the profile's language list. */}
+                        {item.group !== "languages" && (
+                          <button
+                            type="button"
+                            disabled={pending}
+                            onClick={() => {
+                              setCorrecting(item.key);
+                              setCorrection(item.label);
+                            }}
+                            data-testid="referral-correct"
+                            className="rounded border border-ink-500 px-2 py-1 text-meta text-text-secondary hover:border-brand-blue hover:text-text-primary disabled:opacity-50"
+                          >
+                            {labels.correct}
+                          </button>
+                        )}
                         <button
                           type="button"
                           disabled={pending}
@@ -219,7 +268,11 @@ export function ReferralContextReview({
 
       {failed && (
         <p role="status" className="text-xs text-state-danger" data-testid="referral-review-failed">
-          {failed === "not_enabled" ? labels.failed.not_enabled : labels.failed.error}
+          {failed === "not_enabled"
+            ? labels.failed.not_enabled
+            : failed === "profile"
+              ? labels.failed.profile
+              : labels.failed.error}
         </p>
       )}
 

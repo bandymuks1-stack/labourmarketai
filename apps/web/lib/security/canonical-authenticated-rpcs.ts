@@ -108,6 +108,7 @@ export const CANONICAL_APP_RPCS = [
   "list_discoverable_worker_profiles_v1",
   "list_invitations_for_me_v1",
   "list_my_contact_disclosure_requests_v1",
+  "list_my_referral_context_v1",
   "list_my_team_enquiries_v1",
   "list_open_demand_for_agencies",
   "list_open_demand_for_team_offer_v1",

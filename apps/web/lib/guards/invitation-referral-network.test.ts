@@ -287,7 +287,7 @@ describe("app layer — the same boundaries above the database", () => {
     expect(receive).not.toMatch(/\.from\(/);
   });
 
-  it("accepting a referral records the decision with provenance and points to the profile — it never writes a skill", () => {
+  it("the review component records the decision through ONE action and writes no table itself (the action applies a confirmed line server-side)", () => {
     const review = tsCode(read(join(APP, "components", "app", "referral-context-review.tsx")));
     expect(review).toMatch(/reviewReferralContextAction/);
     // The ONE action it calls is the review; no profile writer, no table, no

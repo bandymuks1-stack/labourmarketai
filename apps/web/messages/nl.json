@@ -9150,6 +9150,7 @@
         "unknown": "Open punten konden niet worden gelezen.",
         "offers": "{n, plural, one {# boekingsaanbod wacht} other {# boekingsaanbiedingen wachten}} op uw antwoord",
         "invitations": "{n, plural, one {# uitnodiging wacht} other {# uitnodigingen wachten}} op uw antwoord",
+        "referralReview": "{n, plural, one {# opgegeven regel wacht op uw bevestiging} other {# opgegeven regels wachten op uw bevestiging}}",
         "unread": "{n, plural, one {# gesprek} other {# gesprekken}} met ongelezen berichten"
       },
       "growth": {
@@ -13019,7 +13020,7 @@
     },
     "referralReview": {
       "title": "Wat {source} over u heeft opgegeven",
-      "intro": "Deze regels zijn met uw toestemming verzonden. Het zijn verklaringen, geen geverifieerde feiten. Bevestig, corrigeer of wijs elke regel af — uw antwoord wordt vastgelegd en er wordt niets aan uw profiel toegevoegd tot u dat zelf doet.",
+      "intro": "Deze regels zijn met uw toestemming verstuurd. Het zijn verklaringen, geen gecontroleerde feiten. Bevestig, corrigeer of wijs elke regel af. Een bevestigd beroep, vaardigheid of taal wordt aan uw profiel toegevoegd, een afgewezen niet.",
       "groups": {
         "professions": "Vakken",
         "sectors": "Werkgebieden",
@@ -13041,9 +13042,10 @@
       "correctionPlaceholder": "Uw formulering",
       "failed": {
         "not_enabled": "Momenteel niet beschikbaar.",
-        "error": "Uw antwoord kon niet worden opgeslagen. Probeer het opnieuw."
+        "error": "Uw antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
+        "profile": "Uw antwoord is opgeslagen, maar kon niet aan uw profiel worden toegevoegd. Voeg het daar zelf toe."
       },
-      "boundary": "Bevestigen maakt hier geen vaardigheid of vak aan. Voeg wat waar is zelf aan uw profiel toe:",
+      "boundary": "Bevestigde regels staan in uw profiel als uw eigen verklaring, niet als gecontroleerde feiten.",
       "toProfile": "mijn profiel openen"
     }
   },

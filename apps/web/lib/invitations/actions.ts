@@ -9,6 +9,15 @@ import { getTranslations } from "next-intl/server";
 
 import { outboundLinkOrigin } from "@/lib/domain/canonical";
 import { createClient } from "@/lib/supabase/server";
+import { toMyReferralContext } from "@/lib/invitations/my-referral-context";
+import {
+  applyReferralDecision,
+  findDeclaredItem,
+  type ReferralApplyOutcome,
+} from "@/lib/invitations/referral-profile-apply";
+import { saveProfileSkillClaims } from "@/lib/profile/profile-skill-claims";
+import { promoteConfirmedClaimsAction } from "@/lib/profile/claim-catalog-promotion-actions";
+import { parseWorkerLanguageLevel } from "@/lib/worker/worker-languages-model";
 import {
   isTransactionalEmailConfigured,
 } from "@/lib/email/transactional";
@@ -30,6 +39,7 @@ import {
   parseEmailList,
   REVIEW_ITEM_KEY_RX,
   type InvitationType,
+  type ReviewDecision,
 } from "@/lib/invitations/model";
 import {
   emitDemandInterestNotification,
@@ -318,7 +328,7 @@ export async function createAndSendInvitations(input: {
 export type SimpleInvitationResult =
   | { status: "needs-migration" }
   | { status: "not-authed" }
-  | { status: "ok"; outcome: string; inviteLink?: string };
+  | { status: "ok"; outcome: string; inviteLink?: string; profile?: ReferralApplyOutcome };
 
 export async function revokeInvitationAction(input: {
   invitationId: string;
@@ -809,9 +819,13 @@ export async function createShareableInvitationAction(input: {
 /**
  * ACCEPT / REJECT / CORRECT one declared item (universal network v1, R:
  * the worker confirmation boundary). Records the person's decision on their
- * own acceptance row with provenance. It never writes a skill or a
- * profession: the existing profile paths remain the only writers, and the
- * screen points the person at them.
+ * own acceptance row with provenance (`review_referral_context_v1`).
+ *
+ * Nonstop referral P2 (2026-12-01): a CONFIRMED or CORRECTED profession,
+ * skill or language then reaches the profile through the canonical writers
+ * (`applyReferralDecision`), in this same session, from the line as
+ * stored on the server. A rejected line writes nothing. A language needs the
+ * level the person chose; without one nothing is recorded or written.
  */
 export async function reviewReferralContextAction(input: {
   invitationId: string;
@@ -819,6 +833,7 @@ export async function reviewReferralContextAction(input: {
   decision: string;
   correction?: string | null;
   reason?: string | null;
+  languageLevel?: string | null;
 }): Promise<SimpleInvitationResult> {
   const supabase = await createClient();
   const {
@@ -827,6 +842,13 @@ export async function reviewReferralContextAction(input: {
   if (!user) return { status: "not-authed" };
   if (!REVIEW_ITEM_KEY_RX.test(input.itemKey) || !isReviewDecision(input.decision)) {
     return { status: "ok", outcome: "invalid_item" };
+  }
+  if (
+    input.decision !== "rejected" &&
+    input.itemKey.startsWith("languages:") &&
+    !parseWorkerLanguageLevel(input.languageLevel ?? "")
+  ) {
+    return { status: "ok", outcome: "level_required" };
   }
   const { data, error } = await asAny(supabase).rpc("review_referral_context_v1", {
     p_invitation_id: input.invitationId,
@@ -840,5 +862,69 @@ export async function reviewReferralContextAction(input: {
       ? { status: "needs-migration" }
       : { status: "ok", outcome: "error" };
   }
-  return { status: "ok", outcome: (data?.outcome ?? "error") as string };
+  const outcome = (data?.outcome ?? "error") as string;
+  if (outcome !== "recorded" || input.decision === "rejected") {
+    return { status: "ok", outcome, ...(outcome === "recorded" ? { profile: "not_written_rejected" as const } : {}) };
+  }
+  const profile = await applyRecordedReferralDecision(supabase, user.id, {
+    invitationId: input.invitationId,
+    itemKey: input.itemKey,
+    decision: input.decision,
+    correction: input.correction ?? null,
+    languageLevel: input.languageLevel ?? null,
+  });
+  if (profile === "written") revalidatePath("/", "layout");
+  return { status: "ok", outcome, profile };
+}
+
+/** The recorded decision → the profile, from the declaration as STORED (the
+ *  person's own acceptance read), never from what the browser sent. */
+async function applyRecordedReferralDecision(
+  supabase: SupabaseClient,
+  profileId: string,
+  input: {
+    invitationId: string;
+    itemKey: string;
+    decision: ReviewDecision;
+    correction: string | null;
+    languageLevel: string | null;
+  },
+): Promise<ReferralApplyOutcome> {
+  try {
+    const [{ data: listed, error: listError }, { data: worker }] = await Promise.all([
+      asAny(supabase).rpc("list_my_referral_context_v1"),
+      supabase.from("workers").select("id").eq("profile_id", profileId).maybeSingle(),
+    ]);
+    if (listError) return "failed";
+    const workerId = (worker as { id?: unknown } | null)?.id;
+    if (typeof workerId !== "string") return "not_written_no_profile_field";
+    const row = ((listed as { items?: unknown[] } | null)?.items ?? [])
+      .map(toMyReferralContext)
+      .find((r) => r?.invitationId === input.invitationId && r.state === "accepted");
+    if (!row) return "failed";
+    const item = findDeclaredItem(row.declared, input.itemKey);
+    if (!item) return "not_written_invalid";
+    return await applyReferralDecision(
+      {
+        client: asAny(supabase),
+        workerId,
+        saveSkillClaim: async (label) => {
+          await saveProfileSkillClaims([label]);
+        },
+        promoteSkill: async (label) => {
+          await promoteConfirmedClaimsAction([label]);
+        },
+      },
+      {
+        sourceSlug: row.sourceSlug,
+        item,
+        decision: input.decision,
+        correction: input.correction,
+        languageLevel: input.languageLevel,
+      },
+    );
+  } catch (e) {
+    console.error("[referral-review] profile write failed", { code: (e as { code?: string })?.code ?? null });
+    return "failed";
+  }
 }

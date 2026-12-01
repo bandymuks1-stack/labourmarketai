@@ -9150,6 +9150,7 @@
         "unknown": "Nie udało się odczytać otwartych pozycji.",
         "offers": "{n, plural, one {# propozycja rezerwacji czeka} few {# propozycje rezerwacji czekają} many {# propozycji rezerwacji czeka} other {# propozycji rezerwacji czeka}} na Państwa odpowiedź",
         "invitations": "{n, plural, one {# zaproszenie czeka} few {# zaproszenia czekają} many {# zaproszeń czeka} other {# zaproszenia czeka}} na Państwa odpowiedź",
+        "referralReview": "{n, plural, one {# zadeklarowana informacja czeka na Twoje potwierdzenie} few {# zadeklarowane informacje czekają na Twoje potwierdzenie} many {# zadeklarowanych informacji czeka na Twoje potwierdzenie} other {# zadeklarowanej informacji czeka na Twoje potwierdzenie}}",
         "unread": "{n, plural, one {# rozmowa} few {# rozmowy} many {# rozmów} other {# rozmowy}} z nieprzeczytanymi wiadomościami"
       },
       "growth": {
@@ -13019,7 +13020,7 @@
     },
     "referralReview": {
       "title": "Co {source} zadeklarował(a) o Państwu",
-      "intro": "Te informacje zostały przesłane za Państwa zgodą. To deklaracje, a nie zweryfikowane fakty. Proszę zaakceptować, poprawić lub odrzucić każdą z nich — Państwa odpowiedź zostaje zapisana, a nic nie trafia do Państwa profilu, dopóki sami Państwo tego nie dodadzą.",
+      "intro": "Te informacje przesłano za Twoją zgodą. To deklaracje, nie zweryfikowane fakty. Potwierdź, popraw lub odrzuć każdą z nich. Potwierdzony zawód, umiejętność lub język trafia do Twojego profilu, odrzucony – nie.",
       "groups": {
         "professions": "Zawody",
         "sectors": "Dziedziny pracy",
@@ -13041,9 +13042,10 @@
       "correctionPlaceholder": "Państwa sformułowanie",
       "failed": {
         "not_enabled": "Chwilowo niedostępne.",
-        "error": "Nie udało się zapisać Państwa odpowiedzi. Proszę spróbować ponownie."
+        "error": "Nie udało się zapisać Państwa odpowiedzi. Proszę spróbować ponownie.",
+        "profile": "Odpowiedź zapisano, ale nie udało się dodać jej do profilu. Dodaj ją tam samodzielnie."
       },
-      "boundary": "Potwierdzenie pozycji tutaj nie tworzy umiejętności ani zawodu. Proszę dodać do swojego profilu to, co jest prawdą, samodzielnie:",
+      "boundary": "Potwierdzone informacje widnieją w profilu jako Twoja własna deklaracja, nie jako zweryfikowane fakty.",
       "toProfile": "otwórz mój profil"
     }
   },
