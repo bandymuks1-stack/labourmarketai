@@ -144,10 +144,11 @@ export function resolveDeclaredProfession(
   code: string | null,
   words: string,
 ): { readonly slugs: readonly string[] } | { readonly label: string } | null {
-  if (code && REGISTRY.has(code)) return { slugs: [code] };
-  const slugs = [
-    ...new Set([...(code ? tradesNamedIn(code.replace(/_/g, " ")) : []), ...tradesNamedIn(words)]),
-  ].slice(0, MAX_TRADES_PER_LINE);
+  // A canonical code still has its wording read: `{ id: "carpenter", raw:
+  // "Carpenter and welder" }` names BOTH trades, and the line is done only
+  // when every one of them is in the profile.
+  const fromCode = code ? (REGISTRY.has(code) ? [code] : tradesNamedIn(code.replace(/_/g, " "))) : [];
+  const slugs = [...new Set([...fromCode, ...tradesNamedIn(words)])].slice(0, MAX_TRADES_PER_LINE);
   if (slugs.length > 0) return { slugs };
   // A bare partner code the lexicon cannot name (`scaffolder`, `installer`,
   // `finishing_worker`) is kept as its words, unclassified — never the raw

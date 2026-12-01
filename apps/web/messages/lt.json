@@ -9150,7 +9150,7 @@
         "unknown": "Atvirų punktų perskaityti nepavyko.",
         "offers": "{n, plural, one {# užsakymo pasiūlymas laukia} few {# užsakymo pasiūlymai laukia} other {# užsakymo pasiūlymų laukia}} jūsų atsakymo",
         "invitations": "{n, plural, one {# kvietimas laukia} few {# kvietimai laukia} other {# kvietimų laukia}} jūsų atsakymo",
-        "referralReview": "{n, plural, one {# deklaruota eilutė laukia jūsų patvirtinimo} few {# deklaruotos eilutės laukia jūsų patvirtinimo} other {# deklaruotų eilučių laukia jūsų patvirtinimo}}",
+        "referralReview": "{n, plural, one {# deklaruota eilutė laukia jūsų atsakymo} few {# deklaruotos eilutės laukia jūsų atsakymo} other {# deklaruotų eilučių laukia jūsų atsakymo}}",
         "unread": "{n, plural, one {# pokalbis} few {# pokalbiai} other {# pokalbių}} su neskaitytomis žinutėmis"
       },
       "growth": {

@@ -9150,7 +9150,7 @@
         "unknown": "Open items could not be read.",
         "offers": "{n, plural, one {# booking offer} other {# booking offers}} waiting for your answer",
         "invitations": "{n, plural, one {# invitation} other {# invitations}} waiting for your answer",
-        "referralReview": "{n, plural, one {# declared line} other {# declared lines}} waiting for your confirmation",
+        "referralReview": "{n, plural, one {# declared line} other {# declared lines}} waiting for your answer",
         "unread": "{n, plural, one {# conversation} other {# conversations}} with unread messages"
       },
       "growth": {

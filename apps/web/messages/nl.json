@@ -9150,7 +9150,7 @@
         "unknown": "Open punten konden niet worden gelezen.",
         "offers": "{n, plural, one {# boekingsaanbod wacht} other {# boekingsaanbiedingen wachten}} op uw antwoord",
         "invitations": "{n, plural, one {# uitnodiging wacht} other {# uitnodigingen wachten}} op uw antwoord",
-        "referralReview": "{n, plural, one {# opgegeven regel wacht op uw bevestiging} other {# opgegeven regels wachten op uw bevestiging}}",
+        "referralReview": "{n, plural, one {# opgegeven regel wacht op uw antwoord} other {# opgegeven regels wachten op uw antwoord}}",
         "unread": "{n, plural, one {# gesprek} other {# gesprekken}} met ongelezen berichten"
       },
       "growth": {

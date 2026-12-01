@@ -8689,7 +8689,7 @@
         "unknown": "Åbne punkter kunne ikke læses.",
         "offers": "{n, plural, one {# bookingtilbud} other {# bookingtilbud}} venter på dit svar",
         "invitations": "{n, plural, one {# invitation} other {# invitationer}} venter på dit svar",
-        "referralReview": "{n, plural, one {# oplysning venter på din bekræftelse} other {# oplysninger venter på din bekræftelse}}",
+        "referralReview": "{n, plural, one {# oplysning venter på dit svar} other {# oplysninger venter på dit svar}}",
         "unread": "{n, plural, one {# samtale} other {# samtaler}} med ulæste beskeder"
       },
       "growth": {

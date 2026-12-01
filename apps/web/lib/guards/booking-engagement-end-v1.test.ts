@@ -1872,6 +1872,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261129124056_plans_start_95_v1.sql",
       // 2026-11-30 owner approval (intent): chat participants add/re-add + visible_from. RED draft, owner gate, manual apply.
       "20261130080000_conversation_participant_add_and_visible_from_v1.sql",
+      // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read. RED draft, needs-human-gate, NOT applied.
+      "20261201090000_referral_declared_context_to_profile_v1.sql",
     ]);
   });
 

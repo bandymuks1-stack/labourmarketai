@@ -330,6 +330,32 @@ describe("a line naming several trades is not narrowed to one", () => {
   });
 });
 
+describe("a canonical code keeps the trades its wording adds (Codex P2 on #3888)", () => {
+  const item = { key: "professions:0", group: "professions" as const, label: "Carpenter and welder", code: "carpenter" };
+  const empty: ProfileSnapshot = {
+    professionSlugs: new Set(),
+    ownProfessionKeys: new Set(),
+    hasPrimary: false,
+    languages: new Set(),
+    skillClaimKeys: new Set(),
+  };
+
+  it("resolves the code AND the raw wording", () => {
+    expect(resolveDeclaredProfession("carpenter", "Carpenter and welder")).toEqual({ slugs: ["carpenter", "welder"] });
+  });
+
+  it("confirming writes both trades; the line is done only when both are in the profile", async () => {
+    const t = tables();
+    const calls: string[] = [];
+    const outcome = await applyReferralDecision(deps(t, calls), snapshot(t), { item, decision: "accepted" });
+    expect(outcome).toBe("written");
+    expect(calls).toEqual(["profession:carpenter:primary", "profession:welder:direction"]);
+    const onlyCarpenter = { ...empty, professionSlugs: new Set(["carpenter"]) };
+    expect(itemNeedsReview(item, { decision: "accepted", correction: null }, onlyCarpenter)).toBe(true);
+    expect(itemNeedsReview(item, { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
+  });
+});
+
 describe("a skill answer that is not a skill is never stored", () => {
   it("a confirmed \"Yes\" as a skill writes nothing", async () => {
     const t = tables();

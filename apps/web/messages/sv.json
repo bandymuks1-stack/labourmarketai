@@ -9150,7 +9150,7 @@
         "unknown": "Öppna punkter kunde inte läsas.",
         "offers": "{n, plural, one {# bokningserbjudande} other {# bokningserbjudanden}} väntar på ditt svar",
         "invitations": "{n, plural, one {# inbjudan} other {# inbjudningar}} väntar på ditt svar",
-        "referralReview": "{n, plural, one {# uppgift väntar på din bekräftelse} other {# uppgifter väntar på din bekräftelse}}",
+        "referralReview": "{n, plural, one {# uppgift väntar på ditt svar} other {# uppgifter väntar på ditt svar}}",
         "unread": "{n, plural, one {# konversation} other {# konversationer}} med olästa meddelanden"
       },
       "growth": {
