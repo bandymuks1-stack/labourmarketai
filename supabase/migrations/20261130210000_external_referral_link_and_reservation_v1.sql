@@ -1,3 +1,5 @@
+-- @human-gate-approved — owner approved this SQL for production apply and merge
+-- (PR #3885, 2026-12-01). Acknowledgement only; no statement changed.
 -- 20261130210000_external_referral_link_and_reservation_v1
 --
 -- RED tier (needs-human-gate, same PR as the acceptance repair): two NEW

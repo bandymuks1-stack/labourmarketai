@@ -1,3 +1,5 @@
+-- @human-gate-approved — owner approved this SQL for production apply and merge
+-- (PR #3885, 2026-12-01). Acknowledgement only; no statement changed.
 -- 20261130210100_nonstop_referral_acceptance_repair_v1
 --
 -- RED tier — ONE-OFF DATA REPAIR (needs-human-gate). Writes rows; creates,
