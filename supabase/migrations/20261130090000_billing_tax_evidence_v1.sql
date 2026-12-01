@@ -1,3 +1,5 @@
+-- @human-gate-approved — owner approved this SQL for production apply and merge
+-- (PR #2685, 2026-12-01). Acknowledgement only; no statement changed.
 -- ============================================================================
 -- 20261130090000 (renumbered 2026-11-30 from 20261023120000, then from 20261130080000 to avoid the #3878 version; never applied) — billing_tax_evidence v1 (Stripe Tax evidence + review
 -- routing for organization paid plans; owner order 2026-10-23).

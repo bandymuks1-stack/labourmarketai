@@ -82,8 +82,8 @@ describe("2. billing_tax_evidence keeps the billing-table posture", () => {
     expect(code).not.toMatch(/alter table public\.(?!billing_tax_evidence\b)\w+/i);
   });
 
-  it("is NOT pre-marked human-gate-approved: the owner approved the direction, not this SQL", () => {
-    expect(sql).not.toMatch(/^--\s*@human-gate-approved/m);
+  it("carries the human-gate acknowledgement: the owner approved this SQL on 2026-12-01 (PR #2685)", () => {
+    expect(sql).toMatch(/^-- @human-gate-approved .*\r?\n-- \(PR #2685, 2026-12-01\)/);
   });
 
   it("every person column has an erasure registry decision; the rollback refuses while rows exist", () => {
