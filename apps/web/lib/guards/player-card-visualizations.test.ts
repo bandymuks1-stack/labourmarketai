@@ -289,8 +289,8 @@ describe("§5.2 no raw i18n key can reach a chart", () => {
     .filter((f) => f.endsWith(".json"))
     .map((f) => f.replace(/\.json$/, ""));
 
-  it("all 11 served locales exist", () => {
-    expect(LOCALES.length).toBe(11);
+  it("all 12 catalog locales exist (UK since 2026-12-01)", () => {
+    expect(LOCALES.length).toBe(12);
   });
 
   it("every visuals key the resolver reads exists in EVERY served locale", () => {
