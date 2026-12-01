@@ -18,6 +18,8 @@ const redirectMock = vi.hoisted(() =>
   }),
 );
 const emitMock = vi.hoisted(() => vi.fn());
+const afterQueue = vi.hoisted(() => [] as Array<() => Promise<void>>);
+vi.mock("next/server", () => ({ after: (fn: () => Promise<void>) => afterQueue.push(fn) }));
 vi.mock("next/navigation", () => ({ redirect: (u: string) => redirectMock(u) }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-real-ip": "198.51.100.7" }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
@@ -176,14 +178,40 @@ describe("P3.1 renewal — the page action answers the same for every outcome", 
       fd.set("token", OLD_TOKEN);
       fd.set("locale", "lt");
       fd.set("email", "attacker@evil.test");
+      afterQueue.length = 0;
       try {
         await renewInviteFormAction(fd);
       } catch (e) {
         urls.push(String((e as Error).message).replace("REDIRECT:", ""));
       }
+      // The renewal is queued for after the response, never awaited before it.
+      expect(afterQueue).toHaveLength(1);
+      await afterQueue[0]!();
       vi.resetModules();
     }
     expect(new Set(urls)).toEqual(new Set([`/lt/invite/${OLD_TOKEN}?notice=renew_requested`]));
+  });
+
+  it("the response does not wait for the renewal (no timing signal)", async () => {
+    vi.resetModules();
+    let started = false;
+    vi.doMock("@/lib/invitations/expired-referral-renewal", () => ({
+      renewExpiredReferral: async () => {
+        started = true;
+        return "sent";
+      },
+      renewalDeps: () => ({}),
+    }));
+    const { renewInviteFormAction } = await import("./invite-page-actions");
+    const fd = new FormData();
+    fd.set("token", OLD_TOKEN);
+    fd.set("locale", "lt");
+    afterQueue.length = 0;
+    await expect(renewInviteFormAction(fd)).rejects.toThrow("REDIRECT:");
+    expect(started).toBe(false);
+    await afterQueue[0]!();
+    expect(started).toBe(true);
+    vi.resetModules();
   });
 });
 
@@ -262,7 +290,7 @@ describe("P3 — the database half (migration 20261201061500)", () => {
 
   it("L2: the renewal's sibling check is the reserve predicate, excluding the row itself", () => {
     const tail = partner.slice(partner.indexOf("return 'address_reserved'"));
-    expect(tail).toMatch(/o\.id <> v_row\.id[\s\S]*o\.delivery_status = 'sent'\s+and not \(o\.accepted_at is null\s+and o\.status in \('pending', 'expired'\)\s+and o\.expires_at is not null\s+and o\.expires_at <= now\(\)\)\) then\s+return 'address_already_sent'/);
+    expect(tail).toMatch(/o\.id <> v_row\.id[\s\S]*o\.delivery_status = 'sent'\s+and not \(o\.accepted_at is null\s+and o\.status in \('pending', 'expired'\)\s+and o\.expires_at is not null\s+and o\.expires_at <= now\(\)\)\) then\s+update public\.invitations set token_hash = p_new_token_hash where id = v_row\.id;[\s\S]{0,260}?return 'address_already_sent'/);
   });
 
   it("L3: retry candidates v1 and v2 let an expired unaccepted mailed sibling stop blocking", () => {
@@ -288,9 +316,23 @@ describe("P3 — the database half (migration 20261201061500)", () => {
   });
 
   it("an existing account and a live mailed link for the address are refused", () => {
-    expect(partner).toMatch(/from auth\.users u where lower\(u\.email\) = v_email\) then\s+return 'has_account'/);
+    expect(partner).toMatch(/from auth\.users u where lower\(u\.email\) = v_email\) then\s+update public\.invitations set token_hash = p_new_token_hash where id = v_row\.id;[\s\S]{0,260}?return 'has_account'/);
     expect(partner).toMatch(/return 'address_already_sent'/);
     expect(partner).toMatch(/return 'address_reserved'/);
+  });
+
+  it("owner B: an account refusal retires the held link exactly as a renewal does, without mail", () => {
+    for (const code of ["has_account", "address_already_sent"]) {
+      const head = partner.slice(0, partner.indexOf(`return '${code}'`));
+      const branch = head.slice(head.lastIndexOf(" then\n"));
+      expect(branch, code).toMatch(/update public\.invitations set token_hash = p_new_token_hash where id = v_row\.id;/);
+      expect(branch, code).toContain("'link_retired'");
+      // no status, expiry, count or reservation change: the row stays expired, nothing is mailed
+      expect(branch, code).not.toMatch(/expires_at|status\s*=|resend_count|delivery_reserved_at/);
+    }
+    // a retirement is never restorable through the renewal-failed path
+    expect(release).toContain("'token_rotated'");
+    expect(release).not.toContain("link_retired");
   });
 
   it("the inviter / organization path is the 20261021094000 body, unchanged", () => {

@@ -253,7 +253,16 @@ begin
                      and a.created_at > now() - interval '24 hours') then
       return 'too_soon';
     end if;
+    -- An account (or another live / accepted invitation) for the address: no
+    -- mail, and the held link is retired EXACTLY as a successful renewal
+    -- retires it (token replaced by one nobody holds, row stays expired). The
+    -- holder of the old link, the partner too, then sees the same thing in
+    -- both cases and learns nothing about an account (owner B, 2026-12-01).
     if exists (select 1 from auth.users u where lower(u.email) = v_email) then
+      update public.invitations set token_hash = p_new_token_hash where id = v_row.id;
+      insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+      values (null, 'resend_invitation_v1', 'invitations', v_row.id,
+        jsonb_build_object('result', 'link_retired', 'path', 'partner_renewal'));
       return 'has_account';
     end if;
     if exists (select 1 from public.invitations o
@@ -273,6 +282,10 @@ begin
                            and o.status in ('pending', 'expired')
                            and o.expires_at is not null
                            and o.expires_at <= now())) then
+      update public.invitations set token_hash = p_new_token_hash where id = v_row.id;
+      insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+      values (null, 'resend_invitation_v1', 'invitations', v_row.id,
+        jsonb_build_object('result', 'link_retired', 'path', 'partner_renewal'));
       return 'address_already_sent';
     end if;
 

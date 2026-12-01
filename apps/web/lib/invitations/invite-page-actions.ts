@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { readHeldProfileRoles } from "@/lib/auth/profile-roles";
@@ -169,6 +170,9 @@ const RENEW_RATE = { name: "invite-renew", limit: 5, windowMs: 60 * 60 * 1000 } 
  * 24 h and three times per row; the old link stops working. Whatever happened
  * — renewed, refused, rate-limited, unknown token — the person lands on the
  * SAME notice, so the page says nothing about an address or an account.
+ * The renewal itself runs AFTER the response (owner B, 2026-12-01): a mailed
+ * renewal is slower than a refusal, and the response time must not tell the
+ * holder of the link (a partner too) whether the address has an account.
  */
 export async function renewInviteFormAction(formData: FormData): Promise<void> {
   const token = String(formData.get("token") ?? "");
@@ -177,11 +181,13 @@ export async function renewInviteFormAction(formData: FormData): Promise<void> {
   if (!token) redirect(`/${locale}/auth/signup`);
   const limited = rateLimit({ ...RENEW_RATE, key: clientKeyFromHeaders(await headers()) }).limited;
   if (!limited) {
-    try {
-      await renewExpiredReferral({ token, locale }, renewalDeps());
-    } catch {
-      // The same notice: nothing about the outcome reaches the page.
-    }
+    after(async () => {
+      try {
+        await renewExpiredReferral({ token, locale }, renewalDeps());
+      } catch {
+        // Nothing about the outcome reaches the page.
+      }
+    });
   }
   redirect(done);
 }
