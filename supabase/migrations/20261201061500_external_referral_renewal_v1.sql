@@ -113,12 +113,12 @@ begin;
 -- Apply order (review 2026-12-01): PR #3885's 20261130210000 must already be
 -- applied (it creates external_referral_reprocess_candidates_v5 and the
 -- 'not_sent' outcome this file relies on). Refuse otherwise; nothing written.
-do $
+do $$
 begin
   if to_regprocedure('public.external_referral_reprocess_candidates_v5()') is null then
     raise exception 'apply PR #3885 (20261130210000) first';
   end if;
-end $;
+end $$;
 
 -- Belt and braces for the function drop below (review L6: DROP FUNCTION
 -- without CASCADE already refuses a dependant; this only names the reason).

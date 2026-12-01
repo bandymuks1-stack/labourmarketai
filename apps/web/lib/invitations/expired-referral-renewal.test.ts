@@ -332,6 +332,18 @@ describe("P3 — the database half (migration 20261201061500)", () => {
     expect(MIGRATION).toMatch(/revoke all on function public\.reissue_external_referral_v1\(uuid, text\)\s+from public, anon, authenticated;/);
   });
 
+  it("apply order is enforced: migration and rollback refuse before #3885; every DO block is $$-quoted", () => {
+    for (const sql of [MIGRATION, ROLLBACK]) {
+      expect(sql).toContain("to_regprocedure('public.external_referral_reprocess_candidates_v5()') is null");
+      expect(sql, "a DO block opens with a lone $").not.toMatch(/^do \$(?!\$)/m);
+      expect(sql, "a DO block closes with a lone $").not.toMatch(/^end \$(?!\$);/m);
+    }
+  });
+
+  it("a hard-bounced address is never renewed", () => {
+    expect(MIGRATION).toMatch(/if v_row\.delivery_bounced_at is not null then\s+return 'bounced';/);
+  });
+
   it("composes with PR #3885: only candidates_v2 is carried forward (applied after #3885), nothing else of it", () => {
     for (const fn of [
       "mark_external_referral_delivery_v1",
