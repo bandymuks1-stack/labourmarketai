@@ -13045,7 +13045,7 @@
         "error": "Uw antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
         "profile": "Uw antwoord is opgeslagen, maar kon niet aan uw profiel worden toegevoegd. Voeg het daar zelf toe."
       },
-      "boundary": "Bevestigde regels staan in uw profiel als uw eigen verklaring, niet als gecontroleerde feiten.",
+      "boundary": "Bevestigde regels staan in uw profiel als uw eigen verklaring, niet als gecontroleerde feiten. Een regel afwijzen verwijdert niets uit uw profiel.",
       "toProfile": "mijn profiel openen"
     }
   },

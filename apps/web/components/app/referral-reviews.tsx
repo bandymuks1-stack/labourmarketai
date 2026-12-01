@@ -29,7 +29,7 @@ export async function ReferralReviews() {
           sourceName={findExternalReferralSource(r.sourceSlug)?.displayName ?? r.sourceSlug}
           items={r.items}
           freeText={r.freeText}
-          initialReviews={r.reviews}
+          initialReviews={r.settled}
           labels={labels}
         />
       ))}

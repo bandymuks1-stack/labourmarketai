@@ -217,13 +217,14 @@ const DECLARED_LANGUAGE_EXTRA_RULES: ReadonlyArray<[RegExp, string]> = [
 
 /**
  * ONE declared language field ("English", "русский", "ru") → a language code
- * from the same lexicon the CV import reads, or null. A two-letter value is
- * read as an ISO code as written; the caller still checks it against the
- * closed `worker_languages` set. A value that names no known language is null.
+ * from the same lexicon the CV import reads, or null. Only a LOWER-CASE
+ * two-letter value is read as an ISO code (a form's "No" is an answer, not
+ * Norwegian); the caller still checks it against the closed
+ * `worker_languages` set. A value that names no known language is null.
  */
 export function declaredLanguageCode(value: string): string | null {
   const s = value.trim();
-  if (/^[A-Za-z]{2}$/.test(s)) return s.toLowerCase();
+  if (/^[a-z]{2}$/.test(s)) return s;
   for (const [re, code] of [...LANGUAGE_RULES, ...DECLARED_LANGUAGE_EXTRA_RULES]) {
     if (re.test(s)) return code;
   }

@@ -21,6 +21,11 @@ import {
 } from "@/lib/invitations/model";
 import { ReferralContextReview } from "@/components/app/referral-context-review";
 import { loadReferralReviewLabels } from "@/lib/invitations/referral-review-labels";
+import {
+  readMyProfileSnapshot,
+  readReviews as readReviewStates,
+  settleReview,
+} from "@/lib/invitations/my-referral-context";
 import { formatUtcDate } from "@/lib/time/display";
 // The ONE list that says "this happened and it was a placement, not a job".
 import { REVIEW_NOTICE_VERSION, showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
@@ -85,23 +90,6 @@ type Preview = {
   declared_context?: unknown;
   context_review?: unknown;
 };
-
-/** The person's earlier review decisions, from the v2 preview. Unknown
- *  shapes yield nothing — never a crash on the person's own page. */
-function readReviews(
-  raw: unknown,
-): Record<string, { decision: "accepted" | "rejected" | "corrected"; correction?: string | null }> {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-  const out: Record<string, { decision: "accepted" | "rejected" | "corrected"; correction?: string | null }> = {};
-  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (!value || typeof value !== "object") continue;
-    const d = (value as { decision?: unknown }).decision;
-    if (d !== "accepted" && d !== "rejected" && d !== "corrected") continue;
-    const c = (value as { correction?: unknown }).correction;
-    out[key] = { decision: d, correction: typeof c === "string" ? c : null };
-  }
-  return out;
-}
 
 const NOTICES = new Set([
   "not_enabled",
@@ -433,7 +421,10 @@ export default async function InvitePage({
     agencyClient && invitedAddress.length > 0 && invitedAddress !== signedInAddress;
   // Resolved here, on the server: the /invite tree ships no `network`
   // messages to the client (client-messages-allowlist).
-  const reviewLabels = await loadReferralReviewLabels();
+  const [reviewLabels, profileSnapshot] = await Promise.all([
+    loadReferralReviewLabels(),
+    readMyProfileSnapshot(),
+  ]);
 
   return shell(
     <>
@@ -621,15 +612,17 @@ export default async function InvitePage({
 
       {/* WHAT WAS DECLARED ABOUT YOU — shown only to the person who accepted,
           only for an external-source referral, and only as declared input:
-          accept / reject / correct each line. Nothing here is verified and
-          nothing here writes a skill; the profile paths that exist do. */}
+          accept / reject / correct each line. Nothing here is verified; a
+          confirmed line reaches the profile through the canonical writers,
+          and "settled" is judged against the profile (the same rule as the
+          profile's own review). */}
       {myDecision === "accepted" && preview.invitation_id && contextItems.length > 0 && (
         <ReferralContextReview
           invitationId={preview.invitation_id}
           sourceName={source?.displayName ?? preview.external_source_slug ?? ""}
           items={contextItems}
           freeText={typeof declaredFreeText === "string" ? declaredFreeText : null}
-          initialReviews={readReviews(preview.context_review)}
+          initialReviews={settleReview(contextItems, readReviewStates(preview.context_review), profileSnapshot).settled}
           labels={reviewLabels}
         />
       )}

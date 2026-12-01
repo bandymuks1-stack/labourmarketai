@@ -2457,6 +2457,25 @@ export const PROFESSION_HINTS_LT: { slug: string; needles: string[]; notWhen?: s
       "machine operator",
     ],
   },
+  // ENGLISH TRADE NOUNS AND PARTNER CODES (Nonstop referral P2, 2026-12-01).
+  // A partner's questionnaire sends codes (`site_labourer`, read as words
+  // with the underscore folded to a space) and English or French trade
+  // names ("Electrician", "Drywall installer", "électricien"). Measured on
+  // production referrals; each needle is a trade noun, never an everyday
+  // word. Deliberately absent: scaffolder, installer and finishing worker —
+  // the registry has no such trade, and "finishing" spans plasterer, painter
+  // and tiler, so those stay the person's words rather than a narrowed guess.
+  { slug: "general_laborer", needles: ["labourer", "laborer", "groundwork"] },
+  { slug: "heavy_equipment_operator", needles: ["excavator"] },
+  { slug: "carpenter", needles: ["carpenter"] },
+  { slug: "rebar_worker", needles: ["reinforcement worker", "rebar", "steel fixer"] },
+  { slug: "production_worker", needles: ["industrial worker", "factory worker", "production worker"] },
+  { slug: "electrician", needles: ["electrician", "electricien"] },
+  { slug: "welder", needles: ["welder"] },
+  { slug: "plumber", needles: ["plumber"] },
+  { slug: "drywaller", needles: ["drywall"] },
+  { slug: "tiler", needles: ["tiler"] },
+  { slug: "roofer", needles: ["roofer"] },
 ];
 
 /** Higher-level work directions surfaced as a separate suggestion bucket. */

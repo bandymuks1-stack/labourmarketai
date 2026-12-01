@@ -13045,7 +13045,7 @@
         "error": "Nie udało się zapisać Państwa odpowiedzi. Proszę spróbować ponownie.",
         "profile": "Odpowiedź zapisano, ale nie udało się dodać jej do profilu. Dodaj ją tam samodzielnie."
       },
-      "boundary": "Potwierdzone informacje widnieją w profilu jako Twoja własna deklaracja, nie jako zweryfikowane fakty.",
+      "boundary": "Potwierdzone informacje widnieją w profilu jako Twoja własna deklaracja, nie jako zweryfikowane fakty. Odrzucenie informacji niczego nie usuwa z profilu.",
       "toProfile": "otwórz mój profil"
     }
   },

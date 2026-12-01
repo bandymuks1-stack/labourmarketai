@@ -13045,7 +13045,7 @@
         "error": "Could not save your answer. Please try again.",
         "profile": "Your answer is saved, but it could not be added to your profile. Add it there yourself."
       },
-      "boundary": "Confirmed lines appear in your profile as your own statement, not as verified facts.",
+      "boundary": "Confirmed lines appear in your profile as your own statement, not as verified facts. Rejecting a line does not remove anything from your profile.",
       "toProfile": "open my profile"
     }
   },

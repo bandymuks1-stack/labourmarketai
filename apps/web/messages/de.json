@@ -13045,7 +13045,7 @@
         "error": "Ihre Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.",
         "profile": "Ihre Antwort ist gespeichert, konnte aber nicht ins Profil übernommen werden. Fügen Sie sie dort selbst hinzu."
       },
-      "boundary": "Bestätigte Angaben erscheinen in Ihrem Profil als Ihre eigene Angabe, nicht als geprüfte Fakten.",
+      "boundary": "Bestätigte Angaben erscheinen in Ihrem Profil als Ihre eigene Angabe, nicht als geprüfte Fakten. Wenn Sie eine Angabe verwerfen, wird nichts aus Ihrem Profil entfernt.",
       "toProfile": "mein Profil öffnen"
     }
   },

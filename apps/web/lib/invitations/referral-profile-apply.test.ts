@@ -14,27 +14,37 @@ import {
 import {
   applyReferralDecision,
   findDeclaredItem,
-  planReferralProfileWrite,
+  itemNeedsReview,
+  resolveDeclaredProfession,
+  type ProfileSnapshot,
   type ReferralProfileDeps,
 } from "@/lib/invitations/referral-profile-apply";
-import { decisionNeedsReconfirmation, toMyReferralContext } from "@/lib/invitations/my-referral-context";
+import {
+  declaredProfessionSuggestions,
+  settleReview,
+  toMyReferralContext,
+} from "@/lib/invitations/my-referral-context";
+import { declaredLanguageCode } from "@/lib/cv/structured-parse";
+import { normalizeClaimLabel } from "@/lib/profile/skill-claim-extractor";
+import { selfDeclaredProfessionKey } from "@/lib/worker/self-declared-profession";
 import { createFakeSupabase, type FakeRow } from "@/lib/test/fake-supabase";
 
 /**
  * NONSTOP REFERRAL P2 — a confirmed declared trade reaches search and
- * matching; a rejected one never does.
+ * matching as a REGISTRY trade; a rejected one never does.
  *
- * The writer runs against the same fake tables the canonical retrieval
- * (`buildSupplyCandidates`, which `candidate.search` reaches through
+ * Partner codes and words are read by the existing profession lexicon
+ * (`detectNeedProfession` over PROFESSION_HINTS_LT). The writer's deps stand
+ * in for THE ONE PROFESSION PATH (`addWorkerDirection` /
+ * `setPrimaryProfessionBySlug` / `addOwnProfession`) by putting the row those
+ * actions put into the same fake tables the canonical retrieval
+ * (`buildSupplyCandidates`, which `candidate.search` runs through
  * `runScoutingCore`) and the canonical match (`matchWorkerToNeed`) then read.
- * The only test scaffolding is the stub's `insert`, which also fills the
- * `professions ( slug )` embed the database join would return.
  */
 
 type MutableTables = Record<string, FakeRow[]>;
 
 const WORKER = "w-nonstop";
-const SOURCE = "nonstop";
 
 /** A Nonstop declaration, as `toDeclaredContext` stores it (no personal data). */
 const DECLARED = {
@@ -44,14 +54,26 @@ const DECLARED = {
     { id: "welder" },
     { id: "other", raw: "Pipe insulator" },
     { id: "scaffolder" },
-    { id: "unmapped_code" },
+    { id: "other" },
+    { id: "other", raw: "Electrician" },
+    { id: "other", raw: "Yes" },
+    { id: "formwork_carpenter" },
   ],
   sectors: ["construction"],
   skills: ["MIG"],
-  languages: ["английский"],
+  languages: ["английский", "No"],
   destinations: [],
-  freeText: "I can start Monday.\n\nProfession (as written): Drum factory worker\n\nSkill (as written): long text",
+  freeText:
+    "I can start Monday.\n\nProfession (as written): Drywall installer\n\nProfession (as written): Je suis électricien de bâtiment\n\nSkill (as written): long text",
 };
+
+const PROFESSIONS = [
+  { id: "pr-general", slug: "general_laborer", is_active: true },
+  { id: "pr-welder", slug: "welder", is_active: true },
+  { id: "pr-electrician", slug: "electrician", is_active: true },
+  { id: "pr-carpenter", slug: "carpenter", is_active: true },
+  { id: "pr-drywaller", slug: "drywaller", is_active: true },
+];
 
 function tables(): MutableTables {
   return {
@@ -74,59 +96,65 @@ function tables(): MutableTables {
     ],
     skills: [{ id: "sk-cleanup", slug: "site-cleanup", esco_uri: null }],
     worker_skills: [],
-    professions: [
-      { id: "pr-general", slug: "general_laborer", is_active: true },
-      { id: "pr-welder", slug: "welder", is_active: true },
-    ],
-    profession_aliases: [
-      { source_slug: SOURCE, alias: "site_labourer", profession_id: "pr-general", esco_occupation_id: "esco-bcw", label: null },
-      { source_slug: SOURCE, alias: "scaffolder", profession_id: null, esco_occupation_id: "esco-scaf", label: "Scaffolder" },
-    ],
+    professions: [...PROFESSIONS],
     worker_professions: [],
+    worker_languages: [],
+    profile_skill_claims: [],
   };
 }
 
-function deps(t: MutableTables, calls: { rpc: unknown[]; claims: string[]; promoted: string[] }): ReferralProfileDeps {
-  const fake = createFakeSupabase(t);
+/** The profile as `readProfileSnapshot` reads it, from the fake tables. */
+function snapshot(t: MutableTables): ProfileSnapshot {
+  const rows = t.worker_professions;
   return {
-    workerId: WORKER,
-    client: {
-      from(table: string) {
-        const reader = fake.client.from(table);
-        return {
-          select: (cols?: string) => reader.select(cols),
-          insert: async (row: FakeRow) => {
-            const slug = (t.professions ?? []).find((p) => p.id === row.profession_id)?.slug ?? null;
-            const stored = {
-              ...row,
-              normalized_label: typeof row.label === "string" ? row.label.trim().toLowerCase() : null,
-              professions: slug ? { slug } : null,
-            };
-            (t[table] ??= []).push(stored);
-            return { error: null };
-          },
-        };
-      },
-      rpc: async (fn: string, args?: Record<string, unknown>) => {
-        calls.rpc.push({ fn, args });
-        return { data: null, error: null };
-      },
+    professionSlugs: new Set(rows.map((r) => r.professions?.slug).filter(Boolean)),
+    ownProfessionKeys: new Set(rows.filter((r) => r.label).map((r) => selfDeclaredProfessionKey(r.label))),
+    hasPrimary: rows.some((r) => r.is_primary === true),
+    languages: new Set(t.worker_languages.map((r) => r.lang)),
+    skillClaimKeys: new Set(t.profile_skill_claims.map((r) => normalizeClaimLabel(r.label))),
+  };
+}
+
+/** Stand-ins for the one profession path: the rows those actions write. */
+function deps(t: MutableTables, calls: string[]): ReferralProfileDeps {
+  return {
+    addProfessionBySlug: async (slug, primary) => {
+      calls.push(`profession:${slug}:${primary ? "primary" : "direction"}`);
+      const p = PROFESSIONS.find((x) => x.slug === slug);
+      if (!p) return false;
+      t.worker_professions.push({ worker_id: WORKER, profession_id: p.id, is_primary: primary, professions: { slug } });
+      return true;
+    },
+    addOwnWords: async (label) => {
+      calls.push(`own:${label}`);
+      t.worker_professions.push({ worker_id: WORKER, profession_id: null, label, is_primary: false, professions: null });
+      return "ok";
     },
     saveSkillClaim: async (label) => {
-      calls.claims.push(label);
+      calls.push(`claim:${label}`);
+      t.profile_skill_claims.push({ label });
     },
     promoteSkill: async (label) => {
-      calls.promoted.push(label);
+      calls.push(`promote:${label}`);
+    },
+    saveLanguage: async (lang, level) => {
+      calls.push(`language:${lang}:${level}`);
+      t.worker_languages.push({ worker_id: WORKER, lang, level });
+      return true;
     },
   };
 }
 
-async function decide(t: MutableTables, key: string, decision: ReviewDecision, extra: { correction?: string; languageLevel?: string } = {}) {
-  const calls = { rpc: [] as unknown[], claims: [] as string[], promoted: [] as string[] };
+async function decide(
+  t: MutableTables,
+  key: string,
+  decision: ReviewDecision,
+  extra: { correction?: string; languageLevel?: string } = {},
+) {
+  const calls: string[] = [];
   const item = findDeclaredItem(DECLARED, key);
   if (!item) throw new Error(`no item ${key}`);
-  const outcome = await applyReferralDecision(deps(t, calls), {
-    sourceSlug: SOURCE,
+  const outcome = await applyReferralDecision(deps(t, calls), snapshot(t), {
     item,
     decision,
     correction: extra.correction ?? null,
@@ -146,30 +174,25 @@ const LABOURER_NEED: MatchNeed = {
 };
 
 describe("a confirmed declared trade reaches search and matching; a rejected one does not", () => {
-  it("CONFIRMED site_labourer → general_laborer: retrieved by the profession tier and matched as profession_match", async () => {
+  it("CONFIRMED site_labourer → general_laborer (lexicon): retrieved by the profession tier and matched as profession_match", async () => {
     const t = tables();
-    expect((await decide(t, "professions:0", "accepted")).outcome).toBe("written");
-    expect(t.worker_professions).toHaveLength(1);
-    expect(t.worker_professions[0]).toMatchObject({
-      worker_id: WORKER,
-      profession_id: "pr-general",
-      esco_occupation_id: "esco-bcw",
-      is_primary: true,
-    });
+    const { outcome, calls } = await decide(t, "professions:0", "accepted");
+    expect(outcome).toBe("written");
+    expect(calls).toEqual(["profession:general_laborer:primary"]);
 
     const { client } = createFakeSupabase(t);
     const { candidates, retrieval } = await buildSupplyCandidates(client, { need: LABOURER_NEED });
     const found = candidates.find((c) => c.workerId === WORKER);
     expect(retrieval.matchedByDemand).toBe(1);
     expect(found?.professionSlug).toBe("general_laborer");
-    const match = matchWorkerToNeed(LABOURER_NEED, found!.subject);
-    expect(match.reasons.map((r) => r.code)).toContain("profession_match");
+    expect(matchWorkerToNeed(LABOURER_NEED, found!.subject).reasons.map((r) => r.code)).toContain("profession_match");
   });
 
   it("REJECTED: nothing is written, the profession tier does not retrieve the worker, and the match has no profession", async () => {
     const t = tables();
-    expect((await decide(t, "professions:0", "rejected")).outcome).toBe("not_written_rejected");
-    expect(t.worker_professions).toHaveLength(0);
+    const { outcome, calls } = await decide(t, "professions:0", "rejected");
+    expect(outcome).toBe("not_written_rejected");
+    expect(calls).toEqual([]);
 
     const { client } = createFakeSupabase(t);
     const { candidates, retrieval } = await buildSupplyCandidates(client, { need: LABOURER_NEED });
@@ -183,136 +206,174 @@ describe("a confirmed declared trade reaches search and matching; a rejected one
     }
   });
 
-  it("UNDECIDED: the declaration alone writes nothing (no decision, no call)", () => {
+  it("a second trade is a direction, never a second primary; confirming twice writes once", async () => {
     const t = tables();
-    // There is no entry point that writes without a decision: the plan needs one.
-    expect(t.worker_professions).toHaveLength(0);
-    expect(planReferralProfileWrite({ item: findDeclaredItem(DECLARED, "professions:1")!, decision: "rejected" })).toEqual({
-      kind: "none",
-      outcome: "not_written_rejected",
-    });
-  });
-
-  it("a registry code is linked directly; confirming it twice writes one row", async () => {
-    const t = tables();
-    expect((await decide(t, "professions:1", "accepted")).outcome).toBe("written");
+    await decide(t, "professions:0", "accepted");
+    expect((await decide(t, "professions:1", "accepted")).calls).toEqual(["profession:welder:direction"]);
     expect((await decide(t, "professions:1", "accepted")).outcome).toBe("already_in_profile");
-    expect(t.worker_professions.filter((r) => r.profession_id === "pr-welder")).toHaveLength(1);
+    expect(t.worker_professions.filter((r) => r.is_primary)).toHaveLength(1);
   });
 
-  it("`other` keeps the partner's words; an alias without a registry trade keeps its words AND its ESCO link", async () => {
+  it("words the lexicon can name become the REGISTRY trade, not free text", async () => {
     const t = tables();
-    expect((await decide(t, "professions:2", "accepted")).outcome).toBe("written");
-    expect((await decide(t, "professions:3", "accepted")).outcome).toBe("written");
-    expect(t.worker_professions).toEqual([
-      expect.objectContaining({ label: "Pipe insulator", is_primary: false }),
-      expect.objectContaining({ label: "Scaffolder", esco_occupation_id: "esco-scaf", original_language: "en" }),
+    expect((await decide(t, "professions:5", "accepted")).calls).toEqual(["profession:electrician:primary"]);
+    expect((await decide(t, `${WRITTEN_PROFESSION_KEY}:0`, "accepted")).calls).toEqual([
+      "profession:drywaller:direction",
     ]);
-    expect(t.worker_professions.every((r) => r.profession_id === undefined)).toBe(true);
+    // A French sentence naming the trade is read too — and is already held.
+    expect((await decide(t, `${WRITTEN_PROFESSION_KEY}:1`, "accepted")).outcome).toBe("already_in_profile");
+    expect((await decide(t, "professions:7", "accepted")).calls).toEqual(["profession:carpenter:direction"]);
+    expect(t.worker_professions.every((r) => r.profession_id)).toBe(true);
   });
 
-  it("a code nobody can name is never stored as a bare code", async () => {
+  it("a CORRECTION is read by the lexicon as well (\"Сварщик…\" → welder)", async () => {
     const t = tables();
+    expect((await decide(t, "professions:0", "corrected", { correction: "Сварщик MIG/MAG" })).calls).toEqual([
+      "profession:welder:primary",
+    ]);
+  });
+
+  it("only words the lexicon cannot name stay the person's words (unclassified)", async () => {
+    const t = tables();
+    expect((await decide(t, "professions:2", "accepted")).calls).toEqual(["own:Pipe insulator"]);
+  });
+
+  it("never stored: a bare code (`scaffolder`, `other`), an answer like \"Yes\"", async () => {
+    const t = tables();
+    expect((await decide(t, "professions:3", "accepted")).outcome).toBe("not_written_invalid");
     expect((await decide(t, "professions:4", "accepted")).outcome).toBe("not_written_invalid");
+    expect((await decide(t, "professions:6", "accepted")).outcome).toBe("not_written_invalid");
     expect(t.worker_professions).toHaveLength(0);
   });
 
-  it("CORRECTED: the person's own words are stored, not the partner's code", async () => {
+  it("a confirmed skill goes through the canonical claim + catalogue promotion pair; a rejected one does not", async () => {
     const t = tables();
-    expect((await decide(t, "professions:0", "corrected", { correction: "Betonuotojas" })).outcome).toBe("written");
-    expect(t.worker_professions).toEqual([expect.objectContaining({ label: "Betonuotojas" })]);
-    expect(t.worker_professions[0].profession_id).toBeUndefined();
+    expect((await decide(t, "skills:0", "accepted")).calls).toEqual(["claim:MIG", "promote:MIG"]);
+    expect((await decide(t, "skills:0", "rejected")).calls).toEqual([]);
   });
 
-  it("a `Profession (as written)` line is its own review item and is written when confirmed", async () => {
-    const t = tables();
-    const key = `${WRITTEN_PROFESSION_KEY}:0`;
-    expect(findDeclaredItem(DECLARED, key)?.label).toBe("Drum factory worker");
-    expect((await decide(t, key, "accepted")).outcome).toBe("written");
-    expect(t.worker_professions).toEqual([expect.objectContaining({ label: "Drum factory worker" })]);
-  });
-
-  it("a confirmed skill goes through the canonical claim + catalogue promotion pair", async () => {
-    const t = tables();
-    const { outcome, calls } = await decide(t, "skills:0", "accepted");
-    expect(outcome).toBe("written");
-    expect(calls.claims).toEqual(["MIG"]);
-    expect(calls.promoted).toEqual(["MIG"]);
-    const rejected = await decide(t, "skills:0", "rejected");
-    expect(rejected.calls.claims).toEqual([]);
-  });
-
-  it("a confirmed language needs the person's level; with it, save_worker_language_v1 gets the code", async () => {
+  it("a confirmed language needs the person's level; \"No\" is an answer, not Norwegian", async () => {
     const t = tables();
     expect((await decide(t, "languages:0", "accepted")).outcome).toBe("not_written_needs_level");
-    const { outcome, calls } = await decide(t, "languages:0", "accepted", { languageLevel: "B1" });
-    expect(outcome).toBe("written");
-    expect(calls.rpc).toEqual([{ fn: "save_worker_language_v1", args: { p_lang: "en", p_level: "B1" } }]);
+    expect((await decide(t, "languages:0", "accepted", { languageLevel: "B1" })).calls).toEqual(["language:en:B1"]);
+    expect((await decide(t, "languages:1", "accepted", { languageLevel: "B1" })).outcome).toBe(
+      "not_written_unknown_language",
+    );
+    expect(declaredLanguageCode("ru")).toBe("ru");
+    expect(declaredLanguageCode("No")).toBeNull();
   });
 
-  it("sectors are recorded answers only — no profile field is written", async () => {
-    const t = tables();
-    expect((await decide(t, "sectors:0", "accepted")).outcome).toBe("not_written_no_profile_field");
+  it("sectors are recorded answers only", async () => {
+    expect((await decide(tables(), "sectors:0", "accepted")).outcome).toBe("not_written_no_profile_field");
   });
 });
 
-describe("the declaration's items and the person's own read", () => {
+describe("the lexicon reads every Nonstop code", () => {
+  it.each([
+    ["site_labourer", "general_laborer"],
+    ["groundworker", "general_laborer"],
+    ["excavator_operator", "heavy_equipment_operator"],
+    ["formwork_carpenter", "carpenter"],
+    ["timber_frame_carpenter", "carpenter"],
+    ["reinforcement_worker", "rebar_worker"],
+    ["industrial_worker", "production_worker"],
+  ])("%s → %s", (code, slug) => {
+    expect(resolveDeclaredProfession(code, code)).toEqual({ slug });
+  });
+
+  it.each(["scaffolder", "installer", "finishing_worker"])("%s has no registry trade: never a guess", (code) => {
+    expect(resolveDeclaredProfession(code, code)).toBeNull();
+  });
+});
+
+describe("done is read from the profile, not from a clock", () => {
+  const empty: ProfileSnapshot = {
+    professionSlugs: new Set(),
+    ownProfessionKeys: new Set(),
+    hasPrimary: false,
+    languages: new Set(),
+    skillClaimKeys: new Set(),
+  };
+  const item = findDeclaredItem(DECLARED, "professions:0")!;
+
+  it("a confirmation whose effect is MISSING is asked again (recorded before P2, or the write failed)", () => {
+    expect(itemNeedsReview(item, { decision: "accepted", correction: null }, empty)).toBe(true);
+  });
+  it("a confirmation whose effect is present is settled; a rejection is settled", () => {
+    const held = { ...empty, professionSlugs: new Set(["general_laborer"]) };
+    expect(itemNeedsReview(item, { decision: "accepted", correction: null }, held)).toBe(false);
+    expect(itemNeedsReview(item, { decision: "rejected", correction: null }, empty)).toBe(false);
+  });
+  it("an undecided line already in the profile (added in onboarding) does not wait on the person", () => {
+    const held = { ...empty, professionSlugs: new Set(["general_laborer"]) };
+    expect(itemNeedsReview(item, undefined, held)).toBe(false);
+    expect(itemNeedsReview(item, undefined, empty)).toBe(true);
+  });
+  it("the same settle rule drives the count and the decisions shown", () => {
+    const items = declaredContextItems(DECLARED);
+    const { settled, undecided } = settleReview(
+      items,
+      { "professions:0": { decision: "accepted", correction: null }, "professions:1": { decision: "rejected", correction: null } },
+      empty,
+    );
+    expect(settled["professions:0"]).toBeUndefined();
+    expect(settled["professions:1"]?.decision).toBe("rejected");
+    expect(undecided).toBe(items.length - 1);
+  });
+});
+
+describe("the declaration's items, the person's read, onboarding suggestions", () => {
   it("free-text trade lines become items; the rest of the text stays as written", () => {
-    const keys = declaredContextItems(DECLARED).map((i) => i.key);
-    expect(keys).toContain(`${WRITTEN_PROFESSION_KEY}:0`);
+    expect(declaredContextItems(DECLARED).map((i) => i.key)).toContain(`${WRITTEN_PROFESSION_KEY}:1`);
     const split = splitWrittenProfessions(DECLARED.freeText);
-    expect(split.professions).toEqual(["Drum factory worker"]);
+    expect(split.professions).toEqual(["Drywall installer", "Je suis électricien de bâtiment"]);
     expect(split.rest).toBe("I can start Monday.\n\nSkill (as written): long text");
-    // A prose paragraph is not a trade name.
     expect(splitWrittenProfessions(`Profession (as written): ${"x".repeat(250)}`).professions).toEqual([]);
   });
 
-  it("an accepted referral counts its undecided lines; a pending one counts none", () => {
-    const accepted = toMyReferralContext({
-      invitation_id: "i-1",
-      external_source_slug: SOURCE,
-      state: "accepted",
-      declared_context: DECLARED,
-      context_review: {
-        "professions:0": { decision: "accepted", at: "2026-12-02T10:00:00Z" },
-        "professions:1": { decision: "rejected", at: "2026-11-20T10:00:00Z" },
-      },
-    });
-    expect(accepted?.undecided).toBe(declaredContextItems(DECLARED).length - 2);
-    expect(accepted?.freeText).not.toContain("Profession (as written)");
+  it("a pending referral counts nothing to review", () => {
     const pending = toMyReferralContext({
       invitation_id: "i-2",
-      external_source_slug: SOURCE,
+      external_source_slug: "nonstop",
       state: "pending",
       declared_context: DECLARED,
       context_review: null,
     });
     expect(pending?.undecided).toBe(0);
   });
-});
 
-describe("existing workers: nothing is applied for them; an earlier confirmation is asked again", () => {
-  it("a trade confirmed BEFORE P2 (recorded, never written) is offered again; a rejection stands", () => {
+  it("onboarding suggestions: registry trades by the lexicon, words only when unnamed, no junk, no rejected", () => {
     const ctx = toMyReferralContext({
-      invitation_id: "i-3",
-      external_source_slug: SOURCE,
+      invitation_id: "i-1",
+      external_source_slug: "nonstop",
       state: "accepted",
       declared_context: DECLARED,
-      context_review: {
-        "professions:0": { decision: "accepted", at: "2026-11-10T09:00:00Z" },
-        "professions:1": { decision: "rejected", at: "2026-11-10T09:00:00Z" },
-        "sectors:0": { decision: "accepted", at: "2026-11-10T09:00:00Z" },
-      },
-    });
-    expect(ctx?.reviews["professions:0"]).toBeUndefined();
-    expect(ctx?.reviews["professions:1"]?.decision).toBe("rejected");
-    expect(ctx?.reviews["sectors:0"]?.decision).toBe("accepted");
-    expect(decisionNeedsReconfirmation("professions:0", "accepted", "2026-12-01T08:00:00Z")).toBe(false);
-    expect(decisionNeedsReconfirmation("skills:0", "corrected", undefined)).toBe(true);
+      context_review: { "professions:1": { decision: "rejected" } },
+    })!;
+    expect(declaredProfessionSuggestions(ctx)).toEqual([
+      { slug: "general_laborer", label: null },
+      { slug: null, label: "Pipe insulator" },
+      { slug: "electrician", label: null },
+      { slug: "carpenter", label: null },
+      { slug: "drywaller", label: null },
+    ]);
   });
 });
 
-describe("wiring — one action records first, then writes; candidate.search reads the same retrieval", () => {
+describe("the next sign-in: the home's waiting region names the open review", () => {
+  it("lines to act on become ONE waiting item that opens the review on the profile; none when nothing waits", async () => {
+    const { deriveTodayDoors, REFERRAL_REVIEW_HREF } = await import("@/lib/today/today-model");
+    const base = { offers: 0, invitations: 0, unread: { count: 0, onlyId: null } };
+    expect(deriveTodayDoors({ ...base, referralReview: 3 })).toEqual([
+      { kind: "referral", count: 3, href: REFERRAL_REVIEW_HREF },
+    ]);
+    expect(REFERRAL_REVIEW_HREF).toBe("/dashboard/profile#referral-review");
+    expect(deriveTodayDoors({ ...base, referralReview: 0 })).toEqual([]);
+    expect(deriveTodayDoors({ ...base, referralReview: null })).toEqual([]);
+  });
+});
+
+describe("wiring — one action records first, then writes through the one profession path", () => {
   const APP = join(__dirname, "..", "..");
   const read = (rel: string) => readFileSync(join(APP, rel), "utf8");
 
@@ -324,8 +385,13 @@ describe("wiring — one action records first, then writes; candidate.search rea
     expect(rpcAt).toBeGreaterThan(-1);
     expect(applyAt).toBeGreaterThan(rpcAt);
     expect(body.slice(rpcAt, applyAt)).toMatch(/if \(outcome !== "recorded" \|\| input\.decision === "rejected"\)/);
-    // The item comes from the stored declaration, not from the browser.
     expect(body).toMatch(/findDeclaredItem\(row\.declared, input\.itemKey\)/);
+    // The one profession path — never a direct table write.
+    expect(body).toMatch(/setPrimaryProfessionBySlug\(slug\)/);
+    expect(body).toMatch(/addWorkerDirection\(id\)/);
+    expect(body).toMatch(/addOwnProfession\(fd\)/);
+    expect(body).not.toMatch(/from\("worker_professions"\)\s*\.insert/);
+    expect(read("lib/invitations/referral-profile-apply.ts")).not.toMatch(/worker_professions/);
   });
 
   it("candidate.search runs runScoutingCore, which retrieves through buildSupplyCandidates", () => {
@@ -333,24 +399,11 @@ describe("wiring — one action records first, then writes; candidate.search rea
     expect(read("lib/scouting/scouting.ts")).toMatch(/await buildSupplyCandidates\(supabase, \{/);
   });
 
-  it("the alias migration only points into the registry and writes no worker table", () => {
+  it("the migration adds only the read RPC: no table, no worker write, nothing to anon", () => {
     const sql = read("../../supabase/migrations/20261201090000_referral_declared_context_to_profile_v1.sql");
-    expect(sql).toMatch(/references public\.professions\(id\)/);
-    expect(sql).not.toMatch(/(insert into|update|delete from)\s+public\.worker_(professions|skills|languages)\b/i);
+    expect(sql).not.toMatch(/create table/i);
+    expect(sql).not.toMatch(/(insert into|update|delete from)\s+public\./i);
     expect(sql).toMatch(/revoke all on function public\.list_my_referral_context_v1\(\) from public, anon;/);
     expect(sql).not.toMatch(/\bto\s+anon\b/i);
-  });
-});
-
-describe("the next sign-in: the home's waiting region names the open review", () => {
-  it("undecided lines become ONE waiting item that opens the review on the profile; none when nothing waits", async () => {
-    const { deriveTodayDoors, REFERRAL_REVIEW_HREF } = await import("@/lib/today/today-model");
-    const base = { offers: 0, invitations: 0, unread: { count: 0, onlyId: null } };
-    expect(deriveTodayDoors({ ...base, referralReview: 3 })).toEqual([
-      { kind: "referral", count: 3, href: REFERRAL_REVIEW_HREF },
-    ]);
-    expect(REFERRAL_REVIEW_HREF).toBe("/dashboard/profile#referral-review");
-    expect(deriveTodayDoors({ ...base, referralReview: 0 })).toEqual([]);
-    expect(deriveTodayDoors({ ...base, referralReview: null })).toEqual([]);
   });
 });

@@ -13045,7 +13045,7 @@
         "error": "Nepavyko išsaugoti atsakymo. Bandykite dar kartą.",
         "profile": "Atsakymas išsaugotas, bet į profilį jo įrašyti nepavyko. Įrašykite jį ten patys."
       },
-      "boundary": "Patvirtintos eilutės profilyje rodomos kaip jūsų pačių pareiškimas, ne kaip patikrinti faktai.",
+      "boundary": "Patvirtintos eilutės profilyje rodomos kaip jūsų pačių pareiškimas, ne kaip patikrinti faktai. Atmetus eilutę, iš profilio niekas nepašalinama.",
       "toProfile": "atidaryti mano profilį"
     }
   },

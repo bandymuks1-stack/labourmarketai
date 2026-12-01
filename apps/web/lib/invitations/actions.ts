@@ -9,7 +9,8 @@ import { getTranslations } from "next-intl/server";
 
 import { outboundLinkOrigin } from "@/lib/domain/canonical";
 import { createClient } from "@/lib/supabase/server";
-import { toMyReferralContext } from "@/lib/invitations/my-referral-context";
+import { readProfileSnapshot, toMyReferralContext } from "@/lib/invitations/my-referral-context";
+import { addOwnProfession, addWorkerDirection, setPrimaryProfessionBySlug } from "@/lib/worker/actions";
 import {
   applyReferralDecision,
   findDeclaredItem,
@@ -878,7 +879,11 @@ export async function reviewReferralContextAction(input: {
 }
 
 /** The recorded decision → the profile, from the declaration as STORED (the
- *  person's own acceptance read), never from what the browser sent. */
+ *  person's own acceptance read), never from what the browser sent. Every
+ *  profession write goes through THE ONE PROFESSION PATH (lib/worker/actions).
+ *  If the read is not available (the migration not applied yet) nothing is
+ *  written and "failed" is returned: the decision stays recorded and, its
+ *  effect missing from the profile, the line is offered again later. */
 async function applyRecordedReferralDecision(
   supabase: SupabaseClient,
   profileId: string,
@@ -891,32 +896,52 @@ async function applyRecordedReferralDecision(
   },
 ): Promise<ReferralApplyOutcome> {
   try {
-    const [{ data: listed, error: listError }, { data: worker }] = await Promise.all([
+    const [{ data: listed, error: listError }, snap] = await Promise.all([
       asAny(supabase).rpc("list_my_referral_context_v1"),
-      supabase.from("workers").select("id").eq("profile_id", profileId).maybeSingle(),
+      readProfileSnapshot(supabase, profileId),
     ]);
-    if (listError) return "failed";
-    const workerId = (worker as { id?: unknown } | null)?.id;
-    if (typeof workerId !== "string") return "not_written_no_profile_field";
+    if (listError || !snap) return "failed";
     const row = ((listed as { items?: unknown[] } | null)?.items ?? [])
-      .map(toMyReferralContext)
+      .map((r) => toMyReferralContext(r))
       .find((r) => r?.invitationId === input.invitationId && r.state === "accepted");
     if (!row) return "failed";
     const item = findDeclaredItem(row.declared, input.itemKey);
     if (!item) return "not_written_invalid";
     return await applyReferralDecision(
       {
-        client: asAny(supabase),
-        workerId,
+        addProfessionBySlug: async (slug, primary) => {
+          if (primary) return setPrimaryProfessionBySlug(slug);
+          const { data: prof } = await supabase
+            .from("professions")
+            .select("id")
+            .eq("slug", slug)
+            .eq("is_active", true)
+            .maybeSingle();
+          const id = (prof as { id?: string } | null)?.id;
+          if (!id) return false;
+          await addWorkerDirection(id);
+          return true;
+        },
+        addOwnWords: async (label) => {
+          const fd = new FormData();
+          fd.set("label", label);
+          // No locale: the partner's words carry no language we could state.
+          const r = await addOwnProfession(fd);
+          return r.ok ? "ok" : r.reason === "duplicate" ? "duplicate" : "failed";
+        },
         saveSkillClaim: async (label) => {
           await saveProfileSkillClaims([label]);
         },
         promoteSkill: async (label) => {
           await promoteConfirmedClaimsAction([label]);
         },
+        saveLanguage: async (lang, level) => {
+          const { error } = await asAny(supabase).rpc("save_worker_language_v1", { p_lang: lang, p_level: level });
+          return !error;
+        },
       },
+      snap,
       {
-        sourceSlug: row.sourceSlug,
         item,
         decision: input.decision,
         correction: input.correction,
