@@ -542,3 +542,16 @@ audit.
   entry text, review note or name. The pure engine computes the forecast in memory;
   nothing is written (no forecast row, no signal consumed), no chat table is read,
   nothing is sent outbound.
+
+- **2026-12-01 — `lib/communication/attachment-cdn-purge.ts`** (owner order 2026-12-01,
+  chat attachment security; register OI-137). After a participant is removed, Supabase
+  Storage's Smart CDN could still serve that person an edge copy of a private-bucket file.
+  This module runs only after the caller's own `revoke_conversation_participant` succeeded
+  (the database decided the authority). With the service-role client it reads ONLY
+  `conversation_message_attachments.storage_path` of that one thread (paged under the
+  1000-row cap, id order), and calls Storage `purgeCache` for each path, which Supabase
+  accepts only with the service key. It is a chat-table READ under the service role,
+  justified because the remover's own session may not see every file of the thread
+  (`visible_from`), and a missed path would stay cached for the removed person. Paths are
+  never returned to the client or logged (counts only). It writes, copies, moves and
+  deletes nothing, and sends nothing outbound.

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { locales } from "@/lib/i18n/config";
+import { CATALOGS_AWAITING_OWNER_VERIFICATION } from "@/lib/i18n/unsupported-language";
 
 /**
  * COMPANY-NEED INTAKE KEEPS THE VISITOR'S LANGUAGE (20261110140000).
@@ -50,7 +51,11 @@ const localeSet = (sql: string): string[] =>
 
 describe("the intake RPC keeps every UI locale", () => {
   it("its closed locale set is exactly lib/i18n/config.ts `locales`", () => {
-    expect(localeSet(forward)).toEqual([...locales]);
+    // A catalog the owner holds back (uk, 2026-12-01) is not routed, so no
+    // intake can arrive in it yet. ACTIVATING it needs a migration that adds
+    // it to this set (with its rollback) — this test then pins that file.
+    const routable = locales.filter((l) => !(l in CATALOGS_AWAITING_OWNER_VERIFICATION));
+    expect(localeSet(forward)).toEqual([...routable]);
   });
 
   it("every active advert language (de, nl, pl) is in it, and the fallback is still 'lt'", () => {

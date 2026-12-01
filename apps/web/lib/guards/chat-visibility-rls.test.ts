@@ -559,6 +559,12 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       // nothing outbound.
       "lib/billing/tax-evidence-store.ts",
       "lib/commercial/handoff-dispatch.ts",
+      // 2026-12-01: CDN purge after a participant removal (OI-137). Runs only
+      // after the caller's own revoke_conversation_participant succeeded;
+      // reads ONLY storage_path of that one thread (paged, never returned or
+      // logged) and calls Storage purgeCache, which accepts only the service
+      // key. Writes, copies, moves and deletes nothing; nothing outbound.
+      "lib/communication/attachment-cdn-purge.ts",
       "lib/communication/communication-core.ts",
       "lib/company/claim-public-intake.ts",
       "lib/email/send-ledger-store.ts",

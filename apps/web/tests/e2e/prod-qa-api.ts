@@ -145,6 +145,17 @@ export function qaAppOrigin(): string {
   return PRODUCTION_APP_ORIGIN;
 }
 
+/** One GET of the app's own API with a vetted token, on the vetted production
+ *  app origin only (the address is never an input), never following a
+ *  redirect. Used for doors that are not MCP, e.g. the chat attachment door. */
+export async function qaAppGet(path: `/api/${string}`, token: string): Promise<Response> {
+  return fetch(`${qaAppOrigin()}${path}`, {
+    method: "GET",
+    redirect: "error",
+    headers: { authorization: `Bearer ${token}` },
+  });
+}
+
 /** One JSON-RPC call to the app's own MCP endpoint with a vetted token (`null` = no token). */
 export async function qaMcp(token: string | null, payload: unknown): Promise<Response> {
   return fetch(`${qaAppOrigin()}/api/mcp`, {

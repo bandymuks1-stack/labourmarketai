@@ -16852,7 +16852,9 @@
       },
       "intro": "Sie wurden über LabourMarket.ai eingeladen.",
       "open": "Öffnen Sie die Einladung:",
-      "validity": "Der Link ist 14 Tage gültig. Falls Sie diese Einladung nicht erwartet haben, ignorieren Sie diese E-Mail einfach."
+      "validity": "Der Link ist {days, plural, one {# Tag} other {# Tage}} gültig. Falls Sie diese Einladung nicht erwartet haben, ignorieren Sie diese E-Mail einfach.",
+      "ignore": "Falls Sie diese Einladung nicht erwartet haben, ignorieren Sie diese E-Mail einfach.",
+      "interfaceLanguages": "Die Oberfläche von LabourMarket.ai ist verfügbar auf: {languages}. Der Link öffnet sie auf Englisch."
     }
   },
   "approvals": {
