@@ -66,7 +66,7 @@ describe("exactly the synthetic cast is allowlisted", () => {
     // three +multiw identities beside the worker; owner decision 2026-10-26
     // added the two fresh-activation identities; owner decision 2026-10-28 the
     // one invited worker; owner decision 2026-11-10 the act2 fresh pair, act1
-    // being onboarded; coordinator order 2026-11-23, owner-approved, the one
+    // being onboarded; owner decision 2026-11-30 the act3 company, act2 being onboarded; coordinator order 2026-11-23, owner-approved, the one
     // read-only Living CV screens account). Pinned exactly.
     expect([...PROD_QA_IDENTITIES].sort()).toEqual(
       [
@@ -74,6 +74,7 @@ describe("exactly the synthetic cast is allowlisted", () => {
         "qa.buyer+act1@labourmarket.ai",
         "qa.freshcompany+act1@labourmarket.ai",
         "qa.freshcompany+act2@labourmarket.ai",
+        "qa.freshcompany+act3@labourmarket.ai",
         "qa.freshworker+act1@labourmarket.ai",
         "qa.freshworker+act2@labourmarket.ai",
         "qa.invited@labourmarket.ai",
@@ -97,6 +98,7 @@ describe("exactly the synthetic cast is allowlisted", () => {
       "qa.buyer+act1@labourmarket.ai",
       "qa.freshcompany+act1@labourmarket.ai",
       "qa.freshcompany+act2@labourmarket.ai",
+      "qa.freshcompany+act3@labourmarket.ai",
       "qa.freshworker+act1@labourmarket.ai",
       "qa.freshworker+act2@labourmarket.ai",
       "qa.invited@labourmarket.ai",
@@ -112,7 +114,7 @@ describe("exactly the synthetic cast is allowlisted", () => {
     const walk = readFileSync(join(WEB, "..", "..", ".github", "workflows", "prod-qa-walk.yml"), "utf8");
     const fresh = walk.slice(walk.indexOf("mint_existing()"), walk.indexOf("- name: Walk"));
     expect(fresh).toMatch(/mint_existing "qa\.freshworker\+act2@labourmarket\.ai"\s+freshworker/);
-    expect(fresh).toMatch(/mint_existing "qa\.freshcompany\+act2@labourmarket\.ai"\s+freshcompany/);
+    expect(fresh).toMatch(/mint_existing "qa\.freshcompany\+act3@labourmarket\.ai"\s+freshcompany/);
     const body = fresh.slice(0, fresh.indexOf("}"));
     expect(body).not.toMatch(/prod-qa-provision/);
     // A fresh account starts like a real one: no role in its metadata; the
