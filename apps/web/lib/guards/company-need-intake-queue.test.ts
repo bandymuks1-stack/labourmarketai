@@ -159,6 +159,11 @@ describe("the feature sends nothing outbound and adds no DB weakening", () => {
       // locale instead of folding de/nl/pl to 'lt'. Grants nothing, adds no
       // policy, every ceiling unchanged (lib/guards/company-need-intake-keep-locale.test.ts).
       "20261110140000_company_need_intake_keep_locale_v1.sql",
+      // company_need_intake_locale_uk_v1 (2026-12-01, RED, not applied): re-creates
+      // the public RPC with ONE changed condition — 'uk' joins the closed locale
+      // set for when Ukrainian is activated. Grants nothing on the table, adds no
+      // policy, every ceiling unchanged (lib/guards/company-need-intake-locale-uk.test.ts).
+      "20261201110000_company_need_intake_locale_uk_v1.sql",
     ]);
     const grants = readFileSync(
       join(migDir, "20260713190000_company_need_intake_service_grants.sql"),
