@@ -2016,7 +2016,7 @@
       "legal.terms.title": "c46632c29e7ad54b38a85dde9bca76382a82880a8c66737298fbf744ecd4137d"
     },
     "uk.json": {
-      "auth.legalNotice.controller": "cb4e1e92f8fe37749ba6e543c96a8040133dce717a101c204d871acc5eee1e4f",
+      "auth.legalNotice.controller": "578700d991e33400d76136b608312dbefd461d22c78864cfd14239d16d525f5b",
       "auth.legalNotice.googleLogin": "70747961c839a67b46064126a008a04933aadd52f923db4c126902425572827b",
       "auth.legalNotice.signup": "bcd6f475064409d57d2264922ca8a53c986f444f22d37c63f3493f2d13d245a3",
       "consent.banner.accept": "1a03b71bfaae5e4f64617efa0d6289dc2da14c4923b6947595126ac2c6971df0",
@@ -2111,7 +2111,7 @@
       "legal.dataAccess.matrix.rows.workerBoard.seeNote": "87964788aca7b1ecf1085d838c708fd4adcd91297d6d871475c028921b712b6b",
       "legal.dataAccess.matrix.rows.workerBoard.surface": "45277f40a3e6fd2cde0167874b8e0d9b9fa4c36fa9a2c8338f05e4a5194353e1",
       "legal.dataAccess.matrix.rows.workerCard.editNote": "f6ce394e25b7bbe69b36cc1a993b47e999cc05583d6d081f480baf0b5bc612ab",
-      "legal.dataAccess.matrix.rows.workerCard.seeNote": "62f76bc04723d5b5ff17dd3accf3b69f9173d8391c8bd6593d532de95ce093c8",
+      "legal.dataAccess.matrix.rows.workerCard.seeNote": "172424c801f787773539a3041f317663b224ba5c9cb8feba106368e532b7d82b",
       "legal.dataAccess.matrix.rows.workerCard.surface": "ace209993e5bf8f83a872a6314ae1523b77413e76f8f55a93d52911c638261d1",
       "legal.dataAccess.matrix.rows.workJournal.editNote": "0b6ec588158ced125dd8469b557d78649e8a1fd9935d38ecfc9365a663134d80",
       "legal.dataAccess.matrix.rows.workJournal.seeNote": "fd2d5ba92bafb1b29d6435a6b4cbb76bf1c6c382ce498e26da843fabaa5f1e64",
@@ -2133,7 +2133,7 @@
       "legal.dataAccess.sections.3.items.0": "25b79b7038e6b2c7abe739538a2c7322e6be442d2a8d2de2f581fcc6b75c77d1",
       "legal.dataAccess.sections.3.items.1": "74e7fd6655ee84f816a7b492432de4af330c5cad08ac8f1204984c880db2c83e",
       "legal.dataAccess.sections.4.heading": "bc25352b1ed85f9fa2e1c07d84c86fa7b544a85e5da00a9eada74f0af9074b97",
-      "legal.dataAccess.sections.4.items.0": "9bdeb3f2d98beb763732c31af38419b1b3e0e86bc4a55fb80cc7c5044844df0c",
+      "legal.dataAccess.sections.4.items.0": "624720a411ef0e3f2df60bc9fedb4cb2e826cc54c0c3856b8a9f2a367f855b8a",
       "legal.dataAccess.sections.5.heading": "d2640dea72aa01fa434276a36c5a2cc728aef6794dccd1118aa841f4b33987b7",
       "legal.dataAccess.sections.5.items.0": "650f584c311f2abe3a832e7ac4a758fdd7bef538f4ff8e71319f89acd58e9e7b",
       "legal.dataAccess.title": "2a931fcfcd52f1deeb771559a51972d48f2520af6d682ab9317a0de8439d5bdd",
@@ -2289,7 +2289,7 @@
       "legal.terms.sections.1.items.1": "5aa8221e01204b69a0fc24b5ac70220e2feab77d06a931c9b8754b7659ef1f06",
       "legal.terms.sections.2.heading": "34fc75de695e7bb0e0fa3cdc0a52458fe816ce2d6e2232721e20f27127acb3ef",
       "legal.terms.sections.2.items.0": "076766d4208e1b6613a8cf8abc507949913687fcb7abc91920f8f9e61167e259",
-      "legal.terms.sections.2.items.1": "8147960bab4504737302edbaea8b1c0955bd6c99431102f55035f352f43c96bb",
+      "legal.terms.sections.2.items.1": "8b8570daa896c7fef8dd04838aaa0e6e4abd650d13a7746353b73e53bbb7920b",
       "legal.terms.sections.2.items.2": "fb891c907bd063f5c30855e8139b2c990fb173192b6ef25eaa6629ba8b20d057",
       "legal.terms.title": "f6adebf06c91e503880b0153b13070a43261b5e12ec6978782a07c1ee6adc4b2"
     }
