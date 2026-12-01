@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { Link } from "@/lib/i18n/navigation";
 import { reviewReferralContextAction } from "@/lib/invitations/actions";
 import type { DeclaredContextItem, ReviewDecision } from "@/lib/invitations/model";
+import { foldText } from "@/lib/structuring/normalize";
 
 /**
  * WHAT WAS DECLARED ABOUT YOU — the worker confirmation boundary (universal
@@ -91,15 +92,9 @@ export function ReferralContextReview({
    *  the person may pick, exactly as in onboarding; the typed words are
    *  saved as they stand otherwise. */
   const correctionChips = useMemo(() => {
-    const fold = (v: string) =>
-      v
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .trim();
-    const q = fold(correction);
+    const q = foldText(correction).trim();
     if (q.length < 2) return [];
-    return labels.professions.filter((p) => fold(p.label).includes(q)).slice(0, 6);
+    return labels.professions.filter((p) => foldText(p.label).includes(q)).slice(0, 6);
   }, [correction, labels.professions]);
 
   function decide(
