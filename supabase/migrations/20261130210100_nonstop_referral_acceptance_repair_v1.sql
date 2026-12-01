@@ -16,7 +16,10 @@
 --     time; the read-only dry run on 2026-11-30 found 0 such rows);
 --   * an auth.users row with the invited address (lower/trim) whose profile
 --     is onboarded, created AFTER the invitation and BEFORE its expires_at
---     (or expires_at is null);
+--     (or expires_at is null), and whose address is confirmed
+--     (email_confirmed_at is not null: production 2026-12-01, all 10 — the 6
+--     password-only accounts by a real click, >= 2 s after signup; the other
+--     4 through Google / LinkedIn);
 --   * no invitation_acceptances row at all.
 -- Dry run, production, read only, 2026-11-30: 10 rows (all 'pending').
 --
@@ -27,7 +30,8 @@
 --      accepted_at, accepted_by_profile_id (max_uses = 1);
 --   3. audit_logs action 'accept_invitation_v2' with the same payload keys,
 --      plus "repair": this migration's name, so every repaired row stays
---      distinguishable from a live acceptance.
+--      distinguishable from a live acceptance, and "previous_status" (pending
+--      or expired), so the rollback restores exactly that.
 -- The function itself cannot be called here: it reads the caller's JWT e-mail
 -- and marks a row past its date 'expired' instead of accepting it.
 --
@@ -54,7 +58,7 @@ declare
   v_changed int := 0;
 begin
   for v_row in
-    select i.id, i.invitation_type, i.use_count, i.max_uses, i.organization_id,
+    select i.id, i.status, i.invitation_type, i.use_count, i.max_uses, i.organization_id,
            i.project_id, i.target_request_id, i.external_source_slug,
            u.id as profile_id
       from public.invitations i
@@ -64,6 +68,7 @@ begin
        and i.invitation_type = 'join_platform'
        and i.status in ('pending', 'expired')
        and p.onboarded
+       and u.email_confirmed_at is not null
        and u.created_at > i.created_at
        and (i.expires_at is null or u.created_at < i.expires_at)
        and not exists (select 1 from public.invitation_acceptances a
@@ -96,7 +101,7 @@ begin
         'organization_id', v_row.organization_id, 'project_id', v_row.project_id,
         'target_request_id', v_row.target_request_id,
         'external_source_slug', v_row.external_source_slug,
-        'repair', v_repair));
+        'repair', v_repair, 'previous_status', v_row.status));
     v_changed := v_changed + 1;
   end loop;
 

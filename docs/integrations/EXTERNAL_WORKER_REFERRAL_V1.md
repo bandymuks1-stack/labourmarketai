@@ -119,6 +119,12 @@ e-mail, a profession, a CV or a `reach` flag.
 | `429` | `{ ok: false, reason: "rate_limited", retryAfterSeconds }` | 60 / minute per source+address. |
 | `503` | `{ ok: false, reason: "not_enabled" }` | The migration is not applied on this database. Nothing stored — never a stored claim for something not stored. |
 
+**The invite token (2026-11-30).** The token in `inviteUrl` is derived, not drawn at random: HMAC-SHA256 over the source slug and the `leadId`, keyed with the LabourMarket.ai server's Supabase service-role key under a fixed domain label (`lib/invitations/referral-invite-token.ts`). That is what lets the automatic delivery retry and the manual reprocess re-send the same link instead of replacing it.
+
+- **Rotating the service-role key** changes the derivation. A retry or reprocess of a referral received before the rotation then falls back to a fresh random token, and the link shown earlier stops working (the behaviour before 2026-11-30). Rotate only with that in mind.
+- **A `leadId` must never be reused** for a different person. `(source, leadId)` is the idempotency key, and it now also determines the link: a reused `leadId` is answered `duplicate` and points at the first person's invitation.
+- A row created before 2026-11-30 holds a random token. Its first retry still replaces it.
+
 ## What the worker sees
 
 1. Opens `inviteUrl` (`/{locale}/invite/{token}`), logged out: a minimal

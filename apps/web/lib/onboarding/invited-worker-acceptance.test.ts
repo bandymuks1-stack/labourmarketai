@@ -51,7 +51,9 @@ function partnerPreview(invitationType = "join_platform") {
   });
 }
 
-function mine(items: Array<{ id: string; invitationType: string; externalSourceSlug?: string | null }>) {
+function mine(
+  items: Array<{ id: string; invitationType: string; externalSourceSlug?: string | null; createdAt?: string }>,
+) {
   listMine.mockResolvedValue({ status: "ok", items });
 }
 
@@ -149,33 +151,67 @@ describe("onboarding finish — no token (mail opened elsewhere, plain signup)",
   });
 });
 
-describe("retry at the next sign-in (onboarded person)", () => {
-  it("with a token: a partner join_platform invitation is accepted", async () => {
-    partnerPreview();
-    acceptByToken.mockResolvedValue({ status: "ok", outcome: "accepted" });
-    const r = await retryInvitedAcceptanceAtSignIn(NEXT, "en");
-    expect(r.kind).toBe("accepted");
-    expect(acceptByToken).toHaveBeenCalledWith(expect.objectContaining({ token: TOKEN, noticeSurface: "invite_page" }));
-  });
+describe("retry at the next sign-in (onboarded person) — review M1", () => {
+  const INVITED_AT = "2026-11-10T10:00:00Z";
+  const ACCOUNT_AFTER = "2026-11-10T10:30:00Z";
+  const ACCOUNT_BEFORE = "2026-01-01T00:00:00Z";
 
-  it("with a token: an organization / team invitation is NEVER accepted from a sign-in (its own page decides)", async () => {
-    partnerPreview("join_organization");
-    const r = await retryInvitedAcceptanceAtSignIn(NEXT, "en");
-    expect(r).toEqual({ kind: "none" });
-    expect(acceptByToken).not.toHaveBeenCalled();
-  });
-
-  it("without a token: the verified-address join_platform invitation", async () => {
-    mine([{ id: "inv-9", invitationType: "join_platform", externalSourceSlug: "nonstop" }]);
+  it("a partner join_platform referral addressed to me, older than my account, is accepted", async () => {
+    mine([{ id: "inv-9", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: INVITED_AT }]);
     acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
-    const r = await retryInvitedAcceptanceAtSignIn(null, "en");
+    const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT_AFTER);
     expect(r.kind).toBe("accepted");
     expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "inv-9", noticeSurface: "network" }));
   });
 
-  it("an unsafe next is ignored, and a read failure never throws", async () => {
-    listMine.mockRejectedValue(new Error("down"));
-    await expect(retryInvitedAcceptanceAtSignIn("https://evil.example/invite/x", "en")).resolves.toEqual({ kind: "none" });
+  it("a person-to-person join_platform invite (no partner source) is NOT accepted at sign-in", async () => {
+    mine([{ id: "inv-p", invitationType: "join_platform", externalSourceSlug: null, createdAt: INVITED_AT }]);
+    const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT_AFTER);
+    expect(r).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+    expect(acceptByToken).not.toHaveBeenCalled();
+  });
+
+  it("a campaign / shareable link is NOT accepted at sign-in — the token is never used there", async () => {
+    // No addressed row (a shareable multi-use link has no invited address).
+    mine([]);
+    partnerPreview();
+    const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT_AFTER);
+    expect(r).toEqual({ kind: "none" });
+    expect(acceptByToken).not.toHaveBeenCalled();
     expect(preview).not.toHaveBeenCalled();
+  });
+
+  it("the token path never accepts at sign-in, even for a partner join_platform link", async () => {
+    partnerPreview();
+    const invited = await resolveInvitedWorkerContext(NEXT);
+    const r = await acceptInvitedInvitation(invited, { locale: "en", surface: "login", accountCreatedAt: ACCOUNT_AFTER });
+    expect(r).toEqual({ kind: "none" });
+    expect(acceptByToken).not.toHaveBeenCalled();
+  });
+
+  it("a referral created AFTER the account (somebody already registered on their own) is NOT accepted", async () => {
+    mine([{ id: "inv-9", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: INVITED_AT }]);
+    const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT_BEFORE);
+    expect(r).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+
+  it("an unknown account creation time accepts nothing", async () => {
+    mine([{ id: "inv-9", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: INVITED_AT }]);
+    expect(await retryInvitedAcceptanceAtSignIn("en", null)).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+
+  it("onboarding behaviour is unchanged: a person-to-person join_platform invite IS accepted at the onboarding finish", async () => {
+    mine([{ id: "inv-p", invitationType: "join_platform", externalSourceSlug: null, createdAt: INVITED_AT }]);
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    const r = await acceptInvitedInvitation(await resolveInvitedWorkerContext(null), { locale: "en", surface: "onboarding" });
+    expect(r.kind).toBe("accepted");
+  });
+
+  it("a read failure never throws", async () => {
+    listMine.mockRejectedValue(new Error("down"));
+    await expect(retryInvitedAcceptanceAtSignIn("en", ACCOUNT_AFTER)).resolves.toEqual({ kind: "none" });
   });
 });

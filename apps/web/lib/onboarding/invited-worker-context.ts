@@ -7,7 +7,6 @@ import {
   inviteTokenFromNextPath,
   pickAddressedJoinPlatform,
 } from "@/lib/invitations/model";
-import { isSafeReturnPath } from "@/lib/auth/redirect";
 import { acceptInvitationAction, acceptInvitationByIdAction } from "@/lib/invitations/actions";
 import { listInvitationsForMe } from "@/lib/invitations/network";
 import { readMyInvitationDecision } from "@/lib/invitations/my-decision";
@@ -38,6 +37,10 @@ export type InvitedWorkerContext = {
   readonly addressedInvitationId: string | null;
   /** The invitation's type when it was readable (token preview or my list). */
   readonly invitationType: string | null;
+  /** The partner source (token preview or my list); null for a person's invite. */
+  readonly externalSourceSlug: string | null;
+  /** When the ADDRESSED invitation was created (my list only; null with a token). */
+  readonly invitationCreatedAt: string | null;
   readonly workerImplied: boolean;
 };
 
@@ -54,6 +57,8 @@ export async function resolveInvitedWorkerContext(
       inviteToken,
       addressedInvitationId: null,
       invitationType: preview.kind === "ok" ? preview.preview.invitationType : null,
+      externalSourceSlug: preview.kind === "ok" ? preview.preview.externalSourceSlug : null,
+      invitationCreatedAt: null,
       // A person joining an existing organization is not asked to set one up
       // (owner P0 2026-11-22: no duplicate organization by accident).
       workerImplied:
@@ -77,6 +82,8 @@ export async function resolveInvitedWorkerContext(
     inviteToken: null,
     addressedInvitationId: addressed?.id ?? null,
     invitationType: addressed?.invitationType ?? null,
+    externalSourceSlug: addressed?.externalSourceSlug ?? null,
+    invitationCreatedAt: addressed?.createdAt ?? null,
     workerImplied: addressed ? addressedReferralImpliesWorker(addressed) : false,
   };
 }
@@ -95,9 +102,14 @@ export async function resolveInvitedWorkerContext(
  *     then answers `already_accepted`, nothing is written twice.
  *   - `login`: the retry on the next sign-in of an ONBOARDED person (auth
  *     callback for Google / LinkedIn / e-mail links / the mailbox proof, and
- *     the password form). Only a `join_platform` invitation is accepted here;
- *     every other kind names an organization, team or project the person
- *     must see on its own page first (`pickAddressedJoinPlatform`'s rule).
+ *     the password form). Deliberately narrow (review M1, 2026-12-01): ONLY a
+ *     PARTNER referral (`externalSourceSlug` set) of type `join_platform`,
+ *     ADDRESSED to the person's verified address (found through my list, never
+ *     through a token: a shareable multi-use link has no addressee), and
+ *     created BEFORE the account — a referral of somebody who registered on
+ *     their own long before is not silently accepted. A person-to-person
+ *     invite, a campaign link and every organization / team / project kind
+ *     stay on their own page.
  *
  * Nothing found → `none`. Anything but accepted / already_accepted is a
  * failure: it is recorded as `invitation_accept_failed` (pilot_events,
@@ -121,13 +133,32 @@ function reasonCode(value: string): string {
   return v.length > 0 ? v : "unknown";
 }
 
+/** May a SIGN-IN accept this invitation (review M1)? Pure; see above. */
+export function signInMayAccept(
+  invited: InvitedWorkerContext,
+  accountCreatedAt: string | null | undefined,
+): boolean {
+  if (invited.inviteToken !== null || !invited.addressedInvitationId) return false;
+  if (invited.invitationType !== "join_platform") return false;
+  if (!invited.externalSourceSlug) return false;
+  const invitedAt = Date.parse(invited.invitationCreatedAt ?? "");
+  const accountAt = Date.parse(accountCreatedAt ?? "");
+  if (!Number.isFinite(invitedAt) || !Number.isFinite(accountAt)) return false;
+  return accountAt > invitedAt;
+}
+
 export async function acceptInvitedInvitation(
   invited: InvitedWorkerContext,
-  opts: { readonly locale: string; readonly surface: InvitedAcceptanceSurface },
+  opts: {
+    readonly locale: string;
+    readonly surface: InvitedAcceptanceSurface;
+    /** `login` only: the account's creation time (auth.users.created_at). */
+    readonly accountCreatedAt?: string | null;
+  },
 ): Promise<InvitedAcceptance> {
   const byToken = invited.inviteToken !== null;
   if (!byToken && !invited.addressedInvitationId) return { kind: "none" };
-  if (opts.surface === "login" && invited.invitationType !== "join_platform") {
+  if (opts.surface === "login" && !signInMayAccept(invited, opts.accountCreatedAt)) {
     return { kind: "none" };
   }
   let result: InvitedAcceptance;
@@ -173,18 +204,18 @@ export async function acceptInvitedInvitation(
 
 /**
  * The retry at the next sign-in of an ONBOARDED person (the callers check
- * onboarding): the invitation in a safe `?next=` or, without one, the one
- * `join_platform` invitation for the verified address. Never throws.
+ * onboarding). Never through the token in `?next=` (that page keeps its own
+ * accept button): only the one partner `join_platform` invitation addressed
+ * to the verified address and created before the account (`signInMayAccept`).
+ * Never throws.
  */
 export async function retryInvitedAcceptanceAtSignIn(
-  nextPath: string | null | undefined,
   locale: string,
+  accountCreatedAt: string | null | undefined,
 ): Promise<InvitedAcceptance> {
   try {
-    const invited = await resolveInvitedWorkerContext(
-      typeof nextPath === "string" && isSafeReturnPath(nextPath) ? nextPath : null,
-    );
-    return await acceptInvitedInvitation(invited, { locale, surface: "login" });
+    const invited = await resolveInvitedWorkerContext(null);
+    return await acceptInvitedInvitation(invited, { locale, surface: "login", accountCreatedAt });
   } catch {
     return { kind: "none" };
   }

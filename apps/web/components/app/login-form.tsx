@@ -228,7 +228,7 @@ export function LoginForm({
       // helper as the auth callback; best effort, never blocks the sign-in.
       if (onboardedAt !== null) {
         try {
-          await retryInvitationAcceptanceAtSignIn({ next: nextParam, locale });
+          await retryInvitationAcceptanceAtSignIn({ locale });
         } catch {
           // The next sign-in retries again.
         }

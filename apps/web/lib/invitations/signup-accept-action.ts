@@ -154,7 +154,6 @@ export async function resendAddressedInviteConfirmationAction(input: {
  * auth callback, so the two sign-in doors cannot drift apart. Never throws.
  */
 export async function retryInvitationAcceptanceAtSignIn(input: {
-  next: string | null;
   locale: string;
 }): Promise<{ kind: "none" | "accepted" | "failed" }> {
   try {
@@ -169,7 +168,7 @@ export async function retryInvitationAcceptanceAtSignIn(input: {
       .eq("id", user.id)
       .maybeSingle();
     if (!profile?.onboarded_at) return { kind: "none" };
-    const r = await retryInvitedAcceptanceAtSignIn(input.next, toActiveLocale(input.locale));
+    const r = await retryInvitedAcceptanceAtSignIn(toActiveLocale(input.locale), user.created_at ?? null);
     return { kind: r.kind };
   } catch {
     return { kind: "none" };

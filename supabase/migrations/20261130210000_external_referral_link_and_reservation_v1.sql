@@ -1,8 +1,9 @@
 -- 20261130210000_external_referral_link_and_reservation_v1
 --
--- RED tier (needs-human-gate, same PR as the acceptance repair): one NEW
--- service_role-only read and one replaced service_role-only function (same
--- signature, same grants). No table, column, row, RLS policy or other function
+-- RED tier (needs-human-gate, same PR as the acceptance repair): two NEW
+-- service_role-only reads, one replaced service_role-only function and one
+-- replaced authenticated function (`confirm_my_email_v1`), all with the same
+-- signatures and grants. No table, column, row, RLS policy or other function
 -- changes. NOT applied — production apply needs the owner's approval naming
 -- the PR.
 --
@@ -15,6 +16,9 @@
 --       -> `invitation_delivery_retry_candidates_v2()`: v1's rows, filters and
 --          order unchanged, plus external_source_slug, external_reference and
 --          token_hash. v1 stays as it is (the app falls back to it).
+--       -> `external_referral_reprocess_candidates_v5()`: v4 plus
+--          external_reference and token_hash, so the owner's manual reprocess
+--          re-sends the same link as well (review L4). v4 stays.
 --   P6.3 Intake reserves a send (`reserve_external_referral_send_v1`) before
 --       mailing. A synthetic QA address is never mailed by design, and its
 --       reservation was never released: `mark_external_referral_delivery_v1`
@@ -22,13 +26,32 @@
 --       -> it also takes 'not_sent': clears `delivery_reserved_at` and leaves
 --          delivery_status and last_sent_at untouched. 'sent' and
 --          'delivery_failed' behave exactly as before.
+--   P1  OWNER DECISION 2026-12-01: for a password account, clicking the SIGNUP
+--       CONFIRMATION link proves the person owns the address. Recorded through
+--       the EXISTING mailbox-proof mechanism: `confirm_my_email_v1()` (the only
+--       writer of email_verifications_v1 'mailbox_proof') gains a second proof
+--       shape, called by the auth callback on the confirmation return:
+--         the session's signed `amr` claim carries method 'email/signup' (GoTrue
+--         issues it ONLY when the mailed signup link is verified; production
+--         2026-12-01: 53 such sessions, every one confirmed >= 9 s after
+--         signup, never an auto-confirm), its timestamp is within the last hour
+--         and not before auth.users.email_confirmed_at - 1 minute, and the live
+--         address equals the JWT address.
+--       `email_confirmed_at` alone is NOT proof (auto-confirmed accounts carry
+--       it). Only this shape needs no pending request; every other branch is
+--       unchanged. The stored method stays 'mailbox_proof'; the audit row says
+--       `proof: signup_confirmation`.
 --
--- PRIVILEGES: both functions SECURITY DEFINER, search_path = public, pg_temp,
--- EXECUTE revoked from public, anon, authenticated and granted to service_role
--- only. No role gains or loses anything else.
+-- PRIVILEGES: all four functions SECURITY DEFINER, search_path pinned
+-- (pg_temp last). The three referral functions: EXECUTE revoked from public,
+-- anon, authenticated, granted to service_role only. confirm_my_email_v1:
+-- EXECUTE revoked from public, anon, granted to authenticated (as before).
+-- No role gains or loses anything.
 --
 -- ROLLBACK: supabase/rollbacks/20261130210000_external_referral_link_and_reservation_v1.down.sql
---   (drops v2, restores mark_external_referral_delivery_v1 verbatim).
+--   (drops the two new reads, restores mark_external_referral_delivery_v1 and
+--   confirm_my_email_v1 verbatim; proof rows recorded meanwhile stay: they are
+--   real confirmation clicks, and evidence is never deleted).
 
 begin;
 
@@ -80,6 +103,46 @@ revoke all on function public.invitation_delivery_retry_candidates_v2()
 grant execute on function public.invitation_delivery_retry_candidates_v2()
   to service_role;
 
+-- L4: the owner's MANUAL reprocess re-sends the same link too. v5 = v4 plus
+-- the lead id and the current token hash; v4 stays as it is.
+create or replace function public.external_referral_reprocess_candidates_v5()
+returns table (
+  id uuid,
+  invited_email text,
+  locale text,
+  created_at timestamptz,
+  expires_at timestamptz,
+  status text,
+  delivery_status text,
+  consent_given boolean,
+  external_source_slug text,
+  has_account boolean,
+  address_already_sent boolean,
+  delivery_reserved_at timestamptz,
+  address_reserved boolean,
+  first_opened_at timestamptz,
+  delivery_failure_class text,
+  external_reference text,
+  token_hash text
+)
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select v.id, v.invited_email, v.locale, v.created_at, v.expires_at, v.status, v.delivery_status,
+         v.consent_given, v.external_source_slug, v.has_account, v.address_already_sent,
+         v.delivery_reserved_at, v.address_reserved, v.first_opened_at, v.delivery_failure_class,
+         i.external_reference, i.token_hash
+    from public.external_referral_reprocess_candidates_v4() v
+    join public.invitations i on i.id = v.id;
+$$;
+
+revoke all on function public.external_referral_reprocess_candidates_v5()
+  from public, anon, authenticated;
+grant execute on function public.external_referral_reprocess_candidates_v5()
+  to service_role;
+
 create or replace function public.mark_external_referral_delivery_v1(
   p_invitation_id uuid,
   p_outcome       text
@@ -114,5 +177,87 @@ revoke all on function public.mark_external_referral_delivery_v1(uuid, text)
   from public, anon, authenticated;
 grant execute on function public.mark_external_referral_delivery_v1(uuid, text)
   to service_role;
+
+create or replace function public.confirm_my_email_v1()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_jwt_email text := lower(nullif(trim(coalesce(auth.jwt() ->> 'email', '')), ''));
+  v_live text;
+  v_confirmed_at timestamptz;
+  v_req public.email_verification_requests_v1%rowtype;
+  v_amr jsonb := auth.jwt() -> 'amr';
+  v_proof_at timestamptz;
+  v_signup_at timestamptz;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select lower(nullif(trim(u.email), '')), u.email_confirmed_at
+    into v_live, v_confirmed_at
+    from auth.users u where u.id = v_uid;
+  if v_live is null or v_jwt_email is null or v_live <> v_jwt_email then
+    return jsonb_build_object('outcome', 'email_changed');
+  end if;
+  if public.email_is_verified_v1(v_uid, v_live) then
+    return jsonb_build_object('outcome', 'already_verified');
+  end if;
+  -- OWNER DECISION 2026-12-01: the session was minted by verifying the mailed
+  -- SIGNUP CONFIRMATION link ('email/signup' in the signed amr claim).
+  if v_amr is not null and jsonb_typeof(v_amr) = 'array' and v_confirmed_at is not null then
+    select max(to_timestamp((e ->> 'timestamp')::double precision)) into v_signup_at
+      from jsonb_array_elements(v_amr) e
+     where jsonb_typeof(e) = 'object'
+       and (e ->> 'method') = 'email/signup'
+       and (e ->> 'timestamp') ~ '^[0-9]+$';
+    if v_signup_at is not null
+       and v_signup_at >= now() - interval '1 hour'
+       and v_signup_at >= v_confirmed_at - interval '1 minute' then
+      insert into public.email_verifications_v1 (profile_id, email, method)
+      values (v_uid, v_live, 'mailbox_proof')
+      on conflict (profile_id, email) do nothing;
+      delete from public.email_verification_requests_v1 where profile_id = v_uid;
+      insert into public.audit_logs (actor_id, action, entity, payload)
+      values (v_uid, 'email_verified', 'email_verifications_v1',
+              jsonb_build_object('method', 'mailbox_proof', 'proof', 'signup_confirmation'));
+      return jsonb_build_object('outcome', 'verified', 'email', v_live);
+    end if;
+  end if;
+  select * into v_req from public.email_verification_requests_v1 where profile_id = v_uid;
+  if not found or v_req.requested_at < now() - interval '1 hour' then
+    return jsonb_build_object('outcome', 'no_request');
+  end if;
+  if v_req.email <> v_live then
+    return jsonb_build_object('outcome', 'email_changed');
+  end if;
+  if v_amr is null or jsonb_typeof(v_amr) <> 'array' then
+    return jsonb_build_object('outcome', 'no_proof');
+  end if;
+  select max(to_timestamp((e ->> 'timestamp')::double precision)) into v_proof_at
+    from jsonb_array_elements(v_amr) e
+   where jsonb_typeof(e) = 'object'
+     and (e ->> 'method') in ('otp', 'magiclink')
+     and (e ->> 'timestamp') ~ '^[0-9]+$';
+  if v_proof_at is null
+     or v_proof_at < date_trunc('second', v_req.requested_at)
+     or v_proof_at < now() - interval '1 hour' then
+    return jsonb_build_object('outcome', 'no_proof');
+  end if;
+  insert into public.email_verifications_v1 (profile_id, email, method)
+  values (v_uid, v_live, 'mailbox_proof')
+  on conflict (profile_id, email) do nothing;
+  delete from public.email_verification_requests_v1 where profile_id = v_uid;
+  insert into public.audit_logs (actor_id, action, entity, payload)
+  values (v_uid, 'email_verified', 'email_verifications_v1',
+          jsonb_build_object('method', 'mailbox_proof'));
+  return jsonb_build_object('outcome', 'verified', 'email', v_live);
+end $$;
+
+revoke all on function public.confirm_my_email_v1() from public, anon;
+grant execute on function public.confirm_my_email_v1() to authenticated;
 
 commit;

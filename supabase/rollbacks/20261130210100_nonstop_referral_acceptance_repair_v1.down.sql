@@ -3,9 +3,13 @@
 -- audit rows (action 'accept_invitation_v2', payload repair = the migration
 -- name), and only while each is still in the state the repair left it in
 -- (status 'accepted', accepted by that same person, acceptance relationship
--- 'none'). Per row: its invitation_acceptances row is deleted and the
--- invitation returns to 'pending' with use_count - 1. A row that changed since
--- (declined, reviewed, accepted again elsewhere) is left alone.
+-- 'none', and NO referral-context review recorded on the acceptance:
+-- context_review is NOT NULL DEFAULT '{}'::jsonb, so "untouched" is exactly
+-- `= '{}'::jsonb`). Per row: its invitation_acceptances row is deleted and the
+-- invitation returns to the status it had before the repair — the audit
+-- payload's "previous_status" ('pending' or 'expired'; 'pending' when absent)
+-- — with use_count - 1. A row that changed since (declined, a context review
+-- recorded, accepted again elsewhere) is left alone.
 -- audit_logs is append-only (audit_logs_immutable_guard_v1): the repair's
 -- audit rows stay; a compensating audit row records the rollback and its count.
 -- Sends nothing. Apply via Supabase MCP apply_migration.
@@ -19,7 +23,9 @@ declare
   v_reverted int := 0;
 begin
   for v_row in
-    select distinct l.entity_id as invitation_id, l.actor_id as profile_id
+    select distinct l.entity_id as invitation_id, l.actor_id as profile_id,
+           case when l.payload ->> 'previous_status' in ('pending', 'expired')
+                then l.payload ->> 'previous_status' else 'pending' end as previous_status
       from public.audit_logs l
      where l.action = 'accept_invitation_v2'
        and l.entity = 'invitations'
@@ -31,6 +37,7 @@ begin
        and a.profile_id = v_row.profile_id
        and a.decision = 'accepted'
        and a.relationship = 'none'
+       and a.context_review = '{}'::jsonb
        and i.id = a.invitation_id
        and i.status = 'accepted'
        and i.accepted_by_profile_id = v_row.profile_id;
@@ -39,7 +46,7 @@ begin
     end if;
     update public.invitations
        set use_count = greatest(use_count - 1, 0),
-           status = 'pending',
+           status = v_row.previous_status,
            accepted_at = null,
            accepted_by_profile_id = null
      where id = v_row.invitation_id;

@@ -8,6 +8,7 @@ const verifyOtpMock = vi.fn();
 const getUserMock = vi.fn();
 const getSessionMock = vi.fn();
 const fromMock = vi.fn();
+const rpcMock = vi.fn();
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
@@ -18,6 +19,7 @@ vi.mock("@/lib/supabase/server", () => ({
       getSession: getSessionMock,
     },
     from: fromMock,
+    rpc: rpcMock,
   })),
 }));
 
@@ -46,6 +48,8 @@ function buildRequest(qs: string): Request {
 
 beforeEach(() => {
   retryMock.mockClear();
+  rpcMock.mockReset();
+  rpcMock.mockResolvedValue({ data: { outcome: "no_request" }, error: null });
   exchangeMock.mockReset();
   verifyOtpMock.mockReset();
   getUserMock.mockReset();
@@ -699,27 +703,26 @@ describe("auth/callback route — invitation acceptance retry at sign-in", () =>
     expect(retryMock).not.toHaveBeenCalled();
   });
 
-  it("OAuth sign-in of an onboarded person retries with the token from next", async () => {
+  it("OAuth sign-in of an onboarded person retries with the account's creation time; next is kept", async () => {
     exchangeMock.mockResolvedValue({ error: null });
-    getUserMock.mockResolvedValue({ data: { user: { id: "u-back" } } });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-back", created_at: "2026-11-10T10:30:00Z" } } });
     profile("2025-01-01T00:00:00Z");
     const res = await GET(buildRequest(`code=OAUTHCODE&next=${encodeURIComponent(invite)}`), {
       params: Promise.resolve({ locale: "en" }),
     });
     expect(retryMock).toHaveBeenCalledTimes(1);
-    expect(retryMock.mock.calls[0][0]).toBe(invite);
+    expect(retryMock.mock.calls[0]).toEqual(["en", "2026-11-10T10:30:00Z"]);
     expect(new URL(res.headers.get("location")!).pathname).toBe(invite);
   });
 
-  it("e-mail link sign-in of an onboarded person with no next retries without a token", async () => {
+  it("e-mail link sign-in of an onboarded person retries too", async () => {
     verifyOtpMock.mockResolvedValue({ error: null });
-    getUserMock.mockResolvedValue({ data: { user: { id: "u-back" } } });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-back", created_at: "2026-11-10T10:30:00Z" } } });
     profile("2025-01-01T00:00:00Z");
     await GET(buildRequest(`token_hash=${HASH}&type=magiclink`), {
       params: Promise.resolve({ locale: "en" }),
     });
     expect(retryMock).toHaveBeenCalledTimes(1);
-    expect(retryMock.mock.calls[0][0]).toBeNull();
   });
 
   it("a failing retry never blocks the sign-in", async () => {
@@ -731,5 +734,51 @@ describe("auth/callback route — invitation acceptance retry at sign-in", () =>
       params: Promise.resolve({ locale: "en" }),
     });
     expect(new URL(res.headers.get("location")!).pathname).toBe("/en/dashboard");
+  });
+});
+
+/** Owner decision 2026-12-01: clicking the SIGNUP CONFIRMATION link proves the
+ *  mailbox. The callback records it through the existing confirm_my_email_v1
+ *  door (which itself requires the signed amr 'email/signup'). */
+describe("auth/callback route — signup confirmation records the mailbox proof", () => {
+  it("token_hash signup confirmation calls confirm_my_email_v1 before routing", async () => {
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-new" } } });
+    profile(null);
+    rpcMock.mockResolvedValue({ data: { outcome: "verified" }, error: null });
+    const res = await GET(buildRequest(`token_hash=${HASH}&type=signup`), {
+      params: Promise.resolve({ locale: "en" }),
+    });
+    expect(rpcMock).toHaveBeenCalledWith("confirm_my_email_v1");
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/en/onboarding");
+  });
+
+  it("PKCE code return of the confirmation mail (flow=email_confirm) records it too", async () => {
+    exchangeMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-new" } } });
+    profile(null);
+    await GET(buildRequest("code=X&flow=email_confirm"), { params: Promise.resolve({ locale: "en" }) });
+    expect(rpcMock).toHaveBeenCalledWith("confirm_my_email_v1");
+  });
+
+  it("an OAuth sign-in or a magic link is NOT a signup confirmation: nothing is recorded", async () => {
+    exchangeMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-g" } } });
+    profile(null);
+    await GET(buildRequest("code=OAUTHCODE"), { params: Promise.resolve({ locale: "en" }) });
+    verifyOtpMock.mockResolvedValue({ error: null });
+    await GET(buildRequest(`token_hash=${HASH}&type=magiclink`), { params: Promise.resolve({ locale: "en" }) });
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("a failing proof write never blocks the confirmation", async () => {
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-new" } } });
+    profile(null);
+    rpcMock.mockRejectedValue(new Error("down"));
+    const res = await GET(buildRequest(`token_hash=${HASH}&type=signup`), {
+      params: Promise.resolve({ locale: "en" }),
+    });
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/en/onboarding");
   });
 });
