@@ -254,7 +254,7 @@ describe("P3 — the database half (migration 20261201061500)", () => {
   });
 
   it("M1: renewal failed -> back to expired, status kept, reservation released, only a fresh renewal", () => {
-    expect(release).toMatch(/set token_hash\s+= p_new_token_hash,\s+expires_at\s+= now\(\),\s+delivery_reserved_at = null,\s+delivery_status\s+= 'delivery_failed'/);
+    expect(release).toMatch(/set expires_at\s+= now\(\),\s+delivery_reserved_at = null,\s+delivery_status\s+= 'delivery_failed'/);
     expect(release).not.toMatch(/\bstatus\s*=\s*'expired'/);
     expect(release).toMatch(/i\.id = p_invitation_id\s+and i\.token_hash = p_current_token_hash/);
     expect(release).toMatch(/a\.payload ->> 'path' = 'partner_renewal'[\s\S]*?and a\.created_at > now\(\) - interval '1 hour'/);
@@ -265,11 +265,12 @@ describe("P3 — the database half (migration 20261201061500)", () => {
     expect(partner).toMatch(/a\.action = 'resend_invitation_v1'[\s\S]*a\.created_at > now\(\) - interval '24 hours'/);
   });
 
-  it("Codex P2: a failed renewal restores the ORIGINAL token — only the one the renewal recorded", () => {
+  it("owner B: a failed renewal releases the row but never restores the old link", () => {
     // the renewal records the hash of the link the person holds
     expect(partner).toMatch(/'previous_token_hash', p_current_token_hash/);
-    // the release puts exactly that hash back, found by id AND the new hash
-    expect(release).toMatch(/set token_hash\s+= p_new_token_hash/);
+    // that hash is only the proof; the release writes no token (the new one,
+    // which nobody holds, stays), found by id AND the new hash
+    expect(release).not.toMatch(/set token_hash|token_hash\s+= p_new_token_hash/);
     expect(release).toMatch(/a\.payload ->> 'result' = 'token_rotated'\s+and a\.payload ->> 'previous_token_hash' = p_new_token_hash/);
     expect(release).toMatch(/i\.id = p_invitation_id\s+and i\.token_hash = p_current_token_hash/);
     // the renewal path itself never takes a row id (the page cannot pick a row)
@@ -330,6 +331,8 @@ describe("P3 — the database half (migration 20261201061500)", () => {
       // no status, expiry, count or reservation change: the row stays expired, nothing is mailed
       expect(branch, code).not.toMatch(/expires_at|status\s*=|resend_count|delivery_reserved_at/);
     }
+    // a short-lived reservation refusal comes before, and never depends on, the account
+    expect(partner.indexOf("return 'address_reserved'")).toBeLessThan(partner.indexOf("from auth.users u"));
     // a retirement is never restorable through the renewal-failed path
     expect(release).toContain("'token_rotated'");
     expect(release).not.toContain("link_retired");

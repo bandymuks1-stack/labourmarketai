@@ -52,9 +52,9 @@ export type RenewalDeps = {
   readonly send: (to: string, locale: string, link: string) => Promise<TransactionalSendResult>;
   readonly mark: (invitationId: string, outcome: "sent" | "not_sent") => Promise<void>;
   /** The renewal's mail did not go out: resend_invitation_v1's renewal-failed
-   *  path restores the ORIGINAL token (the only link the person holds), puts
-   *  the row back to expired and releases the reservation, so that link shows
-   *  the button again (after the 24 h the renewal still counts). */
+   *  path (the original hash is the proof) puts the row back to expired and
+   *  releases the reservation. The old link is NOT restored, so a failed mail
+   *  looks the same as an account refusal (owner B, 2026-12-01). */
   readonly release: (invitationId: string, newHash: string, originalHash: string) => Promise<void>;
   readonly recordAttempt: (invitationId: string, result: TransactionalSendResult) => Promise<void>;
 };
@@ -82,7 +82,7 @@ export async function renewExpiredReferral(
   const link = buildInviteLink(CANONICAL_ORIGIN, input.locale, token);
   const to = await deps.addressFor(token);
   if (!to) {
-    // Rotated but unreadable — the original link back, expired, mail nothing.
+    // Rotated but unreadable: back to expired, mail nothing.
     await deps.release(renewed.id, hash, originalHash);
     return "delivery_failed";
   }

@@ -69,11 +69,12 @@
 --       the action calls the same path once more with the row id, the new
 --       hash and the ORIGINAL hash; the row (found by id AND the new token,
 --       renewed within the hour, the original hash matching the one the
---       renewal recorded in its audit row) gets its ORIGINAL token back, goes
---       back to expired (expires_at = now(), status kept), its reservation is
---       released, delivery_status 'delivery_failed'. The person's own link
---       shows the expired page and the button again; the renewal's audit row
---       keeps counting for 24 h.
+--       renewal recorded in its audit row) goes back to expired
+--       (expires_at = now(), status kept), its reservation is released,
+--       delivery_status 'delivery_failed'. It keeps the NEW token, which
+--       nobody holds: the old link is not restored, so a failed mail looks
+--       the same as an account refusal (owner B, 2026-12-01). The renewal's
+--       audit row keeps counting for 24 h.
 --     Nothing calls this path automatically: only a person pressing the button
 --     on the expired page. OWNER DECISION 2026-12-01 (a): this covers the
 --     historical expired rows too — one link per press of the person's own
@@ -161,20 +162,20 @@ begin
     end if;
     -- RENEWAL FAILED (p_invitation_id given): the mail of a renewal just made
     -- did not go out. Called with the row id, the NEW hash as
-    -- p_current_token_hash and the ORIGINAL hash as p_new_token_hash. The row
-    -- gets its ORIGINAL token back (the only link the person holds), goes back
-    -- to expired (status kept) and its reservation is released, so that link
-    -- shows the expired page and the button again. Only the original hash that
-    -- the renewal itself recorded is accepted — never an arbitrary one. The
-    -- renewal's audit row keeps counting for the 24 h rule.
+    -- p_current_token_hash and the ORIGINAL hash as p_new_token_hash (proof:
+    -- only the original hash the renewal itself recorded is accepted). The row
+    -- goes back to expired and its reservation is released. Its token stays
+    -- the NEW one, which nobody holds: the original link is NOT restored, so a
+    -- failed mail leaves the old link exactly as an account refusal leaves it
+    -- and the holder learns nothing about an account (owner B, 2026-12-01).
+    -- The renewal's audit row keeps counting for the 24 h rule.
     if p_invitation_id is not null then
       if p_current_token_hash !~ '^[0-9a-f]{64}$'
          or p_new_token_hash is null or p_new_token_hash !~ '^[0-9a-f]{64}$' then
         return 'invalid_token_hash';
       end if;
       update public.invitations i
-         set token_hash           = p_new_token_hash,
-             expires_at           = now(),
+         set expires_at           = now(),
              delivery_reserved_at = null,
              delivery_status      = 'delivery_failed'
        where i.id = p_invitation_id
@@ -253,6 +254,14 @@ begin
                      and a.created_at > now() - interval '24 hours') then
       return 'too_soon';
     end if;
+    -- A send in progress for the address: a short-lived refusal checked
+    -- BEFORE the account, so it does not depend on one.
+    if exists (select 1 from public.invitations o
+                where o.external_source_slug is not null
+                  and lower(trim(o.invited_email)) = v_email
+                  and o.delivery_reserved_at is not null) then
+      return 'address_reserved';
+    end if;
     -- An account (or another live / accepted invitation) for the address: no
     -- mail, and the held link is retired EXACTLY as a successful renewal
     -- retires it (token replaced by one nobody holds, row stays expired). The
@@ -264,12 +273,6 @@ begin
       values (null, 'resend_invitation_v1', 'invitations', v_row.id,
         jsonb_build_object('result', 'link_retired', 'path', 'partner_renewal'));
       return 'has_account';
-    end if;
-    if exists (select 1 from public.invitations o
-                where o.external_source_slug is not null
-                  and lower(trim(o.invited_email)) = v_email
-                  and o.delivery_reserved_at is not null) then
-      return 'address_reserved';
     end if;
     -- The SAME predicate as reserve / reissue: only a mailed sibling that
     -- expired unaccepted stops blocking the address.
