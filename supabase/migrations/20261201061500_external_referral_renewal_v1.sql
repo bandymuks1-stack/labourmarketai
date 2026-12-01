@@ -1,3 +1,5 @@
+-- @human-gate-approved — owner approved this SQL for production apply and merge
+-- (PR #3887, 2026-12-01). Acknowledgement only; no statement changed.
 -- 20261201061500_external_referral_renewal_v1
 --
 -- APPLY ORDER: AFTER PR #3885's 20261130210000 and 20261130210100 (this file
