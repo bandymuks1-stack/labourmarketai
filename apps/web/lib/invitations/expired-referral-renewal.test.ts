@@ -48,6 +48,7 @@ function fakeDeps(over: Partial<Deps> = {}) {
     renew: [] as Array<[string, string]>,
     send: [] as Array<[string, string, string]>,
     mark: [] as Array<[string, string]>,
+    release: [] as Array<[string, string]>,
     attempts: 0,
   };
   const deps: Deps = {
@@ -64,6 +65,9 @@ function fakeDeps(over: Partial<Deps> = {}) {
     },
     mark: async (id, outcome) => {
       calls.mark.push([id, outcome]);
+    },
+    release: async (id, hash) => {
+      calls.release.push([id, hash]);
     },
     recordAttempt: async () => {
       calls.attempts += 1;
@@ -117,21 +121,32 @@ describe("P3.1 renewal — the app half", () => {
     expect(calls.renew).toHaveLength(0);
   });
 
-  it("a send exception is a delivery failure and the reservation is released", async () => {
-    const { deps, calls } = fakeDeps({
-      send: async () => {
+  it("M1: a failed or thrown send puts the row back to expired (keyed by the NEW token)", async () => {
+    for (const send of [
+      async () => {
         throw new Error("smtp down");
       },
-    });
-    expect(await renewExpiredReferral({ token: OLD_TOKEN, locale: "en" }, deps)).toBe("delivery_failed");
-    expect(calls.mark).toEqual([[ID, "delivery_failed"]]);
+      async () => ({ status: "failed" as const, reason: "smtp_4xx" }),
+    ]) {
+      const { deps, calls } = fakeDeps({ send });
+      expect(await renewExpiredReferral({ token: OLD_TOKEN, locale: "en" }, deps)).toBe("delivery_failed");
+      expect(calls.release).toEqual([[ID, "b".repeat(64)]]);
+      expect(calls.mark).toHaveLength(0);
+      expect(calls.attempts).toBe(1);
+    }
   });
 
-  it("an unreadable address after rotation mails nothing and releases the reservation", async () => {
+  it("M1: an unreadable address after rotation mails nothing and puts the row back to expired", async () => {
     const { deps, calls } = fakeDeps({ addressFor: async () => null });
     expect(await renewExpiredReferral({ token: OLD_TOKEN, locale: "en" }, deps)).toBe("delivery_failed");
     expect(calls.send).toHaveLength(0);
-    expect(calls.mark).toEqual([[ID, "delivery_failed"]]);
+    expect(calls.release).toEqual([[ID, "b".repeat(64)]]);
+  });
+
+  it("a delivered renewal is never released", async () => {
+    const { deps, calls } = fakeDeps();
+    await renewExpiredReferral({ token: OLD_TOKEN, locale: "en" }, deps);
+    expect(calls.release).toHaveLength(0);
   });
 });
 
@@ -175,6 +190,7 @@ describe("P3.1 renewal — the page action answers the same for every outcome", 
 describe("P3 — the database half (migration 20261201061500)", () => {
   const resend = fnBody(MIGRATION, "resend_invitation_v1");
   const partner = resend.slice(0, resend.indexOf("INVITER / ORGANIZATION PATH"));
+  const release = partner.slice(partner.indexOf("if p_new_token_hash is null then"), partner.indexOf("return 'released'"));
   const reserve = fnBody(MIGRATION, "reserve_external_referral_send_v1");
   const reissue = fnBody(MIGRATION, "reissue_external_referral_v1");
 
@@ -209,6 +225,45 @@ describe("P3 — the database half (migration 20261201061500)", () => {
     expect(partner).toMatch(/resend_count\s+= coalesce\(resend_count, 0\) \+ 1/);
   });
 
+  it("M1: renewal failed -> back to expired, status kept, reservation released, only a fresh renewal", () => {
+    expect(release).toMatch(/set expires_at\s+= now\(\),\s+delivery_reserved_at = null,\s+delivery_status\s+= 'delivery_failed'/);
+    expect(release).not.toMatch(/\bstatus\s*=\s*'expired'/);
+    expect(release).toMatch(/i\.id = p_invitation_id\s+and i\.token_hash = p_current_token_hash/);
+    expect(release).toMatch(/a\.payload ->> 'path' = 'partner_renewal'\s+and a\.created_at > now\(\) - interval '1 hour'/);
+    expect(release).toMatch(/i\.delivery_status <> 'sent'/);
+    // the release path sits behind the same service_role check
+    expect(partner.indexOf("'service_role'")).toBeLessThan(partner.indexOf("if p_new_token_hash is null then"));
+    // the renewal's own audit row keeps counting for the 24 h rule
+    expect(partner).toMatch(/a\.action = 'resend_invitation_v1'[\s\S]*a\.created_at > now\(\) - interval '24 hours'/);
+  });
+
+  it("L2: the renewal's sibling check is the reserve predicate, excluding the row itself", () => {
+    const tail = partner.slice(partner.indexOf("return 'address_reserved'"));
+    expect(tail).toMatch(/o\.id <> v_row\.id[\s\S]*o\.delivery_status = 'sent'\s+and not \(o\.accepted_at is null\s+and o\.status in \('pending', 'expired'\)\s+and o\.expires_at is not null\s+and o\.expires_at <= now\(\)\)\) then\s+return 'address_already_sent'/);
+  });
+
+  it("L3: retry candidates v1 and v2 let an expired unaccepted mailed sibling stop blocking", () => {
+    for (const fn of ["invitation_delivery_retry_candidates_v1", "invitation_delivery_retry_candidates_v2"]) {
+      const body = fnBody(MIGRATION, fn);
+      expect(body, fn).toMatch(/and \(o\.delivery_reserved_at is not null\s+or \(o\.delivery_status = 'sent'\s+and not \(o\.accepted_at is null\s+and o\.status in \('pending', 'expired'\)\s+and o\.expires_at is not null\s+and o\.expires_at <= now\(\)\)\)\)\)/);
+      // the row itself must still be live: expired rows are never retried
+      expect(body, fn).toMatch(/and \(i\.expires_at is null or i\.expires_at > now\(\)\)/);
+    }
+    // v1 is the 20261113190000 body with ONLY the sibling predicate changed
+    const orig = fnBody(read("supabase/migrations/20261113190000_invitation_delivery_attempts_v1.sql"), "invitation_delivery_retry_candidates_v1");
+    const before = "                        and (o.delivery_status = 'sent' or o.delivery_reserved_at is not null))";
+    const mine = fnBody(MIGRATION, "invitation_delivery_retry_candidates_v1");
+    expect(orig).toContain(before);
+    expect(mine.replace(/\n\s+and \(o\.delivery_reserved_at is not null[\s\S]*?<= now\(\)\)\)\)\)/, "\n" + before)).toBe(orig);
+  });
+
+  it("(b) every reserve refusal is recorded internally with its reason", () => {
+    expect(reserve).toMatch(/insert into public\.audit_logs[\s\S]*'reserve_external_referral_send_v1'[\s\S]*'reason', v_reason/);
+    for (const r of ["already_sent", "address_already_sent", "address_reserved", "has_account"]) {
+      expect(reserve).toContain("v_reason := '" + r + "'");
+    }
+  });
+
   it("an existing account and a live mailed link for the address are refused", () => {
     expect(partner).toMatch(/from auth\.users u where lower\(u\.email\) = v_email\) then\s+return 'has_account'/);
     expect(partner).toMatch(/return 'address_already_sent'/);
@@ -228,15 +283,15 @@ describe("P3 — the database half (migration 20261201061500)", () => {
   it("P3.2: a new referral is mailed when every earlier mailed row expired unaccepted", () => {
     for (const body of [reserve, reissue]) {
       expect(body).toMatch(
-        /o\.delivery_status = 'sent'\s+and not \(o\.accepted_at is null\s+and o\.status in \('pending', 'expired'\)\s+and o\.expires_at is not null\s+and o\.expires_at <= now\(\)\)\) then\s+return 'address_already_sent'/,
+        /o\.delivery_status = 'sent'\s+and not \(o\.accepted_at is null\s+and o\.status in \('pending', 'expired'\)\s+and o\.expires_at is not null\s+and o\.expires_at <= now\(\)\)\) then\s+(return|v_reason :=) 'address_already_sent'/,
       );
     }
   });
 
   it("P3.3: intake mails nobody who already has an account", () => {
-    expect(reserve).toMatch(/from auth\.users u\s+where lower\(u\.email\) = v_email\) then\s+return 'has_account'/);
+    expect(reserve).toMatch(/from auth\.users u\s+where lower\(u\.email\) = v_email\) then\s+v_reason := 'has_account'/);
     // the reservation is written only after every refusal
-    expect(reserve.indexOf("return 'has_account'")).toBeLessThan(reserve.indexOf("set delivery_reserved_at = now()"));
+    expect(reserve.indexOf("return v_reason")).toBeLessThan(reserve.indexOf("set delivery_reserved_at = now()"));
   });
 
   it("P3.4: historical rows are untouched — no row write outside the functions, nothing mails", () => {
@@ -254,15 +309,21 @@ describe("P3 — the database half (migration 20261201061500)", () => {
     expect(MIGRATION).toMatch(/revoke all on function public\.reissue_external_referral_v1\(uuid, text\)\s+from public, anon, authenticated;/);
   });
 
-  it("composes with PR #3885: none of its functions are redefined here", () => {
+  it("composes with PR #3885: only candidates_v2 is carried forward (applied after #3885), nothing else of it", () => {
     for (const fn of [
       "mark_external_referral_delivery_v1",
-      "invitation_delivery_retry_candidates_v2",
       "external_referral_reprocess_candidates_v5",
       "confirm_my_email_v1",
     ]) {
       expect(MIGRATION).not.toContain(`function public.${fn}(`);
     }
+    expect(MIGRATION).toMatch(/APPLY ORDER: AFTER PR #3885/);
+    // v2 keeps #3885's columns, so its caller (delivery-retry-run) reads it unchanged
+    expect(fnBody(MIGRATION, "invitation_delivery_retry_candidates_v2")).toMatch(
+      /i\.external_source_slug, i\.external_reference, i\.token_hash/,
+    );
+    expect(ROLLBACK).toContain("create or replace function public.invitation_delivery_retry_candidates_v2()");
+    expect(ROLLBACK).toContain("create or replace function public.invitation_delivery_retry_candidates_v1()");
   });
 
   it("the rollback restores the two-argument resend and the earlier reserve/reissue bodies", () => {
@@ -324,6 +385,13 @@ describe("P6.1 — opened (render) and started (human press) are separate", () =
     const keys = FUNNEL_STAGES.map((s) => s.key as string);
     expect(keys).toContain("invitation_opened");
     expect(keys).toContain("invitation_started");
+  });
+
+  it("M2: the expired partner page and the result page show Sign in for every visitor", () => {
+    const page = read("apps/web/app/[locale]/invite/[token]/page.tsx");
+    expect(page).toMatch(/\{renewable \? \(\s+<Link\s+href="\/auth\/login"[\s\S]*?data-testid="invite-closed-signin"/);
+    const branch = page.slice(page.indexOf('notice === "renew_requested"'), page.indexOf("readPublicInvitationPreview(token)"));
+    expect(branch).toMatch(/href="\/auth\/login"[\s\S]*data-testid="invite-renew-signin"/);
   });
 
   it("the expired partner page offers the renewal; the result page reads nothing", () => {

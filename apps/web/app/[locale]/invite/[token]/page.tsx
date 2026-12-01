@@ -186,6 +186,13 @@ export default async function InvitePage({
           >
             {t("renewRequested")}
           </p>
+          <Link
+            href="/auth/login"
+            className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
+            data-testid="invite-renew-signin"
+          >
+            {t("signIn")}
+          </Link>
         </>,
       );
     }
@@ -281,13 +288,25 @@ export default async function InvitePage({
                 </button>
               </form>
             )}
-            <Link
-              href="/auth/signup"
-              className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
-              data-testid="invite-closed-selfstart"
-            >
-              {t("selfStart")}
-            </Link>
+            {/* Beside the renewal, the same for every visitor: a person who
+                already has an account signs in (no mail is sent to one). */}
+            {renewable ? (
+              <Link
+                href="/auth/login"
+                className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
+                data-testid="invite-closed-signin"
+              >
+                {t("signIn")}
+              </Link>
+            ) : (
+              <Link
+                href="/auth/signup"
+                className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+                data-testid="invite-closed-selfstart"
+              >
+                {t("selfStart")}
+              </Link>
+            )}
           </div>
         ) : (
           <>

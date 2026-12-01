@@ -50,7 +50,11 @@ export type RenewalDeps = {
   /** The stored invited address for a usable token (null when none). */
   readonly addressFor: (token: string) => Promise<string | null>;
   readonly send: (to: string, locale: string, link: string) => Promise<TransactionalSendResult>;
-  readonly mark: (invitationId: string, outcome: "sent" | "delivery_failed" | "not_sent") => Promise<void>;
+  readonly mark: (invitationId: string, outcome: "sent" | "not_sent") => Promise<void>;
+  /** The renewal's mail did not go out: resend_invitation_v1's renewal-failed
+   *  path puts the row back to expired and releases the reservation, so the
+   *  person can press again (after the 24 h the renewal still counts). */
+  readonly release: (invitationId: string, newHash: string) => Promise<void>;
   readonly recordAttempt: (invitationId: string, result: TransactionalSendResult) => Promise<void>;
 };
 
@@ -76,8 +80,8 @@ export async function renewExpiredReferral(
   const link = buildInviteLink(CANONICAL_ORIGIN, input.locale, token);
   const to = await deps.addressFor(token);
   if (!to) {
-    // Rotated but unreadable — release the reservation, mail nothing.
-    await deps.mark(renewed.id, "delivery_failed");
+    // Rotated but unreadable — back to expired, mail nothing.
+    await deps.release(renewed.id, hash);
     return "delivery_failed";
   }
   let result: TransactionalSendResult;
@@ -90,10 +94,14 @@ export async function renewExpiredReferral(
     await deps.mark(renewed.id, "not_sent");
     return "not_sent";
   }
-  const outcome = result.status === "sent" ? "sent" : "delivery_failed";
-  await deps.mark(renewed.id, outcome);
+  if (result.status === "sent") {
+    await deps.mark(renewed.id, "sent");
+    await deps.recordAttempt(renewed.id, result);
+    return "sent";
+  }
+  await deps.release(renewed.id, hash);
   await deps.recordAttempt(renewed.id, result);
-  return outcome;
+  return "delivery_failed";
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -139,6 +147,13 @@ export function renewalDeps(): RenewalDeps {
       await asAny(admin).rpc("mark_external_referral_delivery_v1", {
         p_invitation_id: invitationId,
         p_outcome: outcome,
+      });
+    },
+    release: async (invitationId, newHash) => {
+      await asAny(admin).rpc("resend_invitation_v1", {
+        p_invitation_id: invitationId,
+        p_new_token_hash: null,
+        p_current_token_hash: newHash,
       });
     },
     recordAttempt: async (invitationId, result) => {

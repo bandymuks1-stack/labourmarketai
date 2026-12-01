@@ -1,6 +1,9 @@
 -- 20261201061500_external_referral_renewal_v1
 --
--- RED tier (needs-human-gate): replaces two service_role-only functions with
+-- APPLY ORDER: AFTER PR #3885's 20261130210000 and 20261130210100 (this file
+-- re-creates #3885's invitation_delivery_retry_candidates_v2 with one change).
+--
+-- RED tier (needs-human-gate): replaces four service_role-only functions with
 -- the same signatures and grants, and re-creates `resend_invitation_v1` with one
 -- extra DEFAULTED argument (so the existing two-argument calls resolve to it
 -- unchanged) and one added grant (service_role). No table, column, RLS policy or
@@ -27,7 +30,12 @@
 --       - a new refusal 'has_account' (an auth.users row with that address),
 --         checked under the same address lock. Intake then stores the row and
 --         mails nothing; the person signs in through the link the partner
---         shows. Every other refusal unchanged.
+--         shows. Every other refusal unchanged;
+--       - OWNER DECISION 2026-12-01 (b): every refusal is recorded in
+--         audit_logs (action 'reserve_external_referral_send_v1', payload
+--         {result: not_sent, reason}); the partner itself is answered one
+--         neutral delivery value ('not_sent') for every not-sent reason, so it
+--         cannot infer whether an address has an account (decision 0033).
 --   * reissue_external_referral_v1(uuid, text) — the 20261028070000 body with
 --     the same 'address_already_sent' refinement. Everything else verbatim
 --     (it is still called by the delivery retry and the owner's reprocess with
@@ -58,10 +66,21 @@
 --         code. The mail goes ONLY to the stored invited_email (read by the
 --         action through get_invitation_signup_context_v1 with the new token):
 --         no address is ever taken from the page.
+--     RENEWAL FAILED (p_new_token_hash null): when that mail does not go out,
+--       the action calls the same path once more; the row (found by id AND the
+--       new token, renewed within the hour) goes back to expired (expires_at =
+--       now(), status kept), its reservation is released, delivery_status
+--       'delivery_failed'. The renewal's audit row keeps counting for 24 h.
 --     Nothing calls this path automatically: only a person pressing the button
---     on the expired page. Historical rows are never touched by this migration.
+--     on the expired page. OWNER DECISION 2026-12-01 (a): this covers the 65
+--     historical expired rows too — one link per press of the person's own
+--     button, nothing automatic. This migration writes no row.
+--   * invitation_delivery_retry_candidates_v1 (main) and _v2 (#3885): the same
+--     "a mailed sibling that expired unaccepted does not block" exemption, so a
+--     new referral behind such a row is retried. Bodies otherwise verbatim
+--     (v1: 20261113190000; v2: #3885's 20261130210000).
 --
--- PRIVILEGES: all three SECURITY DEFINER, search_path pinned (pg_temp last).
+-- PRIVILEGES: all five SECURITY DEFINER, search_path pinned (pg_temp last).
 --   reserve_external_referral_send_v1 / reissue_external_referral_v1: EXECUTE
 --     revoked from public, anon, authenticated; granted to service_role (as
 --     before).
@@ -69,24 +88,27 @@
 --     granted to authenticated (as before) and to service_role (NEW — the
 --     partner-renewal path refuses every non-service_role caller, and an
 --     authenticated caller passing p_current_token_hash gets 'not_authorized').
+--   invitation_delivery_retry_candidates_v1 / _v2: EXECUTE revoked from public,
+--     anon, authenticated; granted to service_role (as before).
 --   The old two-argument resend_invitation_v1(uuid, text) is dropped: it is a
 --   function, holds no rows, and the defaulted re-creation answers every call
 --   it answered, with the same result.
 --
--- COMPOSES WITH PR #3885 (20261130210000 / 20261130210100): those migrations do
--- not touch these three functions; this file sorts after them and changes
--- none of theirs (mark_external_referral_delivery_v1 is used as #3885 leaves
--- it: 'sent' / 'delivery_failed', and 'not_sent' once #3885 is applied).
+-- COMPOSES WITH PR #3885 (20261130210000 / 20261130210100), applied FIRST:
+-- reserve, reissue and resend are not touched there; candidates_v2 is
+-- carried forward from #3885 verbatim except the sibling predicate; the
+-- renewal marks delivery with mark_external_referral_delivery_v1 as #3885
+-- leaves it ('sent'; 'not_sent' for a synthetic address).
 --
 -- ROLLBACK: supabase/rollbacks/20261201061500_external_referral_renewal_v1.down.sql
---   (restores the 20261028070000 bodies of reserve/reissue and the
---   20261021094000 two-argument resend_invitation_v1 verbatim, with its grants).
+--   (restores the 20261028070000 bodies of reserve/reissue, the
+--   20261021094000 two-argument resend_invitation_v1, candidates_v1 from
+--   20261113190000 and #3885's candidates_v2, verbatim, with their grants).
 
 begin;
 
--- Zero-row assertion for the function drop below: a function holds no rows;
--- the assertion states that no OTHER object depends on the two-argument
--- signature (DROP FUNCTION would refuse anyway, without CASCADE).
+-- Belt and braces for the function drop below (review L6: DROP FUNCTION
+-- without CASCADE already refuses a dependant; this only names the reason).
 do $$
 begin
   if (select count(*) from pg_depend d
@@ -123,6 +145,40 @@ begin
   if p_current_token_hash is not null then
     if coalesce(auth.role(), '') <> 'service_role' then
       return 'not_authorized';
+    end if;
+    -- RENEWAL FAILED (no new hash): the mail of a renewal just made did not
+    -- go out. The row goes back to expired (status kept), its reservation is
+    -- released, so the person can press again — with a fresh token, after the
+    -- 24 h the audit row of the failed renewal still counts.
+    if p_new_token_hash is null then
+      if p_current_token_hash !~ '^[0-9a-f]{64}$' then
+        return 'invalid_token_hash';
+      end if;
+      update public.invitations i
+         set expires_at           = now(),
+             delivery_reserved_at = null,
+             delivery_status      = 'delivery_failed'
+       where i.id = p_invitation_id
+         and i.token_hash = p_current_token_hash
+         and i.external_source_slug is not null
+         and i.inviter_profile_id is null
+         and i.organization_id is null
+         and i.accepted_at is null
+         and i.status = 'pending'
+         and i.delivery_status <> 'sent'
+         and exists (select 1 from public.audit_logs a
+                      where a.entity = 'invitations'
+                        and a.entity_id = i.id
+                        and a.action = 'resend_invitation_v1'
+                        and a.payload ->> 'path' = 'partner_renewal'
+                        and a.created_at > now() - interval '1 hour');
+      if not found then
+        return 'not_found';
+      end if;
+      insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+      values (null, 'resend_invitation_v1', 'invitations', p_invitation_id,
+        jsonb_build_object('result', 'renewal_failed', 'path', 'partner_renewal'));
+      return 'released';
     end if;
     if p_new_token_hash is null or p_new_token_hash !~ '^[0-9a-f]{64}$'
        or p_current_token_hash !~ '^[0-9a-f]{64}$'
@@ -180,14 +236,17 @@ begin
                   and o.delivery_reserved_at is not null) then
       return 'address_reserved';
     end if;
+    -- The SAME predicate as reserve / reissue: only a mailed sibling that
+    -- expired unaccepted stops blocking the address.
     if exists (select 1 from public.invitations o
                 where o.external_source_slug is not null
                   and o.id <> v_row.id
                   and lower(trim(o.invited_email)) = v_email
                   and o.delivery_status = 'sent'
-                  and o.status = 'pending'
-                  and o.accepted_at is null
-                  and o.expires_at > now()) then
+                  and not (o.accepted_at is null
+                           and o.status in ('pending', 'expired')
+                           and o.expires_at is not null
+                           and o.expires_at <= now())) then
       return 'address_already_sent';
     end if;
 
@@ -354,6 +413,7 @@ as $$
 declare
   v_email text;
   v_row public.invitations%rowtype;
+  v_reason text;
 begin
   select lower(trim(invited_email)) into v_email
     from public.invitations where id = p_invitation_id;
@@ -367,31 +427,37 @@ begin
     return 'not_found';
   end if;
   if v_row.delivery_status = 'sent' then
-    return 'already_sent';
-  end if;
+    v_reason := 'already_sent';
   -- 20261201061500: a mailed partner row that EXPIRED UNACCEPTED no longer
   -- blocks a NEW referral (new leadId) for the address.
-  if exists (select 1 from public.invitations o
-              where o.external_source_slug is not null
-                and lower(trim(o.invited_email)) = v_email
-                and o.delivery_status = 'sent'
-                and not (o.accepted_at is null
-                         and o.status in ('pending', 'expired')
-                         and o.expires_at is not null
-                         and o.expires_at <= now())) then
-    return 'address_already_sent';
-  end if;
-  if exists (select 1 from public.invitations o
-              where o.external_source_slug is not null
-                and lower(trim(o.invited_email)) = v_email
-                and o.delivery_reserved_at is not null) then
-    return 'address_reserved';
-  end if;
+  elsif exists (select 1 from public.invitations o
+                 where o.external_source_slug is not null
+                   and lower(trim(o.invited_email)) = v_email
+                   and o.delivery_status = 'sent'
+                   and not (o.accepted_at is null
+                            and o.status in ('pending', 'expired')
+                            and o.expires_at is not null
+                            and o.expires_at <= now())) then
+    v_reason := 'address_already_sent';
+  elsif exists (select 1 from public.invitations o
+                 where o.external_source_slug is not null
+                   and lower(trim(o.invited_email)) = v_email
+                   and o.delivery_reserved_at is not null) then
+    v_reason := 'address_reserved';
   -- 20261201061500: the address already has an account — no "join" mail.
   -- The row stays stored; the person signs in through the partner's link.
-  if exists (select 1 from auth.users u
-              where lower(u.email) = v_email) then
-    return 'has_account';
+  elsif exists (select 1 from auth.users u
+                 where lower(u.email) = v_email) then
+    v_reason := 'has_account';
+  end if;
+
+  if v_reason is not null then
+    -- OWNER DECISION 2026-12-01 (b): the partner is answered one neutral
+    -- delivery value for every not-sent reason; the reason is kept HERE.
+    insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+    values (null, 'reserve_external_referral_send_v1', 'invitations', p_invitation_id,
+      jsonb_build_object('result', 'not_sent', 'reason', v_reason));
+    return v_reason;
   end if;
 
   update public.invitations
@@ -403,6 +469,113 @@ end $$;
 revoke all on function public.reserve_external_referral_send_v1(uuid)
   from public, anon, authenticated;
 grant execute on function public.reserve_external_referral_send_v1(uuid)
+  to service_role;
+
+-- L3: the automatic retry reads the same exemption — a new referral behind
+-- a mailed sibling that expired unaccepted is retried like any other. v1 is
+-- the 20261113190000 body with only the sibling predicate changed.
+create or replace function public.invitation_delivery_retry_candidates_v1()
+returns table (
+  id                     uuid,
+  invited_email          text,
+  locale                 text,
+  delivery_attempts      integer,
+  next_delivery_retry_at timestamptz,
+  expires_at             timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select i.id, i.invited_email, i.locale, i.delivery_attempts, i.next_delivery_retry_at, i.expires_at
+    from public.invitations i
+   where i.external_source_slug is not null
+     and i.status = 'pending'
+     and i.delivery_status = 'delivery_failed'
+     and i.delivery_failure_class = 'TEMPORARY'
+     and i.delivery_dead_lettered_at is null
+     and i.delivery_bounced_at is null
+     and i.next_delivery_retry_at is not null
+     and i.next_delivery_retry_at <= now()
+     and i.delivery_reserved_at is null
+     and i.first_opened_at is null
+     and coalesce((i.consent_record ->> 'given')::boolean, false)
+     and (i.expires_at is null or i.expires_at > now())
+     and nullif(trim(i.invited_email), '') is not null
+     and not exists (select 1 from auth.users u
+                      where lower(u.email) = lower(trim(i.invited_email)))
+     and not exists (select 1 from public.invitations o
+                      where o.external_source_slug is not null
+                        and o.id <> i.id
+                        and lower(trim(o.invited_email)) = lower(trim(i.invited_email))
+                        and (o.delivery_reserved_at is not null
+                             or (o.delivery_status = 'sent'
+                                 and not (o.accepted_at is null
+                                          and o.status in ('pending', 'expired')
+                                          and o.expires_at is not null
+                                          and o.expires_at <= now()))))
+   order by i.next_delivery_retry_at;
+$$;
+
+revoke all on function public.invitation_delivery_retry_candidates_v1()
+  from public, anon, authenticated;
+grant execute on function public.invitation_delivery_retry_candidates_v1()
+  to service_role;
+
+-- v2 is PR #3885's (20261130210000, applied BEFORE this file): its body
+-- carried forward verbatim, with only the same sibling predicate changed.
+create or replace function public.invitation_delivery_retry_candidates_v2()
+returns table (
+  id                     uuid,
+  invited_email          text,
+  locale                 text,
+  delivery_attempts      integer,
+  next_delivery_retry_at timestamptz,
+  expires_at             timestamptz,
+  external_source_slug   text,
+  external_reference     text,
+  token_hash             text
+)
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select i.id, i.invited_email, i.locale, i.delivery_attempts, i.next_delivery_retry_at, i.expires_at,
+         i.external_source_slug, i.external_reference, i.token_hash
+    from public.invitations i
+   where i.external_source_slug is not null
+     and i.status = 'pending'
+     and i.delivery_status = 'delivery_failed'
+     and i.delivery_failure_class = 'TEMPORARY'
+     and i.delivery_dead_lettered_at is null
+     and i.delivery_bounced_at is null
+     and i.next_delivery_retry_at is not null
+     and i.next_delivery_retry_at <= now()
+     and i.delivery_reserved_at is null
+     and i.first_opened_at is null
+     and coalesce((i.consent_record ->> 'given')::boolean, false)
+     and (i.expires_at is null or i.expires_at > now())
+     and nullif(trim(i.invited_email), '') is not null
+     and not exists (select 1 from auth.users u
+                      where lower(u.email) = lower(trim(i.invited_email)))
+     and not exists (select 1 from public.invitations o
+                      where o.external_source_slug is not null
+                        and o.id <> i.id
+                        and lower(trim(o.invited_email)) = lower(trim(i.invited_email))
+                        and (o.delivery_reserved_at is not null
+                             or (o.delivery_status = 'sent'
+                                 and not (o.accepted_at is null
+                                          and o.status in ('pending', 'expired')
+                                          and o.expires_at is not null
+                                          and o.expires_at <= now()))))
+   order by i.next_delivery_retry_at;
+$$;
+
+revoke all on function public.invitation_delivery_retry_candidates_v2()
+  from public, anon, authenticated;
+grant execute on function public.invitation_delivery_retry_candidates_v2()
   to service_role;
 
 commit;

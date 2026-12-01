@@ -4,7 +4,10 @@
 --     the 20261028070000 bodies (any 'sent' partner row of the address blocks;
 --     intake does not check for an existing account);
 --   * resend_invitation_v1(uuid, text) — the 20261021094000 body, executable by
---     authenticated only; the three-argument re-creation is dropped.
+--     authenticated only; the three-argument re-creation is dropped;
+--   * invitation_delivery_retry_candidates_v1 — the 20261113190000 body;
+--   * invitation_delivery_retry_candidates_v2 — PR #3885's 20261130210000 body
+--     (that migration is applied BEFORE 20261201061500, so this restores it).
 -- Rows renewed meanwhile keep their new token, expiry and resend_count: those
 -- are real requests from the invited person, and the link they were mailed
 -- must keep working. Their audit rows stay (audit_logs is append-only).
@@ -211,6 +214,98 @@ end $$;
 revoke all on function public.reserve_external_referral_send_v1(uuid)
   from public, anon, authenticated;
 grant execute on function public.reserve_external_referral_send_v1(uuid)
+  to service_role;
+
+create or replace function public.invitation_delivery_retry_candidates_v1()
+returns table (
+  id                     uuid,
+  invited_email          text,
+  locale                 text,
+  delivery_attempts      integer,
+  next_delivery_retry_at timestamptz,
+  expires_at             timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select i.id, i.invited_email, i.locale, i.delivery_attempts, i.next_delivery_retry_at, i.expires_at
+    from public.invitations i
+   where i.external_source_slug is not null
+     and i.status = 'pending'
+     and i.delivery_status = 'delivery_failed'
+     and i.delivery_failure_class = 'TEMPORARY'
+     and i.delivery_dead_lettered_at is null
+     and i.delivery_bounced_at is null
+     and i.next_delivery_retry_at is not null
+     and i.next_delivery_retry_at <= now()
+     and i.delivery_reserved_at is null
+     and i.first_opened_at is null
+     and coalesce((i.consent_record ->> 'given')::boolean, false)
+     and (i.expires_at is null or i.expires_at > now())
+     and nullif(trim(i.invited_email), '') is not null
+     and not exists (select 1 from auth.users u
+                      where lower(u.email) = lower(trim(i.invited_email)))
+     and not exists (select 1 from public.invitations o
+                      where o.external_source_slug is not null
+                        and o.id <> i.id
+                        and lower(trim(o.invited_email)) = lower(trim(i.invited_email))
+                        and (o.delivery_status = 'sent' or o.delivery_reserved_at is not null))
+   order by i.next_delivery_retry_at;
+$$;
+
+revoke all on function public.invitation_delivery_retry_candidates_v1()
+  from public, anon, authenticated;
+grant execute on function public.invitation_delivery_retry_candidates_v1()
+  to service_role;
+
+create or replace function public.invitation_delivery_retry_candidates_v2()
+returns table (
+  id                     uuid,
+  invited_email          text,
+  locale                 text,
+  delivery_attempts      integer,
+  next_delivery_retry_at timestamptz,
+  expires_at             timestamptz,
+  external_source_slug   text,
+  external_reference     text,
+  token_hash             text
+)
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select i.id, i.invited_email, i.locale, i.delivery_attempts, i.next_delivery_retry_at, i.expires_at,
+         i.external_source_slug, i.external_reference, i.token_hash
+    from public.invitations i
+   where i.external_source_slug is not null
+     and i.status = 'pending'
+     and i.delivery_status = 'delivery_failed'
+     and i.delivery_failure_class = 'TEMPORARY'
+     and i.delivery_dead_lettered_at is null
+     and i.delivery_bounced_at is null
+     and i.next_delivery_retry_at is not null
+     and i.next_delivery_retry_at <= now()
+     and i.delivery_reserved_at is null
+     and i.first_opened_at is null
+     and coalesce((i.consent_record ->> 'given')::boolean, false)
+     and (i.expires_at is null or i.expires_at > now())
+     and nullif(trim(i.invited_email), '') is not null
+     and not exists (select 1 from auth.users u
+                      where lower(u.email) = lower(trim(i.invited_email)))
+     and not exists (select 1 from public.invitations o
+                      where o.external_source_slug is not null
+                        and o.id <> i.id
+                        and lower(trim(o.invited_email)) = lower(trim(i.invited_email))
+                        and (o.delivery_status = 'sent' or o.delivery_reserved_at is not null))
+   order by i.next_delivery_retry_at;
+$$;
+
+revoke all on function public.invitation_delivery_retry_candidates_v2()
+  from public, anon, authenticated;
+grant execute on function public.invitation_delivery_retry_candidates_v2()
   to service_role;
 
 commit;

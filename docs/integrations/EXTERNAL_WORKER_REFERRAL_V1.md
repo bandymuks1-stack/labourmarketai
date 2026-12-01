@@ -108,6 +108,22 @@ e-mail, a profession, a CV or a `reach` flag.
 
 ## Responses
 
+**`delivery` and account privacy (owner decision 2026-12-01, decision 0033).**
+`delivery` is `sent` when LabourMarket.ai mailed the link, and `not_sent` for
+every other case, whatever the reason: no e-mail given, no provider, a
+provider failure, the address already holding a live link or a send in
+progress, or the address already having a LabourMarket.ai account (no "join"
+mail is sent to an existing account). The partner cannot tell these apart, by
+design. The reason is recorded inside LabourMarket.ai only. `delivery_failed`
+stays in the contract for backward compatibility and is no longer returned. In
+every `not_sent` case the source delivers `inviteUrl` itself; a person who
+already has an account signs in through it.
+
+A mailed invitation that expired unaccepted no longer blocks a new referral:
+a new `leadId` for that address is mailed again. On the expired invitation's
+own page the person can ask for one new link, sent only to the invited
+address, at most once per 24 hours and three times per invitation.
+
 | Status | Body | Meaning |
 |---|---|---|
 | `201` | `{ ok: true, outcome: "created", invitationId, inviteUrl, delivery: "sent" \| "delivery_failed" \| "not_sent", leadId }` | Stored. `inviteUrl` is the one-time capability — returned **only** here. `delivery` is the truthful e-mail result (`not_sent` when no provider is configured or no e-mail was given): **the source delivers the link itself unless `delivery` is `sent`.** |
