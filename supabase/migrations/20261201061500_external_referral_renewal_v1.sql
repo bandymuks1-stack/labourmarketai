@@ -110,6 +110,16 @@
 
 begin;
 
+-- Apply order (review 2026-12-01): PR #3885's 20261130210000 must already be
+-- applied (it creates external_referral_reprocess_candidates_v5 and the
+-- 'not_sent' outcome this file relies on). Refuse otherwise; nothing written.
+do $
+begin
+  if to_regprocedure('public.external_referral_reprocess_candidates_v5()') is null then
+    raise exception 'apply PR #3885 (20261130210000) first';
+  end if;
+end $;
+
 -- Belt and braces for the function drop below (review L6: DROP FUNCTION
 -- without CASCADE already refuses a dependant; this only names the reason).
 do $$
@@ -226,6 +236,11 @@ begin
     if v_row.consent_record is null
        or coalesce((v_row.consent_record ->> 'given')::boolean, false) is not true then
       return 'consent_required';
+    end if;
+    -- A hard-bounced address is never mailed again (the retry candidates
+    -- exclude it the same way).
+    if v_row.delivery_bounced_at is not null then
+      return 'bounced';
     end if;
     if coalesce(v_row.resend_count, 0) >= 3 then
       return 'resend_limit';

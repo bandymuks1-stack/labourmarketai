@@ -14,6 +14,15 @@
 
 begin;
 
+-- This rollback restores #3885's candidates_v2; it is only valid where #3885
+-- (20261130210000) is applied.
+do $
+begin
+  if to_regprocedure('public.external_referral_reprocess_candidates_v5()') is null then
+    raise exception 'PR #3885 (20261130210000) is not applied; this rollback does not apply';
+  end if;
+end $;
+
 do $$
 begin
   if (select count(*) from pg_depend d
