@@ -13,15 +13,14 @@
 --   * external_source_slug = 'nonstop', invitation_type = 'join_platform';
 --   * status 'pending' (or 'expired' — only an acceptance attempt on a row
 --     already past its date writes that status, and the person registered in
---     time; the read-only dry run on 2026-11-30 found 0 such rows);
+--     time);
 --   * an auth.users row with the invited address (lower/trim) whose profile
 --     is onboarded, created AFTER the invitation and BEFORE its expires_at
 --     (or expires_at is null), and whose address is confirmed
---     (email_confirmed_at is not null: production 2026-12-01, all 10 — the 6
---     password-only accounts by a real click, >= 2 s after signup; the other
---     4 through Google / LinkedIn);
+--     (email_confirmed_at is not null);
 --   * no invitation_acceptances row at all.
--- Dry run, production, read only, 2026-11-30: 10 rows (all 'pending').
+-- The read-only dry run and its row count are in the private register; the
+-- guard below pins that reviewed count.
 --
 -- HOW: the SAME three writes `accept_invitation_apply_v2` makes for a
 -- `join_platform` invitation (relationship 'none', no relationship row):
