@@ -1,4 +1,6 @@
 -- 20261201090000_referral_declared_context_to_profile_v1.sql
+-- @human-gate-approved — acknowledgement only: SECURITY DEFINER read, a new
+-- table with its grants and policy. RED: draft + needs-human-gate, owner applies.
 --
 -- NONSTOP REFERRAL P2 — what a partner declared reaches the profile, search
 -- and matching, once the person confirms it.
