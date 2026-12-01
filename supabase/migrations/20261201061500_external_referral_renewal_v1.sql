@@ -10,8 +10,7 @@
 -- row changes. Nothing is mailed by this migration. NOT applied — production
 -- apply needs the owner's approval naming the PR.
 --
--- WHY (task 2026-11-30, P3; production 2026-11-30: 65 Nonstop invitations are
--- expired and unaccepted, 48 of them were mailed):
+-- WHY (task 2026-11-30, P3; production volumes stay in the private register):
 --   1. A partner row (no inviter, no organization) could not be renewed: the
 --      expired page offered only "start on your own", and
 --      `resend_invitation_v1` is bound to the inviter / the organization.
@@ -76,7 +75,7 @@
 --       shows the expired page and the button again; the renewal's audit row
 --       keeps counting for 24 h.
 --     Nothing calls this path automatically: only a person pressing the button
---     on the expired page. OWNER DECISION 2026-12-01 (a): this covers the 65
+--     on the expired page. OWNER DECISION 2026-12-01 (a): this covers the
 --     historical expired rows too — one link per press of the person's own
 --     button, nothing automatic. This migration writes no row.
 --   * invitation_delivery_retry_candidates_v1 (main) and _v2 (#3885): the same
