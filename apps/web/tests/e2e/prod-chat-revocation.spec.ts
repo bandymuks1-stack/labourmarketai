@@ -5,7 +5,7 @@ import { test, expect, type Browser, type BrowserContext, type Page } from "./pr
 
 import { chatWalkCleanup } from "../../lib/testing/chat-walk-cleanup";
 
-import { bearerOf, qaApi, qaAppOrigin, qaStorage, subOf } from "./prod-qa-api";
+import { bearerOf, qaApi, qaAppGet, qaStorage, subOf } from "./prod-qa-api";
 
 /**
  * PRODUCTION — A PERSON REMOVED FROM A THREAD LOSES IT AT ONCE (P0 chat
@@ -274,11 +274,11 @@ test("4. A removes C in the participants panel", async ({ browser }) => {
 
 let cDoorPath = "";
 
-/** The app's attachment door with a vetted synthetic token, on the vetted
- *  production app origin only; never follows a redirect. */
+/** The app's attachment door with a vetted synthetic token, through the shared
+ *  helper (production app origin only, no redirect). */
 async function fetchDoor(path: string, token: string): Promise<Response> {
   expect(path, "an app attachment door path").toMatch(/^\/api\/communication\/attachments\/[0-9a-f-]{36}$/);
-  return fetch(`${qaAppOrigin()}${path}`, { redirect: "error", headers: { authorization: `Bearer ${token}` } });
+  return qaAppGet(path as `/api/${string}`, token);
 }
 
 /**
