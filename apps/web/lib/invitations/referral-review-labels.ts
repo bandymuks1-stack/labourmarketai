@@ -1,8 +1,9 @@
 import "server-only";
 
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import type { ReferralReviewLabels } from "@/components/app/referral-context-review";
+import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 import { WORKER_LANGUAGE_LEVELS } from "@/lib/worker/worker-languages-model";
 
 /**
@@ -12,10 +13,18 @@ import { WORKER_LANGUAGE_LEVELS } from "@/lib/worker/worker-languages-model";
  * (client-messages-allowlist), which is why the component takes strings.
  */
 export async function loadReferralReviewLabels(): Promise<ReferralReviewLabels> {
-  const [tReview, tLangs] = await Promise.all([
+  const [tReview, tLangs, tProfession, locale] = await Promise.all([
     getTranslations("network.referralReview"),
     getTranslations("workerLanguages"),
+    getTranslations("professions"),
+    getLocale(),
   ]);
+  // The registry trades in the language on screen, for the correction chips
+  // and for naming what a confirm writes (the same names onboarding shows).
+  const collator = new Intl.Collator(locale);
+  const professions = PROFESSION_SLUGS.filter((slug) => tProfession.has(slug))
+    .map((slug) => ({ slug, label: tProfession(slug) }))
+    .sort((a, b) => collator.compare(a.label, b.label));
   return {
     title: tReview("title", { source: "{source}" }),
     intro: tReview("intro"),
@@ -45,6 +54,7 @@ export async function loadReferralReviewLabels(): Promise<ReferralReviewLabels> 
     },
     boundary: tReview("boundary"),
     toProfile: tReview("toProfile"),
+    professions,
     level: tLangs("level"),
     levels: WORKER_LANGUAGE_LEVELS.map((l) => ({
       value: l,

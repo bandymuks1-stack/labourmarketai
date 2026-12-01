@@ -22,7 +22,9 @@ import {
 import { ReferralContextReview } from "@/components/app/referral-context-review";
 import { loadReferralReviewLabels } from "@/lib/invitations/referral-review-labels";
 import {
+  acceptTradesFor,
   readMyProfileSnapshot,
+  readMyReferralContext,
   readReviews as readReviewStates,
   settleReview,
 } from "@/lib/invitations/my-referral-context";
@@ -421,10 +423,17 @@ export default async function InvitePage({
     agencyClient && invitedAddress.length > 0 && invitedAddress !== signedInAddress;
   // Resolved here, on the server: the /invite tree ships no `network`
   // messages to the client (client-messages-allowlist).
-  const [reviewLabels, profileSnapshot] = await Promise.all([
+  //
+  // The profile judges "settled" only where profile writes exist: when the
+  // person's own referral read is not in the database yet (migration
+  // 20261201090000 not applied), a recorded decision is shown as recorded,
+  // exactly as before P2 — never re-offered against a profile nothing writes.
+  const [reviewLabels, referralRead, snapshotRead] = await Promise.all([
     loadReferralReviewLabels(),
+    readMyReferralContext(),
     readMyProfileSnapshot(),
   ]);
+  const profileSnapshot = referralRead.status === "ok" ? snapshotRead : null;
 
   return shell(
     <>
@@ -623,6 +632,7 @@ export default async function InvitePage({
           items={contextItems}
           freeText={typeof declaredFreeText === "string" ? declaredFreeText : null}
           initialReviews={settleReview(contextItems, readReviewStates(preview.context_review), profileSnapshot).settled}
+          acceptTrades={acceptTradesFor(contextItems)}
           labels={reviewLabels}
         />
       )}

@@ -1,6 +1,7 @@
 -- 20261201090000_referral_declared_context_to_profile_v1.sql
--- @human-gate-approved — acknowledgement only: SECURITY DEFINER read, a new
--- function with its grants. RED: draft + needs-human-gate, owner applies.
+-- @human-gate-approved — acknowledgement only: a SECURITY DEFINER read and a
+-- SECURITY DEFINER stamp on the caller's own review entry, with their grants.
+-- RED: draft + needs-human-gate, owner applies.
 --
 -- NONSTOP REFERRAL P2 — the person reads what a partner declared about them
 -- without the invitation link, so the review can be offered at every
@@ -11,9 +12,10 @@
 -- who signs in later does not have.
 --
 -- WHAT THIS IS NOT
---   * Not a write: nothing here touches a worker table or any existing row.
---     Confirmed lines reach the profile through the app's canonical profile
---     writers, in the person's own session, after their recorded decision.
+--   * Not a profile write: nothing here touches a worker table. Confirmed
+--     lines reach the profile through the app's canonical profile writers,
+--     in the person's own session, after their recorded decision. The one
+--     write (PART B) stamps `applied_at` on the caller's OWN review entry.
 --   * No mapping table: partner codes resolve through the EXISTING profession
 --     lexicon (PROFESSION_HINTS_LT) in the app.
 --   * No policy on an existing table changes. `anon` receives nothing.
@@ -27,6 +29,8 @@
 --
 -- PRIVILEGES
 --   list_my_referral_context_v1(uuid, timestamptz, uuid, integer)
+--     authenticated: EXECUTE; anon/public: nothing.
+--   mark_referral_context_applied_v1(uuid, text)
 --     authenticated: EXECUTE; anon/public: nothing.
 --
 -- ROLLBACK: supabase/rollbacks/20261201090000_referral_declared_context_to_profile_v1.down.sql
@@ -140,5 +144,56 @@ end $$;
 
 revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) from public, anon;
 grant execute on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) to authenticated;
+
+-- ═════════════════════════════════════════════════════════════════════════
+-- PART B — "applied to the profile" is recorded, apart from the decision
+-- ═════════════════════════════════════════════════════════════════════════
+-- The app writes a confirmed line through the canonical profile writers and
+-- then marks THAT decision applied (`applied_at` inside the same
+-- context_review entry). The review then re-offers only a confirmation that
+-- was never applied — not one whose trade or skill the person later removed
+-- on purpose. Only the caller's own accepted acceptance row, only an entry
+-- that holds an accepted/corrected decision. Recording a new decision
+-- (`review_referral_context_v1`) replaces the entry, so a new decision is
+-- unapplied until it is applied again.
+create or replace function public.mark_referral_context_applied_v1(
+  p_invitation_id uuid,
+  p_item_key      text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid   uuid := auth.uid();
+  v_id  uuid;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  if p_item_key is null or p_item_key !~ '^[a-z_]+:[0-9]{1,3}$' then
+    return jsonb_build_object('outcome', 'invalid_item');
+  end if;
+
+  select a.id into v_id
+    from public.invitation_acceptances a
+   where a.invitation_id = p_invitation_id
+     and a.profile_id = uid
+     and a.decision = 'accepted'
+     and a.context_review -> p_item_key ->> 'decision' in ('accepted', 'corrected')
+   for update;
+  if v_id is null then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+
+  update public.invitation_acceptances
+     set context_review = jsonb_set(context_review, array[p_item_key, 'applied_at'], to_jsonb(now()), true)
+   where id = v_id;
+
+  return jsonb_build_object('outcome', 'applied', 'item_key', p_item_key);
+end $$;
+
+revoke all on function public.mark_referral_context_applied_v1(uuid, text) from public, anon;
+grant execute on function public.mark_referral_context_applied_v1(uuid, text) to authenticated;
 
 commit;

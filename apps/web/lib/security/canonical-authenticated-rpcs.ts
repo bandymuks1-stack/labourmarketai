@@ -127,6 +127,7 @@ export const CANONICAL_APP_RPCS = [
   "my_historical_organization_names_v2",
   "my_worked_organization_periods_v1",
   "mark_invitation_delivery_v1",
+  "mark_referral_context_applied_v1",
   "mark_service_requests_seen",
   "mark_worker_opportunities_seen_v1",
   "my_privacy_consent_history",

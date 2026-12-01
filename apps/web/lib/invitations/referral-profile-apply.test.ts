@@ -12,6 +12,7 @@ import {
   type ReviewDecision,
 } from "@/lib/invitations/model";
 import {
+  acceptedTrades,
   applyReferralDecision,
   findDeclaredItem,
   itemNeedsReview,
@@ -22,6 +23,7 @@ import {
 import {
   REFERRAL_FEED_PAGE,
   declaredProfessionSuggestions,
+  isMissingFunctionError,
   readFeedPage,
   readMyReferralByInvitation,
   readProfileSnapshot,
@@ -156,7 +158,7 @@ async function decide(
   t: MutableTables,
   key: string,
   decision: ReviewDecision,
-  extra: { correction?: string; languageLevel?: string } = {},
+  extra: { correction?: string; languageLevel?: string; professionSlug?: string } = {},
 ) {
   const calls: string[] = [];
   const item = findDeclaredItem(DECLARED, key);
@@ -166,6 +168,7 @@ async function decide(
     decision,
     correction: extra.correction ?? null,
     languageLevel: extra.languageLevel ?? null,
+    professionSlug: extra.professionSlug ?? null,
   });
   return { outcome, calls };
 }
@@ -233,11 +236,26 @@ describe("a confirmed declared trade reaches search and matching; a rejected one
     expect(t.worker_professions.every((r) => r.profession_id)).toBe(true);
   });
 
-  it("a CORRECTION is read by the lexicon as well (\"Сварщик…\" → welder)", async () => {
+  it("a CORRECTION is the person's own words — never read by the lexicon (decision 0023)", async () => {
     const t = tables();
-    expect((await decide(t, "professions:0", "corrected", { correction: "Сварщик MIG/MAG" })).calls).toEqual([
-      "profession:welder:primary",
+    expect((await decide(t, "professions:0", "corrected", { correction: "Помощник сварщика" })).calls).toEqual([
+      "own:Помощник сварщика",
     ]);
+    expect((await decide(t, "professions:0", "corrected", { correction: "Подсобный рабочий у сварщика" })).calls).toEqual([
+      "own:Подсобный рабочий у сварщика",
+    ]);
+    expect(t.worker_professions.every((r) => r.profession_id === null)).toBe(true);
+  });
+
+  it("a registry trade the person PICKS for a correction is written as that trade; an unknown pick is ignored", async () => {
+    const t = tables();
+    expect(
+      (await decide(t, "professions:0", "corrected", { correction: "Welder", professionSlug: "welder" })).calls,
+    ).toEqual(["profession:welder:primary"]);
+    const t2 = tables();
+    expect(
+      (await decide(t2, "professions:0", "corrected", { correction: "Pipe fitter", professionSlug: "not_a_trade" })).calls,
+    ).toEqual(["own:Pipe fitter"]);
   });
 
   it("only words the lexicon cannot name stay the person's words (unclassified)", async () => {
@@ -329,7 +347,9 @@ describe("a line naming several trades is not narrowed to one", () => {
   });
   it("a confirmed list writes each trade once; the first becomes the primary only when none exists", async () => {
     const t = tables();
-    const { outcome, calls } = await decide(t, "professions:0", "corrected", { correction: "Electrician and welder" });
+    const calls: string[] = [];
+    const item = { key: "professions:9", group: "professions" as const, label: "Electrician and welder" };
+    const outcome = await applyReferralDecision(deps(t, calls), snapshot(t), { item, decision: "accepted" });
     expect(outcome).toBe("written");
     expect(calls).toEqual(["profession:electrician:primary", "profession:welder:direction"]);
   });
@@ -397,7 +417,7 @@ describe("done is read from the profile, not from a clock", () => {
     const items = declaredContextItems(DECLARED);
     const { settled, undecided } = settleReview(
       items,
-      { "professions:0": { decision: "accepted", correction: null }, "professions:1": { decision: "rejected", correction: null } },
+      { "professions:0": { decision: "accepted", correction: null, applied: false }, "professions:1": { decision: "rejected", correction: null, applied: false } },
       empty,
     );
     expect(settled["professions:0"]).toBeUndefined();
@@ -484,10 +504,17 @@ describe("wiring — one action records first, then writes through the one profe
     expect(read("lib/scouting/scouting.ts")).toMatch(/await buildSupplyCandidates\(supabase, \{/);
   });
 
-  it("the migration adds only the read RPC: no table, no worker write, nothing to anon", () => {
+  it("the migration adds the read and the applied stamp only: no table, no worker write, nothing to anon", () => {
     const sql = read("../../supabase/migrations/20261201090000_referral_declared_context_to_profile_v1.sql");
     expect(sql).not.toMatch(/create table/i);
-    expect(sql).not.toMatch(/(insert into|update|delete from)\s+public\./i);
+    expect(sql).not.toMatch(/(insert into|delete from)\s+public\./i);
+    // The ONE write: `applied_at` on the caller's own acceptance's review entry.
+    expect(sql.match(/update\s+public\.\w+/gi)).toEqual(["update public.invitation_acceptances"]);
+    expect(sql).toMatch(/set context_review = jsonb_set\(context_review, array\[p_item_key, 'applied_at'\], to_jsonb\(now\(\)\), true\)/);
+    expect(sql).toMatch(/and a\.profile_id = uid\s+and a\.decision = 'accepted'\s+and a\.context_review -> p_item_key ->> 'decision' in \('accepted', 'corrected'\)/);
+    expect(sql).toMatch(/revoke all on function public\.mark_referral_context_applied_v1\(uuid, text\) from public, anon;/);
+    expect(sql).toMatch(/grant execute on function public\.mark_referral_context_applied_v1\(uuid, text\) to authenticated;/);
+    expect(sql).not.toMatch(/(create|alter|drop) policy/i);
     expect(sql).toMatch(
       /revoke all on function public\.list_my_referral_context_v1\(uuid, timestamptz, uuid, integer\) from public, anon;/,
     );
@@ -517,7 +544,7 @@ describe("a failed profile write stays retryable (Codex P2 on #3888)", () => {
 
   it("after a reload the same line is offered again: a confirmation whose effect is missing is not settled", () => {
     const items = declaredContextItems(DECLARED);
-    const review = { "skills:0": { decision: "accepted" as const, correction: null } };
+    const review = { "skills:0": { decision: "accepted" as const, correction: null, applied: false } };
     const { settled } = settleReview(items, review, snapshot(tables()));
     expect(settled["skills:0"]).toBeUndefined();
     const item = findDeclaredItem(DECLARED, "skills:0")!;
@@ -619,7 +646,7 @@ describe("the feed is paged; a decision is applied from its own invitation (Code
   });
 
   it("a read error is unavailable, never a partial feed", async () => {
-    const sb = { rpc: async () => ({ data: null, error: { code: "42883" } }) };
+    const sb = { rpc: async () => ({ data: null, error: { code: "XX000" } }) };
     expect(await readReferralFeed(sb)).toBeNull();
     expect(await readMyReferralByInvitation(sb, "i-1")).toBeNull();
     expect(readFeedPage({ items: "x", next: { before: 1 } })).toEqual({ items: [], next: null });
@@ -629,7 +656,7 @@ describe("the feed is paged; a decision is applied from its own invitation (Code
     const { sb, calls } = fakeRpc([{ items: [row("i-old")], next: null }]);
     const found = await readMyReferralByInvitation(sb, "i-old");
     expect(calls).toEqual([{ p_invitation_id: "i-old" }]);
-    expect(found?.row?.invitationId).toBe("i-old");
+    expect(found !== "missing" && found?.row?.invitationId).toBe("i-old");
     const { sb: none } = fakeRpc([{ items: [], next: null }]);
     expect(await readMyReferralByInvitation(none, "i-x")).toEqual({ row: null });
   });
@@ -656,5 +683,110 @@ describe("the feed is paged; a decision is applied from its own invitation (Code
     // The caller's own identity still bounds both branches.
     expect(sql).toMatch(/where a\.profile_id = uid/);
     expect(sql).toMatch(/public\.session_email_verified_v1\(\)/);
+  });
+});
+
+describe("a corrected or confirmed trade writes only what the person saw (reviewer P2 on #3888)", () => {
+  it("a confirm names its registry trades before it is made; own words name none", () => {
+    expect(acceptedTrades({ key: "professions:0", group: "professions", label: "Welder assistant" })).toEqual(
+      tradesNamedIn("Welder assistant"),
+    );
+    expect(acceptedTrades(findDeclaredItem(DECLARED, "professions:0")!)).toEqual(["general_laborer"]);
+    expect(acceptedTrades(findDeclaredItem(DECLARED, "professions:2")!)).toEqual([]);
+    expect(acceptedTrades(findDeclaredItem(DECLARED, "skills:0")!)).toEqual([]);
+    const ctx = toMyReferralContext({
+      invitation_id: "i-1",
+      external_source_slug: "nonstop",
+      state: "accepted",
+      declared_context: DECLARED,
+      context_review: {},
+    })!;
+    expect(ctx.acceptTrades["professions:0"]).toEqual(["general_laborer"]);
+    expect(ctx.acceptTrades["professions:2"]).toBeUndefined();
+  });
+
+  it("the row shows them, and a correction offers registry trades only as chips the person picks", () => {
+    const APP = join(__dirname, "..", "..");
+    const src = readFileSync(join(APP, "components/app/referral-context-review.tsx"), "utf8");
+    expect(src).toMatch(/data-testid="referral-accept-trades"/);
+    expect(src).toMatch(/decide\(item, "corrected", p\.label, undefined, p\.slug\)/);
+    expect(src).toMatch(/decide\(item, "corrected", correction\.trim\(\)\)/);
+    for (const page of ["components/app/referral-reviews.tsx", "app/[locale]/invite/[token]/page.tsx"]) {
+      expect(readFileSync(join(APP, page), "utf8")).toMatch(/acceptTrades=\{/);
+    }
+  });
+
+  it("onboarding suggests a corrected line as the person's words, not a lexicon guess", () => {
+    const ctx = toMyReferralContext({
+      invitation_id: "i-1",
+      external_source_slug: "nonstop",
+      state: "accepted",
+      declared_context: DECLARED,
+      context_review: { "professions:1": { decision: "corrected", correction: "Помощник сварщика" } },
+    })!;
+    const s = declaredProfessionSuggestions(ctx);
+    expect(s).toContainEqual({ slug: null, label: "Помощник сварщика" });
+    expect(s).not.toContainEqual({ slug: "welder", label: null });
+  });
+});
+
+describe("an APPLIED confirmation is not offered again (reviewer P2 on #3888)", () => {
+  const item = findDeclaredItem(DECLARED, "professions:0")!;
+  const empty = snapshot(tables());
+
+  it("applied + later removed from the profile: settled, not re-offered", () => {
+    expect(itemNeedsReview(item, { decision: "accepted", correction: null, applied: true }, empty)).toBe(false);
+  });
+  it("never applied and missing from the profile: offered again; never applied but present: settled", () => {
+    expect(itemNeedsReview(item, { decision: "accepted", correction: null, applied: false }, empty)).toBe(true);
+    const held = { ...empty, professionSlugs: new Set(["general_laborer"]) };
+    expect(itemNeedsReview(item, { decision: "accepted", correction: null, applied: false }, held)).toBe(false);
+  });
+  it("applied_at is read from the stored review entry", () => {
+    const ctx = toMyReferralContext(
+      {
+        invitation_id: "i-1",
+        external_source_slug: "nonstop",
+        state: "accepted",
+        declared_context: DECLARED,
+        context_review: { "professions:0": { decision: "accepted", applied_at: "2026-12-01T10:00:00Z" } },
+      },
+      empty,
+    )!;
+    expect(ctx.reviews["professions:0"].applied).toBe(true);
+    expect(ctx.settled["professions:0"]?.decision).toBe("accepted");
+  });
+  it("the action stamps applied only after a write or an already-held effect", () => {
+    const APP = join(__dirname, "..", "..");
+    const actions = readFileSync(join(APP, "lib/invitations/actions.ts"), "utf8");
+    const body = actions.slice(actions.indexOf("export async function reviewReferralContextAction"));
+    const applyAt = body.indexOf("applyRecordedReferralDecision(supabase");
+    const stampAt = body.indexOf('rpc("mark_referral_context_applied_v1"');
+    expect(stampAt).toBeGreaterThan(applyAt);
+    expect(body.slice(applyAt, stampAt)).toMatch(/if \(profile === "written" \|\| profile === "already_in_profile"\)/);
+  });
+});
+
+describe("code deployed before the migration (reviewer P2 on #3888)", () => {
+  it("a missing function is told apart from a read error", async () => {
+    expect(isMissingFunctionError({ code: "PGRST202" })).toBe(true);
+    expect(isMissingFunctionError({ code: "42883" })).toBe(true);
+    expect(isMissingFunctionError({ code: "XX000" })).toBe(false);
+    const sb = { rpc: async () => ({ data: null, error: { code: "PGRST202" } }) };
+    expect(await readMyReferralByInvitation(sb, "i-1")).toBe("missing");
+  });
+  it("the action answers needs-migration, and the UI shows it as recorded, not as a profile error", () => {
+    const APP = join(__dirname, "..", "..");
+    const actions = readFileSync(join(APP, "lib/invitations/actions.ts"), "utf8");
+    expect(actions).toMatch(/if \(listed === "missing"\) return "not_written_needs_migration";/);
+    const ui = readFileSync(join(APP, "components/app/referral-context-review.tsx"), "utf8");
+    // Only "failed" keeps the line open with the profile error.
+    expect(ui).toMatch(/r\.outcome === "recorded" && r\.profile === "failed"/);
+    expect(ui).not.toMatch(/not_written_needs_migration/);
+  });
+  it("/invite judges settled against the profile only when the referral read exists", () => {
+    const APP = join(__dirname, "..", "..");
+    const page = readFileSync(join(APP, "app/[locale]/invite/[token]/page.tsx"), "utf8");
+    expect(page).toMatch(/const profileSnapshot = referralRead\.status === "ok" \? snapshotRead : null;/);
   });
 });

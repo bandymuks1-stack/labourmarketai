@@ -33,6 +33,7 @@ export function ReferralReviews({
           items={r.items}
           freeText={r.freeText}
           initialReviews={r.settled}
+          acceptTrades={r.acceptTrades}
           labels={labels}
         />
       ))}

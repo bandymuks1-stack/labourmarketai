@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 
 import { Link } from "@/lib/i18n/navigation";
 import { reviewReferralContextAction } from "@/lib/invitations/actions";
@@ -19,6 +19,9 @@ import type { DeclaredContextItem, ReviewDecision } from "@/lib/invitations/mode
  * corrected trade, skill or language is added to the person's profile by the
  * server, through the canonical profile writers, after the decision is
  * recorded — so search and matching see it. A rejected line is never written.
+ * A trade line names, before it is confirmed, the registry trade(s) a confirm
+ * writes; a CORRECTION is kept as the person's own words unless they pick a
+ * registry trade from the chips (decision 0023).
  * A language asks for the person's level first; nothing is invented. Sectors
  * and countries are recorded as answers only.
  */
@@ -42,6 +45,9 @@ export type ReferralReviewLabels = {
   cancel: string;
   correctionPlaceholder: string;
   failed: { not_enabled: string; error: string; profile: string };
+  /** Registry trades in the language on screen: the chips a corrected trade
+   *  line offers, and the names of what a confirm writes. */
+  professions: readonly { slug: string; label: string }[];
   /** The level picker a language asks for before it is confirmed. */
   level: string;
   levels: readonly { value: string; label: string }[];
@@ -55,6 +61,7 @@ export function ReferralContextReview({
   items,
   freeText,
   initialReviews,
+  acceptTrades,
   labels,
 }: {
   invitationId: string;
@@ -63,6 +70,9 @@ export function ReferralContextReview({
   freeText: string | null;
   /** The person's earlier decisions, keyed by item key. */
   initialReviews?: Record<string, ReviewState>;
+  /** Per trade line: the registry trades a CONFIRM writes, shown in the row
+   *  before the person confirms (`acceptedTrades`). */
+  acceptTrades?: Readonly<Record<string, readonly string[]>>;
   labels: ReferralReviewLabels;
 }) {
   const [reviews, setReviews] = useState<Record<string, ReviewState>>(initialReviews ?? {});
@@ -73,7 +83,32 @@ export function ReferralContextReview({
   const [level, setLevel] = useState("");
   const [pending, startTransition] = useTransition();
 
-  function decide(item: DeclaredContextItem, decision: ReviewDecision, text?: string, languageLevel?: string) {
+  const tradeName = useMemo(
+    () => new Map(labels.professions.map((p) => [p.slug, p.label])),
+    [labels.professions],
+  );
+  /** Registry trades whose name contains what is being typed — SUGGESTIONS
+   *  the person may pick, exactly as in onboarding; the typed words are
+   *  saved as they stand otherwise. */
+  const correctionChips = useMemo(() => {
+    const fold = (v: string) =>
+      v
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+    const q = fold(correction);
+    if (q.length < 2) return [];
+    return labels.professions.filter((p) => fold(p.label).includes(q)).slice(0, 6);
+  }, [correction, labels.professions]);
+
+  function decide(
+    item: DeclaredContextItem,
+    decision: ReviewDecision,
+    text?: string,
+    languageLevel?: string,
+    professionSlug?: string,
+  ) {
     setFailed(null);
     startTransition(async () => {
       const r = await reviewReferralContextAction({
@@ -82,6 +117,7 @@ export function ReferralContextReview({
         decision,
         correction: decision === "corrected" ? (text ?? "") : null,
         languageLevel: languageLevel ?? null,
+        professionSlug: professionSlug ?? null,
       });
       if (r.status === "ok" && r.outcome === "recorded" && r.profile === "failed") {
         // "Decision recorded" is not "applied to the profile" (Codex P2 on
@@ -145,6 +181,12 @@ export function ReferralContextReview({
                       ) : (
                         item.label
                       )}
+                      {!state && (acceptTrades?.[item.key]?.length ?? 0) > 0 && (
+                        <span className="text-text-muted" data-testid="referral-accept-trades">
+                          {" → "}
+                          {acceptTrades![item.key].map((slug) => tradeName.get(slug) ?? slug).join(", ")}
+                        </span>
+                      )}
                     </span>
                     {state ? (
                       <span
@@ -197,6 +239,19 @@ export function ReferralContextReview({
                           data-testid="referral-correction"
                           className="min-h-8 rounded border border-ink-500 bg-ink-800/40 px-2 text-xs text-text-primary"
                         />
+                        {item.group === "professions" &&
+                          correctionChips.map((p) => (
+                            <button
+                              key={p.slug}
+                              type="button"
+                              disabled={pending}
+                              onClick={() => decide(item, "corrected", p.label, undefined, p.slug)}
+                              data-testid="referral-correction-trade"
+                              className="rounded-full border border-dashed border-ink-500 px-2 py-0.5 text-meta text-text-secondary hover:border-text-muted hover:text-text-primary disabled:opacity-50"
+                            >
+                              {p.label}
+                            </button>
+                          ))}
                         <button
                           type="button"
                           disabled={pending || correction.trim().length === 0}

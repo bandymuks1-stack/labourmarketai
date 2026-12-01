@@ -9,11 +9,17 @@ import { getTranslations } from "next-intl/server";
 
 import { outboundLinkOrigin } from "@/lib/domain/canonical";
 import { createClient } from "@/lib/supabase/server";
-import { readMyReferralByInvitation, readProfileSnapshot } from "@/lib/invitations/my-referral-context";
+import {
+  isMissingFunctionError,
+  readMyReferralByInvitation,
+  readProfileSnapshot,
+} from "@/lib/invitations/my-referral-context";
 import { addOwnProfession, addWorkerDirection, setPrimaryProfessionBySlug } from "@/lib/worker/actions";
 import {
   applyReferralDecision,
   findDeclaredItem,
+  isProfessionItemKey,
+  pickedRegistryTrade,
   type ReferralApplyOutcome,
 } from "@/lib/invitations/referral-profile-apply";
 import { saveProfileSkillClaims } from "@/lib/profile/profile-skill-claims";
@@ -835,6 +841,9 @@ export async function reviewReferralContextAction(input: {
   correction?: string | null;
   reason?: string | null;
   languageLevel?: string | null;
+  /** A registry trade the person PICKED for a corrected trade line (a chip,
+   *  as in onboarding). Without it a correction is kept as their words. */
+  professionSlug?: string | null;
 }): Promise<SimpleInvitationResult> {
   const supabase = await createClient();
   const {
@@ -873,7 +882,24 @@ export async function reviewReferralContextAction(input: {
     decision: input.decision,
     correction: input.correction ?? null,
     languageLevel: input.languageLevel ?? null,
+    professionSlug:
+      input.decision === "corrected" && isProfessionItemKey(input.itemKey)
+        ? pickedRegistryTrade(input.professionSlug)
+        : null,
   });
+  if (profile === "written" || profile === "already_in_profile") {
+    // "Applied" is recorded apart from the decision: only an applied
+    // confirmation stops being offered, so a trade the person later removes
+    // is not asked about again, and a failed write still is. A failed stamp
+    // leaves the line to the profile-presence check, which sees it written.
+    const { error: stampError } = await asAny(supabase).rpc("mark_referral_context_applied_v1", {
+      p_invitation_id: input.invitationId,
+      p_item_key: input.itemKey,
+    });
+    if (stampError && !isMissingFunctionError(stampError)) {
+      console.error("[referral-review] applied stamp failed", { code: stampError.code ?? null });
+    }
+  }
   if (profile === "written") revalidatePath("/", "layout");
   return { status: "ok", outcome, profile };
 }
@@ -881,9 +907,11 @@ export async function reviewReferralContextAction(input: {
 /** The recorded decision → the profile, from the declaration as STORED (the
  *  person's own acceptance read), never from what the browser sent. Every
  *  profession write goes through THE ONE PROFESSION PATH (lib/worker/actions).
- *  If the read is not available (the migration not applied yet) nothing is
- *  written and "failed" is returned: the decision stays recorded and, its
- *  effect missing from the profile, the line is offered again later. */
+ *  If the read function is not in the database yet (the code deployed before
+ *  migration 20261201090000) nothing is written and
+ *  "not_written_needs_migration" is returned: the decision is recorded and
+ *  shown as recorded, not as a profile error. Any other failure is "failed":
+ *  the line stays open to retry. */
 async function applyRecordedReferralDecision(
   supabase: SupabaseClient,
   profileId: string,
@@ -893,6 +921,7 @@ async function applyRecordedReferralDecision(
     decision: ReviewDecision;
     correction: string | null;
     languageLevel: string | null;
+    professionSlug: string | null;
   },
 ): Promise<ReferralApplyOutcome> {
   try {
@@ -902,6 +931,7 @@ async function applyRecordedReferralDecision(
       readMyReferralByInvitation(supabase, input.invitationId),
       readProfileSnapshot(supabase, profileId),
     ]);
+    if (listed === "missing") return "not_written_needs_migration";
     if (!listed || !snap) return "failed";
     const row = listed.row?.state === "accepted" ? listed.row : null;
     if (!row) return "failed";
@@ -946,6 +976,7 @@ async function applyRecordedReferralDecision(
         decision: input.decision,
         correction: input.correction,
         languageLevel: input.languageLevel,
+        professionSlug: input.professionSlug,
       },
     );
   } catch (e) {

@@ -11,8 +11,9 @@ import {
   type ReviewDecision,
 } from "@/lib/invitations/model";
 import {
+  acceptedTrades,
   itemNeedsReview,
-  resolveDeclaredProfession,
+  itemProfileEffect,
   type ProfileSnapshot,
 } from "@/lib/invitations/referral-profile-apply";
 import { normalizeClaimLabel } from "@/lib/profile/skill-claim-extractor";
@@ -25,7 +26,13 @@ import { selfDeclaredProfessionKey } from "@/lib/worker/self-declared-profession
  *
  * Request-cached: the home, the profile and onboarding read it once.
  */
-export type ReviewState = { decision: ReviewDecision; correction: string | null };
+export type ReviewState = {
+  decision: ReviewDecision;
+  correction: string | null;
+  /** The decision reached the profile (`applied_at`, stamped by
+   *  `mark_referral_context_applied_v1`). */
+  applied: boolean;
+};
 
 export type MyReferralContext = {
   readonly invitationId: string;
@@ -42,7 +49,19 @@ export type MyReferralContext = {
   readonly settled: Readonly<Record<string, ReviewState>>;
   /** Items the person still has to act on (accepted referrals only). */
   readonly undecided: number;
+  /** Per trade line: the registry trades a confirm writes (shown first). */
+  readonly acceptTrades: Readonly<Record<string, readonly string[]>>;
 };
+
+/** Per trade line, the registry trades a plain confirm writes. Pure. */
+export function acceptTradesFor(items: readonly DeclaredContextItem[]): Record<string, readonly string[]> {
+  const out: Record<string, readonly string[]> = {};
+  for (const item of items) {
+    const slugs = acceptedTrades(item);
+    if (slugs.length > 0) out[item.key] = slugs;
+  }
+  return out;
+}
 
 export type MyReferralContextRead =
   | { readonly status: "ok"; readonly items: readonly MyReferralContext[] }
@@ -52,9 +71,13 @@ export function readReviews(raw: unknown): Record<string, ReviewState> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: Record<string, ReviewState> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    const d = (v as { decision?: unknown; correction?: unknown } | null) ?? null;
+    const d = (v as { decision?: unknown; correction?: unknown; applied_at?: unknown } | null) ?? null;
     if (d && isReviewDecision(d.decision)) {
-      out[k] = { decision: d.decision, correction: typeof d.correction === "string" ? d.correction : null };
+      out[k] = {
+        decision: d.decision,
+        correction: typeof d.correction === "string" ? d.correction : null,
+        applied: typeof d.applied_at === "string" && d.applied_at.length > 0,
+      };
     }
   }
   return out;
@@ -102,6 +125,7 @@ export function toMyReferralContext(row: unknown, snap: ProfileSnapshot | null =
     reviews,
     settled,
     undecided: state === "accepted" ? undecided : 0,
+    acceptTrades: acceptTradesFor(items),
   };
 }
 
@@ -195,13 +219,24 @@ export async function readReferralFeed(sb: any): Promise<unknown[] | null> {
   return out;
 }
 
+/** A PostgREST / Postgres error that means "this function is not in the
+ *  database" (the migration not applied yet), not a failed read. Pure. */
+export function isMissingFunctionError(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return code === "PGRST202" || code === "42883";
+}
+
 /** ONE invitation's row for the caller — the lookup a recorded decision is
  *  applied from, authorized in SQL by the caller's own acceptance. Null on a
- *  read error; `{ row: null }` when the caller has no such referral. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function readMyReferralByInvitation(sb: any, invitationId: string): Promise<{ row: MyReferralContext | null } | null> {
+ *  read error; `"missing"` when the function is not in the database yet;
+ *  `{ row: null }` when the caller has no such referral. */
+export async function readMyReferralByInvitation(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  sb: any,
+  invitationId: string,
+): Promise<{ row: MyReferralContext | null } | "missing" | null> {
   const { data, error } = await sb.rpc("list_my_referral_context_v1", { p_invitation_id: invitationId });
-  if (error) return null;
+  if (error) return isMissingFunctionError(error) ? "missing" : null;
   const row = readFeedPage(data)
     .items.map((r) => toMyReferralContext(r))
     .find((r) => r?.invitationId === invitationId);
@@ -211,8 +246,11 @@ export async function readMyReferralByInvitation(sb: any, invitationId: string):
 export const readMyReferralContext = cache(async (): Promise<MyReferralContextRead> => {
   try {
     const supabase = await createClient();
-    const [rows, snap] = await Promise.all([readReferralFeed(supabase), readMyProfileSnapshot()]);
+    const rows = await readReferralFeed(supabase);
     if (!rows) return { status: "unavailable" };
+    // The profile is read only when there is a referral to judge against it:
+    // the home loads this for everyone, and most people have none.
+    const snap = rows.length > 0 ? await readMyProfileSnapshot() : null;
     return {
       status: "ok",
       items: rows
@@ -236,12 +274,13 @@ export function declaredProfessionSuggestions(ctx: MyReferralContext): DeclaredP
     if (item.group !== "professions") continue;
     const review = ctx.reviews[item.key];
     if (review?.decision === "rejected") continue;
-    const words = review?.decision === "corrected" && review.correction ? review.correction : item.label;
-    const r = resolveDeclaredProfession(review?.decision === "corrected" ? null : (item.code ?? null), words);
-    if (!r) continue;
-    const entries = "slugs" in r
-      ? r.slugs.map((slug) => ({ slug, label: null }))
-      : [{ slug: null, label: r.label }];
+    // A correction is the person's own words, never read by the lexicon
+    // (the same rule as the profile write).
+    const effect = itemProfileEffect(item, review?.decision === "corrected" ? review.correction : null);
+    if (!effect || (effect.kind !== "profession" && effect.kind !== "own_words")) continue;
+    const entries = effect.kind === "profession"
+      ? effect.slugs.map((slug) => ({ slug, label: null }))
+      : [{ slug: null, label: effect.label }];
     for (const entry of entries) {
       const key = entry.slug ? `s:${entry.slug}` : `l:${selfDeclaredProfessionKey(entry.label ?? "")}`;
       if (seen.has(key)) continue;

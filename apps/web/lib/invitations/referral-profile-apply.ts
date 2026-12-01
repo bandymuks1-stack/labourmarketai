@@ -30,8 +30,13 @@ import {
  * what that decision means for the profile:
  *
  *   rejected             → nothing is written (and nothing is removed).
- *   accepted / corrected → written ONCE through the canonical writers:
- *     trade     the ONE profession path (`addWorkerDirection` /
+ *   accepted / corrected → written ONCE through the canonical writers, then
+ *                          stamped applied (`mark_referral_context_applied_v1`):
+ *     trade     CORRECTED: the person's own words (`addOwnProfession`), or
+ *               the registry trade they picked from the chips — never read
+ *               by the lexicon. CONFIRMED: the trades shown in the row
+ *               before confirming. Both through
+ *               the ONE profession path (`addWorkerDirection` /
  *               `setPrimaryProfessionBySlug` / `addOwnProfession`). The words
  *               (partner code, raw text, correction, free-text line) are read
  *               by the EXISTING profession lexicon (`detectNeedProfession`
@@ -42,9 +47,10 @@ import {
  *     language  `save_worker_language_v1` with the level the person chose.
  *   sectors / destinations → the decision is recorded only.
  *
- * "Done" is read from the PROFILE, not from a clock: a confirmed line whose
- * effect is missing (recorded before P2, or the write could not happen) is
- * offered again — never applied on the person's behalf.
+ * "Done" is "applied", not a clock: a confirmed line that was never applied
+ * (recorded before P2, or the write failed) and whose effect the profile
+ * lacks is offered again — never applied on the person's behalf. An applied
+ * line the person later removes from the profile is not offered again.
  */
 
 /** What the person's profile already holds, read in their own session. */
@@ -74,6 +80,9 @@ export type ReferralApplyOutcome =
   | "not_written_needs_level"
   | "not_written_unknown_language"
   | "not_written_invalid"
+  /** The read/stamp functions are not in the database yet: the decision is
+   *  recorded, nothing is written, and it is not shown as a profile error. */
+  | "not_written_needs_migration"
   | "failed";
 
 const REGISTRY = new Set<string>(PROFESSION_SLUGS);
@@ -170,16 +179,37 @@ export type ProfileEffect =
   | { readonly kind: "skill"; readonly label: string }
   | { readonly kind: "language"; readonly lang: WorkerLanguageCode };
 
+/** A registry trade the person PICKED (a chip, as in onboarding), or null. */
+export function pickedRegistryTrade(slug: string | null | undefined): string | null {
+  return typeof slug === "string" && REGISTRY.has(slug) ? slug : null;
+}
+
+/** The person's own corrected words as a trade, or null. Pure. Never read
+ *  by the lexicon: a correction is the person's statement (decision 0023 —
+ *  "Помощник сварщика" must not become `welder`). */
+function ownCorrectedTrade(corrected: string): string | null {
+  const label = normalizeSelfDeclaredProfession(corrected);
+  return label && isTradeWords(label) ? label : null;
+}
+
 export function itemProfileEffect(
   item: DeclaredContextItem,
   correction?: string | null,
+  pickedSlug?: string | null,
 ): ProfileEffect | null {
   const corrected = (correction ?? "").trim();
   const words = corrected || item.label;
-  const code = corrected ? null : (item.code ?? null);
   switch (item.group) {
     case "professions": {
-      const r = resolveDeclaredProfession(code, words);
+      if (corrected) {
+        // A CORRECTION is stored as the person's own words, unless they
+        // picked a registry trade themselves.
+        const slug = pickedRegistryTrade(pickedSlug);
+        if (slug) return { kind: "profession", slugs: [slug] };
+        const own = ownCorrectedTrade(corrected);
+        return own ? { kind: "own_words", label: own } : null;
+      }
+      const r = resolveDeclaredProfession(item.code ?? null, item.label);
       if (!r) return null;
       return "slugs" in r ? { kind: "profession", slugs: r.slugs } : { kind: "own_words", label: r.label };
     }
@@ -212,22 +242,35 @@ export function effectInProfile(effect: ProfileEffect, snap: ProfileSnapshot): b
   }
 }
 
+/** The registry trades a plain CONFIRM of this item writes — shown in the
+ *  row before the person confirms ("Welder assistant" → Welder). Empty when
+ *  a confirm writes the words themselves or no trade. Pure. */
+export function acceptedTrades(item: DeclaredContextItem): readonly string[] {
+  if (item.group !== "professions") return [];
+  const effect = itemProfileEffect(item);
+  return effect?.kind === "profession" ? effect.slugs : [];
+}
+
 /**
  * Whether the person still has something to do on this item:
  *   no decision            → yes, unless its effect is already in the profile;
- *   accepted / corrected   → yes when a profile line's effect is MISSING
- *                            (asked again, never applied for them);
+ *   accepted / corrected   → APPLIED (`applied_at`): no — a trade or skill the
+ *                            person later removed stays removed;
+ *                            never applied: yes when its effect is MISSING
+ *                            from the profile (asked again, never applied for
+ *                            them);
  *   rejected               → no.
  * Without a profile read (`snap` null) only undecided items count.
  */
 export function itemNeedsReview(
   item: DeclaredContextItem,
-  review: { decision: ReviewDecision; correction: string | null } | undefined,
+  review: { decision: ReviewDecision; correction: string | null; applied?: boolean } | undefined,
   snap: ProfileSnapshot | null,
 ): boolean {
   const effect = itemProfileEffect(item, review?.decision === "corrected" ? review.correction : null);
   if (!review) return !(effect && snap && effectInProfile(effect, snap));
   if (review.decision === "rejected") return false;
+  if (review.applied) return false;
   if (!effect || !snap) return false;
   return !effectInProfile(effect, snap);
 }
@@ -251,6 +294,8 @@ export async function applyReferralDecision(
     readonly decision: ReviewDecision;
     readonly correction?: string | null;
     readonly languageLevel?: string | null;
+    /** A registry trade the person picked for a corrected trade line. */
+    readonly professionSlug?: string | null;
   },
 ): Promise<ReferralApplyOutcome> {
   if (input.decision === "rejected") return "not_written_rejected";
@@ -258,7 +303,7 @@ export async function applyReferralDecision(
   if (input.item.group === "sectors" || input.item.group === "destinations") {
     return "not_written_no_profile_field";
   }
-  const effect = itemProfileEffect(input.item, correction);
+  const effect = itemProfileEffect(input.item, correction, correction ? input.professionSlug : null);
   if (!effect) {
     return input.item.group === "languages" ? "not_written_unknown_language" : "not_written_invalid";
   }
