@@ -263,8 +263,13 @@ describe("app layer — the same boundaries above the database", () => {
 
   it("the logged-out landing keeps the self-start path beside the invitation and returns through the guarded ?next=", () => {
     const page = read(join(APP, "app", "[locale]", "invite", "[token]", "page.tsx"));
-    expect(page).toMatch(/href=\{`\/auth\/signup\?next=\$\{encodeURIComponent\(returnTo\)\}`\}/);
-    expect(page).toMatch(/href=\{`\/auth\/login\?next=\$\{encodeURIComponent\(returnTo\)\}`\}/);
+    // P6.1 (2026-11-30): Register / Sign in are a POST (the funnel's human
+    // `invitation_started`), redirecting through the SAME guarded ?next=.
+    expect(page).toMatch(/<form action=\{startInviteFormAction\}/);
+    expect(page).toMatch(/name="door"\s+value="signup"/);
+    expect(page).toMatch(/name="door"\s+value="login"/);
+    const actions = read(join(APP, "lib", "invitations", "invite-page-actions.ts"));
+    expect(actions).toMatch(/redirect\(`\/\$\{locale\}\/auth\/\$\{door\}\?next=\$\{encodeURIComponent\(invitePath\(locale, token\)\)\}`\)/);
     expect(page).toMatch(/data-testid="invite-selfstart"/);
     // The anonymous branch renders from the PUBLIC preview type only.
     const anon = page.slice(page.indexOf("if (!user) {"), page.indexOf("// Signed in:"));

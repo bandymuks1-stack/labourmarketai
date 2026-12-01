@@ -12984,6 +12984,8 @@
       "capacity": "Relation: {capacity}",
       "capacityNotEmployment": "Det här är inget jobberbjudande och skapar ingen anställning.",
       "selfStart": "Skapa ditt eget konto",
+      "renewLink": "Skicka en ny länk",
+      "renewRequested": "Om inbjudan kan förnyas är en ny länk på väg till adressen den skickades till.",
       "anonExplainer": "Registrera dig eller logga in för att svara på den här inbjudan. Ditt konto, din profil och din arbetshistorik förblir dina: att acceptera skapar bara kopplingen, aldrig en verifierad färdighet, en anställning eller ett uppdrag.",
       "register": "Registrera dig och fortsätt",
       "signIn": "Jag har redan ett konto",

@@ -12523,6 +12523,8 @@
       "capacity": "Relation: {capacity}",
       "capacityNotEmployment": "Dette er ikke et jobtilbud og skaber ikke et ansættelsesforhold.",
       "selfStart": "Opret din egen konto",
+      "renewLink": "Send et nyt link",
+      "renewRequested": "Hvis invitationen kan fornyes, er et nyt link på vej til den adresse, den blev sendt til.",
       "anonExplainer": "Tilmeld dig eller log ind for at svare på denne invitation. Din konto, din profil og din arbejdshistorik forbliver dine: en accept skaber kun forbindelsen, aldrig en verificeret færdighed, en ansættelse eller en tildeling.",
       "register": "Tilmeld dig og fortsæt",
       "signIn": "Jeg har allerede en konto",

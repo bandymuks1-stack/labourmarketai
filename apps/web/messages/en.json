@@ -12984,6 +12984,8 @@
       "capacity": "Relationship: {capacity}",
       "capacityNotEmployment": "This is not a job offer and does not create employment.",
       "selfStart": "Create your own account",
+      "renewLink": "Send a new link",
+      "renewRequested": "If this invitation can be renewed, a new link is on its way to the address it was sent to.",
       "anonExplainer": "Register or sign in to answer this invitation. Your account, profile and work record stay yours: accepting creates only the connection, never a verified skill, an employment or an assignment.",
       "register": "Register and continue",
       "signIn": "I already have an account",

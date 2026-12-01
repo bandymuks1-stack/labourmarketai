@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
@@ -9,6 +10,13 @@ import {
   acceptInvitationAction,
   declineInvitationAction,
 } from "@/lib/invitations/actions";
+import {
+  renewExpiredReferral,
+  renewalDeps,
+} from "@/lib/invitations/expired-referral-renewal";
+import { clientKeyFromHeaders, rateLimit } from "@/lib/security/rate-limit";
+import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
+import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import {
   acceptedDestination,
   agencyClientLanding,
@@ -127,4 +135,53 @@ export async function declineInviteFormAction(formData: FormData): Promise<void>
       result.status === "ok" ? result.outcome : "error",
     )}`,
   );
+}
+
+/**
+ * P6.1 (2026-11-30): THE PERSON PRESSED "Register" or "Sign in" on the
+ * logged-out invite page. The landing's server render already records
+ * `invitation_opened` — and a mail scanner's prefetch renders it too. A scanner
+ * GETs links; it does not submit forms. This POST is therefore the funnel's
+ * `invitation_started`: a human action, recorded server-side exactly like the
+ * opened event (same pipe, no token, no id, no address), then the SAME
+ * redirect the two links made, with the invitation kept in `next`.
+ */
+export async function startInviteFormAction(formData: FormData): Promise<void> {
+  const token = String(formData.get("token") ?? "");
+  const locale = toActiveLocale(String(formData.get("locale") ?? ""));
+  const door = String(formData.get("door") ?? "") === "login" ? "login" : "signup";
+  if (!token) redirect(`/${locale}/auth/${door}`);
+  emitServerFunnelEvent(FUNNEL_EVENTS.invitationStarted, {
+    source: "invitations",
+    route: "/invite",
+    metadata: { surface: "invite_page", step: door, success: true },
+  });
+  redirect(`/${locale}/auth/${door}?next=${encodeURIComponent(invitePath(locale, token))}`);
+}
+
+/** A brake on one client hammering the button; the database's own limits
+ *  (once per 24 h, three per row) are the real ones. */
+const RENEW_RATE = { name: "invite-renew", limit: 5, windowMs: 60 * 60 * 1000 } as const;
+
+/**
+ * P3 (2026-11-30): "Send a new link" on an EXPIRED partner invitation. The
+ * mail goes only to the invited address (the database's), at most once per
+ * 24 h and three times per row; the old link stops working. Whatever happened
+ * — renewed, refused, rate-limited, unknown token — the person lands on the
+ * SAME notice, so the page says nothing about an address or an account.
+ */
+export async function renewInviteFormAction(formData: FormData): Promise<void> {
+  const token = String(formData.get("token") ?? "");
+  const locale = toActiveLocale(String(formData.get("locale") ?? ""));
+  const done = `${invitePath(locale, token)}?notice=renew_requested`;
+  if (!token) redirect(`/${locale}/auth/signup`);
+  const limited = rateLimit({ ...RENEW_RATE, key: clientKeyFromHeaders(await headers()) }).limited;
+  if (!limited) {
+    try {
+      await renewExpiredReferral({ token, locale }, renewalDeps());
+    } catch {
+      // The same notice: nothing about the outcome reaches the page.
+    }
+  }
+  redirect(done);
 }

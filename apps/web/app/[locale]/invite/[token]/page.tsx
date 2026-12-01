@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import {
   acceptInviteFormAction,
   declineInviteFormAction,
+  renewInviteFormAction,
+  startInviteFormAction,
 } from "@/lib/invitations/invite-page-actions";
 import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
 import { readClaimInvitationPreview } from "@/lib/organization-claims/claim-invitation";
@@ -168,6 +170,25 @@ export default async function InvitePage({
   } = await supabase.auth.getUser();
 
   if (!user) {
+    // AFTER "Send a new link" (P3): ONE answer for every outcome — renewed,
+    // refused, too soon, unknown token — read without touching the
+    // invitation, so the page says nothing about an address or an account.
+    if (notice === "renew_requested") {
+      return shell(
+        <>
+          <p className="font-mono text-meta uppercase tracking-label text-text-muted">
+            {t("eyebrow")}
+          </p>
+          <p
+            role="status"
+            className="rounded-md border border-ink-600 bg-ink-800/40 p-4 text-sm text-text-secondary"
+            data-testid="invite-renew-requested"
+          >
+            {t("renewRequested")}
+          </p>
+        </>,
+      );
+    }
     const pub = await readPublicInvitationPreview(token);
     if (pub.kind === "not_enabled") {
       // Pre-migration behaviour: sign in first, the invitation waits.
@@ -200,6 +221,13 @@ export default async function InvitePage({
     const p = pub.preview;
     const closed = p.status !== "pending";
     const source = findExternalReferralSource(p.externalSourceSlug);
+    // A partner referral (no inviter, no organization) past its date can be
+    // renewed by the person holding the link; the database decides whether.
+    const renewable =
+      p.status === "expired" &&
+      Boolean(p.externalSourceSlug) &&
+      !p.inviterName &&
+      !p.organizationName;
     return shell(
       <>
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
@@ -239,13 +267,28 @@ export default async function InvitePage({
           </p>
         ) : null}
         {closed ? (
-          <Link
-            href="/auth/signup"
-            className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
-            data-testid="invite-closed-selfstart"
-          >
-            {t("selfStart")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {renewable && (
+              <form action={renewInviteFormAction}>
+                <input type="hidden" name="token" value={token} />
+                <input type="hidden" name="locale" value={locale} />
+                <button
+                  type="submit"
+                  data-testid="invite-renew"
+                  className="inline-flex min-h-11 items-center rounded-md bg-gradient-cta px-5 py-2 text-sm font-semibold text-text-on-brand transition-opacity hover:opacity-90"
+                >
+                  {t("renewLink")}
+                </button>
+              </form>
+            )}
+            <Link
+              href="/auth/signup"
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+              data-testid="invite-closed-selfstart"
+            >
+              {t("selfStart")}
+            </Link>
+          </div>
         ) : (
           <>
             <p className="text-sm text-text-secondary" data-testid="invite-anon-explainer">
@@ -264,22 +307,31 @@ export default async function InvitePage({
                 testId="invite-anon-review-notice"
               />
             )}
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={`/auth/signup?next=${encodeURIComponent(returnTo)}`}
+            {/* A POST, not a link: the press is the funnel's `invitation_started`
+                (a mail scanner renders the page but submits no form), then
+                the same redirect with the invitation kept in `next`. */}
+            <form action={startInviteFormAction} className="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="token" value={token} />
+              <input type="hidden" name="locale" value={locale} />
+              <button
+                type="submit"
+                name="door"
+                value="signup"
                 className="inline-flex min-h-11 items-center rounded-md bg-gradient-cta px-5 py-2 text-sm font-semibold text-text-on-brand transition-opacity hover:opacity-90"
                 data-testid="invite-register"
               >
                 {t("register")}
-              </Link>
-              <Link
-                href={`/auth/login?next=${encodeURIComponent(returnTo)}`}
+              </button>
+              <button
+                type="submit"
+                name="door"
+                value="login"
                 className="inline-flex min-h-11 items-center rounded-md border border-ink-500 px-5 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
                 data-testid="invite-login"
               >
                 {t("signIn")}
-              </Link>
-            </div>
+              </button>
+            </form>
           </>
         )}
         {/* A closed invitation never shows a validity date next to the
