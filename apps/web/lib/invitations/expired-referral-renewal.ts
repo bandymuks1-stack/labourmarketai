@@ -52,9 +52,10 @@ export type RenewalDeps = {
   readonly send: (to: string, locale: string, link: string) => Promise<TransactionalSendResult>;
   readonly mark: (invitationId: string, outcome: "sent" | "not_sent") => Promise<void>;
   /** The renewal's mail did not go out: resend_invitation_v1's renewal-failed
-   *  path puts the row back to expired and releases the reservation, so the
-   *  person can press again (after the 24 h the renewal still counts). */
-  readonly release: (invitationId: string, newHash: string) => Promise<void>;
+   *  path restores the ORIGINAL token (the only link the person holds), puts
+   *  the row back to expired and releases the reservation, so that link shows
+   *  the button again (after the 24 h the renewal still counts). */
+  readonly release: (invitationId: string, newHash: string, originalHash: string) => Promise<void>;
   readonly recordAttempt: (invitationId: string, result: TransactionalSendResult) => Promise<void>;
 };
 
@@ -74,14 +75,15 @@ export async function renewExpiredReferral(
   if (!deps.emailConfigured()) return "unavailable";
 
   const { token, hash } = deps.mintToken();
-  const renewed = await deps.renew(sha256Hex(input.token), hash);
+  const originalHash = sha256Hex(input.token);
+  const renewed = await deps.renew(originalHash, hash);
   if (!renewed.id) return "refused";
 
   const link = buildInviteLink(CANONICAL_ORIGIN, input.locale, token);
   const to = await deps.addressFor(token);
   if (!to) {
-    // Rotated but unreadable — back to expired, mail nothing.
-    await deps.release(renewed.id, hash);
+    // Rotated but unreadable — the original link back, expired, mail nothing.
+    await deps.release(renewed.id, hash, originalHash);
     return "delivery_failed";
   }
   let result: TransactionalSendResult;
@@ -99,7 +101,7 @@ export async function renewExpiredReferral(
     await deps.recordAttempt(renewed.id, result);
     return "sent";
   }
-  await deps.release(renewed.id, hash);
+  await deps.release(renewed.id, hash, originalHash);
   await deps.recordAttempt(renewed.id, result);
   return "delivery_failed";
 }
@@ -149,10 +151,10 @@ export function renewalDeps(): RenewalDeps {
         p_outcome: outcome,
       });
     },
-    release: async (invitationId, newHash) => {
+    release: async (invitationId, newHash, originalHash) => {
       await asAny(admin).rpc("resend_invitation_v1", {
         p_invitation_id: invitationId,
-        p_new_token_hash: null,
+        p_new_token_hash: originalHash,
         p_current_token_hash: newHash,
       });
     },

@@ -305,6 +305,10 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-11-22 owner decision (open agency board): the open-need readers name no client; v2 adds the
       // need's facts. Two SECURITY DEFINER bodies replaced + one new reader; draft, NOT applied.
       "20261122170000_",
+      // 2026-12-01 Nonstop partner referrals (#3887): expired-link renewal, new-referral address guard,
+      // retry candidates exemption. Independent of the 2026-10-06 closure. RED draft, needs-human-gate,
+      // NOT applied.
+      "20261201061500_external_referral_renewal_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),
