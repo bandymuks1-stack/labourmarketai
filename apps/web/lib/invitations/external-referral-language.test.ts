@@ -76,7 +76,7 @@ describe("a routed language is followed end to end", () => {
       const { r, stored, mail } = await run(locale);
       expect(r).toMatchObject({ outcome: "created", delivery: "sent" });
       if (r.outcome !== "created") throw new Error("not created");
-      expect(r.inviteUrl).toMatch(new RegExp(`^https://labourmarket\.ai/${locale}/invite/`));
+      expect(r.inviteUrl).toMatch(new RegExp(`^https://labourmarket\\.ai/${locale}/invite/`));
       expect(stored.p_locale).toBe(locale);
       expect(getTranslations).toHaveBeenCalledWith({ locale, namespace: "invitations.email" });
       const expected = catalogTranslator({ locale, namespace: "invitations.email" });
