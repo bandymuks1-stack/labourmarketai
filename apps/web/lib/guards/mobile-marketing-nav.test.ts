@@ -241,13 +241,13 @@ describe("the directory has a destination, keyboard return and no overlay", () =
   });
 });
 
-describe("menu labels exist and are translated in all 11 locales", () => {
+describe("menu labels exist and are translated in all 12 locales", () => {
   const LOCALES = readdirSync(join(APP_ROOT, "messages"))
     .filter((f) => f.endsWith(".json"))
     .map((f) => f.replace(/\.json$/, ""));
 
-  it("all 11 locale catalogues are covered", () => {
-    expect(LOCALES).toHaveLength(11);
+  it("all 12 locale catalogues are covered (UK since 2026-12-01)", () => {
+    expect(LOCALES).toHaveLength(12);
   });
 
   it.each(["menuOpen", "menuClose"])(

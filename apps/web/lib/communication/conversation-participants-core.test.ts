@@ -5,6 +5,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/notifications/event-emitters", () => ({ emitMessageReceivedNotifications: vi.fn() }));
 vi.mock("@/lib/telemetry/server-funnel", () => ({ emitServerFunnelEvent: vi.fn() }));
+const purgeCalls: string[] = [];
+let purgeThrows = false;
+vi.mock("@/lib/communication/attachment-cdn-purge", () => ({
+  purgeConversationAttachmentCdn: async (conversationId: string) => {
+    purgeCalls.push(conversationId);
+    if (purgeThrows) throw new Error("service env missing");
+    return { status: "ok", purged: 1, failed: 0 };
+  },
+}));
 
 type Call = { client: "user" | "admin"; fn: string; args: Record<string, unknown> };
 const calls: Call[] = [];
@@ -68,6 +77,8 @@ const granted = (...ids: string[]) =>
 
 beforeEach(() => {
   calls.length = 0;
+  purgeCalls.length = 0;
+  purgeThrows = false;
   adminReply = () => ({ data: "added", error: null });
   userRpcReply = { data: "ok", error: null };
   conversationRow = { id: CONV, created_by: ME };
@@ -221,10 +232,30 @@ describe("removeConversationParticipantCore — the existing revoke RPC, the cal
     ]);
   });
 
+  it("after the database accepted the removal, the thread's storage CDN copies are purged", async () => {
+    await removeConversationParticipantCore(caller(), { conversationId: CONV, profileId: B });
+    expect(purgeCalls).toEqual([CONV]);
+  });
+
+  it("repeating a removal (already_revoked) purges again, so the purge can be retried", async () => {
+    userRpcReply = { data: "already_revoked", error: null };
+    const r = await removeConversationParticipantCore(caller(), { conversationId: CONV, profileId: B });
+    expect(r).toEqual({ ok: true, data: { status: "already_revoked" } });
+    expect(purgeCalls).toEqual([CONV]);
+  });
+
+  it("a purge that cannot start never fails the removal (the grant is already gone)", async () => {
+    purgeThrows = true;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await removeConversationParticipantCore(caller(), { conversationId: CONV, profileId: B });
+    expect(r).toEqual({ ok: true, data: { status: "ok" } });
+  });
+
   it("a non-creator is refused by the database and the refusal is reported", async () => {
     userRpcReply = { data: null, error: { message: "not_authorized" } };
     const r = await removeConversationParticipantCore(caller(), { conversationId: CONV, profileId: B });
     expect(r).toMatchObject({ ok: false, code: "not_authorized" });
+    expect(purgeCalls, "a refused removal purges nothing").toEqual([]);
   });
 
   it("the creator cannot be removed", async () => {
