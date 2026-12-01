@@ -328,17 +328,15 @@ const REFUSED = new Set([400, 403, 404]);
 async function judgeDirectStorageAfterRemoval(): Promise<void> {
   const c = bearerOf("worker2");
   let cStatus = await directStorageStatus(c);
-  while (cStatus === 200 && Date.now() - removedAt < DIRECT_STORAGE_DEADLINE_MS) {
+  while (!REFUSED.has(cStatus) && Date.now() - removedAt < DIRECT_STORAGE_DEADLINE_MS) {
     await new Promise((r) => setTimeout(r, 5_000));
     cStatus = await directStorageStatus(c);
   }
   directStorageClosed = REFUSED.has(cStatus);
   const waited = Math.round((Date.now() - removedAt) / 1000);
   if (!directStorageClosed && cStatus !== 200) {
-    test.info().annotations.push({
-      type: "direct Storage",
-      description: `4: INCONCLUSIVE, C got status ${cStatus} (not a refusal), ${waited} s after removal.`,
-    });
+    // Not a refusal and not a file: nothing proven, so it stays a known limit.
+    knownLimit(`4 (direct Storage INCONCLUSIVE: status ${cStatus}, ${waited} s after removal)`);
   } else if (directStorageClosed) {
     test.info().annotations.push({
       type: "direct Storage",

@@ -30,7 +30,9 @@ function client() {
       return chain;
     },
     order: () => chain,
-    range: async (from: number, to: number) => ({ data: readError ? null : rows.slice(from, to + 1), error: readError }),
+    range: (from: number, to: number) => ({
+      abortSignal: async () => ({ data: readError ? null : rows.slice(from, to + 1), error: readError }),
+    }),
     insert: () => {
       writes++;
     },

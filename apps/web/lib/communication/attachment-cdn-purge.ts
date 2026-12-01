@@ -98,7 +98,8 @@ export async function purgeConversationAttachmentCdn(
       .select("storage_path")
       .eq("conversation_id", conversationId)
       .order("id")
-      .range(from, to);
+      .range(from, to)
+      .abortSignal(AbortSignal.timeout(CDN_PURGE_CALL_TIMEOUT_MS));
     if (error) {
       console.error("[communication] attachment CDN purge: path read failed:", error.code ?? "unknown");
       return { status: "error", purged: 0, failed: 0 };
