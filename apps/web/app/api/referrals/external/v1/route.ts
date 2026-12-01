@@ -106,9 +106,9 @@ export async function POST(request: Request): Promise<NextResponse> {
           invitationId: result.invitationId,
           inviteUrl: result.inviteUrl,
           // OWNER DECISION 2026-12-01 (decision 0033): ONE neutral value for
-          // every reason nothing was mailed — account exists, address
-          // reserved, a live link, provider failure, no provider — so the
-          // partner cannot infer whether an address has an account. The
+          // every reason nothing was mailed — address reserved, a live link,
+          // provider failure, no provider. No reason depends on an account
+          // (intake mails an account holder like anyone else). The
           // reason stays recorded internally (the row's delivery_status and
           // the reserve audit row). `not_sent` is an existing contract value.
           delivery: result.delivery === "sent" ? "sent" : "not_sent",

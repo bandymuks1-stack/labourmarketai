@@ -8,10 +8,12 @@
 --   * invitation_delivery_retry_candidates_v1 — the 20261113190000 body;
 --   * invitation_delivery_retry_candidates_v2 — PR #3885's 20261130210000 body
 --     (that migration is applied BEFORE 20261201061500, so this restores it).
--- Rows renewed meanwhile keep their new token, expiry and resend_count: those
--- are real requests from the invited person, and the link they were mailed
--- must keep working. Their audit rows stay (audit_logs is append-only).
--- Rows whose link was retired by a refusal stay retired (expired, a token
+-- Rows renewed meanwhile keep their new token, expiry, resend_count and the
+-- reset first_opened_at / delivery_attempts: those are real requests from the
+-- invited person, and the link they were mailed must keep working. Their
+-- audit rows stay (audit_logs is append-only).
+-- Rows whose link was retired by a refusal (a live mailed sibling) stay
+-- retired (expired, a token
 -- nobody holds); their 'link_retired' audit rows stay too. Nothing to undo:
 -- those links were already expired. A row whose renewal mail failed keeps its
 -- token nobody holds and stays pending until its 30-day expiry, so the

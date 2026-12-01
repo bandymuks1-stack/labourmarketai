@@ -289,7 +289,7 @@ export default async function InvitePage({
               </form>
             )}
             {/* Beside the renewal, the same for every visitor: a person who
-                already has an account signs in (no mail is sent to one). */}
+                already has an account signs in here. */}
             {renewable ? (
               <Link
                 href="/auth/login"

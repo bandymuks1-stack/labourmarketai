@@ -26,9 +26,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
  *   - The only input is the token of the link the person holds. The address
  *     is the row's stored `invited_email`, read back with the NEW token through
  *     `get_invitation_signup_context_v1` — never an address from the page.
- *   - The database decides everything: expired partner row, consent, no
- *     account, no live link for the address, at most once per 24 h and three
- *     times per row. The old token stops working whatever happens next.
+ *   - The database decides everything: expired partner row, consent, not
+ *     bounced / permanently failed / dead-lettered, no live link for the
+ *     address, at most once per 24 h and three times per row. Whether the
+ *     address has an account plays no part (owner B): an account holder is
+ *     mailed like anyone else, and the invite page signs them in. The old token stops working whatever happens next.
  *   - A mail that does not go out never leaves the person without a way in
  *     (owner 2026-12-01): the row stays pending with the renewal's expiry and a
  *     token nobody holds, so the EXISTING delivery retry mails a fresh link
@@ -59,7 +61,7 @@ export type RenewalDeps = {
   /** The renewal's mail did not go out: resend_invitation_v1's renewal-failed
    *  path (the original hash is the proof) releases the reservation and marks
    *  the delivery failed. The old link is NOT restored, so for its holder a
-   *  failed mail looks the same as an account refusal (owner B, 2026-12-01);
+   *  failed mail looks the same as a sent one (owner B, 2026-12-01);
    *  the row stays pending, so the delivery retry and registering with the
    *  invited address still reach it (owner 2026-12-01). */
   readonly release: (invitationId: string, newHash: string, originalHash: string) => Promise<void>;
@@ -89,9 +91,12 @@ export async function renewExpiredReferral(
   const link = buildInviteLink(CANONICAL_ORIGIN, input.locale, token);
   const to = await deps.addressFor(token);
   if (!to) {
-    // Rotated but unreadable: release, mail nothing (registering with the
-    // invited address still accepts the pending row).
+    // Rotated but unreadable: release, mail nothing, and record the failed
+    // attempt through the existing path (nothing left: TEMPORARY, so the
+    // delivery retry may mail it). Registering with the invited address still
+    // accepts the pending row.
     await deps.release(renewed.id, hash, originalHash);
+    await deps.recordAttempt(renewed.id, { status: "failed", reason: "address_unreadable" });
     return "delivery_failed";
   }
   let result: TransactionalSendResult;
@@ -117,6 +122,23 @@ export async function renewExpiredReferral(
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(c: SupabaseClient<any, any, any>): any {
   return c;
+}
+
+/** A bookkeeping step that did not land is logged (codes only, never an
+ *  address or a token); there is no separate recovery: a reservation left in
+ *  place is resolved by the existing stale-reservation path. */
+function logRenewalStep(
+  step: "mark" | "release",
+  invitationId: string,
+  error: { code?: string } | null,
+  data: unknown,
+  expected: string,
+): void {
+  if (error) {
+    console.error(`[invitations] renewal ${step} failed`, `id=${invitationId}`, `code=${error.code ?? "unknown"}`);
+  } else if (data !== expected) {
+    console.error(`[invitations] renewal ${step} refused`, `id=${invitationId}`, `code=${String(data).slice(0, 40)}`);
+  }
 }
 
 /** The production wiring: service-role client, ledgered provider, existing marks. */
@@ -154,17 +176,19 @@ export function renewalDeps(): RenewalDeps {
       );
     },
     mark: async (invitationId, outcome) => {
-      await asAny(admin).rpc("mark_external_referral_delivery_v1", {
+      const { data, error } = await asAny(admin).rpc("mark_external_referral_delivery_v1", {
         p_invitation_id: invitationId,
         p_outcome: outcome,
       });
+      logRenewalStep("mark", invitationId, error, data, "ok");
     },
     release: async (invitationId, newHash, originalHash) => {
-      await asAny(admin).rpc("resend_invitation_v1", {
+      const { data, error } = await asAny(admin).rpc("resend_invitation_v1", {
         p_invitation_id: invitationId,
         p_new_token_hash: originalHash,
         p_current_token_hash: newHash,
       });
+      logRenewalStep("release", invitationId, error, data, "released");
     },
     recordAttempt: async (invitationId, result) => {
       await recordDeliveryAttempt({

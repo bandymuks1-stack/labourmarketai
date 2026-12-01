@@ -18,23 +18,26 @@
 --      `reissue_external_referral_v1` refused ANY address with a partner row
 --      in delivery_status 'sent' — also when that row had expired unaccepted,
 --      so a NEW referral (new leadId) for that person was never mailed.
---   3. Intake mailed a "join the platform" invitation to an address that
---      already has an account (reissue refused that; reserve did not).
+--
+-- ACCOUNT PRIVACY (owner B, 2026-12-01; independent review P1/P2-1): nothing
+-- a partner can observe depends on whether an address has an account. Intake
+-- (reserve) mails every consented address as on main, and the renewal treats
+-- an account holder like anyone else (rotate, mail, status 'pending'). The
+-- invite page already serves an account holder ("I already have an account").
 --
 -- WHAT:
 --   * reserve_external_referral_send_v1(uuid) — the 20261028070000 body with:
 --       - the 'address_already_sent' refusal ignores partner rows that are
 --         expired and unaccepted (status pending/expired, expires_at <= now(),
 --         accepted_at null);
---       - a new refusal 'has_account' (an auth.users row with that address),
---         checked under the same address lock. Intake then stores the row and
---         mails nothing; the person signs in through the link the partner
---         shows. Every other refusal unchanged;
+--       - NO account check (as on main): an address with an account is
+--         mailed like any other, so 'sent' / 'not_sent' never depends on an
+--         account. Every other refusal unchanged;
 --       - OWNER DECISION 2026-12-01 (b): every refusal is recorded in
 --         audit_logs (action 'reserve_external_referral_send_v1', payload
 --         {result: not_sent, reason}); the partner itself is answered one
---         neutral delivery value ('not_sent') for every not-sent reason, so it
---         cannot infer whether an address has an account (decision 0033).
+--         neutral delivery value ('not_sent') for every not-sent reason
+--         (decision 0033).
 --   * reissue_external_referral_v1(uuid, text) — the 20261028070000 body with
 --     the same 'address_already_sent' refinement. Everything else verbatim
 --     (it is still called by the delivery retry and the owner's reprocess with
@@ -48,11 +51,13 @@
 --         holds); it must be a partner row (external_source_slug set, no
 --         inviter, no organization), unaccepted, not revoked, with uses left,
 --         consent given, and EXPIRED (status pending/expired, expires_at <=
---         now()); a live link needs no renewal;
+--         now()); a live link needs no renewal; not bounced, its last
+--         failure not PERMANENT, not dead-lettered;
 --       - the same address lock as intake/reissue ('referral_send:' ||
---         lower(trim(address))), then: no account for the address, no partner
---         row of the address holding a reservation, no other LIVE partner row
---         of the address already mailed;
+--         lower(trim(address))), then: no partner row of the address holding
+--         a reservation, no other LIVE partner row of the address already
+--         mailed. No account check: an account holder is renewed and mailed
+--         like anyone else (owner B; review P2-1);
 --       - at most once per 24 h per row (an earlier renewal of this row in the
 --         audit log, or a mail sent within 24 h) and at most 3 per row
 --         (resend_count < 3, the existing counter the retry shares);
@@ -60,7 +65,11 @@
 --         stops working), expires_at = now() + 30 days, status 'pending',
 --         delivery_status 'not_sent', resend_count + 1, delivery_reserved_at =
 --         now() (released by mark_external_referral_delivery_v1), no scheduled
---         automatic retry; one audit row. Returns the invitation id (text) so
+--         automatic retry, and the new link's counters start afresh
+--         (first_opened_at null: nobody has opened the NEW link;
+--         delivery_attempts 0: the retry's per-link attempt budget); one
+--         audit row. resend_count is NOT reset: renewals and automatic
+--         retries share its three re-issues per row. Returns the invitation id (text) so
 --         the server action can mark the delivery; every refusal returns a
 --         code. The mail goes ONLY to the stored invited_email (read by the
 --         action through get_invitation_signup_context_v1 with the new token):
@@ -72,7 +81,7 @@
 --       renewal recorded in its audit row) has its reservation released and
 --       delivery_status 'delivery_failed'. It keeps the NEW token, which
 --       nobody holds: the old link is not restored, so for the holder of the
---       old link a failed mail looks the same as an account refusal (owner B,
+--       old link a failed mail looks the same as a sent one (owner B,
 --       2026-12-01). The row STAYS pending with the renewal's 30-day expiry
 --       (owner 2026-12-01: a failed send must not leave the person unable to
 --       register), so the EXISTING mechanisms carry it on: the automatic
@@ -173,8 +182,8 @@ begin
     -- only the original hash the renewal itself recorded is accepted). Its
     -- reservation is released and the failure recorded. Its token stays the
     -- NEW one, which nobody holds: the original link is NOT restored, so a
-    -- failed mail leaves the old link exactly as an account refusal leaves it
-    -- and the holder learns nothing about an account (owner B, 2026-12-01).
+    -- failed mail leaves the old link exactly as a sent one leaves it (owner
+    -- B, 2026-12-01).
     -- The row stays pending and unexpired (the renewal's 30 days): the
     -- existing delivery retry may mail a fresh link, and registering with the
     -- invited address accepts it without a link (owner 2026-12-01: a failed
@@ -254,6 +263,12 @@ begin
     if v_row.delivery_bounced_at is not null then
       return 'bounced';
     end if;
+    -- Nor an address whose last failure was PERMANENT or whose delivery was
+    -- dead-lettered (review P3-4): the same answer the retry already gives.
+    if v_row.delivery_failure_class = 'PERMANENT'
+       or v_row.delivery_dead_lettered_at is not null then
+      return 'undeliverable';
+    end if;
     if coalesce(v_row.resend_count, 0) >= 3 then
       return 'resend_limit';
     end if;
@@ -265,28 +280,19 @@ begin
                      and a.created_at > now() - interval '24 hours') then
       return 'too_soon';
     end if;
-    -- A send in progress for the address: a short-lived refusal checked
-    -- BEFORE the account, so it does not depend on one.
+    -- A send in progress for the address: a short-lived refusal.
     if exists (select 1 from public.invitations o
                 where o.external_source_slug is not null
                   and lower(trim(o.invited_email)) = v_email
                   and o.delivery_reserved_at is not null) then
       return 'address_reserved';
     end if;
-    -- An account (or another live / accepted invitation) for the address: no
-    -- mail, and the held link is retired EXACTLY as a successful renewal
-    -- retires it (token replaced by one nobody holds, row stays expired). The
-    -- holder of the old link, the partner too, then sees the same thing in
-    -- both cases and learns nothing about an account (owner B, 2026-12-01).
-    if exists (select 1 from auth.users u where lower(u.email) = v_email) then
-      update public.invitations set token_hash = p_new_token_hash where id = v_row.id;
-      insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
-      values (null, 'resend_invitation_v1', 'invitations', v_row.id,
-        jsonb_build_object('result', 'link_retired', 'path', 'partner_renewal'));
-      return 'has_account';
-    end if;
-    -- The SAME predicate as reserve / reissue: only a mailed sibling that
-    -- expired unaccepted stops blocking the address.
+    -- No account check here (owner B; review P2-1): an account holder is
+    -- renewed and mailed like anyone else, so nothing that follows depends on
+    -- an account. The SAME predicate as reserve / reissue: only a mailed
+    -- sibling that expired unaccepted stops blocking the address. A live
+    -- mailed sibling: no mail, and the held link is retired as a renewal
+    -- retires it (token replaced by one nobody holds).
     if exists (select 1 from public.invitations o
                 where o.external_source_slug is not null
                   and o.id <> v_row.id
@@ -310,7 +316,9 @@ begin
            delivery_status        = 'not_sent',
            resend_count           = coalesce(resend_count, 0) + 1,
            delivery_reserved_at   = now(),
-           next_delivery_retry_at = null
+           next_delivery_retry_at = null,
+           first_opened_at        = null,
+           delivery_attempts      = 0
      where id = v_row.id;
 
     insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
@@ -501,11 +509,6 @@ begin
                    and lower(trim(o.invited_email)) = v_email
                    and o.delivery_reserved_at is not null) then
     v_reason := 'address_reserved';
-  -- 20261201061500: the address already has an account — no "join" mail.
-  -- The row stays stored; the person signs in through the partner's link.
-  elsif exists (select 1 from auth.users u
-                 where lower(u.email) = v_email) then
-    v_reason := 'has_account';
   end if;
 
   if v_reason is not null then

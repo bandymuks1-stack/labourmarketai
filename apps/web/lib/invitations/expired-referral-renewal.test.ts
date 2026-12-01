@@ -139,10 +139,19 @@ describe("P3.1 renewal — the app half", () => {
   });
 
   it("M1: an unreadable address after rotation mails nothing and releases the row", async () => {
-    const { deps, calls } = fakeDeps({ addressFor: async () => null });
+    const recorded: Array<[string, unknown]> = [];
+    const { deps, calls } = fakeDeps({
+      addressFor: async () => null,
+      recordAttempt: async (id, result) => {
+        recorded.push([id, result]);
+      },
+    });
     expect(await renewExpiredReferral({ token: OLD_TOKEN, locale: "en" }, deps)).toBe("delivery_failed");
     expect(calls.send).toHaveLength(0);
     expect(calls.release).toEqual([[ID, "b".repeat(64), sha256Hex(OLD_TOKEN)]]);
+    // P3-1: the failed attempt goes through the existing record path; nothing
+    // left, so the classifier files it TEMPORARY (retryable)
+    expect(recorded).toEqual([[ID, { status: "failed", reason: "address_unreadable" }]]);
   });
 
   it("a delivered renewal is never released", async () => {
@@ -345,31 +354,49 @@ describe("P3 — the database half (migration 20261201061500)", () => {
 
   it("(b) every reserve refusal is recorded internally with its reason", () => {
     expect(reserve).toMatch(/insert into public\.audit_logs[\s\S]*'reserve_external_referral_send_v1'[\s\S]*'reason', v_reason/);
-    for (const r of ["already_sent", "address_already_sent", "address_reserved", "has_account"]) {
+    for (const r of ["already_sent", "address_already_sent", "address_reserved"]) {
       expect(reserve).toContain("v_reason := '" + r + "'");
     }
   });
 
-  it("an existing account and a live mailed link for the address are refused", () => {
-    expect(partner).toMatch(/from auth\.users u where lower\(u\.email\) = v_email\) then\s+update public\.invitations set token_hash = p_new_token_hash where id = v_row\.id;[\s\S]{0,260}?return 'has_account'/);
+  it("a live mailed link or a send in progress for the address is refused; an account is not", () => {
     expect(partner).toMatch(/return 'address_already_sent'/);
     expect(partner).toMatch(/return 'address_reserved'/);
+    expect(partner).not.toMatch(/has_account/);
   });
 
-  it("owner B: an account refusal retires the held link exactly as a renewal does, without mail", () => {
-    for (const code of ["has_account", "address_already_sent"]) {
-      const head = partner.slice(0, partner.indexOf(`return '${code}'`));
-      const branch = head.slice(head.lastIndexOf(" then\n"));
-      expect(branch, code).toMatch(/update public\.invitations set token_hash = p_new_token_hash where id = v_row\.id;/);
-      expect(branch, code).toContain("'link_retired'");
-      // no status, expiry, count or reservation change: the row stays expired, nothing is mailed
-      expect(branch, code).not.toMatch(/expires_at|status\s*=|resend_count|delivery_reserved_at/);
-    }
-    // a short-lived reservation refusal comes before, and never depends on, the account
-    expect(partner.indexOf("return 'address_reserved'")).toBeLessThan(partner.indexOf("from auth.users u"));
+  it("owner B (review P1 / P2-1): nothing the partner can observe depends on an account", () => {
+    // intake: no account check in reserve, so 201 delivery sent / not_sent says nothing about one
+    expect(reserve).not.toMatch(/auth\.users/);
+    expect(reserve).not.toMatch(/has_account/);
+    // renewal: no account check, so an account holder is rotated and mailed
+    // like anyone else and the row's raw status (the 200 replay) is the same
+    expect(partner).not.toMatch(/auth\.users/);
+    // the one remaining refusal that retires the link is account-independent
+    const head = partner.slice(0, partner.indexOf("return 'address_already_sent'"));
+    const branch = head.slice(head.lastIndexOf(" then\n"));
+    expect(branch).toMatch(/update public\.invitations set token_hash = p_new_token_hash where id = v_row\.id;/);
+    expect(branch).toContain("'link_retired'");
+    expect(branch).not.toMatch(/expires_at|status\s*=|resend_count|delivery_reserved_at/);
     // a retirement is never restorable through the renewal-failed path
     expect(release).toContain("'token_rotated'");
     expect(release).not.toContain("link_retired");
+    // reissue keeps main's has_account refusal: it runs only for the internal
+    // retry / owner reprocess (never answered to the partner), and the retry
+    // candidates already exclude an address with an account
+    expect(reissue).toMatch(/return 'has_account'/);
+  });
+
+  it("P2-2: a rotation starts the new link's counters afresh; resend_count stays shared", () => {
+    const rotate = partner.slice(partner.indexOf("expires_at             = now() + interval '30 days'"), partner.lastIndexOf("'token_rotated'"));
+    expect(rotate).toMatch(/first_opened_at\s+= null/);
+    expect(rotate).toMatch(/delivery_attempts\s+= 0/);
+    expect(rotate).toMatch(/resend_count\s+= coalesce\(resend_count, 0\) \+ 1/);
+  });
+
+  it("P3-4: a permanent failure or a dead letter is not renewed, before any address check", () => {
+    expect(partner).toMatch(/v_row\.delivery_failure_class = 'PERMANENT'\s+or v_row\.delivery_dead_lettered_at is not null then\s+return 'undeliverable'/);
+    expect(partner.indexOf("return 'undeliverable'")).toBeLessThan(partner.indexOf("return 'address_reserved'"));
   });
 
   it("the inviter / organization path is the 20261021094000 body, unchanged", () => {
@@ -390,8 +417,7 @@ describe("P3 — the database half (migration 20261201061500)", () => {
     }
   });
 
-  it("P3.3: intake mails nobody who already has an account", () => {
-    expect(reserve).toMatch(/from auth\.users u\s+where lower\(u\.email\) = v_email\) then\s+v_reason := 'has_account'/);
+  it("P3.3: the reservation follows every refusal", () => {
     // the reservation is written only after every refusal
     expect(reserve.indexOf("return v_reason")).toBeLessThan(reserve.indexOf("set delivery_reserved_at = now()"));
   });
@@ -515,5 +541,16 @@ describe("P6.1 — opened (render) and started (human press) are separate", () =
     const branch = page.slice(page.indexOf('notice === "renew_requested"'), page.indexOf("readPublicInvitationPreview(token)"));
     expect(branch).toMatch(/renewRequested/);
     expect(branch).not.toMatch(/rpc\(|readPublicInvitationPreview/);
+  });
+});
+
+describe("review P3-2: release / mark that do not land are logged (codes only)", () => {
+  it("the wiring logs an error or an unexpected answer of mark and release", () => {
+    const app = read("apps/web/lib/invitations/expired-referral-renewal.ts");
+    const wiring = app.slice(app.indexOf("export function renewalDeps"));
+    expect(wiring).toMatch(/logRenewalStep\("mark", invitationId, error, data, "ok"\)/);
+    expect(wiring).toMatch(/logRenewalStep\("release", invitationId, error, data, "released"\)/);
+    const log = app.slice(app.indexOf("function logRenewalStep"), app.indexOf("export function renewalDeps"));
+    expect(log).not.toMatch(/email|token|address\b/i);
   });
 });
