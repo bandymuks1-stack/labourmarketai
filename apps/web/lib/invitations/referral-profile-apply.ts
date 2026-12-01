@@ -8,6 +8,7 @@ import {
   type ReviewDecision,
 } from "@/lib/invitations/model";
 import { detectNeedProfession } from "@/lib/market/need-skills";
+import { DECLARED_TRADE_HINTS, PROFESSION_HINTS_LT } from "@/lib/structuring/keywords";
 import { normalizeClaimLabel } from "@/lib/profile/skill-claim-extractor";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 import {
@@ -85,6 +86,13 @@ const NOT_A_TRADE = new Set([
 const MAX_TRADE_WORDS = 8;
 const MAX_TRADE_CHARS = 80;
 
+/** Whether declared words are an answer with content at all (not "Yes",
+ *  "On", a dash), within a skill phrase's length. Pure. */
+export function isAnswerWords(words: string): boolean {
+  const w = words.trim();
+  return w.length >= 2 && w.length <= 120 && !NOT_A_TRADE.has(w.toLowerCase());
+}
+
 /** Whether declared words can stand as a trade name (not an answer like
  *  "Yes", not a whole sentence). Pure. */
 export function isTradeWords(words: string): boolean {
@@ -94,17 +102,53 @@ export function isTradeWords(words: string): boolean {
   return w.split(/\s+/).length <= MAX_TRADE_WORDS;
 }
 
-/** The trade the declared words name: a registry slug when the code is one
- *  or the lexicon reads one from the code or the words; otherwise the words
+/** The canonical lexicon plus its declared-trade-field rows. */
+const DECLARED_ROWS = [...PROFESSION_HINTS_LT, ...DECLARED_TRADE_HINTS];
+/** Clause separators of a list of trades ("A, B", "A and B", "A / B", "A или B"). */
+const CLAUSE = /\s*[,;/+&]\s*|\s+(?:and|or|ir|arba|и|или|und|oder|en|of|oraz|och|samt|et|ou)\s+/iu;
+/** A line naming more trades than this is prose, not a list to store. */
+const MAX_TRADES_PER_LINE = 5;
+
+function registryTrade(text: string): string | null {
+  const slug = detectNeedProfession(text, DECLARED_ROWS);
+  return slug && REGISTRY.has(slug) ? slug : null;
+}
+
+/** EVERY registry trade a declared line names, in order (decision 0023: a
+ *  line naming several trades must not be narrowed to one). Each clause is
+ *  read whole; a clause whose words name two or more trades on their own
+ *  ("Плотник арматурщик бетонщик") is read word by word. Pure. */
+export function tradesNamedIn(text: string): string[] {
+  const out: string[] = [];
+  const add = (slug: string | null) => {
+    if (slug && !out.includes(slug)) out.push(slug);
+  };
+  for (const clause of text.split(CLAUSE)) {
+    const c = clause.trim();
+    if (!c) continue;
+    const byWord: string[] = [];
+    for (const w of c.split(/\s+/)) {
+      const slug = registryTrade(w);
+      if (slug && !byWord.includes(slug)) byWord.push(slug);
+    }
+    if (byWord.length >= 2) byWord.forEach(add);
+    else add(registryTrade(c) ?? byWord[0] ?? null);
+  }
+  return out.slice(0, MAX_TRADES_PER_LINE);
+}
+
+/** The trades the declared words name: registry slugs when the code is one
+ *  or the lexicon reads them from the code or the words; otherwise the words
  *  themselves (unclassified); null when there is nothing storable. Pure. */
 export function resolveDeclaredProfession(
   code: string | null,
   words: string,
-): { readonly slug: string } | { readonly label: string } | null {
-  if (code && REGISTRY.has(code)) return { slug: code };
-  const text = [code ? code.replace(/_/g, " ") : "", words].join(" ");
-  const detected = detectNeedProfession(text);
-  if (detected && REGISTRY.has(detected)) return { slug: detected };
+): { readonly slugs: readonly string[] } | { readonly label: string } | null {
+  if (code && REGISTRY.has(code)) return { slugs: [code] };
+  const slugs = [
+    ...new Set([...(code ? tradesNamedIn(code.replace(/_/g, " ")) : []), ...tradesNamedIn(words)]),
+  ].slice(0, MAX_TRADES_PER_LINE);
+  if (slugs.length > 0) return { slugs };
   // A bare partner code the lexicon cannot name (`scaffolder`, `installer`,
   // `finishing_worker`) is kept as its words, unclassified — never the raw
   // code, and never `other`, which names nothing.
@@ -120,7 +164,7 @@ export function resolveDeclaredProfession(
 
 /** What a decided item would put on the profile. Pure. */
 export type ProfileEffect =
-  | { readonly kind: "profession"; readonly slug: string }
+  | { readonly kind: "profession"; readonly slugs: readonly string[] }
   | { readonly kind: "own_words"; readonly label: string }
   | { readonly kind: "skill"; readonly label: string }
   | { readonly kind: "language"; readonly lang: WorkerLanguageCode };
@@ -136,10 +180,12 @@ export function itemProfileEffect(
     case "professions": {
       const r = resolveDeclaredProfession(code, words);
       if (!r) return null;
-      return "slug" in r ? { kind: "profession", slug: r.slug } : { kind: "own_words", label: r.label };
+      return "slugs" in r ? { kind: "profession", slugs: r.slugs } : { kind: "own_words", label: r.label };
     }
     case "skills":
-      return words.trim().length >= 2 ? { kind: "skill", label: words.trim() } : null;
+      // The same junk filter as a trade ("Yes", "On"), with room for a
+      // skill's longer phrase.
+      return isAnswerWords(words) ? { kind: "skill", label: words.trim() } : null;
     case "languages": {
       const lang = parseWorkerLanguage(declaredLanguageCode(words) ?? "");
       return lang ? { kind: "language", lang } : null;
@@ -152,7 +198,7 @@ export function itemProfileEffect(
 export function effectInProfile(effect: ProfileEffect, snap: ProfileSnapshot): boolean {
   switch (effect.kind) {
     case "profession":
-      return snap.professionSlugs.has(effect.slug);
+      return effect.slugs.every((slug) => snap.professionSlugs.has(slug));
     case "own_words":
       return snap.ownProfessionKeys.has(selfDeclaredProfessionKey(effect.label));
     case "skill":
@@ -218,7 +264,17 @@ export async function applyReferralDecision(
   try {
     switch (effect.kind) {
       case "profession":
-        return (await deps.addProfessionBySlug(effect.slug, !snap.hasPrimary)) ? "written" : "failed";
+      {
+        // Each named trade once; the first becomes the primary only when the
+        // person has none.
+        let primaryTaken = snap.hasPrimary;
+        for (const slug of effect.slugs) {
+          if (snap.professionSlugs.has(slug)) continue;
+          if (!(await deps.addProfessionBySlug(slug, !primaryTaken))) return "failed";
+          primaryTaken = true;
+        }
+        return "written";
+      }
       case "own_words": {
         const r = await deps.addOwnWords(effect.label);
         return r === "ok" ? "written" : r === "duplicate" ? "already_in_profile" : "failed";

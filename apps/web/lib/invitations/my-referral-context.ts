@@ -182,11 +182,15 @@ export function declaredProfessionSuggestions(ctx: MyReferralContext): DeclaredP
     const words = review?.decision === "corrected" && review.correction ? review.correction : item.label;
     const r = resolveDeclaredProfession(review?.decision === "corrected" ? null : (item.code ?? null), words);
     if (!r) continue;
-    const entry = "slug" in r ? { slug: r.slug, label: null } : { slug: null, label: r.label };
-    const key = entry.slug ? `s:${entry.slug}` : `l:${selfDeclaredProfessionKey(entry.label ?? "")}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(entry);
+    const entries = "slugs" in r
+      ? r.slugs.map((slug) => ({ slug, label: null }))
+      : [{ slug: null, label: r.label }];
+    for (const entry of entries) {
+      const key = entry.slug ? `s:${entry.slug}` : `l:${selfDeclaredProfessionKey(entry.label ?? "")}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(entry);
+    }
     if (out.length >= 20) break;
   }
   return out;

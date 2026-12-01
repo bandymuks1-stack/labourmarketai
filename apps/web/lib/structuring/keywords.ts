@@ -2457,25 +2457,6 @@ export const PROFESSION_HINTS_LT: { slug: string; needles: string[]; notWhen?: s
       "machine operator",
     ],
   },
-  // ENGLISH TRADE NOUNS AND PARTNER CODES (Nonstop referral P2, 2026-12-01).
-  // A partner's questionnaire sends codes (`site_labourer`, read as words
-  // with the underscore folded to a space) and English or French trade
-  // names ("Electrician", "Drywall installer", "électricien"). Measured on
-  // production referrals; each needle is a trade noun, never an everyday
-  // word. Deliberately absent: scaffolder, installer and finishing worker —
-  // the registry has no such trade, and "finishing" spans plasterer, painter
-  // and tiler, so those stay the person's words rather than a narrowed guess.
-  { slug: "general_laborer", needles: ["labourer", "laborer", "groundwork"] },
-  { slug: "heavy_equipment_operator", needles: ["excavator"] },
-  { slug: "carpenter", needles: ["carpenter"] },
-  { slug: "rebar_worker", needles: ["reinforcement worker", "rebar", "steel fixer"] },
-  { slug: "production_worker", needles: ["industrial worker", "factory worker", "production worker"] },
-  { slug: "electrician", needles: ["electrician", "electricien"] },
-  { slug: "welder", needles: ["welder"] },
-  { slug: "plumber", needles: ["plumber"] },
-  { slug: "drywaller", needles: ["drywall"] },
-  { slug: "tiler", needles: ["tiler"] },
-  { slug: "roofer", needles: ["roofer"] },
 ];
 
 /** Higher-level work directions surfaced as a separate suggestion bucket. */
@@ -3220,4 +3201,30 @@ export const ACTIVITY_HINTS_EN: typeof ACTIVITY_HINTS_LT = [
     label: "Cashier / retail",
     needles: ["cashier", "store", "retail", "shop"],
   },
+];
+
+/**
+ * DECLARED TRADE FIELDS ONLY (Nonstop referral P2, 2026-12-01) — English and
+ * French trade nouns and partner codes, read ONLY where a person or a partner
+ * filled in a trade field (`resolveDeclaredProfession`), together with
+ * PROFESSION_HINTS_LT. Deliberately NOT part of PROFESSION_HINTS_LT: that
+ * lexicon also reads vacancy titles and free prose, where these substrings
+ * misfire ("tekstiler"/"ventiler" → tiler, the company "Carpenter" in a
+ * Swedish title, French "collaborer"/"élaborer" → laborer). A partner code is
+ * read with `_` folded to a space (`site_labourer` → "site labourer").
+ * Absent on purpose: scaffolder, installer, finishing worker (no registry
+ * trade; "finishing" spans plasterer, painter and tiler) and "tiler" (the
+ * partner's `tiler` is a registry code and resolves directly).
+ */
+export const DECLARED_TRADE_HINTS: { slug: string; needles: string[]; notWhen?: string[] }[] = [
+  { slug: "general_laborer", needles: ["labourer", "laborer", "groundwork"], notWhen: ["elaborer", "collaborer"] },
+  { slug: "heavy_equipment_operator", needles: ["excavator"] },
+  { slug: "carpenter", needles: ["carpenter"] },
+  { slug: "rebar_worker", needles: ["reinforcement worker", "rebar", "steel fixer"] },
+  { slug: "production_worker", needles: ["industrial worker", "factory worker", "production worker"] },
+  { slug: "electrician", needles: ["electrician", "electricien"] },
+  { slug: "welder", needles: ["welder"] },
+  { slug: "plumber", needles: ["plumber"] },
+  { slug: "drywaller", needles: ["drywall"] },
+  { slug: "roofer", needles: ["roofer"] },
 ];

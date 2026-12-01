@@ -28,6 +28,8 @@ import { declaredLanguageCode } from "@/lib/cv/structured-parse";
 import { normalizeClaimLabel } from "@/lib/profile/skill-claim-extractor";
 import { selfDeclaredProfessionKey } from "@/lib/worker/self-declared-profession";
 import { createFakeSupabase, type FakeRow } from "@/lib/test/fake-supabase";
+import { detectNeedProfession } from "@/lib/market/need-skills";
+import { tradesNamedIn } from "@/lib/invitations/referral-profile-apply";
 
 /**
  * NONSTOP REFERRAL P2 — a confirmed declared trade reaches search and
@@ -279,7 +281,7 @@ describe("the lexicon reads every Nonstop code", () => {
     ["reinforcement_worker", "rebar_worker"],
     ["industrial_worker", "production_worker"],
   ])("%s → %s", (code, slug) => {
-    expect(resolveDeclaredProfession(code, code)).toEqual({ slug });
+    expect(resolveDeclaredProfession(code, code)).toEqual({ slugs: [slug] });
   });
 
   it.each([
@@ -288,6 +290,52 @@ describe("the lexicon reads every Nonstop code", () => {
     ["finishing_worker", "Finishing worker"],
   ])("%s has no registry trade: kept as words, never a guess", (code, label) => {
     expect(resolveDeclaredProfession(code, code)).toEqual({ label });
+  });
+});
+
+describe("the declared-trade needles never leak into the shared lexicon", () => {
+  // PROFESSION_HINTS_LT also reads vacancy titles and prose: none of these
+  // may become a trade there (review of #3888).
+  it.each([
+    "tekstiler",
+    "ventiler",
+    "hjemmetekstiler",
+    "reptil",
+    "Carpenter i Gislaved söker Account Manager",
+    "Underhållstekniker till Carpenter",
+    "Nous allons collaborer et élaborer le projet",
+  ])("shared lexicon: %s names no trade from the new needles", (text) => {
+    expect(["tiler", "carpenter", "general_laborer"]).not.toContain(detectNeedProfession(text));
+  });
+
+  it("the declared-trade reader does not read French verbs as a labourer, nor textile words as a tiler", () => {
+    expect(tradesNamedIn("J'aime collaborer et élaborer")).toEqual([]);
+    expect(tradesNamedIn("tekstiler")).toEqual([]);
+    expect(tradesNamedIn("site labourer")).toEqual(["general_laborer"]);
+  });
+});
+
+describe("a line naming several trades is not narrowed to one", () => {
+  it("clauses: \"Warehouse worker and delivery driver\"-style lists name every trade", () => {
+    expect(tradesNamedIn("Electrician, welder and plumber")).toEqual(["electrician", "welder", "plumber"]);
+  });
+  it("words: a space-separated list of trades is read word by word", () => {
+    expect(tradesNamedIn("Плотник арматурщик бетонщик")).toEqual(["carpenter", "rebar_worker", "concrete_worker"]);
+  });
+  it("a confirmed list writes each trade once; the first becomes the primary only when none exists", async () => {
+    const t = tables();
+    const { outcome, calls } = await decide(t, "professions:0", "corrected", { correction: "Electrician and welder" });
+    expect(outcome).toBe("written");
+    expect(calls).toEqual(["profession:electrician:primary", "profession:welder:direction"]);
+  });
+});
+
+describe("a skill answer that is not a skill is never stored", () => {
+  it("a confirmed \"Yes\" as a skill writes nothing", async () => {
+    const t = tables();
+    const { outcome, calls } = await decide(t, "skills:0", "corrected", { correction: "Yes" });
+    expect(outcome).toBe("not_written_invalid");
+    expect(calls).toEqual([]);
   });
 });
 
