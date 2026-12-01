@@ -10,7 +10,6 @@ import {
 import { guardedSendTransactionalEmail } from "@/lib/email/send-ledger-store";
 import { recordDeliveryAttempt } from "@/lib/invitations/delivery-attempts";
 import { getTranslations } from "next-intl/server";
-import { activeLocales } from "@/lib/i18n/config";
 import type { ExternalReferralSource } from "@/lib/invitations/external-sources";
 import {
   toDeclaredContext,
@@ -19,6 +18,8 @@ import {
 import {
   buildInvitationBody,
   buildInvitationSubject,
+  emailOnlyTranslator,
+  planInvitationLanguage,
 } from "@/lib/invitations/email-content";
 import { buildInviteLink } from "@/lib/invitations/model";
 
@@ -69,13 +70,11 @@ function asAny(c: SupabaseClient<any, any, any>): any {
   return c;
 }
 
+/** A partner referral's term; the mail states the same number. */
+const REFERRAL_EXPIRY_DAYS = 30;
+
 function sha256Hex(value: string): string {
   return createHash("sha256").update(value).digest("hex");
-}
-
-function recipientLocale(envelope: ExternalWorkerReferralV1): string {
-  const l = envelope.locale ?? "";
-  return (activeLocales as readonly string[]).includes(l) ? l : "en";
 }
 
 /**
@@ -101,7 +100,10 @@ export async function receiveExternalReferral(input: {
 }): Promise<ReceiveReferralResult> {
   const { source, envelope } = input;
   const token = randomBytes(32).toString("base64url");
-  const locale = recipientLocale(envelope);
+  // The person's chosen language is stored as chosen; the link opens the
+  // routed interface (planInvitationLanguage).
+  const language = planInvitationLanguage(envelope.locale);
+  const locale = language.routeLocale;
 
   const admin = createAdminClient();
   const { data, error } = await asAny(admin).rpc("receive_external_referral_v1", {
@@ -110,11 +112,11 @@ export async function receiveExternalReferral(input: {
     p_token_hash: sha256Hex(token),
     p_invited_email: envelope.worker.contact.email ?? null,
     p_invited_name: envelope.worker.contact.name ?? null,
-    p_locale: locale,
+    p_locale: envelope.locale ?? locale,
     p_declared_context: toDeclaredContext(envelope),
     p_consent: envelope.consent,
     p_required_consent_version: source.consentVersion,
-    p_expires_in_days: 30,
+    p_expires_in_days: REFERRAL_EXPIRY_DAYS,
   });
   if (error) {
     if (error.code === "42883" || error.code === "42P01") {
@@ -153,11 +155,18 @@ export async function receiveExternalReferral(input: {
   let delivery: "sent" | "delivery_failed" | "not_sent" = "not_sent";
   const email = envelope.worker.contact.email;
   if (email && isTransactionalEmailConfigured() && (await mayMailAddress(admin, invitationId))) {
-    const tEmail = await getTranslations({ locale, namespace: "invitations.email" });
+    const tEmail =
+      emailOnlyTranslator(language.emailLocale) ??
+      (await getTranslations({ locale: language.emailLocale, namespace: "invitations.email" }));
     const sent = await guardedSendTransactionalEmail({
       to: email,
       subject: buildInvitationSubject(tEmail, "join_platform"),
-      text: buildInvitationBody(tEmail, { link: inviteUrl, personalMessage: null }),
+      text: buildInvitationBody(tEmail, {
+        link: inviteUrl,
+        personalMessage: null,
+        interfaceLanguages: language.interfaceLanguages,
+        validDays: REFERRAL_EXPIRY_DAYS,
+      }),
     }, { kind: "invitation", requireLedger: true });
     // A synthetic QA plus-address is never mailed by design: it stays not_sent.
     if (sent.status !== "suppressed_synthetic_address") {

@@ -96,6 +96,16 @@ owner activates it only after the translations are complete and verified
 (recorded in `CATALOGS_AWAITING_OWNER_VERIFICATION`). Until then `/uk` goes to
 English, never Russian.
 
+**Update 2026-12-01 (Nonstop referral P5):** partner-referred invitations follow
+the person's chosen language. An active locale is used end to end (mail, invite
+page, sign-up, onboarding). While `uk` is not in `activeLocales`, a Ukrainian
+referral gets the Ukrainian invitation mail from
+`apps/web/lib/invitations/email-uk.json` (mail strings only, same keys and ICU
+arguments as `en`) and the English interface. Any other language (`da`, `fr`,
+`it`, `fi`, …) gets the English mail. In both cases the mail names the
+interface languages. Code: `planInvitationLanguage` in
+`lib/invitations/email-content.ts`.
+
 ---
 
 ## 3. PER-JOURNEY MATRIX
