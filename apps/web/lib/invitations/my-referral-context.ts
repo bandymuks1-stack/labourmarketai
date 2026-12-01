@@ -37,12 +37,34 @@ export type MyReferralContextRead =
   | { readonly status: "ok"; readonly items: readonly MyReferralContext[] }
   | { readonly status: "unavailable" };
 
+/**
+ * Before this instant a confirmation was RECORDED but never written to the
+ * profile (the review wrote nothing until Nonstop referral P2). Such a
+ * confirmation of a trade, skill or language is offered to the person AGAIN —
+ * their earlier answer is not applied on their behalf (owner: no automatic
+ * change to existing profiles), and confirming again writes it. A rejection
+ * stands as given. Set to the P2 merge day; a later confirmation is never
+ * re-asked.
+ */
+export const REFERRAL_PROFILE_WRITES_SINCE = "2026-12-01T00:00:00.000Z";
+
+const PROFILE_GROUPS = ["professions:", "written_professions:", "skills:", "languages:"];
+
+/** Whether a stored decision must be asked again (see above). Pure. */
+export function decisionNeedsReconfirmation(key: string, decision: unknown, at: unknown): boolean {
+  if (decision !== "accepted" && decision !== "corrected") return false;
+  if (!PROFILE_GROUPS.some((g) => key.startsWith(g))) return false;
+  const t = typeof at === "string" ? Date.parse(at) : NaN;
+  // No time on record: the decision predates P2 by construction.
+  return !Number.isFinite(t) || t < Date.parse(REFERRAL_PROFILE_WRITES_SINCE);
+}
+
 function readReviews(raw: unknown): MyReferralContext["reviews"] {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: Record<string, { decision: ReviewDecision; correction: string | null }> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    const d = (v as { decision?: unknown; correction?: unknown } | null) ?? null;
-    if (d && isReviewDecision(d.decision)) {
+    const d = (v as { decision?: unknown; correction?: unknown; at?: unknown } | null) ?? null;
+    if (d && isReviewDecision(d.decision) && !decisionNeedsReconfirmation(k, d.decision, d.at)) {
       out[k] = {
         decision: d.decision,
         correction: typeof d.correction === "string" ? d.correction : null,

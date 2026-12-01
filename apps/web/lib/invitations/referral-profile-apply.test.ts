@@ -17,7 +17,7 @@ import {
   planReferralProfileWrite,
   type ReferralProfileDeps,
 } from "@/lib/invitations/referral-profile-apply";
-import { toMyReferralContext } from "@/lib/invitations/my-referral-context";
+import { decisionNeedsReconfirmation, toMyReferralContext } from "@/lib/invitations/my-referral-context";
 import { createFakeSupabase, type FakeRow } from "@/lib/test/fake-supabase";
 
 /**
@@ -273,7 +273,10 @@ describe("the declaration's items and the person's own read", () => {
       external_source_slug: SOURCE,
       state: "accepted",
       declared_context: DECLARED,
-      context_review: { "professions:0": { decision: "accepted" }, "professions:1": { decision: "rejected" } },
+      context_review: {
+        "professions:0": { decision: "accepted", at: "2026-12-02T10:00:00Z" },
+        "professions:1": { decision: "rejected", at: "2026-11-20T10:00:00Z" },
+      },
     });
     expect(accepted?.undecided).toBe(declaredContextItems(DECLARED).length - 2);
     expect(accepted?.freeText).not.toContain("Profession (as written)");
@@ -285,6 +288,27 @@ describe("the declaration's items and the person's own read", () => {
       context_review: null,
     });
     expect(pending?.undecided).toBe(0);
+  });
+});
+
+describe("existing workers: nothing is applied for them; an earlier confirmation is asked again", () => {
+  it("a trade confirmed BEFORE P2 (recorded, never written) is offered again; a rejection stands", () => {
+    const ctx = toMyReferralContext({
+      invitation_id: "i-3",
+      external_source_slug: SOURCE,
+      state: "accepted",
+      declared_context: DECLARED,
+      context_review: {
+        "professions:0": { decision: "accepted", at: "2026-11-10T09:00:00Z" },
+        "professions:1": { decision: "rejected", at: "2026-11-10T09:00:00Z" },
+        "sectors:0": { decision: "accepted", at: "2026-11-10T09:00:00Z" },
+      },
+    });
+    expect(ctx?.reviews["professions:0"]).toBeUndefined();
+    expect(ctx?.reviews["professions:1"]?.decision).toBe("rejected");
+    expect(ctx?.reviews["sectors:0"]?.decision).toBe("accepted");
+    expect(decisionNeedsReconfirmation("professions:0", "accepted", "2026-12-01T08:00:00Z")).toBe(false);
+    expect(decisionNeedsReconfirmation("skills:0", "corrected", undefined)).toBe(true);
   });
 });
 
