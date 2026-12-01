@@ -44,6 +44,7 @@ export type AttachmentCdnPurgeResult = {
 
 /** Upper bound of objects one removal purges (a thread page reads 500). */
 export const CDN_PURGE_MAX_OBJECTS = 2000;
+const READ_PAGE = 1000;
 const CONCURRENCY = 4;
 const ATTEMPTS = 2;
 
@@ -70,18 +71,28 @@ export async function purgeConversationAttachmentCdn(
   conversationId: string,
   client: PurgeClient = createAdminClient() as unknown as PurgeClient,
 ): Promise<AttachmentCdnPurgeResult> {
-  const { data, error } = await asAny(client)
-    .from("conversation_message_attachments")
-    .select("storage_path")
-    .eq("conversation_id", conversationId)
-    .limit(CDN_PURGE_MAX_OBJECTS);
-  if (error) {
-    console.error("[communication] attachment CDN purge: path read failed:", error.code ?? "unknown");
-    return { status: "error", purged: 0, failed: 0 };
+  // Paged under the server's 1000-row cap (row-cap-1000 guard), in id order so
+  // pages neither skip nor repeat a row.
+  const rows: { storage_path?: string | null }[] = [];
+  for (let from = 0; from < CDN_PURGE_MAX_OBJECTS; from += READ_PAGE) {
+    const to = Math.min(from + READ_PAGE, CDN_PURGE_MAX_OBJECTS) - 1;
+    const { data, error } = await asAny(client)
+      .from("conversation_message_attachments")
+      .select("storage_path")
+      .eq("conversation_id", conversationId)
+      .order("id")
+      .range(from, to);
+    if (error) {
+      console.error("[communication] attachment CDN purge: path read failed:", error.code ?? "unknown");
+      return { status: "error", purged: 0, failed: 0 };
+    }
+    const page = (data ?? []) as { storage_path?: string | null }[];
+    rows.push(...page);
+    if (page.length < to - from + 1) break;
   }
   const paths = [
     ...new Set(
-      ((data ?? []) as { storage_path?: string | null }[])
+      rows
         .map((r) => r.storage_path)
         .filter((p): p is string => typeof p === "string" && p.startsWith(`${conversationId}/`)),
     ),
