@@ -122,7 +122,11 @@ already has an account signs in through it.
 A mailed invitation that expired unaccepted no longer blocks a new referral:
 a new `leadId` for that address is mailed again. On the expired invitation's
 own page the person can ask for one new link, sent only to the invited
-address, at most once per 24 hours and three times per invitation.
+address, at most once per 24 hours and three times per invitation. Pressing it
+retires the old link whether or not a new one is mailed (an address that
+already has an account gets no mail), and the page answers the same way at
+the same speed, so the holder of the old link cannot tell whether the address
+has an account.
 
 | Status | Body | Meaning |
 |---|---|---|
