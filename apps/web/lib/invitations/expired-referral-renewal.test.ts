@@ -123,7 +123,7 @@ describe("P3.1 renewal — the app half", () => {
     expect(calls.renew).toHaveLength(0);
   });
 
-  it("M1: a failed or thrown send puts the row back to expired (keyed by the NEW token)", async () => {
+  it("M1: a failed or thrown send releases the row (keyed by the NEW token) and records the attempt", async () => {
     for (const send of [
       async () => {
         throw new Error("smtp down");
@@ -138,7 +138,7 @@ describe("P3.1 renewal — the app half", () => {
     }
   });
 
-  it("M1: an unreadable address after rotation mails nothing and puts the row back to expired", async () => {
+  it("M1: an unreadable address after rotation mails nothing and releases the row", async () => {
     const { deps, calls } = fakeDeps({ addressFor: async () => null });
     expect(await renewExpiredReferral({ token: OLD_TOKEN, locale: "en" }, deps)).toBe("delivery_failed");
     expect(calls.send).toHaveLength(0);
@@ -253,9 +253,13 @@ describe("P3 — the database half (migration 20261201061500)", () => {
     expect(partner).toMatch(/resend_count\s+= coalesce\(resend_count, 0\) \+ 1/);
   });
 
-  it("M1: renewal failed -> back to expired, status kept, reservation released, only a fresh renewal", () => {
-    expect(release).toMatch(/set expires_at\s+= now\(\),\s+delivery_reserved_at = null,\s+delivery_status\s+= 'delivery_failed'/);
+  it("M1: renewal failed -> reservation released, delivery failed, row stays pending and unexpired", () => {
+    expect(release).toMatch(/set delivery_reserved_at = null,\s+delivery_status\s+= 'delivery_failed'\s+where/);
+    // owner 2026-12-01: a failed send never leaves the person unable to
+    // register — the row keeps the renewal's 30-day expiry and its status
+    expect(release).not.toMatch(/expires_at\s+= now\(\)/);
     expect(release).not.toMatch(/\bstatus\s*=\s*'expired'/);
+    expect(release).toMatch(/and i\.status = 'pending'\s+and i\.expires_at > now\(\)/);
     expect(release).toMatch(/i\.id = p_invitation_id\s+and i\.token_hash = p_current_token_hash/);
     expect(release).toMatch(/a\.payload ->> 'path' = 'partner_renewal'[\s\S]*?and a\.created_at > now\(\) - interval '1 hour'/);
     expect(release).toMatch(/i\.delivery_status <> 'sent'/);
@@ -277,6 +281,36 @@ describe("P3 — the database half (migration 20261201061500)", () => {
     const renewal = partner.slice(partner.indexOf("return 'released'"));
     expect(renewal).toMatch(/where token_hash = p_current_token_hash for update/);
     expect(renewal).not.toMatch(/p_invitation_id/);
+  });
+
+  it("owner 2026-12-01: after a failed renewal mail the EXISTING retry and registration still reach the row", () => {
+    // The released row (partner, pending, delivery_failed, unexpired, not
+    // reserved) meets every row condition of the existing retry candidates;
+    // a TEMPORARY failure with a retry time (recorded by the app) and the
+    // existing exclusions (opened, bounced, account, live sibling) decide.
+    for (const fn of ["invitation_delivery_retry_candidates_v1", "invitation_delivery_retry_candidates_v2"]) {
+      const body = fnBody(MIGRATION, fn);
+      expect(body, fn).toMatch(/i\.status = 'pending'/);
+      expect(body, fn).toMatch(/i\.delivery_status = 'delivery_failed'/);
+      expect(body, fn).toMatch(/i\.delivery_failure_class = 'TEMPORARY'/);
+      expect(body, fn).toMatch(/i\.delivery_reserved_at is null/);
+      expect(body, fn).toMatch(/\(i\.expires_at is null or i\.expires_at > now\(\)\)/);
+    }
+    // the app records the failed renewal mail WITH a retry time (path resend)
+    const app = read("apps/web/lib/invitations/expired-referral-renewal.ts");
+    const wiring = app.slice(app.indexOf("recordAttempt: async"));
+    expect(wiring).toMatch(/path: "resend",[\s\S]*?autoRetry: true/);
+    expect(wiring).not.toMatch(/autoRetry: false/);
+    // registering with the invited address accepts a pending, unexpired
+    // join_platform row without a link (the existing addressed door)
+    const list = read("supabase/migrations/20261027231000_list_invitations_for_me_source_slug_v1.sql");
+    expect(list).toMatch(/i\.status = 'pending'\s+and i\.expires_at > now\(\)/);
+  });
+
+  it("owner B holds after the change: the failed release never brings the old hash back", () => {
+    expect(release).not.toMatch(/set token_hash|token_hash\s*=\s*p_new_token_hash\s*,/);
+    expect(MIGRATION).toMatch(/It is never put back on the row\./);
+    expect(MIGRATION).not.toMatch(/what a failed renewal restores/);
   });
 
   it("Codex P2: the app hands the release the original hash of the link the person holds", async () => {

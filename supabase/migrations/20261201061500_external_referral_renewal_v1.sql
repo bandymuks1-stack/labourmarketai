@@ -69,12 +69,19 @@
 --       the action calls the same path once more with the row id, the new
 --       hash and the ORIGINAL hash; the row (found by id AND the new token,
 --       renewed within the hour, the original hash matching the one the
---       renewal recorded in its audit row) goes back to expired
---       (expires_at = now(), status kept), its reservation is released,
+--       renewal recorded in its audit row) has its reservation released and
 --       delivery_status 'delivery_failed'. It keeps the NEW token, which
---       nobody holds: the old link is not restored, so a failed mail looks
---       the same as an account refusal (owner B, 2026-12-01). The renewal's
---       audit row keeps counting for 24 h.
+--       nobody holds: the old link is not restored, so for the holder of the
+--       old link a failed mail looks the same as an account refusal (owner B,
+--       2026-12-01). The row STAYS pending with the renewal's 30-day expiry
+--       (owner 2026-12-01: a failed send must not leave the person unable to
+--       register), so the EXISTING mechanisms carry it on: the automatic
+--       delivery retry (invitation_delivery_retry_candidates_v1/_v2 pick a
+--       TEMPORARY failure once the action records it with a retry time) mails
+--       a fresh link to the invited address, and registering with that address
+--       accepts the referral without any link (list_invitations_for_me_v1 /
+--       accept_invitation_by_id_v2, pending and unexpired rows only). The
+--       renewal's audit row keeps counting for 24 h.
 --     Nothing calls this path automatically: only a person pressing the button
 --     on the expired page. OWNER DECISION 2026-12-01 (a): this covers the
 --     historical expired rows too — one link per press of the person's own
@@ -163,11 +170,15 @@ begin
     -- RENEWAL FAILED (p_invitation_id given): the mail of a renewal just made
     -- did not go out. Called with the row id, the NEW hash as
     -- p_current_token_hash and the ORIGINAL hash as p_new_token_hash (proof:
-    -- only the original hash the renewal itself recorded is accepted). The row
-    -- goes back to expired and its reservation is released. Its token stays
-    -- the NEW one, which nobody holds: the original link is NOT restored, so a
+    -- only the original hash the renewal itself recorded is accepted). Its
+    -- reservation is released and the failure recorded. Its token stays the
+    -- NEW one, which nobody holds: the original link is NOT restored, so a
     -- failed mail leaves the old link exactly as an account refusal leaves it
     -- and the holder learns nothing about an account (owner B, 2026-12-01).
+    -- The row stays pending and unexpired (the renewal's 30 days): the
+    -- existing delivery retry may mail a fresh link, and registering with the
+    -- invited address accepts it without a link (owner 2026-12-01: a failed
+    -- send never leaves the person unable to register).
     -- The renewal's audit row keeps counting for the 24 h rule.
     if p_invitation_id is not null then
       if p_current_token_hash !~ '^[0-9a-f]{64}$'
@@ -175,8 +186,7 @@ begin
         return 'invalid_token_hash';
       end if;
       update public.invitations i
-         set expires_at           = now(),
-             delivery_reserved_at = null,
+         set delivery_reserved_at = null,
              delivery_status      = 'delivery_failed'
        where i.id = p_invitation_id
          and i.token_hash = p_current_token_hash
@@ -185,6 +195,7 @@ begin
          and i.organization_id is null
          and i.accepted_at is null
          and i.status = 'pending'
+         and i.expires_at > now()
          and i.delivery_status <> 'sent'
          and exists (select 1 from public.audit_logs a
                       where a.entity = 'invitations'
@@ -306,8 +317,9 @@ begin
     values (null, 'resend_invitation_v1', 'invitations', v_row.id,
       jsonb_build_object('result', 'token_rotated', 'path', 'partner_renewal',
                          'resend_count', coalesce(v_row.resend_count, 0) + 1,
-                         -- sha256 of the link the person holds (never the
-                         -- token): what a failed renewal restores.
+                         -- sha256 of the link the person held (never the
+                         -- token): the proof a failed-renewal release must
+                         -- present. It is never put back on the row.
                          'previous_token_hash', p_current_token_hash));
     return v_row.id::text;
   end if;

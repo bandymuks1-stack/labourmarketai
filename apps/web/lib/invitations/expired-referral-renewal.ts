@@ -28,7 +28,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
  *     `get_invitation_signup_context_v1` — never an address from the page.
  *   - The database decides everything: expired partner row, consent, no
  *     account, no live link for the address, at most once per 24 h and three
- *     times per row. The old token stops working on success.
+ *     times per row. The old token stops working whatever happens next.
+ *   - A mail that does not go out never leaves the person without a way in
+ *     (owner 2026-12-01): the row stays pending with the renewal's expiry and a
+ *     token nobody holds, so the EXISTING delivery retry mails a fresh link
+ *     (a TEMPORARY failure is recorded with a retry time) and registering with
+ *     the invited address accepts the referral without any link.
  *   - The caller shows ONE response whatever happened: the result here is for
  *     tests and logs only, never rendered.
  *   - Nothing here runs without that press: no cron, no batch, no historical
@@ -52,9 +57,11 @@ export type RenewalDeps = {
   readonly send: (to: string, locale: string, link: string) => Promise<TransactionalSendResult>;
   readonly mark: (invitationId: string, outcome: "sent" | "not_sent") => Promise<void>;
   /** The renewal's mail did not go out: resend_invitation_v1's renewal-failed
-   *  path (the original hash is the proof) puts the row back to expired and
-   *  releases the reservation. The old link is NOT restored, so a failed mail
-   *  looks the same as an account refusal (owner B, 2026-12-01). */
+   *  path (the original hash is the proof) releases the reservation and marks
+   *  the delivery failed. The old link is NOT restored, so for its holder a
+   *  failed mail looks the same as an account refusal (owner B, 2026-12-01);
+   *  the row stays pending, so the delivery retry and registering with the
+   *  invited address still reach it (owner 2026-12-01). */
   readonly release: (invitationId: string, newHash: string, originalHash: string) => Promise<void>;
   readonly recordAttempt: (invitationId: string, result: TransactionalSendResult) => Promise<void>;
 };
@@ -82,7 +89,8 @@ export async function renewExpiredReferral(
   const link = buildInviteLink(CANONICAL_ORIGIN, input.locale, token);
   const to = await deps.addressFor(token);
   if (!to) {
-    // Rotated but unreadable: back to expired, mail nothing.
+    // Rotated but unreadable: release, mail nothing (registering with the
+    // invited address still accepts the pending row).
     await deps.release(renewed.id, hash, originalHash);
     return "delivery_failed";
   }
@@ -164,7 +172,10 @@ export function renewalDeps(): RenewalDeps {
         path: "resend",
         result,
         attempts: 1,
-        autoRetry: false,
+        // The existing partner-referral retry (invitation_delivery_retry_candidates)
+        // takes a TEMPORARY failure from here: it mails a fresh link to the
+        // invited address. Never the old link (its hash is gone from the row).
+        autoRetry: true,
         client: admin,
       });
     },

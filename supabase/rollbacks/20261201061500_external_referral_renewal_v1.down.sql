@@ -11,9 +11,13 @@
 -- Rows renewed meanwhile keep their new token, expiry and resend_count: those
 -- are real requests from the invited person, and the link they were mailed
 -- must keep working. Their audit rows stay (audit_logs is append-only).
--- Rows whose link was retired by a refusal or a failed renewal stay retired
--- (expired, a token nobody holds); their 'link_retired' / 'renewal_failed'
--- audit rows stay too. Nothing to undo: those links were already expired.
+-- Rows whose link was retired by a refusal stay retired (expired, a token
+-- nobody holds); their 'link_retired' audit rows stay too. Nothing to undo:
+-- those links were already expired. A row whose renewal mail failed keeps its
+-- token nobody holds and stays pending until its 30-day expiry, so the
+-- delivery retry (candidates v1/v2, restored below unchanged in that respect)
+-- and registering with the invited address still reach it; its
+-- 'renewal_failed' audit row stays.
 
 begin;
 

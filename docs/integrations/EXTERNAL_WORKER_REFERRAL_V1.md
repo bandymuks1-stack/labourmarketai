@@ -126,7 +126,9 @@ address, at most once per 24 hours and three times per invitation. Pressing it
 retires the old link whether or not a new one is mailed (an address that
 already has an account gets no mail), and the page answers the same way at
 the same speed, so the holder of the old link cannot tell whether the address
-has an account.
+has an account. If the new link's mail fails, the invitation stays open: the
+usual delivery retry mails a fresh link to the invited address, and the person
+who registers with that address gets the referral without any link.
 
 | Status | Body | Meaning |
 |---|---|---|
