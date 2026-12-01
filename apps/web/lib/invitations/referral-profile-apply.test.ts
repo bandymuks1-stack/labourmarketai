@@ -29,6 +29,7 @@ import {
   readProfileSnapshot,
   readReferralFeed,
   settleReview,
+  stampReferralItemApplied,
   toMyReferralContext,
 } from "@/lib/invitations/my-referral-context";
 import { declaredLanguageCode } from "@/lib/cv/structured-parse";
@@ -761,9 +762,68 @@ describe("an APPLIED confirmation is not offered again (reviewer P2 on #3888)", 
     const actions = readFileSync(join(APP, "lib/invitations/actions.ts"), "utf8");
     const body = actions.slice(actions.indexOf("export async function reviewReferralContextAction"));
     const applyAt = body.indexOf("applyRecordedReferralDecision(supabase");
-    const stampAt = body.indexOf('rpc("mark_referral_context_applied_v1"');
+    const stampAt = body.indexOf("stampReferralItemApplied(supabase");
     expect(stampAt).toBeGreaterThan(applyAt);
     expect(body.slice(applyAt, stampAt)).toMatch(/if \(profile === "written" \|\| profile === "already_in_profile"\)/);
+  });
+});
+
+describe("a failed applied stamp is retried once at once (review P3 on #3888, owner variant 1)", () => {
+  type Answer = { data?: unknown; error?: { code?: string } | null } | "throw";
+  function stub(answers: Answer[]) {
+    const calls: Array<{ fn: string; args: unknown }> = [];
+    return {
+      calls,
+      sb: {
+        rpc: async (fn: string, args: unknown) => {
+          calls.push({ fn, args });
+          const a = answers.shift() ?? { data: { outcome: "applied" }, error: null };
+          if (a === "throw") throw new Error("network");
+          return { data: a.data ?? null, error: a.error ?? null };
+        },
+      },
+    };
+  }
+  const ARGS = { p_invitation_id: "i-1", p_item_key: "professions:0" };
+
+  it("a stamp that lands first time is written once", async () => {
+    const { sb, calls } = stub([{ data: { outcome: "applied" } }]);
+    expect(await stampReferralItemApplied(sb, "i-1", "professions:0")).toBe("stamped");
+    expect(calls).toEqual([{ fn: "mark_referral_context_applied_v1", args: ARGS }]);
+  });
+
+  it("an error, or a thrown call, is retried once and the retry lands", async () => {
+    for (const first of [{ error: { code: "57014" } }, "throw" as const]) {
+      const { sb, calls } = stub([first, { data: { outcome: "applied" } }]);
+      expect(await stampReferralItemApplied(sb, "i-1", "professions:0")).toBe("stamped");
+      expect(calls).toHaveLength(2);
+      expect(calls[1]).toEqual({ fn: "mark_referral_context_applied_v1", args: ARGS });
+    }
+  });
+
+  it("two failures stop after the one retry (never a loop)", async () => {
+    const { sb, calls } = stub([{ error: { code: "57014" } }, { error: { code: "57014" } }, { data: { outcome: "applied" } }]);
+    expect(await stampReferralItemApplied(sb, "i-1", "professions:0")).toBe("failed");
+    expect(calls).toHaveLength(2);
+  });
+
+  it("the function's own answer is final; a missing function is not retried", async () => {
+    const refused = stub([{ data: { outcome: "not_found" } }]);
+    expect(await stampReferralItemApplied(refused.sb, "i-1", "professions:0")).toBe("refused");
+    expect(refused.calls).toHaveLength(1);
+    const missing = stub([{ error: { code: "PGRST202" } }]);
+    expect(await stampReferralItemApplied(missing.sb, "i-1", "professions:0")).toBe("missing");
+    expect(missing.calls).toHaveLength(1);
+  });
+
+  it("why it matters: without the stamp a correction made by picking a trade reads as missing", () => {
+    // the picked trade is in the profile, the person's words are not a trade
+    // the lexicon names: unstamped, the line is offered again; stamped, it is not
+    const item = findDeclaredItem(DECLARED, "professions:0")!;
+    const held = { ...snapshot(tables()), professionSlugs: new Set(["welder"]) };
+    const review = { decision: "corrected" as const, correction: "zzz qqq", applied: false };
+    expect(itemNeedsReview(item, review, held)).toBe(true);
+    expect(itemNeedsReview(item, { ...review, applied: true }, held)).toBe(false);
   });
 });
 

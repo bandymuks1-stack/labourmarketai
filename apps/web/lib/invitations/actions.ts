@@ -10,7 +10,7 @@ import { getTranslations } from "next-intl/server";
 import { outboundLinkOrigin } from "@/lib/domain/canonical";
 import { createClient } from "@/lib/supabase/server";
 import {
-  isMissingFunctionError,
+  stampReferralItemApplied,
   readMyReferralByInvitation,
   readProfileSnapshot,
 } from "@/lib/invitations/my-referral-context";
@@ -891,14 +891,10 @@ export async function reviewReferralContextAction(input: {
     // "Applied" is recorded apart from the decision: only an applied
     // confirmation stops being offered, so a trade the person later removes
     // is not asked about again, and a failed write still is. A failed stamp
-    // leaves the line to the profile-presence check, which sees it written.
-    const { error: stampError } = await asAny(supabase).rpc("mark_referral_context_applied_v1", {
-      p_invitation_id: input.invitationId,
-      p_item_key: input.itemKey,
-    });
-    if (stampError && !isMissingFunctionError(stampError)) {
-      console.error("[referral-review] applied stamp failed", { code: stampError.code ?? null });
-    }
+    // is retried once at once: without it the profile-presence check judges
+    // the line by the person's words only, and a correction made by picking
+    // a registry trade would be offered again.
+    await stampReferralItemApplied(supabase, input.invitationId, input.itemKey);
   }
   if (profile === "written") revalidatePath("/", "layout");
   return { status: "ok", outcome, profile };

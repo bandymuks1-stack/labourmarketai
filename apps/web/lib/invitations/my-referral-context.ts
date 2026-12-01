@@ -243,6 +243,40 @@ export async function readMyReferralByInvitation(
   return { row: row ?? null };
 }
 
+/**
+ * Stamps one decision APPLIED (`mark_referral_context_applied_v1`) after its
+ * write reached the profile. A failed stamp is retried ONCE, immediately
+ * (owner 2026-12-01, variant 1, no new SQL): without the stamp, the next read
+ * judges the line by `itemNeedsReview`, which compares the person's own words
+ * with the profile and does not know a registry trade picked from the chips,
+ * so a correction made by picking a trade would be offered again. Only an
+ * error is retried; an answer of the function (`not_found`, `invalid_item`)
+ * is final. Never throws.
+ */
+export async function stampReferralItemApplied(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  sb: any,
+  invitationId: string,
+  itemKey: string,
+): Promise<"stamped" | "refused" | "missing" | "failed"> {
+  let lastCode: string | null = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const { data, error } = await sb.rpc("mark_referral_context_applied_v1", {
+        p_invitation_id: invitationId,
+        p_item_key: itemKey,
+      });
+      if (!error) return (data as { outcome?: unknown } | null)?.outcome === "applied" ? "stamped" : "refused";
+      if (isMissingFunctionError(error)) return "missing";
+      lastCode = (error as { code?: string }).code ?? null;
+    } catch {
+      lastCode = "exception";
+    }
+  }
+  console.error("[referral-review] applied stamp failed", { code: lastCode });
+  return "failed";
+}
+
 export const readMyReferralContext = cache(async (): Promise<MyReferralContextRead> => {
   try {
     const supabase = await createClient();
