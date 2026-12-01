@@ -1872,6 +1872,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261129124056_plans_start_95_v1.sql",
       // 2026-11-30 owner approval (intent): chat participants add/re-add + visible_from. RED draft, owner gate, manual apply.
       "20261130080000_conversation_participant_add_and_visible_from_v1.sql",
+      // 2026-12-01 owner follow-up on #3892: intake admits 'uk' (one line). RED draft, owner gate, manual apply.
+      "20261201110000_company_need_intake_locale_uk_v1.sql",
     ]);
   });
 

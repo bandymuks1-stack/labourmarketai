@@ -274,6 +274,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-11-30 owner approval: chat participants added later read only from when they are added;
       // the service-only add RPC. RED draft, needs-human-gate, NOT applied.
       "20261130080000_conversation_participant_add_and_visible_from_v1.sql",
+      // 2026-12-01 owner follow-up on #3892: the public intake admits 'uk' once Ukrainian is activated.
+      // One-line SECURITY DEFINER body change; RED draft, needs-human-gate, NOT applied.
+      "20261201110000_company_need_intake_locale_uk_v1.sql",
       // 2026-11-22 owner order: a privacy request is never shared with an agency (one SECURITY DEFINER body;
       // RED draft, needs-human-gate, NOT applied).
       "20261122180000_",
