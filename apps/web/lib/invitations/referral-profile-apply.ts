@@ -105,8 +105,14 @@ export function resolveDeclaredProfession(
   const text = [code ? code.replace(/_/g, " ") : "", words].join(" ");
   const detected = detectNeedProfession(text);
   if (detected && REGISTRY.has(detected)) return { slug: detected };
-  // The bare partner code is never shown as a person's words.
-  if (code && words.trim() === code) return null;
+  // A bare partner code the lexicon cannot name (`scaffolder`, `installer`,
+  // `finishing_worker`) is kept as its words, unclassified — never the raw
+  // code, and never `other`, which names nothing.
+  if (code && words.trim() === code) {
+    if (code === "other") return null;
+    const spoken = code.replace(/_/g, " ");
+    return { label: spoken.charAt(0).toUpperCase() + spoken.slice(1) };
+  }
   const label = normalizeSelfDeclaredProfession(words);
   if (!label || !isTradeWords(label)) return null;
   return { label };

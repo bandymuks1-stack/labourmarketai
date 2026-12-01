@@ -238,9 +238,10 @@ describe("a confirmed declared trade reaches search and matching; a rejected one
     expect((await decide(t, "professions:2", "accepted")).calls).toEqual(["own:Pipe insulator"]);
   });
 
-  it("never stored: a bare code (`scaffolder`, `other`), an answer like \"Yes\"", async () => {
+  it("a code with no registry trade keeps its words, unclassified; `other` alone and \"Yes\" are never stored", async () => {
     const t = tables();
-    expect((await decide(t, "professions:3", "accepted")).outcome).toBe("not_written_invalid");
+    expect((await decide(t, "professions:3", "accepted")).calls).toEqual(["own:Scaffolder"]);
+    t.worker_professions.length = 0;
     expect((await decide(t, "professions:4", "accepted")).outcome).toBe("not_written_invalid");
     expect((await decide(t, "professions:6", "accepted")).outcome).toBe("not_written_invalid");
     expect(t.worker_professions).toHaveLength(0);
@@ -281,8 +282,12 @@ describe("the lexicon reads every Nonstop code", () => {
     expect(resolveDeclaredProfession(code, code)).toEqual({ slug });
   });
 
-  it.each(["scaffolder", "installer", "finishing_worker"])("%s has no registry trade: never a guess", (code) => {
-    expect(resolveDeclaredProfession(code, code)).toBeNull();
+  it.each([
+    ["scaffolder", "Scaffolder"],
+    ["installer", "Installer"],
+    ["finishing_worker", "Finishing worker"],
+  ])("%s has no registry trade: kept as words, never a guess", (code, label) => {
+    expect(resolveDeclaredProfession(code, code)).toEqual({ label });
   });
 });
 
@@ -353,6 +358,7 @@ describe("the declaration's items, the person's read, onboarding suggestions", (
     expect(declaredProfessionSuggestions(ctx)).toEqual([
       { slug: "general_laborer", label: null },
       { slug: null, label: "Pipe insulator" },
+      { slug: null, label: "Scaffolder" },
       { slug: "electrician", label: null },
       { slug: "carpenter", label: null },
       { slug: "drywaller", label: null },
