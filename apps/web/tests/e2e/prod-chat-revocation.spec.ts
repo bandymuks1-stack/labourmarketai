@@ -16,7 +16,9 @@ import { bearerOf, qaApi, qaAppGet, qaStorage, subOf } from "./prod-qa-api";
  *   2  A sends message 1 WITH an attachment, through the real composer;
  *   3  B and C read message 1 and its attachment; both hold a bell row;
  *   4  A removes C in the thread's participants panel (the creator's
- *      `revoke_conversation_participant`, A's own session);
+ *      `revoke_conversation_participant`, A's own session); within the CDN
+ *      purge deadline C's DIRECT Storage call must be refused while B still
+ *      downloads the file (KNOWN LIMIT annotation until production shows it);
  *   5  A sends message 2 through the real composer;
  *   6  B reads message 2;
  *   7  C cannot read the thread, any message or any attachment (row or file);
@@ -270,9 +272,17 @@ test("4. A removes C in the participants panel", async ({ browser }) => {
   expect(rows.length === 1 && rows[0]!.revoked_at !== null, "C's grant is revoked, the row kept").toBe(true);
   // Immediately after the removal (before any wait): the link C's page held.
   expect((await fetchDoor(cDoorPath, bearerOf("worker2"))).status, "the door refuses C at once after removal").toBe(404);
+  removedAt = Date.now();
+  // Judged right here, before step 5 may wait for a new bell window, so a
+  // refusal inside the purge deadline is the removal's purge at work.
+  await judgeDirectStorageAfterRemoval();
 });
 
 let cDoorPath = "";
+let removedAt = 0;
+/** Supabase documents up to 60 s for a CDN purge to reach every edge. */
+const CDN_PURGE_PROPAGATION_MS = 60_000;
+const DIRECT_STORAGE_DEADLINE_MS = CDN_PURGE_PROPAGATION_MS + 30_000;
 
 /** The app's attachment door with a vetted synthetic token, through the shared
  *  helper (production app origin only, no redirect). */
@@ -282,22 +292,59 @@ async function fetchDoor(path: string, token: string): Promise<Response> {
 }
 
 /**
- * KNOWN PLATFORM LIMIT (walk 46509628944): Supabase's storage CDN served a
- * cached authenticated object to C after the removal, with no access check
- * (the database policy refuses C). The product no longer hands out storage
- * URLs (the app door above), but a caller who knows the object path and
- * calls Storage directly can still hit a cached copy. Reported, never PASS.
+ * DIRECT STORAGE AFTER REMOVAL (walk 46509628944; fix 2026-12-01).
+ * Supabase's storage CDN served a cached authenticated object to C after the
+ * removal, with no origin access check logged (the database policy refuses C;
+ * the app door refuses C). The removal now purges the thread's CDN copies
+ * (`lib/communication/attachment-cdn-purge.ts`, Supabase's documented
+ * per-object purge, up to 60 s to propagate). Until a production run shows C
+ * refused here, a 200 stays a KNOWN LIMIT annotation, never PASS and never a
+ * silent skip: see docs/integrations/supabase-support-cdn-private-bucket.md.
+ * Once C is refused, it is asserted: after B refills the edge copy, and after
+ * the re-add in step 11 (C reads nothing written before).
  */
-async function directStorageAfterRemoval(step: string, token: string): Promise<void> {
+async function directStorageStatus(token: string): Promise<number> {
   const file = await qaStorage(`/storage/v1/object/authenticated/${BUCKET}/${attachmentPath}`, token);
-  if (file.status === 200) {
-    test.info().annotations.push({
-      type: "KNOWN LIMIT",
-      description:
-        `${step}: Storage's CDN still served the cached object to a removed participant who called Storage directly ` +
-        "with the object path (the database policy refuses; the app door refuses). Platform cache, see the spec header.",
-    });
+  await file.body?.cancel().catch(() => {});
+  return file.status;
+}
+
+function knownLimit(step: string): void {
+  test.info().annotations.push({
+    type: "KNOWN LIMIT",
+    description:
+      `${step}: Storage's CDN still served the cached object to a removed participant who called Storage directly ` +
+      "with the object path (the database policy refuses; the app door refuses). Platform cache, see the spec header.",
+  });
+}
+
+let directStorageClosed = false;
+
+/** C calls Storage directly with the object path until the purge deadline;
+ *  then B must still download it, and B's refill must not reopen it to C. */
+async function judgeDirectStorageAfterRemoval(): Promise<void> {
+  const c = bearerOf("worker2");
+  let cStatus = await directStorageStatus(c);
+  while (cStatus === 200 && Date.now() - removedAt < DIRECT_STORAGE_DEADLINE_MS) {
+    await new Promise((r) => setTimeout(r, 5_000));
+    cStatus = await directStorageStatus(c);
   }
+  directStorageClosed = cStatus !== 200;
+  const waited = Math.round((Date.now() - removedAt) / 1000);
+  if (directStorageClosed) {
+    test.info().annotations.push({
+      type: "direct Storage",
+      description: `4: a removed participant's direct Storage call is refused (status ${cStatus}, ${waited} s after removal).`,
+    });
+  } else {
+    knownLimit(`4 (direct Storage, ${waited} s after removal)`);
+  }
+  // A remaining participant keeps the file, straight from Storage too.
+  expect(await directStorageStatus(bearerOf("worker")), "B still downloads the file directly").toBe(200);
+  // B's read refills the edge copy; it must not reopen the file to C.
+  const cAgain = await directStorageStatus(c);
+  if (directStorageClosed) expect(cAgain, "C stays refused after B refilled the edge copy").not.toBe(200);
+  else if (cAgain === 200) knownLimit("4 (direct Storage, after B's read)");
 }
 
 let bellConclusive = false;
@@ -335,15 +382,17 @@ test("7. C cannot read the thread, any message or any attachment", async () => {
   const att = await qaApi(`/rest/v1/conversation_message_attachments?select=id&conversation_id=eq.${conv}`, c);
   expect(((await att.json()) as unknown[]).length, "attachment rows hidden").toBe(0);
   expect((await fetchDoor(cDoorPath, c)).status, "the app door refuses the file").toBe(404);
-  await directStorageAfterRemoval("7 (direct Storage)", c);
+  // Direct Storage is judged in 7b, after the documented purge propagation.
 });
 
-test("7b. later, the door still refuses C; direct Storage is reported", async () => {
+test("7b. later, the door still refuses C; direct Storage is checked again", async () => {
   const c = bearerOf("worker2");
   const res = await fetchDoor(cDoorPath, c);
   expect(res.status, "the door refuses C").toBe(404);
   expect(res.headers.get("cache-control") ?? "", "the refusal is not cached either").toContain("no-store");
-  await directStorageAfterRemoval("7b (direct Storage)", c);
+  const later = await directStorageStatus(c);
+  if (directStorageClosed) expect(later, "direct Storage still refuses C").not.toBe(200);
+  else if (later === 200) knownLimit("7b (direct Storage, later)");
 });
 
 test("8. C gets no new bell; e-mail and push are reported, not assumed", async () => {
@@ -418,7 +467,11 @@ test("11. A re-adds C: C reads nothing written before, only what comes after", a
   const att = await qaApi(`/rest/v1/conversation_message_attachments?select=id&conversation_id=eq.${conv}`, c);
   expect(((await att.json()) as unknown[]).length, "no earlier attachment row").toBe(0);
   expect((await fetchDoor(cDoorPath, c)).status, "the door does not serve the earlier file").toBe(404);
-  await directStorageAfterRemoval("11 (direct Storage, earlier file)", c);
+  {
+    const earlier = await directStorageStatus(c);
+    if (directStorageClosed) expect(earlier, "direct Storage does not serve C the earlier file").not.toBe(200);
+    else if (earlier === 200) knownLimit("11 (direct Storage, earlier file)");
+  }
   await sendAsA(browser, MSG3, false);
   expect(await visibleMessages(c), "exactly the message written after the re-add").toEqual([MSG3]);
   expect(await visibleMessages(bearerOf("worker")), "B keeps the whole thread").toEqual(
