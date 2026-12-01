@@ -8,6 +8,9 @@ import { INVITATION_TYPES } from "@/lib/invitations/model";
 import {
   buildInvitationBody,
   buildInvitationSubject,
+  emailOnlyTranslator,
+  INVITATION_EMAIL_ONLY_LOCALES,
+  planInvitationLanguage,
   resolveRecipientLocale,
   type InvitationEmailTranslator,
 } from "./email-content";
@@ -96,5 +99,82 @@ describe("resolveRecipientLocale — validated server-side", () => {
 
   it("an invalid sender locale falls back to the default locale", () => {
     expect(resolveRecipientLocale("xx", "zz")).toBe("lt");
+  });
+});
+
+describe("mail-only languages (Nonstop P5): the same keys and arguments as English", () => {
+  const flat = (node: unknown, prefix = "", out: Record<string, string> = {}) => {
+    if (typeof node === "string") out[prefix] = node;
+    else if (node && typeof node === "object") {
+      for (const [k, v] of Object.entries(node)) flat(v, prefix ? `${prefix}.${k}` : k, out);
+    }
+    return out;
+  };
+  const args = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  const en = flat(
+    (JSON.parse(readFileSync(join(APP, "messages", "en.json"), "utf8")) as { invitations: { email: unknown } })
+      .invitations.email,
+  );
+
+  for (const locale of INVITATION_EMAIL_ONLY_LOCALES) {
+    it(`${locale}: exactly the English keys, the same ICU arguments, no [EN] marker`, () => {
+      const own = flat(
+        (
+          JSON.parse(readFileSync(join(APP, "messages", "invitation-email", `${locale}.json`), "utf8")) as {
+            invitations: { email: unknown };
+          }
+        ).invitations.email,
+      );
+      expect(Object.keys(own).sort()).toEqual(Object.keys(en).sort());
+      for (const [key, text] of Object.entries(own)) {
+        expect(args(text), key).toEqual(args(en[key]));
+        expect(text, key).not.toContain("[EN]");
+        expect(text, key).not.toBe(en[key]);
+      }
+    });
+
+    it(`${locale}: the translator builds a full mail`, () => {
+      const t = emailOnlyTranslator(locale)!;
+      expect(buildInvitationSubject(t, "join_platform")).toContain("LabourMarket.ai");
+      const body = buildInvitationBody(t, { link: "https://x.example/en/invite/t", personalMessage: null, interfaceLanguages: "English" });
+      expect(body).not.toContain("invitations.email");
+      expect(body).toContain("English");
+    });
+  }
+
+  it("a routed locale has no mail-only translator", () => {
+    for (const locale of activeLocales) expect(emailOnlyTranslator(locale)).toBeNull();
+  });
+
+  it("every routed catalog names the interface languages", () => {
+    for (const locale of activeLocales) {
+      const body = buildInvitationBody(translatorFor(locale), { link: "l", personalMessage: null, interfaceLanguages: "X1" });
+      expect(body, locale).toContain("X1");
+      expect(body, locale).not.toContain("invitations.email");
+    }
+  });
+});
+
+describe("planInvitationLanguage", () => {
+  it("a routed locale is both the interface and the mail language", () => {
+    for (const locale of activeLocales) {
+      expect(planInvitationLanguage(locale)).toEqual({ routeLocale: locale, emailLocale: locale, interfaceLanguages: null });
+    }
+  });
+
+  it("Ukrainian: Ukrainian mail, English interface, never Russian", () => {
+    const plan = planInvitationLanguage("uk");
+    expect(plan.routeLocale).toBe("en");
+    expect(plan.emailLocale).toBe("uk");
+    expect(plan.interfaceLanguages).toBe("Lietuvių, English, Русский, Nederlands, Deutsch, Polski, Svenska");
+  });
+
+  it("anything else: English mail and interface, with the language list", () => {
+    for (const other of ["fr", "it", "fi", "da", "ka", "", null, undefined]) {
+      const plan = planInvitationLanguage(other);
+      expect(plan.routeLocale, String(other)).toBe("en");
+      expect(plan.emailLocale, String(other)).toBe("en");
+      expect(plan.interfaceLanguages, String(other)).toContain("English");
+    }
   });
 });

@@ -87,6 +87,18 @@ message parses with the same argument set as `en`. The legal texts (`legal.*`,
 translation is its own legal PR. `da` is still NOT in `activeLocales`:
 activation is a separate owner-approved change after review.
 
+**Update 2026-12-01 (Nonstop referral P5):** partner-referred invitations follow
+the person's chosen language. A routed locale is used end to end (mail, invite
+page, sign-up, onboarding). `uk` gets a Ukrainian invitation mail from
+`messages/invitation-email/uk.json` (mail strings only, same keys and ICU
+arguments as `en`) and the English interface. Any other language (`da`, `fr`,
+`it`, `fi`, …) gets the English mail. In both cases the mail names the
+interface languages. `uk` is NOT a UI locale: routing it needs an owner
+amendment of doctrine §2.4 (the 11-locale set; guarded by
+`unsupported-language-destination`) and Ukrainian legal texts
+(`auth.legalNotice.*` at sign-up), which need legal review like Danish.
+Code: `planInvitationLanguage` in `lib/invitations/email-content.ts`.
+
 ---
 
 ## 3. PER-JOURNEY MATRIX

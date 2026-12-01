@@ -16801,7 +16801,8 @@
       },
       "intro": "Zostali Państwo zaproszeni przez LabourMarket.ai.",
       "open": "Otwórz zaproszenie:",
-      "validity": "Link jest ważny przez 14 dni. Jeśli się Państwo tego nie spodziewali, wystarczy zignorować tę wiadomość."
+      "validity": "Link jest ważny przez 14 dni. Jeśli się Państwo tego nie spodziewali, wystarczy zignorować tę wiadomość.",
+      "interfaceLanguages": "Interfejs LabourMarket.ai jest dostępny w językach: {languages}. Link otworzy go po angielsku."
     }
   },
   "approvals": {

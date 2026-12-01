@@ -1,9 +1,14 @@
+import { createTranslator } from "next-intl";
+
 import {
   activeLocales,
+  communicationLanguageNames,
   defaultLocale,
+  isActiveLocale,
   type ActiveLocale,
 } from "@/lib/i18n/config";
 import type { InvitationType } from "@/lib/invitations/model";
+import ukInvitationEmail from "@/messages/invitation-email/uk.json";
 
 /**
  * Invitation email content (V8 W4-B item 6) — RECIPIENT-oriented language.
@@ -74,12 +79,83 @@ export function buildInvitationSubject(
 
 export function buildInvitationBody(
   t: InvitationEmailTranslator,
-  input: { link: string; personalMessage: string | null },
+  input: {
+    link: string;
+    personalMessage: string | null;
+    /** Set when the person's language is not a routed interface language:
+     *  the mail then names the languages the interface IS available in. */
+    interfaceLanguages?: string | null;
+  },
 ): string {
   const lines = [t("intro")];
   if (input.personalMessage?.trim()) {
     lines.push("", `"${input.personalMessage.trim()}"`);
   }
-  lines.push("", t("open"), input.link, "", t("validity"));
+  lines.push("", t("open"), input.link);
+  if (input.interfaceLanguages) {
+    lines.push("", t("interfaceLanguages", { languages: input.interfaceLanguages }));
+  }
+  lines.push("", t("validity"));
   return lines.join("\n");
+}
+
+/**
+ * THE LANGUAGE OF A PARTNER-REFERRED INVITATION (Nonstop P5, 2026-12-01).
+ *
+ * A partner sends the language the person chose. Two things follow from it:
+ *
+ * - `routeLocale`: the interface the invite link opens. The invite page,
+ *   sign-up and onboarding all keep it (the link is `/{routeLocale}/invite/…`;
+ *   the sign-up form and onboarding read the locale from the route). Only a
+ *   routed (active) locale can be one; anything else opens English, never
+ *   Russian for Ukrainian (see lib/i18n/unsupported-language.ts).
+ * - `emailLocale`: the language the mail is written in. The routed locale, or
+ *   a language with an invitation-mail catalog but no interface yet
+ *   (`INVITATION_EMAIL_ONLY_LOCALES`, catalogs in messages/invitation-email/),
+ *   else English.
+ *
+ * Whenever the interface is not in the person's language, the mail names the
+ * languages it is available in (`interfaceLanguages`).
+ */
+export const INVITATION_EMAIL_ONLY_LOCALES = ["uk"] as const;
+export type InvitationEmailOnlyLocale = (typeof INVITATION_EMAIL_ONLY_LOCALES)[number];
+
+export type InvitationLanguagePlan = {
+  readonly routeLocale: ActiveLocale;
+  readonly emailLocale: ActiveLocale | InvitationEmailOnlyLocale;
+  /** Self-named interface languages; set only when the person's language is not one. */
+  readonly interfaceLanguages: string | null;
+};
+
+const INTERFACE_LANGUAGE_LIST = activeLocales.map((l) => communicationLanguageNames[l]).join(", ");
+
+function isEmailOnlyLocale(value: string): value is InvitationEmailOnlyLocale {
+  return (INVITATION_EMAIL_ONLY_LOCALES as readonly string[]).includes(value);
+}
+
+export function planInvitationLanguage(chosen: string | null | undefined): InvitationLanguagePlan {
+  const code = (chosen ?? "").trim().toLowerCase();
+  if (isActiveLocale(code)) {
+    return { routeLocale: code, emailLocale: code, interfaceLanguages: null };
+  }
+  return {
+    routeLocale: "en",
+    emailLocale: isEmailOnlyLocale(code) ? code : "en",
+    interfaceLanguages: INTERFACE_LANGUAGE_LIST,
+  };
+}
+
+const EMAIL_ONLY_CATALOGS: Record<InvitationEmailOnlyLocale, { invitations: { email: Record<string, unknown> } }> = {
+  uk: ukInvitationEmail,
+};
+
+/** The translator for a mail-only language; null for a routed locale, whose
+ *  strings the request catalogs serve (`getTranslations`). */
+export function emailOnlyTranslator(locale: string): InvitationEmailTranslator | null {
+  if (!isEmailOnlyLocale(locale)) return null;
+  return createTranslator({
+    locale,
+    messages: EMAIL_ONLY_CATALOGS[locale],
+    namespace: "invitations.email",
+  }) as unknown as InvitationEmailTranslator;
 }
