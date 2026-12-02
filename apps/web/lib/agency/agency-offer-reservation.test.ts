@@ -20,6 +20,7 @@ vi.mock("@/lib/planning/worker-reservation", () => ({
 
 import { createClient } from "@/lib/supabase/server";
 import { checkWorkerReservation } from "@/lib/planning/worker-reservation";
+import { emitOfferReceivedNotification } from "@/lib/notifications/event-emitters";
 import { submitOfferAction } from "@/lib/agency/bridge-actions";
 import type { ReservationVerdict } from "@/lib/workforce/commitment-reservation";
 
@@ -106,7 +107,55 @@ describe("agency offer → reservation warning (CAL-7)", () => {
       workerId: WORKER,
       window: { startDate: "2026-12-01", endDate: "2026-12-11" },
     });
-    expect(state).toEqual({ status: "ok", reservation: { shareId: SHARE, verdict: COLLIDES } });
+    expect(state).toEqual({
+      status: "ok",
+      reservation: {
+        shareId: SHARE,
+        verdict: {
+          state: "collides",
+          // Decision 0033: kind and days only — no other party's title, no row id.
+          collisions: [
+            {
+              source: "project",
+              sourceId: "held-0",
+              label: null,
+              startDate: "2026-12-07",
+              endDate: "2026-12-20",
+              overlapStart: "2026-12-07",
+              overlapEnd: "2026-12-11",
+            },
+          ],
+          gaps: [],
+        },
+      },
+    });
+    expect(JSON.stringify(state)).not.toContain("Hall B");
+    expect(JSON.stringify(state)).not.toContain('"p1"');
+  });
+
+  it("an undated commitment gap loses its title and id too", async () => {
+    asMock(checkWorkerReservation).mockResolvedValue({
+      state: "unknown",
+      collisions: [],
+      gaps: [{ reason: "undated_commitment", source: "trip", sourceId: "trip-9", label: "Oslo" }],
+    } satisfies ReservationVerdict);
+    const state = await submitOfferAction({ status: "idle" }, fd({ shareId: SHARE, workerId: WORKER, note: "" }));
+    expect(JSON.stringify(state)).not.toContain("Oslo");
+    expect(JSON.stringify(state)).not.toContain("trip-9");
+  });
+
+  it("the client's notification is not held back by the calendar check", async () => {
+    let release: (v: ReservationVerdict) => void = () => {};
+    asMock(checkWorkerReservation).mockReturnValue(
+      new Promise<ReservationVerdict>((r) => {
+        release = r;
+      }),
+    );
+    const pending = submitOfferAction({ status: "idle" }, fd({ shareId: SHARE, workerId: WORKER, note: "" }));
+    await vi.waitFor(() => expect(emitOfferReceivedNotification).toHaveBeenCalledTimes(1));
+    release(COLLIDES);
+    const state = await pending;
+    expect(state.status).toBe("ok");
   });
 
   it("a need without dates is checked with an undated window (the model names it)", async () => {

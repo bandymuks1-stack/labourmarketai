@@ -31,7 +31,10 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { displayedWorkspaceOf, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
 import { checkWorkerReservation } from "@/lib/planning/worker-reservation";
 import { demandToFutureWork } from "@/lib/workforce/future-work-model";
-import type { ReservationVerdict } from "@/lib/workforce/commitment-reservation";
+import {
+  counterpartySafeVerdict,
+  type ReservationVerdict,
+} from "@/lib/workforce/commitment-reservation";
 
 /**
  * TIME TO FIRST REAL VALUE (real recruiter pilot, 2026-09-04). Every bridge
@@ -394,26 +397,29 @@ export async function submitOfferAction(
     // CAL-7 at the agency's commitment moment: the need's dates come from
     // the same payload reading the capacity planner uses, and the worker's
     // held time from the one reservation composition, under the agency's
-    // own session. An undated need answers `unknown` with its reason.
-    if (requestId) {
-      try {
-        const entry = demandToFutureWork({
-          id: requestId,
-          title: null,
-          status: "open",
-          payload: (need as { payload?: unknown } | null)?.payload ?? null,
-        });
-        reservation = {
-          shareId,
-          verdict: await checkWorkerReservation({
-            workerId,
-            window: { startDate: entry.startDate, endDate: entry.endDate },
-          }),
-        };
-      } catch {
-        reservation = undefined; // the offer stands; the check never fails it
-      }
-    }
+    // own session. An undated need answers `unknown` with its reason. It
+    // runs beside the client's notification, never ahead of it, and what
+    // reaches the agency's browser is the counterparty-safe verdict: kind
+    // and days only, no other party's titles and no row ids (decision 0033).
+    const reservationCheck: Promise<ReservationVerdict | undefined> = requestId
+      ? (async () => {
+          try {
+            const entry = demandToFutureWork({
+              id: requestId,
+              title: null,
+              status: "open",
+              payload: (need as { payload?: unknown } | null)?.payload ?? null,
+            });
+            const verdict = await checkWorkerReservation({
+              workerId,
+              window: { startDate: entry.startDate, endDate: entry.endDate },
+            });
+            return counterpartySafeVerdict(verdict);
+          } catch {
+            return undefined; // the offer stands; the check never fails it
+          }
+        })()
+      : Promise.resolve(undefined);
     await emitOfferReceivedNotification({
       kind: "candidate",
       offerId,
@@ -421,6 +427,8 @@ export async function submitOfferAction(
       recipientProfileId: (need as { profile_id?: string | null } | null)?.profile_id ?? null,
       actorProfileId: user.id,
     });
+    const verdict = await reservationCheck;
+    if (verdict) reservation = { shareId, verdict };
   }
   revalidatePath("/[locale]/dashboard/company", "page");
   return reservation ? { status: "ok", reservation } : { status: "ok" };
