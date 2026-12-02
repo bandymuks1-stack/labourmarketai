@@ -347,6 +347,7 @@ export function WorkerPlayerCard({
   const historyUnavailable = card.unavailable.includes("workHistory");
   const verifiedUnavailable = card.unavailable.includes("verifiedSkills");
   const skillsUnavailable = card.unavailable.includes("skillsDeclared");
+  const evidenceUnavailable = card.unavailable.includes("evidenceEntries");
   const secA = (
     <>
         {/* ── Readiness signal line: what is met + what to do next (honest) ── */}
@@ -502,9 +503,9 @@ export function WorkerPlayerCard({
           />
           <Stat
             testid="player-card-evidence"
-            value={String(card.evidenceEntries)}
+            value={evidenceUnavailable ? "—" : String(card.evidenceEntries)}
             label={labels.evidenceLabel}
-            hint={labels.evidenceHint}
+            hint={evidenceUnavailable ? labels.skillsUnavailable : labels.evidenceHint}
             href="/dashboard/journal#journal-entries"
             inert={sample}
           />

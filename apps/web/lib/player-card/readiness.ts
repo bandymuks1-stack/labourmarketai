@@ -25,9 +25,9 @@ export type ReadinessPillarKey =
 export type ReadinessPillar = {
   key: ReadinessPillarKey;
   met: boolean;
-  /** The read behind it did not answer: neither met nor a next step, and not
-   *  counted in `met` / `total` (SEP-7 — never "log your first entry" to a
-   *  person whose journal could not be read). */
+  /** The read behind it did not answer: never met and never a next step
+   *  (SEP-7 — never "log your first entry" to a person whose journal could
+   *  not be read). It stays in `total`, so readiness is never overstated. */
   unknown?: boolean;
 };
 
@@ -77,9 +77,10 @@ export function deriveWorkerReadiness(card: WorkerPlayerCard): WorkerReadiness {
     },
     { key: "workCard", met: card.workCardConfirmed },
   ];
-  const known = pillars.filter((p) => !p.unknown);
-  const met = known.filter((p) => p.met).length;
-  const total = known.length;
+  // Unknown is never met; the total stays every pillar, so a read that did
+  // not answer can only keep the level down, never raise it.
+  const met = pillars.filter((p) => p.met && !p.unknown).length;
+  const total = pillars.length;
   const fraction = total > 0 ? met / total : 0;
   const level: ReadinessLevel =
     fraction >= 0.8 ? "ready" : fraction >= 0.4 ? "building" : "start";

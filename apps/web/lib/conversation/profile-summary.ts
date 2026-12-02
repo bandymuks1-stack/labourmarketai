@@ -74,6 +74,8 @@ export async function loadProfileSummaryForChat(
   const missing: string[] = [];
   const missingKeys: ReadinessPillarKey[] = [];
   for (const pillar of readiness.pillars) {
+    // Unknown (its read did not answer) is neither done nor missing.
+    if (pillar.unknown) continue;
     if (pillar.met) {
       done.push(tDone(pillar.key));
     } else {
