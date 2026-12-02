@@ -375,6 +375,11 @@ export function WorkerPlayerCard({
                 </span>
               ))}
             </span>
+          ) : readiness.pillars.some((p) => p.unknown) ? (
+            // Never "All set." while a pillar could not be read (SEP-7).
+            <span className="text-meta leading-relaxed text-text-secondary" data-testid="player-card-readiness-unknown">
+              {labels.skillsUnavailable}
+            </span>
           ) : (
             <span className="text-meta leading-relaxed text-text-secondary">
               {labels.readiness.hint}

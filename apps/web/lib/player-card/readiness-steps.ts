@@ -43,7 +43,8 @@ export function readinessNextSteps(readiness: WorkerReadiness): ReadinessStep[] 
     }));
 }
 
-/** The single most important next step (or null when fully ready). */
+/** The single most important next step (or null when no KNOWN step is left —
+ *  which is not "fully ready" while a pillar is unknown). */
 export function primaryReadinessStep(readiness: WorkerReadiness): ReadinessStep | null {
   return readinessNextSteps(readiness)[0] ?? null;
 }

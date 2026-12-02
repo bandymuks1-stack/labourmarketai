@@ -56,8 +56,11 @@ export type PersonalWorkspaceIntro =
       /** Canonical pillar keys already met (labelled from the SAME i18n
        *  namespace the Player Card uses — no second copy of the names). */
       readonly met: readonly ReadinessPillarKey[];
-      /** The one signal that matters most right now; null = nothing missing. */
+      /** The one signal that matters most right now; null = nothing KNOWN is
+       *  missing (with `hasUnknown`, that is not "complete"). */
       readonly nextMissing: ReadinessPillarKey | null;
+      /** A pillar's read did not answer: never shown as complete (SEP-7). */
+      readonly hasUnknown: boolean;
       readonly primary: IntroAction;
       /** At most two, never a repeat of the primary. */
       readonly secondary: readonly IntroAction[];
@@ -233,8 +236,11 @@ export function derivePersonalWorkspaceIntro(input: {
         }
       : actionForPillar(nextMissing);
 
+  const hasUnknown = input.readiness.pillars.some((p) => p.unknown);
+  // The "add to my work profile" door is dropped only when the profile is
+  // KNOWN to be complete — never while a pillar could not be read.
   const candidates =
-    nextMissing === null
+    nextMissing === null && !hasUnknown
       ? SECONDARY_CANDIDATES.filter((id) => id !== "profile")
       : SECONDARY_CANDIDATES;
   const secondary = candidates
@@ -247,6 +253,7 @@ export function derivePersonalWorkspaceIntro(input: {
     displayName: input.displayName,
     met,
     nextMissing,
+    hasUnknown,
     primary,
     secondary,
   };
