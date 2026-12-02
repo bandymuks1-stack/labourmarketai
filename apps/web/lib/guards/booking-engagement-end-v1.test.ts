@@ -1881,6 +1881,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261201061500_external_referral_renewal_v1.sql",
       // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read. RED draft, needs-human-gate, NOT applied.
       "20261201090000_referral_declared_context_to_profile_v1.sql",
+      // 2026-12-02 the employer review queue checks authority on candidates only. RED draft, needs-human-gate, NOT applied.
+      "20261202230000_reviewable_journal_entry_ids_candidates_first_v1.sql",
     ]);
   });
 
