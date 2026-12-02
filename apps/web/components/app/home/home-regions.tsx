@@ -161,13 +161,27 @@ export function HomeRegionPending({
  *  block that moved most (`cls_top=home-employer-visibility`, growth
  *  97–179 px) on six of the eleven worker home loads. It now reserves the
  *  smallest usual answer — 208 px on a phone, where the sentences wrap to
- *  two or three lines, 160 px from `sm`, where they fit on one or two. */
-export function HomeLinePending() {
+ *  two or three lines, 160 px from `sm`, where they fit on one or two.
+ *  An account with no worker row keeps the one-line reserve: its answer is
+ *  nothing (or the failed-read line), so the big reserve would collapse. */
+export const LINE_PENDING_RESERVE = {
+  /** The consent block a worker row answers with. */
+  consent: "min-h-52 sm:min-h-40",
+  /** No worker row: nothing, or the one-line "could not be read" answer. */
+  line: "min-h-24",
+} as const;
+
+export function HomeLinePending({
+  reserve = "consent",
+}: {
+  readonly reserve?: keyof typeof LINE_PENDING_RESERVE;
+}) {
   return (
     <div
       aria-hidden
       data-testid="home-line-pending"
-      className="min-h-52 rounded-card border border-ink-600/70 bg-ink-800/40 p-4 sm:min-h-40"
+      data-reserve={reserve}
+      className={cn("rounded-card border border-ink-600/70 bg-ink-800/40 p-4", LINE_PENDING_RESERVE[reserve])}
     >
       <span className="block h-5 w-3/4 animate-pulse rounded bg-ink-700/70 motion-reduce:animate-none" />
     </div>

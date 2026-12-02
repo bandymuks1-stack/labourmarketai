@@ -82,7 +82,7 @@ describe("no late region appears out of nothing above the stations", () => {
 
   it("the regions reserve their height while they read", () => {
     expect(aboveStations).toMatch(/<HomeRegionPending label=\{t\("reading"\)\} size="action" \/>\}>\s*<HomeWaiting/);
-    expect(aboveStations).toMatch(/<Suspense fallback=\{<HomeLinePending \/>\}>\s*<HomeEmployerVisibility/);
+    expect(aboveStations).toMatch(/<Suspense fallback=\{<HomeLinePending reserve=\{workerRow \? "consent" : "line"\} \/>\}>\s*<HomeEmployerVisibility/);
     expect(aboveStations).toMatch(/<HomeRegionPending label=\{t\("reading"\)\} \/>\}>\s*<HomeTrace/);
     expect(aboveStations).toMatch(/<HomeRegionPending label=\{t\("reading"\)\} \/>\}>\s*<HomeOutside/);
     expect(aboveStations).toMatch(/<HomeRegionPending label=\{t\("reading"\)\} \/>\}>\s*<HomeBecause/);
@@ -92,11 +92,13 @@ describe("no late region appears out of nothing above the stations", () => {
     expect(REGIONS).toMatch(/const PENDING_RESERVE = \{\s*action: "min-h-\d+[^"]*",\s*region: "min-h-\d+[^"]*",/);
     const pending = REGIONS.slice(REGIONS.indexOf("export function HomeRegionPending"));
     expect(pending.slice(0, 900)).toMatch(/PENDING_RESERVE\[size\]/);
-    expect(REGIONS).toMatch(/data-testid="home-line-pending"\s*className="min-h-\d+/);
-    // The visibility line resolves at 221–261 px on a 390 px phone (ux-metrics
-    // 2026-12-02); a one-line reserve made it the home's biggest shift.
-    const line = /data-testid="home-line-pending"\s*className="min-h-(\d+)/.exec(REGIONS);
-    expect(Number(line?.[1])).toBeGreaterThanOrEqual(52);
+    expect(REGIONS).toMatch(/data-testid="home-line-pending"[\s\S]{0,80}LINE_PENDING_RESERVE\[reserve\]/);
+    // The visibility line resolves at 221–261 px on a 390 px phone and about
+    // 170 px from sm (ux-metrics 2026-12-02); a one-line reserve made it the
+    // home's biggest shift. Without a worker row the answer is nothing or one
+    // line, so that case keeps the one-line reserve (no larger collapse).
+    expect(REGIONS).toMatch(/consent: "min-h-52 sm:min-h-40"/);
+    expect(REGIONS).toMatch(/line: "min-h-24"/);
   });
 
   it("the availability line — failure-only, known last — closes the frame after the stations", () => {
