@@ -189,7 +189,7 @@ export type ScoutStateRead = "interest" | "shortlist";
 
 /** A table that is not installed yet answers "no rows" honestly; any other
  *  error is a read that did not answer. */
-const STATE_TABLE_ABSENT = new Set(["42P01", "PGRST205", "42703"]);
+const STATE_TABLE_ABSENT = new Set(["42P01", "PGRST205"]);
 function stateReadFailed(error: { code?: string } | null | undefined): boolean {
   return Boolean(error) && !(error?.code && STATE_TABLE_ABSENT.has(error.code));
 }
@@ -352,7 +352,11 @@ export async function runScoutingCore(
       .from("skills")
       .select("slug, esco_uri")
       .not("esco_uri", "is", null);
-    if (stateReadFailed(bridgeError)) needFactsUnreadable.push("skills");
+    // An environment without the optional `esco_uri` column (42703) has no
+    // bridge to read — not a failure. Only this read treats it so: for the
+    // state reads a missing column is a failure (the withdrawal guard must
+    // fail closed).
+    if (bridgeError?.code !== "42703" && stateReadFailed(bridgeError)) needFactsUnreadable.push("skills");
     for (const b of (bridge ?? []) as { slug: string | null; esco_uri: string | null }[]) {
       if (b.slug && b.esco_uri) escoUriToSlug.set(b.esco_uri, b.slug);
     }

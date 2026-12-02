@@ -57,7 +57,7 @@ describe("candidate pipeline facts: a failed read is unknown, not 'none'", () =>
     // "not found" into "could not be read".
     expect(src).toContain("const shareUnread = stateReadFailed(shareError);");
     expect(src).toContain('return shareUnread ? { kind: "error", message: "share_read_failed" } : { kind: "not-found" };');
-    expect(src).toContain('if (stateReadFailed(bridgeError)) needFactsUnreadable.push("skills");');
+    expect(src).toContain('if (bridgeError?.code !== "42703" && stateReadFailed(bridgeError)) needFactsUnreadable.push("skills");');
     expect(src).toContain('if (stateReadFailed(locError)) needFactsUnreadable.push("location");');
     expect(src).toContain('if (reqError) return { kind: "error", message: "need_read_failed" };');
     expect(src).toContain('if (stateReadFailed(noteError)) return { kind: "error", message: "note_read_failed" };');
