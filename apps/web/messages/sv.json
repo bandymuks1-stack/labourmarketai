@@ -9150,6 +9150,7 @@
         "unknown": "Öppna punkter kunde inte läsas.",
         "offers": "{n, plural, one {# bokningserbjudande} other {# bokningserbjudanden}} väntar på ditt svar",
         "invitations": "{n, plural, one {# inbjudan} other {# inbjudningar}} väntar på ditt svar",
+        "referralReview": "{n, plural, one {# uppgift väntar på ditt svar} other {# uppgifter väntar på ditt svar}}",
         "unread": "{n, plural, one {# konversation} other {# konversationer}} med olästa meddelanden"
       },
       "growth": {
@@ -9984,6 +9985,43 @@
         "blocked_by_design": "Blockerat avsiktligt"
       },
       "proofLabel": "bevis"
+    },
+    "tax": {
+      "title": "Stripe Tax-granskning",
+      "switchOn": "Stripe Tax är PÅ: webhooken registrerar skatteunderlaget för varje betalning och flaggar dem vars beskattning är oklar.",
+      "switchOff": "Stripe Tax är AV (BILLING_STRIPE_TAX_ENABLED): inget skatteunderlag registreras. Rader från en tidigare testkörning listas fortfarande.",
+      "unavailable": "Skatteunderlag kan inte visas ännu: lagringen för det är inte konfigurerad.",
+      "error": "Granskningslistan kunde inte läsas just nu.",
+      "empty": "Inget väntar på skattegranskning.",
+      "org": "Organisation",
+      "country": "Land",
+      "vatId": "Momsregistreringsnummer",
+      "vatIdCheck": "Kontroll av momsnummer",
+      "automaticTax": "Automatisk skatt",
+      "reverseCharge": "omvänd skattskyldighet",
+      "subtotal": "Delsumma",
+      "vat": "Moms",
+      "total": "Totalt",
+      "invoice": "Faktura",
+      "markReviewed": "Markera som granskad",
+      "saving": "Sparar…",
+      "markError": "Inte sparat",
+      "reason": {
+        "automaticTax": "Stripes automatiska skatt inte slutförd ({status})",
+        "notRequested": "Automatisk skatt begärdes inte för denna betalning",
+        "amountMissing": "Inget belopp angivet",
+        "countryMissing": "Inget faktureringsland",
+        "taxMissing": "Inget skattebelopp angivet",
+        "noBreakdown": "Ingen skatteuppdelning från Stripe",
+        "ltZero": "Litauisk kund debiterad 0 moms (21 % förväntas)",
+        "foreignVatId": "Utländsk B2B med 0 moms, kontroll av momsnummer: {status}",
+        "foreignNoVatId": "Utländsk kund med 0 moms utan momsnummer",
+        "ltRate": "Litauisk kund debiterad en annan momssats än 21%",
+        "foreignTaxed": "Utländsk kund debiterad moms utan bekräftat momsnummer (kontroll: {status})",
+        "euVerifiedTaxed": "EU-B2B med bekräftat momsnummer debiterad moms (omvänd skattskyldighet väntad)",
+        "nonEu": "Kund utanför EU: momshanteringen behöver granskas",
+        "other": "Övrigt: {code}"
+      }
     }
   },
   "conciergeOffer": {
@@ -11531,6 +11569,20 @@
       "cta": "Aktivera START-planen",
       "note": "Du skickas till Stripe Checkout; abonnemanget knyts till den här organisationen.",
       "chargedToday": "Ingen gratis provperiod: den första månaden debiteras i Stripe Checkout i dag och sedan varje månad tills du avslutar. Stripe visar det exakta beloppet inklusive moms innan du betalar."
+    },
+    "tax": {
+      "lastPayment": "Moms på den senaste betalningen",
+      "total": "totalt",
+      "reverseCharge": "Ingen moms debiterad: Stripe Tax tillämpade omvänd skattskyldighet för ditt momsnummer.",
+      "vatId": "Momsregistreringsnummer",
+      "vatIdStatus": {
+        "pending": "kontroll pågår",
+        "verified": "giltigt enligt registerkontrollen i EU/Storbritannien",
+        "unverified": "inte giltigt enligt registerkontrollen",
+        "unavailable": "registerkontrollen är inte nåbar",
+        "unknown": "inget kontrollresultat mottaget"
+      },
+      "invoice": "Öppna faktura"
     }
   },
   "accountPlan": {
@@ -12984,6 +13036,8 @@
       "capacity": "Relation: {capacity}",
       "capacityNotEmployment": "Det här är inget jobberbjudande och skapar ingen anställning.",
       "selfStart": "Skapa ditt eget konto",
+      "renewLink": "Skicka en ny länk",
+      "renewRequested": "Om inbjudan kan förnyas är en ny länk på väg till adressen den skickades till.",
       "anonExplainer": "Registrera dig eller logga in för att svara på den här inbjudan. Ditt konto, din profil och din arbetshistorik förblir dina: att acceptera skapar bara kopplingen, aldrig en verifierad färdighet, en anställning eller ett uppdrag.",
       "register": "Registrera dig och fortsätt",
       "signIn": "Jag har redan ett konto",
@@ -13019,7 +13073,7 @@
     },
     "referralReview": {
       "title": "Vad {source} uppgav om dig",
-      "intro": "De här raderna skickades med ditt samtycke. De är uppgifter, inte verifierade fakta. Godkänn, korrigera eller avvisa var och en – ditt svar registreras, och inget läggs till i din profil förrän du lägger till det själv.",
+      "intro": "Dessa rader skickades med ditt samtycke. De är uppgifter, inte kontrollerade fakta. Bekräfta, rätta eller avvisa var och en. Ett bekräftat yrke, en färdighet eller ett språk läggs till i din profil, ett avvisat inte.",
       "groups": {
         "professions": "Yrken",
         "sectors": "Arbetsområden",
@@ -13041,9 +13095,10 @@
       "correctionPlaceholder": "Din formulering",
       "failed": {
         "not_enabled": "Inte tillgängligt just nu.",
-        "error": "Det gick inte att spara ditt svar. Försök igen."
+        "error": "Det gick inte att spara ditt svar. Försök igen.",
+        "profile": "Ditt svar är sparat men kunde inte läggas till i profilen. Försök igen."
       },
-      "boundary": "Att bekräfta en rad här skapar ingen färdighet eller något yrke. Lägg själv till det som stämmer i din profil:",
+      "boundary": "Bekräftade rader visas i din profil som din egen uppgift, inte som kontrollerade fakta. Att avvisa en rad tar inte bort något från din profil.",
       "toProfile": "öppna min profil"
     }
   },
@@ -16801,7 +16856,9 @@
       },
       "intro": "Du har blivit inbjuden via LabourMarket.ai.",
       "open": "Öppna inbjudan:",
-      "validity": "Länken är giltig i 14 dagar. Om du inte väntade dig detta kan du helt enkelt ignorera mejlet."
+      "validity": "Länken är giltig i {days, plural, one {# dag} other {# dagar}}. Om du inte väntade dig detta kan du helt enkelt ignorera mejlet.",
+      "ignore": "Om du inte väntade dig detta kan du helt enkelt ignorera mejlet.",
+      "interfaceLanguages": "Gränssnittet för LabourMarket.ai finns på: {languages}. Länken öppnar det på engelska."
     }
   },
   "approvals": {

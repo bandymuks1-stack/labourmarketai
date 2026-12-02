@@ -9150,6 +9150,7 @@
         "unknown": "Offene Punkte konnten nicht gelesen werden.",
         "offers": "{n, plural, one {# Buchungsangebot wartet} other {# Buchungsangebote warten}} auf Ihre Antwort",
         "invitations": "{n, plural, one {# Einladung wartet} other {# Einladungen warten}} auf Ihre Antwort",
+        "referralReview": "{n, plural, one {# Angabe wartet auf Ihre Antwort} other {# Angaben warten auf Ihre Antwort}}",
         "unread": "{n, plural, one {# Unterhaltung} other {# Unterhaltungen}} mit ungelesenen Nachrichten"
       },
       "growth": {
@@ -9984,6 +9985,43 @@
         "blocked_by_design": "Konzeptbedingt blockiert"
       },
       "proofLabel": "Nachweis"
+    },
+    "tax": {
+      "title": "Stripe-Tax-Prüfung",
+      "switchOn": "Stripe Tax ist AN: Der Webhook speichert die Steuergrundlage jeder Zahlung und markiert unklare Fälle.",
+      "switchOff": "Stripe Tax ist AUS (BILLING_STRIPE_TAX_ENABLED): Es werden keine Steuernachweise gespeichert. Zeilen aus einem früheren Testlauf bleiben sichtbar.",
+      "unavailable": "Steuernachweise können noch nicht angezeigt werden: der Speicher ist nicht eingerichtet.",
+      "error": "Die Prüfliste konnte gerade nicht gelesen werden.",
+      "empty": "Nichts wartet auf eine Steuerprüfung.",
+      "org": "Organisation",
+      "country": "Land",
+      "vatId": "USt-IdNr.",
+      "vatIdCheck": "USt-IdNr.-Prüfung",
+      "automaticTax": "Automatische Steuer",
+      "reverseCharge": "Reverse Charge",
+      "subtotal": "Zwischensumme",
+      "vat": "USt.",
+      "total": "Gesamt",
+      "invoice": "Rechnung",
+      "markReviewed": "Als geprüft markieren",
+      "saving": "Speichern…",
+      "markError": "Nicht gespeichert",
+      "reason": {
+        "automaticTax": "Automatische Steuer von Stripe nicht abgeschlossen ({status})",
+        "notRequested": "Für diese Zahlung wurde keine automatische Steuer angefordert",
+        "amountMissing": "Kein Betrag gemeldet",
+        "countryMissing": "Kein Rechnungsland",
+        "taxMissing": "Kein Steuerbetrag gemeldet",
+        "noBreakdown": "Keine Steueraufschlüsselung von Stripe",
+        "ltZero": "Litauischer Kunde mit 0 USt. (21 % erwartet)",
+        "foreignVatId": "Ausländisches B2B mit 0 USt., USt-IdNr.-Prüfung: {status}",
+        "foreignNoVatId": "Ausländischer Kunde mit 0 USt. ohne USt-IdNr.",
+        "ltRate": "Litauischer Kunde mit einem anderen USt.-Satz als 21%",
+        "foreignTaxed": "Ausländischer Kunde mit USt. ohne bestätigte USt-IdNr. (Prüfung: {status})",
+        "euVerifiedTaxed": "EU-B2B mit bestätigter USt-IdNr. wurde USt. berechnet (Reverse Charge erwartet)",
+        "nonEu": "Kunde außerhalb der EU: USt.-Behandlung prüfen",
+        "other": "Sonstiges: {code}"
+      }
     }
   },
   "conciergeOffer": {
@@ -11531,6 +11569,20 @@
       "cta": "Plan „START“ aktivieren",
       "note": "Sie werden zu Stripe Checkout weitergeleitet; das Abonnement ist an diese Organisation gebunden.",
       "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag inklusive MwSt."
+    },
+    "tax": {
+      "lastPayment": "USt. der letzten Zahlung",
+      "total": "gesamt",
+      "reverseCharge": "Keine USt. berechnet: Stripe Tax hat für Ihre USt-IdNr. Reverse Charge angewendet.",
+      "vatId": "USt-IdNr.",
+      "vatIdStatus": {
+        "pending": "Prüfung läuft",
+        "verified": "laut EU/UK-Registerprüfung gültig",
+        "unverified": "laut Registerprüfung nicht gültig",
+        "unavailable": "Registerprüfung nicht erreichbar",
+        "unknown": "Prüfergebnis nicht erhalten"
+      },
+      "invoice": "Rechnung öffnen"
     }
   },
   "accountPlan": {
@@ -12984,6 +13036,8 @@
       "capacity": "Beziehung: {capacity}",
       "capacityNotEmployment": "Dies ist kein Stellenangebot und begründet kein Arbeitsverhältnis.",
       "selfStart": "Eigenes Konto anlegen",
+      "renewLink": "Neuen Link senden",
+      "renewRequested": "Wenn diese Einladung erneuert werden kann, ist ein neuer Link an die Adresse unterwegs, an die sie gesendet wurde.",
       "anonExplainer": "Registrieren Sie sich oder melden Sie sich an, um diese Einladung zu beantworten. Konto, Profil und Arbeitsgeschichte bleiben Ihre: Das Annehmen stellt nur die Verbindung her, nie eine verifizierte Fähigkeit, ein Arbeitsverhältnis oder eine Zuweisung.",
       "register": "Registrieren und fortfahren",
       "signIn": "Ich habe bereits ein Konto",
@@ -13019,7 +13073,7 @@
     },
     "referralReview": {
       "title": "Was {source} über Sie angegeben hat",
-      "intro": "Diese Zeilen wurden mit Ihrer Einwilligung übermittelt. Es sind Angaben, keine verifizierten Fakten. Bestätigen, korrigieren oder verwerfen Sie jede — Ihre Antwort wird erfasst, und Ihrem Profil wird nichts hinzugefügt, bis Sie es selbst tun.",
+      "intro": "Diese Angaben wurden mit Ihrer Einwilligung übermittelt. Es sind Erklärungen, keine geprüften Fakten. Bestätigen, korrigieren oder verwerfen Sie jede einzelne. Ein bestätigter Beruf, eine Fähigkeit oder Sprache wird Ihrem Profil hinzugefügt, eine verworfene nicht.",
       "groups": {
         "professions": "Gewerke",
         "sectors": "Arbeitsbereiche",
@@ -13041,9 +13095,10 @@
       "correctionPlaceholder": "Ihre Formulierung",
       "failed": {
         "not_enabled": "Derzeit nicht verfügbar.",
-        "error": "Ihre Antwort konnte nicht gespeichert werden. Bitte erneut versuchen."
+        "error": "Ihre Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.",
+        "profile": "Ihre Antwort ist gespeichert, konnte aber nicht ins Profil übernommen werden. Bitte versuchen Sie es erneut."
       },
-      "boundary": "Eine Bestätigung hier erzeugt keine Fähigkeit und kein Gewerk. Fügen Sie Zutreffendes Ihrem Profil selbst hinzu:",
+      "boundary": "Bestätigte Angaben erscheinen in Ihrem Profil als Ihre eigene Angabe, nicht als geprüfte Fakten. Wenn Sie eine Angabe verwerfen, wird nichts aus Ihrem Profil entfernt.",
       "toProfile": "mein Profil öffnen"
     }
   },
@@ -16801,7 +16856,9 @@
       },
       "intro": "Sie wurden über LabourMarket.ai eingeladen.",
       "open": "Öffnen Sie die Einladung:",
-      "validity": "Der Link ist 14 Tage gültig. Falls Sie diese Einladung nicht erwartet haben, ignorieren Sie diese E-Mail einfach."
+      "validity": "Der Link ist {days, plural, one {# Tag} other {# Tage}} gültig. Falls Sie diese Einladung nicht erwartet haben, ignorieren Sie diese E-Mail einfach.",
+      "ignore": "Falls Sie diese Einladung nicht erwartet haben, ignorieren Sie diese E-Mail einfach.",
+      "interfaceLanguages": "Die Oberfläche von LabourMarket.ai ist verfügbar auf: {languages}. Der Link öffnet sie auf Englisch."
     }
   },
   "approvals": {

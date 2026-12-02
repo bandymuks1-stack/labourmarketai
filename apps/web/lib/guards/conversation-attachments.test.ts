@@ -146,9 +146,10 @@ describe("app flow — composer honesty", () => {
 });
 
 describe("app flow — private read path", () => {
-  it("service reads via RLS + short-lived signed URLs; degrades pre-migration", () => {
-    // Short-lived: one named constant (<= 60 s), see attachment-link-lifetime.test.ts.
-    expect(service).toMatch(/createSignedUrl\(row\.storage_path, CONVERSATION_ATTACHMENT_SIGNED_URL_TTL_SECONDS\)/);
+  it("service reads via RLS and links the app's door, never a storage URL; degrades pre-migration", () => {
+    // See attachment-link-lifetime.test.ts: a cached storage URL outlived a removal (walk 46509628944).
+    expect(service).toMatch(/href: conversationAttachmentHref\(row\.id\)/);
+    expect(stripComments(service)).not.toMatch(/createSignedUrls?\(|getPublicUrl/);
     expect(service).toMatch(/needs-migration/);
   });
   it("no public URL API anywhere in the communication read/write path", () => {

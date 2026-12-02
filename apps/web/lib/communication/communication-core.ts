@@ -19,6 +19,10 @@ import {
 } from "@/lib/communication/attachment-model";
 import { isContactAuthority, type ContactAuthority } from "@/lib/communication/contact-authority";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  purgeConversationAttachmentCdn,
+  readConversationAttachmentPaths,
+} from "@/lib/communication/attachment-cdn-purge";
 import { emitMessageReceivedNotifications } from "@/lib/notifications/event-emitters";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -410,7 +414,10 @@ export async function addConversationParticipantsCore(
  * Remove a person from a thread: the existing `revoke_conversation_participant`
  * RPC (20260612170000) under the CALLER's own session — creator or admin only,
  * an UPDATE (never a delete), audited. The removed person loses the thread,
- * its messages and files at once; the history stays.
+ * its messages and files at once; the history stays. After the database
+ * accepted the removal, the storage CDN copies of the thread's files are
+ * purged (`attachment-cdn-purge.ts`), so a direct Storage call by the removed
+ * person stops being served from the edge; repeating the removal retries it.
  */
 export async function removeConversationParticipantCore(
   caller: CommunicationCaller,
@@ -427,7 +434,30 @@ export async function removeConversationParticipantCore(
     console.error("[communication] remove participant failed:", error.code ?? "unknown");
     return participantRpcFailure(error);
   }
-  return { ok: true, data: { status: data === "already_revoked" ? "already_revoked" : "ok" } };
+  const answer = { ok: true as const, data: { status: data === "already_revoked" ? ("already_revoked" as const) : ("ok" as const) } };
+  // The grant is already gone. The thread's file paths are read with the
+  // CALLER's session: the service role has no grant on the attachments table,
+  // so a service-client read is refused (42501) and nothing would be purged.
+  // The caller (the creator or a platform admin; the database allows no one
+  // else) still reads every file after the revoke. The read never throws.
+  const read = await readConversationAttachmentPaths(caller.supabase, input.conversationId);
+  if (!read) {
+    console.error("[communication] attachment CDN purge error: paths not read");
+    return answer;
+  }
+  // The purge (service key, Storage only) runs in the background so the
+  // removal answers at once; its outcome is logged (counts only), never fatal.
+  void Promise.resolve()
+    .then(() => purgeConversationAttachmentCdn(input.conversationId, read))
+    .then((r) => {
+      if (r.status === "partial" || r.status === "error") {
+        console.error(`[communication] attachment CDN purge ${r.status}: purged ${r.purged}, failed ${r.failed}`);
+      }
+    })
+    .catch(() => {
+      console.error("[communication] attachment CDN purge failed to start");
+    });
+  return answer;
 }
 
 /**

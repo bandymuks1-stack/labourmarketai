@@ -11,7 +11,8 @@ vi.mock("@/lib/email/transactional", () => ({ isTransactionalEmailConfigured: ()
 vi.mock("@/lib/email/send-ledger-store", () => ({ guardedSendTransactionalEmail: send }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (k: string) => k }));
 vi.mock("@/lib/invitations/external-referral-contract", () => ({ toDeclaredContext: () => ({}) }));
-vi.mock("@/lib/invitations/email-content", () => ({
+vi.mock("@/lib/invitations/email-content", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/invitations/email-content")>()),
   buildInvitationSubject: () => "s",
   buildInvitationBody: () => "b",
 }));

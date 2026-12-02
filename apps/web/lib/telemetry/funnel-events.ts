@@ -195,6 +195,12 @@ export const FUNNEL_EVENTS = {
   invitationOpened: "invitation_opened",
   invitationDeclined: "invitation_declined",
   externalReferralReceived: "external_referral_received",
+  //    2026-11-30 (P1): an acceptance the SERVER attempted for the invitation
+  //    the person came through (onboarding finish, or the retry at the next
+  //    sign-in) that did not end accepted. result = "error", error_code = the
+  //    database's own outcome (email_unverified, expired, not_found, …). It
+  //    is retried at the next sign-in; never a token, an e-mail or an id.
+  invitationAcceptFailed: "invitation_accept_failed",
   // ── Worker → real vacancy → interest → Nonstop commercial handoff
   //    (2026-09-17). The funnel states the owner asked to measure, as
   //    bounded scalars at the real action points: `recognition_*` when the
@@ -300,6 +306,13 @@ export const FUNNEL_EVENTS = {
   // conversion.
   trialStarted: "trial_started",
   subscriptionInvoicePaid: "subscription_invoice_paid",
+  // ── Invitation STARTED (2026-11-30, P6.1). `invitation_opened` is counted
+  //    on the logged-out landing's server render, which a mail scanner's
+  //    prefetch also triggers. `invitation_started` is the HUMAN action: the
+  //    person submitted "Register" or "Sign in" on that page (a POST a scanner
+  //    does not make; lib/invitations/invite-page-actions.ts). step = 'signup'
+  //    | 'login', surface = 'invite_page'. Bounded scalars only.
+  invitationStarted: "invitation_started",
 } as const;
 
 /**

@@ -5,6 +5,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/notifications/event-emitters", () => ({ emitMessageReceivedNotifications: vi.fn() }));
 vi.mock("@/lib/telemetry/server-funnel", () => ({ emitServerFunnelEvent: vi.fn() }));
+const purgeCalls: string[] = [];
+const purgedPaths: string[][] = [];
+let purgeThrows = false;
+// The path read is the real one (it must run on the caller's client); only the
+// service-key purge is replaced.
+vi.mock("@/lib/communication/attachment-cdn-purge", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./attachment-cdn-purge")>()),
+  purgeConversationAttachmentCdn: async (conversationId: string, read: { paths: string[] }) => {
+    purgeCalls.push(conversationId);
+    purgedPaths.push(read.paths);
+    if (purgeThrows) throw new Error("service env missing");
+    return { status: "ok", purged: 1, failed: 0 };
+  },
+}));
 
 type Call = { client: "user" | "admin"; fn: string; args: Record<string, unknown> };
 const calls: Call[] = [];
@@ -13,6 +27,9 @@ let userRpcReply: { data: unknown; error: { code?: string; message?: string } | 
 let conversationRow: { id: string; created_by: string } | null;
 let liveRows: { profile_id: string }[];
 let threadRows: { profile_id: string }[];
+let attachmentRows: { storage_path: string }[];
+let attachmentReadError: { code: string } | null;
+const userTables: string[] = [];
 
 /** The caller's own RLS-scoped client: reads the thread + live rows, calls the revoke RPC. */
 function userClient() {
@@ -27,13 +44,22 @@ function userClient() {
       neq: () => self,
       order: () => self,
       limit: () => self,
+      range: () => ({
+        abortSignal: async () =>
+          table === "conversation_message_attachments"
+            ? { data: attachmentReadError ? null : attachmentRows, error: attachmentReadError }
+            : { data: [], error: null },
+      }),
       // A plain `await` of the chain: nothing found (default-closed facts).
       then: (resolve: (v: unknown) => unknown) => resolve({ data: [], error: null }),
     };
     return self;
   };
   return {
-    from: (table: string) => chain(table),
+    from: (table: string) => {
+      userTables.push(table);
+      return chain(table);
+    },
     rpc: async (fn: string, args: Record<string, unknown>) => {
       calls.push({ client: "user", fn, args });
       return userRpcReply;
@@ -68,6 +94,12 @@ const granted = (...ids: string[]) =>
 
 beforeEach(() => {
   calls.length = 0;
+  purgeCalls.length = 0;
+  purgedPaths.length = 0;
+  purgeThrows = false;
+  attachmentRows = [{ storage_path: `${CONV}/m/a1/file.pdf` }];
+  attachmentReadError = null;
+  userTables.length = 0;
   adminReply = () => ({ data: "added", error: null });
   userRpcReply = { data: "ok", error: null };
   conversationRow = { id: CONV, created_by: ME };
@@ -221,10 +253,49 @@ describe("removeConversationParticipantCore — the existing revoke RPC, the cal
     ]);
   });
 
+  it("after the database accepted the removal, the thread's storage CDN copies are purged", async () => {
+    await removeConversationParticipantCore(caller(), { conversationId: CONV, profileId: B });
+    expect(purgeCalls).toEqual([CONV]);
+    expect(purgedPaths).toEqual([[`${CONV}/m/a1/file.pdf`]]);
+  });
+
+  it("REGRESSION 2026-12-01: the paths are read with the caller's session, never the service client", async () => {
+    // The service role has no grant on conversation_message_attachments; in
+    // production the service-client read got 42501 and nothing was purged. The
+    // admin mock here has no `.from`, so a service-client read would throw.
+    await removeConversationParticipantCore(caller(), { conversationId: CONV, profileId: B });
+    expect(userTables).toContain("conversation_message_attachments");
+    expect(purgedPaths).toEqual([[`${CONV}/m/a1/file.pdf`]]);
+  });
+
+  it("a failed path read never fails the removal; nothing is purged and the failure is logged", async () => {
+    attachmentReadError = { code: "42501" };
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await removeConversationParticipantCore(caller(), { conversationId: CONV, profileId: B });
+    expect(r).toEqual({ ok: true, data: { status: "ok" } });
+    expect(purgeCalls).toEqual([]);
+    expect(err.mock.calls.flat().join(" ")).toContain("paths not read");
+  });
+
+  it("repeating a removal (already_revoked) purges again, so the purge can be retried", async () => {
+    userRpcReply = { data: "already_revoked", error: null };
+    const r = await removeConversationParticipantCore(caller(), { conversationId: CONV, profileId: B });
+    expect(r).toEqual({ ok: true, data: { status: "already_revoked" } });
+    expect(purgeCalls).toEqual([CONV]);
+  });
+
+  it("a purge that cannot start never fails the removal (the grant is already gone)", async () => {
+    purgeThrows = true;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await removeConversationParticipantCore(caller(), { conversationId: CONV, profileId: B });
+    expect(r).toEqual({ ok: true, data: { status: "ok" } });
+  });
+
   it("a non-creator is refused by the database and the refusal is reported", async () => {
     userRpcReply = { data: null, error: { message: "not_authorized" } };
     const r = await removeConversationParticipantCore(caller(), { conversationId: CONV, profileId: B });
     expect(r).toMatchObject({ ok: false, code: "not_authorized" });
+    expect(purgeCalls, "a refused removal purges nothing").toEqual([]);
   });
 
   it("the creator cannot be removed", async () => {

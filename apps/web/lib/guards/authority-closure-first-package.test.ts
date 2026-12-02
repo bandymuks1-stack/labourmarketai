@@ -157,6 +157,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-10-21: skill confirmation withdrawal phase B (cross-party
       // standing read door; RED, needs-human-gate, NOT applied).
       "20261021095500_",
+      // 2026-10-23, renumbered 2026-11-30 from 20261023120000 (never applied) (RED by GRANT/REVOKE + billing, needs-human-gate): Stripe Tax evidence table.
+      "20261130090000_",
       // 2026-10-23 (RED, needs-human-gate, NOT applied): CAL-8 shift patterns
       // (one nullable column on work_plan_entries + create_work_plan_entry_v2).
       "20261023160000_",
@@ -274,6 +276,12 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-11-30 owner approval: chat participants added later read only from when they are added;
       // the service-only add RPC. RED draft, needs-human-gate, NOT applied.
       "20261130080000_conversation_participant_add_and_visible_from_v1.sql",
+      // 2026-11-30 Nonstop partner referrals (#3885): retry/reprocess reads that keep the partner's link,
+      // the reservation release and the signup-confirmation mailbox proof (owner decision 2026-12-01),
+      // then a one-off acceptance repair. Independent of the 2026-10-06 closure. RED draft, needs-human-gate,
+      // NOT applied.
+      "20261130210000_external_referral_link_and_reservation_v1.sql",
+      "20261130210100_nonstop_referral_acceptance_repair_v1.sql",
       // 2026-11-22 owner order: a privacy request is never shared with an agency (one SECURITY DEFINER body;
       // RED draft, needs-human-gate, NOT applied).
       "20261122180000_",
@@ -305,6 +313,13 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-11-22 owner decision (open agency board): the open-need readers name no client; v2 adds the
       // need's facts. Two SECURITY DEFINER bodies replaced + one new reader; draft, NOT applied.
       "20261122170000_",
+      // 2026-12-01 Nonstop partner referrals (#3887): expired-link renewal, new-referral address guard,
+      // retry candidates exemption. Independent of the 2026-10-06 closure. RED draft, needs-human-gate,
+      // NOT applied.
+      "20261201061500_external_referral_renewal_v1.sql",
+      // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read (list_my_referral_context_v1).
+      // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261201090000_referral_declared_context_to_profile_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),

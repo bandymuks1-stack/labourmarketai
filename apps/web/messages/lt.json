@@ -9150,6 +9150,7 @@
         "unknown": "Atvirų punktų perskaityti nepavyko.",
         "offers": "{n, plural, one {# užsakymo pasiūlymas laukia} few {# užsakymo pasiūlymai laukia} other {# užsakymo pasiūlymų laukia}} jūsų atsakymo",
         "invitations": "{n, plural, one {# kvietimas laukia} few {# kvietimai laukia} other {# kvietimų laukia}} jūsų atsakymo",
+        "referralReview": "{n, plural, one {# deklaruota eilutė laukia jūsų atsakymo} few {# deklaruotos eilutės laukia jūsų atsakymo} other {# deklaruotų eilučių laukia jūsų atsakymo}}",
         "unread": "{n, plural, one {# pokalbis} few {# pokalbiai} other {# pokalbių}} su neskaitytomis žinutėmis"
       },
       "growth": {
@@ -9984,6 +9985,43 @@
         "blocked_by_design": "Užblokuota pagal dizainą"
       },
       "proofLabel": "įrodymas"
+    },
+    "tax": {
+      "title": "Stripe Tax peržiūra",
+      "switchOn": "Stripe Tax ĮJUNGTAS: webhook išsaugo kiekvieno mokėjimo mokesčio pagrindą ir pažymi tuos, kurių apmokestinimas neaiškus.",
+      "switchOff": "Stripe Tax IŠJUNGTAS (BILLING_STRIPE_TAX_ENABLED): mokesčių įrodymai nesaugomi. Ankstesnio bandymo eilutės lieka sąraše.",
+      "unavailable": "Mokesčių įrodymų dar negalima parodyti: saugykla neparuošta.",
+      "error": "Peržiūros sąrašo dabar nepavyko perskaityti.",
+      "empty": "Nieko nereikia peržiūrėti.",
+      "org": "Organizacija",
+      "country": "Šalis",
+      "vatId": "PVM kodas",
+      "vatIdCheck": "PVM kodo patikra",
+      "automaticTax": "Automatinis mokestis",
+      "reverseCharge": "atvirkštinis apmokestinimas",
+      "subtotal": "Suma be PVM",
+      "vat": "PVM",
+      "total": "Iš viso",
+      "invoice": "Sąskaita",
+      "markReviewed": "Pažymėti peržiūrėta",
+      "saving": "Saugoma…",
+      "markError": "Neišsaugota",
+      "reason": {
+        "automaticTax": "Stripe automatinis mokestis neužbaigtas ({status})",
+        "notRequested": "Šiam mokėjimui automatinis mokestis nebuvo prašytas",
+        "amountMissing": "Suma nepateikta",
+        "countryMissing": "Nėra mokėtojo šalies",
+        "taxMissing": "Mokesčio suma nepateikta",
+        "noBreakdown": "Stripe nepateikė mokesčio išskaidymo",
+        "ltZero": "Lietuvos klientui taikytas 0 PVM (tikėtina 21%)",
+        "foreignVatId": "Užsienio B2B su 0 PVM, PVM kodo patikra: {status}",
+        "foreignNoVatId": "Užsienio klientas su 0 PVM be PVM kodo",
+        "ltRate": "Lietuvos klientui taikytas ne 21% PVM tarifas",
+        "foreignTaxed": "Užsienio klientui priskaičiuotas PVM be patvirtinto PVM kodo (patikra: {status})",
+        "euVerifiedTaxed": "ES B2B su patvirtintu PVM kodu apmokestintas PVM (tikėtasi atvirkštinio apmokestinimo)",
+        "nonEu": "Klientas ne ES: PVM taikymą reikia peržiūrėti",
+        "other": "Kita: {code}"
+      }
     }
   },
   "conciergeOffer": {
@@ -11531,6 +11569,20 @@
       "cta": "Aktyvuoti planą „START“",
       "note": "Nukreipsime jus į Stripe Checkout; prenumerata susiejama su šia organizacija.",
       "chargedToday": "Be nemokamo bandomojo laikotarpio: pirmas mėnuo apmokamas šiandien per Stripe Checkout, vėliau kas mėnesį, kol atšauksite. Prieš mokant Stripe parodys tikslią sumą su PVM."
+    },
+    "tax": {
+      "lastPayment": "PVM paskutiniame mokėjime",
+      "total": "iš viso",
+      "reverseCharge": "PVM neskaičiuotas: Stripe Tax pagal jūsų PVM kodą taikė atvirkštinį apmokestinimą.",
+      "vatId": "PVM kodas",
+      "vatIdStatus": {
+        "pending": "patikra vyksta",
+        "verified": "galioja pagal ES / JK registro patikrą",
+        "unverified": "negalioja pagal registro patikrą",
+        "unavailable": "registro patikra nepasiekiama",
+        "unknown": "patikros rezultatas negautas"
+      },
+      "invoice": "Atidaryti sąskaitą"
     }
   },
   "accountPlan": {
@@ -12984,6 +13036,8 @@
       "capacity": "Ryšys: {capacity}",
       "capacityNotEmployment": "Tai nėra darbo pasiūlymas ir nesukuria įdarbinimo.",
       "selfStart": "Susikurti savo paskyrą",
+      "renewLink": "Siųsti naują nuorodą",
+      "renewRequested": "Jei šį kvietimą galima atnaujinti, nauja nuoroda išsiųsta adresu, kuriuo jis buvo siųstas.",
       "anonExplainer": "Užsiregistruokite arba prisijunkite, kad atsakytumėte į šį kvietimą. Paskyra, profilis ir darbo istorija lieka jūsų: priėmus kvietimą sukuriamas tik ryšys, ne patvirtintas įgūdis, darbo santykiai ar paskyrimas.",
       "register": "Registruotis ir tęsti",
       "signIn": "Jau turiu paskyrą",
@@ -13019,7 +13073,7 @@
     },
     "referralReview": {
       "title": "Ką {source} nurodė apie jus",
-      "intro": "Šios eilutės atsiųstos su jūsų sutikimu. Tai deklaracijos, ne patvirtinti faktai. Kiekvieną patvirtinkite, pataisykite arba atmeskite — jūsų atsakymas įrašomas, o į profilį niekas nepridedama, kol to nepadarysite jūs.",
+      "intro": "Šios eilutės atsiųstos jums sutikus. Tai deklaracijos, ne patikrinti faktai. Kiekvieną patvirtinkite, pataisykite arba atmeskite. Patvirtinta profesija, įgūdis ar kalba įrašoma į jūsų profilį, atmesta – ne.",
       "groups": {
         "professions": "Specialybės",
         "sectors": "Darbo sritys",
@@ -13041,9 +13095,10 @@
       "correctionPlaceholder": "Jūsų formuluotė",
       "failed": {
         "not_enabled": "Šiuo metu nepasiekiama.",
-        "error": "Nepavyko išsaugoti atsakymo. Bandykite dar kartą."
+        "error": "Nepavyko išsaugoti atsakymo. Bandykite dar kartą.",
+        "profile": "Atsakymas išsaugotas, bet į profilį jo įrašyti nepavyko. Bandykite dar kartą."
       },
-      "boundary": "Patvirtinimas čia nesukuria nei įgūdžio, nei specialybės. Kas tiesa — į profilį pridėkite jūs:",
+      "boundary": "Patvirtintos eilutės profilyje rodomos kaip jūsų pačių pareiškimas, ne kaip patikrinti faktai. Atmetus eilutę, iš profilio niekas nepašalinama.",
       "toProfile": "atidaryti mano profilį"
     }
   },
@@ -16801,7 +16856,9 @@
       },
       "intro": "Jus pakvietė prisijungti per LabourMarket.ai.",
       "open": "Atidarykite kvietimą:",
-      "validity": "Nuoroda galioja 14 dienų. Jei kvietimo nelaukėte, tiesiog ignoruokite šį laišką."
+      "validity": "Nuoroda galioja {days, plural, one {# dieną} few {# dienas} many {# dienos} other {# dienų}}. Jei kvietimo nelaukėte, tiesiog ignoruokite šį laišką.",
+      "ignore": "Jei kvietimo nelaukėte, tiesiog ignoruokite šį laišką.",
+      "interfaceLanguages": "LabourMarket.ai sąsaja prieinama šiomis kalbomis: {languages}. Nuoroda ją atvers anglų kalba."
     }
   },
   "approvals": {

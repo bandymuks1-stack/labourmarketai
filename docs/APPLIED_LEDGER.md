@@ -2934,3 +2934,27 @@ Not re-verified here: each migration's own read-back, which its PR recorded when
 - Read-back: `plans.business` = name_en `START`, name_lt `START`, `price_eur_monthly` 95, active. Other rows unchanged (free 0, agency and enterprise inactive).
 - Merged as `c0f2c8efe2f8b3b51ae5a0582c1024e3bb107d88`.
 - Rollback: `supabase/rollbacks/20261129124056_plans_start_95_v1.down.sql`, SHA256 `1badca7df548778f1064e0c14abd94558a8b5e52a3ac53665ec702ba7b546eb4` (guarded; restores 99 / Organization / Organizacija).
+
+## 2026-12-02 — external referrals (#3885, #3887, #3888) and Stripe Tax evidence (#2685)
+
+- APPLIED TO PROD 2026-12-02 through Supabase MCP `apply_migration`. The owner approved each apply by PR number on 2026-12-01. Never re-apply any of these by repository filename; match on `name`.
+
+| Repository file | Ledger version | PR |
+|---|---|---|
+| `20261130210000_external_referral_link_and_reservation_v1.sql` | 20261202043634 | #3885 |
+| `20261130210100_nonstop_referral_acceptance_repair_v1.sql` | 20261202043713 | #3885 |
+| `20261201061500_external_referral_renewal_v1.sql` | 20261202043923 | #3887 |
+| `20261201090000_referral_declared_context_to_profile_v1.sql` | 20261202044016 | #3888 (carried by #3887) |
+| `20261130090000_billing_tax_evidence_v1.sql` | 20261202044044 | #2685 (carried by #3887) |
+
+- Read-back for every apply: the md5 of each function body in production equals the repository file; grants and `security definer` match.
+- `nonstop_referral_acceptance_repair_v1` (data repair): it changed exactly the reviewed dry-run count (the count is in the private register). No mail was sent.
+- `billing_tax_evidence_v1`: the table is empty, RLS is on, one select policy exists, 14 columns are granted to `authenticated`, and `service_role` has select, insert and update. `BILLING_STRIPE_TAX_ENABLED` stays OFF; payments are not activated.
+- #3888 and #2685 were closed as merged through #3887 (`c162c199`): the live migration-parity gate needs every applied migration's file on one branch.
+- Rollbacks: `supabase/rollbacks/<same stem>.down.sql` exists for all five.
+- NOT APPLIED: `20261201110000` (#3893, `uk` intake locale). Held by owner decision until Ukrainian is activated.
+
+## 2026-11-30 — thread participants (#3878), row missing until 2026-12-02
+
+- `20261130080000_conversation_participant_add_and_visible_from_v1.sql` (#3878, merged `c20a1e5c`) is applied in production: migration-parity run 46487840339 (506/506) found it in the production ledger. Ledger version to be read; it is not recorded in this repository. Never re-apply by repository filename.
+- Rollback: `supabase/rollbacks/20261130080000_conversation_participant_add_and_visible_from_v1.down.sql`.
