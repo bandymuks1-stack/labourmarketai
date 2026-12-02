@@ -776,6 +776,13 @@ const journalCreateDraft: CapabilityDescriptor = {
     }
     if (!draft.projectId) {
       const choices = await projectsToChooseFrom(caller.supabase, caller.userId, engagement.id);
+      if (choices === "unavailable") {
+        return {
+          ok: false,
+          code: "unavailable",
+          message: "The worker's active projects could not be read, so it is not known whether these hours need one. Nothing was drafted — try again.",
+        };
+      }
       if (choices) {
         // NOTHING preselected, NO token minted — same shape as the
         // engagement choice. "none" answers "not project work".

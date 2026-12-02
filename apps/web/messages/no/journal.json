@@ -41,6 +41,7 @@
   "projectChoose": "Velg prosjekt…",
   "projectNone": "Ikke prosjektarbeid",
   "projectAmbiguous": "Du er tildelt flere prosjekter. Velg før du lagrer hvilket prosjekt disse timene hører til (eller marker dem som ikke prosjektarbeid).",
+  "projectsUnreadable": "[EN] Your projects could not be read right now, so nothing was saved. Try again in a moment.",
   "projectAuto": "Prosjekt: {name}",
   "projectViaTeam": "{project} (via team {team})",
   "projectClient": "{project} (kundeprosjekt)",

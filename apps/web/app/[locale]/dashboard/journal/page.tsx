@@ -774,7 +774,7 @@ export default async function JournalPage({
     ]);
   const composerEngagements: JournalEngagement[] = engagements.map((e, i) => {
     const orgId = ecOrdered[i]?.organization_id ?? null;
-    return { ...e, projects: projectsForContext(projectsByOrg, orgId) };
+    return { ...e, projects: projectsByOrg === null ? [] : projectsForContext(projectsByOrg, orgId) };
   });
   // The DAY records (what the calendar places and the day checks add) and
   // the PERIOD records (beside, never on a day) — one reading, split here.

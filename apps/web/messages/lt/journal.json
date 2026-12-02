@@ -269,6 +269,7 @@
   "projectChoose": "Pasirinkite projektą…",
   "projectNone": "Ne projekto darbas",
   "projectAmbiguous": "Dirbate keliuose projektuose. Prieš išsaugant pasirinkite, kuriam projektui priklauso šios valandos (arba pažymėkite, kad tai ne projekto darbas).",
+  "projectsUnreadable": "Jūsų projektų dabar nepavyko perskaityti, todėl niekas neišsaugota. Bandykite dar kartą po akimirkos.",
   "projectAuto": "Projektas: {name}",
   "projectViaTeam": "{project} (per komandą {team})",
   "projectClient": "{project} (kliento projektas)",

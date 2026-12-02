@@ -269,6 +269,7 @@
   "projectChoose": "Projekt wählen…",
   "projectNone": "Keine Projektarbeit",
   "projectAmbiguous": "Sie sind mehreren Projekten zugeordnet. Wählen Sie vor dem Speichern, zu welchem Projekt diese Stunden gehören (oder markieren Sie sie als keine Projektarbeit).",
+  "projectsUnreadable": "Ihre Projekte konnten gerade nicht gelesen werden, daher wurde nichts gespeichert. Versuchen Sie es gleich noch einmal.",
   "projectAuto": "Projekt: {name}",
   "projectViaTeam": "{project} (über Team {team})",
   "projectClient": "{project} (Kundenprojekt)",

@@ -269,6 +269,7 @@
   "projectChoose": "Vælg projekt…",
   "projectNone": "Ikke projektarbejde",
   "projectAmbiguous": "Du er tilknyttet flere projekter. Vælg før du gemmer, hvilket projekt disse timer hører til (eller marker dem som ikke projektarbejde).",
+  "projectsUnreadable": "Dine projekter kunne ikke læses lige nu, så intet blev gemt. Prøv igen om et øjeblik.",
   "projectAuto": "Projekt: {name}",
   "projectViaTeam": "{project} (via hold {team})",
   "projectClient": "{project} (kundeprojekt)",

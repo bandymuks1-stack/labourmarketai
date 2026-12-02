@@ -1,5 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
-import { readMyTeamWorkContexts } from "@/lib/projects/team-work-context";
+import { readMyTeamWorkContextsOrNull } from "@/lib/projects/team-work-context";
 import {
   addClientProjects,
   addTeamProjects,
@@ -30,17 +30,20 @@ async function readAssignmentsAndOwnership(
 ): Promise<{
   rows: AssignmentRows;
   ownership: { memberOrgIds: Set<string>; owned: string[] } | null;
+  /** The assignment read did not answer: `rows` is not "no projects". */
+  failed: boolean;
 }> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("project_worker_assignments")
     .select("project_id, projects(id, title, organization_id)")
     .eq("worker_id", workerId)
     .eq("status", "active");
+  if (error) return { rows: [], ownership: null, failed: true };
   const rows: AssignmentRows = (data ?? []).map((r) => ({
     project_id: r.project_id as string,
     projects: (r.projects ?? null) as AssignmentRows[number]["projects"],
   }));
-  if (rows.length === 0) return { rows, ownership: null };
+  if (rows.length === 0) return { rows, ownership: null, failed: false };
 
   const { data: worker } = await supabase
     .from("workers")
@@ -48,13 +51,13 @@ async function readAssignmentsAndOwnership(
     .eq("id", workerId)
     .maybeSingle();
   const profileId = (worker?.profile_id as string | null) ?? null;
-  if (!profileId) return { rows, ownership: null };
+  if (!profileId) return { rows, ownership: null, failed: false };
   const ecs = await supabase
     .from("engagement_contexts")
     .select("organization_id, relationship_slug")
     .eq("profile_id", profileId)
     .eq("status", "active");
-  if (ecs.error) return { rows, ownership: null };
+  if (ecs.error) return { rows, ownership: null, failed: false };
   const memberOrgIds = new Set<string>();
   const owned: string[] = [];
   for (const e of ecs.data ?? []) {
@@ -63,7 +66,7 @@ async function readAssignmentsAndOwnership(
     memberOrgIds.add(org);
     if (e.relationship_slug === "owner" && !owned.includes(org)) owned.push(org);
   }
-  return { rows, ownership: { memberOrgIds, owned } };
+  return { rows, ownership: { memberOrgIds, owned }, failed: false };
 }
 
 /**
@@ -71,8 +74,10 @@ async function readAssignmentsAndOwnership(
  * organization" — shared by the journal page, the conversation/quick-record
  * engagement lister and the write core's safety net, so every entry path
  * applies the same attribution rule (handoff 2026-10-02 §2). Runs as the
- * caller under their own RLS (their own assignment rows). A failed read
- * yields an empty map: the DB's own rule (0/1/2+) still decides the write.
+ * caller under their own RLS (their own assignment rows). A failed read is
+ * NULL, never an empty map: an empty map means "no projects", the write core
+ * would then not ask, and the hours would be saved against no project
+ * (decision 0022). Every caller says it could not be read instead.
  *
  * Besides the employer's projects (keyed by the project's organisation) the map
  * carries two more kinds, each labelled in the picker:
@@ -85,16 +90,20 @@ async function readAssignmentsAndOwnership(
 export async function readActiveProjectsByOrg(
   supabase: ServerSupabase,
   workerId: string,
-): Promise<Map<string, AssignedProject[]>> {
-  const { rows, ownership } = await readAssignmentsAndOwnership(supabase, workerId);
+): Promise<Map<string, AssignedProject[]> | null> {
+  const { rows, ownership, failed } = await readAssignmentsAndOwnership(supabase, workerId);
+  if (failed) return null;
   const byOrg = groupProjectsByOrganization(rows);
   if (ownership) addClientProjects(byOrg, rows, ownership.memberOrgIds, ownership.owned);
 
   // A team that is ACTIVELY assigned to a project is a context too
   // (20261003150700): the caller's own team contexts, resolved in the database
   // through team_member_at_v1 - never a copy into project_worker_assignments.
-  // A failed read adds nothing; the DB's own rule still decides the write.
-  return addTeamProjects(byOrg, await readMyTeamWorkContexts(supabase));
+  // A failed team read is a failed answer too: a team-only project would
+  // otherwise vanish from the question and its hours land against none.
+  const teams = await readMyTeamWorkContextsOrNull(supabase);
+  if (teams === null) return null;
+  return addTeamProjects(byOrg, teams);
 }
 
 /**
