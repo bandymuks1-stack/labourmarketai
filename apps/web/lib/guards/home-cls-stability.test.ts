@@ -93,6 +93,10 @@ describe("no late region appears out of nothing above the stations", () => {
     const pending = REGIONS.slice(REGIONS.indexOf("export function HomeRegionPending"));
     expect(pending.slice(0, 900)).toMatch(/PENDING_RESERVE\[size\]/);
     expect(REGIONS).toMatch(/data-testid="home-line-pending"\s*className="min-h-\d+/);
+    // The visibility line resolves at 221–261 px on a 390 px phone (ux-metrics
+    // 2026-12-02); a one-line reserve made it the home's biggest shift.
+    const line = /data-testid="home-line-pending"\s*className="min-h-(\d+)/.exec(REGIONS);
+    expect(Number(line?.[1])).toBeGreaterThanOrEqual(52);
   });
 
   it("the availability line — failure-only, known last — closes the frame after the stations", () => {

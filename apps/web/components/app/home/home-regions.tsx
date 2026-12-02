@@ -116,7 +116,8 @@ function Reading({ label }: { readonly label: string }) {
  *           BECAUSE) — RUNNING usually grows past it, but it sits last in its
  *           column, so what it pushes is below it;
  *
- * and `HomeLinePending` reserves the compact employer-visibility line.
+ * and `HomeLinePending` reserves the compact employer-visibility line
+ * (its status, sentence, private-data line and control).
  * Minimum heights only: nothing is clipped, nothing is hidden.
  */
 const PENDING_RESERVE = {
@@ -151,13 +152,22 @@ export function HomeRegionPending({
 }
 
 /** The pending state of the compact employer-visibility line (a compact
- *  `Card`: a status sentence and its one 44 px control). */
+ *  `Card`: the status line, its one- or two-line sentence, the private-data
+ *  line and its one 44 px control).
+ *
+ *  SIZED FROM A MEASUREMENT (phone LCP/CLS pass, 2026-12-02). The reserve
+ *  was one line (96 px); ux-metrics phone 46922586504 measured the resolved
+ *  block at 221–261 px on a 390 px phone in every locale, and it was the
+ *  block that moved most (`cls_top=home-employer-visibility`, growth
+ *  97–179 px) on six of the eleven worker home loads. It now reserves the
+ *  smallest usual answer — 208 px on a phone, where the sentences wrap to
+ *  two or three lines, 160 px from `sm`, where they fit on one or two. */
 export function HomeLinePending() {
   return (
     <div
       aria-hidden
       data-testid="home-line-pending"
-      className="min-h-24 rounded-card border border-ink-600/70 bg-ink-800/40 p-4"
+      className="min-h-52 rounded-card border border-ink-600/70 bg-ink-800/40 p-4 sm:min-h-40"
     >
       <span className="block h-5 w-3/4 animate-pulse rounded bg-ink-700/70 motion-reduce:animate-none" />
     </div>
