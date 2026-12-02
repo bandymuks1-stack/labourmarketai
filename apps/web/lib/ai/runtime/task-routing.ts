@@ -621,7 +621,21 @@ export type RouteBlockReason =
    * and its pre-run estimate landed in the money ledger as spend for a model
    * that never ran. A refusal is now named as one.
    */
-  | "egress_refused";
+  | "egress_refused"
+  /**
+   * The platform-wide monthly euro cap (runtime/monthly-cost-cap.ts) refused
+   * the run before dispatch. Named as a block so the ledger row lands as
+   * `rejected` and never sums into the very spend the cap measures.
+   */
+  | "monthly_cost_cap"
+  /**
+   * The global daily run budget (AI_DAILY_RUN_BUDGET) or the per-organization
+   * daily cap (runtime/org-run-cap.ts) refused the run before dispatch. Named
+   * for the same reason: the ledger row lands as `rejected`, so a refusal is
+   * neither counted as a run nor summed into the month's spend.
+   */
+  | "daily_run_budget"
+  | "org_daily_run_cap";
 
 export interface TaskRouteDecision {
   readonly taskType: AiTaskType;

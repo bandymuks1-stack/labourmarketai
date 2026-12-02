@@ -57,7 +57,7 @@ import {
   isEducationQuestionKind,
   type EducationQuestionKind,
 } from "@/lib/conversation/education-question";
-import { readStatedProgress } from "@/lib/conversation/progress-status-phrase";
+import { readStatedProgress, type StatedProgress } from "@/lib/conversation/progress-status-phrase";
 import { loadAgencyBridgeForChat } from "@/lib/conversation/agency-workspace";
 import { loadClientOffersForChat } from "@/lib/conversation/client-offers";
 import { openTeamOfferThreadForChat } from "@/lib/company/team-offer-conversation";
@@ -70,6 +70,13 @@ import { readMyCvState } from "@/lib/conversation/cv-state-server";
 import { readCapabilityAnswer } from "@/lib/conversation/capability-answer-server";
 import { aiStateMessageKey, understand } from "@/lib/conversation/utterance-understanding";
 import { asksForPersonalWorkspace, matchWorkspacesByName } from "@/lib/conversation/workspace-reference";
+import {
+  crossSpaceRequest,
+  ORGANIZATION_HISTORY_PATH,
+  PERSONAL_TARGET_PATH,
+  type CrossSpaceDecision,
+  type PersonalTarget,
+} from "@/lib/conversation/cross-space";
 import { readRenameTarget } from "@/lib/conversation/organization-rename-phrase";
 import { readRenameTargetForChat } from "@/lib/conversation/organization-rename-chat";
 import {
@@ -250,6 +257,7 @@ import { PersonalWorkspaceIntro } from "@/components/app/workspace/personal-work
 import type { PersonalWorkspaceIntro as PersonalWorkspaceIntroModel } from "@/lib/workspace/personal-workspace-intro";
 import type { PersonalWorkspaceLabels } from "@/lib/workspace/personal-workspace-labels";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
+import { assistantJournalDay, GOAL_ACROSS_PAGES_KEY, GOAL_ACROSS_PAGES_TTL_MS } from "@/lib/journal/assistant-day";
 
 /* The work-log card opens only after a log-work sentence. It is the one path
  * on Home into the browser Supabase client (photo upload) and its zod schemas
@@ -857,8 +865,8 @@ function daysUntil(iso: string): number {
 /** Session-storage slot carrying the sentence that needed another workspace. */
 const CONTINUE_AFTER_SWITCH_KEY = "lm.chat.continueAfterSwitch";
 /** Where a goal waits while the chat is unmounted by a page switch, and for how long. */
-const GOAL_ACROSS_PAGES_KEY = "lm.chat.goalAcrossPages";
-const GOAL_ACROSS_PAGES_TTL_MS = 30 * 60_000;
+// GOAL_ACROSS_PAGES_KEY / _TTL_MS live in lib/journal/assistant-day.ts: the
+// header's journal button reads the same kept goal (one-tap journal).
 /** Requests only an organisation can answer, carried across a workspace
  *  switch even when no goal is running (see `goalContinuation`). */
 const CONTINUES_ACROSS_SWITCH: ReadonlySet<ConversationIntent> = new Set<ConversationIntent>([
@@ -901,6 +909,7 @@ export function ConversationChat({
   mobile = false,
   personalIntroPayload = null,
   openingContext = null,
+  openingNavigation,
   openingContextWide = false,
   accessNotice = null,
   countryLabels,
@@ -950,6 +959,8 @@ export function ConversationChat({
    *  home stays ONE conversation for every identity. When present it wins
    *  over the S2 payload — the page hands only one of the two. */
   openingContext?: ReactNode;
+  /** Role-aware action cards for homes whose own opening does not include them. */
+  openingNavigation?: ReactNode;
   /** The opening context is a full working home that uses the desktop width
    *  (the worker's four regions) rather than a chat-width block. */
   openingContextWide?: boolean;
@@ -1542,6 +1553,47 @@ export function ConversationChat({
     [assistant, clarifyDoor],
   );
 
+  /**
+   * NEVER THE GENERIC MENU (owner order 2026-11-24, decision 0034 rule 3).
+   * An organization action asked where no workspace can do it is said as
+   * such, with the ONE door that makes it possible; a personal read asked in
+   * an organization offers the switch. The greeting's starter row is not an
+   * answer to a request.
+   */
+  const answerNeedsOrganization = useCallback(
+    () =>
+      assistant(t("needsOrganization"), [
+        { id: "link:/dashboard/start/company", label: labels.chipCreateOrganization },
+      ]),
+    [assistant, labels.chipCreateOrganization, t],
+  );
+  const answerPersonalOnly = useCallback(() => {
+    const personal = (auth?.workspaces ?? []).find((w) => w.kind === "personal");
+    assistant(
+      t("personalOnlyInCompany"),
+      personal ? [{ id: `ws:${personal.id}`, label: t("workspacePersonal") }] : undefined,
+    );
+  }, [assistant, auth?.workspaces, t]);
+
+  /**
+   * "Which state?" with the three states as the answer (Codex P2 on #3783):
+   * the question alone could not be answered — the next sentence lost the
+   * task or stage it was about. Each chip re-runs the SAME handler on the
+   * SAME sentence with the state picked; nothing is written by the question.
+   */
+  const pendingStatusRef = useRef<{ kind: "task" | "stage"; sentence: string } | null>(null);
+  const askStatus = useCallback(
+    (kind: "task" | "stage", sentence: string) => {
+      pendingStatusRef.current = { kind, sentence };
+      assistant(t(kind === "task" ? "taskStatusAsk" : "stageStatusAsk"), [
+        { id: "pstatus:in_progress", label: t("chipStatusStarted") },
+        { id: "pstatus:done", label: t("chipStatusDone") },
+        { id: "pstatus:blocked", label: t("chipStatusBlocked") },
+      ]);
+    },
+    [assistant, t],
+  );
+
   const openForm = useCallback(
     (
       // A registered action id, or a spec BUILT for this turn (the agency
@@ -1692,10 +1744,10 @@ export function ConversationChat({
         })
         .catch(() => {
           setTyping(false);
-          assistant(fallbackText, starterChips);
+          assistant(t("readFailed"));
         });
     },
-    [assistant, pushMessage, locale, searchChips, starterChips, fallbackText, tAi],
+    [assistant, pushMessage, locale, searchChips, tAi, t],
   );
 
   /**
@@ -1742,9 +1794,9 @@ export function ConversationChat({
       })
       .catch(() => {
         setTyping(false);
-        assistant(fallbackText, starterChips);
+        assistant(t("readFailed"));
       });
-  }, [assistant, searchChips, starterChips, fallbackText]);
+  }, [assistant, searchChips, t]);
 
   /**
    * "Ieškau darbo" starts a DIALOGUE, not a verdict (owner audit P0.5). The
@@ -1859,10 +1911,10 @@ export function ConversationChat({
         })
         .catch(() => {
           setTyping(false);
-          if (!opts?.quiet) assistant(fallbackText, starterChips);
+          if (!opts?.quiet) assistant(t("readFailed"));
         });
     },
-    [pushMessage, assistant, starterChips, profileChips, fallbackText, tSummary],
+    [pushMessage, assistant, starterChips, profileChips, tSummary, t],
   );
   startProfileSummaryRef.current = startProfileSummary;
 
@@ -1975,9 +2027,9 @@ export function ConversationChat({
       })
       .catch(() => {
         setTyping(false);
-        assistant(fallbackText, starterChips);
+        assistant(t("readFailed"));
       });
-  }, [assistant, starterChips, fallbackText, labels.chipPrefs, labels.chipJobs]);
+  }, [assistant, starterChips, labels.chipPrefs, labels.chipJobs, t]);
 
   /**
    * THE PLAYER CARD OPENS IN THE PANEL (W3 row 1).
@@ -2475,12 +2527,13 @@ export function ConversationChat({
    * re-validates.
    */
   const performContextSwitch = useCallback(
-    (workspace: WorkspaceInfo, continueSentence?: string) => {
+    (workspace: WorkspaceInfo, continueSentence?: string, thenOpen?: string) => {
       // The chip's own label: an unnamed organization says so, never "".
       const displayName =
         workspace.kind === "personal" ? t("switchContextPersonal") : workspaceLabelOf(workspace);
       if (auth?.activeWorkspaceId === workspace.id) {
-        assistant(t("switchContextAlready", { name: displayName }));
+        if (thenOpen) router.push(thenOpen);
+        else assistant(t("switchContextAlready", { name: displayName }));
         return;
       }
       // THE SAME TASK CONTINUES ACROSS THE SWITCH (owner 2026-10-01). The
@@ -2512,6 +2565,9 @@ export function ConversationChat({
               ? t("switchContextDone", { name: displayName })
               : t("switchContextFailed"),
           );
+          // SWITCH AND OPEN (decision 0034 rule 3): the page asked for lives in
+          // the space just entered; it opens only once the server accepted.
+          if (accepted && thenOpen) router.push(thenOpen);
           if (!accepted && continueSentence) {
             try {
               window.sessionStorage.removeItem(CONTINUE_AFTER_SWITCH_KEY);
@@ -2525,7 +2581,56 @@ export function ConversationChat({
           assistant(t("switchContextFailed"));
         });
     },
-    [assistant, auth, t, workspaceLabelOf],
+    [assistant, auth, router, t, workspaceLabelOf],
+  );
+
+  /**
+   * A REQUEST THAT BELONGS TO THE OTHER SPACE (decision 0034 rule 3, owner P0
+   * 2026-11-24). One short line and ONE action that switches through the
+   * same server-validated switch and opens the target; or, when it is not
+   * clear whose thing is meant, ONE question with the real options. Never the
+   * other space's generic menu (see `lib/conversation/cross-space.ts`).
+   */
+  const pendingCrossSpaceSentenceRef = useRef("");
+  const presentCrossSpace = useCallback(
+    (decision: NonNullable<CrossSpaceDecision>, sentence: string) => {
+      const workspaces = auth?.workspaces ?? [];
+      const openChip = (target: PersonalTarget): ChoiceChip =>
+        workspaces.some((w) => w.kind === "personal")
+          ? { id: `xs:${target}`, label: t(`crossSpace.open.${target}`) }
+          : { id: `link:${PERSONAL_TARGET_PATH[target]}`, label: t(`crossSpace.open.${target}`) };
+      if (decision.kind === "to-personal") {
+        assistant(t(`crossSpace.personal.${decision.target}`), [openChip(decision.target)]);
+        return;
+      }
+      if (decision.kind === "organization-history") {
+        assistant(t("crossSpace.organizationHistory"), [
+          { id: `link:${ORGANIZATION_HISTORY_PATH}`, label: t("crossSpace.openOrganizationHistory") },
+        ]);
+        return;
+      }
+      if (decision.kind === "ask-whose-cv") {
+        assistant(t("crossSpace.askWhoseCv"), [
+          openChip("cv"),
+          { id: "candidates", label: labels.chipCandidates },
+        ]);
+        return;
+      }
+      const organizations = workspaces.filter((w) => w.kind !== "personal");
+      pendingCrossSpaceSentenceRef.current = sentence;
+      if (organizations.length === 1) {
+        const name = workspaceLabelOf(organizations[0]);
+        assistant(t("crossSpace.organization", { name }), [
+          { id: `xso:${organizations[0].id}`, label: t("crossSpace.switchTo", { name }) },
+        ]);
+        return;
+      }
+      assistant(
+        t("crossSpace.whichOrganization"),
+        organizations.map((w) => ({ id: `xso:${w.id}`, label: workspaceLabelOf(w) })),
+      );
+    },
+    [assistant, auth, labels.chipCandidates, t, workspaceLabelOf],
   );
 
   /**
@@ -3932,7 +4037,7 @@ export function ConversationChat({
                   },
           );
           assistant(
-            `${res.text}\n\n${labels.calendarHint}`,
+            res.text,
             chips.length > 0 ? chips : undefined,
           );
           // The panel holds the CURRENT visual plan while the thread keeps
@@ -4108,10 +4213,10 @@ export function ConversationChat({
       } else if (canActAsEmployer && workspaceChips.length > 0) {
         withTyping(() => assistant(labels.agencySwitchHint, workspaceChips));
       } else {
-        withTyping(() => assistant(fallbackText, starterChips));
+        withTyping(() => answerNeedsOrganization());
       }
     },
-    [identity, canActAsEmployer, workspaceChips, startAgencyBridge, withTyping, assistant, labels.agencySwitchHint, fallbackText, starterChips],
+    [identity, canActAsEmployer, workspaceChips, startAgencyBridge, withTyping, assistant, labels.agencySwitchHint, answerNeedsOrganization],
   );
 
   /** "Noriu pakviesti klientą" / "pakviesk darbuotoją": the ONE missing fact
@@ -4127,7 +4232,7 @@ export function ConversationChat({
         if (canActAsEmployer && workspaceChips.length > 0) {
           assistant(labels.agencySwitchHint, workspaceChips);
         } else {
-          assistant(fallbackText, starterChips);
+          answerNeedsOrganization();
         }
         return;
       }
@@ -4152,7 +4257,7 @@ export function ConversationChat({
         },
       );
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels.agencySwitchHint, labels.projectCreateIntro, labels.projectCreatedNext, fallbackText, starterChips, openForm],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels.agencySwitchHint, labels.projectCreateIntro, labels.projectCreatedNext, openForm, answerNeedsOrganization],
   );
 
   /** PROGRESS (§11): a stage moved to a real status — the SAME token-confirmed
@@ -4286,7 +4391,7 @@ export function ConversationChat({
     (sentence: string, picked?: { workerProfileId: string; fromProjectId: string }) => {
       if (identity !== "company") {
         if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-        else assistant(fallbackText, starterChips);
+        else answerNeedsOrganization();
         return;
       }
       setTyping(true);
@@ -4331,7 +4436,7 @@ export function ConversationChat({
           assistant(labels.projectsUnavailable);
         });
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips, t, runMoveWhatIf],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels, t, runMoveWhatIf, answerNeedsOrganization],
   );
 
   /** "Kokius kandidatus pasiūlė agentūra?" — the offers on the company's OWN
@@ -4377,7 +4482,7 @@ export function ConversationChat({
   const startClientBridge = useCallback(() => {
     if (identity !== "company") {
       if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-      else assistant(fallbackText, starterChips);
+      else answerNeedsOrganization();
       return;
     }
     setTyping(true);
@@ -4419,12 +4524,12 @@ export function ConversationChat({
           { id: "link:/dashboard/company/partners", label: labels.chipCompanyHub },
         ]);
       });
-  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips]);
+  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization]);
 
   const startClientOffers = useCallback(() => {
     if (identity !== "company") {
       if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-      else assistant(fallbackText, starterChips);
+      else answerNeedsOrganization();
       return;
     }
     if (agencyWorkspace) {
@@ -4478,7 +4583,7 @@ export function ConversationChat({
         setTyping(false);
         assistant(labels.agencyUnavailable, [{ id: "candidates", label: labels.chipCandidates }]);
       });
-  }, [identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, fallbackText, starterChips]);
+  }, [identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, answerNeedsOrganization]);
 
   /** "Turiu naują A1 iki 2027-03" — a document RECORDED by sentence (owner
    *  contract §12/§14). The form is built from the canonical catalogues per
@@ -4677,7 +4782,7 @@ export function ConversationChat({
     (sentence: string) => {
       if (identity !== "company") {
         if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-        else assistant(fallbackText, starterChips);
+        else answerNeedsOrganization();
         return;
       }
       setTyping(true);
@@ -4715,7 +4820,7 @@ export function ConversationChat({
           assistant(labels.projectsUnavailable);
         });
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels.agencySwitchHint, labels.taskCreateIntro, labels.taskCreatedNext, labels.chipTasks, labels.projectsUnavailable, fallbackText, starterChips, openForm],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels.agencySwitchHint, labels.taskCreateIntro, labels.taskCreatedNext, labels.chipTasks, labels.projectsUnavailable, openForm, answerNeedsOrganization],
   );
 
   /** CAPACITY (§11): "kas laisvas šią savaitę?" — the company's roster against
@@ -4738,7 +4843,7 @@ export function ConversationChat({
     (sentence: string) => {
       if (identity !== "company") {
         if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-        else assistant(fallbackText, starterChips);
+        else answerNeedsOrganization();
         return;
       }
       setTyping(true);
@@ -4788,7 +4893,7 @@ export function ConversationChat({
           assistant(labels.confirmUnavailable);
         });
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization],
   );
 
   /** The confirmation writes over the ONE dispatcher (confirm = important tier,
@@ -4968,12 +5073,12 @@ export function ConversationChat({
     (sentence: string) => {
       if (identity !== "company") {
         if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-        else assistant(fallbackText, starterChips);
+        else answerNeedsOrganization();
         return;
       }
       runProjectReadiness(null, sentence);
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels.agencySwitchHint, fallbackText, starterChips, runProjectReadiness],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels.agencySwitchHint, runProjectReadiness, answerNeedsOrganization],
   );
 
   /** §14 WORK PERFORMED → RESULT: a task moved to a real status — the SAME
@@ -5029,14 +5134,15 @@ export function ConversationChat({
    *  and, for a company, its projects'): one match runs it, several ask with
    *  one chip each, none is said honestly. Both identities. */
   const startTaskStatus = useCallback(
-    (sentence: string) => {
+    (sentence: string, picked?: StatedProgress) => {
       const lower = sentence.toLowerCase();
       // The state the sentence SAYS — never a default. A sentence that names a
       // task and states no state ("Was ist mit der Aufgabe Malen?") writes
-      // nothing: it used to be recorded as done.
-      const status: WorkTaskStatus | null = readStatedProgress(sentence, "task");
+      // nothing: it used to be recorded as done. The question offers the three
+      // states; a tap runs THIS handler again on the SAME sentence.
+      const status: WorkTaskStatus | null = picked ?? readStatedProgress(sentence, "task");
       if (status === null) {
-        assistant(fallbackText, starterChips);
+        askStatus("task", sentence);
         return;
       }
       setTyping(true);
@@ -5067,7 +5173,7 @@ export function ConversationChat({
           assistant(labels.taskUnavailable);
         });
     },
-    [identity, assistant, labels, runTaskStatus, fallbackText, starterChips],
+    [identity, assistant, labels, runTaskStatus, askStatus],
   );
 
   /** "Kuris projektas rizikoje?" (§11 / §16): every live project with the SAME
@@ -5078,7 +5184,7 @@ export function ConversationChat({
   const startProjectRisk = useCallback(() => {
     if (identity !== "company") {
       if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-      else assistant(fallbackText, starterChips);
+      else answerNeedsOrganization();
       return;
     }
     setTyping(true);
@@ -5123,12 +5229,12 @@ export function ConversationChat({
         setTyping(false);
         assistant(labels.riskUnavailable, [{ id: "projects", label: labels.chipProjects }]);
       });
-  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips]);
+  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization]);
 
   const startWhoAvailable = useCallback((sentence = "") => {
     if (identity !== "company") {
       if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-      else assistant(fallbackText, starterChips);
+      else answerNeedsOrganization();
       return;
     }
     setTyping(true);
@@ -5192,24 +5298,24 @@ export function ConversationChat({
         setTyping(false);
         assistant(labels.capacityUnavailable, [{ id: "projects", label: labels.chipProjects }]);
       });
-  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips]);
+  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization]);
 
   /** "Etapas pamatai baigtas" — the status the sentence names, resolved
    *  against the company's REAL stages: one match runs it, several ask with
    *  one chip each, none is said honestly. Company identity only. */
   const startStageStatus = useCallback(
-    (sentence: string) => {
+    (sentence: string, picked?: StatedProgress) => {
       if (identity !== "company") {
         if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-        else assistant(fallbackText, starterChips);
+        else answerNeedsOrganization();
         return;
       }
       const lower = sentence.toLowerCase();
       // The state the sentence SAYS — never a default. "Erkläre die Etappe
       // Fundament" is a question; a stage is not marked done by one.
-      const status: StageStatus | null = readStatedProgress(sentence, "stage");
+      const status: StageStatus | null = picked ?? readStatedProgress(sentence, "stage");
       if (status === null) {
-        assistant(fallbackText, [{ id: "projects", label: labels.chipProjects }]);
+        askStatus("stage", sentence);
         return;
       }
       setTyping(true);
@@ -5238,7 +5344,7 @@ export function ConversationChat({
           assistant(labels.projectsUnavailable);
         });
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips, runStageStatus],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels, runStageStatus, answerNeedsOrganization, askStatus],
   );
 
   const startAgencyInvite = useCallback(
@@ -5248,7 +5354,7 @@ export function ConversationChat({
         if (canActAsEmployer && workspaceChips.length > 0) {
           assistant(labels.agencySwitchHint, workspaceChips);
         } else {
-          assistant(fallbackText, starterChips);
+          answerNeedsOrganization();
         }
         return;
       }
@@ -5287,7 +5393,7 @@ export function ConversationChat({
         },
       );
     },
-    [identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, fallbackText, starterChips, roleContextNow, openForm, agencyFollowup],
+    [identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, roleContextNow, openForm, agencyFollowup, answerNeedsOrganization],
   );
 
   /**
@@ -5317,7 +5423,7 @@ export function ConversationChat({
         if (canActAsEmployer && workspaceChips.length > 0) {
           assistant(labels.agencySwitchHint, workspaceChips);
         } else {
-          assistant(fallbackText, starterChips);
+          answerNeedsOrganization();
         }
         return;
       }
@@ -5341,7 +5447,7 @@ export function ConversationChat({
           ),
       );
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips, roleContextNow, openForm, educationFollowup],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels, roleContextNow, openForm, educationFollowup, answerNeedsOrganization],
   );
 
   const runEducationProgrammes = useCallback(
@@ -5350,7 +5456,7 @@ export function ConversationChat({
         if (canActAsEmployer && workspaceChips.length > 0) {
           assistant(labels.agencySwitchHint, workspaceChips);
         } else {
-          assistant(fallbackText, starterChips);
+          answerNeedsOrganization();
         }
         return;
       }
@@ -5375,7 +5481,7 @@ export function ConversationChat({
             }
             if (res.kind !== "ok") {
               assistant(res.line, [
-                { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
               ]);
               return;
             }
@@ -5384,7 +5490,7 @@ export function ConversationChat({
           .catch(() => {
             setTyping(false);
             assistant(labels.eduUnavailable, [
-              { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+              { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
             ]);
           });
         return;
@@ -5425,7 +5531,7 @@ export function ConversationChat({
           }
           if (res.kind !== "ok") {
             assistant(labels.eduUnavailable, [
-              { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+              { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
             ]);
             return;
           }
@@ -5461,7 +5567,7 @@ export function ConversationChat({
             // membership — say so instead of "no learners yet".
             if (!res.membersVisible) {
               assistant(labels.eduMembersNotForRole, [
-                { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
               ]);
               return;
             }
@@ -5498,11 +5604,11 @@ export function ConversationChat({
         .catch(() => {
           setTyping(false);
           assistant(labels.eduUnavailable, [
-            { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+            { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
           ]);
         });
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips, openForm, educationFollowup, educationChips, roleContextNow],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels, openForm, educationFollowup, educationChips, roleContextNow, answerNeedsOrganization],
   );
   const runEducationProgrammesRef = useRef(runEducationProgrammes);
   runEducationProgrammesRef.current = runEducationProgrammes;
@@ -5952,6 +6058,35 @@ export function ConversationChat({
               user(chip.label);
               // The goal in flight continues in the workspace picked.
               performContextSwitch(target, goalContinuation());
+            }
+          } else if (chip.id.startsWith("xs:")) {
+            // Switch to the personal space and open the person's own thing
+            // there (decision 0034 rule 3). Only the target's NAME rides on the
+            // chip; the path comes from the fixed map, never from input.
+            const target = chip.id.slice(3) as PersonalTarget;
+            const personal = (auth?.workspaces ?? []).find((w) => w.kind === "personal");
+            const path = PERSONAL_TARGET_PATH[target];
+            if (personal && path) {
+              user(chip.label);
+              performContextSwitch(personal, undefined, path);
+            }
+          } else if (chip.id.startsWith("xso:")) {
+            // An organization request said in the personal space: switch to the
+            // organization picked, then continue the SAME sentence there.
+            const target = (auth?.workspaces ?? []).find((w) => w.id === chip.id.slice(4));
+            if (target) {
+              user(chip.label);
+              performContextSwitch(target, pendingCrossSpaceSentenceRef.current || undefined);
+            }
+          } else if (chip.id.startsWith("pstatus:")) {
+            // The state picked for the task or stage the question was about.
+            const picked = chip.id.slice(8) as StatedProgress;
+            const pending = pendingStatusRef.current;
+            if (pending && (picked === "in_progress" || picked === "done" || picked === "blocked")) {
+              pendingStatusRef.current = null;
+              user(chip.label);
+              if (pending.kind === "task") startTaskStatus(pending.sentence, picked);
+              else startStageStatus(pending.sentence, picked);
             }
           } else if (chip.id.startsWith("oc:")) {
             // "Which Jonas?" — the chip carries an id and nothing else; the
@@ -7020,7 +7155,7 @@ export function ConversationChat({
           }
           const stated = readProfessionStatement(text);
           if (!stated) {
-            assistant(fallbackText, starterChips);
+            askToClarify(t("professionAsk"));
             return;
           }
           const inCatalogue = Boolean(stated.professionSlug && tProfessions.has(stated.professionSlug));
@@ -7164,7 +7299,7 @@ export function ConversationChat({
         },
         savedOpportunities: () => {
           if (identity === "company") {
-            assistant(fallbackText, starterChips);
+            answerPersonalOnly();
             return;
           }
           setTyping(true);
@@ -7678,7 +7813,7 @@ export function ConversationChat({
               { id: "link:/dashboard/company", label: labels.chipCompanyHub },
             ]);
           } else {
-            assistant(fallbackText, starterChips);
+            answerNeedsOrganization();
           }
         },
         // "Sukurk įmonės profilį" — START an organization. Routes to the ONE
@@ -7739,11 +7874,11 @@ export function ConversationChat({
             },
           ]),
         // "Parodyk mano tabelį" — the timesheet documents live under the
-        // planning page's #timesheets anchor; same one-canonical-surface rule.
+        // planning page's dedicated timesheets view.
         timesheets: () =>
           assistant(labels.adminRouteHint, [
             {
-              id: "link:/dashboard/planning#timesheets",
+              id: "link:/dashboard/planning?section=timesheets",
               label: labels.timesheetsChip,
             },
           ]),
@@ -8010,6 +8145,16 @@ export function ConversationChat({
       // NOT UNDERSTOOD → one clarifying question + the ONE context-derived
       // door, never the greeting's starter row (see `askToClarify`).
       const fallback = () => askToClarify(t("notUnderstood"));
+      // EVERY routed request passes the space check first (decision 0034 rule
+      // 3): a request for the OTHER space is said as such, never answered
+      // with this space's menu or a different object.
+      const hasOrganization = (auth?.workspaces ?? []).some((w) => w.kind !== "personal");
+      const crossSpaceAnswered = (routed: Parameters<typeof dispatchIntent>[0]): boolean => {
+        const cross = crossSpaceRequest({ intent: routed, text, identity, hasOrganization });
+        if (!cross) return false;
+        withTyping(() => presentCrossSpace(cross, text));
+        return true;
+      };
       // The model half could not answer because of ITS state (not switched
       // on, allowance spent, a vendor fault, too many requests) — said as
       // that state, never as "I did not understand you" (owner 2026-09-23).
@@ -8040,6 +8185,7 @@ export function ConversationChat({
       }
 
       if (intent !== "unknown") {
+        if (crossSpaceAnswered(intent)) return;
         lastRoutedRef.current = { intent, text };
         routedTextRef.current = text;
         dispatchIntent(intent, handlers, withTyping, fallback);
@@ -8082,6 +8228,7 @@ export function ConversationChat({
             switch (res.kind) {
               case "intent":
                 trackResolution(res.intent, "llm");
+                if (crossSpaceAnswered(res.intent)) return;
                 dispatchIntent(res.intent, handlers, withTyping, fallback);
                 return;
               case "plan": {
@@ -8090,6 +8237,7 @@ export function ConversationChat({
                 // when tapped. Every step is an existing handler; a write is
                 // only ever the last step and only opens its confirm card.
                 trackResolution(res.steps[0].intent, "llm");
+                if (crossSpaceAnswered(res.steps[0].intent)) return;
                 const total = res.steps.length;
                 const rest = res.steps.slice(1);
                 planRef.current = {
@@ -8145,7 +8293,7 @@ export function ConversationChat({
           askToClarify(t("answerFailed"));
         });
     },
-    [noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization],
+    [presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly],
   );
 
   /**
@@ -8441,7 +8589,12 @@ export function ConversationChat({
         className={`flex flex-col bg-ink-900 ${mobile ? "h-full" : "h-[100dvh]"}`}
         data-testid="conversation-chat"
       >
-        <ConversationHeader title={labels.headerTitle} nav={nav} mobile={mobile} />
+        <ConversationHeader
+          title={labels.headerTitle}
+          nav={nav}
+          mobile={mobile}
+          journalDay={() => assistantJournalDay(goalRef.current, todayIso())}
+        />
         {/* Directly under the one top bar, above everything the person came
             here to do: the answer to "why am I on this screen?" has to arrive
             before they start reading the conversation, not after. */}
@@ -8471,7 +8624,7 @@ export function ConversationChat({
             <ConversationThread
               items={items}
               typing={typing}
-              introWide={Boolean(openingContext) && openingContextWide && !script}
+              introWide={(Boolean(openingNavigation) || (Boolean(openingContext) && openingContextWide)) && !script}
               /* "Mano erdvė" (S2). It sits INSIDE the opening composition, so
                  the workspace still opens as a conversation: the block, the
                  greeting and the composer are one centred first screen, and
@@ -8481,19 +8634,18 @@ export function ConversationChat({
               intro={
                 openingContext && !script ? (
                   openingContext
-                ) : personalIntroPayload && !script ? (
-                  /* Own boundary (#1011): the intro's slow readiness reads
-                     stream in AFTER the shell — the opening composition
-                     renders immediately, exactly like the layout's
-                     SpineStream. The pending state RESERVES the block's
-                     space (home CLS P0): a payload only exists when the
-                     block can render, so nothing is reserved in vain. */
-                  <Suspense fallback={<PersonalWorkspaceIntroPending />}>
-                    <PersonalWorkspaceIntroStream
-                      payload={personalIntroPayload}
-                      onAction={handlePanelChip}
-                    />
-                  </Suspense>
+                ) : !script && (openingNavigation || personalIntroPayload) ? (
+                  <>
+                    {openingNavigation}
+                    {personalIntroPayload && (
+                      <Suspense fallback={<PersonalWorkspaceIntroPending />}>
+                        <PersonalWorkspaceIntroStream
+                          payload={personalIntroPayload}
+                          onAction={handlePanelChip}
+                        />
+                      </Suspense>
+                    )}
+                  </>
                 ) : undefined
               }
               handlers={{
@@ -8516,7 +8668,7 @@ export function ConversationChat({
               // sticky bar below takes over instead, so the composer is on
               // screen at every width from the first frame.
               composer={
-                openingContext ? undefined : (
+                openingContext || openingNavigation ? undefined : (
                   <Composer
                     variant="inline"
                     placeholder={labels.composerPlaceholder}
@@ -8535,7 +8687,7 @@ export function ConversationChat({
                 )
               }
             />
-            {opening && !openingContext ? null : (
+            {opening && !openingContext && !openingNavigation ? null : (
               <Composer
                 placeholder={labels.composerPlaceholder}
                 attachLabel={labels.attach}

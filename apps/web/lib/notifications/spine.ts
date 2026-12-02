@@ -17,8 +17,7 @@ import { getPendingAbsenceReviewCount } from "@/lib/leave/absences";
 import { getTaskAttentionCounts } from "@/lib/tasks/tasks";
 import { getNewMarketplaceMatchCount } from "@/lib/marketplace/worker-opportunities";
 import { getBridgeSpineCounts } from "@/lib/agency/bridge-read";
-import { listCompanyDemands } from "@/lib/scouting/scouting";
-import { countOpenTeamOffersByDemand } from "@/lib/company/team-offer";
+import { readPendingTeamOffers } from "@/lib/company/team-offer";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { rememberBadge } from "@/lib/perf/badge-ttl-cache";
 
@@ -49,10 +48,8 @@ const SLOW_BADGE_TTL_MS = 2 * 60_000;
  *  context and on any failure (the spine is defensive). */
 async function getOpenTeamOfferCount(): Promise<number> {
   try {
-    const open = (await listCompanyDemands()).filter((d) => d.status !== "closed");
-    if (open.length === 0) return 0;
-    const byDemand = await countOpenTeamOffersByDemand(open.map((d) => d.id));
-    return [...byDemand.values()].reduce((a, b) => a + b, 0);
+    const { groups } = await readPendingTeamOffers();
+    return groups.reduce((count, group) => count + group.offers.length, 0);
   } catch {
     return 0;
   }
@@ -152,8 +149,7 @@ export const getSpineCounts = cache(async (): Promise<SpineCounts> => {
 /** Nav badges from the same spine counts, derived from the signal catalogue:
  *  a tab is badged ONLY when a spine signal declares that tab's featureKey,
  *  and only signals whose own clearing surface is that tab may do so
- *  (Messages: unread clears by reading the thread; Overview: a pending
- *  invitation clears via the accept/decline card on the overview). A badge
+ *  (Messages: unread clears by reading a thread in the inbox). A badge
  *  that cannot clear is permanent noise, not a signal — adding a featureKey
  *  to a signal is a conscious catalogue change, guard-pinned. */
 export function buildNavBadges(
@@ -244,7 +240,7 @@ export async function readDurableNotifications(
       // The stored row already knows which entity it is about; this turns that
       // into somewhere the reader can actually go. Clearing still happens by
       // marking read, not by visiting — see NOTIFICATION_ENTITY_HREF.
-      href: notificationEventHref(e.entityType, e.metadata),
+      href: notificationEventHref(e.entityType, e.metadata, e.entityId, e.eventType),
       metadata: e.metadata,
     })),
   };

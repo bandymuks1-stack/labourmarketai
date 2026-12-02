@@ -218,10 +218,13 @@ describe("token-proved doors stay token-proved; login/recovery/onboarding never 
       expect(stripComments(src), f).not.toMatch(/my_email_verification_v1|confirm_my_email_v1|request_email_verification_v1|lib\/auth\/email-verification/);
     }
   });
-  it("the callback runs the proof ONLY for the verify_email flow and never blocks sign-in on it", () => {
+  it("the callback runs the proof ONLY for the verify_email flow or the SIGNUP confirmation return, and never blocks sign-in on it", () => {
     const src = readFileSync(join(WEB, "app", "[locale]", "auth", "callback", "route.ts"), "utf8");
     expect(src).toMatch(/if \(isVerifyEmailFlow\(url\.searchParams\)\)/);
-    expect(stripComments(src).match(/rpc\(\s*"confirm_my_email_v1"/g)?.length).toBe(1);
+    // Owner decision 2026-12-01: the signup confirmation click is a mailbox
+    // proof — the SAME database door, which itself requires amr 'email/signup'.
+    expect(src).toMatch(/\} else if \(emailConfirmFlow \|\| verification\?\.type === "signup"\) \{/);
+    expect(stripComments(src).match(/rpc\(\s*"confirm_my_email_v1"/g)?.length).toBe(2);
     expect(src).toMatch(/verifyResult = vError \? "failed"/);
   });
 });
@@ -279,6 +282,16 @@ const TOKEN_DOOR_EXEMPT: ReadonlyArray<readonly [string, string]> = [
  */
 const SHARED_CORES: readonly string[] = ["accept_invitation_apply_v2"];
 
+/** One-off data repairs that read `email_confirmed_at` as ONE condition among
+ *  several, run once by the migration owner — never a function a session can
+ *  call. Each names its owner decision. */
+const ONE_OFF_REPAIR_EXEMPT: ReadonlyMap<string, string> = new Map([
+  [
+    "20261130210100_nonstop_referral_acceptance_repair_v1.sql",
+    "owner decision 2026-12-01: a clicked signup confirmation proves the mailbox; the repair also requires the address match, onboarding, and registration inside the validity window (PR #3885)",
+  ],
+]);
+
 const VERIFIED_PREDICATE = /session_email_verified_v1|email_is_verified_v1|profile_id_by_verified_email_v1/;
 const JWT_EMAIL_READ = /jwt\(\)\s*->>\s*'email'|email_confirmed_at/i;
 
@@ -330,9 +343,20 @@ describe("forward guard: new SQL may not trust an email without the verified pre
       const sql = sqlCode(readFileSync(join(dir, f), "utf8"));
       if (!JWT_EMAIL_READ.test(sql)) return false;
       if (VERIFIED_PREDICATE.test(sql)) return false;
+      if (ONE_OFF_REPAIR_EXEMPT.has(f)) return false;
       return !exempt.has(f);
     });
     expect(offenders).toEqual([]);
+  });
+
+  it("a one-off repair exemption defines no function and never reads the JWT (it is a migration-owner DO block)", () => {
+    for (const f of ONE_OFF_REPAIR_EXEMPT.keys()) {
+      const path = join(dir, f);
+      if (!existsSync(path)) continue;
+      const sql = sqlCode(readFileSync(path, "utf8"));
+      expect(sql, f).not.toMatch(/create (?:or replace )?function/i);
+      expect(sql, f).not.toMatch(/jwt\(\)/i);
+    }
   });
 
   it("an exempt file must STRUCTURALLY be a token door: every JWT-email read is in the helper or in a token_hash body", () => {

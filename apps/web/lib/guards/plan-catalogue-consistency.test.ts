@@ -32,7 +32,17 @@ const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(
  */
 const MAPPING = {
   [FREE_ORGANIZATION_PLAN_KEY]: { dbSlug: "free", stripeEnv: null, approvedEurMonthly: 0 },
-  [ORGANIZATION_PLAN_KEY]: { dbSlug: "business", stripeEnv: "STRIPE_PRICE_COMPANY_PILOT", approvedEurMonthly: 99 },
+  // START €95 (owner decision 2026-11-29, docs/commercial/paid-tiers-proposal-2026-11-23.md); formerly 99.
+  [ORGANIZATION_PLAN_KEY]: { dbSlug: "business", stripeEnv: "STRIPE_PRICE_COMPANY_PILOT", approvedEurMonthly: 95 },
+} as const;
+
+/**
+ * The ONE kind of migration allowed to set a plan figure: an owner-approved, one-row,
+ * guarded data UPDATE listed here with the figure it replaces and the figure it sets.
+ * Until it is applied and recorded in docs/APPLIED_LEDGER.md, the ledger still shows `from`.
+ */
+const PRICE_MIGRATIONS = {
+  "20261129124056_plans_start_95_v1.sql": { dbSlug: "business", from: 99, to: 95 },
 } as const;
 
 /** Slots that exist in env but are deliberately unset (deferred plans). */
@@ -102,7 +112,9 @@ describe("DB plans <-> approved figures (read from the repo, never from prod)", 
     for (const m of Object.values(MAPPING)) {
       const row = rows.find((r) => r.slug === m.dbSlug);
       expect(row, m.dbSlug).toBeDefined();
-      expect(row!.price, m.dbSlug).toBe(m.approvedEurMonthly);
+      // applied figure, or the figure a listed (not yet applied) price migration replaces
+      const pending = Object.values(PRICE_MIGRATIONS).find((x) => x.dbSlug === m.dbSlug && x.to === m.approvedEurMonthly);
+      expect([m.approvedEurMonthly, ...(pending ? [pending.from] : [])], m.dbSlug).toContain(row!.price);
       expect(row!.active, m.dbSlug).toBe(true);
     }
     for (const s of RETIRED_DB_SLUGS) {
@@ -123,7 +135,18 @@ describe("DB plans <-> approved figures (read from the repo, never from prod)", 
     const dir = join(REPO, "supabase/migrations");
     for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql"))) {
       const t = read(join(dir, f));
-      expect(/update\s+(public\.)?plans\s+set[^;]*price_eur_monthly/i.test(t), `${f} sets a plan price outside the ledger`).toBe(false);
+      const sets = /update\s+(public\.)?plans\s+set[^;]*price_eur_monthly/i.test(t);
+      const allowed = PRICE_MIGRATIONS[f as keyof typeof PRICE_MIGRATIONS];
+      if (!allowed) {
+        expect(sets, `${f} sets a plan price outside the ledger`).toBe(false);
+        continue;
+      }
+      // the listed migration sets exactly its figure on exactly its row, guarded by the old figure
+      expect(t).toMatch(new RegExp(`set price_eur_monthly = ${allowed.to},`));
+      expect(t).toMatch(new RegExp(`where slug = '${allowed.dbSlug}'\\s+and price_eur_monthly = ${allowed.from}\\b`));
+      expect(t).toMatch(/get diagnostics n = row_count;\s*if n <> 1 then/);
+      const mapped = Object.values(MAPPING).find((m) => m.dbSlug === allowed.dbSlug);
+      expect(mapped?.approvedEurMonthly, f).toBe(allowed.to);
     }
   });
 

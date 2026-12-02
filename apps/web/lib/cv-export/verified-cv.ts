@@ -3,7 +3,7 @@ import { readOwnConfirmedWorkTotals } from "@/lib/evidence/confirmed-work-read";
 import { withStandingConfirmation } from "@/lib/evidence/skill-confirmation-standing";
 import { readOwnStandingConfirmedSkillIds } from "@/lib/evidence/skill-confirmation-standing-read";
 import { organizationAllTime } from "@/lib/journal/organization-all-time";
-import { cvLiveEntries } from "@/lib/cv-export/cv-entries";
+import { cvLiveEntries, linksOnCvLiveEntries } from "@/lib/cv-export/cv-entries";
 import "server-only";
 import { withHistoricalOrgNames } from "@/lib/company/historical-org-names";
 import { orgDisplayName } from "@/lib/company/org-display";
@@ -388,7 +388,9 @@ function withUnknownTotalWhenUnattributed(
   return relationships == null ? { ...pe, hours: null } : pe;
 }
 
-export async function buildVerifiedCv(): Promise<VerifiedCvResult> {
+export async function buildVerifiedCv(
+  options: { readonly includeSkillSamples?: boolean } = {},
+): Promise<VerifiedCvResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -461,7 +463,10 @@ export async function buildVerifiedCv(): Promise<VerifiedCvResult> {
       // Recorded hours per skill — the journal's own derivation, read through
       // the canonical journal-list core under the worker's RLS. Best-effort:
       // an unreadable journal yields `null`, never invented zeros.
-      loadWorkIntelligence({ supabase, userId: user.id }, workerId).catch(
+      // Long source excerpts are opt-in because this builder also serves
+      // aggregate-only report and capability callers. The page opts in only
+      // for this authenticated person's own CV.
+      loadWorkIntelligence({ supabase, userId: user.id }, workerId, { includeSkillSamples: options.includeSkillSamples === true }).catch(
         (): WorkIntelligence | null => null,
       ),
       // Which recorded skill confirmations still STAND (a later rejection,
@@ -663,9 +668,6 @@ export async function buildVerifiedCv(): Promise<VerifiedCvResult> {
   // ONLY links of LIVE, counted-once entries (audit 2026-10-20): a skill the
   // person removed in a correction kept its link on the superseded entry and
   // still printed as journal-backed evidence on the Living CV and the EU CV.
-  const countedEntryIds = new Set(
-    cvLiveEntries(((entriesRes.data ?? []) as unknown) as CvEntryRow[]).map((e) => e.id),
-  );
   // …and never a link the person DISPUTED on its entry, even while the row
   // itself still exists (lib/journal/entry-skill-disputes.ts).
   const disputed = linkRes.error ? null : await readDisputedEntrySkills(supabase, workerId);
@@ -673,7 +675,10 @@ export async function buildVerifiedCv(): Promise<VerifiedCvResult> {
     ? new Set<string>()
     : supportedSkillIds(
         withoutDisputedLinks(
-          ((linkRes.data ?? []) as EntrySkillLinkRow[]).filter((l) => countedEntryIds.has(l.journal_entry_id)),
+          linksOnCvLiveEntries(
+            (linkRes.data ?? []) as EntrySkillLinkRow[],
+            ((entriesRes.data ?? []) as unknown) as CvEntryRow[],
+          ),
           disputed,
         ),
       );

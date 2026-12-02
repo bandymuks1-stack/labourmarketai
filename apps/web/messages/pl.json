@@ -10,6 +10,14 @@
   },
   "companyModel": {
     "today": {
+      "unknownOrganization": "Nie udało się ustalić organizacji dla części wpisów oczekujących na zatwierdzenie.",
+      "unassignedAction": "Pokaż wpisy o nieznanej organizacji",
+      "otherPending": "Oczekujące wpisy w innych organizacjach",
+      "reviewTitle": "Zatwierdzanie godzin pracy",
+      "reviewHelp": "Pomoc w sprawie zatwierdzania godzin",
+      "workspaceChanged": "Aktywny obszar roboczy się zmienił. Wybierz organizację, w której otwarto to powiadomienie.",
+      "workspaceUnavailable": "To konto nie ma dostępu do tego obszaru roboczego.",
+      "openWorkspace": "Otwórz ten obszar roboczy",
       "goApprove": "Sprawdź i zatwierdź",
       "amount": {
         "hours": "{n} godz.",
@@ -22,7 +30,7 @@
       "noHours": "Bez godzin: {n}",
       "noFigure": "Nie podano godzin",
       "elsewhere": "Gdzie indziej na Państwa zatwierdzenie czeka jeszcze: {n}.",
-      "notReviewer": "W tej organizacji nie zatwierdzają Państwo godzin: wymaga to relacji kierownika lub właściciela.",
+      "notReviewer": "Brak uprawnień do zatwierdzania godzin w tej organizacji. W sprawie uprawnień prosimy o kontakt z jej zarejestrowanym właścicielem.",
       "decisionsClear": "Teraz nie czekają żadne inne decyzje.",
       "doors": "Ludzie i projekty"
     },
@@ -180,7 +188,43 @@
       "actionPhone": "Zadzwoń",
       "actionWebsite": "Otwórz stronę firmy",
       "heroContact": "Jak się skontaktować",
-      "provenance": "Firma sama wypełniła tę stronę."
+      "provenance": "Firma sama wypełniła tę stronę.",
+      "living": {
+        "activityTitle": "Wpisy pracy według okresu",
+        "eyebrow": "Żywe CV",
+        "figures": {
+          "years": "okres objęty wpisami (lata)",
+          "hours": "zapisane godziny",
+          "people": "{count, plural, one {osoba pracowała} few {osoby pracowały} many {osób pracowało} other {osób pracowało}}",
+          "projects": "{count, plural, one {projekt} few {projekty} many {projektów} other {projektów}}",
+          "places": "{count, plural, one {obiekt} few {obiekty} many {obiektów} other {obiektów}}",
+          "team": "{count, plural, one {członek zespołu} few {członków zespołu} many {członków zespołu} other {członków zespołu}}"
+        },
+        "doTitle": "Kompetencje",
+        "team": "{count, plural, one {W zespole # osoba} few {W zespole # osoby} many {W zespole # osób} other {W zespole # osób}}",
+        "experienceTitle": "Przepracowane godziny",
+        "confirmedLabel": "Potwierdzone",
+        "confirmedSource": "Zapisane przez pracownika, zatwierdzone przez organizację",
+        "recordedLabel": "Własne zapisy",
+        "recordedSource": "Zapisy organizacji, niepotwierdzone przez drugą stronę",
+        "pending": "{hours} czeka na zatwierdzenie",
+        "hours": "{hours} godz.",
+        "running": "W toku",
+        "completed": "Zakończone",
+        "clients": "Prace wykonane dla: {names}",
+        "tabs": {
+          "overview": "Przegląd",
+          "projects": "Projekty",
+          "experience": "Doświadczenie",
+          "gallery": "Galeria",
+          "team": "Zespół"
+        },
+        "pendingLabel": "Czeka na zatwierdzenie",
+        "ringLabel": "Potwierdzono {share}% godzin z dziennika",
+        "open": "Otwórz Żywe CV",
+        "clientsMore": "Prace wykonane dla: {names} i {count} więcej",
+        "currentTeamTitle": "Obecny zespół"
+      }
     }
   },
   "marketplaceListings": {
@@ -209,7 +253,6 @@
     "formLabelLabel": "Lokalizacja",
     "formLabelPlaceholder": "Miasto lub region",
     "formPriceLabel": "Cena",
-    "formPricePlaceholder": "np. 450 €/miesiąc lub do uzgodnienia",
     "priceHint": "Cena jest opcjonalna i opisowa. Płatności nie są tu realizowane.",
     "save": "Zapisz",
     "saving": "Zapisywanie…",
@@ -834,7 +877,7 @@
       "incoming_service_requests": "Znika, gdy odpowiedzą Państwo na zapytanie.",
       "service_request_responses": "Znika, gdy otworzą Państwo stronę zapytań o usługi.",
       "pending_bookings": "Znika, gdy odpowiedzą Państwo na propozycję rezerwacji.",
-      "booking_responses": "Znika, gdy otworzą Państwo stronę rezerwacji.",
+      "booking_responses": "Znika po otwarciu pełnej listy rezerwacji.",
       "open_task_attention": "Znika, gdy zadanie zostanie zakończone, odblokowane lub przełożone na stronie zadań.",
       "pending_absence_reviews": "Znika, gdy zatwierdzą lub odrzucą Państwo wniosek na stronie urlopów i nieobecności.",
       "new_job_matches": "Znika, gdy otworzą Państwo tablicę możliwości (lub zobaczą oferty na karcie przeglądu).",
@@ -1153,6 +1196,7 @@
     "calendar": "Kalendarz",
     "addEntry": "Dodaj wpis",
     "details": "Dane osobowe",
+    "background": "Języki i wykształcenie",
     "improve": "Co poprawić",
     "capabilities": "Umiejętności i historia pracy",
     "fullRecordsInCv": "Wszystkie dowody z pracy",
@@ -1840,7 +1884,9 @@
       "errorName": "Proszę wprowadzić nazwę projektu (co najmniej 2 znaki).",
       "errorNoCompany": "Tylko konto firmowe może utworzyć kontekst projektu.",
       "errorNotAuthorized": "Tworzenie projektów jest tu zastrzeżone dla właściciela lub administratora organizacji. Można poprosić ich o utworzenie projektu albo o przyznanie Państwa roli tego prawa.",
-      "error": "Nie udało się utworzyć. Proszę spróbować ponownie."
+      "error": "Nie udało się utworzyć. Proszę spróbować ponownie.",
+      "countryLabel": "Kraj",
+      "errorCountry": "Wybierz kraj, w którym jest miejsce projektu."
     },
     "needsTitle": "Zapytania",
     "needsBody": "Złóż ustrukturyzowane zapytanie i śledź jego status.",
@@ -2976,8 +3022,7 @@
           "label": "Ilu pracowników jest potrzebnych"
         },
         "salary": {
-          "label": "Wynagrodzenie (€)",
-          "placeholder": "np. 2200"
+          "label": "Wynagrodzenie (€)"
         },
         "countries": {
           "label": "Preferowane kraje (kody ISO)",
@@ -4273,6 +4318,9 @@
         "admin": "Administrator"
       },
       "subcopy": "Jeden profil dla Państwa doświadczenia zawodowego i możliwości — w następnym kroku wskażą Państwo, po co przychodzą.",
+      "inviteFrom": "{inviter} zaprasza Państwa do dołączenia do {organization}.",
+      "inviteTo": "Zaproszenie do dołączenia do {organization}.",
+      "inviteNext": "Po rejestracji dołączą Państwo do {organization}.",
       "google_label": "Kontynuuj przez Google",
       "google_redirecting": "Przekierowanie...",
       "divider": "lub",
@@ -4283,7 +4331,6 @@
       "confirm_password_label": "Powtórz hasło",
       "submit_label": "Zarejestruj się",
       "signing": "Tworzenie...",
-      "disclaimer": "Państwa opinia kształtuje produkt — prosimy napisać nam, co działa, a czego brakuje.",
       "has_account": "Mają Państwo już konto?",
       "login_link": "Logowanie",
       "error_generic": "Coś poszło nie tak. Proszę spróbować ponownie za chwilę.",
@@ -4392,7 +4439,7 @@
           },
           "education": {
             "title": "Reprezentuję instytucję edukacyjną",
-            "desc": "Zapraszanie uczących się, wgląd w ich udział i łączenie ich z praktykami i pracą."
+            "desc": "Zapraszanie uczących się, prowadzenie programów i śledzenie ich praktyk oraz wyników."
           }
         },
         "heading": "Zaczynają Państwo jako osoba czy jako firma?",
@@ -4641,7 +4688,6 @@
               "hoursPerWorker": "Godziny na pracownika",
               "totalHours": "Łączne godziny (opcjonalne nadpisanie)",
               "rate": "Stawka godzinowa / dniówka",
-              "ratePlaceholder": "np. 20",
               "country": "Kraj / lokalizacja",
               "materials": "Materiały",
               "equipment": "Sprzęt / narzędzia",
@@ -4725,10 +4771,10 @@
               "humanConfirmNote": "To tylko sugestie — to Państwo decydują, co wpisać. Nigdy nie zmieniają Państwa liczb."
             }
           },
-          "errorOpenNeedLimitUpgrade": "Plan bezpłatny tej organizacji pozwala na 1 aktywną pozycję. Proszę zamknąć jedną lub aktywować plan Organizacja (99 €/mies.) na koncie organizacji.",
+          "errorOpenNeedLimitUpgrade": "Plan bezpłatny tej organizacji pozwala na 1 aktywną pozycję. Proszę zamknąć jedną lub aktywować plan START (95 €/mies.) na koncie organizacji.",
           "errorOpenNeedLimitIndividual": "Ta organizacja osiągnęła limit aktywnych pozycji swojego planu. Nic nie pobrano ani nie zmieniono. Prosimy o kontakt.",
           "openNeedUsage": "Aktywne pozycje: wykorzystano {used} z {limit} · pozostało {remaining}",
-          "openNeedUsageUpgradeCta": "Aktywuj plan Organizacja",
+          "openNeedUsageUpgradeCta": "Aktywuj plan START",
           "openNeedUsageIndividual": "Osiągnięto limit Państwa planu. Prosimy o kontakt, aby omówić Państwa potrzeby."
         }
       },
@@ -5039,6 +5085,11 @@
       "onboarding_required": "Najpierw proszę dokończyć konfigurację swojego profilu."
     },
     "notifications": {
+      "recordUnavailable": "Wpis jest niedostępny na tym koncie. Mógł zostać usunięty lub uprawnienia do niego mogły się zmienić.",
+      "recordReadFailed": "Nie udało się wczytać wpisu.",
+      "openMyBookings": "Zobacz moje rezerwacje",
+      "openMyAbsences": "Zobacz moje nieobecności",
+      "absenceReviewerRequired": "Wnioski o nieobecność może rozpatrywać pracodawca lub agencja zarządzająca pracą tej osoby. Sprawdź wybraną rolę.",
       "types": {
         "generic": "Powiadomienie",
         "pending_invitations": "Zaproszenia czekają na Państwa odpowiedź",
@@ -5085,12 +5136,21 @@
         "event_invitation_accepted": "Ktoś przyjął Państwa zaproszenie",
         "event_weekly_digest_profile_completion": "Aby pokazać pasujące oferty, proszę potwierdzić, jaką pracę Państwo wykonują",
         "event_weekly_digest_journal": "Podsumowanie Państwa dziennika pracy z tego tygodnia jest gotowe",
-        "event_history_link_offered": "Organizacja zaproponowała powiązanie zarejestrowanej historii Państwa pracy z Państwa kontem"
+        "event_history_link_offered": "Organizacja zaproponowała powiązanie zarejestrowanej historii Państwa pracy z Państwa kontem",
+        "event_team_offer_received": "Zespół zgłosił się do Państwa zapotrzebowania",
+        "event_team_offer_answered": "Odpowiedziano na ofertę Państwa zespołu",
+        "event_team_offer_answered_accepted": "Oferta Państwa zespołu została przyjęta",
+        "event_team_offer_answered_declined": "Oferta Państwa zespołu została odrzucona",
+        "event_candidate_offer_received": "Agencja zaproponowała kandydata do Państwa zapotrzebowania",
+        "event_candidate_offer_answered": "Odpowiedziano na zaproponowanego przez Państwa kandydata",
+        "event_candidate_offer_answered_accepted": "Zaproponowany przez Państwa kandydat został przyjęty",
+        "event_candidate_offer_answered_declined": "Zaproponowany przez Państwa kandydat został odrzucony"
       },
       "label": "Moje powiadomienia",
       "emptyTitle": "Nic nie wymaga teraz Państwa uwagi.",
       "emptyBody": "Jeśli pojawi się coś ważnego, zobaczą to Państwo tutaj.",
       "switchRoleCta": "Przełącz na rolę {role}, aby zobaczyć",
+      "switchFailed": "Nie udało się zmienić obszaru roboczego. Spróbuj ponownie.",
       "markAllRead": "Oznacz wszystkie jako przeczytane",
       "close": "Zamknij",
       "viewAll": "Zobacz całą aktywność",
@@ -5722,7 +5782,7 @@
         ]
       },
       "business": {
-        "name": "Organizacja",
+        "name": "START",
         "tagline": "Dla organizacji, które aktywnie rekrutują i budują zespoły",
         "features": [
           "Bez stałego limitu aktywnych stanowisk",
@@ -5756,7 +5816,7 @@
     "faq": [
       {
         "q": "Dlaczego tylko jeden płatny plan?",
-        "a": "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Zmienia się tylko skala: 1 aktywne stanowisko bezpłatnie, a za 99 €/miesiąc — bez stałego limitu aktywnych stanowisk."
+        "a": "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Zmienia się tylko skala: 1 aktywne stanowisko bezpłatnie, a za 95 €/miesiąc — bez stałego limitu aktywnych stanowisk."
       },
       {
         "q": "Czy plan bezpłatny pozostanie bezpłatny?",
@@ -5768,7 +5828,7 @@
       },
       {
         "q": "Czy jest limit aktywnych stanowisk?",
-        "a": "Plan bezpłatny obejmuje 1 aktywne stanowisko. Plan Organizacja nie ma stałego limitu aktywnych stanowisk. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak techniczne limity częstotliwości żądań."
+        "a": "Plan bezpłatny obejmuje 1 aktywne stanowisko. Plan START nie ma stałego limitu aktywnych stanowisk. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak techniczne limity częstotliwości żądań."
       }
     ],
     "priceState": {
@@ -5791,7 +5851,7 @@
       "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt i ten sam jeden płatny plan. Płatność online nie jest jeszcze otwarta, więc dziś nic nie jest pobierane.",
       "Tak. Dla osób fizycznych pozostaje bezpłatny, a rejestracja organizacji i publikowanie jej zapotrzebowania na pracowników są bezpłatne.",
       "Płatność online nie jest jeszcze publicznie dostępna, więc nic tu nie można kupić. Rejestracja i publikowanie zapotrzebowania na pracowników są bezpłatne.",
-      "Plan Organizacja nie ma stałego limitu aktywnych stanowisk. Płatność online nie jest jeszcze otwarta; limit planu bezpłatnego dotyczy tylko organizacji, której konto pokazuje rozliczenia jako aktywne, i wtedy to konto pokazuje ten limit. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak limity liczby zapytań."
+      "Plan START nie ma stałego limitu aktywnych stanowisk. Płatność online nie jest jeszcze otwarta; limit planu bezpłatnego dotyczy tylko organizacji, której konto pokazuje rozliczenia jako aktywne, i wtedy to konto pokazuje ten limit. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak limity liczby zapytań."
     ]
   },
   "privacySelfService": {
@@ -5823,9 +5883,9 @@
       "confirmedTitle": "Usunięcie potwierdzone",
       "confirmedBody": "System usunie konto w ciągu kilku minut i wyśle potwierdzenie na adres e-mail konta. Jeśli coś będzie wymagało przeglądu, poinformujemy Państwa.",
       "inReview": "Automatyczne usunięcie wstrzymano do przeglądu: konto zawiera dane, które mogą wymagać przechowywania na mocy prawa lub dotyczą innych osób. Decyzję i jej uzasadnienie otrzymają Państwo e-mailem w ciągu miesiąca. Do tego czasu Państwa profil nie jest widoczny w wyszukiwaniu.",
-      "confirmLabelWaiting": "Rozumiem, że konto i jego dane zostaną usunięte nieodwracalnie 30 dni po potwierdzeniu, chyba że wcześniej anuluję.",
-      "confirmStepBodyWaiting": "Państwa wniosek o usunięcie konta został złożony. Proszę go potwierdzić — konto zostanie zachowane przez 30 dni i w tym czasie mogą Państwo anulować na tej stronie. Potem system usunie konto automatycznie i wyśle potwierdzenie e-mailem.",
-      "confirmedBodyWaiting": "Konto zostanie usunięte za 30 dni. Do tego czasu mogą Państwo anulować na tej stronie. Po usunięciu wyślemy potwierdzenie na adres e-mail konta.",
+      "confirmLabelWaiting": "Rozumiem, że konto i jego dane zostaną usunięte nieodwracalnie najpóźniej 30 dni po potwierdzeniu i najpóźniej miesiąc od mojego wniosku, chyba że wcześniej anuluję.",
+      "confirmStepBodyWaiting": "Państwa wniosek o usunięcie konta został złożony. Proszę go potwierdzić — konto zostanie zachowane przez najwyżej 30 dni (nie dłużej niż miesiąc od wniosku) i w tym czasie mogą Państwo anulować na tej stronie. Potem system usunie konto automatycznie i wyśle potwierdzenie e-mailem.",
+      "confirmedBodyWaiting": "Konto zostanie usunięte w ciągu 30 dni, najpóźniej miesiąc od wniosku. Do tego czasu mogą Państwo anulować na tej stronie. Po usunięciu wyślemy potwierdzenie na adres e-mail konta.",
       "status": {
         "pending": "Państwa wniosek o usunięcie konta został złożony.",
         "pendingConfirmed": "Usunięcie konta jest potwierdzone i zaplanowane.",
@@ -5833,7 +5893,7 @@
         "inProgress": "Usuwanie konta już trwa — nie można go już anulować.",
         "done": "Konto zostało usunięte.",
         "submittedAt": "Złożono: {date}",
-        "scheduledAt": "Konto zostanie usunięte {date} (po 30 dniach oczekiwania).",
+        "scheduledAt": "Konto zostanie usunięte {date}.",
         "cancelUntil": "Do tego czasu mogą Państwo anulować.",
         "loadError": "Nie udało się wczytać stanu usuwania konta. Proszę odświeżyć stronę i spróbować ponownie."
       },
@@ -6345,7 +6405,10 @@
       "title": "Wymaga Państwa uwagi",
       "subtitle": "Nowe instrukcje warte sprawdzenia.",
       "from": "od {name}",
-      "viewCta": "Zobacz instrukcję"
+      "viewCta": "Zobacz instrukcję",
+      "empty": "Brak nieprzeczytanych instrukcji pracy.",
+      "readFailed": "Nie udało się wczytać instrukcji pracy.",
+      "recordUnavailable": "Ta instrukcja pracy nie jest już dostępna."
     },
     "worker": {
       "empty": "Jeszcze brak instrukcji. Gdy Państwa kierownik ją wyśle, zobaczą ją Państwo tutaj."
@@ -6472,7 +6535,9 @@
       "cityLabel": "Miasto (opcjonalnie)",
       "cityPlaceholder": "np. Wilno",
       "submit": "Utwórz projekt",
-      "noCompany": "Najpierw proszę utworzyć profil firmy."
+      "noCompany": "Najpierw proszę utworzyć profil firmy.",
+      "countryLabel": "Kraj",
+      "errorCountry": "Wybierz kraj, w którym jest miejsce projektu."
     },
     "assign": {
       "title": "Przypisz pracownika do projektu",
@@ -7166,8 +7231,9 @@
       "countryPlaceholder": "np. LT",
       "remoteLabel": "Można wykonać zdalnie",
       "rateLabel": "Stawka (opcjonalnie)",
-      "ratePlaceholder": "np. ok. 25 EUR/godz., do negocjacji",
-      "rateHint": "Tylko dowolny tekst — na przykład orientacyjna stawka godzinowa."
+      "rateHint": "Tylko dowolny tekst — na przykład orientacyjna stawka godzinowa.",
+      "publicLabel": "Pokazuj tę osobistą usługę publicznie",
+      "publicHint": "Gdy usługa jest aktywna i nie wygasła, jej tytuł, opis, kategoria, kraj, możliwość pracy zdalnej i stawka są widoczne bez logowania. Nie wpisuj prywatnych danych kontaktowych. Odznacz i zapisz, aby wyłączyć widoczność publiczną."
     },
     "save": "Zapisz",
     "saving": "Zapisywanie…",
@@ -7193,7 +7259,9 @@
     "linkToRequests": "Zapytania o Państwa usługi",
     "errorHasRequests": "Ta oferta ma zapytania, więc nie można jej usunąć – ich historia musi zostać zachowana. Mogą ją Państwo wstrzymać.",
     "removeQuestion": "Usunąć tę usługę na zawsze? Tego nie da się cofnąć. Aby tylko ukryć ją w wyszukiwaniu, proszę ją wstrzymać.",
-    "removeYes": "Tak, usuń"
+    "removeYes": "Tak, usuń",
+    "publicAudience": "Wybrano wyszukiwanie publiczne",
+    "memberAudience": "Wybrano zalogowanych użytkowników"
   },
   "communication": {
     "origin": {
@@ -7326,7 +7394,26 @@
     "translatedFrom": "Tłumaczenie maszynowe z {lang}",
     "showOriginal": "Oryginał ({lang})",
     "translationUnavailable": "Oryginał ({lang}) — brak tłumaczenia",
-    "loadError": "Nie udało się teraz wczytać wiadomości. To, co Państwo widzą, nie jest pełnym obrazem — proszę spróbować ponownie."
+    "loadError": "Nie udało się teraz wczytać wiadomości. To, co Państwo widzą, nie jest pełnym obrazem — proszę spróbować ponownie.",
+    "participants": {
+      "title": "Uczestnicy",
+      "you": "Pan/Pani",
+      "unnamed": "Uczestnik",
+      "add": "Dodaj",
+      "readd": "Dodaj ponownie",
+      "addLabel": "Dodaj osobę",
+      "choose": "Proszę wybrać osobę",
+      "remove": "Usuń",
+      "confirmRemove": "Potwierdź usunięcie",
+      "cancel": "Anuluj",
+      "historyNote": "Dodane osoby widzą wiadomości od chwili dodania.",
+      "errors": {
+        "notAuthorized": "Uczestników może zmieniać tylko twórca rozmowy lub administrator.",
+        "noPermission": "Brak powiązania, które pozwala dodać tę osobę.",
+        "cap": "Zbyt wielu uczestników (najwyżej 20).",
+        "failed": "Nie udało się zmienić uczestników. Proszę spróbować ponownie."
+      }
+    }
   },
   "orgTier1Warning": {
     "eyebrow": "Państwa organizacja",
@@ -8838,13 +8925,32 @@
     "durationPendingUnnamed": "organizacja",
     "durationPendingUndated": "daty nie zapisane",
     "premium": {
+      "analytics": {
+        "evidenceTitle": "Struktura godzin",
+        "states": {
+          "actual": "Zapisane jako rzeczywiste",
+          "reported": "Podane przez organizację",
+          "estimated": "Szacunkowe",
+          "confirmed": "Poparte wpisem drugiej strony"
+        },
+        "skillBasis": "Czas z dziennika pracy przypisany do poszczególnych umiejętności.",
+        "workTitle": "Prace i umiejętności",
+        "attributedTime": "Przypisane tej umiejętności",
+        "confirmedTime": "Potwierdzone przez przełożonego: {hours}",
+        "activityLabel": "Fragment wpisu",
+        "contextLabel": "Kontekst pracy",
+        "mapTitle": "Mapa umiejętności",
+        "workNodes": "Prace"
+      },
       "eyebrowFallback": "Żywe CV",
       "facts": {
         "recorded": "zapisane w dzienniku pracy",
         "confirmed": "z wpisem kierownika",
         "organization": "w zapisach organizacji",
         "experienceTotal": "doświadczenia zawodowego łącznie",
-        "languages": "języki"
+        "languages": "języki",
+        "projects": "projekty",
+        "span": "pierwszy i ostatni wpis"
       },
       "capEyebrow": "Umiejętności",
       "capEyebrowHours": "{hours} godz. zapisanej pracy",
@@ -8961,6 +9067,14 @@
         "none": "Nie ma jeszcze następnego kroku do pokazania. Więcej zapisanej pracy da więcej podstaw.",
         "unknown": "Nie udało się teraz odczytać."
       }
+    },
+    "blocks": {
+      "overview": "Przegląd",
+      "experience": "Doświadczenie",
+      "projects": "Projekty",
+      "photos": "Zdjęcia",
+      "documents": "Dokumenty",
+      "reviews": "Opinie"
     }
   },
   "todayScreen": {
@@ -9036,6 +9150,7 @@
         "unknown": "Nie udało się odczytać otwartych pozycji.",
         "offers": "{n, plural, one {# propozycja rezerwacji czeka} few {# propozycje rezerwacji czekają} many {# propozycji rezerwacji czeka} other {# propozycji rezerwacji czeka}} na Państwa odpowiedź",
         "invitations": "{n, plural, one {# zaproszenie czeka} few {# zaproszenia czekają} many {# zaproszeń czeka} other {# zaproszenia czeka}} na Państwa odpowiedź",
+        "referralReview": "{n, plural, one {# zadeklarowana informacja czeka na odpowiedź} few {# zadeklarowane informacje czekają na odpowiedź} many {# zadeklarowanych informacji czeka na odpowiedź} other {# zadeklarowanej informacji czeka na odpowiedź}}",
         "unread": "{n, plural, one {# rozmowa} few {# rozmowy} many {# rozmów} other {# rozmowy}} z nieprzeczytanymi wiadomościami"
       },
       "growth": {
@@ -9320,7 +9435,7 @@
       "reopen": "Otwórz ponownie tę potrzebę",
       "closedNote": "Zamknięta — ukryta przed pracownikami.",
       "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
-      "limitUpgrade": "Plan bezpłatny tej organizacji pozwala na 1 aktywną pozycję. Proszę zamknąć jedną lub aktywować plan Organizacja (99 €/mies.) na koncie organizacji.",
+      "limitUpgrade": "Plan bezpłatny tej organizacji pozwala na 1 aktywną pozycję. Proszę zamknąć jedną lub aktywować plan START (95 €/mies.) na koncie organizacji.",
       "limitIndividual": "Ta organizacja osiągnęła limit aktywnych pozycji swojego planu. Nic nie pobrano ani nie zmieniono. Proszę skontaktować się z nami.",
       "closedCandidatesHistory": "To zapotrzebowanie jest zamknięte. Poniżej — kogo porównano i co zdecydowano, gdy było otwarte: historia, nie lista działań. Aby ponownie oceniać kandydatów, proszę otworzyć zapotrzebowanie ponownie."
     },
@@ -9476,7 +9591,7 @@
     "plans": {
       "free_worker": "Darmowy pracownik",
       "worker_plus": "Dodatkowe funkcje dla osób (niedostępne)",
-      "company_pilot": "Organizacja",
+      "company_pilot": "START",
       "agency_pilot": "Osobny plan dla agencji (niedostępny)",
       "admin_internal": "Administrator / Wewnętrzny",
       "free_organization": "Organizacja darmowa"
@@ -9870,12 +9985,49 @@
         "blocked_by_design": "Zablokowane z założenia"
       },
       "proofLabel": "dowód"
+    },
+    "tax": {
+      "title": "Przegląd Stripe Tax",
+      "switchOn": "Stripe Tax jest WŁĄCZONY: webhook zapisuje podstawę opodatkowania każdej płatności i oznacza niejasne przypadki.",
+      "switchOff": "Stripe Tax jest WYŁĄCZONY (BILLING_STRIPE_TAX_ENABLED): dowody podatkowe nie są zapisywane. Wiersze z wcześniejszego testu pozostają na liście.",
+      "unavailable": "Dowodów podatkowych nie można jeszcze pokazać: magazyn nie jest skonfigurowany.",
+      "error": "Nie udało się teraz odczytać listy przeglądu.",
+      "empty": "Nic nie czeka na przegląd podatkowy.",
+      "org": "Organizacja",
+      "country": "Kraj",
+      "vatId": "Numer VAT",
+      "vatIdCheck": "Sprawdzenie numeru VAT",
+      "automaticTax": "Podatek automatyczny",
+      "reverseCharge": "odwrotne obciążenie",
+      "subtotal": "Suma netto",
+      "vat": "Podatek VAT",
+      "total": "Razem",
+      "invoice": "Faktura",
+      "markReviewed": "Oznacz jako sprawdzone",
+      "saving": "Zapisywanie…",
+      "markError": "Nie zapisano",
+      "reason": {
+        "automaticTax": "Automatyczny podatek Stripe nieukończony ({status})",
+        "notRequested": "Dla tej płatności nie zażądano automatycznego podatku",
+        "amountMissing": "Brak kwoty",
+        "countryMissing": "Brak kraju rozliczeniowego",
+        "taxMissing": "Brak kwoty podatku",
+        "noBreakdown": "Brak rozbicia podatku od Stripe",
+        "ltZero": "Klient z Litwy z 0 VAT (oczekiwano 21%)",
+        "foreignVatId": "Zagraniczne B2B z 0 VAT, sprawdzenie numeru VAT: {status}",
+        "foreignNoVatId": "Klient zagraniczny z 0 VAT bez numeru VAT",
+        "ltRate": "Klient litewski z inną stawką VAT niż 21%",
+        "foreignTaxed": "Klient zagraniczny z naliczonym VAT bez potwierdzonego numeru VAT (weryfikacja: {status})",
+        "euVerifiedTaxed": "B2B z UE z potwierdzonym numerem VAT obciążony VAT (oczekiwano odwrotnego obciążenia)",
+        "nonEu": "Klient spoza UE: traktowanie VAT wymaga przeglądu",
+        "other": "Inne: {code}"
+      }
     }
   },
   "conciergeOffer": {
     "banner": {
       "badge": "Wczesny dostęp",
-      "bodyLive": "Plan Organizacja można aktywować na koncie poprzez bezpieczną płatność. Nadal obsługujemy pierwszych klientów bezpośrednio: złożenie zapytania o siłę roboczą jest bezpłatne, a ostateczny zakres jest ustalany przed rozpoczęciem pracy.",
+      "bodyLive": "Plan START można aktywować na koncie poprzez bezpieczną płatność. Nadal obsługujemy pierwszych klientów bezpośrednio: złożenie zapytania o siłę roboczą jest bezpłatne, a ostateczny zakres jest ustalany przed rozpoczęciem pracy.",
       "body": "Publiczne płatności nie są jeszcze włączone. Pierwsi klienci są obsługiwani bezpośrednio: złożenie zapytania o siłę roboczą jest bezpłatne, a ostateczna cena jest zawsze potwierdzana z Tobą przed rozpoczęciem jakiejkolwiek płatnej pracy.",
       "cta": "Złóż zapytanie o siłę roboczą"
     },
@@ -10512,6 +10664,10 @@
       "sourcesIncomplete": "Część źródeł ofert jest chwilowo niedostępna, więc ta lista może być niepełna."
     },
     "savedSearches": {
+      "noticeNewMatches": "Nowe od ostatniego otwarcia tego wyszukiwania · {count}",
+      "noticeNewUnknown": "Nie udało się ustalić, które wyniki są nowe.",
+      "noticeUnavailable": "To zapisane wyszukiwanie nie jest już dostępne.",
+      "noticeReadFailed": "Nie udało się wczytać wyników zapisanego wyszukiwania.",
       "title": "Zapisane wyszukiwania",
       "intro": "Pytanie, które Państwo zachowują, odpowiadane na żywo przy każdym otwarciu.",
       "empty": "Brak zapisanych wyszukiwań. Można zawęzić tablicę, a potem zapisać pytanie.",
@@ -11125,11 +11281,11 @@
   },
   "about": {
     "metaTitle": "Czym jest LabourMarket.ai",
-    "metaDescription": "LabourMarket.ai to międzynarodowa platforma pracy, specjalistów i usług. Prawdziwa praca staje się historią zawodową, dowodami i żywym CV.",
+    "metaDescription": "LabourMarket.ai to platforma oparta na patencie i unikalnej idei organizacji i zarządzania relacjami zawodowymi. W każdej branży.",
     "navLabel": "O LabourMarket.ai",
     "eyebrow": "O platformie",
     "title": "Czym jest LabourMarket.ai",
-    "lede": "LabourMarket.ai to międzynarodowa platforma pracy, specjalistów i usług. Łączy ludzi, pracodawców, agencje, zespoły, projekty, szkolenia i usługi rynku pracy wokół prawdziwej pracy — od pierwszej rozmowy do następnej szansy.",
+    "lede": "LabourMarket.ai to platforma oparta na patencie, stworzona w oparciu o unikalną ideę organizowania i zarządzania relacjami zawodowymi. Łączy ludzi, pracodawców, agencje, zespoły, projekty, szkolenia i usługi rynku pracy wokół prawdziwej pracy — od pierwszej rozmowy do następnej szansy.",
     "hero": {
       "lead": "Zawodowa wartość człowieka nie powinna znikać za każdym razem, gdy zmienia pracodawcę. Prawdziwa praca może stać się trwałą historią zawodową: co osoba robiła, gdzie, kiedy, jak długo, w jakiej roli, z jakimi umiejętnościami i jakie dowody oraz potwierdzenia to wspierają.",
       "leadOrg": "Dla organizacji ta sama prawdziwa praca buduje historię tego, co firma faktycznie zrobiła: projekty, zespoły, wykonane prace, godziny, kompetencje i dowody.",
@@ -11409,10 +11565,24 @@
       "hint": "Jednorazowo odpytuje dostawcę płatności dla tej przestrzeni roboczej. Tylko odczyt - nic nie jest pobierane ani zmieniane."
     },
     "subscribe": {
-      "title": "Plan Organizacja",
-      "cta": "Aktywuj plan Organizacja",
+      "title": "Plan START",
+      "cta": "Aktywuj plan START",
       "note": "Zostaną Państwo przekierowani do Stripe Checkout; subskrypcja jest przypisana do tej organizacji.",
       "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę z VAT."
+    },
+    "tax": {
+      "lastPayment": "VAT w ostatniej płatności",
+      "total": "razem",
+      "reverseCharge": "Bez VAT: Stripe Tax zastosował odwrotne obciążenie dla numeru VAT Państwa.",
+      "vatId": "Numer VAT",
+      "vatIdStatus": {
+        "pending": "sprawdzanie w toku",
+        "verified": "ważny według sprawdzenia w rejestrze UE/UK",
+        "unverified": "nieważny według sprawdzenia w rejestrze",
+        "unavailable": "sprawdzenie w rejestrze niedostępne",
+        "unknown": "brak wyniku sprawdzenia"
+      },
+      "invoice": "Otwórz fakturę"
     }
   },
   "accountPlan": {
@@ -12648,7 +12818,7 @@
       },
       "verify": {
         "title": "Proszę potwierdzić e-mail, aby zobaczyć zaproszenia wysłane na ten adres",
-        "body": "Zaproszenia zaadresowane na adres e-mail są pokazywane tylko osobie, która może otworzyć tę skrzynkę. Wszystko inne na koncie działa jak dotąd; potwierdzenie jest potrzebne tylko do zobaczenia lub przyjęcia tych zaproszeń.",
+        "body": "Zaproszenia zaadresowane na adres e-mail są pokazywane tylko osobie, która może otworzyć tę skrzynkę.",
         "send": "Wyślij mi jednorazowy link",
         "sending": "Wysyłanie…",
         "sent": "Wysłaliśmy jednorazowy link na {email}. Proszę go otworzyć na tym urządzeniu, aby dokończyć.",
@@ -12837,7 +13007,7 @@
         "invite_to_demand": "Pracodawca zaprosił Państwa do zapotrzebowania na pracowników"
       },
       "from": "Zaproszenie od {name}",
-      "organization": "Firma: {name}",
+      "organization": "Organizacja: {name}",
       "project": "Projekt: {name}",
       "role": "Proponowana rola: {role}",
       "accept": "Zaakceptuj zaproszenie",
@@ -12866,10 +13036,11 @@
       "capacity": "Relacja: {capacity}",
       "capacityNotEmployment": "To nie jest oferta pracy i nie tworzy zatrudnienia.",
       "selfStart": "Utwórz własne konto",
-      "anonExplainer": "Proszę się zarejestrować lub zalogować, aby odpowiedzieć na to zaproszenie. Zachowują Państwo własne konto, profil i historię pracy — osoba, która Państwa zaprosiła, tworzy jedynie połączenie, nic więcej.",
+      "renewLink": "Wyślij nowy link",
+      "renewRequested": "Jeśli to zaproszenie można odnowić, nowy link został wysłany na adres, na który je wysłano.",
+      "anonExplainer": "Proszę się zarejestrować lub zalogować, aby odpowiedzieć na to zaproszenie. Konto, profil i historia pracy pozostają Państwa: przyjęcie tworzy jedynie połączenie, nigdy zweryfikowanej umiejętności, zatrudnienia ani przydziału.",
       "register": "Zarejestruj się i kontynuuj",
       "signIn": "Mam już konto",
-      "youOwnYourIdentity": "Państwa tożsamość zawodowa pozostaje Państwa. Zaakceptowanie zaproszenia samo w sobie nigdy nie tworzy zweryfikowanej umiejętności, zatrudnienia ani przydziału.",
       "referredVia": "Polecono przez {source}",
       "campaign": "Zaproszenie: {label}",
       "seats": "Zajęto {used} z {max} miejsc",
@@ -12902,7 +13073,7 @@
     },
     "referralReview": {
       "title": "Co {source} zadeklarował(a) o Państwu",
-      "intro": "Te informacje zostały przesłane za Państwa zgodą. To deklaracje, a nie zweryfikowane fakty. Proszę zaakceptować, poprawić lub odrzucić każdą z nich — Państwa odpowiedź zostaje zapisana, a nic nie trafia do Państwa profilu, dopóki sami Państwo tego nie dodadzą.",
+      "intro": "Te informacje przesłano za zgodą osoby, której dotyczą. To deklaracje, nie zweryfikowane fakty. Każdą z nich można potwierdzić, poprawić lub odrzucić. Potwierdzony zawód, umiejętność lub język trafia do profilu, odrzucony – nie.",
       "groups": {
         "professions": "Zawody",
         "sectors": "Dziedziny pracy",
@@ -12924,9 +13095,10 @@
       "correctionPlaceholder": "Państwa sformułowanie",
       "failed": {
         "not_enabled": "Chwilowo niedostępne.",
-        "error": "Nie udało się zapisać Państwa odpowiedzi. Proszę spróbować ponownie."
+        "error": "Nie udało się zapisać Państwa odpowiedzi. Proszę spróbować ponownie.",
+        "profile": "Odpowiedź zapisano, ale nie udało się dodać jej do profilu. Spróbuj ponownie."
       },
-      "boundary": "Potwierdzenie pozycji tutaj nie tworzy umiejętności ani zawodu. Proszę dodać do swojego profilu to, co jest prawdą, samodzielnie:",
+      "boundary": "Potwierdzone informacje widnieją w profilu jako własna deklaracja, nie jako zweryfikowane fakty. Odrzucenie informacji niczego nie usuwa z profilu.",
       "toProfile": "otwórz mój profil"
     }
   },
@@ -12938,6 +13110,7 @@
     "available": "Dostępny",
     "availableFrom": "Od {date}",
     "experienceYears": "{n} lat doświadczenia",
+    "recordedExperienceHours": "Dostępne zapisy pracy: {hours} godz.",
     "skillsTitle": "Umiejętności",
     "skillsEmpty": "Brak umiejętności, które mogą Państwo zobaczyć.",
     "skillVerified": "Potwierdzone zapisem kierownika",
@@ -13087,6 +13260,7 @@
     },
     "goToRoster": "Przejdź do listy",
     "invalidLabel": "Proszę sprawdzić adres e-mail — zaproszenie nie zostało wysłane.",
+    "offerLimitLabel": "Zbyt wiele ofert. Proszę spróbować później.",
     "deliveryHeading": "Link zaproszenia",
     "deliveryCreated": "Nie wysłano e-mailem — wysyłka e-maili nie jest skonfigurowana. Proszę skopiować link i wysłać go klientowi samodzielnie.",
     "deliverySent": "E-mail z zaproszeniem został wysłany. Nadal można skopiować link.",
@@ -14292,9 +14466,7 @@
         "preferredCountries": "Preferowane kraje",
         "preferredCountriesPlaceholder": "np. NL, DE",
         "salaryMin": "Wynagrodzenie od (€)",
-        "salaryMinPlaceholder": "1500",
         "salaryMax": "Wynagrodzenie do (€)",
-        "salaryMaxPlaceholder": "2500",
         "willingToRelocate": "Gotowość do przeprowadzki?",
         "hasTransport": "Czy dojadą Państwo do pracy samodzielnie?",
         "needsAccommodation": "Potrzebują Państwo zakwaterowania?",
@@ -14357,7 +14529,9 @@
         "supplyTeamSize": "Ilu macie ludzi",
         "supplyLocation": "Gdzie mogą pracować",
         "demandCountry": "Kraj, w którym będzie praca",
-        "demandCountryPlaceholder": "np. Szwecja lub SE"
+        "demandCountryPlaceholder": "np. Szwecja lub SE",
+        "projectCountry": "Kraj",
+        "projectCountryPlaceholder": "np. Szwecja lub SE"
       },
       "availability": {
         "available": "Dostępny/a",
@@ -14392,8 +14566,9 @@
         "errorDuplicateName": "Mają Państwo już organizację o tej nazwie. Proszę wybrać inną nazwę.",
         "errorStale": "Podczas sprawdzania coś się zmieniło (na przykład aktywna przestrzeń robocza). Nic nie zostało zapisane — proszę zacząć od nowa.",
         "errorConflict": "Ta wartość jest już inna. Proszę otworzyć tryb zaawansowany, aby ją zastąpić.",
-        "errorOpenNeedLimitUpgrade": "Plan bezpłatny tej organizacji pozwala na 1 aktywną pozycję. Proszę zamknąć jedną lub aktywować plan Organizacja (99 €/mies.) na koncie organizacji.",
-        "errorOpenNeedLimitIndividual": "Ta organizacja osiągnęła limit aktywnych pozycji swojego planu. Nic nie pobrano ani nie zmieniono. Proszę skontaktować się z nami."
+        "errorOpenNeedLimitUpgrade": "Plan bezpłatny tej organizacji pozwala na 1 aktywną pozycję. Proszę zamknąć jedną lub aktywować plan START (95 €/mies.) na koncie organizacji.",
+        "errorOpenNeedLimitIndividual": "Ta organizacja osiągnęła limit aktywnych pozycji swojego planu. Nic nie pobrano ani nie zmieniono. Proszę skontaktować się z nami.",
+        "errorCountryRequired": "Podaj kraj miejsca (nazwę lub kod, np. Szwecja lub SE)."
       },
       "urgency": {
         "flexible": "Elastycznie",
@@ -14458,7 +14633,7 @@
       "navCalendar": "Kalendarz",
       "navProfile": "Profil",
       "clarifyWorkLog": "Którego dnia i jak długo Państwo pracowali? Na przykład: „Dziś od 8 do 17, 30 minut przerwy, montaż okien”.",
-      "calendarHint": "Swój plan znajdą Państwo w zakładce „Kalendarz”. Tutaj mogę pomóc zapisać czas pracy lub przejrzeć oferty.",
+      "calendarHint": "Swój plan znajdą Państwo w zakładce „Kalendarz”.",
       "messagesHint": "Oto Państwa wiadomości — poniższy link je otwiera.",
       "reminderBlocked": "Nie mogę jeszcze wysyłać przypomnień — nie ma mechanizmu przypomnień, więc nie stworzę fałszywego. Dodam tę funkcję, gdy zostanie włączona.",
       "switchContextPersonal": "przestrzeń osobista",
@@ -14714,6 +14889,34 @@
       "findWorkInCompanyContext": "Szukanie pracy to Państwa własne działanie — w przestrzeni firmy go nie uruchamiam. Proszę przełączyć się na przestrzeń osobistą i zapytać ponownie.",
       "findWorkInCompanyWhy": "Pracy szuka człowiek, nie firma — odpowiadam z Państwa przestrzeni osobistej.",
       "personalOnlyInCompany": "To działanie osobiste — w przestrzeni firmy go nie wykonuję. Proszę przełączyć się na przestrzeń osobistą i kontynuować tam.",
+      "needsOrganization": "To wykonuje się dla organizacji, a żadna z przestrzeni nie może tego jeszcze zrobić.",
+      "readFailed": "Nie udało się tego teraz odczytać — błąd po naszej stronie. Nic nie zmieniono. Proszę spróbować za chwilę.",
+      "taskStatusAsk": "Jaki stan ustawić dla zadania: rozpoczęte, wykonane czy zablokowane?",
+      "stageStatusAsk": "Jaki stan ustawić dla etapu: rozpoczęty, wykonany czy zablokowany?",
+      "chipStatusStarted": "Rozpoczęte",
+      "chipStatusDone": "Wykonane",
+      "chipStatusBlocked": "Zablokowane",
+      "professionAsk": "O jaki zawód lub fach chodzi?",
+      "crossSpace": {
+        "personal": {
+          "cv": "CV znajduje się w przestrzeni osobistej, nie w organizacji.",
+          "journal": "Własny dziennik pracy znajduje się w przestrzeni osobistej.",
+          "profile": "Profil znajduje się w przestrzeni osobistej.",
+          "calendar": "Własny kalendarz znajduje się w przestrzeni osobistej."
+        },
+        "open": {
+          "cv": "Przełącz i otwórz moje CV",
+          "journal": "Przełącz i otwórz mój dziennik",
+          "profile": "Przełącz i otwórz mój profil",
+          "calendar": "Przełącz i otwórz mój kalendarz"
+        },
+        "askWhoseCv": "Chodzi o własne CV czy o CV kandydata?",
+        "organizationHistory": "Zapisem organizacji jest jej historia prac.",
+        "openOrganizationHistory": "Otwórz historię organizacji",
+        "organization": "To wykonuje się w przestrzeni organizacji: {name}.",
+        "switchTo": "Przełącz na {name} i kontynuuj",
+        "whichOrganization": "To wykonuje się w przestrzeni organizacji. W której?"
+      },
       "newJobsIntro": "Nowe oferty zgodne z Państwa preferencjami: {count}.",
       "newJobsAll": "Wszystkie możliwości",
       "newJobsNone": "W ostatnich dniach nie pojawiły się nowe oferty zgodne z Państwa preferencjami. Wszystkie możliwości znajdą Państwo na stronie możliwości.",
@@ -15973,8 +16176,7 @@
       "lasting": "Państwa doświadczenie i możliwości pozostają stale dostępne — przy zmianie pracy, projektu czy kraju."
     },
     "v3": {
-      "lead": "Dla pracowników, pracodawców i usługodawców – ze wszystkich zawodów i branż. Rejestracja i podstawowe zgłoszenie zapotrzebowania są bezpłatne.",
-      "moreChoices": "Więcej opcji",
+      "lead": "LabourMarket.ai to platforma oparta na patencie, stworzona w oparciu o unikalną ideę organizowania i zarządzania relacjami zawodowymi. Rejestracja i podstawowe zgłoszenie zapotrzebowania są bezpłatne.",
       "or": "lub proszę opisać własnymi słowami",
       "needFree": "Zapytanie można wysłać bez rejestracji. Wysłanie jest bezpłatne; warunki i cena usług są uzgadniane osobno.",
       "market": {
@@ -16392,6 +16594,17 @@
       "queueEmpty": "Nic nie oczekuje na moderację.",
       "disputeQueueTitle": "Spory",
       "disputeQueueEmpty": "Brak otwartych sporów.",
+      "takeDispute": "Weź spór do rozpatrzenia",
+      "disputeReasonLabel": "Uzasadnienie sporu",
+      "responseQueueTitle": "Odpowiedzi oczekujące na moderację",
+      "responseQueueEmpty": "Żadna odpowiedź nie oczekuje na moderację.",
+      "itemNotListed": "Tego wpisu nie ma w wyświetlanej kolejce.",
+      "replyToLabel": "Odpowiedź na to doświadczenie",
+      "disputeOpenedLabel": "Spór otwarty",
+      "disputeReviewStartedLabel": "Rozpatrywanie rozpoczęte",
+      "conflictNotice": "Są Państwo stroną tego doświadczenia, więc nie mogą Państwo tu decydować. Musi je przejąć inny moderator.",
+      "conflictUnknown": "Nie udało się sprawdzić, czy są Państwo stroną tego doświadczenia. Decyzja nie jest teraz możliwa.",
+      "disputeReasonShared": "Uzasadnienie jest pokazywane obu stronom i zapisywane w dzienniku audytu.",
       "take": "Weź do moderacji",
       "publish": "Opublikuj",
       "reject": "Odrzuć",
@@ -16417,6 +16630,7 @@
         "dispute_exists": "Spór jest już otwarty.",
         "reason_required": "Uzasadnienie jest wymagane.",
         "invalid_transition": "Ten krok nie jest możliwy z obecnego stanu.",
+        "conflict_of_interest": "Są Państwo stroną tego doświadczenia. Decyzję musi podjąć inny moderator.",
         "not_found": "Nie znaleziono.",
         "error": "Coś poszło nie tak. Nic nie zostało zapisane."
       }
@@ -16433,6 +16647,7 @@
       "cta": "Otwórz spór",
       "sending": "Otwieranie…",
       "openedNote": "Spór otwarty. Doświadczenie pozostaje opublikowane do czasu decyzji moderatora.",
+      "decisionReasonLabel": "Uzasadnienie decyzji",
       "errors": {
         "needs_migration": "Chwilowo niedostępne. Nic nie zapisano.",
         "not_authenticated": "Proszę się najpierw zalogować.",
@@ -16447,6 +16662,7 @@
         "dispute_exists": "Spór jest już otwarty.",
         "reason_required": "Uzasadnienie jest wymagane.",
         "invalid_transition": "Ten krok nie jest możliwy z obecnego stanu.",
+        "conflict_of_interest": "Są Państwo stroną tego doświadczenia. Decyzję musi podjąć inny moderator.",
         "not_found": "Nie znaleziono.",
         "error": "Coś poszło nie tak. Nic nie zostało zapisane."
       }
@@ -16471,6 +16687,7 @@
         "dispute_exists": "Spór jest już otwarty.",
         "reason_required": "Uzasadnienie jest wymagane.",
         "invalid_transition": "Ten krok nie jest możliwy z obecnego stanu.",
+        "conflict_of_interest": "Są Państwo stroną tego doświadczenia. Decyzję musi podjąć inny moderator.",
         "not_found": "Nie znaleziono.",
         "error": "Coś poszło nie tak. Nic nie zostało zapisane."
       },
@@ -16505,6 +16722,7 @@
         "dispute_exists": "Spór jest już otwarty.",
         "reason_required": "Uzasadnienie jest wymagane.",
         "invalid_transition": "Ten krok nie jest możliwy z obecnego stanu.",
+        "conflict_of_interest": "Są Państwo stroną tego doświadczenia. Decyzję musi podjąć inny moderator.",
         "not_found": "Nie znaleziono.",
         "error": "Coś poszło nie tak. Nic nie zostało zapisane."
       }
@@ -16638,7 +16856,9 @@
       },
       "intro": "Zostali Państwo zaproszeni przez LabourMarket.ai.",
       "open": "Otwórz zaproszenie:",
-      "validity": "Link jest ważny przez 14 dni. Jeśli się Państwo tego nie spodziewali, wystarczy zignorować tę wiadomość."
+      "validity": "Link jest ważny przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}. Jeśli się Państwo tego nie spodziewali, wystarczy zignorować tę wiadomość.",
+      "ignore": "Jeśli się Państwo tego nie spodziewali, wystarczy zignorować tę wiadomość.",
+      "interfaceLanguages": "Interfejs LabourMarket.ai jest dostępny w językach: {languages}. Link otworzy go po angielsku."
     }
   },
   "approvals": {
@@ -16939,9 +17159,36 @@
       "not_authorized": "Nie mają Państwo do tego uprawnień.",
       "not_found": "Karty nie znaleziono.",
       "limit_reached": "Za dużo otwartych kart — najpierw proszę wysłać lub uporządkować istniejące.",
-      "error": "Coś poszło nie tak. Nic nie zostało zapisane."
+      "error": "Coś poszło nie tak. Nic nie zostało zapisane.",
+      "schedule_saved": "Harmonogram zapisany."
     },
-    "taskAmbiguous": "powiązane zadania: {count} — godziny nieprzypisane do jednego"
+    "taskAmbiguous": "powiązane zadania: {count} — godziny nieprzypisane do jednego",
+    "schedule": {
+      "title": "Automatyczne ewidencje czasu",
+      "consent": "Przekazuj moją zarejestrowaną pracę z poprzedniego dnia, siedmiu dni lub miesiąca kalendarzowego do wybranego procesu zatwierdzania. Praca nie jest zatwierdzana automatycznie.",
+      "enabled": "Włączone",
+      "frequency": "Częstotliwość",
+      "daily": "Codziennie",
+      "weekly": "Co tydzień",
+      "monthly": "Co miesiąc · 1. dnia",
+      "weekday": "Dzień wysyłki tygodniowej",
+      "time": "Godzina wysyłki",
+      "zone": "Strefa czasowa",
+      "recipients": "Odbiorcy zatwierdzenia",
+      "selectTemplate": "Wybierz szablon zatwierdzania",
+      "save": "Zapisz",
+      "next": "Następna wysyłka: {date} ({zone})",
+      "manageRecipients": "Zarządzaj odbiorcami",
+      "outcome": {
+        "submitted": "Przekazano do zatwierdzenia.",
+        "already_submitted": "Ten okres został już przekazany.",
+        "empty": "Brak zarejestrowanej pracy w tym okresie.",
+        "overlap": "Wstrzymano: okres pokrywa się z istniejącą ewidencją.",
+        "not_allowed": "Wstrzymano: dostęp do organizacji wygasł.",
+        "no_template": "Wstrzymano: szablon zatwierdzania jest niedostępny.",
+        "error": "Wysyłka nie powiodła się; nastąpi ponowna próba."
+      }
+    }
   },
   "workObjects": {
     "title": "Obiekty i budowy",
@@ -18817,8 +19064,8 @@
           "intro": "Osoby, które Państwo zarezerwowali bezpośrednio. Rezerwacja to realna relacja robocza, ale sama w sobie nie otwiera dziennika do przeglądu.",
           "since": "Zarezerwowano od {date}",
           "unnamed": "Imię nieudostępnione",
-          "memberState": "Członek organizacji — przegląd dziennika jest zarządzany w panelu członków poniżej.",
-          "notReviewableState": "Dziennik nie jest jeszcze dostępny do przeglądu: rezerwacja nie tworzy kontekstu pracy. Proszę zaprosić tę osobę do dołączenia jako pracownik — z chwilą akceptacji kontekst powstaje i mogą Państwo włączyć przegląd. Nie mogą Państwo utworzyć go za tę osobę.",
+          "memberState": "Członek organizacji. Ustawieniami przeglądu dziennika zarządza się w panelu członków.",
+          "notReviewableState": "Weryfikację dziennika pracy można włączyć po przyjęciu zaproszenia przez pracownika.",
           "inviteExit": "Zaproś do dołączenia jako pracownik",
           "error": "Nie udało się teraz odczytać zarezerwowanych osób. Nic tutaj nie oznacza, że nikt nie jest zarezerwowany."
         },
@@ -19378,7 +19625,11 @@
         "open": "Otwórz przestrzeń {name}",
         "opening": "Otwieranie…",
         "error": "Nie udało się otworzyć przestrzeni roboczej."
-      }
+      },
+      "structure": "Wcześniejsza praca była wykonywana w ramach {names}.",
+      "structureLater": ", później ",
+      "structureForClient": "Wcześniejsza praca w ramach {names} dla zleceniodawcy {client}.",
+      "structureAsSubcontractor": "Podwykonawca: {names} → zleceniodawca {client}."
     },
     "projects": {
       "title": "Projekty na platformie",
@@ -19396,7 +19647,21 @@
       "period": "Zapisano",
       "basis": "Z {entries} wpisów w dzienniku, które osoby zapisały w tej organizacji. Liczone osobno od zaimportowanej historii powyżej i nigdy do niej nie dodawane.",
       "unavailable": "Nie udało się teraz odczytać pracy zapisanej w dzienniku w tej organizacji."
-    }
+    },
+    "forClient": {
+      "title": "Prace podwykonawców",
+      "confirmed": "Potwierdzone wpisy",
+      "unconfirmed": "Niepotwierdzone wpisy",
+      "periodHours": "{hours} h podano jako sumę za okres; nie dodano do pojedynczych dni.",
+      "basis": "Z {count, plural, one {# wpisu} few {# wpisów} many {# wpisów} other {# wpisu}} w ewidencji podwykonawców. Liczone osobno od własnej pracy organizacji.",
+      "unreadable": "Nie udało się teraz odczytać prac zapisanych w ewidencji partnerów. Nie oznacza to, że ich nie ma."
+    },
+    "clients": {
+      "title": "Klienci",
+      "unnamed": "Organizacja klienta",
+      "records": "{count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}"
+    },
+    "descriptionNotInSource": "Brak opisu pracy w źródle"
   },
   "workPlan": {
     "title": "Zaplanowana praca",
@@ -19623,22 +19888,33 @@
     "heading": "Zaproponuj ten zespół do zapotrzebowania",
     "intro": "Proszę zaproponować zespół jako jedną jednostkę do jednego otwartego zapotrzebowania zweryfikowanej firmy.",
     "privacy": "Firma widzi tylko fakty na poziomie zespołu: wielkość, umiejętności, dostępność. Oferta nie wskazuje żadnego członka ani nie pokazuje profilu członka. Członkowie pojawiają się w projekcie dopiero po tym, jak firma przyjmie zespół i tam go przypisze.",
+    "orgPrivacy": "Firma widzi nazwę Państwa firmy, wiadomość i warunki. Nikt nie jest wymieniony z nazwiska, dopóki nie uzgodnią Państwo, kto będzie pracować.",
     "tooSmall": "Zespół można zaproponować tylko wtedy, gdy ma co najmniej 2 aktywnych członków.",
     "loading": "Ładowanie…",
     "unavailable": "Nie udało się teraz wczytać otwartego zapotrzebowania.",
     "noDemand": "Obecnie nie ma otwartego zapotrzebowania, do którego można złożyć ofertę.",
     "demandLabel": "Zapotrzebowanie",
     "demandPlaceholder": "Wybierz zapotrzebowanie",
+    "need": {
+      "people": "Osoby",
+      "start": "Początek",
+      "duration": "Czas trwania",
+      "language": "Język",
+      "skills": "Umiejętności",
+      "tools": "Narzędzia"
+    },
     "alreadyOffered": "już zaproponowano",
     "noteLabel": "Wiadomość do firmy (opcjonalnie)",
     "notePlaceholder": "Na przykład: brygada 3 osób, start za dwa tygodnie",
     "submit": "Zaproponuj zespół",
+    "orgSubmit": "Zaoferuj naszą firmę",
     "submitting": "Wysyłanie…",
     "sent": {
       "heading": "Państwa oferty",
       "none": "Brak ofert.",
       "withdraw": "Wycofaj",
-      "message": "Napisz do zleceniodawcy"
+      "message": "Napisz do zleceniodawcy",
+      "orgNext": "Zleceniodawca wstępnie się zgodził (to nie jest umowa). Rozpoczęcie prac z oferty firmy przez platformę nie jest jeszcze dostępne: szczegóły i osoby, które będą pracować, prosimy ustalić w rozmowie."
     },
     "status": {
       "offered": "Czeka na odpowiedź",
@@ -19711,8 +19987,14 @@
       },
       "blockers": "Zespół jako całość nie spełnia: {list}",
       "missing": "Nie podano: {list}",
+      "missingData": {
+        "need_not_structured": "wymagania potrzeby",
+        "no_team_members": "aktywni członkowie",
+        "team_skills_not_stated": "umiejętności zespołu"
+      },
       "noNeedStructure": "To zapotrzebowanie nie jest jeszcze uporządkowane, więc zespołu nie można z nim porównać.",
       "note": "Wiadomość od zespołu",
+      "noteCompany": "Wiadomość od firmy",
       "accept": "Uzgodnij wstępnie",
       "decline": "Odrzuć",
       "noProjects": "Nie mają Państwo jeszcze otwartego projektu, do którego można przypisać zespół.",
@@ -19731,8 +20013,9 @@
       },
       "createProject": "Utwórz projekt",
       "message": "Napisz do zespołu",
+      "messageCompany": "Napisz do firmy",
       "kindOrganization": "Oferta firmy",
-      "orgNext": "Uzgodnione wstępnie (nie umowa). Szczegóły i ludzi, którzy będą pracować, proszę ustalić w rozmowie."
+      "orgNext": "Uzgodnione wstępnie (to nie jest umowa). Rozpoczęcie prac z oferty firmy przez platformę nie jest jeszcze dostępne: szczegóły i osoby, które będą pracować, prosimy ustalić w rozmowie."
     },
     "orgHeading": "Zaoferuj naszą firmę do otwartej potrzeby",
     "orgIntro": "Proszę zaoferować samą firmę — swoich ludzi, swoją usługę lub jako podwykonawca — do jednej otwartej potrzeby. Nie trzeba najpierw tworzyć brygady.",
@@ -19754,7 +20037,6 @@
       },
       "capacity": "Osób",
       "rate": "Stawka",
-      "ratePlaceholder": "np. 32 €/h lub cena ryczałtowa",
       "period": "Okres",
       "start": "Początek",
       "end": "Koniec",
@@ -19869,7 +20151,7 @@
     },
     "noHours": "Wpisy bez podanych godzin: {count}. Nieznane godziny nie są liczone jako zero.",
     "undated": "Wpisy bez podanej daty: {count}. Zostają w historii poniżej.",
-    "periodApart": "{hours} godz. z sumy to sumy za okres, trzymane osobno i nigdy nierozdzielane na dni ani miesiące.",
+    "periodApart": "Ponadto: {hours} godz. podane jako sumy za okres — niewliczone w godziny powyżej i nigdy nierozdzielane na dni ani miesiące.",
     "noWorkObject": "Wpisy niepowiązane z projektem ani miejscem znanym platformie: {count}. Zostają w tej historii pod nazwą źródła.",
     "places": {
       "title": "Według projektu lub miejsca",
@@ -20499,8 +20781,8 @@
     "notSameWork": "Te wpisy już do siebie nie pasują — proszę odświeżyć stronę."
   },
   "pilotPass": {
-    "title": "Plan dla organizacji — {days}-dniowy pilotaż za 1 €",
-    "intro": "Po jednorazowej płatności 1 € Państwa organizacja na {days} dni otrzyma płatny plan Organizacja. Co dodaje do planu bezpłatnego: brak limitu jednocześnie otwartych stanowisk i potrzeb kadrowych (w planie bezpłatnym – jedno). Wiadomości, podsumowania kandydatów, dobór zespołów i rezerwacje pozostają dostępne jak w planie bezpłatnym.",
+    "title": "Plan START — {days}-dniowy pilotaż za 1 €",
+    "intro": "Po jednorazowej płatności 1 € Państwa organizacja na {days} dni otrzyma płatny plan START. Co dodaje do planu bezpłatnego: brak limitu jednocześnie otwartych stanowisk i potrzeb kadrowych (w planie bezpłatnym – jedno). Wiadomości, podsumowania kandydatów, dobór zespołów i rezerwacje pozostają dostępne jak w planie bezpłatnym.",
     "terms": "Płatność jednorazowa. Nic się nie odnawia i nic nie jest pobierane ponownie: po {days} dniach plan kończy się sam, a organizacja wraca do planu bezpłatnego. Plan pojawi się poniżej, gdy tylko Stripe potwierdzi płatność.",
     "pay": "Zapłać 1 € — {days}-dniowy pilotaż",
     "status": {
@@ -20518,7 +20800,7 @@
     },
     "elsewhere": "Proszę wybrać {organization} w przełączniku przestrzeni u góry strony — pilotaż uruchamia się z przestrzeni tej organizacji.",
     "invite": {
-      "line": "Jednorazowa płatność 1 € za {days} dni płatnego planu Organizacja. Nic się nie odnawia.",
+      "line": "Jednorazowa płatność 1 € za {days} dni płatnego planu START. Nic się nie odnawia.",
       "cta": "Otwórz pilotaż"
     }
   },
@@ -20729,7 +21011,8 @@
       "setUpAgency": "Rejestracja agencji",
       "setUpInstitution": "Dla instytucji szkoleniowych",
       "b2bEnquiry": "Zapytanie o usługi dla firm (B2B)",
-      "projectEnquiry": "Zapytanie o projekt indywidualny"
+      "projectEnquiry": "Zapytanie o projekt indywidualny",
+      "findServices": "Znajdź usługi osób prywatnych"
     },
     "assistant": "Zapytaj asystenta",
     "start": {
@@ -20749,5 +21032,36 @@
       "fullList": "Pełna lista"
     },
     "more": "Więcej"
+  },
+  "publicServices": {
+    "title": "Znajdź usługi osób prywatnych",
+    "lead": "Usługi opublikowane publicznie przez osoby prywatne.",
+    "search": "Szukaj",
+    "query": "Usługa lub słowo kluczowe",
+    "country": "Kraj",
+    "category": "Kategoria",
+    "clear": "Wyczyść filtry",
+    "unavailable": "Wyszukiwanie usług jest niedostępne",
+    "unavailableHint": "Spróbuj ponownie później.",
+    "retry": "Spróbuj ponownie",
+    "emptyFiltered": "Brak usług pasujących do tych filtrów",
+    "empty": "Nie opublikowano jeszcze publicznie usług osób prywatnych",
+    "results": "Usługi",
+    "remote": "Zdalnie",
+    "pagination": "Strony wyszukiwania",
+    "previous": "Poprzednia",
+    "next": "Następna",
+    "page": "Strona {page}",
+    "refine": "Zawęź wyszukiwanie, aby znaleźć bardziej odpowiednie usługi.",
+    "back": "Wszystkie usługi",
+    "delivery": "Realizacja",
+    "rate": "Stawka",
+    "personalService": "Usługa osoby prywatnej",
+    "signInToRequest": "Zaloguj się i wyślij zapytanie",
+    "manage": "Zarządzaj tą usługą",
+    "contactUnavailable": "Wysłanie zapytania jest niedostępne. Spróbuj później.",
+    "notFound": "Nie znaleziono usługi",
+    "notFoundHint": "Ta usługa nie jest już publicznie dostępna.",
+    "allCountries": "Wszystkie kraje"
   }
 }

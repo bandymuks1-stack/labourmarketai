@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 import { collectPageErrors, expectRenderedOnce } from "./render-once";
+import { onboardInvited } from "./isolated-web-a-helpers";
 
 /**
  * AGENCY ROLES AND PERMISSIONS, end to end, on a THROWAWAY LOCAL Supabase
@@ -226,6 +227,10 @@ test("A-2. the owner invites a person by link; they register through it and acce
 
   // The owner creates a single-use "join my organization" LINK.
   const owner = await as(browser, OWNER);
+  await owner.page.goto(`${BASE}/en/dashboard/company/people`);
+  await owner.page.getByTestId("company-invite-link").click();
+  await expect(owner.page.getByTestId("invite-organization")).toHaveValue(state.orgId);
+  await expect(owner.page.getByTestId("invite-type")).toHaveValue("join_as_employee");
   await owner.page.goto(
     `${BASE}/en/dashboard/network?invite=1&type=join_organization&org=${state.orgId}#network-invite`,
   );
@@ -255,7 +260,7 @@ test("A-2. the owner invites a person by link; they register through it and acce
   if (await confirm.count()) await confirm.fill(PASSWORD);
   await page.locator('form button[type="submit"]').click();
   await page.waitForURL(/\/en\/(onboarding|invite|dashboard)/, { timeout: 60_000 });
-  if (/\/onboarding/.test(page.url())) await onboard(page, "work", MEMBER_NAME);
+  if (/\/onboarding/.test(page.url())) await onboardInvited(page, MEMBER_NAME);
   await page.waitForURL(/\/en\/(dashboard|invite)/, { timeout: 60_000 });
   if (/\/invite\//.test(page.url())) {
     const accept = page.getByTestId("invite-accept");

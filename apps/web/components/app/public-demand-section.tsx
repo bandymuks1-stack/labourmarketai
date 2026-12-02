@@ -31,9 +31,11 @@ import {
 export async function PublicDemandSection({
   professionSlug = null,
   audience,
+  heading = "h2",
 }: {
   readonly professionSlug?: string | null;
   readonly audience: "agency" | "institution";
+  readonly heading?: "h1" | "h2";
 }) {
   const t = await getTranslations("publicDemand");
   const tProf = await getTranslations("professions");
@@ -52,7 +54,7 @@ export async function PublicDemandSection({
   return (
     <Card compact>
       <section className="flex flex-col gap-3" data-testid={`public-demand-${audience}`} aria-labelledby="public-demand-title">
-        <SectionHead id="public-demand-title" icon={TrendingUp} title={t("title")} />
+        <SectionHead as={heading} id="public-demand-title" icon={TrendingUp} title={t("title")} />
 
         {!ok ? (
           <p className="text-xs text-text-muted" data-testid="public-demand-unavailable">{t("unavailable")}</p>

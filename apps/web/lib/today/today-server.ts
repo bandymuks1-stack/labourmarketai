@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { getSessionProfile } from "@/lib/auth/session-profile";
-import { listMyBookings } from "@/lib/booking/booking-actions";
+import { listMyPendingIncomingBookings } from "@/lib/booking/booking-actions";
 import { getUnreadConversationIdsResult } from "@/lib/communication/unread";
 import {
   getPrimaryProfessionSlug,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/data/worker-core";
 import type { ProfessionEntry } from "@/lib/worker/self-declared-profession";
 import { listInvitationsAddressedToMe } from "@/lib/invitations/attention";
+import { readMyReferralContext } from "@/lib/invitations/my-referral-context";
 import { deriveGrowthReading, type GrowthReading } from "@/lib/journal/growth-reading";
 import type { WorkIntelligence } from "@/lib/journal/work-intelligence";
 import { loadOwnWorkIntelligence } from "@/lib/journal/work-intelligence-read";
@@ -47,7 +48,7 @@ import { deriveWorkCardState, type WorkCardDerived } from "@/lib/worker/work-car
  *                 ← `loadOpportunitiesResultAction` — the SAME projection
  *                   the conversation's result renders, no second query
  *   attention     the doors — who is waiting on the person
- *                 ← `listMyBookings` (offers proposed to them),
+ *                 ← `listMyPendingIncomingBookings` (offers proposed to them),
  *                   `listInvitationsAddressedToMe` (both invitation
  *                   systems), `getUnreadConversationIds` — the SAME three
  *                   readers the conversation's opening brief, the bookings
@@ -196,17 +197,13 @@ export const loadTodayGrowth = cache(async (): Promise<GrowthReading | null> => 
  * hides the other two, and no failure is ever rendered as "nothing waiting".
  *
  * Bounded: the invitation read is capped by its own module, the unread read
- * by its newest-500 window; the booking read is the bookings page's own
- * list (the same rows the conversation's offer card filters).
+ * by its newest-500 window. The bookings counter and its destination share
+ * the same pending proposals for the signed-in worker.
  */
 export const loadTodayAttention = cache(async (): Promise<TodayAttention> => {
-  const [offers, invitationsRead, unread] = await Promise.all([
-    listMyBookings()
-      .then((res) =>
-        res.kind === "ok"
-          ? res.incoming.filter((b) => b.status === "proposed").length
-          : null,
-      )
+  const [offers, invitationsRead, unread, referralReview] = await Promise.all([
+    listMyPendingIncomingBookings()
+      .then((res) => res.kind === "ok" ? res.incoming.length : null)
       .catch((): number | null => null),
     listInvitationsAddressedToMe().catch(() => null),
     // The RESULT reader: a failed read is `null` (UNKNOWN), a successful
@@ -219,12 +216,18 @@ export const loadTodayAttention = cache(async (): Promise<TodayAttention> => {
           : null,
       )
       .catch((): TodayAttention["unread"] => null),
+    readMyReferralContext()
+      .then((res) =>
+        res.status === "ok" ? res.items.reduce((n, r) => n + r.undecided, 0) : null,
+      )
+      .catch((): number | null => null),
   ]);
   return {
     offers,
     invitations: invitationsRead?.status === "ok" ? invitationsRead.total : null,
     invitationsNeedMailboxProof: invitationsRead?.status === "error" && invitationsRead.reason === "email_unverified",
     unread,
+    referralReview,
   };
 });
 

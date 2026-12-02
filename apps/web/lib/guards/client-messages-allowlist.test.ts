@@ -9,6 +9,7 @@ import {
   LANDING_CLIENT_LANDING_KEYS,
   LANDING_CLIENT_MESSAGE_ROOTS,
   MARKETING_CLIENT_MESSAGE_ROOTS,
+  NAVIGATION_CLIENT_MESSAGE_ROOTS,
   pickClientMessages,
   pickMessages,
 } from "@/lib/i18n/client-messages";
@@ -340,6 +341,13 @@ describe("route-group provider subsetting (v2) — every group pick covers its t
     assertGroupCovered(usage, BASE_CLIENT_MESSAGE_ROOTS, "provider-less trees");
   });
 
+  it("the public directory supplies every namespace used by its controls", () => {
+    const usage = deriveClientUsage(treeEntries(join(LOCALE_DIR, "navigation")));
+    assertGroupCovered(usage, NAVIGATION_CLIENT_MESSAGE_ROOTS, "navigation");
+    const page = readFileSync(join(LOCALE_DIR, "navigation", "[section]", "page.tsx"), "utf8");
+    expect(page).toContain("pickMessages(await getMessages(), NAVIGATION_CLIENT_MESSAGE_ROOTS)");
+  });
+
   it("every [locale] child route tree is accounted for", () => {
     // Inventory pin: full-pick trees (dashboard, design) + subset trees
     // (marketing, focus-landing, auth, onboarding) + provider-less trees
@@ -357,6 +365,7 @@ describe("route-group provider subsetting (v2) — every group pick covers its t
       "dashboard",
       "focus-landing",
       "invite",
+      "navigation",
       "oauth",
       "onboarding",
     ]);

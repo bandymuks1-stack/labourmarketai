@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { deriveIsAdmin } from "@/lib/auth/admin-signal";
 
 import {
+  addConversationParticipantsCore,
   createConversationCore,
   type CommunicationCaller,
   type CommunicationResult,
@@ -14,7 +15,7 @@ import {
   isContactPermitted,
   type ContactPermissionState,
 } from "./communication-eligibility";
-import { issueContactAuthority } from "./contact-authority";
+import { issueContactAuthority, type ContactAuthority } from "./contact-authority";
 
 /**
  * THE direct (1:1) conversation core for an EXPLICIT caller (G4 bridge,
@@ -221,4 +222,45 @@ export async function getOrCreateDirectConversationCore(
   );
   if (!created.ok) return created;
   return { ok: true, data: { id: created.data.id, created: true, permission: plan.permission } };
+}
+
+/**
+ * Add people to an existing thread through the SAME §8.1 gate a new thread
+ * uses: `planDirectContact` decides, for the caller and EACH person, whether
+ * contact is permitted (shared thread, project engagement, shared team,
+ * platform admin); one authority is minted per person, and a single refusal
+ * adds nobody. The write itself is `addConversationParticipantsCore`.
+ */
+export async function addConversationParticipantsWithContactGate(
+  caller: CommunicationCaller,
+  input: { conversationId: string; participantProfileIds: readonly string[] },
+): Promise<CommunicationResult<{ added: string[]; readded: string[]; already: string[] }>> {
+  const ids = [...new Set(input.participantProfileIds ?? [])].filter((id) => id && id !== caller.userId);
+  // A person who already holds a row in THIS thread (a removed participant,
+  // row kept) shares the conversation with the caller: the same
+  // `allowed_existing_conversation` state the 1:1 dedupe grants, read under
+  // the caller's own RLS. It keeps a re-add reachable when this thread was the
+  // only one the two shared (Codex P2 on #3878).
+  const { data: threadRows } = await asAny(caller.supabase)
+    .from("conversation_participants")
+    .select("profile_id")
+    .eq("conversation_id", input.conversationId)
+    .in("profile_id", ids.length > 0 ? ids : ["00000000-0000-0000-0000-000000000000"]);
+  const inThread = new Set(((threadRows ?? []) as { profile_id: string }[]).map((r) => r.profile_id));
+  const authorities = new Map<string, ContactAuthority>();
+  for (const id of ids) {
+    const plan: DirectContactPlan = inThread.has(id)
+      ? { kind: "existing", conversationId: input.conversationId, permission: "allowed_existing_conversation" }
+      : await planDirectContact(caller, id);
+    const authority = plan.kind === "refused" ? null : issueContactAuthority(plan.permission);
+    if (!authority) {
+      return { ok: false, code: "no_permission", message: "Nėra ryšio, leidžiančio pridėti šį asmenį." };
+    }
+    authorities.set(id, authority);
+  }
+  return addConversationParticipantsCore(
+    caller,
+    { conversationId: input.conversationId, participantProfileIds: ids, callerIsAdmin: await callerIsAdmin(caller) },
+    authorities,
+  );
 }
