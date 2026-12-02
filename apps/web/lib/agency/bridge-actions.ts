@@ -29,6 +29,9 @@ import { AGENCY_CLIENT_PROPOSED_ROLE } from "@/lib/invitations/model";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { displayedWorkspaceOf, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
+import { checkWorkerReservation } from "@/lib/planning/worker-reservation";
+import { demandToFutureWork } from "@/lib/workforce/future-work-model";
+import type { ReservationVerdict } from "@/lib/workforce/commitment-reservation";
 
 /**
  * TIME TO FIRST REAL VALUE (real recruiter pilot, 2026-09-04). Every bridge
@@ -92,6 +95,10 @@ export type BridgeActionState =
       /** The invitation delivery beside a connection invite (invite / new
        *  link); absent on every other action. */
       invite?: BridgeInviteDelivery;
+      /** Offer only (CAL-7): is the offered worker already held on the
+       *  need's days? Computed AFTER the offer is recorded; it warns and can
+       *  never refuse (SEP-2). Absent when the check itself could not run. */
+      reservation?: { readonly shareId: string; readonly verdict: ReservationVerdict };
     }
   | { status: "needs-migration" }
   | { status: "invalid" }
@@ -377,12 +384,36 @@ export async function submitOfferAction(
   // write. Resolved from the OFFER ROW, under the agency's own session: its
   // offer names the request, and the share it holds lets it read that
   // request's owner (customer_requests_select_agency_share). Never from input.
+  let reservation: { shareId: string; verdict: ReservationVerdict } | undefined;
   if (typeof offerId === "string" && isBridgeUuid(offerId)) {
     const { data: offerRow } = await rpc(supabase).from("agency_candidate_offers").select("request_id").eq("id", offerId).maybeSingle();
     const requestId = (offerRow as { request_id?: string } | null)?.request_id ?? null;
     const { data: need } = requestId
-      ? await rpc(supabase).from("customer_requests").select("profile_id").eq("id", requestId).maybeSingle()
+      ? await rpc(supabase).from("customer_requests").select("profile_id, payload").eq("id", requestId).maybeSingle()
       : { data: null };
+    // CAL-7 at the agency's commitment moment: the need's dates come from
+    // the same payload reading the capacity planner uses, and the worker's
+    // held time from the one reservation composition, under the agency's
+    // own session. An undated need answers `unknown` with its reason.
+    if (requestId) {
+      try {
+        const entry = demandToFutureWork({
+          id: requestId,
+          title: null,
+          status: "open",
+          payload: (need as { payload?: unknown } | null)?.payload ?? null,
+        });
+        reservation = {
+          shareId,
+          verdict: await checkWorkerReservation({
+            workerId,
+            window: { startDate: entry.startDate, endDate: entry.endDate },
+          }),
+        };
+      } catch {
+        reservation = undefined; // the offer stands; the check never fails it
+      }
+    }
     await emitOfferReceivedNotification({
       kind: "candidate",
       offerId,
@@ -392,7 +423,7 @@ export async function submitOfferAction(
     });
   }
   revalidatePath("/[locale]/dashboard/company", "page");
-  return { status: "ok" };
+  return reservation ? { status: "ok", reservation } : { status: "ok" };
 }
 
 /** CLIENT: accept (→ canonical booking proposed to the worker) or decline an
