@@ -190,12 +190,15 @@ export function CardRail({
   );
 
   useEffect(() => {
+    // Read and clear the flag on EVERY mount, also for a rail without groups,
+    // so a Back that mounted such a rail never leaves it set for a later one.
+    const traversedInApp = traversalPending;
+    traversalPending = false;
     if (groupCount < 2) return;
     const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
     // Document Back (a full load from the history) or an in-app Back that
     // mounted this rail from the router (`popstate` fired just before).
-    let traversed = navigation?.type === "back_forward" || traversalPending;
-    traversalPending = false;
+    let traversed = navigation?.type === "back_forward" || traversedInApp;
     let frame = 0;
 
     function restore() {
