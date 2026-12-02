@@ -706,7 +706,7 @@ export function WorkerPlayerCard({
   // A series whose read did not answer is not drawn as a row of zeros (SEP-7).
   const secEvidenceChart = card.unavailable.includes("evidenceTimeline") ? (
     <p className="text-xs text-text-secondary" data-testid="player-card-evidence-chart-unavailable">
-      {labels.skillsUnavailable}
+      <span className="font-medium text-text-primary">{labels.visuals.evidence.title}</span> · {labels.skillsUnavailable}
     </p>
   ) : (
     <EvidenceTimelineChart
@@ -716,7 +716,7 @@ export function WorkerPlayerCard({
   );
   const secSkillChart = card.unavailable.includes("skillEvidence") ? (
     <p className="text-xs text-text-secondary" data-testid="player-card-skill-chart-unavailable">
-      {labels.skillsUnavailable}
+      <span className="font-medium text-text-primary">{labels.visuals.skills.title}</span> · {labels.skillsUnavailable}
     </p>
   ) : (
     <SkillEvidenceChart
@@ -766,6 +766,9 @@ export function WorkerPlayerCard({
       )}
       data-testid="worker-player-card"
       data-provenance={card.provenance.class}
+      // The class above may be understated when its reads did not answer:
+      // machine readers (e2e, assistive tooling) must not take it as fact.
+      data-provenance-unread={provenanceUnknown ? "yes" : undefined}
     >
       {/* ── THE SAME PERSON, SEEN AS … — the card's modes (owner 2026-09-29
             §9). IDENTITY is the whole card as it was (the floor); each other

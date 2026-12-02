@@ -674,9 +674,14 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
   if (skillLinksRead === null) unavailable.push("skillEvidence");
   if (candidateSkillsRead === null) unavailable.push("candidateSkills");
   if (latestEntry.failed) unavailable.push("latestEvidence");
-  // The class reads the entry count and the confirmation rows: either unread
-  // and the class may be understated, so it is named, not stated.
-  if (evidenceEntriesRead === null || managerConfirmationsRead === null || provenanceRowsRead === null) {
+  // The class reads the entry count, the confirmation rows and whether a
+  // manager-verified skill exists (deriveProvenance below): any of those
+  // unread and the class may be understated, so it is named, not stated.
+  if (
+    evidenceEntriesRead === null ||
+    provenanceRowsRead === null ||
+    verifiedSkillsRead.status === "unavailable"
+  ) {
     unavailable.push("provenance");
   }
   const evidenceEntries = evidenceEntriesRead ?? 0;
