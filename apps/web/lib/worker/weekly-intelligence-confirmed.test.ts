@@ -37,7 +37,7 @@ const confirmations = [
 
 function builder(table: string) {
   const b: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "gte", "lt", "is", "in", "order", "limit"]) b[m] = () => b;
+  for (const m of ["select", "eq", "gte", "lt", "is", "in", "order", "limit", "range"]) b[m] = () => b;
   b.then = (ok: (v: unknown) => unknown, err?: (e: unknown) => unknown) =>
     Promise.resolve({
       data: table === "journal_entries" ? entries : confirmations,
