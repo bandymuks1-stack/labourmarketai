@@ -146,6 +146,61 @@ async function readReceivedOffers(requestId: string): Promise<ReadResult<Receive
   return readRows("list_team_offers_for_request_v1", { p_request_id: requestId }, parseReceivedOffer);
 }
 
+/** Ids per batch read: the database door reads at most this many positions. */
+export const RECEIVED_OFFERS_BATCH_MAX = 20;
+
+/**
+ * The RECEIVING side for several demands in ONE call (perf 2026-12-02).
+ * `list_team_offers_for_requests_v1` calls `list_team_offers_for_request_v2`
+ * for each id and decides nothing itself, so every demand gets exactly the
+ * rows the per-id read gives this caller, in its order. Before the batch
+ * door is applied, or past its bound, each demand is read on its own
+ * through the same per-id read as before.
+ */
+export async function listReceivedOffersMany(
+  requestIds: readonly string[],
+): Promise<Map<string, ReadResult<ReceivedTeamOffer>>> {
+  // Asked order is kept (it is the order the rows come back in); the same
+  // id list in the same render is read once.
+  const ids = [...new Set(requestIds)];
+  if (ids.length === 0) return new Map();
+  if (ids.length > RECEIVED_OFFERS_BATCH_MAX) return readReceivedOffersOneByOne(ids);
+  return readReceivedOffersManyOnce(ids.join(","));
+}
+
+/** Request-scoped like `readReceivedOffersOnce`: one batch per id set per render. */
+const readReceivedOffersManyOnce = cache(
+  async (key: string): Promise<Map<string, ReadResult<ReceivedTeamOffer>>> => {
+    const ids = key.split(",");
+    const batch = await readRows(
+      "list_team_offers_for_requests_v1",
+      { p_request_ids: ids },
+      (raw) => {
+        const requestId = (raw as { request_id?: unknown } | null)?.request_id;
+        const offer = parseReceivedOffer(raw);
+        return typeof requestId === "string" && offer ? { requestId, offer } : null;
+      },
+    );
+    if (batch.status === "needs_migration") return readReceivedOffersOneByOne(ids);
+    if (batch.status !== "ok") {
+      const failed: ReadResult<ReceivedTeamOffer> = { status: batch.status };
+      return new Map(ids.map((id): [string, ReadResult<ReceivedTeamOffer>] => [id, failed]));
+    }
+    const rows = new Map<string, ReceivedTeamOffer[]>(ids.map((id) => [id, []]));
+    for (const { requestId, offer } of batch.rows) rows.get(requestId)?.push(offer);
+    return new Map(
+      ids.map((id): [string, ReadResult<ReceivedTeamOffer>] => [id, { status: "ok", rows: rows.get(id) ?? [] }]),
+    );
+  },
+);
+
+async function readReceivedOffersOneByOne(
+  ids: readonly string[],
+): Promise<Map<string, ReadResult<ReceivedTeamOffer>>> {
+  const reads = await Promise.all(ids.map((id) => readReceivedOffersOnce(id)));
+  return new Map(ids.map((id, i): [string, ReadResult<ReceivedTeamOffer>] => [id, reads[i]!]));
+}
+
 /** Every terms version of one offer, for either party; zero rows for anyone else. */
 export function listOfferTerms(offerId: string): Promise<ReadResult<OfferTermsVersion>> {
   return readRows("list_team_demand_offer_terms_v1", { p_offer_id: offerId }, parseTermsVersion);
@@ -178,7 +233,9 @@ export async function countOpenTeamOffersByDemand(
 
 async function readOpenTeamOffersByDemand(demandIds: readonly string[]) {
   const ids = [...new Set(demandIds)];
-  const reads = await Promise.all(ids.slice(0, OPEN_TEAM_OFFER_SCAN_LIMIT).map((id) => listReceivedOffers(id)));
+  const scanned = ids.slice(0, OPEN_TEAM_OFFER_SCAN_LIMIT);
+  const many = await listReceivedOffersMany(scanned);
+  const reads = scanned.map((id): ReadResult<ReceivedTeamOffer> => many.get(id) ?? { status: "unavailable" });
   const byDemand = new Map<string, readonly ReceivedTeamOffer[]>();
   let unreadable = ids.length > OPEN_TEAM_OFFER_SCAN_LIMIT;
   reads.forEach((read, index) => {

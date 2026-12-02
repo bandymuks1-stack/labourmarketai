@@ -119,6 +119,7 @@ export const CANONICAL_APP_RPCS = [
   "list_team_assignment_names_v1",
   "list_team_demand_offers_for_team_v1",
   "list_team_offers_for_request_v1",
+  "list_team_offers_for_requests_v1",
   "mark_agency_can_offer",
   "mark_booking_requests_seen",
   "my_direct_conversations_with_workers_v1",

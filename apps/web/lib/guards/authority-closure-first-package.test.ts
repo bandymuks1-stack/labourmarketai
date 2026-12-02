@@ -320,6 +320,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read (list_my_referral_context_v1).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261201090000_referral_declared_context_to_profile_v1.sql",
+      // 2026-12-02 one batch read of received team offers over the per-id v2 read. RED draft, needs-human-gate, NOT applied.
+      "20261202233000_team_offers_for_requests_batch_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),
