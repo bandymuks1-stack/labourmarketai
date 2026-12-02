@@ -276,6 +276,12 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-11-30 owner approval: chat participants added later read only from when they are added;
       // the service-only add RPC. RED draft, needs-human-gate, NOT applied.
       "20261130080000_conversation_participant_add_and_visible_from_v1.sql",
+      // 2026-11-30 Nonstop partner referrals (#3885): retry/reprocess reads that keep the partner's link,
+      // the reservation release and the signup-confirmation mailbox proof (owner decision 2026-12-01),
+      // then a one-off acceptance repair. Independent of the 2026-10-06 closure. RED draft, needs-human-gate,
+      // NOT applied.
+      "20261130210000_external_referral_link_and_reservation_v1.sql",
+      "20261130210100_nonstop_referral_acceptance_repair_v1.sql",
       // 2026-11-22 owner order: a privacy request is never shared with an agency (one SECURITY DEFINER body;
       // RED draft, needs-human-gate, NOT applied).
       "20261122180000_",

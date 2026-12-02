@@ -1874,6 +1874,9 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261130080000_conversation_participant_add_and_visible_from_v1.sql",
       // 2026-12-01 owner approval of PR #2685's SQL (apply + merge). RED, owner gate, manual apply.
       "20261130090000_billing_tax_evidence_v1.sql",
+      // 2026-12-01 owner approval of PR #3885's SQL (apply + merge). RED, owner gate, manual apply.
+      "20261130210000_external_referral_link_and_reservation_v1.sql",
+      "20261130210100_nonstop_referral_acceptance_repair_v1.sql",
     ]);
   });
 
