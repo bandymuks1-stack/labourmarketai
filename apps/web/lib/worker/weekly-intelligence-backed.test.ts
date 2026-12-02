@@ -20,22 +20,49 @@ type Row = {
   skills: { slug: string };
 };
 
-const state: { rows: Row[]; linked: string[]; captured: ReadonlySet<string> | null | undefined } = {
+type Entry = {
+  id: string;
+  deleted_at: string | null;
+  superseded_by: string | null;
+  correction_of: string | null;
+};
+type Link = { journal_entry_id: string; skill_id: string };
+
+const LIVE_E1: Entry = { id: "e1", deleted_at: null, superseded_by: null, correction_of: null };
+
+const state: {
+  rows: Row[];
+  linked: string[];
+  /** Explicit links (entry + skill); when null, `linked` sits on live entry e1. */
+  links: Link[] | null;
+  entries: Entry[];
+  entriesError: boolean;
+  captured: ReadonlySet<string> | null | undefined;
+} = {
   rows: [],
   linked: [],
+  links: null,
+  entries: [LIVE_E1],
+  entriesError: false,
   captured: undefined,
 };
 
-function builder() {
+function builder(table: string) {
   const b: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "gte", "lt", "is", "in", "order", "limit"]) b[m] = () => b;
+  for (const m of ["select", "eq", "gte", "lt", "is", "in", "order", "limit", "range"]) b[m] = () => b;
+  const result = () =>
+    table === "journal_entries"
+      ? state.entriesError
+        ? { data: null, error: { code: "boom" } }
+        : { data: state.entries, error: null }
+      : { data: [], error: null };
   b.then = (ok: (v: unknown) => unknown, err?: (e: unknown) => unknown) =>
-    Promise.resolve({ data: [], error: null }).then(ok, err);
+    Promise.resolve(result()).then(ok, err);
   return b;
 }
 
 vi.mock("react", async (orig) => ({ ...(await orig<typeof import("react")>()), cache: <T,>(fn: T) => fn }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({ from: () => builder() })) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({ from: (t: string) => builder(t) })) }));
 vi.mock("@/lib/data/worker-core", () => ({
   getWorkerCoreRow: vi.fn(async () => ({ id: "w1", profile_id: "p1" })),
   getWorkerSkillRows: vi.fn(async () => state.rows),
@@ -43,7 +70,7 @@ vi.mock("@/lib/data/worker-core", () => ({
 vi.mock("@/lib/journal/entry-skill-link-read", () => ({
   readWorkerEntrySkillLinks: vi.fn(async () => ({
     ok: true,
-    rows: state.linked.map((skill_id) => ({ journal_entry_id: "e1", skill_id })),
+    rows: state.links ?? state.linked.map((skill_id) => ({ journal_entry_id: "e1", skill_id })),
     provenanceByEntry: new Map(),
     truncated: false,
   })),
@@ -94,6 +121,9 @@ async function backedSlugs(): Promise<ReadonlySet<string>> {
 beforeEach(() => {
   state.rows = [];
   state.linked = [];
+  state.links = null;
+  state.entries = [LIVE_E1];
+  state.entriesError = false;
   state.captured = undefined;
 });
 
@@ -149,6 +179,61 @@ describe("weekly intelligence — backed skills come from the canonical tier (G-
     const backed = await backedSlugs();
     expect(backed.has("own-claim")).toBe(false);
     expect(backed.has("linked")).toBe(true);
+  });
+});
+
+describe("weekly intelligence — only links the Living CV counts back a skill", () => {
+  // A declared skill: only a journal link can lift it, so the link's entry
+  // decides. The Living CV keeps links on live, counted-once entries only
+  // (`linksOnCvLiveEntries`); the weekly card used every link row.
+  const declared = (id: string): Row => ({
+    id,
+    skill_id: id,
+    verified: false,
+    source: "self_declared",
+    skills: { slug: `slug-${id}` },
+  });
+
+  it("a link on a superseded entry does not back the skill", async () => {
+    state.rows = [declared("a")];
+    state.entries = [
+      { id: "old", deleted_at: null, superseded_by: "new", correction_of: null },
+      { id: "new", deleted_at: null, superseded_by: null, correction_of: null },
+    ];
+    // The person removed the skill in the correction: the link stays on "old".
+    state.links = [{ journal_entry_id: "old", skill_id: "a" }];
+    expect((await backedSlugs()).has("slug-a")).toBe(false);
+  });
+
+  it("a link on a deleted entry does not back the skill", async () => {
+    state.rows = [declared("a")];
+    state.entries = [{ id: "gone", deleted_at: "2026-11-01T00:00:00Z", superseded_by: null, correction_of: null }];
+    state.links = [{ journal_entry_id: "gone", skill_id: "a" }];
+    expect((await backedSlugs()).has("slug-a")).toBe(false);
+  });
+
+  it("a confirmed original replaced by its live correction backs nothing; the correction does", async () => {
+    state.rows = [declared("a"), declared("b")];
+    state.entries = [
+      { id: "orig", deleted_at: null, superseded_by: null, correction_of: null },
+      { id: "fix", deleted_at: null, superseded_by: null, correction_of: "orig" },
+    ];
+    state.links = [
+      { journal_entry_id: "orig", skill_id: "a" },
+      { journal_entry_id: "fix", skill_id: "b" },
+    ];
+    const backed = await backedSlugs();
+    expect(backed.has("slug-a")).toBe(false);
+    expect(backed.has("slug-b")).toBe(true);
+  });
+
+  it("an unreadable entry list makes the signal unavailable, never a guess", async () => {
+    state.rows = [declared("a")];
+    state.linked = ["a"];
+    state.entriesError = true;
+    const res = await getWeeklyPersonalIntelligence();
+    expect(res.kind).toBe("ready");
+    expect(state.captured).toBeNull();
   });
 });
 

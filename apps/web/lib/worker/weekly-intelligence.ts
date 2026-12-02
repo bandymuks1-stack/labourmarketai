@@ -28,6 +28,8 @@ import { countedOnce } from "../journal/counted-once";
 import { countConfirmedEntries, type ConfirmationRow } from "../journal/review-status";
 import { readWorkerEntrySkillLinks } from "../journal/entry-skill-link-read";
 import { cvSkillTier } from "../cv-export/skill-tiers";
+import { linksOnCvLiveEntries } from "../cv-export/cv-entries";
+import { readAllPages } from "../journal/journal-list-core";
 import { getWorkerJobRecommendations } from "../opportunities/recommendations";
 import {
   journalReportWindow,
@@ -62,6 +64,13 @@ export type WeeklyReceiptBounds = ReturnType<typeof windowCreatedAtBounds>;
 function asAny(c: SupabaseClient): any {
   return c;
 }
+
+type EntryLiveFlags = {
+  id: string;
+  deleted_at: string | null;
+  superseded_by: string | null;
+  correction_of: string | null;
+};
 
 export type WeeklyIntelligenceResult =
   | { readonly kind: "no-worker" }
@@ -169,7 +178,7 @@ export const getWeeklyPersonalIntelligence = cache(
     const supabase = await createClient();
     const todayIso = (await viewerWorkToday()).todayIso;
 
-    const [journal, recs, skillRows, linkRead] = await Promise.all([
+    const [journal, recs, skillRows, linkRead, entryFlags] = await Promise.all([
       readOwnWeeklyJournalFacts(supabase, worker.id, todayIso, worker.profile_id ?? null, completeJournalCoverage),
       getWorkerJobRecommendations(),
       // Request-cached canonical worker_skills read (own rows) — carries the
@@ -181,13 +190,27 @@ export const getWeeklyPersonalIntelligence = cache(
       // rows as the remaining truth), so backing is derived from the links,
       // never from the loose source value.
       readWorkerEntrySkillLinks(supabase, worker.id),
+      // Which entries those links sit on may still back a skill: a link on a
+      // superseded, deleted or counted-twice entry does not — the Living CV's
+      // own rule (`linksOnCvLiveEntries`). Ids and flags only, no entry text.
+      readAllPages<EntryLiveFlags>(() =>
+        asAny(supabase)
+          .from("journal_entries")
+          .select("id, deleted_at, superseded_by, correction_of")
+          .eq("worker_id", worker.id)
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true }),
+      ),
     ]);
 
-    // A failed link read is NOT an empty result: the signal becomes
-    // unavailable (null → omitted), never a guess.
+    // A failed link or entry read is NOT an empty result: the signal becomes
+    // unavailable (null → omitted), never a guess. A truncated entry read is
+    // treated the same: a link on an unread entry cannot be judged.
     let journalBackedSlugs: ReadonlySet<string> | null = null;
-    if (linkRead.ok) {
-      const linkedSkillIds = new Set(linkRead.rows.map((r) => r.skill_id));
+    if (linkRead.ok && !entryFlags.error && !entryFlags.truncated) {
+      const linkedSkillIds = new Set(
+        linksOnCvLiveEntries(linkRead.rows, entryFlags.rows).map((r) => r.skill_id),
+      );
       const backed = new Set<string>();
       for (const row of skillRows) {
         const slug = row.skills?.slug;
