@@ -45,11 +45,14 @@ async function readAssignmentsAndOwnership(
   }));
   if (rows.length === 0) return { rows, ownership: null, failed: false };
 
-  const { data: worker } = await supabase
+  const { data: worker, error: workerError } = await supabase
     .from("workers")
     .select("profile_id")
     .eq("id", workerId)
     .maybeSingle();
+  // Unread ownership drops the client projects from the question: a failed
+  // answer, never "no client projects" (decision 0022).
+  if (workerError) return { rows, ownership: null, failed: true };
   const profileId = (worker?.profile_id as string | null) ?? null;
   if (!profileId) return { rows, ownership: null, failed: false };
   const ecs = await supabase
@@ -57,7 +60,7 @@ async function readAssignmentsAndOwnership(
     .select("organization_id, relationship_slug")
     .eq("profile_id", profileId)
     .eq("status", "active");
-  if (ecs.error) return { rows, ownership: null, failed: false };
+  if (ecs.error) return { rows, ownership: null, failed: true };
   const memberOrgIds = new Set<string>();
   const owned: string[] = [];
   for (const e of ecs.data ?? []) {

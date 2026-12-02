@@ -269,7 +269,6 @@
   "projectChoose": "Wybierz projekt…",
   "projectNone": "To nie praca projektowa",
   "projectAmbiguous": "Są Państwo przypisani do kilku projektów. Przed zapisaniem proszę wybrać, do którego projektu należą te godziny (lub zaznaczyć, że to nie praca projektowa).",
-  "projectsUnreadable": "Nie udało się teraz odczytać Państwa projektów, więc nic nie zapisano. Proszę spróbować za chwilę.",
   "projectAuto": "Projekt: {name}",
   "projectViaTeam": "{project} (przez zespół {team})",
   "projectClient": "{project} (projekt klienta)",
@@ -863,6 +862,8 @@
     }
   },
   "errors": {
+    "projectsUnreadable": "Nie udało się teraz odczytać Państwa projektów, więc nic nie zapisano. Proszę spróbować za chwilę.",
+    "projectAmbiguous": "Są Państwo przypisani do kilku projektów. Przed zapisaniem proszę wybrać, do którego projektu należą te godziny (lub zaznaczyć, że to nie praca projektowa).",
     "sessionExpired": "Sesja wygasła. Proszę zalogować się ponownie.",
     "noWorkerProfile": "Nie znaleziono profilu pracownika. Proszę otworzyć ustawienia konta i włączyć rolę pracownika.",
     "engagementRequired": "Proszę wybrać kontekst pracy (organizację lub projekt), do którego należy ten wpis.",

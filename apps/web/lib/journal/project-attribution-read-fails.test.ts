@@ -41,9 +41,17 @@ describe("journal project attribution: a failed read is not 'no projects'", () =
     expect(r?.size).toBe(0);
   });
 
+  it("the refusal's words live where the write core's `t` reads them (journal.errors)", () => {
+    for (const locale of ["en", "lt"]) {
+      const cat = JSON.parse(readFileSync(join(__dirname, "..", "..", "messages", locale, "journal.json"), "utf8"));
+      expect(cat.errors.projectsUnreadable, locale).toBeTruthy();
+      expect(cat.errors.projectAmbiguous, locale).toBeTruthy();
+    }
+  });
+
   it("the write core refuses the save visibly when the projects could not be read", () => {
     const core = readFileSync(join(__dirname, "journal-write-core.ts"), "utf8");
-    expect(core).toContain('if (byOrg === null) {\n        return { ok: false, code: "projects_unreadable", message: t("projectsUnreadable") };');
-    expect(core).toContain('if (ctxOrgError) {\n      return { ok: false, code: "projects_unreadable", message: t("projectsUnreadable") };');
+    expect(core).toMatch(/if \(byOrg === null\) \{\s*return \{ ok: false, code: "projects_unreadable", message: t\("projectsUnreadable"\) \};/);
+    expect(core).toMatch(/if \(ctxOrgError\) \{\s*return \{ ok: false, code: "projects_unreadable", message: t\("projectsUnreadable"\) \};/);
   });
 });

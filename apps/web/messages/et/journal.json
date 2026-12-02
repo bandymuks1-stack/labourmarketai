@@ -41,7 +41,6 @@
   "projectChoose": "Vali projekt…",
   "projectNone": "Pole projektitöö",
   "projectAmbiguous": "Sind on määratud mitmele projektile. Enne salvestamist vali, millisele projektile need tunnid kuuluvad (või märgi, et see pole projektitöö).",
-  "projectsUnreadable": "[EN] Your projects could not be read right now, so nothing was saved. Try again in a moment.",
   "projectAuto": "Projekt: {name}",
   "projectViaTeam": "{project} (meeskonna {team} kaudu)",
   "projectClient": "{project} (kliendi projekt)",
@@ -292,6 +291,8 @@
     "conflictReload": "Laadi leht uuesti"
   },
   "errors": {
+    "projectsUnreadable": "[EN] Your projects could not be read right now, so nothing was saved. Try again in a moment.",
+    "projectAmbiguous": "Sind on määratud mitmele projektile. Enne salvestamist vali, millisele projektile need tunnid kuuluvad (või märgi, et see pole projektitöö).",
     "sessionExpired": "Seanss on aegunud. Palun logi uuesti sisse.",
     "noWorkerProfile": "Töötaja profiili ei leitud. Ava konto seaded ja lülita töötaja roll sisse.",
     "engagementRequired": "Vali töökontekst (organisatsioon või projekt), kuhu see sissekanne kuulub.",
