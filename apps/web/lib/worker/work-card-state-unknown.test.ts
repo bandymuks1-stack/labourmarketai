@@ -26,6 +26,13 @@ describe("work card: an unread evidence count is not 'write your first entry'", 
     expect(d.next.dim).not.toBe("evidence");
   });
 
+  it("all four other dimensions set and evidence unread: never 'your card is complete'", () => {
+    const d = deriveWorkCardState({ ...signals(null), locationSet: true, paySet: true }, Date.now());
+    expect(d.next.whyKey).not.toBe("why.complete");
+    const known = deriveWorkCardState({ ...signals(3), locationSet: true, paySet: true }, Date.now());
+    expect(known.next.whyKey).toBe("why.complete");
+  });
+
   it("a read zero still leads with the first entry, as before", () => {
     const d = deriveWorkCardState(signals(0), Date.now());
     expect(d.next.dim).toBe("evidence");

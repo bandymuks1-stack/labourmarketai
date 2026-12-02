@@ -169,7 +169,13 @@ export function deriveWorkCardState(
   } else if (firstMissing) {
     next = { dim: firstMissing, href: HREF[firstMissing], whyKey: WHY[firstMissing] };
   } else {
-    next = { dim: "evidence", href: "/dashboard/journal", whyKey: "why.complete" };
+    // "Complete" only when the evidence count was actually read: an unread
+    // count keeps the plain evidence line, never "your card is complete".
+    next = {
+      dim: "evidence",
+      href: "/dashboard/journal",
+      whyKey: isKnown(s, "evidence") ? "why.complete" : WHY.evidence,
+    };
   }
 
   // "new" = nothing meaningful saved yet → show the guided path once. After ANY
