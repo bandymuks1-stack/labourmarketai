@@ -12,6 +12,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth/session-profile";
+import { getWorkerCoreRow } from "@/lib/data/worker-core";
 import { type Role } from "@/lib/auth/actions";
 import { listMyPendingIncomingBookings } from "@/lib/booking/booking-actions";
 import {
@@ -219,6 +220,13 @@ export default async function DashboardHomePage({
       activeRole,
       activeWorkspaceId: rootWorkspace.activeWorkspaceId,
     }) === "today";
+  // ŠIANDIEN's frame head picks the employer-visibility reserve from the
+  // worker row (`TodayScreenHead`). Started HERE, unawaited, the moment the
+  // worker home is known — it runs beside the batch below, so the head finds
+  // it answered instead of adding a `workers` round trip before its first
+  // paint. Request-cached (`cache`), so the head's call is this same read;
+  // only the worker home starts it. It never throws (null on any failure).
+  if (workerToday) void getWorkerCoreRow();
 
   // "Mano erdvė" (S2) — resolved on the server from the readers this request
   // already runs (session profile, workspace context, worker activity, the

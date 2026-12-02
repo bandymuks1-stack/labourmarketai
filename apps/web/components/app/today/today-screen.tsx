@@ -141,9 +141,10 @@ export function TodayScreen({ locale }: { locale: ActiveLocale }) {
 }
 
 /** Awaits NOTHING slow — translations, the request-cached session name and
- *  the request-cached worker row the shell has already read
- *  (`home-cls-stability.test.ts` pins that no player-card read is awaited
- *  here). The slow readers stream inside the frame it draws. */
+ *  the request-cached worker row, which the dashboard page starts as soon
+ *  as it knows this is the worker home, ahead of its own read batch
+ *  (`home-cls-stability.test.ts` pins both, and that no player-card read is
+ *  awaited here). The slow readers stream inside the frame it draws. */
 async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
   const [t, tNav, displayName, workerRow] = await Promise.all([
     getTranslations("todayScreen.home"),

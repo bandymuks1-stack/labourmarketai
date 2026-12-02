@@ -101,6 +101,16 @@ describe("no late region appears out of nothing above the stations", () => {
     expect(REGIONS).toMatch(/line: "min-h-24"/);
   });
 
+  it("the worker row the head waits on is started by the page, ahead of its read batch", () => {
+    // The head awaits it to pick the reserve; without the early start it
+    // would add a `workers` round trip before the frame's first paint.
+    const start = PAGE.indexOf("if (workerToday) void getWorkerCoreRow();");
+    expect(start).toBeGreaterThan(PAGE.indexOf(') === "today";'));
+    expect(start).toBeLessThan(PAGE.indexOf("loadBookingOffers(activeRole),"));
+    const head = fnBody(SCREEN, /async function TodayScreenHead/);
+    expect(head).toMatch(/getWorkerCoreRow\(\)/);
+  });
+
   it("the availability line — failure-only, known last — closes the frame after the stations", () => {
     const stations = head.indexOf('data-testid="today-stations"');
     const availability = head.indexOf("<HomeAvailability />");
