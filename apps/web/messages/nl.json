@@ -4771,10 +4771,10 @@
               "humanConfirmNote": "Dit zijn alleen suggesties — u bepaalt wat u invoert. Ze veranderen nooit uw cijfers."
             }
           },
-          "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan Organisatie (€99/maand) in uw organisatieaccount.",
+          "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan START (€95/maand) in uw organisatieaccount.",
           "errorOpenNeedLimitIndividual": "Deze organisatie heeft de limiet voor actieve posities van haar plan bereikt. Er is niets afgeschreven of gewijzigd. Neem contact met ons op.",
           "openNeedUsage": "Actieve posities: {used} van {limit} gebruikt · {remaining} over",
-          "openNeedUsageUpgradeCta": "Plan Organisatie activeren",
+          "openNeedUsageUpgradeCta": "Plan START activeren",
           "openNeedUsageIndividual": "U heeft de limiet van uw plan bereikt. Neem contact met ons op om uw behoeften te bespreken."
         }
       },
@@ -5782,7 +5782,7 @@
         ]
       },
       "business": {
-        "name": "Organisatie",
+        "name": "START",
         "tagline": "Voor organisaties die actief werven en teams bouwen",
         "features": [
           "Geen vaste limiet op actieve posities",
@@ -5816,7 +5816,7 @@
     "faq": [
       {
         "q": "Waarom maar één betaald plan?",
-        "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. Alleen de schaal verschilt: 1 actieve positie gratis, en voor €99/maand geen vaste limiet op actieve posities."
+        "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. Alleen de schaal verschilt: 1 actieve positie gratis, en voor €95/maand geen vaste limiet op actieve posities."
       },
       {
         "q": "Blijft Gratis gratis?",
@@ -5828,7 +5828,7 @@
       },
       {
         "q": "Is er een limiet op actieve posities?",
-        "a": "Gratis bevat 1 actieve positie. Het plan Organisatie kent geen vaste limiet op actieve posities. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
+        "a": "Gratis bevat 1 actieve positie. Het plan START kent geen vaste limiet op actieve posities. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
       }
     ],
     "priceState": {
@@ -5851,7 +5851,7 @@
       "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product en hetzelfde ene betaalde plan. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht.",
       "Ja. Personen blijven gratis, en een organisatie registreren en haar personeelsbehoeften plaatsen is gratis.",
       "Online betalen is nog niet open voor het publiek, dus hier kan niets worden gekocht. Registratie en het plaatsen van personeelsbehoeften zijn gratis.",
-      "Het plan Organisatie kent geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
+      "Het plan START kent geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
     ]
   },
   "privacySelfService": {
@@ -7394,7 +7394,26 @@
     "translatedFrom": "Machinevertaling uit {lang}",
     "showOriginal": "Origineel ({lang})",
     "translationUnavailable": "Origineel ({lang}) — geen vertaling beschikbaar",
-    "loadError": "Berichten konden nu niet worden geladen. Wat u ziet is niet het volledige beeld — probeer het opnieuw."
+    "loadError": "Berichten konden nu niet worden geladen. Wat u ziet is niet het volledige beeld — probeer het opnieuw.",
+    "participants": {
+      "title": "Deelnemers",
+      "you": "U",
+      "unnamed": "Deelnemer",
+      "add": "Toevoegen",
+      "readd": "Opnieuw toevoegen",
+      "addLabel": "Persoon toevoegen",
+      "choose": "Kies een persoon",
+      "remove": "Verwijderen",
+      "confirmRemove": "Verwijderen bevestigen",
+      "cancel": "Annuleren",
+      "historyNote": "Toegevoegde personen zien berichten vanaf het moment dat ze zijn toegevoegd.",
+      "errors": {
+        "notAuthorized": "Alleen de maker van het gesprek of een beheerder kan deelnemers wijzigen.",
+        "noPermission": "U hebt geen relatie die het toevoegen van deze persoon toestaat.",
+        "cap": "Te veel deelnemers (maximaal 20).",
+        "failed": "Deelnemers konden niet worden gewijzigd. Probeer het opnieuw."
+      }
+    }
   },
   "orgTier1Warning": {
     "eyebrow": "Uw organisatie",
@@ -9131,6 +9150,7 @@
         "unknown": "Open punten konden niet worden gelezen.",
         "offers": "{n, plural, one {# boekingsaanbod wacht} other {# boekingsaanbiedingen wachten}} op uw antwoord",
         "invitations": "{n, plural, one {# uitnodiging wacht} other {# uitnodigingen wachten}} op uw antwoord",
+        "referralReview": "{n, plural, one {# opgegeven regel wacht op uw antwoord} other {# opgegeven regels wachten op uw antwoord}}",
         "unread": "{n, plural, one {# gesprek} other {# gesprekken}} met ongelezen berichten"
       },
       "growth": {
@@ -9415,7 +9435,7 @@
       "reopen": "Deze behoefte heropenen",
       "closedNote": "Gesloten — verborgen voor werknemers.",
       "error": "Kon niet opslaan. Probeer het opnieuw.",
-      "limitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan Organisatie (€99/maand) in uw organisatieaccount.",
+      "limitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan START (€95/maand) in uw organisatieaccount.",
       "limitIndividual": "Deze organisatie heeft de limiet voor actieve posities van haar plan bereikt. Er is niets afgeschreven of gewijzigd. Neem contact met ons op.",
       "closedCandidatesHistory": "Deze behoefte is gesloten. Hieronder staat wie vergeleken werd en wat besloten is toen ze open was — geschiedenis, geen actielijst. Heropen de behoefte om kandidaten opnieuw te beoordelen."
     },
@@ -9571,7 +9591,7 @@
     "plans": {
       "free_worker": "Gratis Werknemer",
       "worker_plus": "Extra functies voor personen (niet aangeboden)",
-      "company_pilot": "Organisatie",
+      "company_pilot": "START",
       "agency_pilot": "Apart bureauplan (niet aangeboden)",
       "admin_internal": "Admin / Intern",
       "free_organization": "Organisatie (gratis)"
@@ -9965,12 +9985,49 @@
         "blocked_by_design": "Bewust geblokkeerd"
       },
       "proofLabel": "bewijs"
+    },
+    "tax": {
+      "title": "Stripe Tax-controle",
+      "switchOn": "Stripe Tax staat AAN: de webhook bewaart de belastinggrondslag van elke betaling en markeert onduidelijke gevallen.",
+      "switchOff": "Stripe Tax staat UIT (BILLING_STRIPE_TAX_ENABLED): er wordt geen belastingbewijs opgeslagen. Rijen uit een eerdere testronde blijven zichtbaar.",
+      "unavailable": "Belastingbewijs kan nog niet worden getoond: de opslag is niet ingericht.",
+      "error": "De controlelijst kon nu niet worden gelezen.",
+      "empty": "Niets wacht op belastingcontrole.",
+      "org": "Organisatie",
+      "country": "Land",
+      "vatId": "Btw-nummer",
+      "vatIdCheck": "Btw-nummercontrole",
+      "automaticTax": "Automatische belasting",
+      "reverseCharge": "btw verlegd",
+      "subtotal": "Subtotaal",
+      "vat": "Btw",
+      "total": "Totaal",
+      "invoice": "Factuur",
+      "markReviewed": "Markeren als gecontroleerd",
+      "saving": "Opslaan…",
+      "markError": "Niet opgeslagen",
+      "reason": {
+        "automaticTax": "Automatische belasting van Stripe niet voltooid ({status})",
+        "notRequested": "Voor deze betaling is geen automatische belasting gevraagd",
+        "amountMissing": "Geen bedrag gemeld",
+        "countryMissing": "Geen factuurland",
+        "taxMissing": "Geen belastingbedrag gemeld",
+        "noBreakdown": "Geen belastingspecificatie van Stripe",
+        "ltZero": "Litouwse klant met 0 btw (21% verwacht)",
+        "foreignVatId": "Buitenlandse B2B met 0 btw, btw-nummercontrole: {status}",
+        "foreignNoVatId": "Buitenlandse klant met 0 btw zonder btw-nummer",
+        "ltRate": "Litouwse klant met een ander btw-tarief dan 21%",
+        "foreignTaxed": "Buitenlandse klant met btw zonder bevestigd btw-nummer (controle: {status})",
+        "euVerifiedTaxed": "EU-B2B met bevestigd btw-nummer kreeg btw (btw-verlegging verwacht)",
+        "nonEu": "Klant buiten de EU: btw-behandeling controleren",
+        "other": "Overig: {code}"
+      }
     }
   },
   "conciergeOffer": {
     "banner": {
       "badge": "Vroege toegang",
-      "bodyLive": "Het Organisatieplan kan in het account via een veilige betaling worden geactiveerd. De eerste klanten bedienen we nog steeds rechtstreeks: een personeelsaanvraag indienen is gratis en de definitieve omvang wordt vóór de start afgesproken.",
+      "bodyLive": "Het plan START kan in het account via een veilige betaling worden geactiveerd. De eerste klanten bedienen we nog steeds rechtstreeks: een personeelsaanvraag indienen is gratis en de definitieve omvang wordt vóór de start afgesproken.",
       "body": "Publieke betalingen zijn nog niet ingeschakeld. De eerste klanten worden direct bediend: een personeelsaanvraag indienen is gratis, en de definitieve prijs wordt altijd met je bevestigd voordat betaald werk begint.",
       "cta": "Dien een personeelsaanvraag in"
     },
@@ -11508,10 +11565,24 @@
       "hint": "Vraagt de betaalprovider één keer op voor deze werkruimte. Alleen lezen - er wordt niets afgeschreven of gewijzigd."
     },
     "subscribe": {
-      "title": "Plan Organisatie",
-      "cta": "Plan Organisatie activeren",
+      "title": "Plan START",
+      "cta": "Plan START activeren",
       "note": "U gaat naar Stripe Checkout; het abonnement is gekoppeld aan deze organisatie.",
       "chargedToday": "Geen gratis proefperiode: de eerste maand wordt vandaag bij Stripe Checkout afgerekend, daarna maandelijks tot u opzegt. Stripe toont vóór betaling het exacte bedrag met btw."
+    },
+    "tax": {
+      "lastPayment": "Btw op de laatste betaling",
+      "total": "totaal",
+      "reverseCharge": "Geen btw berekend: Stripe Tax heeft voor uw btw-nummer de btw verlegd.",
+      "vatId": "Btw-nummer",
+      "vatIdStatus": {
+        "pending": "controle loopt",
+        "verified": "geldig volgens de EU/VK-registercontrole",
+        "unverified": "niet geldig volgens de registercontrole",
+        "unavailable": "registercontrole niet bereikbaar",
+        "unknown": "controleresultaat niet ontvangen"
+      },
+      "invoice": "Factuur openen"
     }
   },
   "accountPlan": {
@@ -12965,6 +13036,8 @@
       "capacity": "Relatie: {capacity}",
       "capacityNotEmployment": "Dit is geen vacature-aanbod en schept geen dienstverband.",
       "selfStart": "Eigen account aanmaken",
+      "renewLink": "Nieuwe link sturen",
+      "renewRequested": "Als deze uitnodiging kan worden vernieuwd, is er een nieuwe link onderweg naar het adres waarnaar ze is verstuurd.",
       "anonExplainer": "Registreer of log in om deze uitnodiging te beantwoorden. Uw account, profiel en werkgeschiedenis blijven van u: aannemen legt alleen de verbinding, nooit een geverifieerde vaardigheid, dienstverband of toewijzing.",
       "register": "Registreren en doorgaan",
       "signIn": "Ik heb al een account",
@@ -13000,7 +13073,7 @@
     },
     "referralReview": {
       "title": "Wat {source} over u heeft opgegeven",
-      "intro": "Deze regels zijn met uw toestemming verzonden. Het zijn verklaringen, geen geverifieerde feiten. Bevestig, corrigeer of wijs elke regel af — uw antwoord wordt vastgelegd en er wordt niets aan uw profiel toegevoegd tot u dat zelf doet.",
+      "intro": "Deze regels zijn met uw toestemming verstuurd. Het zijn verklaringen, geen gecontroleerde feiten. Bevestig, corrigeer of wijs elke regel af. Een bevestigd beroep, vaardigheid of taal wordt aan uw profiel toegevoegd, een afgewezen niet.",
       "groups": {
         "professions": "Vakken",
         "sectors": "Werkgebieden",
@@ -13022,9 +13095,10 @@
       "correctionPlaceholder": "Uw formulering",
       "failed": {
         "not_enabled": "Momenteel niet beschikbaar.",
-        "error": "Uw antwoord kon niet worden opgeslagen. Probeer het opnieuw."
+        "error": "Uw antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
+        "profile": "Uw antwoord is opgeslagen, maar kon niet aan uw profiel worden toegevoegd. Probeer het opnieuw."
       },
-      "boundary": "Bevestigen maakt hier geen vaardigheid of vak aan. Voeg wat waar is zelf aan uw profiel toe:",
+      "boundary": "Bevestigde regels staan in uw profiel als uw eigen verklaring, niet als gecontroleerde feiten. Een regel afwijzen verwijdert niets uit uw profiel.",
       "toProfile": "mijn profiel openen"
     }
   },
@@ -14492,7 +14566,7 @@
         "errorDuplicateName": "U heeft al een organisatie met deze naam. Kies een andere naam.",
         "errorStale": "Tijdens het controleren is er iets veranderd (bijvoorbeeld de actieve werkruimte). Er is niets opgeslagen — begin opnieuw.",
         "errorConflict": "Deze waarde verschilt al. Open geavanceerde modus om te vervangen.",
-        "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan Organisatie (€99/maand) in uw organisatieaccount.",
+        "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan START (€95/maand) in uw organisatieaccount.",
         "errorOpenNeedLimitIndividual": "Deze organisatie heeft de limiet voor actieve posities van haar plan bereikt. Er is niets afgeschreven of gewijzigd. Neem contact met ons op.",
         "errorCountryRequired": "Vul het land van de locatie in (naam of code, bijv. Zweden of SE)."
       },
@@ -16786,7 +16860,9 @@
       },
       "intro": "U bent uitgenodigd via LabourMarket.ai.",
       "open": "Open de uitnodiging:",
-      "validity": "De link is 14 dagen geldig. Verwachtte u deze uitnodiging niet, negeer deze e-mail dan gewoon."
+      "validity": "De link is {days, plural, one {# dag} other {# dagen}} geldig. Verwachtte u deze uitnodiging niet, negeer deze e-mail dan gewoon.",
+      "ignore": "Verwachtte u deze uitnodiging niet, negeer deze e-mail dan gewoon.",
+      "interfaceLanguages": "De interface van LabourMarket.ai is beschikbaar in: {languages}. De link opent deze in het Engels."
     }
   },
   "approvals": {
@@ -20709,8 +20785,8 @@
     "notSameWork": "Deze regels komen niet meer overeen — vernieuw de pagina."
   },
   "pilotPass": {
-    "title": "Organisatieplan — pilot van {days} dagen voor 1 €",
-    "intro": "Betaal eenmalig 1 € en uw organisatie krijgt {days} dagen lang het betaalde Organisatieplan. Wat het toevoegt aan het gratis plan: geen limiet op gelijktijdig open posities en personeelsbehoeften (het gratis plan staat er één toe). Berichten, kandidaatoverzichten, teamselectie en boekingen blijven beschikbaar zoals in het gratis plan.",
+    "title": "Plan START — pilot van {days} dagen voor 1 €",
+    "intro": "Betaal eenmalig 1 € en uw organisatie krijgt {days} dagen lang het betaalde plan START. Wat het toevoegt aan het gratis plan: geen limiet op gelijktijdig open posities en personeelsbehoeften (het gratis plan staat er één toe). Berichten, kandidaatoverzichten, teamselectie en boekingen blijven beschikbaar zoals in het gratis plan.",
     "terms": "Eenmalige betaling. Er wordt niets verlengd en niets opnieuw afgeschreven: na {days} dagen eindigt het plan vanzelf en keert de organisatie terug naar het gratis plan. Het plan verschijnt hieronder zodra Stripe de betaling bevestigt.",
     "pay": "1 € betalen — pilot van {days} dagen",
     "status": {
@@ -20728,7 +20804,7 @@
     },
     "elsewhere": "Kies {organization} in de werkruimtekiezer bovenaan de pagina — de pilot start u vanuit de werkruimte van die organisatie.",
     "invite": {
-      "line": "Betaal eenmalig 1 € voor {days} dagen van het betaalde Organisatieplan. Er wordt niets verlengd.",
+      "line": "Betaal eenmalig 1 € voor {days} dagen van het betaalde plan START. Er wordt niets verlengd.",
       "cta": "Pilot openen"
     }
   },

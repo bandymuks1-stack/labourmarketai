@@ -38,6 +38,9 @@ on:
           - employee-beta-gate
           - role-routes
           - chat-continuity
+          # P0 chat privacy (#3224): A-B-C removal + re-add walk through the participants panel, no service key; owner SQL removes the
+          # thread afterwards. Dispatch only, never in the rotation.
+          - chat-revocation
           - journal-confirm
           - calendar-planning
           # CAL-8 rota / shift-pattern walk (weekly + N-on/M-off, collision warns, UI cancel). Dispatch only.
@@ -514,7 +517,7 @@ jobs:
           # the mint refuses an account the owner has not created, so a walk never creates one.
           if [ "${{ needs.debounce.outputs.spec }}" = "fresh-activation" ]; then
             mint_existing "qa.freshworker+act2@labourmarket.ai"  freshworker
-            mint_existing "qa.freshcompany+act2@labourmarket.ai" freshcompany
+            mint_existing "qa.freshcompany+act3@labourmarket.ai" freshcompany
           fi
           if [ "${{ needs.debounce.outputs.spec }}" = "buyer-workspace" ]; then
             mint_existing "qa.buyer+act1@labourmarket.ai" buyer
@@ -587,6 +590,7 @@ jobs:
             employee-beta-gate) SPEC=tests/e2e/employee-beta-gate.spec.ts ;;
             role-routes) SPEC=tests/e2e/prod-role-routes.spec.ts ;;
             chat-continuity) SPEC=tests/e2e/prod-chat-continuity.spec.ts ;;
+            chat-revocation) SPEC=tests/e2e/prod-chat-revocation.spec.ts ;;
             journal-confirm) SPEC=tests/e2e/prod-journal-confirm.spec.ts ;;
             calendar-planning) SPEC=tests/e2e/prod-calendar-planning.spec.ts ;;
             rota-repeat) SPEC=tests/e2e/prod-rota-repeat.spec.ts ;;

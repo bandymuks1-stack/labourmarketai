@@ -1,8 +1,8 @@
 diff --git a/dist/build/templates/app-page.js b/dist/build/templates/app-page.js
-index e69cf2b2c0496351f73255552fe07acd306f6f22..1b6b4160580cee4e37071eac0d0c17fbbd9cb53b 100644
+index c55b73f..0fe9487 100644
 --- a/dist/build/templates/app-page.js
 +++ b/dist/build/templates/app-page.js
-@@ -490,6 +490,12 @@ async function handler(req, res, ctx) {
+@@ -491,6 +491,12 @@ async function handler(req, res, ctx) {
              if (isOnDemandRevalidate && (fallbackMode !== _fallback.FallbackMode.NOT_FOUND || previousCacheEntry)) {
                  fallbackMode = _fallback.FallbackMode.BLOCKING_STATIC_RENDER;
              }
@@ -16,7 +16,7 @@ index e69cf2b2c0496351f73255552fe07acd306f6f22..1b6b4160580cee4e37071eac0d0c17fb
                  // if the page has dynamicParams: false and this pathname wasn't
                  // prerendered trigger the no fallback handling
 diff --git a/dist/compiled/react-dom/cjs/react-dom-client.development.js b/dist/compiled/react-dom/cjs/react-dom-client.development.js
-index 4376913076151ad78dcc4059ad4152fad25478da..2e3b8819e6e497b3f600a5e1606b369ae52d7f54 100644
+index 4376913..2e3b881 100644
 --- a/dist/compiled/react-dom/cjs/react-dom-client.development.js
 +++ b/dist/compiled/react-dom/cjs/react-dom-client.development.js
 @@ -15776,6 +15776,14 @@
@@ -47,7 +47,7 @@ index 4376913076151ad78dcc4059ad4152fad25478da..2e3b8819e6e497b3f600a5e1606b369a
          workInProgressSuspendedRetryLanes === workInProgressRootRenderLanes &&
            (workInProgressSuspendedRetryLanes = 0));
 diff --git a/dist/compiled/react-dom/cjs/react-dom-client.production.js b/dist/compiled/react-dom/cjs/react-dom-client.production.js
-index 755076a5cf15273f024c18fdc6a8805f1e36860b..4fda16bea3c510d19f9d0b114e4f56c75798cf52 100644
+index 755076a..4fda16b 100644
 --- a/dist/compiled/react-dom/cjs/react-dom-client.production.js
 +++ b/dist/compiled/react-dom/cjs/react-dom-client.production.js
 @@ -11210,6 +11210,14 @@ function replaySuspendedUnitOfWork(unitOfWork) {
@@ -77,7 +77,7 @@ index 755076a5cf15273f024c18fdc6a8805f1e36860b..4fda16bea3c510d19f9d0b114e4f56c7
      workInProgressSuspendedRetryLanes === workInProgressRootRenderLanes &&
        (workInProgressSuspendedRetryLanes = 0));
 diff --git a/dist/compiled/react-dom/cjs/react-dom-profiling.development.js b/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
-index 43d0363849598f796873fffaf33117d54b76de19..4e167c91400401dccdb1cfe2817eb11a8641be93 100644
+index 43d0363..4e167c9 100644
 --- a/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
 +++ b/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
 @@ -15784,6 +15784,14 @@
@@ -108,7 +108,7 @@ index 43d0363849598f796873fffaf33117d54b76de19..4e167c91400401dccdb1cfe2817eb11a
          workInProgressSuspendedRetryLanes === workInProgressRootRenderLanes &&
            (workInProgressSuspendedRetryLanes = 0));
 diff --git a/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js b/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
-index 85185b07d38d122ada8ed308523b181da102ccad..12a015924ed336c34ac2aba3da1acd7bccd68327 100644
+index 85185b0..12a0159 100644
 --- a/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
 +++ b/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
 @@ -11814,6 +11814,14 @@ function replaySuspendedUnitOfWork(unitOfWork) {
@@ -138,10 +138,10 @@ index 85185b07d38d122ada8ed308523b181da102ccad..12a015924ed336c34ac2aba3da1acd7b
      workInProgressSuspendedRetryLanes === workInProgressRootRenderLanes &&
        (workInProgressSuspendedRetryLanes = 0));
 diff --git a/dist/esm/build/templates/app-page.js b/dist/esm/build/templates/app-page.js
-index 608080693a2ee86c94438eacaa7ca0345c79de61..70a2429778b1a3a0c1bafdd6f650659c94d90fc4 100644
+index e40ef19..17805b0 100644
 --- a/dist/esm/build/templates/app-page.js
 +++ b/dist/esm/build/templates/app-page.js
-@@ -412,6 +412,12 @@ export async function handler(req, res, ctx) {
+@@ -413,6 +413,12 @@ export async function handler(req, res, ctx) {
              if (isOnDemandRevalidate && (fallbackMode !== FallbackMode.NOT_FOUND || previousCacheEntry)) {
                  fallbackMode = FallbackMode.BLOCKING_STATIC_RENDER;
              }
@@ -155,7 +155,7 @@ index 608080693a2ee86c94438eacaa7ca0345c79de61..70a2429778b1a3a0c1bafdd6f650659c
                  // if the page has dynamicParams: false and this pathname wasn't
                  // prerendered trigger the no fallback handling
 diff --git a/dist/esm/server/lib/router-utils/filesystem.js b/dist/esm/server/lib/router-utils/filesystem.js
-index 6fe5d4d08e290de916a1b1ca7a7d90a16ffaa800..3112c998c34a18ffe218b80742df4cfcfb69219a 100644
+index 6fe5d4d..3112c99 100644
 --- a/dist/esm/server/lib/router-utils/filesystem.js
 +++ b/dist/esm/server/lib/router-utils/filesystem.js
 @@ -393,6 +393,15 @@ export async function setupFsCheck(opts) {
@@ -175,7 +175,7 @@ index 6fe5d4d08e290de916a1b1ca7a7d90a16ffaa800..3112c998c34a18ffe218b80742df4cfc
                      }
                  }
 diff --git a/dist/server/lib/router-utils/filesystem.js b/dist/server/lib/router-utils/filesystem.js
-index 027577b69b9547bb3ce2155611f7bc132cb679d2..ef230b587e31b06e905f9aead18626c940bd8ecd 100644
+index 027577b..ef230b5 100644
 --- a/dist/server/lib/router-utils/filesystem.js
 +++ b/dist/server/lib/router-utils/filesystem.js
 @@ -461,6 +461,15 @@ async function setupFsCheck(opts) {

@@ -196,7 +196,9 @@ test("setup at a desktop: a worker, a company, a staffing agency and a training 
   await make(email("worker"), async (page) => {
     await signUp(page, BASE, email("worker"));
     await onboard(page, "work", `Synthetic Header Worker ${RUN}`);
-    await page.waitForURL(/\/en\/(dashboard|onboarding)/, { timeout: 60_000 });
+    // Still on /onboarding right after the click: wait for the dashboard, or
+    // the session is saved before onboarding is stored.
+    await page.waitForURL(/\/en\/dashboard/, { timeout: 60_000 });
   });
   // Long names on purpose: the chip is where they used to be squeezed away.
   await make(email("company"), async (page) => {

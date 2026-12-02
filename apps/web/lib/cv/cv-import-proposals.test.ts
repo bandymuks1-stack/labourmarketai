@@ -122,7 +122,10 @@ describe("the chat CV flow uses the same proposals and the same confirm step", (
     expect(profile).toContain('cvProposals.propose(raw, source)');
     expect(profile).toContain('source: "profile_text" | "cv_document" = textSource.current');
     expect(profile).toContain("textSource.current = source");
-    expect(profile).toMatch(/const saved = await cvProposals\.saveConfirmed\(confirmedClaims\);\s*if \(id !== importRun.current\) return/);
+    // A stale run updates no screen, but still promotes what it saved (Codex P2 on #3730).
+    expect(profile).toMatch(
+      /const saved = await cvProposals\.saveConfirmed\(confirmedClaims\);\s*if \(id !== importRun.current\) \{\s*if \(saved\.length > 0\) void cvProposals\.promote\(saved\);\s*return;\s*\}/,
+    );
   });
 
   it("the chat proposes claims on extraction and saves only on the person's own click", () => {

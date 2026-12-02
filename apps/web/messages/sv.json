@@ -4771,10 +4771,10 @@
               "humanConfirmNote": "Det här är bara förslag – du bestämmer vad du anger. De ändrar aldrig dina siffror."
             }
           },
-          "errorOpenNeedLimitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen Organisation (99 €/månad) i ditt organisationskonto.",
+          "errorOpenNeedLimitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen START (95 €/månad) i ditt organisationskonto.",
           "errorOpenNeedLimitIndividual": "Den här organisationen har nått gränsen för aktiva positioner i sin plan. Inget har debiterats eller ändrats. Kontakta oss.",
           "openNeedUsage": "Aktiva positioner: {used} av {limit} använda · {remaining} kvar",
-          "openNeedUsageUpgradeCta": "Aktivera planen Organisation",
+          "openNeedUsageUpgradeCta": "Aktivera planen START",
           "openNeedUsageIndividual": "Du har nått gränsen för din plan. Kontakta oss för att diskutera dina behov."
         }
       },
@@ -5782,7 +5782,7 @@
         ]
       },
       "business": {
-        "name": "Organisation",
+        "name": "START",
         "tagline": "För organisationer som aktivt rekryterar och bygger team",
         "features": [
           "Ingen fast gräns för aktiva positioner",
@@ -5816,7 +5816,7 @@
     "faq": [
       {
         "q": "Varför bara en betald plan?",
-        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Det som skiljer är omfattningen: 1 aktiv position gratis, och ingen fast gräns för aktiva positioner för 99 €/månad."
+        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Det som skiljer är omfattningen: 1 aktiv position gratis, och ingen fast gräns för aktiva positioner för 95 €/månad."
       },
       {
         "q": "Förblir gratisnivån gratis?",
@@ -5828,7 +5828,7 @@
       },
       {
         "q": "Finns det en gräns för aktiva positioner?",
-        "a": "Gratisplanen omfattar 1 aktiv position. Organisationsplanen har ingen fast gräns för aktiva positioner. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
+        "a": "Gratisplanen omfattar 1 aktiv position. START-planen har ingen fast gräns för aktiva positioner. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
       }
     ],
     "priceState": {
@@ -5851,7 +5851,7 @@
       "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt och samma enda betalda plan. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
       "Ja. Personer förblir kostnadsfria, och det är gratis att registrera en organisation och publicera dess personalbehov.",
       "Onlinebetalning är inte öppen för allmänheten ännu, så inget kan köpas här. Registrering och publicering av personalbehov är gratis.",
-      "Organisationsplanen har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
+      "START-planen har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
     ]
   },
   "privacySelfService": {
@@ -7394,6 +7394,25 @@
     "noLongerAvailable": {
       "title": "Den här konversationen är inte längre tillgänglig",
       "body": "Du deltar inte längre i den, så dess meddelanden visas inte."
+    },
+    "participants": {
+      "title": "Deltagare",
+      "you": "Du",
+      "unnamed": "Deltagare",
+      "add": "Lägg till",
+      "readd": "Lägg till igen",
+      "addLabel": "Lägg till en person",
+      "choose": "Välj en person",
+      "remove": "Ta bort",
+      "confirmRemove": "Bekräfta borttagning",
+      "cancel": "Avbryt",
+      "historyNote": "Personer du lägger till ser meddelanden från det ögonblick de läggs till.",
+      "errors": {
+        "notAuthorized": "Bara den som startade samtalet eller en administratör kan ändra deltagare.",
+        "noPermission": "Du har ingen koppling som tillåter att lägga till den här personen.",
+        "cap": "För många deltagare (högst 20).",
+        "failed": "Deltagarna kunde inte ändras. Försök igen."
+      }
     }
   },
   "orgTier1Warning": {
@@ -9131,6 +9150,7 @@
         "unknown": "Öppna punkter kunde inte läsas.",
         "offers": "{n, plural, one {# bokningserbjudande} other {# bokningserbjudanden}} väntar på ditt svar",
         "invitations": "{n, plural, one {# inbjudan} other {# inbjudningar}} väntar på ditt svar",
+        "referralReview": "{n, plural, one {# uppgift väntar på ditt svar} other {# uppgifter väntar på ditt svar}}",
         "unread": "{n, plural, one {# konversation} other {# konversationer}} med olästa meddelanden"
       },
       "growth": {
@@ -9415,7 +9435,7 @@
       "reopen": "Öppna detta behov igen",
       "closedNote": "Stängt – dolt för arbetstagare.",
       "error": "Kunde inte sparas. Försök igen.",
-      "limitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen Organisation (99 €/månad) i ditt organisationskonto.",
+      "limitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen START (95 €/månad) i ditt organisationskonto.",
       "limitIndividual": "Den här organisationen har nått gränsen för aktiva positioner i sin plan. Inget har debiterats eller ändrats. Kontakta oss.",
       "closedCandidatesHistory": "Detta behov är stängt. Nedan ser du vilka som jämfördes och vad som beslutades medan det var öppet – historik, inte en att göra-lista. Öppna behovet igen för att bedöma kandidater på nytt."
     },
@@ -9571,7 +9591,7 @@
     "plans": {
       "free_worker": "Arbetstagare gratis",
       "worker_plus": "Extra funktioner för personer (erbjuds inte)",
-      "company_pilot": "Organisation",
+      "company_pilot": "START",
       "agency_pilot": "Separat plan för bemanningsföretag (erbjuds inte)",
       "admin_internal": "Admin / Intern",
       "free_organization": "Organisation gratis"
@@ -9965,12 +9985,49 @@
         "blocked_by_design": "Blockerat avsiktligt"
       },
       "proofLabel": "bevis"
+    },
+    "tax": {
+      "title": "Stripe Tax-granskning",
+      "switchOn": "Stripe Tax är PÅ: webhooken registrerar skatteunderlaget för varje betalning och flaggar dem vars beskattning är oklar.",
+      "switchOff": "Stripe Tax är AV (BILLING_STRIPE_TAX_ENABLED): inget skatteunderlag registreras. Rader från en tidigare testkörning listas fortfarande.",
+      "unavailable": "Skatteunderlag kan inte visas ännu: lagringen för det är inte konfigurerad.",
+      "error": "Granskningslistan kunde inte läsas just nu.",
+      "empty": "Inget väntar på skattegranskning.",
+      "org": "Organisation",
+      "country": "Land",
+      "vatId": "Momsregistreringsnummer",
+      "vatIdCheck": "Kontroll av momsnummer",
+      "automaticTax": "Automatisk skatt",
+      "reverseCharge": "omvänd skattskyldighet",
+      "subtotal": "Delsumma",
+      "vat": "Moms",
+      "total": "Totalt",
+      "invoice": "Faktura",
+      "markReviewed": "Markera som granskad",
+      "saving": "Sparar…",
+      "markError": "Inte sparat",
+      "reason": {
+        "automaticTax": "Stripes automatiska skatt inte slutförd ({status})",
+        "notRequested": "Automatisk skatt begärdes inte för denna betalning",
+        "amountMissing": "Inget belopp angivet",
+        "countryMissing": "Inget faktureringsland",
+        "taxMissing": "Inget skattebelopp angivet",
+        "noBreakdown": "Ingen skatteuppdelning från Stripe",
+        "ltZero": "Litauisk kund debiterad 0 moms (21 % förväntas)",
+        "foreignVatId": "Utländsk B2B med 0 moms, kontroll av momsnummer: {status}",
+        "foreignNoVatId": "Utländsk kund med 0 moms utan momsnummer",
+        "ltRate": "Litauisk kund debiterad en annan momssats än 21%",
+        "foreignTaxed": "Utländsk kund debiterad moms utan bekräftat momsnummer (kontroll: {status})",
+        "euVerifiedTaxed": "EU-B2B med bekräftat momsnummer debiterad moms (omvänd skattskyldighet väntad)",
+        "nonEu": "Kund utanför EU: momshanteringen behöver granskas",
+        "other": "Övrigt: {code}"
+      }
     }
   },
   "conciergeOffer": {
     "banner": {
       "badge": "Tidig åtkomst",
-      "bodyLive": "Organisationsplanen kan aktiveras på kontot med säker betalning. Vi betjänar fortfarande de första kunderna direkt: att skicka en förfrågan om arbetskraft är gratis, och den slutliga omfattningen kommer vi överens om innan arbetet börjar.",
+      "bodyLive": "START-planen kan aktiveras på kontot med säker betalning. Vi betjänar fortfarande de första kunderna direkt: att skicka en förfrågan om arbetskraft är gratis, och den slutliga omfattningen kommer vi överens om innan arbetet börjar.",
       "body": "Offentliga betalningar är inte aktiverade ännu. De första kunderna betjänas direkt: att skicka en förfrågan om arbetskraft är gratis, och det slutliga priset bekräftas alltid med dig innan något betalt arbete börjar.",
       "cta": "Skicka en förfrågan om arbetskraft"
     },
@@ -11508,10 +11565,24 @@
       "hint": "Kontrollerar betalleverantören en gång för den här arbetsytan. Den läser bara - inget debiteras eller ändras."
     },
     "subscribe": {
-      "title": "Organisationsplan",
-      "cta": "Aktivera organisationsplanen",
+      "title": "START-plan",
+      "cta": "Aktivera START-planen",
       "note": "Du skickas till Stripe Checkout; abonnemanget knyts till den här organisationen.",
       "chargedToday": "Ingen gratis provperiod: den första månaden debiteras i Stripe Checkout i dag och sedan varje månad tills du avslutar. Stripe visar det exakta beloppet inklusive moms innan du betalar."
+    },
+    "tax": {
+      "lastPayment": "Moms på den senaste betalningen",
+      "total": "totalt",
+      "reverseCharge": "Ingen moms debiterad: Stripe Tax tillämpade omvänd skattskyldighet för ditt momsnummer.",
+      "vatId": "Momsregistreringsnummer",
+      "vatIdStatus": {
+        "pending": "kontroll pågår",
+        "verified": "giltigt enligt registerkontrollen i EU/Storbritannien",
+        "unverified": "inte giltigt enligt registerkontrollen",
+        "unavailable": "registerkontrollen är inte nåbar",
+        "unknown": "inget kontrollresultat mottaget"
+      },
+      "invoice": "Öppna faktura"
     }
   },
   "accountPlan": {
@@ -12965,6 +13036,8 @@
       "capacity": "Relation: {capacity}",
       "capacityNotEmployment": "Det här är inget jobberbjudande och skapar ingen anställning.",
       "selfStart": "Skapa ditt eget konto",
+      "renewLink": "Skicka en ny länk",
+      "renewRequested": "Om inbjudan kan förnyas är en ny länk på väg till adressen den skickades till.",
       "anonExplainer": "Registrera dig eller logga in för att svara på den här inbjudan. Ditt konto, din profil och din arbetshistorik förblir dina: att acceptera skapar bara kopplingen, aldrig en verifierad färdighet, en anställning eller ett uppdrag.",
       "register": "Registrera dig och fortsätt",
       "signIn": "Jag har redan ett konto",
@@ -13000,7 +13073,7 @@
     },
     "referralReview": {
       "title": "Vad {source} uppgav om dig",
-      "intro": "De här raderna skickades med ditt samtycke. De är uppgifter, inte verifierade fakta. Godkänn, korrigera eller avvisa var och en – ditt svar registreras, och inget läggs till i din profil förrän du lägger till det själv.",
+      "intro": "Dessa rader skickades med ditt samtycke. De är uppgifter, inte kontrollerade fakta. Bekräfta, rätta eller avvisa var och en. Ett bekräftat yrke, en färdighet eller ett språk läggs till i din profil, ett avvisat inte.",
       "groups": {
         "professions": "Yrken",
         "sectors": "Arbetsområden",
@@ -13022,9 +13095,10 @@
       "correctionPlaceholder": "Din formulering",
       "failed": {
         "not_enabled": "Inte tillgängligt just nu.",
-        "error": "Det gick inte att spara ditt svar. Försök igen."
+        "error": "Det gick inte att spara ditt svar. Försök igen.",
+        "profile": "Ditt svar är sparat men kunde inte läggas till i profilen. Försök igen."
       },
-      "boundary": "Att bekräfta en rad här skapar ingen färdighet eller något yrke. Lägg själv till det som stämmer i din profil:",
+      "boundary": "Bekräftade rader visas i din profil som din egen uppgift, inte som kontrollerade fakta. Att avvisa en rad tar inte bort något från din profil.",
       "toProfile": "öppna min profil"
     }
   },
@@ -14492,7 +14566,7 @@
         "errorDuplicateName": "Du har redan en organisation med det här namnet. Välj ett annat namn.",
         "errorStale": "Något ändrades medan du granskade (till exempel den aktiva arbetsytan). Inget har sparats – börja om.",
         "errorConflict": "Det här värdet skiljer sig redan. Öppna avancerat läge för att ersätta det.",
-        "errorOpenNeedLimitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen Organisation (99 €/månad) i organisationskontot.",
+        "errorOpenNeedLimitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen START (95 €/månad) i organisationskontot.",
         "errorOpenNeedLimitIndividual": "Den här organisationen har nått gränsen för aktiva positioner i sin plan. Inget har debiterats eller ändrats. Kontakta oss.",
         "errorCountryRequired": "Ange platsens land (namn eller kod, t.ex. Sverige eller SE)."
       },
@@ -16786,7 +16860,9 @@
       },
       "intro": "Du har blivit inbjuden via LabourMarket.ai.",
       "open": "Öppna inbjudan:",
-      "validity": "Länken är giltig i 14 dagar. Om du inte väntade dig detta kan du helt enkelt ignorera mejlet."
+      "validity": "Länken är giltig i {days, plural, one {# dag} other {# dagar}}. Om du inte väntade dig detta kan du helt enkelt ignorera mejlet.",
+      "ignore": "Om du inte väntade dig detta kan du helt enkelt ignorera mejlet.",
+      "interfaceLanguages": "Gränssnittet för LabourMarket.ai finns på: {languages}. Länken öppnar det på engelska."
     }
   },
   "approvals": {
@@ -20709,8 +20785,8 @@
     "notSameWork": "De här posterna stämmer inte längre överens – uppdatera sidan."
   },
   "pilotPass": {
-    "title": "Organisationsplan – {days} dagars pilot för 1 €",
-    "intro": "Betala 1 € en gång så får din organisation den betalda Organisationsplanen i {days} dagar. Detta tillkommer jämfört med gratisplanen: ingen gräns för antalet öppna tjänster och personalbehov samtidigt (gratisplanen tillåter ett). Meddelanden, kandidatsammanfattningar, teamurval och bokningar finns kvar precis som i gratisplanen.",
+    "title": "START-plan – {days} dagars pilot för 1 €",
+    "intro": "Betala 1 € en gång så får din organisation den betalda START-planen i {days} dagar. Detta tillkommer jämfört med gratisplanen: ingen gräns för antalet öppna tjänster och personalbehov samtidigt (gratisplanen tillåter ett). Meddelanden, kandidatsammanfattningar, teamurval och bokningar finns kvar precis som i gratisplanen.",
     "terms": "Engångsbetalning. Inget förnyas och inget debiteras igen: efter {days} dagar upphör planen av sig själv och organisationen återgår till gratisplanen. Planen visas nedan så snart Stripe bekräftar betalningen.",
     "pay": "Betala 1 € – {days} dagars pilot",
     "status": {
@@ -20728,7 +20804,7 @@
     },
     "elsewhere": "Välj {organization} i väljaren för arbetsyta högst upp på sidan – piloten startas från den organisationens arbetsyta.",
     "invite": {
-      "line": "Betala 1 € en gång för {days} dagar av den betalda Organisationsplanen. Inget förnyas.",
+      "line": "Betala 1 € en gång för {days} dagar av den betalda START-planen. Inget förnyas.",
       "cta": "Öppna piloten"
     }
   },

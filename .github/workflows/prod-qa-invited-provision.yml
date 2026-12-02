@@ -6,7 +6,7 @@ run-name: prod-qa-invited-provision ${{ inputs.action }}
 # (prod-qa-walk.yml spec=invited-worker):
 #
 #   provision-invited  one synthetic partner referral addressed to that address
-#                      (reference QA-SYNTHETIC-invited-mbx1, through the partner
+#                      (reference QA-SYNTHETIC-invited-mbx2, through the partner
 #                      door's own database function — nobody is contacted), then
 #                      the account: confirmed, passwordless, qa_synthetic, NO role.
 #   revoke-invited     bans the account (sessions die). The account and its rows

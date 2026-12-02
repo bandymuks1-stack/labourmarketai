@@ -60,6 +60,11 @@ export function emitServerFunnelEvent(
     route?: string;
     /** Allowlisted, bounded scalars only — enforced again server-side. */
     metadata?: FunnelMetadata;
+    /** `error` for a recorded failure (default `info`), as the client's
+     *  `trackFunnelFailure` does; the row's own CHECK holds the closed set. */
+    result?: "info" | "error";
+    /** The failure's bounded reason code (≤ 64 chars), never free text. */
+    errorCode?: string;
   },
 ): void {
   // M-P0-8: every server-emitted event carries the validated workspace
@@ -86,7 +91,8 @@ export function emitServerFunnelEvent(
         // Lithuanian by every server-emitted event in the funnel.
         locale,
         eventName: event,
-        result: "info",
+        result: opts.result ?? "info",
+        errorCode: opts.errorCode ?? null,
         // W14 item 5: the preview marker, from the SAME host rule the client
         // emitter uses. Server events carried none, so a localhost or preview
         // session had its client half excluded from the funnel and its server

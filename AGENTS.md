@@ -53,6 +53,24 @@ audit, orchestration process or handoff system.** This rule extends the existing
 `docs/CHATGPT_CLAUDE_EXECUTION_PROTOCOL.md` and coordination protocol; it does
 not replace their safety, ownership, review or production gates.
 
+### One register
+
+**Owner instruction, 2026-11-29. Binding on Codex, Claude Code and every other
+agent.** Every result is recorded in the one central register, in the same PR
+as the work, or in the next docs PR when the result comes later:
+
+| What | Where |
+|---|---|
+| a merged PR, its work and its open follow-ups | [`docs/program/COORDINATION_REGISTER.md`](docs/program/COORDINATION_REGISTER.md) |
+| an owner decision (linked to its `docs/DECISIONS/` file when it has one) | [`docs/program/COORDINATION_REGISTER.md`](docs/program/COORDINATION_REGISTER.md) |
+| a function's status, including each production walk result (run, build, outcome) | [`docs/program/FUNCTION_REGISTER.md`](docs/program/FUNCTION_REGISTER.md) |
+| an applied migration | [`docs/APPLIED_LEDGER.md`](docs/APPLIED_LEDGER.md) |
+
+A result that exists only in a PR body, a chat, a private note or another file
+is not recorded. Codex and Claude Code use the same three files; no agent keeps
+a parallel register. Sensitive detail stays in the private evidence location,
+with only a pointer in the register.
+
 ---
 
 ## Naming — labourmarket.ai only
@@ -564,7 +582,7 @@ repo setting *Allow auto-merge* must be ON, and branch protection on `main` must
 require both `quality` and `migration-safety` status checks. Until those are set,
 auto-merge is inert and Claude Code falls back to waiting for CI then merging.
 
-## Deploy freeze emergency — the owner only, in person (binding, owner P0 2026-11-24)
+## Deploy freeze emergency — the owner only, in person (binding — follows from owner P0 2026-11-24; owner to confirm)
 
 `deploy-vps.yml` refuses every deploy while an issue labelled `deploy-freeze` is
 open (a post-deploy check genuinely failed). Its `emergency=true` dispatch goes
