@@ -117,6 +117,13 @@ describe("the export sums exactly the canonical lines — nothing invented", () 
       ),
     );
     expect(csv).not.toMatch(/,=HYPERLINK/);
+    expect(csv).toContain(",'=HYPERLINK(1),");
+  });
+
+  it("uses the ONE shared export cell rule, not a private copy (no second implementation)", () => {
+    const src = readFileSync(join(__dirname, "hours-export.ts"), "utf8");
+    expect(src).toContain('import { csvExportCell } from "@/lib/projects/operations-report";');
+    expect(src).not.toMatch(/\/\^\[=\+\\-@/);
   });
 });
 
