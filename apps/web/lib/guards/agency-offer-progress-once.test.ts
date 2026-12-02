@@ -46,10 +46,12 @@ describe("package shape", () => {
     expect(raw).toMatch(/needs-human-gate, NOT applied/);
   });
 
-  it("refuses to run over any body but the reviewed production one", () => {
+  it("refuses to run over any body but the reviewed production one (or its repo-replay twin)", () => {
     const raw = readRepo(MIG);
     expect(raw).toMatch(/md5\(p\.prosrc\)/);
-    expect(raw).toMatch(/is distinct from 'a44a490a945410cdea6803c094804e58'/);
+    expect(raw).toMatch(
+      /v_md5 is null or v_md5 not in \('a44a490a945410cdea6803c094804e58', '4de803ae5c69486399d2f2a36d7d859b'\)/,
+    );
     expect(raw).toMatch(/raise exception/);
   });
 });
@@ -79,12 +81,18 @@ describe("the rewrite keeps every gate", () => {
     expect(fn).toMatch(/order by o\.created_at desc limit 200;?$/);
   });
 
-  it("the signature and security settings do not change", () => {
+  it("the signature, security settings and grants do not change", () => {
     const raw = norm(readRepo(MIG));
     expect(raw).toMatch(
       /list_agency_offer_progress_v1\(\) returns table \( offer_id uuid, request_id uuid, worker_id uuid, offer_status text, review_stage text, created_at timestamptz \) language sql stable security definer set search_path = public/,
     );
-    expect(raw).not.toMatch(/\bgrant\b|\brevoke\b/);
+    // Only the applied ACL, re-asserted (production: postgres + authenticated).
+    const privileges = raw.match(/\b(?:grant|revoke) [^;]+;/g) ?? [];
+    expect(privileges).toEqual([
+      "revoke all on function public.list_agency_offer_progress_v1() from public;",
+      "revoke all on function public.list_agency_offer_progress_v1() from anon;",
+      "grant execute on function public.list_agency_offer_progress_v1() to authenticated;",
+    ]);
   });
 });
 
