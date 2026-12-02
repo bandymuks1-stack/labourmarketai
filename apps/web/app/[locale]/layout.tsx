@@ -21,6 +21,7 @@ import { MARKETING_ORIGIN } from "@/lib/domain/canonical";
 import { BRAND_NAME, BRAND_SEO, resolveActiveLocale } from "@/lib/seo/metadata";
 import { REGEXP_LOOKBEHIND_SHIM } from "@/lib/compat/regexp-lookbehind-shim";
 import { TRANSLATED_DOM_SHIM } from "@/lib/compat/translated-dom-shim";
+import { EARLY_BACK_GUARD_SCRIPT } from "@/lib/navigation/early-back-guard";
 import { ConnectionNotice } from "@/components/app/connection-notice";
 import { CLIENT_ERROR_EARLY_SCRIPT } from "@/lib/telemetry/client-error-early-script";
 import "../globals.css";
@@ -209,6 +210,10 @@ export default async function LocaleLayout({
         {/* Before paint, so a person who already chose never sees the banner that
             the server renders for everyone else (UX-3). */}
         <script dangerouslySetInnerHTML={{ __html: CONSENT_BOOTSTRAP_SCRIPT }} />
+        {/* Back pressed right after a reload, before the router listens:
+            a router history entry is loaded as a document instead of being
+            lost (lib/navigation/early-back-guard.ts). A no-op once hydrated. */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_BACK_GUARD_SCRIPT }} />
       </head>
       <body>
         <ConnectionNotice locale={locale} />
