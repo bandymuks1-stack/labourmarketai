@@ -1,5 +1,21 @@
 # Agent Operating Contract — labourmarket.ai
 
+> **Mandatory session continuity:** before starting or resuming work, follow
+> [AGENTS.md — Mandatory continuity between agents](AGENTS.md#mandatory-continuity-between-agents).
+> Open the [current Claude Code handoff](docs/program/COORDINATION_REGISTER.md#claude-code-handoff) for the deployed version, evidence and pending owner decisions.
+> Recover the previous executor's work, continue the existing unfinished change,
+> verify current PR/production state, and leave a usable continuation receipt.
+> Do not assign work to or wait for an inactive agent. This is the same binding
+> rule for Claude Code, Codex and every other executor.
+
+> **One register (binding, owner 2026-11-29):** record every merged PR, every
+> applied migration, every production walk result and every owner decision in
+> the one central register: [`docs/program/COORDINATION_REGISTER.md`](docs/program/COORDINATION_REGISTER.md)
+> for work, PRs and decisions, [`docs/program/FUNCTION_REGISTER.md`](docs/program/FUNCTION_REGISTER.md)
+> for each function's status, and [`docs/APPLIED_LEDGER.md`](docs/APPLIED_LEDGER.md)
+> for SQL. The same for Codex and Claude Code. No parallel registers. Details:
+> [AGENTS.md — One register](AGENTS.md#one-register).
+
 > ⚡ **FIRST COMMAND — run this before any architectural or product change:**
 >
 > ```bash
@@ -75,6 +91,14 @@
 > (axiom A-13). Joks feature/UX/copy sprendimas negali produkto suvesti į
 > "tik job board / tik recruitment / tik CV / tik marketplace / tik ERP /
 > tik žurnalas / tik chatbot" struktūrą.
+
+## No second implementation (binding, owner P0 2026-11-23)
+
+Before building any new function, page, route, component, navigation, store, API/RPC, SQL
+function, table, agent tool or assistant, run the pre-build check in
+[`docs/AGENT_CHANGE_RULES.md`](docs/AGENT_CHANGE_RULES.md) and fill the PR template's
+"Reuse check". One owner per capability, one module, one change path. Reviewers block a PR
+without it.
 
 ## Auto-commit policy
 
@@ -194,13 +218,30 @@ repo setting *Allow auto-merge* must be ON, and branch protection on `main` must
 require both `quality` and `migration-safety` status checks. Until those are set,
 auto-merge is inert and Claude Code falls back to waiting for CI then merging.
 
+## Deploy freeze emergency — the owner only, in person (binding — follows from owner P0 2026-11-24; owner to confirm)
+
+`deploy-vps.yml` refuses every deploy while an issue labelled `deploy-freeze` is
+open (a post-deploy check genuinely failed). Its `emergency=true` dispatch goes
+through the freeze. The workflow can only check that the actor is the
+repository owner's GitHub ACCOUNT — and every agent session acts through that
+same account, so the check cannot tell an agent from the owner.
+
+Therefore: **agents never dispatch `deploy-vps.yml` with `emergency=true`, and
+never remove the `deploy-freeze` label or close a freeze issue to get a deploy
+through.** Only the owner does, in person. An agent that needs a deploy during a
+freeze reports the blocker and the fix PR to the owner and waits.
+
 ## Branch strategy
 
 - `main` — production branch, deployed to the VPS by `.github/workflows/deploy-vps.yml` after Quality Gates passes on `main`
-- Small fixes (≤3 files OR ≤200 LOC): commit directly to `main` is OK
+- Small fixes (≤3 files OR ≤200 LOC): commit directly to `main` is OK only
+  where the **Merge model** above allows it. When branch protection requires the
+  `quality` and `migration-safety` checks on `main`, a small fix also goes
+  through a PR and those checks.
 - Larger features (>3 files OR new module): use feature branch
   - Claude Code: `feat/cc/<short-name>` or `fix/cc/<short-name>`
-  - Antigravity/Codex: `feat/ag/...`, `fix/ag/...`
+  - Antigravity: `feat/ag/...`, `fix/ag/...`
+  - Codex: `codex/...`
   - Manual DI work: `feat/manual/...`
 - Feature branches: GREEN-class PRs auto-merge once CI is green (see **Merge
   model** above); RED-class PRs open as **draft** with `needs-human-gate` for DI.
@@ -241,6 +282,31 @@ invented days, provenance and confirmation state visible inside it, roles withou
 zero. Never attribute an organization's records about other people to a leader. See
 `docs/DECISIONS/0025-one-person-one-continuous-professional-history.md`.
 
+## No interface noise (binding, decision 0032)
+
+Never add primitive, redundant or patronising interface text. That includes „Paskyros nereikia" /
+"No account needed" badges, instructions for obvious actions, repeated explanations, demonstration
+captions and other noise. Aim for professional, minimal, Apple/macOS-level design: short, clear
+function names, only information the user needs, and no new helper text without a real need. Keep
+legal, consent, security and essential action-consequence texts. The rule applies to every agent,
+every PR and every locale, and it never changes functionality. See
+`docs/DECISIONS/0032-no-interface-noise.md`.
+
+## Direct counterparty and responsibility chain (binding, decision 0033)
+
+This applies to every party: employers, workers, agencies, contractors, subcontractors, suppliers,
+service providers and other partners.
+- A client works only with its direct partner.
+- Each party sees only the data its own relationships and functions need.
+- Each party answers to its direct client for its own obligations and for the partners it brings in.
+- Other chain participants' identity and commercial terms are not disclosed, unless the law requires
+  it.
+- The whole chain is kept for internal audit, under access rights.
+
+The rule applies to LabourMarket.ai, Agentai OS and related projects. It is not a mandate to build or
+rework anything without a concrete need and the owner's permission. See
+`docs/DECISIONS/0033-direct-counterparty-and-responsibility-chain.md`.
+
 ## Internal validity rule (binding, owner P0 2026-10-22, all projects)
 
 An INTERNAL approval, owner decision, internal contract or temporary internal permission is valid
@@ -272,7 +338,13 @@ slice rules. Auto-commit is now the default; manual review is the exception.
 
 ## Universal Architecture Migration (May 2026)
 
-Active sequence:
+> **Historical.** This May 2026 sequence is finished and superseded by
+> [`docs/OWNER_TARGET_ARCHITECTURE_V1.md`](docs/OWNER_TARGET_ARCHITECTURE_V1.md),
+> the one canonical architecture. The list below is a record, not the current
+> plan. Its principles stay binding where the doctrine and the canonical
+> architecture state them.
+
+Sequence (May 2026):
 1. **PR #9** — Docs-only architecture & handoff suite (this commit)
 2. **PR #10** — Non-destructive universal schema migration
 3. **PR #11** — Universal Work Journal UI + API

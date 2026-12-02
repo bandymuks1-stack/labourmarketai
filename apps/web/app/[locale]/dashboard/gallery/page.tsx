@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageBack } from "@/components/app/premium/page-back";
 import { PageTitle } from "@/components/app/premium/page-title";
 import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -6,7 +7,9 @@ import { Images, NotebookPen } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
 import { getPersonalGallery } from "@/lib/journal/personal-gallery";
+import { isIsoDay } from "@/lib/journal/journal-calendar";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { formatUtcDate } from "@/lib/time/display";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/gallery", "personalGallery.title");
@@ -23,12 +26,16 @@ export const dynamic = "force-dynamic";
  */
 export default async function PersonalGalleryPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ fromJournalDay?: string | string[] }>;
 }) {
-  const { locale } = await params;
+  const [{ locale }, query] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
   const t = await getTranslations("personalGallery");
+  const fromJournalDay = isIsoDay(query?.fromJournalDay) ? query.fromJournalDay : null;
+  const journalTitle = fromJournalDay ? (await getTranslations("journal"))("navTitle") : null;
 
   const supabase = await createClient();
   const {
@@ -43,6 +50,14 @@ export default async function PersonalGalleryPage({
       className="mx-auto flex w-full max-w-content flex-col gap-5"
       data-testid="personal-gallery"
     >
+      {fromJournalDay ? (
+        <PageBack
+          href={`/dashboard/journal?date=${fromJournalDay}#journal-day-actions`}
+          data-testid="personal-gallery-journal-day-back"
+        >
+          {journalTitle} · {formatUtcDate(fromJournalDay, locale)}
+        </PageBack>
+      ) : null}
       <header className="flex flex-col gap-1">
         <span className="inline-flex items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
           <Images className="h-3.5 w-3.5" aria-hidden />

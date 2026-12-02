@@ -275,8 +275,10 @@ describe("TS layer — engine integration, not re-implementation", () => {
 });
 
 describe("surfaces — expansion inside the declared calendar surface", () => {
-  it("the planning page renders the #timesheets section and the workload strip", () => {
-    expect(planningPage).toContain("TimesheetsSection");
+  it("the planning page keeps the timesheet view and calendar workload distinct", () => {
+    expect(planningPage).toContain("<TimesheetsSection");
+    expect(planningPage.match(/id="timesheets"/g)).toHaveLength(1);
+    expect(section).not.toContain('id="timesheets"');
     expect(planningPage).toContain("buildWorkloadWeeks");
     expect(planningPage).toContain('data-testid="planning-workload"');
   });
@@ -284,7 +286,6 @@ describe("surfaces — expansion inside the declared calendar surface", () => {
   it("the section reuses the ONE workflow timeline component and links the approvals area", () => {
     expect(section).toContain("WorkflowTimeline");
     expect(section).toContain("/dashboard/network#approvals");
-    expect(section).toContain('id="timesheets"');
   });
 
   it("the export route is an RLS-scoped CSV with real hours and honest 503", () => {

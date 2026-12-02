@@ -18,8 +18,12 @@ describe("verified CV reads its evidence completely and from live entries", () =
     expect(src).toMatch(/readAllPages<CvEntryRow>\(\(\) =>[\s\S]*?\.order\("created_at", \{ ascending: true \}\)\s*\.order\("id", \{ ascending: true \}\)/);
   });
   it("skill evidence counts only links of live, counted-once entries", () => {
-    expect(src).toMatch(/const countedEntryIds = new Set\(\s*cvLiveEntries\(/);
-    expect(src).toMatch(/\.filter\(\(l\) => countedEntryIds\.has\(l\.journal_entry_id\)\)/);
+    // One shared rule (cv-entries.ts), also read by the weekly "backed" signal.
+    expect(src).toMatch(/linksOnCvLiveEntries\(\s*\(linkRes\.data \?\? \[\]\) as EntrySkillLinkRow\[\],\s*\(\(entriesRes\.data/);
+    const entries = readFileSync(resolve(__dirname, "../cv-export/cv-entries.ts"), "utf8");
+    expect(entries).toMatch(/export function linksOnCvLiveEntries[\s\S]*?new Set\(cvLiveEntries\(entries\)\.map\(\(e\) => e\.id\)\)/);
+    const weekly = readFileSync(resolve(__dirname, "../worker/weekly-intelligence.ts"), "utf8");
+    expect(weekly).toMatch(/linksOnCvLiveEntries\(linkRead\.rows, entryFlags\.rows\)/);
   });
   it("claims and confirmations are read in paged chunks, never one capped .in()", () => {
     expect(src).toMatch(/async function readByIdChunks<T>/);

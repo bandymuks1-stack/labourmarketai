@@ -1,11 +1,11 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getTranslations } from "next-intl/server";
 
 import { hashRecipient } from "@/lib/email/durable-send-guard";
 import { guardedSendTransactionalEmail } from "@/lib/email/send-ledger-store";
-import { isTransactionalEmailConfigured } from "@/lib/email/transactional";
+import { isTransactionalEmailConfigured, type TransactionalSendResult } from "@/lib/email/transactional";
+import { recordDeliveryAttempt } from "@/lib/invitations/delivery-attempts";
 import { activeLocales } from "@/lib/i18n/config";
 import { buildInvitationBody, buildInvitationSubject } from "@/lib/invitations/email-content";
 import {
@@ -15,6 +15,7 @@ import {
   type ReprocessReport,
 } from "@/lib/invitations/external-referral-reprocess";
 import { buildInviteLink } from "@/lib/invitations/model";
+import { tokenForRetry } from "@/lib/invitations/referral-invite-token";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -46,10 +47,24 @@ export async function runExternalReferralReprocess(input: {
   // v2 adds `address_already_sent`: an older duplicate row of an address that
   // was already mailed must never be mailed again. v3 (20261028070000) adds the
   // send reservation; before it is applied the runner reads v2 as before.
-  let { data, error } = await asAny(admin).rpc("external_referral_reprocess_candidates_v3");
+  // v4 (20261113190000) adds first_opened_at and the last failure class. Without them a
+  // reissue could break a link the person already opened, or re-mail an unknown outcome, so
+  // only the dry run (counts) and the reservation recovery (sends nothing) run on v3 / v2.
+  // v5 (20261130210000) adds the lead id and token hash, so a reissue re-sends the SAME link
+  // the partner showed (review L4); v4 otherwise, exactly as before.
+  let { data, error } = await asAny(admin).rpc("external_referral_reprocess_candidates_v5");
   if (error && (error.code === "42883" || error.code === "PGRST202")) {
-    if (input.mode === "resolve_reservations") return { kind: "needs_migration" };
-    ({ data, error } = await asAny(admin).rpc("external_referral_reprocess_candidates_v2"));
+    ({ data, error } = await asAny(admin).rpc("external_referral_reprocess_candidates_v4"));
+  }
+  let hasV4 = !error;
+  if (error && (error.code === "42883" || error.code === "PGRST202")) {
+    if (input.mode === "control" || input.mode === "batch") return { kind: "needs_migration" };
+    hasV4 = false;
+    ({ data, error } = await asAny(admin).rpc("external_referral_reprocess_candidates_v3"));
+    if (error && (error.code === "42883" || error.code === "PGRST202")) {
+      if (input.mode === "resolve_reservations") return { kind: "needs_migration" };
+      ({ data, error } = await asAny(admin).rpc("external_referral_reprocess_candidates_v2"));
+    }
   }
   if (error) {
     return error.code === "42883" || error.code === "PGRST202"
@@ -67,12 +82,13 @@ export async function runExternalReferralReprocess(input: {
     deliveryStatus: String(r.delivery_status),
     consentGiven: r.consent_given === true,
     externalSource: (r.external_source_slug as string | null) ?? null,
+    firstOpenedAt: hasV4 ? ((r.first_opened_at as string | null) ?? null) : null,
+    failureClass: hasV4 ? ((r.delivery_failure_class as string | null) ?? null) : null,
+    reference: typeof r.external_reference === "string" ? r.external_reference : null,
+    tokenHash: typeof r.token_hash === "string" ? r.token_hash : null,
   }));
-  const existingAccountEmails = new Set(
-    raw
-      .filter((r) => r.has_account === true && typeof r.invited_email === "string")
-      .map((r) => (r.invited_email as string).trim().toLowerCase()),
-  );
+  // The candidates' `has_account` column is no longer acted on (owner B,
+  // 2026-12-01): an account holder is re-issued a link like anyone else.
   const alreadyMailedEmails = new Set(
     raw
       .filter((r) => r.address_already_sent === true && typeof r.invited_email === "string")
@@ -86,7 +102,6 @@ export async function runExternalReferralReprocess(input: {
   );
   const selection = selectReprocessCandidates(rows, {
     now: new Date(),
-    existingAccountEmails,
     alreadyMailedEmails,
     reservedEmails,
   });
@@ -94,6 +109,7 @@ export async function runExternalReferralReprocess(input: {
   // chosen by the same rule the batch would use first.
   const control = selection.eligible[0]?.id;
 
+  let lastResult: TransactionalSendResult | null = null;
   const report = await reprocessExternalReferrals(
     selection,
     input.mode === "dry_run"
@@ -103,9 +119,13 @@ export async function runExternalReferralReprocess(input: {
         : { dryRun: false },
     {
       emailConfigured: isTransactionalEmailConfigured,
-      mintToken: () => {
-        const token = randomBytes(32).toString("base64url");
-        return { token, hash: createHash("sha256").update(token).digest("hex") };
+      mintToken: (row) => {
+        const { token, hash } = tokenForRetry({
+          sourceSlug: row.externalSource,
+          reference: row.reference,
+          tokenHash: row.tokenHash,
+        });
+        return { token, hash };
       },
       reissue: async (id, hash) => {
         const r = await asAny(admin).rpc("reissue_external_referral_v1", {
@@ -125,6 +145,7 @@ export async function runExternalReferralReprocess(input: {
           },
           { kind: "invitation", requireLedger: true },
         );
+        lastResult = sent;
         return sent.status === "sent";
       },
       mark: async (id, outcome) => {
@@ -133,6 +154,18 @@ export async function runExternalReferralReprocess(input: {
           p_outcome: outcome,
         });
         if (r.error || r.data !== "ok") throw new Error("mark_failed");
+        // The loop is sequential: lastResult is this row's own provider result.
+        if (lastResult) {
+          await recordDeliveryAttempt({
+            invitationId: id,
+            path: "reprocess",
+            result: lastResult,
+            attempts: 1,
+            autoRetry: true,
+            client: admin,
+          });
+          lastResult = null;
+        }
       },
       resolveLocale: (l) => ((activeLocales as readonly string[]).includes(l ?? "") ? (l as string) : "en"),
     },
@@ -172,3 +205,4 @@ async function resolveReservations(admin: SupabaseClient): Promise<ReprocessRunR
   }
   return { kind: "resolved", reserved: reserved.length, outcomes };
 }
+
