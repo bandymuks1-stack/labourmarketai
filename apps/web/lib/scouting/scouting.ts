@@ -189,7 +189,7 @@ export type ScoutStateRead = "interest" | "shortlist";
 
 /** A table that is not installed yet answers "no rows" honestly; any other
  *  error is a read that did not answer. */
-const STATE_TABLE_ABSENT = new Set(["42P01", "PGRST205"]);
+const STATE_TABLE_ABSENT = new Set(["42P01", "PGRST205", "42703"]);
 function stateReadFailed(error: { code?: string } | null | undefined): boolean {
   return Boolean(error) && !(error?.code && STATE_TABLE_ABSENT.has(error.code));
 }
@@ -316,8 +316,10 @@ export async function runScoutingCore(
     .limit(1)
     .maybeSingle();
   // A share read that did not answer is not "this need is not shared with
-  // you": the agency would be told the need does not exist (decision 0022).
-  if (stateReadFailed(shareError)) return { kind: "error", message: "share_read_failed" };
+  // you" (decision 0022) — but it must not take out the owner's own need
+  // either: the workspace-filtered read below still answers for them, and
+  // only when that finds nothing is the answer "could not be read".
+  const shareUnread = stateReadFailed(shareError);
   const readRequest = asAny(supabase)
     .from("customer_requests")
     .select(
@@ -334,7 +336,9 @@ export async function runScoutingCore(
     }
     return { kind: "error", message: error.message };
   }
-  if (!req) return { kind: "not-found" };
+  if (!req) {
+    return shareUnread ? { kind: "error", message: "share_read_failed" } : { kind: "not-found" };
+  }
 
   // Curated esco_uri → slug bridge (sparse until the owner curates links;
   // matching works on slugs regardless — never blocked on ESCO).

@@ -9357,6 +9357,7 @@
       "eligible": "This worker has open availability — you can reach them in the platform.",
       "inConversation": "You are already in a conversation with this worker — continue it in Messages.",
       "blocked": "Communication becomes available when the worker has open availability or an available-from date.",
+      "pausedUnread": "Contact is paused: raised hands could not be read just now, and someone may have withdrawn.",
       "interestDoor": "This person raised their hand for this need — you can write to them now with “Contact in the platform”."
     },
     "request": {
@@ -15662,6 +15663,7 @@
       "candidateNoteLabel": "Your note",
       "candidateNotEligible": "A required condition is not met, so this is not an eligible match.",
       "candidateCannotContact": "A conversation or a booking cannot start yet: this person has not stated an availability that allows it.",
+      "candidateContactPaused": "Contact is paused: raised hands could not be read just now, and someone may have withdrawn.",
       "candidateGap": {
         "skills_missing": "Some required skills are missing",
         "language_missing": "A required language is missing",

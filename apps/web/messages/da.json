@@ -8896,6 +8896,7 @@
       "eligible": "Denne arbejdstager har åben tilgængelighed — du kan kontakte vedkommende på platformen.",
       "inConversation": "Du har allerede en samtale med denne arbejdstager — fortsæt den i Beskeder.",
       "blocked": "Kommunikation bliver mulig, når arbejdstageren har åben tilgængelighed eller en dato for, hvornår vedkommende er tilgængelig.",
+      "pausedUnread": "Kontakt er sat på pause: rakte hænder kunne ikke læses lige nu, og nogen kan have trukket sig.",
       "interestDoor": "Denne person har rakt hånden op for dette behov — du kan skrive til vedkommende nu med “Kontakt på platformen”."
     },
     "request": {
@@ -15201,6 +15202,7 @@
       "candidateNoteLabel": "Din note",
       "candidateNotEligible": "En påkrævet betingelse er ikke opfyldt, så dette er ikke en gyldig match.",
       "candidateCannotContact": "En samtale eller en booking kan ikke starte endnu: denne person har ikke angivet en tilgængelighed, der tillader det.",
+      "candidateContactPaused": "Kontakt er sat på pause: rakte hænder kunne ikke læses lige nu, og nogen kan have trukket sig.",
       "candidateGap": {
         "skills_missing": "Nogle krævede færdigheder mangler",
         "language_missing": "Et krævet sprog mangler",

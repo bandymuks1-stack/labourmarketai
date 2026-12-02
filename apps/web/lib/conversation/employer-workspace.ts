@@ -275,5 +275,6 @@ export async function loadEmployerCandidatesForChat(
     capped: result.candidates.length > shown.length,
     retrievalCapped: result.retrieval.capped,
     statesUnreadable: (result.statesUnreadable?.length ?? 0) > 0 || facts.unreadable === true,
+    interestUnknown: (result.statesUnreadable ?? []).includes("interest"),
   };
 }

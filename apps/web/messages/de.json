@@ -9357,6 +9357,7 @@
       "eligible": "Diese Arbeitskraft hat eine offene Verfügbarkeit — Sie können sie über die Plattform kontaktieren.",
       "inConversation": "Sie sind mit dieser Arbeitskraft bereits im Gespräch — setzen Sie es unter Nachrichten fort.",
       "blocked": "Die Kommunikation wird verfügbar, wenn die Arbeitskraft eine offene Verfügbarkeit oder ein Verfügbar-ab-Datum hat.",
+      "pausedUnread": "Kontakt pausiert: Meldungen konnten gerade nicht gelesen werden, und jemand könnte sich zurückgezogen haben.",
       "interestDoor": "Diese Person hat selbst Interesse gezeigt — Sie können ihr schon jetzt schreiben, mit „In der Plattform kontaktieren“."
     },
     "request": {
@@ -15662,6 +15663,7 @@
       "candidateNoteLabel": "Ihre Notiz",
       "candidateNotEligible": "Eine notwendige Bedingung ist nicht erfüllt, deshalb ist das keine zulässige Übereinstimmung.",
       "candidateCannotContact": "Ein Gespräch oder eine Buchung kann noch nicht beginnen: Diese Person hat keine Verfügbarkeit angegeben, die das erlaubt.",
+      "candidateContactPaused": "Kontakt pausiert: Meldungen konnten gerade nicht gelesen werden, und jemand könnte sich zurückgezogen haben.",
       "candidateGap": {
         "skills_missing": "Ein Teil der geforderten Fähigkeiten fehlt",
         "language_missing": "Eine geforderte Sprache fehlt",

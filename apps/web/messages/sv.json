@@ -9357,6 +9357,7 @@
       "eligible": "Den här arbetstagaren har öppen tillgänglighet – du kan nå hen på plattformen.",
       "inConversation": "Du har redan en konversation med den här arbetstagaren – fortsätt den i Meddelanden.",
       "blocked": "Kommunikation blir möjlig när arbetstagaren har öppen tillgänglighet eller ett datum från när hen är tillgänglig.",
+      "pausedUnread": "Kontakt pausad: räckta händer kunde inte läsas just nu, och någon kan ha dragit sig ur.",
       "interestDoor": "Den här personen har räckt upp handen för detta behov – du kan skriva till hen nu med ”Kontakta på plattformen”."
     },
     "request": {
@@ -15662,6 +15663,7 @@
       "candidateNoteLabel": "Din anteckning",
       "candidateNotEligible": "Ett obligatoriskt villkor är inte uppfyllt, så detta är ingen giltig matchning.",
       "candidateCannotContact": "En konversation eller en bokning kan inte påbörjas ännu: den här personen har inte angett en tillgänglighet som tillåter det.",
+      "candidateContactPaused": "Kontakt pausad: räckta händer kunde inte läsas just nu, och någon kan ha dragit sig ur.",
       "candidateGap": {
         "skills_missing": "Vissa krävda färdigheter saknas",
         "language_missing": "Ett krävt språk saknas",

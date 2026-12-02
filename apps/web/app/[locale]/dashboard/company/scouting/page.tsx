@@ -467,6 +467,10 @@ export default async function CompanyScoutingPage({
     result?.kind === "ok" && result.retrieval.unreadableFacts.length > 0;
   // Raised hands, shortlist, bookings or conversations that could not be
   // read: a missing marker below is then unknown, never "did not happen".
+  // Contact is withheld from everyone while raised hands are unknown (anyone
+  // may have withdrawn): the reason shown is that, never "no availability".
+  const interestUnread =
+    result?.kind === "ok" && (result.statesUnreadable ?? []).includes("interest");
   const statesUnreadable =
     ((result?.kind === "ok" || result?.kind === "not-structured") &&
       (result.statesUnreadable?.length ?? 0) > 0) ||
@@ -1621,7 +1625,9 @@ export default async function CompanyScoutingPage({
                           ? t("comms.interestDoor")
                           : c.canContact
                             ? t("comms.eligible")
-                            : t("comms.blocked")}
+                            : interestUnread
+                              ? t("comms.pausedUnread")
+                              : t("comms.blocked")}
                   </p>
                   {c.canContact && needOpen ? (
                     <div className="flex flex-col gap-2">

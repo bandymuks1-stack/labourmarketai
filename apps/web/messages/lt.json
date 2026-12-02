@@ -9357,6 +9357,7 @@
       "eligible": "Šis darbuotojas turi laisvą prieinamumą — galite su juo susisiekti platformoje.",
       "inConversation": "Su šiuo darbuotoju jau kalbatės — tęskite pokalbį Žinutėse.",
       "blocked": "Komunikacija taps prieinama, kai darbuotojas turės laisvą prieinamumą arba datą „laisvas nuo“.",
+      "pausedUnread": "Kontaktas sustabdytas: pakeltų rankų dabar nepavyko perskaityti, o kas nors galėjo atsisakyti.",
       "interestDoor": "Šis žmogus pats parodė susidomėjimą — galite jam parašyti jau dabar, mygtuku „Susisiekti platformoje“."
     },
     "request": {
@@ -15662,6 +15663,7 @@
       "candidateNoteLabel": "Jūsų pastaba",
       "candidateNotEligible": "Neįvykdyta viena būtina sąlyga, todėl tai nėra tinkamas atitikimas.",
       "candidateCannotContact": "Pokalbio ar rezervacijos pradėti dar negalima: šis žmogus nenurodė tai leidžiančio pasiekiamumo.",
+      "candidateContactPaused": "Kontaktas sustabdytas: pakeltų rankų dabar nepavyko perskaityti, o kas nors galėjo atsisakyti.",
       "candidateGap": {
         "skills_missing": "Trūksta dalies reikalingų įgūdžių",
         "language_missing": "Trūksta reikalingos kalbos",

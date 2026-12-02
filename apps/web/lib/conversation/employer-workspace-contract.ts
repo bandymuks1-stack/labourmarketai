@@ -175,6 +175,9 @@ export type EmployerCandidatesResult =
       /** A raised-hand, shortlist, booking or conversation read did not
        *  answer: a missing stage marker is unknown, not "none" (decision 0022). */
       readonly statesUnreadable: boolean;
+      /** Raised hands could not be read: contact is withheld from everyone
+       *  (anyone may have withdrawn) — the reason shown is that one. */
+      readonly interestUnknown: boolean;
     }
   | {
       readonly kind: "not-structured";

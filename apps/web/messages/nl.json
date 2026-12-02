@@ -9357,6 +9357,7 @@
       "eligible": "Deze werknemer heeft open beschikbaarheid — u kunt via het platform contact opnemen.",
       "inConversation": "U bent al in gesprek met deze werknemer — ga verder in Berichten.",
       "blocked": "Communicatie wordt beschikbaar wanneer de werknemer open beschikbaarheid of een beschikbaar-vanaf-datum heeft.",
+      "pausedUnread": "Contact gepauzeerd: opgestoken handen konden nu niet worden gelezen en iemand kan zich hebben teruggetrokken.",
       "interestDoor": "Deze persoon heeft zelf interesse getoond — u kunt nu al schrijven met ‘Contact opnemen in het platform’."
     },
     "request": {
@@ -15662,6 +15663,7 @@
       "candidateNoteLabel": "Uw notitie",
       "candidateNotEligible": "Aan een noodzakelijke voorwaarde is niet voldaan, dus dit is geen geldige match.",
       "candidateCannotContact": "Een gesprek of boeking kan nog niet starten: deze persoon heeft geen beschikbaarheid opgegeven die dat toelaat.",
+      "candidateContactPaused": "Contact gepauzeerd: opgestoken handen konden nu niet worden gelezen en iemand kan zich hebben teruggetrokken.",
       "candidateGap": {
         "skills_missing": "Een deel van de gevraagde vaardigheden ontbreekt",
         "language_missing": "Een gevraagde taal ontbreekt",

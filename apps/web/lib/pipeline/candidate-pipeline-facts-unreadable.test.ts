@@ -53,7 +53,10 @@ describe("candidate pipeline facts: a failed read is unknown, not 'none'", () =>
 
   it("the share, bridge, location and shortlist-write reads name their failure", () => {
     const src = readFileSync(join(__dirname, "..", "scouting", "scouting.ts"), "utf8");
-    expect(src).toContain('if (stateReadFailed(shareError)) return { kind: "error", message: "share_read_failed" };');
+    // A failed share read never takes out the owner's own need: it only turns
+    // "not found" into "could not be read".
+    expect(src).toContain("const shareUnread = stateReadFailed(shareError);");
+    expect(src).toContain('return shareUnread ? { kind: "error", message: "share_read_failed" } : { kind: "not-found" };');
     expect(src).toContain('if (stateReadFailed(bridgeError)) needFactsUnreadable.push("skills");');
     expect(src).toContain('if (stateReadFailed(locError)) needFactsUnreadable.push("location");');
     expect(src).toContain('if (reqError) return { kind: "error", message: "need_read_failed" };');

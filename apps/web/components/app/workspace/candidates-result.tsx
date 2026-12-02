@@ -419,6 +419,7 @@ function CandidateList({
                 requestId={view.demand.requestId}
                 locale={locale}
                 onDone={reload}
+                contactPaused={view.interestUnknown}
               />
             </li>
           ))}
@@ -543,6 +544,7 @@ function CandidateCard({
   requestId,
   locale,
   onDone,
+  contactPaused = false,
 }: {
   /** A ranked candidate, or a hand-raiser on a need that names no trade —
    *  the latter carries NO match fields and says so instead. */
@@ -550,6 +552,8 @@ function CandidateCard({
   requestId: string;
   locale: string;
   onDone: () => void;
+  /** Raised hands could not be read: contact is withheld for that reason. */
+  contactPaused?: boolean;
 }) {
   const t = useTranslations("conversation.results");
   const tStage = useTranslations("candidatePipeline.stage");
@@ -676,7 +680,7 @@ function CandidateCard({
 
           {!candidate.canContact && (
             <p className="text-meta text-text-muted" data-testid="candidate-cannot-contact">
-              {t("candidateCannotContact")}
+              {contactPaused ? t("candidateContactPaused") : t("candidateCannotContact")}
             </p>
           )}
 

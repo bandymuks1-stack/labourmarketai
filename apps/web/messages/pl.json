@@ -9357,6 +9357,7 @@
       "eligible": "Ten pracownik ma otwartą dostępność — mogą Państwo skontaktować się z nim na platformie.",
       "inConversation": "Rozmawiają Państwo już z tym pracownikiem — proszę kontynuować w Wiadomościach.",
       "blocked": "Komunikacja stanie się dostępna, gdy pracownik będzie miał otwartą dostępność lub datę dostępności od.",
+      "pausedUnread": "Kontakt wstrzymany: nie udało się teraz odczytać zgłoszeń, a ktoś mógł się wycofać.",
       "interestDoor": "Ta osoba sama zgłosiła zainteresowanie — mogą Państwo napisać do niej już teraz przyciskiem „Skontaktuj się w platformie”."
     },
     "request": {
@@ -15662,6 +15663,7 @@
       "candidateNoteLabel": "Państwa notatka",
       "candidateNotEligible": "Wymagany warunek nie jest spełniony, więc to nie jest kwalifikujące się dopasowanie.",
       "candidateCannotContact": "Rozmowa ani rezerwacja nie mogą się jeszcze zacząć: ta osoba nie podała dostępności, która by na to pozwalała.",
+      "candidateContactPaused": "Kontakt wstrzymany: nie udało się teraz odczytać zgłoszeń, a ktoś mógł się wycofać.",
       "candidateGap": {
         "skills_missing": "Brakuje niektórych wymaganych umiejętności",
         "language_missing": "Brakuje wymaganego języka",
