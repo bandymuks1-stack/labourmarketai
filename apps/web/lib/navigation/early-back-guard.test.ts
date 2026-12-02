@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { EARLY_BACK_GUARD_SCRIPT } from "@/lib/navigation/early-back-guard";
@@ -47,5 +48,25 @@ describe("Back before the router is ready", () => {
     const layout = readFileSync(join(__dirname, "..", "..", "app", "[locale]", "layout.tsx"), "utf8");
     const head = layout.slice(layout.indexOf("<head>"), layout.indexOf("</head>"));
     expect(head).toContain("__html: EARLY_BACK_GUARD_SCRIPT");
+  });
+});
+
+describe("the Next.js router still behaves the way the guard assumes", () => {
+  // The guard reads "router ready" from the router replacing
+  // `window.history.pushState`, and recognises a router entry by `state.__NA`.
+  // A Next upgrade that changes either must fail HERE, not in production.
+  const nextDir = dirname(createRequire(join(process.cwd(), "package.json")).resolve("next/package.json"));
+  const appRouter = readFileSync(join(nextDir, "dist", "client", "components", "app-router.js"), "utf8");
+
+  it("marks its history entries with __NA", () => {
+    expect(appRouter).toMatch(/__NA: true/);
+    expect(appRouter).toMatch(/event\.state\.__NA/);
+  });
+
+  it("patches history.pushState in the effect that subscribes to popstate", () => {
+    const patch = appRouter.indexOf("window.history.pushState = function");
+    const subscribe = appRouter.indexOf("window.addEventListener('popstate', onPopState)");
+    expect(patch).toBeGreaterThan(-1);
+    expect(subscribe).toBeGreaterThan(patch);
   });
 });
