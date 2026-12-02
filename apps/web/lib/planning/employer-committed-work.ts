@@ -117,6 +117,12 @@ const READ_LIMIT = 500;
  * `workerIds` narrows the read to the roster the caller is asking about. It is
  * a filter, never a grant: RLS decides what comes back regardless of what is
  * asked for, so a fabricated id simply returns nothing.
+ *
+ * REQUEST-CACHED (see below): within one render the same client and id set
+ * get the first answer again. Do NOT call it again after a write that changes
+ * commitments (a booking, an assignment, a plan entry, a trip) in the SAME
+ * render and expect the new state — it would serve the pre-write answer. A
+ * server action is outside React's render cache and always reads afresh.
  */
 export async function getEmployerWorkerCommitments(
   workerIds: readonly string[],
