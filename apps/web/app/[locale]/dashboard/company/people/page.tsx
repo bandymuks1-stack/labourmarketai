@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { actsAsAgency } from "@/lib/company/agency-capability";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { ClipboardList, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
@@ -531,14 +532,20 @@ export default async function CompanyPeoplePage({
             {/* Užfiksuotas darbas (owner req. 15–17, #1724): the roster's
                 recorded work through THE one work-intelligence reader, one call
                 per row as this manager, bounded to the rows above. */}
-            <TeamRecordedWork
-              locale={locale}
-              members={activeWorkerRows.map((w) => ({
-                workerId: w.workerId,
-                displayName: w.displayName,
-                email: w.email,
-              }))}
-            />
+            {/* STREAMED (DB load, 2026-12-02): one work-intelligence read per
+                roster row (up to TEAM_ROLLUP_MAX, ~7 queries each) used to hold
+                the whole page; the roster above now paints first and this
+                block follows into a box of its collapsed height. */}
+            <Suspense fallback={<div aria-hidden data-testid="team-recorded-work-pending" className="min-h-[3.25rem]" />}>
+              <TeamRecordedWork
+                locale={locale}
+                members={activeWorkerRows.map((w) => ({
+                  workerId: w.workerId,
+                  displayName: w.displayName,
+                  email: w.email,
+                }))}
+              />
+            </Suspense>
           </div>
 
           {inviteLinked.length > 0 ? (
