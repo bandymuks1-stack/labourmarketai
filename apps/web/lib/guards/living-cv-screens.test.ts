@@ -132,8 +132,47 @@ describe("the walk writes only its own synthetic facts and prints no names", () 
     expect(spec).toMatch(/\[data-testid="cv-not-worker"\]/);
     // Its own name is pseudonymised; an organization that is not QA-SYNTHETIC is pseudonymised too.
     expect(spec).toContain("const SYNTHETIC_ORG = /^QA-SYNTHETIC\\b/;");
-    expect(spec).toContain("(SYNTHETIC_ORG.test(org) ? keep : companies).push(org)");
+    expect(spec).toContain("if (SYNTHETIC_ORG.test(org)) keep.push(org);");
+    expect(spec).toContain("else companies.push(...nameWords(org, copy));");
     expect(spec).toContain("buildPseudonyms(people, companies, keep)");
+    // Names come from EVERY photographed block, confirmers, reviewers, referrers and counterparties too.
+    expect(spec).toMatch(/for \(const s of SCREENS\) \{\n\s+await at\(`discover the names on \$\{s\.screen\}`/);
+    for (const kind of ["confirmer", "reviewer", "referrer", "counterparty"]) expect(spec).toContain(`[data-testid*="${kind}"]`);
+  });
+
+  it("fails closed on unknown capitalised words, in texts and in alt, aria-label and title (privacy review)", () => {
+    const shoot = spec.slice(spec.indexOf("async function shoot"), spec.indexOf("const SCREENS"));
+    expect(shoot).toMatch(/if \(unknown > 0\) return fail\(`unknown capitalised words: \$\{unknown\}; no image generated`\)/);
+    expect(shoot.indexOf("if (unknown > 0)")).toBeLessThan(shoot.indexOf("page.screenshot("));
+    expect(spec).toContain('const TEXT_ATTRIBUTES = ["alt", "aria-label", "title", "placeholder"] as const;');
+    expect(spec).toMatch(/exposeBinding\("__lcvUnknown"/);
+    expect(spec).toContain("unknownCapitalisedCount(t, p, known, \"lt\")");
+    // The attributes are masked too, and the portrait's initials read "D1".
+    expect(spec).toContain("attributed.forEach((a, i) => a.el.setAttribute(a.name,");
+    expect(spec).toContain('el.textContent = "D1";');
+  });
+
+  it("re-scans after the capture and discards an image whose page is not clean (privacy review)", () => {
+    const shoot = spec.slice(spec.indexOf("async function shoot"), spec.indexOf("const SCREENS"));
+    const shot = shoot.indexOf("page.screenshot(");
+    const rescan = shoot.indexOf("const after = await isClean(page, p);");
+    const write = shoot.indexOf("writeFileSync(join(OUT, file)");
+    expect(rescan).toBeGreaterThan(shot);
+    expect(write).toBeGreaterThan(rescan);
+    expect(shoot).toMatch(/if \(late\.unknown > 0 \|\| !after\.clean\) return fail\(/);
+  });
+
+  it("never writes twice and never grows without bound (privacy review)", () => {
+    expect(spec).toContain('test.describe.configure({ mode: "serial", retries: 0 });');
+    expect(spec).toContain("const ENTRY_CAP = 30;");
+    expect(spec).toContain("EACH DISPATCH ADDS ONE SYNTHETIC 6 h JOURNAL ENTRY");
+    const run = spec.slice(spec.indexOf('test("LCV.'));
+    const cap = run.indexOf("if (held >= ENTRY_CAP)");
+    expect(cap).toBeGreaterThan(run.indexOf("walkEntries(workerToken)"));
+    expect(cap).toBeLessThan(run.indexOf("recordSyntheticWork(page)"));
+    expect(spec).toContain('fact("cap reached — owner cleanup", false');
+    // Nothing is ever deleted.
+    expect(spec).not.toMatch(/method: "DELETE"|deleted_at: |soft_delete/);
   });
 
   it("checks the CV against the walk's own synthetic facts (owner 2026-12-02)", () => {
@@ -145,8 +184,8 @@ describe("the walk writes only its own synthetic facts and prints no names", () 
       "hours (decision 0025): a confirmation adds no hours",
       "confirmed evidence: one more confirmed entry",
       "hours on the CV: the same decision-0025 total",
-      "work history: the employer's line stands confirmed, with its recorded work",
-      "competences: evidence-backed skills on the map",
+      "work history: the employer's line changed with this entry and stands confirmed",
+      "competences: this entry backs an evidence-backed skill",
     ]) {
       expect(facts, name).toContain(`"${name}"`);
     }
@@ -154,7 +193,13 @@ describe("the walk writes only its own synthetic facts and prints no names", () 
     // CV must show the same total, formatted exactly as the page formats it.
     expect(spec).toContain('getByTestId("wi-experience-total")');
     expect(spec).toContain('getAttribute("data-hours")');
-    expect(facts).toContain('formatDuration(roundHours(after.total), "hours", durationLocale(LOCALE), { splitFractions: false })');
+    expect(spec).toContain('formatDuration(roundHours(h), "hours", durationLocale(LOCALE), { splitFractions: false })');
+    expect(facts).toContain("const expectedTotal = cvHours(after.total);");
+    // No vacuous pass: exactly 6 h, none of it listed as not counted; deltas or this run's own entry.
+    expect(facts).toContain("near(grew, ENTRY_HOURS) && near(notCountedGrew, 0)");
+    expect(facts).toContain("before.employerRecorded !== recorded.employerRecorded");
+    expect(facts).toContain("cv.entryBacksSkill");
+    expect(spec).toContain("connection:${encodeURIComponent(`entry:${entryId}`)}");
     const page = read("app/[locale]/cv/page.tsx");
     expect(page).toContain('formatDuration(roundHours(h), "hours", durationLocale(locale), { splitFractions: false })');
     expect(page).toContain("totalValue={premiumHours(experience?.ledger.total ?? 0)}");

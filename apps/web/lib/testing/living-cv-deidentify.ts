@@ -303,6 +303,47 @@ export function catalogueWords(json: unknown, into: Set<string> = new Set()): Se
   return into;
 }
 
+/**
+ * Every word the catalogues use, in ANY case, lower-cased: the product's own copy. Used only to
+ * decide whether a capitalised word on a page is known copy (fail closed otherwise); masking keeps
+ * the stricter `catalogueWords`, so a catalogue's example name is still masked.
+ */
+export function catalogueCopyWords(json: unknown, into: Set<string> = new Set()): Set<string> {
+  if (typeof json === "string") {
+    const text = json.replace(/\S+@\S+|\bhttps?:\/\/\S+|\bwww\.\S+/gu, " ");
+    for (const w of text.match(/[\p{L}][\p{L}'’-]*/gu) ?? []) {
+      into.add(w.toLocaleLowerCase("lt"));
+      for (const part of w.split("-")) if (part) into.add(part.toLocaleLowerCase("lt"));
+    }
+  } else if (Array.isArray(json)) {
+    for (const v of json) catalogueCopyWords(v, into);
+  } else if (json && typeof json === "object") {
+    for (const v of Object.values(json)) catalogueCopyWords(v, into);
+  }
+  return into;
+}
+
+/**
+ * FAIL-CLOSED count (privacy review of #3772): capitalised words in a rendered text that are
+ * neither a readable label or placeholder, nor a kept (synthetic) token, nor a `known` word (the
+ * product's copy and the walk's own synthetic words). A count, never the words.
+ */
+export function unknownCapitalisedCount(text: string, p: Pseudonyms, known: ReadonlySet<string>, locale: "lt" | "en" = "lt"): number {
+  const out = readableLabels(text, p, locale);
+  const ok = (s: string) => {
+    const lower = s.toLocaleLowerCase("lt");
+    return known.has(lower) || p.kept.has(lower);
+  };
+  let n = 0;
+  for (const m of out.matchAll(CAPITALISED)) {
+    const w = m[0];
+    if (p.emitted.has(w) || LABEL_WORDS.has(w) || ok(w)) continue;
+    if (w.includes("-") && w.split("-").every((part) => part === "" || ok(part))) continue;
+    n++;
+  }
+  return n;
+}
+
 /** How many roster tokens remain in a text. A count, never the text. */
 export function leakCount(text: string, p: Pseudonyms, caseInsensitive: boolean): number {
   const re = rosterPattern(p, caseInsensitive);

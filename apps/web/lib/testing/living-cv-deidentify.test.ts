@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildPseudonyms,
+  catalogueCopyWords,
   catalogueWords,
   isRewritableContentType,
   leakCount,
@@ -13,6 +14,7 @@ import {
   sameBytes,
   stemOf,
   stripPngMetadata,
+  unknownCapitalisedCount,
 } from "./living-cv-deidentify";
 
 // Synthetic names only — never a real person.
@@ -202,5 +204,29 @@ describe("PNG metadata", () => {
 
   it("refuses something that is not a PNG", () => {
     expect(() => stripPngMetadata(Buffer.from("nope"))).toThrow();
+  });
+});
+
+describe("fail closed on unknown capitalised words (privacy review of #3772)", () => {
+  const COPY = catalogueCopyWords({ a: "Darbo istorija ir Projektai", b: "Pvz.: Jonas Jonaitis", c: "LabourMarket.ai" });
+
+  it("counts a capitalised word that is neither copy, label nor a kept token", () => {
+    const q = buildPseudonyms(PEOPLE, COMPANIES, KEEP);
+    expect(unknownCapitalisedCount("Projektai ir Darbo istorija", q, COPY)).toBe(0);
+    expect(unknownCapitalisedCount("Nonstop Pavyzdys LabourMarket", q, COPY)).toBe(0);
+    expect(unknownCapitalisedCount("Patvirtino Mindaugas Kazlauskas", q, COPY)).toBe(3);
+  });
+
+  it("accepts the readable labels and the network placeholders", () => {
+    const q = buildPseudonyms(PEOPLE, COMPANIES, KEEP);
+    const sent = rewrite("Linas Testauskas dirbo", q);
+    expect(unknownCapitalisedCount(sent, q, COPY)).toBe(0);
+    expect(unknownCapitalisedCount("Darbuotojas Nr. 1 ir Užsakovas Nr. 2", q, COPY)).toBe(0);
+  });
+
+  it("knows a catalogue example name as copy, while the masker still hides it", () => {
+    const q = buildPseudonyms(PEOPLE, COMPANIES, KEEP);
+    expect(unknownCapitalisedCount("Jonas", q, COPY)).toBe(0);
+    expect(maskFreeText("Jonas", q, ALLOW)).toBe("[…]");
   });
 });
