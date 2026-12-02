@@ -457,7 +457,7 @@ async function clickJourney(browser: Browser, w: Where, start: string): Promise<
     steps.push(["l1", l1Ms === null ? "0" : "1"], ["l1_ms", l1Ms === null ? "na" : n(l1Ms)]);
     if (l1Ms === null) {
       const why = l1 ? "the click did not move" : headerMiss || "no link";
-      steps.push(["l1_miss", why.replace(/\s+/g, "_")]);
+      steps.push(["l1_miss", why.replace(/=/g, ":").replace(/\s+/g, "_")]);
       defects.push(`${w.role} ${w.screen.label}: the header navigation did not open another area (${why})`);
     }
     else defects.push(...(await measureHere(page, w, staticPath(page.url()), [["role", w.role], ["status", "click"], ["level", "1"]], consoleErrors, { clientNav: true })).defects);
