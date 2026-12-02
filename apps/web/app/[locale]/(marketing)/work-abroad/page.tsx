@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { GUIDE_CHROME } from "@/content/worker-guides/professions";
+import { GUIDE_LANGUAGES, guidesInLanguage } from "@/lib/seo/worker-guides";
 import { buildPageMetadataFor } from "@/lib/seo/metadata";
 import { Link } from "@/lib/i18n/navigation";
 import { AuthCtaLink } from "@/components/layouts/auth-cta-link";
-import { GUIDE_CHROME } from "@/content/worker-guides/professions";
-import { GUIDE_LANGUAGES, guidesInLanguage } from "@/lib/seo/worker-guides";
+import { WORKER_PROFILE_DOOR_HREF } from "@/lib/marketing/worker-profile-door";
 
 export async function generateMetadata({
   params,
@@ -103,7 +104,7 @@ export default async function WorkAbroadPage({
           </p>
           <Link
             href="/labour-market"
-            className="mt-4 inline-block font-mono text-meta uppercase tracking-label text-brand-blue hover:text-brand-champagne"
+            className="mt-2 inline-flex min-h-11 items-center font-mono text-meta uppercase tracking-label text-brand-blue hover:text-brand-champagne"
           >
             {t("directionsCta")} →
           </Link>
@@ -145,10 +146,11 @@ export default async function WorkAbroadPage({
 
       <div className="mt-8 flex flex-wrap gap-3">
         {/* Public visitors go to signup (a real entry), not straight into the
-            auth-walled /onboarding redirect bounce. AuthCtaLink so the CTA
+            auth-walled /onboarding redirect bounce; sign-up returns to the one
+            profile builder (the worker profile door, F6). AuthCtaLink so the CTA
             crosses to the app host from apex (PKCE-safe OAuth origin). */}
         <AuthCtaLink
-          relPath={`/${locale}/auth/signup`}
+          relPath={`/${locale}${WORKER_PROFILE_DOOR_HREF}`}
           className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand-blue px-5 py-2.5 text-sm font-semibold text-text-on-brand hover:opacity-90"
         >
           {t("ctaProfile")}

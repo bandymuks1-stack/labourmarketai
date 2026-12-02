@@ -409,7 +409,7 @@ export const GUIDE_CHROME: Readonly<Record<GuideLanguage, GuideChrome>> = {
       },
       {
         q: "Site Türkçe kullanılabiliyor mu?",
-        a: "Bu rehber Türkçedir; LabourMarket.ai arayüzü şu an İngilizce, Almanca, Lehçe, Felemenkçe, Rusça ve Litvanca dillerinde kullanılabilir. Türkçe arayüz henüz yok.",
+        a: "Bu rehber Türkçedir; LabourMarket.ai arayüzü şu an İngilizce, Almanca, Lehçe, Felemenkçe, Rusça, Litvanca ve İsveççe dillerinde kullanılabilir. Türkçe arayüz henüz yok.",
       },
     ],
     sourcesTitle: "Resmi kaynaklar",

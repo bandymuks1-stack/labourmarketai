@@ -24,8 +24,9 @@ describe("the real pending-booking count is honest (0 on any non-ok state)", () 
   it("getPendingIncomingBookingCount exists and returns 0 unless kind === 'ok'", () => {
     expect(src).toMatch(/export async function getPendingIncomingBookingCount/);
     expect(src).toMatch(/if\s*\(result\.kind\s*!==\s*"ok"\)\s*return\s*0/);
-    // counts only real pending incoming proposals
-    expect(src).toMatch(/incoming\.filter\(\(b\)\s*=>\s*b\.status\s*===\s*"proposed"\)/);
+    // The focused notice and badge share the signed-in worker's pending list.
+    expect(src).toMatch(/getPendingIncomingBookingCount\(\)[\s\S]{0,220}await listMyPendingIncomingBookings\(\)/);
+    expect(src).toMatch(/\.eq\("worker_id", workerId\)\.eq\("status", "proposed"\)/);
   });
 });
 

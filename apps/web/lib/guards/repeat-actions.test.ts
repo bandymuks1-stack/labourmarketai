@@ -75,8 +75,8 @@ describe("canRequestAgain — pure, default-closed, exhaustive", () => {
 
 describe("rebook wiring — existing propose flow, company side only", () => {
   const PAGE = read("app/[locale]/dashboard/bookings/page.tsx");
-  const INCOMING_START = PAGE.indexOf('title={t("incoming.title")}');
-  const OUTGOING_START = PAGE.indexOf('title={t("outgoing.title")}');
+  const INCOMING_START = PAGE.indexOf('direction="incoming"');
+  const OUTGOING_START = PAGE.indexOf('direction="outgoing"');
   const INCOMING = PAGE.slice(INCOMING_START, OUTGOING_START);
   const OUTGOING = PAGE.slice(OUTGOING_START);
 
@@ -132,7 +132,7 @@ describe("request-again wiring — existing request action, buyer side only", ()
 });
 
 describe("i18n — the new keys exist in every active locale", () => {
-  for (const loc of ["lt", "en", "ru", "nl", "de", "pl"] as const) {
+  for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const) {
     it(`${loc}: repeat-action copy is present, non-empty and not [EN]-debt`, () => {
       const j = JSON.parse(read(`messages/${loc}.json`)) as {
         bookings: { actions: Record<string, string>; propose: Record<string, string> };

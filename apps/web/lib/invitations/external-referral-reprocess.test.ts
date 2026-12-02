@@ -25,8 +25,7 @@ const row = (over: Partial<ReferralRow> = {}): ReferralRow => {
     ...over,
   };
 };
-const select = (rows: ReferralRow[], accounts: string[] = []) =>
-  selectReprocessCandidates(rows, { now: NOW, existingAccountEmails: new Set(accounts) });
+const select = (rows: ReferralRow[]) => selectReprocessCandidates(rows, { now: NOW });
 
 function deps(over: Partial<ReprocessDeps> = {}) {
   const calls = { reissue: [] as string[], send: [] as string[], mark: [] as string[] };
@@ -62,10 +61,8 @@ describe("who may receive a fresh link", () => {
         row({ expiresAt: "2026-10-27T11:59:00Z" }),
         row({ invitedEmail: null }),
         row({ invitedEmail: "qa.worker+x@labourmarket.ai" }),
-        row({ invitedEmail: "member@mail.lt" }),
         row(),
       ],
-      ["member@mail.lt"],
     );
     expect(s.eligible).toHaveLength(1);
     expect(s.excluded).toEqual({
@@ -76,7 +73,6 @@ describe("who may receive a fresh link", () => {
       expired: 1,
       no_address: 1,
       synthetic_address: 1,
-      has_account: 1,
     });
   });
 
@@ -95,7 +91,6 @@ describe("who may receive a fresh link", () => {
     const other = row({ invitedEmail: "other@mail.lt" });
     const s = selectReprocessCandidates([older, other], {
       now: NOW,
-      existingAccountEmails: new Set(),
       alreadyMailedEmails: new Set(["same@mail.lt"]),
     });
     expect(s.eligible.map((r) => r.id)).toEqual([other.id]);
@@ -219,7 +214,6 @@ describe("a stuck reservation never occupies a slot", () => {
     const next = row({ invitedEmail: "next@mail.lt" });
     const s = selectReprocessCandidates([stuck, next], {
       now: NOW,
-      existingAccountEmails: new Set(),
       reservedEmails: new Set(["stuck@mail.lt"]),
     });
     expect(s.eligible.map((r) => r.id)).toEqual([next.id]);
@@ -234,7 +228,6 @@ describe("a stuck reservation never occupies a slot", () => {
     const free = row({ invitedEmail: "free@mail.lt" });
     const s = selectReprocessCandidates([...reserved, free], {
       now: NOW,
-      existingAccountEmails: new Set(),
       reservedEmails: new Set(reserved.map((r) => r.invitedEmail!)),
     });
     expect(s.eligible.map((r) => r.invitedEmail)).toEqual(["free@mail.lt"]);
@@ -289,5 +282,42 @@ describe("address-level send guard (concurrency, idempotency)", () => {
     const r = await reprocessExternalReferrals(select([a]), { dryRun: false }, d);
     expect(calls.send).toHaveLength(0);
     expect(r.refused).toEqual({ address_reserved: 1 });
+  });
+});
+
+describe("owner corrections 2026-11-13 — the manual reprocess never breaks an opened link or re-mails an unknown outcome", () => {
+  it("incident 862a91f4: delivery_failed, unclassified, link opened 21 s after creation → never eligible", () => {
+    const incident = row({
+      deliveryStatus: "delivery_failed",
+      failureClass: null,
+      firstOpenedAt: "2026-10-27T08:00:21Z",
+    });
+    const s = select([incident]);
+    expect(s.eligible).toEqual([]);
+    expect(s.excluded).toEqual({ link_opened: 1 });
+  });
+
+  it("an opened link is kept valid even when its mail was never sent", () => {
+    const s = select([row({ deliveryStatus: "not_sent", firstOpenedAt: "2026-10-27T09:00:00Z" })]);
+    expect(s.excluded).toEqual({ link_opened: 1 });
+  });
+
+  it("an UNKNOWN_OUTCOME or unclassified failure waits for reconciliation; PERMANENT is never re-sent", () => {
+    const s = select([
+      row({ deliveryStatus: "delivery_failed", failureClass: "UNKNOWN_OUTCOME" }),
+      row({ deliveryStatus: "delivery_failed", failureClass: null }),
+      row({ deliveryStatus: "delivery_failed", failureClass: "PERMANENT" }),
+    ]);
+    expect(s.eligible).toEqual([]);
+    expect(s.excluded).toEqual({ outcome_unknown: 2, permanent_failure: 1 });
+  });
+
+  it("a CONFIRMED temporary or configuration failure stays eligible for the owner's manual run", () => {
+    const s = select([
+      row({ deliveryStatus: "delivery_failed", failureClass: "TEMPORARY" }),
+      row({ deliveryStatus: "delivery_failed", failureClass: "CONFIGURATION" }),
+      row({ deliveryStatus: "not_sent" }),
+    ]);
+    expect(s.eligible).toHaveLength(3);
   });
 });

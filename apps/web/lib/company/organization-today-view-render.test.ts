@@ -201,7 +201,8 @@ describe("work waiting for approval", () => {
     const html = await render();
     expect(html).not.toContain("Svetimas Žmogus");
     expect(html).not.toContain('data-testid="quick-confirm-tap-other"');
-    expect(html).toContain("Kitur tavo patvirtinimo laukia dar: 1.");
+    expect(html).toMatch(/<a href="\/dashboard\/inbox\/quick\?organization=org-a"[^>]*>[\s\S]*?data-testid="organization-today-waiting"[^>]*>3</);
+    expect(html).toContain("Kitur jūsų patvirtinimo laukia dar: 1."); // formal since 2026-11-15
   });
 });
 
@@ -215,6 +216,7 @@ describe("who may not review sees no control", () => {
     expect(html).not.toContain("Tomas Kazlauskas");
     expect(html).not.toContain('data-testid="organization-today-waiting"');
     expect(html).toContain('data-testid="organization-today-not-reviewer"');
+    expect(html).toMatch(/<a href="\/dashboard\/communication\?support=work-review"[^>]*>[\s\S]*?registruotą organizacijos savininką[\s\S]*?Pagalba dėl valandų tvirtinimo[\s\S]*?<\/a>/);
   });
 
   it("an empty gated set", async () => {
@@ -280,7 +282,7 @@ describe("what the screen never claims", () => {
   });
 });
 
-describe.each(["lt", "en", "ru", "nl", "de", "pl"])("every key resolves in %s", (locale) => {
+describe.each(["lt", "en", "ru", "nl", "de", "pl", "sv"])("every key resolves in %s", (locale) => {
   it("in the waiting state, with every decision and failure line", async () => {
     reads.reviewable = 2;
     reads.queue = [entry("e1", { hours: { value: 8, unit: "hours", certain: false } }), entry("e2", { hours: null })];

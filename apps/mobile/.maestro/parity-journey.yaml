@@ -275,7 +275,7 @@ name: parity-journey
 - scrollUntilVisible:
     element:
       id: "today-open-projects"
-    direction: DOWN
+    direction: UP
     timeout: 30000
     centerElement: true
 - waitForAnimationToEnd
