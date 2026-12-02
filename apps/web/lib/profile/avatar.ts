@@ -98,3 +98,69 @@ export async function signAvatarPath(path: string): Promise<string | null> {
     return null;
   }
 }
+
+/** The batch door (RED draft 20261202200000), outside the generated types. */
+type AvatarPathsRpc = {
+  rpc: (
+    fn: "worker_avatar_paths_v1",
+    args: { p_worker_ids: string[] },
+  ) => PromiseLike<{ data: unknown; error: { code?: string | null } | null }>;
+};
+
+const MISSING_FUNCTION_CODES = new Set(["42883", "PGRST202"]);
+const AVATAR_BATCH_MAX = 200;
+
+/**
+ * The photos of a ROSTER in one database call and one signing call, with the
+ * SAME authority per worker as `getAvatarForVisibleWorker`: the database's
+ * `worker_avatar_paths_v1` returns, for each id, exactly what
+ * `worker_avatar_path_v1` answers this viewer (it calls that function and
+ * decides nothing itself), leaving out the ids with no photo for them.
+ *
+ * Until the batch door is applied (or past its bound) this falls back to the
+ * single call per worker, so the roster never loses a photo it may show.
+ * Any failure for a worker is `null` → the initials monogram.
+ */
+export async function getAvatarsForVisibleWorkers(
+  workerIds: readonly string[],
+): Promise<Map<string, string | null>> {
+  const ids = [...new Set(workerIds)];
+  const out = new Map<string, string | null>(ids.map((id) => [id, null]));
+  if (ids.length === 0) return out;
+  if (ids.length > AVATAR_BATCH_MAX) return singleCalls(ids);
+  try {
+    const supabase = await createClient();
+    const { data, error } = await (supabase as unknown as AvatarPathsRpc).rpc(
+      "worker_avatar_paths_v1",
+      { p_worker_ids: ids },
+    );
+    if (error) {
+      return MISSING_FUNCTION_CODES.has(String(error.code ?? "")) ? singleCalls(ids) : out;
+    }
+    const rows = (Array.isArray(data) ? data : []) as { worker_id?: unknown; avatar_path?: unknown }[];
+    const pathByWorker = new Map<string, string>();
+    for (const r of rows) {
+      if (typeof r.worker_id === "string" && typeof r.avatar_path === "string" && r.avatar_path.length > 0 && out.has(r.worker_id)) {
+        pathByWorker.set(r.worker_id, r.avatar_path);
+      }
+    }
+    if (pathByWorker.size === 0) return out;
+    const paths = [...new Set(pathByWorker.values())];
+    const { data: signed } = await createAdminClient()
+      .storage.from(AVATAR_BUCKET)
+      .createSignedUrls(paths, 60 * 60);
+    const urlByPath = new Map<string, string>();
+    for (const s of signed ?? []) {
+      if (s.path && s.signedUrl && !s.error) urlByPath.set(s.path, s.signedUrl);
+    }
+    for (const [workerId, path] of pathByWorker) out.set(workerId, urlByPath.get(path) ?? null);
+    return out;
+  } catch {
+    return out;
+  }
+
+  async function singleCalls(list: readonly string[]): Promise<Map<string, string | null>> {
+    const pairs = await Promise.all(list.map(async (id) => [id, await getAvatarForVisibleWorker(id)] as const));
+    return new Map(pairs);
+  }
+}

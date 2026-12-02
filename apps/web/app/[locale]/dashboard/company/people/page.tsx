@@ -31,7 +31,7 @@ import {
   mergeRosterLinkCandidates,
 } from "@/lib/organization-evidence/roster-link-candidates";
 import { createClient } from "@/lib/supabase/server";
-import { getAvatarForVisibleWorker } from "@/lib/profile/avatar";
+import { getAvatarsForVisibleWorkers } from "@/lib/profile/avatar";
 import { isOperationsRoleEnabled } from "@/lib/operations/role-capabilities";
 import { isLifecycleNotice } from "@/lib/lifecycle/lifecycle-model";
 import {
@@ -277,12 +277,11 @@ export default async function CompanyPeoplePage({
         )
       : null,
     showTeam ? getWorkerReadiness(activeWorkerRows.map((w) => w.workerId)) : null,
+    // The roster's photos in ONE database call (worker_avatar_paths_v1: the
+    // single function's answer per worker) and one signing call; until that
+    // door is applied the helper falls back to one call per worker.
     showTeam
-      ? Promise.all(
-          activeWorkerRows.map(
-            async (w) => [w.workerId, await getAvatarForVisibleWorker(w.workerId)] as const,
-          ),
-        )
+      ? getAvatarsForVisibleWorkers(activeWorkerRows.map((w) => w.workerId)).then((m) => [...m])
       : [],
     showTeam
       ? listBookedPeople(companyRow.id, {
