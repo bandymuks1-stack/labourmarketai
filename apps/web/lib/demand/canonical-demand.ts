@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { isSyntheticFixtureLabel } from "@/lib/qa/synthetic-fixture";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -84,6 +85,18 @@ function asAny(c: SupabaseClient): any {
   return c;
 }
 
+/**
+ * Worker-visible open demand through the existing gated RPC, ONCE per render
+ * (DB load, 2026-12-02): the canonical demand read and the market map's world
+ * read both ask it in one `/dashboard/market-map` render (edge logs: the same
+ * call twice; `pg_stat_statements` mean 212 ms). React `cache()` keyed on the
+ * same client — same caller, same RLS; a new render or action reads afresh.
+ */
+export const readOpenDemandForWorkersOnce = cache(
+  (supabase: SupabaseClient): Promise<{ data: unknown; error: { code?: string; message?: string } | null }> =>
+    Promise.resolve(asAny(supabase).rpc("list_open_demand_for_workers")),
+);
+
 /** Worker-visible demand row, exactly the RPC's closed whitelist. */
 interface WorkerDemandRow {
   readonly id: string | null;
@@ -139,7 +152,7 @@ export async function loadCanonicalDemand(): Promise<CanonicalDemandResult> {
   // ── 1. Worker-visible actionable demand, through the existing gated RPC.
   // An absent RPC (migration not applied) or a non-worker caller yields no
   // rows — both are known states, never an error surface.
-  const workerDemand = await asAny(supabase).rpc("list_open_demand_for_workers");
+  const workerDemand = await readOpenDemandForWorkersOnce(supabase);
   if (!workerDemand.error) {
     for (const row of (workerDemand.data ?? []) as WorkerDemandRow[]) {
       // Other organizations' synthetic QA subjects are not market reality
