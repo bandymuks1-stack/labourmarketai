@@ -4559,7 +4559,7 @@
       "visibilityUnavailable": "Synligheten for arbeidsgivere kunne ikke kontrolleres. Det betyr ikke at den er slått av — åpne innstillingene.",
       "chipVisibility": "Synlighet for arbeidsgivere",
       "teamOffersIntro": "Lag og bedrifter som har tilbudt seg til dine behov:",
-      "teamOffersUnavailable": "[EN] Brigade and company offers could not all be read right now, so this list may be incomplete. Try again or open Candidates.",
+      "teamOffersUnavailable": "[EN] Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "avtalt i prinsippet",
       "chipTeamOfferAgree": "Avtal i prinsippet",
       "chipTeamOfferThread": "Skriv",

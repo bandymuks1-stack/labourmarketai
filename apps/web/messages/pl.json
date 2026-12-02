@@ -15333,7 +15333,7 @@
       "voiceOpen": "Mów",
       "voiceBareYes": "Wypowiedziane „tak” nie jest potwierdzeniem. Proszę potwierdzić przyciskiem na karcie albo powiedzieć, co chcą Państwo zrobić.",
       "teamOffersIntro": "Brygady i firmy, które zaoferowały się do Państwa potrzeb:",
-      "teamOffersUnavailable": "Nie udało się teraz odczytać wszystkich ofert brygad i firm, więc ta lista może być niepełna. Proszę spróbować ponownie lub otworzyć kandydatów.",
+      "teamOffersUnavailable": "Nie udało się teraz w pełni odczytać ofert brygad i firm.",
       "teamOfferStatusAgreed": "uzgodnione wstępnie",
       "chipTeamOfferAgree": "Uzgodnij wstępnie",
       "chipTeamOfferThread": "Napisz",

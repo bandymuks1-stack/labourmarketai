@@ -4559,7 +4559,7 @@
       "visibilityUnavailable": "Neizdevās pārbaudīt redzamību darba devējiem. Tas nenozīmē, ka tā ir izslēgta — atveriet iestatījumus.",
       "chipVisibility": "Redzamība darba devējiem",
       "teamOffersIntro": "Brigādes un uzņēmumi, kas piedāvājuši sevi jūsu vajadzībām:",
-      "teamOffersUnavailable": "[EN] Brigade and company offers could not all be read right now, so this list may be incomplete. Try again or open Candidates.",
+      "teamOffersUnavailable": "[EN] Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "principā vienojušies",
       "chipTeamOfferAgree": "Vienoties principā",
       "chipTeamOfferThread": "Rakstīt",

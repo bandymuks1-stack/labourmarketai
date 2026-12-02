@@ -15333,7 +15333,7 @@
       "voiceOpen": "Spreken",
       "voiceBareYes": "Een uitgesproken “ja” is geen bevestiging. Bevestig met de knop op de kaart, of zeg wat u wilt doen.",
       "teamOffersIntro": "Ploegen en bedrijven die zich voor uw behoeften hebben aangeboden:",
-      "teamOffersUnavailable": "Niet alle aanbiedingen van brigades en bedrijven konden nu worden gelezen; deze lijst kan onvolledig zijn. Probeer opnieuw of open de kandidaten.",
+      "teamOffersUnavailable": "De aanbiedingen van brigades en bedrijven konden nu niet volledig worden gelezen.",
       "teamOfferStatusAgreed": "in principe akkoord",
       "chipTeamOfferAgree": "In principe akkoord",
       "chipTeamOfferThread": "Schrijven",

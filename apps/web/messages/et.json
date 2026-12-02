@@ -4559,7 +4559,7 @@
       "visibilityUnavailable": "Nähtavust tööandjatele ei õnnestunud kontrollida. See ei tähenda, et see on välja lülitatud — ava seaded.",
       "chipVisibility": "Nähtavus tööandjatele",
       "teamOffersIntro": "Brigaadid ja ettevõtted, kes pakkusid end sinu vajadustele:",
-      "teamOffersUnavailable": "[EN] Brigade and company offers could not all be read right now, so this list may be incomplete. Try again or open Candidates.",
+      "teamOffersUnavailable": "[EN] Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "põhimõtteliselt kokku lepitud",
       "chipTeamOfferAgree": "Lepi põhimõtteliselt kokku",
       "chipTeamOfferThread": "Kirjuta",
