@@ -534,6 +534,11 @@ function assessRequirement(
               if (workerCanSupervise(w)) return availability === "unknown";
               return (
                 availability !== "unavailable" &&
+                isFree(
+                  commitmentsByWorker.get(w.workerId) ?? w.plannedCommitments,
+                  needStart,
+                  needEnd,
+                ) &&
                 (w.skillsKnown === false || w.professionsKnown === false)
               );
             })

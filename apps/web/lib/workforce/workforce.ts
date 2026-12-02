@@ -63,6 +63,13 @@ export type WorkforceSourceStatus =
 export interface WorkforceSourceState {
   readonly status: WorkforceSourceStatus;
   readonly count: number;
+  /**
+   * Worker detail reads only: the RAW row count reached the read bound, so
+   * rows may be missing. Judged on the rows the database returned, not on
+   * `count`, which leaves out rows the reader drops (no slug, no worker) and
+   * would let a cut-off read look complete.
+   */
+  readonly truncated?: boolean;
 }
 
 export interface WorkforceSources {
@@ -328,7 +335,7 @@ async function readWorkers(
   };
 }
 
-async function readWorkerSkills(
+export async function readWorkerSkills(
   supabase: SupabaseClient,
   workerIds: readonly string[],
 ): Promise<{ state: WorkforceSourceState; byWorker: Map<string, string[]> }> {
@@ -355,7 +362,10 @@ async function readWorkerSkills(
     byWorker.set(r.worker_id, list);
     count += 1;
   }
-  return { state: { status: "ok", count }, byWorker };
+  return {
+    state: { status: "ok", count, truncated: readHitBound(res.data) },
+    byWorker,
+  };
 }
 
 async function readWorkerProfessions(
@@ -390,7 +400,10 @@ async function readWorkerProfessions(
     byWorker.set(r.worker_id, list);
     count += 1;
   }
-  return { state: { status: "ok", count }, byWorker };
+  return {
+    state: { status: "ok", count, truncated: readHitBound(res.data) },
+    byWorker,
+  };
 }
 
 async function readWorkerLanguages(
@@ -423,7 +436,10 @@ async function readWorkerLanguages(
     byWorker.set(r.worker_id, list);
     count += 1;
   }
-  return { state: { status: "ok", count }, byWorker };
+  return {
+    state: { status: "ok", count, truncated: readHitBound(res.data) },
+    byWorker,
+  };
 }
 
 async function readWorkerCertificates(
@@ -458,7 +474,10 @@ async function readWorkerCertificates(
     byWorker.set(r.worker_id, list);
     count += 1;
   }
-  return { state: { status: "ok", count }, byWorker };
+  return {
+    state: { status: "ok", count, truncated: readHitBound(res.data) },
+    byWorker,
+  };
 }
 
 async function readConfirmedClaims(
@@ -535,8 +554,14 @@ async function readBrigades(
  * the capacity model reports that worker as unknown on the dimension rather
  * than as a miss (SEP-7).
  */
-function sourceComplete(state: WorkforceSourceState): boolean {
-  return state.status === "ok" && state.count < WORKER_DETAIL_READ_LIMIT;
+export function sourceComplete(state: WorkforceSourceState): boolean {
+  return state.status === "ok" && state.truncated !== true;
+}
+
+/** True when a bounded worker detail read returned as many raw rows as its
+ *  bound allows — the read may have been cut off. */
+export function readHitBound(rows: readonly unknown[] | null | undefined): boolean {
+  return (rows ?? []).length >= WORKER_DETAIL_READ_LIMIT;
 }
 
 /* ------------------------------------------------------------------ */

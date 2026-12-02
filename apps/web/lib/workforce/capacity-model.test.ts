@@ -287,6 +287,19 @@ describe("a detail source that did not answer is UNKNOWN, never a proven miss (C
     expect(g.unknownWorkerIds).toEqual(["w-sup-unread"]);
   });
 
+  it("supervisor: a committed worker is not unknown supervision capacity", () => {
+    const sup = requirement({ kind: "supervisor", headcount: 1, professionSlug: null, skills: [] });
+    const w = worker({
+      workerId: "w-sup-busy",
+      professions: [],
+      skills: [],
+      professionsKnown: false,
+      plannedCommitments: [{ startDate: "2026-08-05", endDate: "2026-08-07" }],
+    });
+    const g = assess([sup], supply({ workers: [w] })).requirements[0].supervisorGap!;
+    expect(g.unknownWorkerIds).toEqual([]);
+  });
+
   it("absent flags keep the earlier answers exactly", () => {
     const w = worker({ workerId: "w-plain", certificates: [], languages: [] });
     const r = assess([need], supply({ workers: [w] })).requirements[0];
