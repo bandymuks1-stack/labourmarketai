@@ -21,7 +21,7 @@
 -- STABLE, search_path and grants (create or replace keeps the ACL).
 --
 -- Guard: the replacement only runs over the exact body production holds
--- today (md5 of prosrc). Any other body aborts, so a later change is never
+-- today, or its repo-replay twin (md5 of prosrc). Any other body aborts, so a later change is never
 -- overwritten blindly.
 -- Rollback: supabase/rollbacks/20261202160000_agency_offer_progress_owner_check_once_v1.down.sql
 
@@ -32,7 +32,10 @@ begin
   select md5(p.prosrc) into v_md5
     from pg_catalog.pg_proc p
    where p.oid = 'public.list_agency_offer_progress_v1()'::regprocedure;
-  if v_md5 is distinct from 'a44a490a945410cdea6803c094804e58' then
+  -- a44a49…: production (read 2026-12-02). 4de803…: the same body as the repo
+  -- replays it from 20260901052300, which keeps one inline SQL comment that
+  -- production's copy does not have. Same statement, different bytes.
+  if v_md5 is null or v_md5 not in ('a44a490a945410cdea6803c094804e58', '4de803ae5c69486399d2f2a36d7d859b') then
     raise exception 'list_agency_offer_progress_v1 body differs from the reviewed production body (md5 %); reconcile first', v_md5;
   end if;
 end
@@ -88,3 +91,10 @@ as $$
    order by o.created_at desc
    limit 200;
 $$;
+
+-- Grant hygiene, re-asserted exactly as 20260901052300 did (fail-closed on a
+-- database where the bridge grants never ran). Production's ACL today is
+-- {postgres=X, authenticated=X}; these three statements leave it unchanged.
+revoke all on function public.list_agency_offer_progress_v1() from public;
+revoke all on function public.list_agency_offer_progress_v1() from anon;
+grant execute on function public.list_agency_offer_progress_v1() to authenticated;
