@@ -105,6 +105,10 @@ describe("1. the client invitation is delivered through the one invitation primi
       // 2026-11-13: the scheduled retry of confirmed-temporary partner referral failures — only
       // service_role-only RPCs (candidates, reissue, mark, record, dead letter, health); no table.
       "lib/invitations/delivery-retry-run.ts",
+      // 2026-11-30 (P3): "send a new link" on an expired partner invitation — the partner path
+      // of resend_invitation_v1, get_invitation_signup_context_v1 (via signup-bridge) and
+      // mark_external_referral_delivery_v1; service_role-only RPCs, no table read or write.
+      "lib/invitations/expired-referral-renewal.ts",
     ]);
     for (const rel of [...walk("lib/invitations"), ...walk("lib/agency")]) {
       const src = stripTs(read(rel));

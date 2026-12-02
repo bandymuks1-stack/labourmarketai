@@ -4771,10 +4771,10 @@
               "humanConfirmNote": "Tai tik pasiūlymai — sprendžiate jūs. Jie niekada nekeičia jūsų skaičių."
             }
           },
-          "errorOpenNeedLimitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „Organizacija“ (99 €/mėn.) organizacijos paskyroje.",
+          "errorOpenNeedLimitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „START“ (95 €/mėn.) organizacijos paskyroje.",
           "errorOpenNeedLimitIndividual": "Ši organizacija pasiekė savo plano aktyvių pozicijų ribą. Niekas nenuskaičiuota ir nepakeista. Susisiekite su mumis.",
           "openNeedUsage": "Aktyvios pozicijos: panaudota {used} iš {limit} · liko {remaining}",
-          "openNeedUsageUpgradeCta": "Aktyvuoti planą „Organizacija“",
+          "openNeedUsageUpgradeCta": "Aktyvuoti planą „START“",
           "openNeedUsageIndividual": "Pasiekėte savo plano ribą. Susisiekite su mumis, kad aptartume jūsų poreikius."
         }
       },
@@ -5782,7 +5782,7 @@
         ]
       },
       "business": {
-        "name": "Organizacija",
+        "name": "START",
         "tagline": "Organizacijoms, kurios aktyviai samdo ir buria komandas",
         "features": [
           "Be fiksuoto aktyvių pozicijų limito",
@@ -5816,7 +5816,7 @@
     "faq": [
       {
         "q": "Kodėl tik vienas mokamas planas?",
-        "a": "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Skiriasi tik mastas: 1 aktyvi pozicija nemokamai, o už 99 €/mėn. — be fiksuoto aktyvių pozicijų limito."
+        "a": "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Skiriasi tik mastas: 1 aktyvi pozicija nemokamai, o už 95 €/mėn. — be fiksuoto aktyvių pozicijų limito."
       },
       {
         "q": "Ar nemokamas planas liks nemokamas?",
@@ -5828,7 +5828,7 @@
       },
       {
         "q": "Ar yra aktyvių pozicijų limitas?",
-        "a": "Nemokamas planas apima 1 aktyvią poziciją. Plane „Organizacija“ nėra fiksuoto aktyvių pozicijų limito. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
+        "a": "Nemokamas planas apima 1 aktyvią poziciją. Plane „START“ nėra fiksuoto aktyvių pozicijų limito. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
       }
     ],
     "priceState": {
@@ -5851,7 +5851,7 @@
       "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą ir tą patį vienintelį mokamą planą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama.",
       "Taip. Asmenims viskas nemokama, o organizacijos registracija ir darbuotojų poreikių skelbimas — nemokami.",
       "Mokėjimas internetu viešai dar neatidarytas, todėl čia nieko nusipirkti negalima. Registracija ir darbuotojų poreikių skelbimas nemokami.",
-      "Plane „Organizacija“ nėra fiksuoto aktyvių pozicijų limito. Mokėjimas internetu dar neatidarytas; nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
+      "Plane „START“ nėra fiksuoto aktyvių pozicijų limito. Mokėjimas internetu dar neatidarytas; nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
     ]
   },
   "privacySelfService": {
@@ -7396,7 +7396,26 @@
     "translatedFrom": "Mašininis vertimas iš {lang}",
     "showOriginal": "Originalas ({lang})",
     "translationUnavailable": "Originalas ({lang}) — vertimo nėra",
-    "loadError": "Šiuo metu žinučių įkelti nepavyko. Tai, ką matote, nėra visas vaizdas — bandykite dar kartą."
+    "loadError": "Šiuo metu žinučių įkelti nepavyko. Tai, ką matote, nėra visas vaizdas — bandykite dar kartą.",
+    "participants": {
+      "title": "Dalyviai",
+      "you": "Jūs",
+      "unnamed": "Dalyvis",
+      "add": "Pridėti",
+      "readd": "Pridėti vėl",
+      "addLabel": "Pridėti asmenį",
+      "choose": "Pasirinkite asmenį",
+      "remove": "Pašalinti",
+      "confirmRemove": "Patvirtinti pašalinimą",
+      "cancel": "Atšaukti",
+      "historyNote": "Pridėti asmenys mato žinutes nuo jų pridėjimo momento.",
+      "errors": {
+        "notAuthorized": "Dalyvius keisti gali tik pokalbio kūrėjas arba administratorius.",
+        "noPermission": "Neturite ryšio, leidžiančio pridėti šį asmenį.",
+        "cap": "Per daug dalyvių (daugiausia 20).",
+        "failed": "Dalyvių pakeisti nepavyko. Bandykite dar kartą."
+      }
+    }
   },
   "orgTier1Warning": {
     "eyebrow": "Jūsų organizacija",
@@ -9154,6 +9173,7 @@
         "unknown": "Atvirų punktų perskaityti nepavyko.",
         "offers": "{n, plural, one {# užsakymo pasiūlymas laukia} few {# užsakymo pasiūlymai laukia} other {# užsakymo pasiūlymų laukia}} jūsų atsakymo",
         "invitations": "{n, plural, one {# kvietimas laukia} few {# kvietimai laukia} other {# kvietimų laukia}} jūsų atsakymo",
+        "referralReview": "{n, plural, one {# deklaruota eilutė laukia jūsų atsakymo} few {# deklaruotos eilutės laukia jūsų atsakymo} other {# deklaruotų eilučių laukia jūsų atsakymo}}",
         "unread": "{n, plural, one {# pokalbis} few {# pokalbiai} other {# pokalbių}} su neskaitytomis žinutėmis"
       },
       "growth": {
@@ -9438,7 +9458,7 @@
       "reopen": "Atidaryti iš naujo",
       "closedNote": "Uždaryta — darbuotojams nerodoma.",
       "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
-      "limitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „Organizacija“ (99 €/mėn.) organizacijos paskyroje.",
+      "limitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „START“ (95 €/mėn.) organizacijos paskyroje.",
       "limitIndividual": "Ši organizacija pasiekė savo plano aktyvių pozicijų ribą. Niekas nenuskaičiuota ir nepakeista. Susisiekite su mumis.",
       "closedCandidatesHistory": "Šis poreikis uždarytas. Žemiau — kas buvo palyginta ir nuspręsta, kol jis buvo atviras: istorija, ne veiksmų sąrašas. Jei norite vėl vertinti kandidatus, atidarykite poreikį iš naujo."
     },
@@ -9594,7 +9614,7 @@
     "plans": {
       "free_worker": "Nemokamas darbuotojas",
       "worker_plus": "Papildomos funkcijos asmenims (nesiūloma)",
-      "company_pilot": "Organizacija",
+      "company_pilot": "START",
       "agency_pilot": "Atskiras agentūrų planas (nesiūlomas)",
       "admin_internal": "Administratorius / vidinis",
       "free_organization": "Organizacija (nemokamas)"
@@ -9988,12 +10008,49 @@
         "blocked_by_design": "Užblokuota pagal dizainą"
       },
       "proofLabel": "įrodymas"
+    },
+    "tax": {
+      "title": "Stripe Tax peržiūra",
+      "switchOn": "Stripe Tax ĮJUNGTAS: webhook išsaugo kiekvieno mokėjimo mokesčio pagrindą ir pažymi tuos, kurių apmokestinimas neaiškus.",
+      "switchOff": "Stripe Tax IŠJUNGTAS (BILLING_STRIPE_TAX_ENABLED): mokesčių įrodymai nesaugomi. Ankstesnio bandymo eilutės lieka sąraše.",
+      "unavailable": "Mokesčių įrodymų dar negalima parodyti: saugykla neparuošta.",
+      "error": "Peržiūros sąrašo dabar nepavyko perskaityti.",
+      "empty": "Nieko nereikia peržiūrėti.",
+      "org": "Organizacija",
+      "country": "Šalis",
+      "vatId": "PVM kodas",
+      "vatIdCheck": "PVM kodo patikra",
+      "automaticTax": "Automatinis mokestis",
+      "reverseCharge": "atvirkštinis apmokestinimas",
+      "subtotal": "Suma be PVM",
+      "vat": "PVM",
+      "total": "Iš viso",
+      "invoice": "Sąskaita",
+      "markReviewed": "Pažymėti peržiūrėta",
+      "saving": "Saugoma…",
+      "markError": "Neišsaugota",
+      "reason": {
+        "automaticTax": "Stripe automatinis mokestis neužbaigtas ({status})",
+        "notRequested": "Šiam mokėjimui automatinis mokestis nebuvo prašytas",
+        "amountMissing": "Suma nepateikta",
+        "countryMissing": "Nėra mokėtojo šalies",
+        "taxMissing": "Mokesčio suma nepateikta",
+        "noBreakdown": "Stripe nepateikė mokesčio išskaidymo",
+        "ltZero": "Lietuvos klientui taikytas 0 PVM (tikėtina 21%)",
+        "foreignVatId": "Užsienio B2B su 0 PVM, PVM kodo patikra: {status}",
+        "foreignNoVatId": "Užsienio klientas su 0 PVM be PVM kodo",
+        "ltRate": "Lietuvos klientui taikytas ne 21% PVM tarifas",
+        "foreignTaxed": "Užsienio klientui priskaičiuotas PVM be patvirtinto PVM kodo (patikra: {status})",
+        "euVerifiedTaxed": "ES B2B su patvirtintu PVM kodu apmokestintas PVM (tikėtasi atvirkštinio apmokestinimo)",
+        "nonEu": "Klientas ne ES: PVM taikymą reikia peržiūrėti",
+        "other": "Kita: {code}"
+      }
     }
   },
   "conciergeOffer": {
     "banner": {
       "badge": "Ankstyvoji prieiga",
-      "bodyLive": "Organizacijos planą galima aktyvuoti paskyroje saugiu mokėjimu. Pirmuosius klientus vis tiek aptarnaujame tiesiogiai: darbuotojų užklausa pateikiama nemokamai, o galutinę apimtį suderiname prieš pradedant.",
+      "bodyLive": "Planą „START“ galima aktyvuoti paskyroje saugiu mokėjimu. Pirmuosius klientus vis tiek aptarnaujame tiesiogiai: darbuotojų užklausa pateikiama nemokamai, o galutinę apimtį suderiname prieš pradedant.",
       "body": "Vieši mokėjimai dar neįjungti. Pirmuosius klientus aptarnaujame tiesiogiai: darbuotojų užklausos pateikimas nemokamas, o galutinė kaina visada patvirtinama su tavimi prieš pradedant bet kokį mokamą darbą.",
       "cta": "Pateikti darbuotojų užklausą"
     },
@@ -11531,10 +11588,24 @@
       "hint": "Vieną kartą pasitikrina mokėjimų tiekėją šiai darbo erdvei. Tik skaito - niekas nenuskaičiuojama ir nekeičiama."
     },
     "subscribe": {
-      "title": "Planas „Organizacija“",
-      "cta": "Aktyvuoti planą „Organizacija“",
+      "title": "Planas „START“",
+      "cta": "Aktyvuoti planą „START“",
       "note": "Nukreipsime jus į Stripe Checkout; prenumerata susiejama su šia organizacija.",
       "chargedToday": "Be nemokamo bandomojo laikotarpio: pirmas mėnuo apmokamas šiandien per Stripe Checkout, vėliau kas mėnesį, kol atšauksite. Prieš mokant Stripe parodys tikslią sumą su PVM."
+    },
+    "tax": {
+      "lastPayment": "PVM paskutiniame mokėjime",
+      "total": "iš viso",
+      "reverseCharge": "PVM neskaičiuotas: Stripe Tax pagal jūsų PVM kodą taikė atvirkštinį apmokestinimą.",
+      "vatId": "PVM kodas",
+      "vatIdStatus": {
+        "pending": "patikra vyksta",
+        "verified": "galioja pagal ES / JK registro patikrą",
+        "unverified": "negalioja pagal registro patikrą",
+        "unavailable": "registro patikra nepasiekiama",
+        "unknown": "patikros rezultatas negautas"
+      },
+      "invoice": "Atidaryti sąskaitą"
     }
   },
   "accountPlan": {
@@ -12988,6 +13059,8 @@
       "capacity": "Ryšys: {capacity}",
       "capacityNotEmployment": "Tai nėra darbo pasiūlymas ir nesukuria įdarbinimo.",
       "selfStart": "Susikurti savo paskyrą",
+      "renewLink": "Siųsti naują nuorodą",
+      "renewRequested": "Jei šį kvietimą galima atnaujinti, nauja nuoroda išsiųsta adresu, kuriuo jis buvo siųstas.",
       "anonExplainer": "Užsiregistruokite arba prisijunkite, kad atsakytumėte į šį kvietimą. Paskyra, profilis ir darbo istorija lieka jūsų: priėmus kvietimą sukuriamas tik ryšys, ne patvirtintas įgūdis, darbo santykiai ar paskyrimas.",
       "register": "Registruotis ir tęsti",
       "signIn": "Jau turiu paskyrą",
@@ -13023,7 +13096,7 @@
     },
     "referralReview": {
       "title": "Ką {source} nurodė apie jus",
-      "intro": "Šios eilutės atsiųstos su jūsų sutikimu. Tai deklaracijos, ne patvirtinti faktai. Kiekvieną patvirtinkite, pataisykite arba atmeskite — jūsų atsakymas įrašomas, o į profilį niekas nepridedama, kol to nepadarysite jūs.",
+      "intro": "Šios eilutės atsiųstos jums sutikus. Tai deklaracijos, ne patikrinti faktai. Kiekvieną patvirtinkite, pataisykite arba atmeskite. Patvirtinta profesija, įgūdis ar kalba įrašoma į jūsų profilį, atmesta – ne.",
       "groups": {
         "professions": "Specialybės",
         "sectors": "Darbo sritys",
@@ -13045,9 +13118,10 @@
       "correctionPlaceholder": "Jūsų formuluotė",
       "failed": {
         "not_enabled": "Šiuo metu nepasiekiama.",
-        "error": "Nepavyko išsaugoti atsakymo. Bandykite dar kartą."
+        "error": "Nepavyko išsaugoti atsakymo. Bandykite dar kartą.",
+        "profile": "Atsakymas išsaugotas, bet į profilį jo įrašyti nepavyko. Bandykite dar kartą."
       },
-      "boundary": "Patvirtinimas čia nesukuria nei įgūdžio, nei specialybės. Kas tiesa — į profilį pridėkite jūs:",
+      "boundary": "Patvirtintos eilutės profilyje rodomos kaip jūsų pačių pareiškimas, ne kaip patikrinti faktai. Atmetus eilutę, iš profilio niekas nepašalinama.",
       "toProfile": "atidaryti mano profilį"
     }
   },
@@ -14515,7 +14589,7 @@
         "errorDuplicateName": "Jau turite organizaciją tokiu pavadinimu. Pasirinkite kitą pavadinimą.",
         "errorStale": "Kol peržiūrėjote, kažkas pasikeitė (pvz., aktyvi darbo erdvė). Niekas neišsaugota — pradėkite iš naujo.",
         "errorConflict": "Ši reikšmė jau skiriasi. Atidarykite išplėstinį režimą, kad pakeistumėte.",
-        "errorOpenNeedLimitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „Organizacija“ (99 €/mėn.) organizacijos paskyroje.",
+        "errorOpenNeedLimitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „START“ (95 €/mėn.) organizacijos paskyroje.",
         "errorOpenNeedLimitIndividual": "Ši organizacija pasiekė savo plano aktyvių pozicijų ribą. Niekas nenuskaičiuota ir nepakeista. Susisiekite su mumis.",
         "errorCountryRequired": "Nurodykite vietos šalį (pavadinimą arba kodą, pvz., Švedija arba SE)."
       },
@@ -16805,7 +16879,9 @@
       },
       "intro": "Jus pakvietė prisijungti per LabourMarket.ai.",
       "open": "Atidarykite kvietimą:",
-      "validity": "Nuoroda galioja 14 dienų. Jei kvietimo nelaukėte, tiesiog ignoruokite šį laišką."
+      "validity": "Nuoroda galioja {days, plural, one {# dieną} few {# dienas} many {# dienos} other {# dienų}}. Jei kvietimo nelaukėte, tiesiog ignoruokite šį laišką.",
+      "ignore": "Jei kvietimo nelaukėte, tiesiog ignoruokite šį laišką.",
+      "interfaceLanguages": "LabourMarket.ai sąsaja prieinama šiomis kalbomis: {languages}. Nuoroda ją atvers anglų kalba."
     }
   },
   "approvals": {
@@ -20728,8 +20804,8 @@
     "notSameWork": "Šie įrašai jau nebeatitinka vienas kito — atnaujinkite puslapį."
   },
   "pilotPass": {
-    "title": "Organizacijos planas — {days} dienų pilotas už 1 €",
-    "intro": "Sumokėkite 1 € vieną kartą ir jūsų organizacija {days} dienas gauna mokamą Organizacijos planą. Ką jis prideda prie nemokamo plano: be ribos vienu metu atvirų pozicijų ir darbuotojų poreikių (nemokamame plane – vienas). Susirašinėjimas, kandidatų santraukos, komandų parinkimas ir rezervacijos lieka prieinami kaip ir nemokamame plane.",
+    "title": "Planas „START“ — {days} dienų pilotas už 1 €",
+    "intro": "Sumokėkite 1 € vieną kartą ir jūsų organizacija {days} dienas gauna mokamą planą „START“. Ką jis prideda prie nemokamo plano: be ribos vienu metu atvirų pozicijų ir darbuotojų poreikių (nemokamame plane – vienas). Susirašinėjimas, kandidatų santraukos, komandų parinkimas ir rezervacijos lieka prieinami kaip ir nemokamame plane.",
     "terms": "Vienkartinis mokėjimas. Niekas neatsinaujina ir daugiau nenuskaičiuojama: po {days} dienų planas baigiasi savaime ir organizacija grįžta į nemokamą planą. Planas pasirodo žemiau, kai tik Stripe patvirtina mokėjimą.",
     "pay": "Mokėti 1 € — {days} dienų pilotas",
     "status": {
@@ -20747,7 +20823,7 @@
     },
     "elsewhere": "Viršuje esančiame erdvių pasirinkime pasirinkite {organization} — pilotas pradedamas iš tos organizacijos erdvės.",
     "invite": {
-      "line": "Sumokėkite 1 € vieną kartą ir gaukite mokamą Organizacijos planą {days} dienoms. Niekas neatsinaujina.",
+      "line": "Sumokėkite 1 € vieną kartą ir gaukite mokamą planą „START“ {days} dienoms. Niekas neatsinaujina.",
       "cta": "Atidaryti pilotą"
     }
   },

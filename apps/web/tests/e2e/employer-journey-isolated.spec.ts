@@ -121,6 +121,9 @@ for (const w of WIDTHS) {
       const { page, done } = await open(browser, w);
       await signUp(page, BASE, COMPANY);
       await onboard(page, "hire", `Synthetic Owner ${ORG}`);
+      // The session is saved only after onboarding is stored: the submit
+      // answers with a redirect into the dashboard (the company setup door).
+      await page.waitForURL(/\/en\/dashboard/, { timeout: 60_000 });
       sessions.set(COMPANY, await page.context().storageState());
       await done();
       s.companyId = await userId(COMPANY);

@@ -11,6 +11,8 @@
  *   D. trialing is full paid access; customer.subscription.updated trialing ->
  *      active parses, applies (no stale/terminal block) and keeps the plan.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 // -- mocks shared by B (route) and C (adapter) --------------------------------
@@ -79,6 +81,13 @@ describe("A. decideTrial - Organization plan, once per organization, fail closed
     expect(decideTrial({ ...first, enabled: true })).toEqual({ trial: true, days: 14 });
     // the switch never grants a trial the policy would refuse
     expect(decideTrial({ ...first, history: "has_history", enabled: true })).toEqual({ trial: false, reason: "organization_has_subscription_history" });
+  });
+  it("no public trial by default (owner 2026-11-29): only BILLING_TRIAL_ENABLED=\"true\" turns it on", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const root = join(__dirname, "..", "..");
+    expect(readFileSync(join(root, "lib/env.ts"), "utf8")).toMatch(/BILLING_TRIAL_ENABLED: z\.enum\(\["true", "false"\]\)\.default\("false"\)/);
+    expect(readFileSync(join(root, "lib/billing/config.ts"), "utf8")).toMatch(/return env\.BILLING_TRIAL_ENABLED === "true";/);
   });
   it("unreadable history fails closed", () => {
     expect(decideTrial({ ...first, history: "unreadable" })).toEqual({ trial: false, reason: "history_unreadable" });
@@ -231,5 +240,13 @@ describe("D. trialing is full paid access and trial_end -> active keeps it", () 
   it("trial ends without payment: past_due stays a flagged grace, cancelled falls back to free", () => {
     expect(ent("past_due")).toEqual(expect.objectContaining({ active: true, grace: true }));
     expect(ent("cancelled").active).toBe(false);
+  });
+});
+
+describe("E. the public pricing card promises a trial only when the trial is on", () => {
+  it("pricing-table gates trialNote on billingTrialEnabled()", () => {
+    const src = readFileSync(join(__dirname, "../../components/marketing/pricing-table.tsx"), "utf8");
+    expect(src).toMatch(/const trialOn = billingTrialEnabled\(\);/);
+    expect(src).toMatch(/\{trialOn && billingOn && confirmed[^}]*\? \(\s*<p[^>]*pricing-trial-/);
   });
 });

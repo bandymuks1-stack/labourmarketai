@@ -12,6 +12,7 @@ import {
 } from "@/lib/data/worker-core";
 import type { ProfessionEntry } from "@/lib/worker/self-declared-profession";
 import { listInvitationsAddressedToMe } from "@/lib/invitations/attention";
+import { readMyReferralContext } from "@/lib/invitations/my-referral-context";
 import { deriveGrowthReading, type GrowthReading } from "@/lib/journal/growth-reading";
 import type { WorkIntelligence } from "@/lib/journal/work-intelligence";
 import { loadOwnWorkIntelligence } from "@/lib/journal/work-intelligence-read";
@@ -200,7 +201,7 @@ export const loadTodayGrowth = cache(async (): Promise<GrowthReading | null> => 
  * the same pending proposals for the signed-in worker.
  */
 export const loadTodayAttention = cache(async (): Promise<TodayAttention> => {
-  const [offers, invitationsRead, unread] = await Promise.all([
+  const [offers, invitationsRead, unread, referralReview] = await Promise.all([
     listMyPendingIncomingBookings()
       .then((res) => res.kind === "ok" ? res.incoming.length : null)
       .catch((): number | null => null),
@@ -215,12 +216,18 @@ export const loadTodayAttention = cache(async (): Promise<TodayAttention> => {
           : null,
       )
       .catch((): TodayAttention["unread"] => null),
+    readMyReferralContext()
+      .then((res) =>
+        res.status === "ok" ? res.items.reduce((n, r) => n + r.undecided, 0) : null,
+      )
+      .catch((): number | null => null),
   ]);
   return {
     offers,
     invitations: invitationsRead?.status === "ok" ? invitationsRead.total : null,
     invitationsNeedMailboxProof: invitationsRead?.status === "error" && invitationsRead.reason === "email_unverified",
     unread,
+    referralReview,
   };
 });
 
