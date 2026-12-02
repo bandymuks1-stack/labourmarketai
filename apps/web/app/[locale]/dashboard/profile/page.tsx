@@ -613,8 +613,9 @@ export default async function ProfilePage({
       // this SAME parallel stage (no Suspense on this page, #1011).
       reads.time("referral", readMyReferralContext()),
       reads.time("referralLabels", loadReferralReviewLabels()),
-    ]);
-    reads.flush();
+      // `finally`: the line is written when a read rejects too — the slow
+      // failure is the case most worth reading.
+    ]).finally(() => reads.flush());
     referralReviews = referralRead.status === "ok" ? { read: referralRead.items, labels: referralLabels } : null;
 
     availabilityPrefs = prefsRes;
