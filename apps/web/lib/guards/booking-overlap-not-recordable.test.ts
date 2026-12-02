@@ -101,7 +101,11 @@ describe("neither surface can loop the acknowledgement", () => {
   });
 
   it("chat card: cancelling the decline returns to the overlap answer, not the plain offer", () => {
-    expect(CARD).toMatch(/overlapRefused \? \{ kind: "overlap-not-recordable" \} : \{ kind: "idle" \}/);
+    // The overlap answer wins first; a plain clash (3.35) returns to the clash
+    // and its alternatives; only an ordinary offer returns to idle.
+    expect(CARD).toMatch(
+      /overlapRefused\s*\?\s*\{ kind: "overlap-not-recordable" \}\s*:\s*clashSeen\s*\?\s*\{ kind: "conflict" \}\s*:\s*\{ kind: "idle" \}/,
+    );
   });
 });
 

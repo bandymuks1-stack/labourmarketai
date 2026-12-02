@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { Link } from "@/lib/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -308,6 +309,32 @@ export function BookingRespondButtons({
         >
           {t("clash.acceptAnyway")}
         </Button>
+        {/* 3.35 — the alternatives beside the override: the calendar where the
+            clashing booking lives, and the ordinary decline step. Neither is
+            chosen for the person. */}
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <Link
+            href="/dashboard/planning"
+            data-testid="booking-conflict-calendar"
+            className="inline-flex min-h-11 items-center justify-center rounded-md border border-ink-500 px-3 text-xs font-medium text-text-secondary hover:bg-ink-700"
+          >
+            {t("actions.planning")}
+          </Link>
+          {declineOpen ? null : (
+            <Button
+              type="button"
+              disabled={pending}
+              onClick={() => setDeclineOpen(true)}
+              data-testid="booking-conflict-decline-open"
+              variant="ghost"
+              size="sm"
+              className="min-h-11 w-full sm:w-auto"
+            >
+              {labels.decline}
+            </Button>
+          )}
+        </div>
+        {declineOpen ? declineForm() : null}
       </div>
     );
   }

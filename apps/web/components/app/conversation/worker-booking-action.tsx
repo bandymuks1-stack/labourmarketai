@@ -105,11 +105,15 @@ export function WorkerBookingAction({
   // baked at render time would have had to guess it, and guessing "1" would
   // misreport a two-booking overlap.
   const tClash = useTranslations("bookings.clash");
+  const tBookingActions = useTranslations("bookings.actions");
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   // Once the acknowledged accept was refused, cancelling the decline step
   // returns HERE, not to the plain offer — whose accept would only walk the
   // person back through the same conflict and the same refusal.
   const [overlapRefused, setOverlapRefused] = useState(false);
+  // Once the plain accept came back as a clash, cancelling a later step
+  // returns to the clash and its alternatives, not to the plain offer.
+  const [clashSeen, setClashSeen] = useState(false);
   const [pending, start] = useTransition();
 
   function beginConfirm(
@@ -160,6 +164,7 @@ export function WorkerBookingAction({
         // plain accept/decline CTAs stop being shown — retrying them can only
         // fail identically. RED #5 adds ONE separate, explicit decision below;
         // it is never taken automatically and needs its own confirmation.
+        setClashSeen(true);
         setPhase({ kind: "conflict" });
         router.refresh();
       } else if (res.code === "overlap_not_recordable") {
@@ -235,6 +240,25 @@ export function WorkerBookingAction({
             onClick={() => beginConfirm("accepted", true)}
           >
             {tClash("acceptAnyway")}
+          </ChatAction>
+          {/* 3.35 — the alternatives beside the override: see the booking it
+              clashes with in the calendar, or decline (its own confirmation).
+              Neither is chosen for the person. */}
+          <ChatAction
+            tone="secondary"
+            disabled={pending}
+            testId="conversation-booking-conflict-calendar"
+            onClick={() => router.push("/dashboard/planning")}
+          >
+            {tBookingActions("planning")}
+          </ChatAction>
+          <ChatAction
+            tone="danger"
+            disabled={pending}
+            testId="conversation-booking-conflict-decline"
+            onClick={() => beginConfirm("declined")}
+          >
+            {labels.decline}
           </ChatAction>
         </ChatActionRow>
       </div>
@@ -320,7 +344,13 @@ export function WorkerBookingAction({
               tone="secondary"
               disabled={pending}
               onClick={() =>
-                setPhase(overlapRefused ? { kind: "overlap-not-recordable" } : { kind: "idle" })
+                setPhase(
+                  overlapRefused
+                    ? { kind: "overlap-not-recordable" }
+                    : clashSeen
+                      ? { kind: "conflict" }
+                      : { kind: "idle" },
+                )
               }
             >
               {labels.cancelCta}
