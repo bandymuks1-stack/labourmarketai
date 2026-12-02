@@ -30,11 +30,18 @@ import { createHash } from "node:crypto";
  *     misses and builds afresh.
  *
  *  2. `withReadOnlyScope(fn)` / `readOnlyScoped(name, fn)` — an explicit,
- *     opt-in scope for READ-ONLY loader actions. Inside it, the workspace,
- *     employer-company and session-profile resolutions run once. A write
- *     action (a workspace switch, a role change, any auth action) never opens
- *     this scope, so it always resolves afresh after its own write. The
- *     AsyncLocalStorage instance holds no data; each run gets its own Map.
+ *     opt-in scope for loader actions that do not change WHO the caller acts
+ *     as. Inside it, the workspace, employer-company and session-profile
+ *     resolutions run once. "Read-only" is about those three facts: a loader
+ *     may still write elsewhere (the employer brief produces its learning
+ *     review queue rows), but nothing in it switches the workspace, the role
+ *     or the session. Defence in depth: the three writers that DO change
+ *     those facts (`setActiveRoleCore`, `switchActiveWorkspaceCore`, the
+ *     workspace-pointer cookie writes) call `forgetReadOnlyScope()`, which
+ *     empties the current scope and turns its memo off for the rest of the
+ *     run, so even a future loader that reached one of them could not serve
+ *     a pre-write answer. Outside a scope that call does nothing. The
+ *     AsyncLocalStorage instance holds no data; each run gets its own state.
  */
 
 /** The session cookies of `@supabase/ssr` (`sb-<ref>-auth-token[.N]`). */
@@ -74,11 +81,24 @@ export function memoOnRequest<T>(store: CookieStoreLike & object, name: string, 
   return value;
 }
 
-const readOnlyScope = new AsyncLocalStorage<Map<string, Promise<unknown>>>();
+type ScopeState = { memo: Map<string, Promise<unknown>>; off: boolean };
+const readOnlyScope = new AsyncLocalStorage<ScopeState>();
 
-/** Runs a READ-ONLY loader action with request-scoped resolutions. */
+/** Runs a loader action with request-scoped workspace / session resolutions. */
 export function withReadOnlyScope<T>(fn: () => Promise<T>): Promise<T> {
-  return readOnlyScope.run(new Map(), fn);
+  return readOnlyScope.run({ memo: new Map(), off: false }, fn);
+}
+
+/**
+ * Called by every writer of the workspace, the active role or the workspace
+ * pointer: inside a scope, forget every memoised resolution and stop
+ * memoising for the rest of this run. Outside a scope it does nothing.
+ */
+export function forgetReadOnlyScope(): void {
+  const state = readOnlyScope.getStore();
+  if (!state) return;
+  state.memo.clear();
+  state.off = true;
 }
 
 /** True inside `withReadOnlyScope` (for tests and diagnostics). */
@@ -95,8 +115,9 @@ export function readOnlyScoped<A extends unknown[], T>(
   fn: (...args: A) => Promise<T>,
 ): (...args: A) => Promise<T> {
   return (...args: A) => {
-    const memo = readOnlyScope.getStore();
-    if (!memo) return fn(...args);
+    const state = readOnlyScope.getStore();
+    if (!state || state.off) return fn(...args);
+    const memo = state.memo;
     const key = `${name}|${JSON.stringify(args)}`;
     const hit = memo.get(key) as Promise<T> | undefined;
     if (hit) return hit;

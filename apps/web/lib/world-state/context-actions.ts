@@ -31,8 +31,9 @@ export async function loadEntityContext(ref: EntityRef): Promise<EntityContextRe
 
 /** The no-selection state: the person's real work context. */
 export async function loadWorkContext(): Promise<WorkContextResult> {
-  // Read-only loader (the desktop context panel on mount): the workspace and
-  // session resolutions run once (lib/supabase/request-scope.ts).
+  // Loader (the desktop context panel on mount) that never changes the
+  // workspace, role or session: those resolutions run once
+  // (lib/supabase/request-scope.ts).
   return withReadOnlyScope(async () => {
     const locale = await getLocale();
     return resolveWorkContext(locale);

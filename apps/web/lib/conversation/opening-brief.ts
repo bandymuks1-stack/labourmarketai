@@ -88,8 +88,9 @@ const MAX_LINES = 3;
 const MAX_CHIPS = 3;
 
 export async function loadOpeningBrief(options?: OpeningBriefOptions): Promise<OpeningBrief> {
-  // Read-only loader action: the workspace, company and session resolutions
-  // run once for the whole brief (lib/supabase/request-scope.ts).
+  // Loader action that never changes the workspace, the role or the session
+  // (the employer brief does write its learning review queue rows): those
+  // three resolutions run once for the whole brief (lib/supabase/request-scope.ts).
   return withReadOnlyScope(async () => {
   const t = await getTranslations("conversation.chat");
   // Omitting only ever REMOVES a line from the caller's own brief: every read
@@ -380,8 +381,9 @@ export async function loadOpeningBrief(options?: OpeningBriefOptions): Promise<O
  * appear here — hiring is episodic; the daily loop is the product.
  */
 export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
-  // Read-only loader action: the workspace, company and session resolutions
-  // run once for the whole brief (lib/supabase/request-scope.ts).
+  // Loader action that never changes the workspace, the role or the session
+  // (the employer brief does write its learning review queue rows): those
+  // three resolutions run once for the whole brief (lib/supabase/request-scope.ts).
   return withReadOnlyScope(async () => {
   const t = await getTranslations("conversation.chat");
 

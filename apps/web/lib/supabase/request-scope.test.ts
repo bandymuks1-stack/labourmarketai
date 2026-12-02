@@ -14,7 +14,12 @@ const fake = vi.hoisted(() => ({
   built: 0,
   network: 0,
   listeners: [] as Array<(event: string) => void>,
-  store: null as null | { cookies: { name: string; value: string }[]; getAll(): { name: string; value: string }[]; set(): void },
+  setAll: null as null | ((cookies: { name: string; value: string; options?: unknown }[]) => void),
+  store: null as null | {
+    cookies: { name: string; value: string }[];
+    getAll(): { name: string; value: string }[];
+    set(name: string, value: string): void;
+  },
 }));
 
 function newRequestStore(token = "token-a") {
@@ -23,7 +28,11 @@ function newRequestStore(token = "token-a") {
     getAll() {
       return this.cookies;
     },
-    set() {},
+    // A server action's cookie store: a write replaces the cookie for the
+    // rest of the request, exactly what `@supabase/ssr` relies on.
+    set(name: string, value: string) {
+      this.cookies = [...this.cookies.filter((c) => c.name !== name), { name, value }];
+    },
   };
   fake.store = store;
   return store;
@@ -32,8 +41,9 @@ function newRequestStore(token = "token-a") {
 vi.mock("next/headers", () => ({ cookies: async () => fake.store }));
 vi.mock("@/lib/env", () => ({ requireSupabaseClientEnv: () => ({ url: "http://x", anonKey: "k" }) }));
 vi.mock("@supabase/ssr", () => ({
-  createServerClient: () => {
+  createServerClient: (_url: string, _key: string, opts: { cookies: { setAll: (c: { name: string; value: string; options?: unknown }[]) => void } }) => {
     fake.built += 1;
+    fake.setAll = opts.cookies.setAll;
     const listeners: Listener[] = [];
     fake.listeners = listeners;
     return {
@@ -53,6 +63,7 @@ vi.mock("@supabase/ssr", () => ({
 
 import { createClient } from "./server";
 import {
+  forgetReadOnlyScope,
   inReadOnlyScope,
   memoOnRequest,
   readOnlyScoped,
@@ -118,6 +129,19 @@ describe("one client and one validation per request — also in a server action"
     expect(fake.network).toBe(1);
   });
 
+  it("a sign-in / refresh written through the client's own setAll gives a fresh client", async () => {
+    newRequestStore("token-a");
+    const before = await createClient();
+    await before.auth.getUser();
+    // `@supabase/ssr` persists a new session through the cookie adapter the
+    // server client was built with — the same path a real refresh takes.
+    fake.setAll?.([{ name: "sb-proj-auth-token", value: "token-after-sign-in" }]);
+    const after = await createClient();
+    await after.auth.getUser();
+    expect(after).not.toBe(before);
+    expect(fake.network).toBe(2);
+  });
+
   it("new session cookies written inside the request give a fresh client", async () => {
     const store = newRequestStore("token-a");
     const before = await createClient();
@@ -150,7 +174,7 @@ describe("memoOnRequest is keyed on the request's store, never module-wide", () 
     const topLevel = src.split("\n").filter((l) => /^(const|let|var) /.test(l));
     expect(topLevel).toEqual([
       "const perRequest = new WeakMap<object, Map<string, unknown>>();",
-      "const readOnlyScope = new AsyncLocalStorage<Map<string, Promise<unknown>>>();",
+      "const readOnlyScope = new AsyncLocalStorage<ScopeState>();",
     ]);
     const server = readFileSync(join(__dirname, "server.ts"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     expect(server.split("\n").filter((l) => /^(let|var) /.test(l) || /^const \w+ = new (Map|Set|WeakMap)/.test(l))).toEqual([]);
@@ -174,6 +198,61 @@ describe("the read-only action scope", () => {
     const second = await withReadOnlyScope(async () => read());
     expect(first).toEqual([1, 1]);
     expect(second).toBe(2);
+  });
+
+  it("overlapping scopes whose reads finish in the opposite order stay apart", async () => {
+    const read = readOnlyScoped("who", async (_k: string, value: string, ms: number) => {
+      await new Promise((r) => setTimeout(r, ms));
+      return value;
+    });
+    const [a, b] = await Promise.all([
+      withReadOnlyScope(async () => [await read("k", "first", 30), await read("k", "SECOND-SHOULD-NOT-SHOW", 0)]),
+      withReadOnlyScope(async () => [await read("k", "second", 0), await read("k", "FIRST-SHOULD-NOT-SHOW", 30)]),
+    ]);
+    // Each scope memoised its OWN first answer; neither saw the other's,
+    // although the second finished before the first.
+    expect(a).toEqual(["first", "first"]);
+    expect(b).toEqual(["second", "second"]);
+  });
+
+  it("the scope ends with the call: inReadOnlyScope() is false afterwards", async () => {
+    let inside = false;
+    await withReadOnlyScope(async () => {
+      inside = inReadOnlyScope();
+    });
+    expect(inside).toBe(true);
+    expect(inReadOnlyScope()).toBe(false);
+  });
+
+  it("a writer inside the scope forgets every memo and turns memoising off", async () => {
+    let n = 0;
+    const read = readOnlyScoped("t", async () => ++n);
+    await withReadOnlyScope(async () => {
+      expect(await read()).toBe(1);
+      expect(await read()).toBe(1);
+      forgetReadOnlyScope(); // e.g. setActiveRoleCore / a workspace switch
+      expect(await read()).toBe(2);
+      expect(await read()).toBe(3);
+    });
+    expect(() => forgetReadOnlyScope()).not.toThrow(); // outside: a no-op
+  });
+
+  it("every writer of the role, the workspace or the pointer forgets the scope", () => {
+    const APP = join(__dirname, "..", "..");
+    const code = (rel: string) =>
+      readFileSync(join(APP, rel), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    const role = code("lib/auth/active-role-core.ts");
+    expect(role.slice(role.indexOf("export async function setActiveRoleCore"))).toMatch(
+      /\): Promise<SetActiveRoleResult> \{\s*forgetReadOnlyScope\(\);/,
+    );
+    const sw = code("lib/company/workspace-switch-core.ts");
+    expect(sw.slice(sw.indexOf("export async function switchActiveWorkspaceCore"))).toMatch(
+      /\): Promise<WorkspaceSwitchCoreResult> \{\s*forgetReadOnlyScope\(\);/,
+    );
+    const pointer = code("lib/company/organization-actions.ts");
+    const writes = [...pointer.matchAll(/jar\.set\(\s*ACTIVE_WORKSPACE_COOKIE[\s\S]*?\);\s*forgetReadOnlyScope\(\);/g)];
+    expect(writes).toHaveLength((pointer.match(/jar\.set\(\s*ACTIVE_WORKSPACE_COOKIE/g) ?? []).length);
+    expect(writes.length).toBeGreaterThan(0);
   });
 
   it("a rejected read is not kept", async () => {
