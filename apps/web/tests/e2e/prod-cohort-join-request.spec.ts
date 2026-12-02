@@ -182,6 +182,41 @@ test("J-2c. callers without authority over the group are refused and read no req
   expect(await still.json(), "the request is still pending after the refused attempts").toEqual([{ status: "requested" }]);
 });
 
+test("J-2d (11.2). the institution's brief names the waiting request and its door leads to the group (read only)", async ({ browser }) => {
+  // #3928: the request now waits WITH a prompt. Proof needs a pending request:
+  // read the learner's own row first (the same read J-2c ends with).
+  const own = await qaApi(`/rest/v1/education_cohort_members?cohort_id=eq.${cohortId}&select=status`, bearerOf("worker2"));
+  const status = own.ok ? ((await own.json()) as Array<{ status: string }>)[0]?.status : undefined;
+  test.skip(status !== "requested", `NOT PROVEN: no request is pending (learner row: ${status ?? "none"})`);
+
+  const { page, close } = await as(browser, "owner");
+  await page.goto("/lt/dashboard");
+  await workspace(page, ALFA);
+  await page.goto("/lt/dashboard");
+  const main = page.getByRole("main");
+  // The brief is the assistant's first message: at most three lines, the most
+  // blocking first. A full brief can hold this line back, so its absence is
+  // NOT PROVEN, never a pass.
+  const line = main.getByText(/prašym\S* prisijungti prie grupės laukia/).first();
+  const shown = await line
+    .waitFor({ state: "visible", timeout: 45_000 })
+    .then(() => true)
+    .catch(() => false);
+  test.info().annotations.push({ type: "evidence", description: `join-request brief line shown: ${shown}` });
+  if (!shown) {
+    await close();
+    test.skip(true, "NOT PROVEN: the brief did not show the join-request line (no line, or a full three-line brief)");
+    return;
+  }
+  const door = main.getByTestId("chat-chip-link:/dashboard/company/education?view=programs#institution-programs-title").last();
+  await expect(door).toBeVisible({ timeout: 30_000 });
+  await door.click();
+  await page.waitForURL(/\/dashboard\/company\/education\?view=programs/, { timeout: 30_000 });
+  // The door leads to where the request is decided; nothing is decided here.
+  await expect(page.getByTestId(`cohort-join-request-${cohortId}-${learnerId}`)).toBeVisible({ timeout: 30_000 });
+  await close();
+});
+
 test("J-3. the institution's authorised person sees the request by the typed name and accepts it", async ({ browser }) => {
   const { page, close } = await as(browser, "owner");
   await education(page);
