@@ -11,9 +11,10 @@ import { BASE, PASSWORD, isolatedStack, lit, sql, userId } from "./isolated-web-
  *        (`POST /api/referrals/external/v1`, the source's own machine secret,
  *        a throwaway value the job generates) and becomes ONE invitation with
  *        the declared context;
- *   RL-2 the person opens the link, registers through it, is offered the
- *        declared trade in onboarding (never pre-selected), and finishing
- *        onboarding accepts the invitation and returns them to it;
+ *   RL-2 the person opens the link and registers through it (the addressed
+ *        form names the invited address and asks for a password only;
+ *        registering accepts the invitation), is offered the declared trade in
+ *        onboarding (never pre-selected), and onboarding returns them to it;
  *   RL-3 on the invitation they confirm a trade, a skill and a language and
  *        reject a sector: the confirmed lines are written to the profile and
  *        stamped applied, the rejected one writes nothing;
@@ -102,10 +103,13 @@ test("RL-2 + RL-3. registering through the link accepts it; the confirmed lines 
   await p.screenshot({ path: `${SHOTS}/1-invitation.png`, fullPage: true });
   await p.getByTestId("invite-register").click();
   await p.waitForURL(/\/en\/auth\/signup/, { timeout: 30_000 });
-  await p.locator('input[type="email"]').fill(PERSON);
+  // An ADDRESSED invitation: the form names the invited address (masked,
+  // read-only) instead of asking for it, and asks for a password only.
+  const invited = p.getByTestId("signup-invited-email");
+  await expect(invited, "the sign-up form carries the invited address").toBeVisible({ timeout: 30_000 });
+  await expect(invited).not.toBeEditable();
+  await expect(p.locator('input[name="confirm_password"]')).toHaveCount(0);
   await p.locator('input[name="password"]').fill(PASSWORD);
-  const confirm = p.locator('input[name="confirm_password"]');
-  if (await confirm.count()) await confirm.fill(PASSWORD);
   await p.locator('form button[type="submit"]').click();
   await p.waitForURL(/\/en\/onboarding/, { timeout: 60_000 });
 
@@ -120,8 +124,8 @@ test("RL-2 + RL-3. registering through the link accepts it; the confirmed lines 
   await p.getByRole("option", { name: /Lithuania/ }).first().click();
   await p.getByTestId("onboarding-submit").click();
 
-  // Finishing onboarding accepted the invitation and returned to it, where
-  // the review is offered at once.
+  // Onboarding returns the person to the invitation they accepted, where the
+  // review is offered at once.
   await p.waitForURL(/\/en\/invite\//, { timeout: 60_000 });
   await expect(p.getByTestId("invite-accepted-by-you")).toBeVisible({ timeout: 30_000 });
   const review = p.getByTestId("referral-context-review");
