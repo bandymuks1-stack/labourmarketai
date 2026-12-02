@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { CalendarDays, Images, NotebookPen } from "lucide-react";
 import { withHistoricalOrgNames } from "@/lib/company/historical-org-names";
 import { orgDisplayName } from "@/lib/company/org-display";
@@ -2692,8 +2693,18 @@ export default async function JournalPage({
           Engine surfacing). Self-contained component, ONE insertion point;
           deterministic journal_entry_skills ∩ recommendation skill sets;
           honest empty → renders nothing. order-6 keeps it after the diary
-          and composer in the visual order. */}
-      <JournalJobContext workerId={worker.id} locale={locale} />
+          and composer in the visual order.
+
+          STREAMED, NOT AWAITED (phone LCP 2026-12-02). Its opportunity read
+          is the page's last and slowest chain (~1 s on production: the
+          worker's matches, interest signals, vacancies, handoffs, seen
+          marks), and without a boundary of its own the whole journal waited
+          behind it — LCP landed with the end of the HTML stream. It is the
+          last block on the page and renders nothing when it has nothing to
+          say, so its empty fallback moves nothing above it. */}
+      <Suspense fallback={null}>
+        <JournalJobContext workerId={worker.id} locale={locale} />
+      </Suspense>
     </div>
   );
 }
