@@ -5157,6 +5157,11 @@
     "carriedIntent": {
       "label": "Fortsætter",
       "hint": "Du kommer direkte tilbage hertil efter login — sætningen følger med dig."
+    },
+    "legalNotice": {
+      "signup": "Ved at oprette en konto bekræfter du, at du har læst <terms>Servicevilkårene</terms> og <privacy>Privatlivspolitikken</privacy>.",
+      "googleLogin": "Hvis du endnu ikke har en konto, oprettes der en, når du logger ind med en social konto (f.eks. Google). Ved at oprette en konto bekræfter du, at du har læst <terms>Servicevilkårene</terms> og <privacy>Privatlivspolitikken</privacy>.",
+      "controller": "Dataansvarlig for dine kontodata er UAB “Nonstop Group”. Dine data behandles for at oprette din konto og levere tjenesten; de bruges ikke til markedsføring uden dit særskilte, frivillige samtykke."
     }
   },
   "shared": {
@@ -5921,15 +5926,471 @@
     }
   },
   "legal": {
-    "cookies": {
-      "title": "[EN] Cookie Policy"
+    "preparing": {
+      "contact": "Hvis du har spørgsmål, så kontakt os."
     },
-    "draftNote": "[EN] This document is a draft. The final, binding text will be reviewed by legal counsel before public launch (M5).",
-    "privacy": {
-      "title": "[EN] Privacy Policy"
+    "marketplaceRules": {
+      "title": "Regler for markedspladsen",
+      "intro": "Disse regler holder markedspladsen sikker og fair. De gælder for alle brugere og tilbud.",
+      "rules": [
+        "Systemet bekræfter aldrig retten til at arbejde eller juridisk berettigelse uden de nødvendige dokumenter.",
+        "En verificeret status vises først efter en reel kontrol foretaget af et menneske — aldrig automatisk.",
+        "Kontaktoplysninger vises ikke uden brugerens tilladelse.",
+        "Offentlige tilbud vises først efter moderering; upålidelige eller mistænkelige tilbud skjules.",
+        "Handel med regulerede eller ulovlige varer og tjenester er forbudt.",
+        "Et punkt på kortet vises kun med verificerede koordinater — ingen falske markeringer.",
+        "Betalinger mellem brugere går ikke gennem platformen; kun gebyrer for platformens tjenester betales gennem den.",
+        "Upassende adfærd eller mistænkelig aktivitet kan anmeldes — moderatorer gennemgår det."
+      ]
     },
     "terms": {
-      "title": "[EN] Terms of Service"
+      "metaDescription": "Din aftale om enhver af platformens tjenester indgås med UAB “Nonstop Group”. Fakturaer udstedes af og betalinger modtages af UAB “Nonstop Group”.",
+      "title": "Servicevilkår",
+      "sections": [
+        {
+          "heading": "Hvem du indgår aftale med",
+          "items": [
+            "Alle platformens tjenester leveres på kommercielt grundlag og sælges af UAB “Nonstop Group”, virksomhedskode 302676973, momsnummer LT100010790613, hjemsted Mūšos g. 2C, Aukštikalnių k., LT-39103 Pasvalio r. sav., Litauen.",
+            "Din aftale om enhver af platformens tjenester indgås med UAB “Nonstop Group”. Fakturaer udstedes af og betalinger modtages af UAB “Nonstop Group”.",
+            "Labour Market AI Sp. z o.o. (Warszawa, Polen; KRS 0001218752) ejer softwaren LabourMarket.ai, varemærket og de tilhørende immaterielle rettigheder og giver UAB “Nonstop Group” licens til dem. Selskabet er ikke part i din aftale."
+          ]
+        },
+        {
+          "heading": "Gældende ret og tvister",
+          "items": [
+            "Disse vilkår og enhver kundeaftale er underlagt Republikken Litauens lovgivning, og tvister afgøres af de kompetente litauiske domstole, medmindre ufravigelige regler om forbrugerbeskyttelse, ansættelse, databeskyttelse eller anden gældende lovgivning giver dig rettigheder eller et værneting, som ikke kan fratages dig.",
+            "Hvis du er forbruger, bevarer du altid de ufravigelige rettigheder i det land, hvor du bor."
+          ]
+        },
+        {
+          "heading": "Hvad platformen er, og hvad den ikke er",
+          "items": [
+            "Platformen understøtter at finde, præsentere og koordinere muligheder på arbejdsmarkedet med deltagelse af en menneskelig operatør.",
+            "Brugen af platformen skaber ikke i sig selv et ansættelsesforhold og lover hverken arbejde eller arbejdskraft.",
+            "Arbejdstageres profiler, CV'er og kontaktoplysninger deles kun efter platformens regler om samtykke — se Privatlivspolitikken."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privatlivspolitik",
+      "metaDescription": "Denne side forklarer i et klart sprog, hvilke personoplysninger LabourMarket.ai bruger, hvorfor de bruges, og hvilke rettigheder du har. Den beskriver platformen, som den fungerer i dag.",
+      "intro": "Denne side forklarer i et klart sprog, hvilke personoplysninger Labour Market AI bruger, hvorfor de bruges, og hvilke rettigheder du har. Den beskriver platformen, som den fungerer i dag.",
+      "sections": [
+        {
+          "heading": "Hvem der er ansvarlig for dine data",
+          "items": [
+            "Dataansvarlig for platformen LabourMarket.ai er UAB “Nonstop Group”, virksomhedskode 302676973, hjemsted Mūšos g. 2C, Aukštikalnių k., LT-39103 Pasvalio r. sav., Litauen.",
+            "Kontakt om privatliv: info@labourmarket.ai. Der er ikke udpeget en databeskyttelsesrådgiver.",
+            "Labour Market AI Sp. z o.o. (Warszawa, Polen) ejer platformens software og varemærke og giver UAB “Nonstop Group” licens til dem. Ejerskabet til de immaterielle rettigheder giver ikke selskabet adgang til dine personoplysninger: det har ingen rutinemæssig adgang til produktionsdatabasen, profiler, CV'er, kontaktoplysninger eller dokumenter.",
+            "Du har ret til at klage til din tilsynsmyndighed; for den dataansvarliges etablering er det det litauiske datatilsyn, State Data Protection Inspectorate (VDAI)."
+          ]
+        },
+        {
+          "heading": "Hvilke data platformen bruger",
+          "items": [
+            "Kontodata: din e-mailadresse og det login, der er knyttet til den.",
+            "Indhold, du selv indtaster: profil- og CV-oplysninger, færdigheder, poster i arbejdsjournalen, fotos, du vedhæfter poster, og de dokumenter, du angiver i din dokumentoversigt.",
+            "Virksomhedsoplysninger indtastet af virksomhedsbrugere: virksomhedsoplysninger, behov, projekter og bookinger.",
+            "Beskeder, du sender og modtager på platformen.",
+            "Registreringer af samtykke: når du giver eller tilbagekalder et samtykke, gemmes handlingen og tidspunktet.",
+            "Tekniske data, der er nødvendige for at drive tjenesten, f.eks. login-cookies (se Cookiepolitikken).",
+            "Kun med dit samtykke: måling af brugen på vores egne servere (sider og trin, der er nået, daglig aktivitet) og den kampagne, der bragte dig hertil, gemt sammen med din konto. Se Cookiepolitikken."
+          ]
+        },
+        {
+          "heading": "Login med Google, Facebook eller LinkedIn",
+          "items": [
+            "Du kan oprette en konto og logge ind med din Google-, Facebook- eller LinkedIn-konto i stedet for at logge ind med din e-mailadresse. Det bruges kun til at logge dig ind.",
+            "Når du vælger en af dem, bekræfter udbyderen din identitet og giver platformen din e-mailadresse, dit navn og identifikatoren for din konto hos udbyderen. Platformen beder ikke om yderligere tilladelser — ingen adgang til dine venner eller kontakter, opslag eller sider — og slår aldrig noget op på dine vegne.",
+            "Din e-mailadresse bliver din kontos e-mailadresse. Navnet fra udbyderen bruges kun til at erstatte et midlertidigt navn, der er taget fra din e-mailadresse; et navn, du selv har indtastet, overskrives aldrig. Registreringen af login (udbyderen, din kontoidentifikator hos den og de oplysninger, den videregav) opbevares af vores godkendelsesudbyder, Supabase, knyttet til din konto.",
+            "For at slette disse data skal du slette din LabourMarket.ai-konto — fremgangsmåden står på siden »Sletning af konto og data«. Fjerner du LabourMarket.ai fra dine indstillinger hos Facebook, Google eller LinkedIn, slettes din LabourMarket.ai-konto og dens data ikke i sig selv."
+          ]
+        },
+        {
+          "heading": "Hvad dataene bruges til",
+          "items": [
+            "Til at drive de funktioner, du bruger: profil og CV, arbejdsjournal, forslag til færdigheder, som du bekræfter, markedskort, projekter, teams, bookinger og beskeder.",
+            "Til kun at vise dine oplysninger til personer, som en udtrykkelig adgangsregel tillader — se siden »Dine data, og hvem der kan se dem«.",
+            "Til at føre en ærlig historik over samtykker og vigtige ændringer af adgang.",
+            "Platformen bruger ikke tredjeparters annonce- eller analysesporing og opbygger ikke adfærdsprofiler."
+          ]
+        },
+        {
+          "heading": "Hvem der kan se dine data",
+          "items": [
+            "Adgang er som udgangspunkt lukket: data, du indtaster, tilhører din konto, og andre brugere ser intet, medmindre en bestemt regel tillader det.",
+            "Din faglige profil er som udgangspunkt IKKE synlig for virksomheder eller bureauer. Den kan først vises i virksomheders søgninger, når du selv slår synlighed for arbejdsgivere til i dine privatlivsindstillinger — registrering, accept af vilkårene eller udfyldelse af din profil gør den aldrig synlig.",
+            "Selv med synlighed slået til ser virksomheder kun et begrænset fagligt resumé (fag, erfaring, færdigheder, omtrentlig region, tilgængelighed, sprog, lønforventning, hvis du har angivet den). Dit efternavn, telefonnummer, din e-mail, nøjagtige adresse, CV-fil og dine dokumenter indgår aldrig i det.",
+            "Dit CV, dine kontaktoplysninger eller dokumenter når først frem til en bestemt virksomhed efter din særskilte bekræftelse for netop den virksomhed og det behov. Hver gennemført overførsel registreres i en log over videregivelser, som du kan se.",
+            "Arbejdstageres dokumenter vises ikke for arbejdsgivere eller bureauer uden arbejdstagerens samtykke, og arbejdsgivere kan ikke læse en arbejdstagers gemte steder.",
+            "Beskeder er kun synlige for deltagerne i samtalen."
+          ]
+        },
+        {
+          "heading": "Samtykke",
+          "items": [
+            "Formålene med samtykke er adskilte: arbejdsgiveres synlighed af din faglige profil og en overførsel af data til en bestemt virksomhed er to forskellige valg — ingen af dem er bundtet med Vilkårene, forudafkrydset eller påkrævet for at bruge din konto, dit CV eller din arbejdsjournal.",
+            "Hver samtykkeskærm viser den nøjagtige versionerede tekst, hvad der bliver synligt, hvad der forbliver privat, og begge valg side om side (slå til / ikke nu). Et afslag ændrer intet ved din konto.",
+            "Du kan til enhver tid trække ethvert samtykke tilbage i dine privatlivsindstillinger, i ét trin. Efter tilbagetrækning holder din profil straks op med at blive vist i nye søgninger fra virksomheder; data, som en virksomhed allerede lovligt har modtaget, mens tilladelsen var gyldig, kan stadig opbevares af den virksomhed.",
+            "Historikken over samtykker er permanent: hver tilladelse og hver tilbagetrækning opbevares som en særskilt, uforanderlig registrering med tekstversion, sprog, tidspunkt og formål. Ingen — heller ikke administratorer — kan redigere eller slette den, og ingen administrator kan give samtykke på dine vegne."
+          ]
+        },
+        {
+          "heading": "Tjenesteudbydere, der behandler data for platformen",
+          "items": [
+            "Supabase — database, brugerlogin og fillagring.",
+            "Cloudflare — netværket foran webstedet (domænenavnetjeneste, kryptering under overførsel, caching og beskyttelse mod angreb); hver forespørgsel til webstedet går igennem det.",
+            "Stripe — behandling af betalinger for platformens betalte tjenester. Når en organisation starter en betaling, modtager Stripe den betalende brugers e-mailadresse og en intern kontoidentifikator; kortoplysninger indtastes på Stripes egen betalingsside og gemmes ikke af platformen.",
+            "Google, Facebook (Meta) og LinkedIn — kun hvis du vælger at logge ind med dem, som beskrevet ovenfor.",
+            "Google (Gemini API) — kun som beskrevet i afsnittet om AI nedenfor.",
+            "Cloudflare (Workers AI) — først når det er aktiveret: (1) til at skrive forklaringer på offentlige, aggregerede statistikker om arbejdsmarkedet; (2) når platformen ikke selv kan forstå en forespørgsel, der er skrevet i chatten, til at foreslå, hvilken eksisterende handling på platformen den beder om. Før afsendelse fjernes navne, kontaktoplysninger, tal og ethvert ord uden for en fast liste over handlingsord; en forespørgsel, der indeholder helbredsoplysninger eller andre følsomme oplysninger, sendes slet ikke. Cloudflare bruger ikke dette indhold til at træne modeller og opbevarer det ikke efter forespørgslen.",
+            "Mistral AI og Groq — først når de er aktiveret, og kun til at skrive forklaringer på offentlige, aggregerede statistikker om arbejdsmarkedet. Der sendes ingen beskedtekst og ingen personoplysninger til dem.",
+            "Den fulde liste over infrastrukturudbydere står på siden »Databeskyttelse«."
+          ]
+        },
+        {
+          "heading": "Dine rettigheder",
+          "items": [
+            "Du kan bede om at se de data, der opbevares om dig, få dem berigtiget, modtage en kopi af dem, begrænse, hvordan de bruges, eller få dem slettet.",
+            "Du kan selv hente en kopi af dine egne data som en JSON-fil og din arbejdsjournal som en CSV-fil fra din konto. Du kan anmode om sletning af din konto på din kontos side Privatliv og bekræfte det, efter at du har logget ind igen; 30 dage efter bekræftelsen sletter systemet kontoen automatisk (indtil da kan du annullere anmodningen på siden Privatliv) og sender en bekræftelse til din kontos e-mailadresse. Efter den endelige sletning kan slettede data forblive i krypterede sikkerhedskopier af databasen i op til 7 dage; de bruges ikke der og overskrives derefter. Hvis data skal opbevares efter lovgivningen eller vedrører andre personer, gennemgås anmodningen, og du modtager afgørelsen inden for en måned. Du kan også kontakte os — se siden »Sletning af konto og data«.",
+            "Hvor behandlingen er baseret på samtykke, kan du til enhver tid trække samtykket tilbage."
+          ]
+        },
+        {
+          "heading": "Hvor længe data opbevares",
+          "items": [
+            "Data opbevares, så længe din konto er aktiv, og den funktion, de hører til, stadig bruger dem.",
+            "Registreringer af samtykke og revision opbevares som historik: en tilbagekaldelse registreres i stedet for, at registreringen slettes."
+          ]
+        },
+        {
+          "heading": "AI og tilsluttede AI-assistenter",
+          "items": [
+            "Nogle funktioner bruger en AI-model fra Google (Gemini API). I dag modtager den kun offentlige markedsstatistikker — f.eks. hvor mange ledige stillinger et fag har — for at skrive en kort forklaring. Oversættelse af beskeder og jobopslag og fortolkning af en sætning, du skriver i chatten, er forberedt, men ikke i brug: der sendes ingen beskedtekst og ingen personoplysninger til dem. Hvis en af dem tages i brug, vil denne meddelelse oplyse det, og kun den tekst, opgaven kræver, vil blive sendt. Hvert resultat er et forslag — intet gemmes som en kendsgerning om dig, før du bekræfter det.",
+            "Du kan forbinde LabourMarket.ai med en AI-assistent som ChatGPT eller Claude. Du godkender selv hver forbindelse på en samtykkeskærm; assistenten handler derefter kun med dine egne tilladelser, og handlinger med konsekvenser kræver en særskilt bekræftelse. Du kan til enhver tid se og afbryde tilsluttede apps i dine kontoindstillinger.",
+            "Hvad en AI-assistents udbyder gør med din samtale, er underlagt den pågældende udbyders egne privatlivsvilkår."
+          ]
+        }
+      ]
+    },
+    "cookies": {
+      "title": "Cookiepolitik",
+      "intro": "Denne side viser, hvad platformen faktisk gemmer i din browser i dag. Det er bevidst ikke meget.",
+      "items": [
+        {
+          "name": "Login-cookies",
+          "purpose": "Sættes, når du logger ind, så du forbliver logget ind, mens du skifter mellem sider. Nødvendige — tjenesten kan ikke holde dig logget ind uden dem."
+        },
+        {
+          "name": "Sprogcookie (NEXT_LOCALE)",
+          "purpose": "Kan sættes for at huske dit valg af sprog, så siderne åbner på dit sprog."
+        },
+        {
+          "name": "Visningsindstilling for administratorer (lm_hide_admin_ui)",
+          "purpose": "Bruges kun på administratorkonti. Husker, om administratorfunktioner er skjult, og ændrer intet ved tilladelser."
+        },
+        {
+          "name": "Markør for loginforsøg (lm.oauth.trace)",
+          "purpose": "Fanelager, fjernes når fanen lukkes. En tilfældig kode, der knytter ét loginforsøg til dets resultat, så et mislykket login kan diagnosticeres. Nødvendig for det login, du har startet; den indeholder ingen kontodata."
+        }
+      ],
+      "localStorageNote": "Din browsers eget lager (ikke cookies) indeholder også nogle få elementer, du har bedt om: dit valg af lyst eller mørkt tema, dit valg om måling af brugen og små bekvemmeligheder som lukkede meddelelser, senest viste elementer og dit sprog til taleinput. De bliver på din enhed, og du kan til enhver tid rydde dem via din browser.",
+      "noTracking": "Der er ingen annoncecookies eller sporingscookies fra tredjeparter på platformen, og intet deles med en tredjepart til annoncering.",
+      "settingsLink": "Cookieindstillinger",
+      "analyticsTitle": "Måling af brugen — kun med dit samtykke",
+      "analyticsIntro": "Med dit samtykke måler vi, hvordan produktet bruges: hvilke sider og trin folk når, trin i oprettelsen, daglig aktivitet og hvilken kampagne der bragte en besøgende. Hændelser gemmes på vores egne servere, knyttet til din konto, hvis du er logget ind. Uden dit samtykke skrives ingen af nedenstående elementer, og der sendes ingen målehændelse fra din browser.",
+      "analyticsItems": [
+        {
+          "name": "Kampagne ved første besøg (lm.attr.first)",
+          "purpose": "Browserlager. Kampagnetags (utm_*), det henvisende websted og landingssiden for dit første besøg. Ved oprettelsen kopieres de til din egen kontopost, så den kampagne, der bragte dig hertil, kan tælles."
+        },
+        {
+          "name": "Sessionsidentifikator (lm.pilot.session)",
+          "purpose": "Fanelager, fjernes når fanen lukkes. En tilfældig identifikator, der sendes med hver målehændelse, så trinnene i én fane kan tælles sammen."
+        },
+        {
+          "name": "Aktivitetsmarkører (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
+          "purpose": "Browserlager. Den seneste dag, du var aktiv, og en markør for, at en oprettelse er i gang."
+        },
+        {
+          "name": "Markører for engangsoptælling (lm.funnel.*)",
+          "purpose": "Fanelager. Forhindrer, at den samme målehændelse tælles to gange."
+        }
+      ],
+      "analyticsBasis": "Et afslag eller en tilbagetrækning fjerner straks disse elementer fra denne enhed; hvis du er logget ind, ryddes også den kampagne, der er gemt med din konto. Selve målingen er baseret på vores legitime interesse i at forbedre produktet (artikel 6, stk. 1, litra f, i databeskyttelsesforordningen (GDPR)), og du kan gøre indsigelse mod den som beskrevet i Privatlivspolitikken."
+    },
+    "requestContact": "Hvis du vil stille et spørgsmål eller fremsætte en anmodning om dine data, så kontakt os — et menneske gennemgår den.",
+    "related": "Relaterede sider",
+    "accountSection": {
+      "title": "Privatliv og data",
+      "intro": "Forklaringer i et klart sprog om, hvad platformen er, hvilke data den bruger, og hvem der kan se dem."
+    },
+    "dataProtection": {
+      "title": "Databeskyttelse",
+      "metaDescription": "Denne side forklarer med enkle ord, hvordan data i LabourMarket.ai beskyttes. Den beskriver kun det, der faktisk er bygget ind i platformen i dag.",
+      "intro": "Denne side forklarer med enkle ord, hvordan data i Labour Market AI beskyttes. Den beskriver kun det, der faktisk er bygget ind i platformen i dag.",
+      "sections": [
+        {
+          "heading": "Lukket som udgangspunkt",
+          "items": [
+            "Tabeller med brugerdata er beskyttet af adgangsregler i selve databasen. Hvis ingen regel udtrykkeligt giver adgang, er dataene ikke synlige — heller ikke for andre brugere, der er logget ind.",
+            "Disse regler virker i databaselaget, ikke kun i brugerfladen, og er dækket af automatiske tests."
+          ]
+        },
+        {
+          "heading": "Historik i stedet for tavse ændringer",
+          "items": [
+            "Tildelinger af adgang er registreringer, ikke kontakter: når adgang trækkes tilbage, markeres registreringen som tilbagekaldt i stedet for at blive slettet, så historikken forbliver sporbar.",
+            "Historikken over samtykker opbevares på samme måde."
+          ]
+        },
+        {
+          "heading": "Ingen sporing, ingen profilering",
+          "items": [
+            "Platformen indeholder ingen annonce- eller analysesporing fra tredjeparter, ingen værktøjer til optagelse af sessioner og ingen adfærdsbaseret scoring."
+          ]
+        },
+        {
+          "heading": "Statistikker, der beskytter den enkelte",
+          "items": [
+            "Markedsstatistikker er aggregerede. Gennemsnit vises ikke for stikprøver, der er så små, at de kunne pege på én bestemt person, og små stikprøver markeres.",
+            "Datasæt af forskningstypen er strukturelt anonyme: de indeholder ingen navne, e-mailadresser eller personlige identifikatorer."
+          ]
+        },
+        {
+          "heading": "Filer og fotos",
+          "items": [
+            "Fotos og filer opbevares i privat lager og åbnes via kortlivede links, ikke offentlige adresser."
+          ]
+        },
+        {
+          "heading": "Administratoradgang",
+          "items": [
+            "Administratorskærme er begrænset til en lille gruppe af platformens administratorer, og adgangen spærres, hvis kontrollen fejler: uden administratorrollen kan de ikke nås."
+          ]
+        },
+        {
+          "heading": "Eksport og sletning",
+          "items": [
+            "Du kan hente dine egne data som en JSON-fil og din arbejdsjournal som en CSV-fil fra din konto. Sletning af kontoen anmodes om fra din konto og bekræftes, efter at du har logget ind igen; systemet sletter derefter kontoen automatisk. En anmodning, der omfatter data, som skal opbevares efter lovgivningen, eller som vedrører andre personer, gennemgås af et menneske. Du kan også kontakte os, så behandler et menneske anmodningen."
+          ]
+        },
+        {
+          "heading": "Infrastrukturudbydere (underdatabehandlere)",
+          "items": [
+            "Supabase — database, brugerlogin og fillagring. Dataene opbevares i Den Europæiske Union (regionen eu-west-1).",
+            "Hostinger — den virtuelle private server (VPS), der kører applikationen.",
+            "Cloudflare — netværket foran webstedet: domænenavnetjeneste, kryptering under overførsel, caching og beskyttelse mod angreb. Hver forespørgsel til webstedet går igennem det.",
+            "GitHub — hosting af kildekode. Der opbevares ingen brugerdata der.",
+            "Google (Gemini API) — AI-behandling til oversættelse af beskeder og jobopslag og til at foreslå, hvad en skrevet sætning i chatten beder om. Kun den tekst, opgaven kræver, sendes.",
+            "Cloudflare (Workers AI) — først når det er aktiveret: (1) til at skrive forklaringer på offentlige, aggregerede statistikker om arbejdsmarkedet; (2) når platformen ikke selv kan forstå en forespørgsel, der er skrevet i chatten, til at foreslå, hvilken eksisterende handling på platformen den beder om. Før afsendelse fjernes navne, kontaktoplysninger, tal og ethvert ord uden for en fast liste over handlingsord; en forespørgsel, der indeholder helbredsoplysninger eller andre følsomme oplysninger, sendes slet ikke. Cloudflare bruger ikke dette indhold til at træne modeller og opbevarer det ikke efter forespørgslen.",
+            "Mistral AI og Groq — først når de er aktiveret, og kun til at skrive forklaringer på offentlige, aggregerede statistikker om arbejdsmarkedet. Der sendes ingen beskedtekst og ingen personoplysninger til dem.",
+            "Stripe — behandling af betalinger. En kundepost oprettes kun, når en organisation starter en betaling for et abonnement.",
+            "Ingen anden udbyder af e-mail, AI, oversættelse eller betaling er aktiv. Hvis en aktiveres, opdateres denne liste først."
+          ]
+        },
+        {
+          "heading": "Ærlige begrænsninger",
+          "items": [
+            "Intet system kan love absolut sikkerhed. Hvis du bemærker et problem, så kontakt os — et menneske gennemgår det."
+          ]
+        }
+      ]
+    },
+    "dataAccess": {
+      "title": "Dine data, og hvem der kan se dem",
+      "intro": "Et resumé i et klart sprog af de adgangsregler, platformen faktisk håndhæver i dag. Det påstår intet, der rækker ud over, hvad reglerne gør.",
+      "sections": [
+        {
+          "heading": "Udgangspunktet",
+          "items": [
+            "Dine rækker er dine: data, du indtaster, tilhører din konto. Andre brugere ser intet, medmindre en bestemt adgangsregel tillader det."
+          ]
+        },
+        {
+          "heading": "Hvad virksomheder kan se om arbejdstagere",
+          "items": [
+            "I scoutingvisninger vises oplysninger om arbejdstagere i anonymiseret form, og kontaktoplysninger vises aldrig uden arbejdstagerens tilladelse.",
+            "Arbejdsgivere kan ikke læse en arbejdstagers gemte steder.",
+            "Arbejdstageres dokumenter vises ikke for arbejdsgivere eller bureauer uden arbejdstagerens samtykke — højst antal, som arbejdstageren har accepteret at dele."
+          ]
+        },
+        {
+          "heading": "Hvad arbejdstagere kan se om virksomheder",
+          "items": [
+            "Arbejdstagere ser det, en virksomhed vælger at offentliggøre: offentlige behov og tilbud vises først efter moderering."
+          ]
+        },
+        {
+          "heading": "Beskeder",
+          "items": [
+            "En samtale er kun synlig for dens deltagere. Kolleger fra samme virksomhed, som ikke er deltagere, ser intet — heller ikke at samtalen findes.",
+            "Hvis en ekstra person får adgang (f.eks. ejeren af objektet), varer adgangen kun, så længe tildelingen er aktiv. Når den tilbagekaldes, ophører adgangen, og historikken forbliver registreret."
+          ]
+        },
+        {
+          "heading": "Administratorer",
+          "items": [
+            "En lille gruppe af platformens administratorer kan se de driftskøer, der er nødvendige for at drive platformen, f.eks. support- og gennemgangskøer. Administratorsider er begrænsede, og adgangen spærres, hvis kontrollen fejler."
+          ]
+        },
+        {
+          "heading": "Hvis noget ser forkert ud",
+          "items": [
+            "Adgangsreglerne i databasen er den autoritative kilde, og denne side følger dem. Hvis noget her ikke stemmer med det, du ser, så kontakt os — et menneske gennemgår det."
+          ]
+        }
+      ],
+      "matrix": {
+        "title": "Tilladelsesmatrix: hvem der kan se og ændre hvad",
+        "intro": "Tabellen nedenfor viser produktets vigtigste flader og for hver rolle, hvad rollen kan se, og hvad den kan ændre. Den er skrevet ud fra de faktiske adgangsregler i databasen og i rutebeskyttelserne — hver række henviser til den nøjagtige regel, der håndhæver den. Hvor en regel er snævrere, end en kort betegnelse kan udtrykke, forklarer rækkens note grænsen med enkle ord.",
+        "surfaceHeader": "Flade",
+        "seeLabel": "Se",
+        "editLabel": "Ændre",
+        "sourceLabel": "Regel",
+        "sourceNote": "Linjen »Regel« under hver række angiver den fil i kodebasen (en databasepolitik, funktion eller rutebeskyttelse), der håndhæver rækken. Disse henvisninger er bevidst tekniske — de lader enhver kontrollere, at denne side ikke påstår mere, end reglerne faktisk gør.",
+        "roles": {
+          "worker": "Arbejdstager",
+          "company": "Virksomhedens ejer / leder",
+          "teamOwner": "Teamets ejer",
+          "admin": "Administrator"
+        },
+        "levels": {
+          "yes": "ja",
+          "own": "kun egne",
+          "limited": "begrænset",
+          "no": "nej"
+        },
+        "rows": {
+          "profileAccount": {
+            "surface": "Profil- og kontodata",
+            "seeNote": "Du ser din egen profil. Andre brugere kan ikke åbne den direkte.",
+            "editNote": "Du ændrer kun din egen profil. Administratorer kan rette registreringer, når det er nødvendigt."
+          },
+          "workerCard": {
+            "surface": "Arbejdstagerkort i scouting",
+            "seeNote": "I scouting ser virksomheder kun en anonymiseret forhåndsvisning — intet navn og ingen kontaktoplysninger uden arbejdstagerens tilladelse. Når en arbejdstager accepterer en booking, kan den virksomhed, vedkommende accepterede, se arbejdstagerens profilkort (navn, færdigheder, fag, sprog, tilgængelighed), så længe dette engagement er aktivt; kontaktoplysninger forbliver private, og ingen anden virksomhed får adgang. Arbejdstageren ser sit eget fulde kort.",
+            "editNote": "Kun arbejdstageren (og, når det er nødvendigt, en administrator) kan ændre kortet."
+          },
+          "workJournal": {
+            "surface": "Poster i arbejdsjournalen",
+            "seeNote": "Arbejdstageren ser sine egne poster. En leder i den organisation, posten hører til, kan læse den til gennemgang.",
+            "editNote": "Poster kan ikke omskrives efter gemning. Arbejdstageren tilføjer sine egne poster; ledere tilføjer resultater af gennemgang, ikke redigeringer."
+          },
+          "orgMembership": {
+            "surface": "Medlemskab af team og virksomhed",
+            "seeNote": "Du ser dine egne medlemskaber; ejere og ledere ser medlemskaberne i deres egen organisation.",
+            "editNote": "Du administrerer dine egne medlemskabsregistreringer; administratorer står for rettelser."
+          },
+          "teamCapability": {
+            "surface": "Oversigt over teamets kompetencer",
+            "seeNote": "Kun teamets ejer eller leder ser oversigten over sit eget team. Den udledes af medlemmernes eksisterende registreringer af færdigheder — kun antal.",
+            "editNote": "Ingen redigerer den direkte — det er en oversigt, der kun kan ses."
+          },
+          "demandPosting": {
+            "surface": "Opslåede behov (efterspørgsel)",
+            "seeNote": "Den virksomhed, der har slået et behov op, ser sine egne behov. Administratorer ser gennemgangskøen.",
+            "editNote": "Den, der har slået behovet op, opdaterer sit eget behov. Statusændringer følger en fast, beskyttet gennemgangsrækkefølge — også for administratorer."
+          },
+          "workerBoard": {
+            "surface": "Opslagstavle med behov for arbejdstagere",
+            "seeNote": "Arbejdstagere ser godkendte behov i en reduceret, struktureret form: rolle, land, teamstørrelse, startperiode og virksomhedens navn — ingen fritekst og ingen kontaktoplysninger. Denne flade returnerer intet til konti, der ikke er arbejdstagerkonti, heller ikke til administratorer.",
+            "editNote": "Kun til visning — intet på tavlen kan ændres herfra."
+          },
+          "messages": {
+            "surface": "Samtaler og beskeder",
+            "seeNote": "Kun deltagerne i en samtale ser den (samt platformens administratorer i supportsager). Kolleger, som ikke er deltagere, ser intet.",
+            "editNote": "Du sender dine egne beskeder; sendte beskeder kan ikke redigeres eller slettes."
+          },
+          "handover": {
+            "surface": "Overdragelsesnoter for projekter",
+            "seeNote": "Kun personer, der leder projektet (og administratorer), ser overdragelsesnoter.",
+            "editNote": "Projektledere tilføjer noter; eksisterende noter omskrives ikke."
+          },
+          "followUp": {
+            "surface": "Opfølgningsopgaver (interne noter)",
+            "seeNote": "Interne noter fra operatører — kun synlige for administratorer.",
+            "editNote": "Skrives kun via kontrollerede administratorhandlinger."
+          },
+          "adminPanels": {
+            "surface": "Administratorpaneler",
+            "seeNote": "Begrænset til platformens administratorer; adgangen spærres, hvis kontrollen fejler.",
+            "editNote": "Kun administratorer handler her."
+          },
+          "projectsRosters": {
+            "surface": "Projekter, objekter og mandskabslister",
+            "seeNote": "Projektledere ser mandskabslisterne for deres egne projekter; arbejdstagere ser deres egne tildelinger.",
+            "editNote": "En arbejdstager tildeles eller afsluttes på et projekt kun via de beskyttede projekthandlinger og af projektets ledere."
+          },
+          "serviceRequests": {
+            "surface": "Serviceanmodninger",
+            "seeNote": "Anmoderen og udbyderen ser hver deres side af en anmodning; administratorer kan gennemgå.",
+            "editNote": "En anmodning sendes, besvares eller trækkes tilbage kun af dens egne to parter."
+          },
+          "companies": {
+            "surface": "Virksomhedsprofiler",
+            "seeNote": "Enhver bruger, der er logget ind, kan se virksomhedsrækker; arbejdstagere ser desuden identiteten på virksomheder, hvis efterspørgsel er godkendt til tavlen.",
+            "editNote": "En virksomhedsprofil redigeres af dens ejer; platformens team kan justere status."
+          }
+        },
+        "messaging": {
+          "heading": "Hvem der kan skrive til hvem",
+          "intro": "Hver direkte samtale skal svare til præcis én af reglerne nedenfor. Der findes ikke et generelt »tilladt« — hver tilladelse navngiver den reelle relation bag den, og udgangspunktet er lukket.",
+          "rules": {
+            "existingConversation": "Personer, der allerede deler en aktiv samtale, kan fortsætte den.",
+            "engagement": "En virksomhed og en arbejdstager med en reel ansættelses- eller engagementsrelation kan skrive til hinanden.",
+            "scoutingShortlist": "En virksomhed kan kun åbne en samtale med en scoutet arbejdstager, hvis virksomheden ejer det pågældende behov, arbejdstageren står på dens kortliste, og arbejdstageren aktuelt kan kontaktes.",
+            "admin": "Platformens administratorer kan åbne supportsamtaler.",
+            "none": "I alle andre tilfælde er der ingen tilladelse: ingen relation betyder ingen kontakt. Telefonnumre og e-mailadresser indgår aldrig i dette — beskeder åbner kun en samtale i appen."
+          }
+        }
+      }
+    },
+    "legalNotice": {
+      "title": "Juridisk information",
+      "intro": "De juridiske enheder bag platformen LabourMarket.ai. LabourMarket.ai er et platforms- og varemærkenavn, ikke en juridisk enhed.",
+      "operatorHeading": "Platformens operatør og sælger",
+      "operatorRole": "Driver platformen, leverer og sælger alle kommercielle tjenester, indgår kundeaftaler, udsteder fakturaer, modtager betalinger, yder kundesupport og er den primære dataansvarlige.",
+      "ipOwnerHeading": "Ejer af immaterielle rettigheder og licensgiver",
+      "ipOwnerRole": "Ejer softwaren LabourMarket.ai, varemærket og de tilhørende immaterielle rettigheder og giver platformens operatør licens til dem. Er ikke sælger, ikke part i kundeaftaler og har ingen rutinemæssig adgang til platformsbrugernes personoplysninger.",
+      "companyCode": "Virksomhedskode",
+      "vatCode": "Momsnummer",
+      "registeredOffice": "Hjemsted",
+      "email": "E-mail",
+      "businessEmail": "Erhvervs-e-mail",
+      "representedBy": "Repræsenteret ved",
+      "director": "Direktør",
+      "krs": "KRS",
+      "nip": "NIP",
+      "regon": "REGON",
+      "euVat": "EU-momsnummer",
+      "representation": "Repræsentation",
+      "privacyContact": "Kontakt om privatliv",
+      "dpoLine": "Der er ikke udpeget en databeskyttelsesrådgiver. Spørgsmål om privatliv: info@labourmarket.ai.",
+      "openSourceNote": "Platformen indeholder open source-komponenter, som forbliver under deres respektive licenser og ikke ejes af nogen af virksomhederne."
+    },
+    "dataDeletion": {
+      "title": "Sletning af konto og data",
+      "description": "Sådan anmoder du om sletning af din LabourMarket.ai-konto og dine personoplysninger.",
+      "intro": "Du kan bede LabourMarket.ai om at slette din konto og dine personoplysninger. Hvis du kan logge ind, kan du selv indgive anmodningen: åbn din kontos side Privatliv (i mobilappen: Indstillinger → Privatliv), vælg sletning af konto, og bekræft det, efter at du har logget ind igen. 30 dage efter bekræftelsen sletter systemet kontoen automatisk (indtil da kan du annullere anmodningen på siden Privatliv) og sender en bekræftelse til din kontos e-mailadresse; hvis data skal opbevares efter lovgivningen eller vedrører andre personer, gennemgås anmodningen, og du modtager afgørelsen inden for en måned. Efter den endelige sletning kan slettede data forblive i krypterede sikkerhedskopier af databasen i op til 7 dage; de bruges ikke der og overskrives derefter. Du kan også anmode om sletning pr. e-mail som beskrevet nedenfor; et menneske svarer inden for en måned.",
+      "howTitle": "Sådan anmoder du om sletning",
+      "howSteps": [
+        "Send en e-mail til {email} fra den e-mailadresse, der er knyttet til din LabourMarket.ai-konto.",
+        "Brug emnet »Anmodning om sletning af konto og data«, og angiv, at du ønsker din LabourMarket.ai-konto og dine personoplysninger slettet.",
+        "Vi kan have brug for at bekræfte, at anmodningen kommer fra kontoindehaveren, før vi behandler den.",
+        "Et menneske gennemgår og behandler anmodningen og kontakter dig, hvis der er behov for bekræftelse eller afklaring."
+      ],
+      "mailSubject": "Anmodning om sletning af konto og data",
+      "coversTitle": "Hvad sletningen omfatter",
+      "coversBody": "Anmodningen gælder din LabourMarket.ai-konto og de personoplysninger, platformen opbevarer. Nogle registreringer kan skulle bevares, hvor gældende lovgivning kræver det, eller hvor en registrering om revision, samtykke, sikkerhed, tvist eller andet lovligt skal bevares. Data, der allerede lovligt er videregivet til en anden uafhængig modtager, kan også fortsat være underlagt den modtagers egne retlige forpligtelser.",
+      "facebookTitle": "Login med Facebook",
+      "facebookBody": "Hvis du brugte Facebook til at logge ind, kan du bruge samme fremgangsmåde som ovenfor til at anmode om sletning af den LabourMarket.ai-konto og de data, der er knyttet til dette login. Fjerner du LabourMarket.ai fra Facebook, erstatter det ikke i sig selv en anmodning om sletning til LabourMarket.ai.",
+      "controllerTitle": "Dataansvarlig",
+      "controllerBody": "Dataansvarlig for LabourMarket.ai er UAB “Nonstop Group”, virksomhedskode 302676973, hjemsted Mūšos g. 2C, Aukštikalnių k., LT-39103 Pasvalio r. sav., Litauen. Kontakt om privatliv: {email}.",
+      "relatedLabel": "Relaterede sider",
+      "relatedPrivacy": "Privatlivspolitik",
+      "relatedDataAccess": "Dine data, og hvem der kan se dem"
     }
   },
   "instructions": {
@@ -20436,7 +20897,7 @@
   },
   "consent": {
     "banner": {
-      "text": "Måledata, der er gemt i Deres browser, og kampagneoplysninger bruger vi kun med Deres samtykke.",
+      "text": "Måledata, der er gemt i din browser, og kampagneoplysninger bruger vi kun med dit samtykke.",
       "accept": "Tillad måling",
       "refuse": "Afvis",
       "more": "Mere om cookies",
