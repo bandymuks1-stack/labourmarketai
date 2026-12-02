@@ -99,7 +99,8 @@ function asAny(c: SupabaseClient): any {
  *  derived attention counts travel; any non-ok inventory state → null. */
 async function readDocumentAttention() {
   try {
-    const centre = await getWorkerDocumentCentre();
+    // Only the attention counts are used: skip the journal work-proof counts.
+    const centre = await getWorkerDocumentCentre(undefined, { workProof: false });
     if (centre.inventory.kind !== "ok") return null;
     return centre.inventory.attention;
   } catch {
