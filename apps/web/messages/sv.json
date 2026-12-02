@@ -13184,6 +13184,10 @@
       "planWork": "Granska den accepterade bokningen",
       "reviewOthers": "Granska andra kandidater",
       "assignToProject": "Tilldela till ett projekt"
+    },
+    "recheck": {
+      "withdrew": "Den här personen har dragit sig ur det här behovet. Inget skickades.",
+      "interestUnread": "Uppräckta händer kunde inte läsas just nu, så inget skickades. Försök igen om en stund."
     }
   },
   "agencyClients": {

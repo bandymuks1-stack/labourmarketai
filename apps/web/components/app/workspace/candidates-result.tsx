@@ -836,6 +836,7 @@ function ActionButton({
   const t = useTranslations("conversation.results");
   const tUi = useTranslations("conversation.forms.ui");
   const tChat = useTranslations("conversation.chat");
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   // The organization these rows were read for — sent with the write so a
   // switch made elsewhere meanwhile is refused (`stale_context`) instead of
   // acting in an organization other than the one on screen.
@@ -898,10 +899,14 @@ function ActionButton({
                     ? t("actionReasonRequired")
                     : res.code === "not_authorized"
                       ? t("actionNotAuthorized")
-                      : tUi("errorGeneric"),
+                      : res.code === "worker_withdrew"
+                        ? tRecheck("withdrew")
+                        : res.code === "interest_unreadable"
+                          ? tRecheck("interestUnread")
+                          : tUi("errorGeneric"),
       );
     });
-  }, [actionId, input, locale, needsToken, onDone, t, tUi, tChat, expectedWorkspaceId]);
+  }, [actionId, input, locale, needsToken, onDone, t, tUi, tChat, tRecheck, expectedWorkspaceId]);
 
   return (
     <span className="flex flex-col gap-1">

@@ -284,7 +284,8 @@ export const COMPANY_EXECUTORS: {
     });
     if (r.kind === "ok") return { ok: true, data: { status: r.status ?? null } };
     // The RPC's refusal (20261021095200) stays a named, honest code in chat:
-    // worker_not_reachable | need_closed | already_answered.
+    // worker_not_reachable | need_closed | already_answered, and the
+    // app-side interest re-check: worker_withdrew | interest_unreadable.
     if (r.kind === "refused") return { ok: false, code: r.reason.replace(/-/g, "_") };
     return {
       ok: false,

@@ -13184,6 +13184,10 @@
       "planWork": "Geaccepteerd aanbod bekijken",
       "reviewOthers": "Andere kandidaten beoordelen",
       "assignToProject": "Aan een project toewijzen"
+    },
+    "recheck": {
+      "withdrew": "Deze persoon heeft zich teruggetrokken van deze behoefte. Er is niets verzonden.",
+      "interestUnread": "Opgestoken handen konden nu niet worden gelezen, dus er is niets verzonden. Probeer het zo opnieuw."
     }
   },
   "agencyClients": {

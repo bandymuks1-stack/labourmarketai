@@ -65,6 +65,7 @@ export function ProposeBookingButton({
   };
 }) {
   const tPropose = useTranslations("bookings.propose");
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   const expectedWorkspaceId = useDisplayedWorkspaceId();
   const [open, setOpen] = useState(false);
   const [startDate, setStartDate] = useState("");
@@ -227,6 +228,14 @@ export function ProposeBookingButton({
       ) : state === "refused_answered" ? (
         <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
           {tPropose("refusedAnswered")}
+        </span>
+      ) : state === "refused_withdrew" ? (
+        <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
+          {tRecheck("withdrew")}
+        </span>
+      ) : state === "refused_interest_unread" ? (
+        <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
+          {tRecheck("interestUnread")}
         </span>
       ) : state === "unconfirmed" ? (
         // No answer in time: the proposal MAY already be stored. Honest —
