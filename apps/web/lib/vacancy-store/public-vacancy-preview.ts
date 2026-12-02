@@ -255,6 +255,8 @@ function remember(key: string, entry: CacheEntry): void {
 export function __resetPublicVacancyCache(): void {
   resultCache.clear();
   inFlight.clear();
+  previewCache.clear();
+  previewInFlight.clear();
   lastTimeoutAt = 0;
 }
 
@@ -378,8 +380,60 @@ async function runSearch(
 export const getPublicVacancyPreview = cache(async function getPublicVacancyPreview(
   id: string,
 ): Promise<PublicVacancyPreview | null | "not_provisioned"> {
-  return readPublicVacancyPreviewWith(await createClient(), id);
+  const now = Date.now();
+  const hit = previewCache.get(id);
+  if (hit) {
+    if (now - hit.at < PREVIEW_FRESH_MS) return hit.value;
+    previewCache.delete(id);
+  }
+  const pending = previewInFlight.get(id);
+  if (pending) return pending;
+  const run = (async () => {
+    const read = await readPublicVacancyPreviewWith(await createClient(), id);
+    // Only a found, live ad is kept: "not found" and "not provisioned" are
+    // re-asked every time, so a new or reopened ad is never hidden by a cache.
+    if (read && read !== "not_provisioned") rememberPreview(id, read);
+    return read;
+  })();
+  previewInFlight.set(id, run);
+  try {
+    return await run;
+  } finally {
+    previewInFlight.delete(id);
+  }
 });
+
+/**
+ * ── THE ANONYMOUS PREVIEW, SHARED ACROSS REQUESTS (DB load, 2026-12-02) ────
+ * Supabase edge logs, 24 h: 61,315 calls of `get_public_vacancy_preview_v1`,
+ * almost all job-page renders for crawlers (about 3,200 are the health probe,
+ * which does not use this function). The page itself is `force-dynamic`, and
+ * stays so: a member's full ad must never be replayed from a shared cache.
+ *
+ * What IS shareable is this RPC's RESULT, for the same reason as the search
+ * cache above: `get_public_vacancy_preview_v1` reads no `auth.uid()`, no
+ * `auth.jwt()` and no `current_setting` (verified against the live function
+ * 2026-12-02); it depends on `p_id` and `now()` only, and returns the
+ * anonymous projection (no employer, no place, no apply URL; `title_raw` is
+ * NULL). Two callers asking for the same id are entitled to identical bytes.
+ *
+ * FRESHNESS: an ad closed or expired at the source leaves the page within
+ * PREVIEW_FRESH_MS, the same order as the 10-minute supply counters the board
+ * already shows. Nothing on the page claims to be newer than that.
+ * Bounded: at most PREVIEW_MAX_ENTRIES ids (small records), oldest out first.
+ */
+const PREVIEW_FRESH_MS = 5 * 60_000;
+const PREVIEW_MAX_ENTRIES = 2_000;
+const previewCache = new Map<string, { readonly at: number; readonly value: PublicVacancyPreview }>();
+const previewInFlight = new Map<string, Promise<PublicVacancyPreview | null | "not_provisioned">>();
+
+function rememberPreview(id: string, value: PublicVacancyPreview): void {
+  if (previewCache.size >= PREVIEW_MAX_ENTRIES) {
+    const oldest = previewCache.keys().next();
+    if (!oldest.done) previewCache.delete(oldest.value);
+  }
+  previewCache.set(id, { at: Date.now(), value });
+}
 
 /**
  * The same single-preview read over a SUPPLIED client — the capability door
