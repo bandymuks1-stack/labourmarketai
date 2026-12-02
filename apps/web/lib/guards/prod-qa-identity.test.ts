@@ -123,7 +123,8 @@ describe("exactly the synthetic cast is allowlisted", () => {
     expect(read(PROVISION)).toMatch(/PROD_QA_BUYER_EMAIL\s*\? \{ role: "customer" \}/);
     expect(read(PROVISION)).not.toMatch(/role: "admin"/);
     expect(walk).toMatch(/mint_existing "qa\.buyer\+act1@labourmarket\.ai"\s+buyer/);
-    expect(walk).toMatch(/mint_existing "qa\.livingcv\+read1@labourmarket\.ai"\s+livingcv/);
+    // Owner 2026-12-02: the Living CV screens use the synthetic cast; the read-grant account is not minted.
+    expect(walk).not.toMatch(/mint_existing "qa\.livingcv\+read1@labourmarket\.ai"/);
   });
 
   it("accepts the allowlisted identity against production", () => {

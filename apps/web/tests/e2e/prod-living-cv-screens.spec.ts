@@ -1,8 +1,10 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 
+import { roundHours } from "../../lib/cv-export/professional-summary";
+import { durationLocale, formatDuration } from "../../lib/journal/format-duration";
 import {
   buildPseudonyms,
   catalogueWords,
@@ -13,72 +15,72 @@ import {
   stripPngMetadata,
   type Pseudonyms,
 } from "../../lib/testing/living-cv-deidentify";
-import { bearerOf, qaApi } from "./prod-qa-api";
+import { PROD_QA_OWNER_EMAIL, PROD_QA_SECOND_WORKER_EMAIL } from "../../lib/testing/prod-qa-guard";
+import { bearerOf, qaApi, subOf } from "./prod-qa-api";
 import { test } from "./prod-walk";
+import { answerNoProjectIfAsked, chooseWorkContextIfAsked } from "./worklog-context";
 
 /**
- * prod-living-cv-screens — the owner's Living CV screens, de-identified and encrypted
- * (coordinator order 2026-11-23, owner-approved read-only grant).
+ * prod-living-cv-screens — the Living CV screens, photographed ONLY on a synthetic profile.
  *
- * Read-only. The synthetic `livingcv` account holds an owner-granted, time-boxed READ grant
- * (`organization_history_read_grants_v1`, #3754) on exactly two organizations, and no membership.
- * Only the two grant-aware pages are opened, each naming its organization (`?org=`), one
- * organization per pass: the company history (`loadCompanyWorkHistory`) and one person's page
- * (`loadCompanyPerson`). No workspace chip, no people list. The walk never presses a save, export,
- * send or confirm control.
+ * OWNER DECISION 2026-12-02 (verbatim): "Ekrano nuotraukoms naudoti sintetinį profilį arba
+ * anonimizuotą „Darbuotojas Nr. 1“ profilį. Neatskleisti realių darbuotojų vardų, kontaktų,
+ * nuotraukų ar kitų identifikuojančių duomenų. Patikrinti, kad Living CV teisingai atvaizduoja
+ * faktinę darbo istoriją, valandas, kompetencijas ir patvirtintus darbo įrodymus."
  *
- * De-identification happens BEFORE rendering:
- *   1. Discovery (no screenshot): the granted organizations come from `my_history_read_grants_v1`
- *      and each one's roster names from `organization_people`, through the account's own session and
- *      the grant's SELECT policies; then the company history and one person's page are read for the
- *      names shown there and the other organizations on the person's history. All IN MEMORY only.
- *   2. Every same-origin document, RSC and fetch body is rewritten on the way to the browser:
- *      people become "Darbuotojas A/B/…", other organizations "Uzsakovas 1/2/…". The two chosen
- *      organizations stay. Photos and other images from storage are not loaded at all.
- *      Each name is matched with its Lithuanian endings (Linas, Lino, Linui), and e-mail
- *      addresses, international phones and personal codes are masked, all at the same byte length.
- *   3. Before each screenshot every visible text and field value is masked again,
- *      case-insensitively: roster names, contact data (`redactContactData`), personal codes, and
- *      every other capitalised word that is not a word of the product's own catalogues or one of
- *      the two chosen organizations ("[…]"; over-masking is accepted).
- *   4. Then the whole document is checked: the markup, scripts and hidden streamed copies for
- *      every roster form as sent, and the visible text and field values case-insensitively.
- *   Steps 3 and 4 and the PNG metadata strip are each image's OWN privacy gate (owner,
- *   2026-11-23): a failed gate generates no image, and the other screens still run.
- *   At 375 px the layout is checked too and never softened: no sideways scroll, no element past an
- *   edge, no block hiding content. A layout FAIL is still delivered, de-identified, marked FAIL with
- *   its cause, and never blocks 1440 or 390.
+ * The subject is the synthetic worker of the QA cast (`qa.worker+multiw`, slot `worker`,
+ * employee of QA-SYNTHETIC Alfa with journal review on); the confirmer is QA-SYNTHETIC Alfa's
+ * synthetic owner (slot `owner`). Both are minted by every walk run; no account is created and
+ * no read grant is used. Nobody else's CV is opened: the earlier grant-based reads of two real
+ * organizations (their grants, rosters, company history and person pages) are gone. Each session is checked to be exactly its allowlisted synthetic
+ * identity before anything is written or opened.
+ *
+ * 1. FACTS (no screenshot). The walk writes its own synthetic facts and checks the CV shows them:
+ *    - baseline: the decision-0025 figures (`wi-experience-total`, computed by
+ *      `deriveProfessionalExperience` in lib/journal/professional-experience.ts), the journal's
+ *      entries, and the Living CV's confirmed-work count;
+ *    - the worker records one 6 h entry through the journal (the product's own form), filed
+ *      under QA-SYNTHETIC Alfa; its stored id, context and 6 h are read back through the
+ *      worker's own session;
+ *    - the synthetic owner approves it through `review_journal_entry` (the RPC the review queue
+ *      and the confirm-work capability call);
+ *    - then: every hour once (the total grows by exactly 6 h, less what the rule lists as not
+ *      counted), the confirmation adds no hours, one more journal entry, one more confirmed
+ *      entry on the CV, the CV shows the SAME decision-0025 total (formatted as the page does),
+ *      a QA-SYNTHETIC Alfa history line standing "confirmed" with its recorded work, and
+ *      evidence-backed competences on the skills map.
+ *    A failed fact is reported by its name and numbers only, and fails the walk.
+ * 2. SCREENS. Only the worker's OWN `/cv`, in three blocks, each at 1440, 390 and 375 px.
+ *    De-identification happens BEFORE rendering, as before:
+ *    - every same-origin document, RSC and fetch body is rewritten on the way to the browser:
+ *      the worker's own name reads "Darbuotojas Nr. 1"; an organization on the history that is
+ *      not a QA-SYNTHETIC one is pseudonymised ("Užsakovas Nr. 1"). Photos and stored files
+ *      never load. Contact data and personal codes are masked;
+ *    - before each screenshot every visible text and field value is masked again, and the whole
+ *      document is scanned; a page that still holds an original token generates NO image;
+ *    - at 375 px the layout is checked and never softened.
  *
  * Nothing that names a person or an organization is printed: no text locators, no text
- * assertions, no logging, and every failure is rethrown as a fixed message naming only the step. Only
- * the count of leaked tokens is ever reported.
- *
- * Screens (each at 1440, 390 and 375 px — twelve), with `manifest.json` (each screen PASS or FAIL and
- * why, naming no one), written as metadata-free PNGs to PROD_QA_LCV_DIR (outside
- * the repository). The workflow zips, encrypts and destroys them; only the encrypted files are
- * uploaded.
- *   1. a worker's Living CV in the first organization, overview (the first screen);
- *   2. the same person, the whole history (full page);
- *   3. the first organization's company Living CV (company history, full page);
- *   4. the second organization's company Living CV.
- * The pages are the canonical ones as of 2026-11-23; Lane G confirms them.
+ * assertions on names, no logging; failures name the step and one fixed cause. The images and
+ * `manifest.json` (each screen PASS or FAIL and why, plus the facts) are written to
+ * PROD_QA_LCV_DIR outside the repository; the workflow encrypts them and destroys the plaintext.
  */
 
 const OUT = process.env.PROD_QA_LCV_DIR ?? "";
-const SLOT = "livingcv";
-const STATE = resolve(__dirname, `.storage-state.prod-qa.${SLOT}.json`);
-/**
- * The WORKER whose own Living CV (`/cv`) is photographed: a minted synthetic session slot, chosen by
- * the owner (repository variable PROD_QA_LCV_WORKER_SLOT; the owner is deciding whose CV). A real
- * person's /cv would need that person's own session, which a walk never mints. DISABLED BY DEFAULT
- * (owner 2026-11-24: the owner's own /cv is opened by the owner, never walked): unset, the walk
- * takes the organization screens only, six in all.
- */
-const WORKER_SLOT = /^[a-z0-9-]{1,24}$/.test(process.env.PROD_QA_LCV_WORKER_SLOT ?? "") ? process.env.PROD_QA_LCV_WORKER_SLOT! : "";
-const WORKER_STATE = WORKER_SLOT ? resolve(__dirname, `.storage-state.prod-qa.${WORKER_SLOT}.json`) : "";
 const ORIGIN = new URL(process.env.E2E_BASE_URL || "https://labourmarket.ai").origin;
 const LOCALE = "lt";
-const PERSON_HREF = /\/dashboard\/company\/people\/([0-9a-f-]{36})(?:[/?#]|$)/;
+/** The synthetic worker whose OWN Living CV is photographed, and the synthetic confirmer. */
+const WORKER = "worker";
+const CONFIRMER = "owner";
+const SLOT_IDENTITY: Readonly<Record<string, string>> = { [WORKER]: PROD_QA_SECOND_WORKER_EMAIL, [CONFIRMER]: PROD_QA_OWNER_EMAIL };
+const stateOf = (slot: string) => resolve(__dirname, `.storage-state.prod-qa.${slot}.json`);
+/** Only QA-SYNTHETIC organizations stay readable; any other is pseudonymised. */
+const SYNTHETIC_ORG = /^QA-SYNTHETIC\b/;
+const EMPLOYER = /QA-SYNTHETIC Alfa/;
+
+const RUN = process.env.GITHUB_RUN_ID ?? `local${Date.now().toString(36)}`;
+const ENTRY_HOURS = 6;
+const ENTRY = `QA-SYNTHETIC ${RUN} LCV: Šiandien ${ENTRY_HOURS} valandas mūrijau blokelių sieną objekte`;
 
 const VIEWPORTS = [
   { key: "1440", options: { viewport: { width: 1440, height: 900 } } },
@@ -110,8 +112,11 @@ const CAUSES = [
   "redirected",
   "content hidden",
   "read unavailable",
-  "grants unreadable",
-  "roster unreadable",
+  "not the synthetic identity",
+  "entry not saved",
+  "entry not stored",
+  "confirmation refused",
+  "figures unreadable",
   "no main",
   "page did not open",
   "timeout",
@@ -123,7 +128,17 @@ function causeOf(e: unknown): (typeof CAUSES)[number] {
   if (m.startsWith("redirected: ")) return "redirected";
   if (m.startsWith("the page rendered without its content: the read was unavailable")) return "read unavailable";
   if (m.startsWith("the page rendered without its content")) return "content hidden";
-  if (m === "grants unreadable" || m === "roster unreadable" || m === "no main" || m === "page did not open") return m;
+  if (
+    m === "not the synthetic identity" ||
+    m === "entry not saved" ||
+    m === "entry not stored" ||
+    m === "confirmation refused" ||
+    m === "figures unreadable" ||
+    m === "no main" ||
+    m === "page did not open"
+  ) {
+    return m;
+  }
   if (e instanceof Error && e.name === "TimeoutError") return "timeout";
   return "other";
 }
@@ -138,20 +153,16 @@ async function at<T>(name: string, fn: () => Promise<T>): Promise<T> {
   }
 }
 
-async function context(browser: Browser, options: object, state: string = STATE): Promise<BrowserContext> {
-  return browser.newContext({ storageState: state, locale: "lt-LT", ...options });
+/** The slot's session must be exactly its allowlisted synthetic identity (no real person's session). */
+function syntheticToken(slot: string): string {
+  const token = bearerOf(slot);
+  const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as { email?: string };
+  if (!SLOT_IDENTITY[slot] || claims.email !== SLOT_IDENTITY[slot]) throw new Error("not the synthetic identity");
+  return token;
 }
 
-/** The worker's own Living CV page: the person's name and the organizations on their history. */
-async function workerCvNames(page: Page): Promise<{ own: string[]; organizations: string[] }> {
-  return page.evaluate(() => ({
-    own: [...document.querySelectorAll('[data-testid="cv-document-header"] h1')]
-      .map((h) => (h.textContent ?? "").trim())
-      .filter(Boolean),
-    organizations: [...document.querySelectorAll('[data-testid="cv-history-node"] > span.font-display')]
-      .map((s) => (s.textContent ?? "").trim())
-      .filter(Boolean),
-  }));
+async function context(browser: Browser, slot: string, options: object): Promise<BrowserContext> {
+  return browser.newContext({ storageState: stateOf(slot), locale: "lt-LT", ...options });
 }
 
 async function open(page: Page, path: string): Promise<void> {
@@ -161,71 +172,164 @@ async function open(page: Page, path: string): Promise<void> {
   if (!(await page.locator("main").first().isVisible({ timeout: 30_000 }))) throw new Error("no main");
 }
 
-/** The organizations this account may read now: its live grants, through its own session. */
-async function grants(): Promise<Array<{ id: string; name: string }>> {
-  const res = await qaApi("/rest/v1/rpc/my_history_read_grants_v1", bearerOf(SLOT), { method: "POST", body: {} });
-  if (res.status !== 200) throw new Error("grants unreadable");
-  const rows = (await res.json()) as Array<{ organization_id: string; organization_name: string | null }>;
-  return rows.map((g) => ({ id: g.organization_id, name: (g.organization_name ?? "").trim() }));
-}
-
-/** One granted organization's roster: every person's id and name, read under the grant. */
-async function roster(orgId: string): Promise<Array<{ id: string; name: string }>> {
-  const res = await qaApi(
-    `/rest/v1/organization_people?organization_id=eq.${encodeURIComponent(orgId)}&select=id,display_name&order=created_at.asc&limit=5000`,
-    bearerOf(SLOT),
-  );
-  if (res.status !== 200) throw new Error("roster unreadable");
-  const rows = (await res.json()) as Array<{ id: string; display_name: string }>;
-  return rows.map((r) => ({ id: r.id, name: r.display_name }));
-}
-
-/** A grant-aware page for one organization, by its own address: `?org=` names the organization. */
-const historyPath = (orgId: string) => `/dashboard/company/history?org=${encodeURIComponent(orgId)}`;
-
-/** The page really served to the grant: not redirected elsewhere, and its own root rendered. */
+/** The worker's own page really served: not redirected elsewhere, and its own root rendered. */
 async function served(page: Page, path: string, rootTestId: string): Promise<void> {
   await open(page, path);
   const want = path.split("?")[0]!;
   const landed = new URL(page.url()).pathname;
   if (/\/onboarding(\/|$)/.test(landed)) throw new Error("redirected: onboarding (the account is not past onboarding)");
-  if (!landed.endsWith(want)) throw new Error("redirected: the page was not served to the grant");
-  if (!(await page.getByTestId(rootTestId).first().isVisible({ timeout: 30_000 }).catch(() => false))) {
-    throw new Error("the page rendered without its content: hidden from the grant");
+  if (!landed.endsWith(want)) throw new Error("redirected: the page was not served to the synthetic worker");
+  if (!(await page.getByRole("main").getByTestId(rootTestId).first().isVisible({ timeout: 30_000 }).catch(() => false))) {
+    throw new Error("the page rendered without its content: hidden from the synthetic worker");
   }
-  // A read that failed renders its own "unavailable" state under the same root: not a screen.
-  const unavailable = page.locator(
-    '[data-testid="company-person"][data-state="unavailable"], [data-testid="company-work-history-unavailable"], [data-testid="company-person-unavailable"]',
-  );
-  if ((await unavailable.count()) > 0) throw new Error("the page rendered without its content: the read was unavailable");
+  // A CV that could not be read for this account renders its own state instead: not a screen.
+  if ((await page.locator('[data-testid="cv-not-worker"]').count()) > 0) {
+    throw new Error("the page rendered without its content: the read was unavailable");
+  }
 }
 
-/** Person names on the people list and the company history, and links to people's pages. */
-async function peopleOnPage(page: Page): Promise<{ names: string[]; personIds: string[] }> {
-  return page.evaluate((hrefSource) => {
-    const href = new RegExp(hrefSource);
-    const names: string[] = [];
-    const directText = (el: Element) =>
-      [...el.childNodes]
-        .filter((n) => n.nodeType === Node.TEXT_NODE)
-        .map((n) => (n.textContent ?? "").trim())
-        .filter(Boolean)
-        .join(" ");
-    // The people list: the name is the row's own text beside the role and review badges.
-    document.querySelectorAll('li[data-testid^="org-member-"] > span:first-child').forEach((s) => names.push(directText(s)));
-    // The company history: "who worked here" chips (the name beside the hours).
-    document.querySelectorAll('[data-testid="company-place-people"] li span').forEach((s) => names.push(directText(s)));
-    // A person's own page title.
-    document.querySelectorAll('[data-testid="company-person-name"]').forEach((s) => names.push((s.textContent ?? "").trim()));
-    const personIds: string[] = [];
-    document.querySelectorAll("a[href]").forEach((a) => {
-      const m = href.exec(a.getAttribute("href") ?? "");
-      if (!m) return;
-      personIds.push(m[1]!);
-      names.push(((a as HTMLElement).innerText ?? "").split("\n")[0]!.replace(/[\d.,]+\s*h.*$/u, "").trim());
-    });
-    return { names: names.filter((n) => n && n !== "—"), personIds };
-  }, PERSON_HREF.source);
+// ── 1. The synthetic facts ────────────────────────────────────────────────────────────────────
+
+interface Figures {
+  /** decision 0025: `deriveProfessionalExperience(...).hours.total`, as work-in-numbers renders it. */
+  readonly total: number;
+  readonly notCounted: number;
+  readonly journalEntries: number;
+  /** The Living CV's confirmed-work entries (absent = none). */
+  readonly confirmedEntries: number;
+}
+
+const num = (v: string | null): number => (v === null || v.trim() === "" ? Number.NaN : Number(v));
+
+/** The worker's own figures: work in numbers (the one experience reading) and the Living CV. */
+async function figures(page: Page): Promise<Figures> {
+  await open(page, "/dashboard/work-in-numbers");
+  const main = page.getByRole("main");
+  const total = main.getByTestId("wi-experience-total").first();
+  const journal = main.getByTestId("wi-experience-journal").first();
+  if (!(await journal.isVisible({ timeout: 30_000 }).catch(() => false))) throw new Error("figures unreadable");
+  const hasTotal = (await total.count()) > 0;
+  await served(page, "/cv?tab=experience", "cv-document-header");
+  const confirmed = page.getByRole("main").getByTestId("cv-confirmed-work").filter({ visible: true });
+  const out: Figures = {
+    total: hasTotal ? num(await total.getAttribute("data-hours")) : 0,
+    notCounted: hasTotal ? num(await total.getAttribute("data-not-counted-hours")) : 0,
+    journalEntries: num(await journal.getAttribute("data-entries")),
+    confirmedEntries: (await confirmed.count()) ? num(await confirmed.first().getAttribute("data-entries")) : 0,
+  };
+  if (Object.values(out).some((v) => !Number.isFinite(v))) throw new Error("figures unreadable");
+  return out;
+}
+
+/** The ONLY writes of this walk: one journal entry by the synthetic worker, through the journal form. */
+async function recordSyntheticWork(page: Page): Promise<void> {
+  await open(page, "/dashboard/journal");
+  const main = page.getByRole("main");
+  await main.getByTestId("journal-quick-record-text").fill(ENTRY);
+  await main.getByTestId("journal-quick-record-understand").click();
+  await main.getByTestId("worklog-flow").waitFor({ state: "visible", timeout: 30_000 });
+  await chooseWorkContextIfAsked(page, EMPLOYER);
+  await answerNoProjectIfAsked(page);
+  // The first press opens the review and writes nothing; the second stores the entry.
+  await main.getByTestId("worklog-save").click();
+  await main.getByTestId("worklog-confirm").click();
+  const done = main.getByTestId("worklog-done");
+  await done.or(main.getByTestId("worklog-error")).or(main.getByTestId("worklog-blocked")).first().waitFor({ state: "visible", timeout: 30_000 });
+  if (!(await done.isVisible())) throw new Error("entry not saved");
+}
+
+/** The stored entry, read back through the worker's own session: exactly one, under one context, 6 h. */
+async function storedEntry(token: string): Promise<{ id: string; hours: number }> {
+  const w = await qaApi(`/rest/v1/workers?select=id&profile_id=eq.${encodeURIComponent(subOf(token))}`, token);
+  if (w.status !== 200) throw new Error("entry not stored");
+  const [worker] = (await w.json()) as { id: string }[];
+  if (!worker) throw new Error("entry not stored");
+  const r = await qaApi(
+    `/rest/v1/journal_entries?select=id,engagement_context_id,journal_entry_metrics(metric_slug,value_numeric,unit_slug)&worker_id=eq.${worker.id}&original_text=eq.${encodeURIComponent(ENTRY)}`,
+    token,
+  );
+  if (r.status !== 200) throw new Error("entry not stored");
+  const rows = (await r.json()) as {
+    id: string;
+    engagement_context_id: string | null;
+    journal_entry_metrics: { metric_slug: string; value_numeric: number | null; unit_slug: string | null }[];
+  }[];
+  if (rows.length !== 1 || !rows[0]!.engagement_context_id) throw new Error("entry not stored");
+  const hours = (rows[0]!.journal_entry_metrics ?? [])
+    .filter((m) => m.metric_slug === "fragment_time" && m.unit_slug === "hours")
+    .reduce((s, m) => s + Number(m.value_numeric ?? 0), 0);
+  return { id: rows[0]!.id, hours };
+}
+
+/** The synthetic employer confirms it: the same RPC the review queue calls. Success returns the decision. */
+async function confirmAsEmployer(entryId: string): Promise<void> {
+  const res = await qaApi("/rest/v1/rpc/review_journal_entry", syntheticToken(CONFIRMER), {
+    method: "POST",
+    body: { p_entry_id: entryId, p_decision: "approved", p_note: null },
+  });
+  const outcome = res.ok ? (await res.text()).trim().replace(/^"|"$/g, "") : "";
+  if (outcome !== "approved") throw new Error("confirmation refused");
+}
+
+/** What the CV itself shows, read in the worker's own session (never printed). */
+async function cvReading(page: Page): Promise<{ evidenceTotal: string | null; employerLines: number; evidencedSkills: number }> {
+  await served(page, "/cv?tab=experience", "cv-document-header");
+  const employerLines = await page.getByRole("main").evaluate((main, source) => {
+    const employer = new RegExp(source);
+    return [...main.querySelectorAll<HTMLElement>('[data-testid="cv-history-node"]')].filter(
+      (n) =>
+        n.getAttribute("data-standing") === "confirmed" &&
+        employer.test(n.querySelector(":scope > span.font-display")?.textContent ?? "") &&
+        n.querySelector('[data-testid="cv-history-recorded"]') !== null,
+    ).length;
+  }, EMPLOYER.source);
+  await served(page, "/cv?tab=overview", "cv-document-header");
+  const main = page.getByRole("main");
+  const totalBox = main.getByTestId("cv-evidence-total").first();
+  const evidenceTotal = (await totalBox.count()) ? ((await totalBox.locator("span").last().textContent()) ?? "").trim() : null;
+  const evidencedSkills = await main
+    .locator('[data-testid="cv-work-map-node"][data-node-id^="skill:"]')
+    .evaluateAll((nodes) => nodes.filter((n) => ["recorded", "confirmed"].includes(n.getAttribute("data-level") ?? "")).length);
+  return { evidenceTotal, employerLines, evidencedSkills };
+}
+
+interface Fact {
+  readonly fact: string;
+  readonly status: "PASS" | "FAIL";
+  /** Numbers only: never a name or page text. */
+  readonly detail: string;
+}
+
+function factsOf(before: Figures, recorded: Figures, after: Figures, storedHours: number, cv: Awaited<ReturnType<typeof cvReading>>): Fact[] {
+  const f = (fact: string, ok: boolean, detail: string): Fact => ({ fact, status: ok ? "PASS" : "FAIL", detail });
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.01;
+  // The CV renders the same reading's total exactly so (app/[locale]/cv/page.tsx, `premiumHours`).
+  const expectedTotal = formatDuration(roundHours(after.total), "hours", durationLocale(LOCALE), { splitFractions: false });
+  const grew = recorded.total - before.total + (recorded.notCounted - before.notCounted);
+  return [
+    f("entry stored with its hours", near(storedHours, ENTRY_HOURS), `stored ${storedHours} h, recorded ${ENTRY_HOURS} h`),
+    f("work history: one more journal entry", recorded.journalEntries === before.journalEntries + 1, `${before.journalEntries} -> ${recorded.journalEntries}`),
+    f("hours (decision 0025): every hour once", near(grew, ENTRY_HOURS), `total ${before.total} -> ${recorded.total}, not counted ${before.notCounted} -> ${recorded.notCounted}`),
+    f("hours (decision 0025): a confirmation adds no hours", near(after.total, recorded.total) && after.journalEntries === recorded.journalEntries, `total ${recorded.total} -> ${after.total}`),
+    f("confirmed evidence: one more confirmed entry", recorded.confirmedEntries === before.confirmedEntries && after.confirmedEntries === before.confirmedEntries + 1, `${before.confirmedEntries} -> ${recorded.confirmedEntries} -> ${after.confirmedEntries}`),
+    f("hours on the CV: the same decision-0025 total", cv.evidenceTotal === expectedTotal, `total ${after.total} h; the CV's figure ${cv.evidenceTotal === null ? "is absent" : cv.evidenceTotal === expectedTotal ? "matches" : "differs"}`),
+    f("work history: the employer's line stands confirmed, with its recorded work", cv.employerLines >= 1, `${cv.employerLines} line(s)`),
+    f("competences: evidence-backed skills on the map", cv.evidencedSkills >= 1, `${cv.evidencedSkills} skill(s)`),
+  ];
+}
+
+// ── 2. The screens ────────────────────────────────────────────────────────────────────────────
+
+/** The worker's own CV: their name, and the organizations on their history (never printed). */
+async function workerCvNames(page: Page): Promise<{ own: string[]; organizations: string[] }> {
+  return page.evaluate(() => ({
+    own: [...document.querySelectorAll('[data-testid="cv-document-header"] h1')]
+      .map((h) => (h.textContent ?? "").trim())
+      .filter(Boolean),
+    organizations: [...document.querySelectorAll('[data-testid="cv-history-node"] > span.font-display')]
+      .map((s) => (s.textContent ?? "").trim())
+      .filter(Boolean),
+  }));
 }
 
 /** Rewrite every same-origin text body before the page sees it; load no stored images. */
@@ -276,7 +380,7 @@ async function maskRendered(page: Page): Promise<void> {
   });
 }
 
-/** The privacy gate's scan: true only when no roster form is anywhere in the document. */
+/** The privacy gate's scan: true only when no original name form is anywhere in the document. */
 async function isClean(page: Page, p: Pseudonyms): Promise<{ clean: boolean; leaks: number }> {
   const { html, visible } = await page.evaluate(() => ({
     html: `${document.title}\n${document.documentElement.outerHTML}`,
@@ -349,57 +453,55 @@ async function shoot(page: Page, p: Pseudonyms, screen: string, viewport: string
   return { screen, viewport, file, privacy: "PASS", layout, status: problems.length ? "FAIL" : "PASS", reasons: problems };
 }
 
-// Owner, 2026-11-24: the worker's OWN Living CV (/cv) and the organization Living CV. The
-// organization screens stay on the company history until Lane E names the organization surface.
-const SCREENS = ["1-worker-cv", "2-worker-cv-full", "3-company-1", "4-company-2"] as const;
+// The synthetic worker's OWN Living CV only (owner 2026-12-02): the overview's first screen, the
+// whole experience block (history, hours, competences), and the confirmed work proof.
+const SCREENS = [
+  { screen: "1-cv-overview", path: "/cv?tab=overview", fullPage: false },
+  { screen: "2-cv-experience", path: "/cv?tab=experience", fullPage: true },
+  { screen: "3-cv-confirmed-proof", path: "/cv?tab=reviews", fullPage: true },
+] as const;
 
-test("LCV. de-identified Living CV screens at 1440, 390 and 375 px", async ({ browser }) => {
+test("LCV. the synthetic worker's own Living CV: facts checked, then de-identified screens at 1440, 390 and 375 px", async ({ browser }) => {
   if (!OUT || !isAbsolute(OUT) || resolve(OUT).startsWith(resolve(__dirname, "..", "..", ".."))) {
     throw new Error("PROD_QA_LCV_DIR must be an absolute directory outside the repository");
   }
   mkdirSync(OUT, { recursive: true, mode: 0o700 });
 
-  // 1. Discovery: names into memory, nothing rendered for a screen. One organization per pass.
-  const discovery = await context(browser, VIEWPORTS[0].options);
-  const page = await discovery.newPage();
-  let orgs: Array<{ id: string; name: string }> = [];
+  // 1. The synthetic facts: written by the walk, read back, checked on the CV. Nothing rendered for a screen.
+  const workerToken = await at("check the synthetic identities", async () => {
+    syntheticToken(CONFIRMER);
+    return syntheticToken(WORKER);
+  });
+  const fctx = await context(browser, WORKER, VIEWPORTS[0].options);
+  let facts: Fact[] = [];
   const people: string[] = [];
   const companies: string[] = [];
+  const keep: string[] = [];
   try {
-    orgs = await at("read the granted organizations", () => grants());
-    if (orgs.length !== 2) throw new Error(`living-cv-screens failed at: expected exactly two read grants, found ${orgs.length}`);
-    for (const [i, org] of orgs.entries()) {
-      await at(`discover organization ${i + 1}`, async () => {
-        const list = await roster(org.id);
-        people.push(...list.map((x) => x.name));
-        await served(page, historyPath(org.id), "company-history");
-        people.push(...(await peopleOnPage(page)).names);
-      });
-    }
+    const page = await fctx.newPage();
+    const before = await at("read the figures before", () => figures(page));
+    await at("record the synthetic work", () => recordSyntheticWork(page));
+    const entry = await at("read the stored entry back", () => storedEntry(workerToken));
+    const recorded = await at("read the figures after recording", () => figures(page));
+    await at("the synthetic employer confirms the entry", () => confirmAsEmployer(entry.id));
+    const after = await at("read the figures after the confirmation", () => figures(page));
+    const cv = await at("read what the Living CV shows", () => cvReading(page));
+    facts = factsOf(before, recorded, after, entry.hours, cv);
+    // The names to de-identify: the worker's own, and every organization that is not synthetic.
+    await at("discover the names on the worker's own CV", async () => {
+      await served(page, "/cv?tab=experience", "cv-document-header");
+      const w = await workerCvNames(page);
+      people.push(...w.own);
+      for (const org of w.organizations) (SYNTHETIC_ORG.test(org) ? keep : companies).push(org);
+    });
   } finally {
-    await discovery.close();
+    await fctx.close();
   }
-  // The worker's own CV: their name, and the organizations on their history.
-  if (WORKER_STATE && existsSync(WORKER_STATE)) {
-    const wctx = await context(browser, VIEWPORTS[0].options, WORKER_STATE);
-    try {
-      const wpage = await wctx.newPage();
-      await at("discover the worker's own CV", async () => {
-        await served(wpage, "/cv", "cv-document-header");
-        const w = await workerCvNames(wpage);
-        people.push(...w.own);
-        companies.push(...w.organizations);
-      });
-    } finally {
-      await wctx.close();
-    }
-  }
-  const keep = orgs.map((o) => o.name);
-  const p = buildPseudonyms(people, companies.filter((c) => !keep.includes(c)), keep);
+  const p = buildPseudonyms(people, companies, keep);
   if (p.tokens.length === 0) throw new Error("living-cv-screens failed at: no names discovered; nothing to de-identify against");
   const allow = catalogue();
 
-  // 2. Twelve screens. Each image stands alone: a failure records its reason and the next one runs.
+  // 2. Nine screens of the worker's own CV. Each image stands alone: a failure records its reason.
   const results: ScreenResult[] = [];
   const attempt = async (screen: string, viewport: string, go: () => Promise<ScreenResult>) => {
     try {
@@ -411,58 +513,32 @@ test("LCV. de-identified Living CV screens at 1440, 390 and 375 px", async ({ br
   };
   for (const vp of VIEWPORTS) {
     const fit = "fit" in vp;
-    // The worker's own Living CV, through the worker's own session.
-    if (!WORKER_SLOT) {
-      // Disabled by default: no worker screens at all, and nothing recorded for them.
-    } else if (!existsSync(WORKER_STATE)) {
-      for (const screen of [SCREENS[0], SCREENS[1]]) {
-        results.push({ screen, viewport: vp.key, file: null, privacy: "FAIL", layout: "n/a", status: "FAIL", reasons: ["not generated: the chosen worker session was not minted"] });
-      }
-    } else {
-      const wctx = await context(browser, vp.options, WORKER_STATE);
-      await deidentify(wctx, p, allow);
-      const wview = await wctx.newPage();
-      try {
-        await attempt(SCREENS[0], vp.key, async () => {
-          step = `${vp.key}: worker Living CV`;
-          await served(wview, "/cv", "cv-document-header");
-          return shoot(wview, p, SCREENS[0], vp.key, false, fit);
-        });
-        await attempt(SCREENS[1], vp.key, async () => {
-          step = `${vp.key}: worker Living CV, whole page`;
-          await served(wview, "/cv", "cv-document-header");
-          return shoot(wview, p, SCREENS[1], vp.key, true, fit);
-        });
-      } finally {
-        await wctx.close();
-      }
-    }
-    const ctx = await context(browser, vp.options);
+    const ctx = await context(browser, WORKER, vp.options);
     await deidentify(ctx, p, allow);
     const view = await ctx.newPage();
     try {
-      await attempt(SCREENS[2], vp.key, async () => {
-        step = `${vp.key}: first organization's company Living CV`;
-        await served(view, historyPath(orgs[0]!.id), "company-history");
-        return shoot(view, p, SCREENS[2], vp.key, true, fit);
-      });
-      await attempt(SCREENS[3], vp.key, async () => {
-        step = `${vp.key}: second organization's company Living CV`;
-        await served(view, historyPath(orgs[1]!.id), "company-history");
-        return shoot(view, p, SCREENS[3], vp.key, true, fit);
-      });
+      for (const s of SCREENS) {
+        await attempt(s.screen, vp.key, async () => {
+          step = `${vp.key}: ${s.screen}`;
+          await served(view, s.path, "cv-document-header");
+          return shoot(view, p, s.screen, vp.key, s.fullPage, fit);
+        });
+      }
     } finally {
       await ctx.close();
     }
   }
 
-  // 3. The manifest: every screen with PASS or FAIL and its reason. It names no person and no
-  //    organization, and it is encrypted together with the images.
-  // `expected`: 6 organization screens, or 12 with the worker's own CV.
-  const expected = VIEWPORTS.length * (WORKER_SLOT ? 4 : 2);
-  writeFileSync(join(OUT, "manifest.json"), JSON.stringify({ expected, screens: results }, null, 2), { mode: 0o600 });
+  // 3. The manifest: every screen with PASS or FAIL and its reason, and every fact checked. It names
+  //    no person and no organization, and it is encrypted together with the images.
+  const expected = VIEWPORTS.length * SCREENS.length;
+  writeFileSync(join(OUT, "manifest.json"), JSON.stringify({ expected, screens: results, facts }, null, 2), { mode: 0o600 });
+  const failedFacts = facts.filter((f) => f.status === "FAIL");
   const failed = results.filter((r) => r.status === "FAIL");
-  if (failed.length > 0) {
-    throw new Error(`living-cv-screens: ${failed.length} of ${results.length} screens FAIL: ${failed.map((r) => `${r.screen}-${r.viewport}`).join(", ")} (reasons in the encrypted manifest)`);
+  if (failedFacts.length > 0 || failed.length > 0) {
+    throw new Error(
+      `living-cv-screens: facts FAIL ${failedFacts.length} of ${facts.length}${failedFacts.map((f) => `\n  - ${f.fact}: ${f.detail}`).join("")}` +
+        `\nscreens FAIL ${failed.length} of ${results.length}: ${failed.map((r) => `${r.screen}-${r.viewport}`).join(", ")} (reasons in the encrypted manifest)`,
+    );
   }
 });

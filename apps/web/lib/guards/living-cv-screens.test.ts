@@ -3,12 +3,17 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * THE OWNER'S LIVING CV SCREENS LEAK NOTHING (coordinator order 2026-11-23, owner-approved).
+ * THE LIVING CV SCREENS LEAK NOTHING (coordinator order 2026-11-23; owner decision 2026-12-02).
  *
- * `prod-living-cv-screens` photographs REAL production pages through a read-only synthetic
- * account. The repository is public and its artefacts are readable by any signed-in GitHub user,
- * so the rules are pinned here:
- *   - the walk never presses a save, export, send or confirm control;
+ * Owner 2026-12-02: the screens use ONLY a synthetic profile, never a real worker's name, contact,
+ * photo or identifier, and the walk checks that the Living CV shows the actual work history, hours,
+ * competences and confirmed work evidence. `prod-living-cv-screens` therefore photographs only the
+ * synthetic cast worker's OWN /cv, after writing its own synthetic entry and having the synthetic
+ * employer confirm it. The repository is public and its artefacts are readable by any signed-in
+ * GitHub user, so the rules are pinned here:
+ *   - nobody else's CV, no organization page, no read grant: the worker's own /cv only;
+ *   - the only writes are the synthetic worker's one journal entry and the synthetic employer's
+ *     confirmation of it; the screens press nothing;
  *   - names are rewritten in every same-origin body BEFORE rendering, and a page that still holds
  *     one is a failure without a screenshot;
  *   - nothing that names a person or an organization reaches the log: no text locators, no text
@@ -33,13 +38,42 @@ function stepBlock(name: string): string {
   return workflow.slice(at, next === -1 ? undefined : next);
 }
 
-describe("the walk is read-only and prints no names", () => {
-  it("presses no save, export, send, submit, confirm or delete control", () => {
-    expect(spec).not.toMatch(/getByTestId\([^)]*(save|export|send|submit|confirm|delete|approve|decide)/i);
+const fnBody = (name: string): string => {
+  const at = spec.indexOf(name);
+  expect(at, name).toBeGreaterThan(-1);
+  const next = spec.indexOf("\n}\n", at);
+  return spec.slice(at, next);
+};
+
+describe("the walk writes only its own synthetic facts and prints no names", () => {
+  it("writes only inside recordSyntheticWork and confirmAsEmployer; the screens press nothing", () => {
+    const record = fnBody("async function recordSyntheticWork");
+    const confirm = fnBody("async function confirmAsEmployer");
+    const rest = spec.replace(record, "").replace(confirm, "");
+    // A control, not a reading: "cv-confirmed-work" is a figure the walk reads.
+    expect(rest).not.toMatch(/getByTestId\([^)]*(save|export|send|submit|confirm(?!ed)|delete|approve|decide)/i);
+    expect(rest).not.toMatch(/\.click\(|\.fill\(|method: "(POST|PATCH|DELETE)"/);
     expect(spec).not.toMatch(/getByRole\(\s*["']button["']\s*,\s*\{\s*name/);
-    // The only clicks: the workspace chip's button and a workspace option.
-    const clicks = spec.match(/\.click\(/g) ?? [];
-    expect(clicks.length).toBeLessThanOrEqual(4);
+    // The entry: three presses of the journal's own form (understand, review, store).
+    expect((record.match(/\.click\(/g) ?? []).length).toBe(3);
+    // The confirmation: the review RPC, as the synthetic employer, approve only.
+    expect(confirm).toMatch(/rpc\/review_journal_entry", syntheticToken\(CONFIRMER\)/);
+    expect(confirm).toMatch(/p_decision: "approved"/);
+    expect((spec.match(/method: "POST"/g) ?? []).length).toBe(1);
+  });
+
+  it("acts only as the allowlisted synthetic cast: the worker and its synthetic employer", () => {
+    expect(spec).toMatch(/const WORKER = "worker";/);
+    expect(spec).toMatch(/const CONFIRMER = "owner";/);
+    expect(spec).toMatch(/\[WORKER\]: PROD_QA_SECOND_WORKER_EMAIL, \[CONFIRMER\]: PROD_QA_OWNER_EMAIL/);
+    expect(spec).toMatch(/claims\.email !== SLOT_IDENTITY\[slot\]\) throw new Error\("not the synthetic identity"\)/);
+    // Every browser context is the synthetic worker's own session.
+    expect(spec.match(/context\(browser, [A-Z]+/g)).toEqual(["context(browser, WORKER", "context(browser, WORKER"]);
+    // The identities are checked before anything is written or opened.
+    const run = spec.slice(spec.indexOf('test("LCV.'));
+    expect(run.indexOf("check the synthetic identities")).toBeGreaterThan(-1);
+    expect(run.indexOf("check the synthetic identities")).toBeLessThan(run.indexOf("record the synthetic work"));
+    expect(run.indexOf("check the synthetic identities")).toBeLessThan(run.indexOf("newPage("));
   });
 
   it("never matches or asserts page text and never logs", () => {
@@ -83,23 +117,53 @@ describe("the walk is read-only and prints no names", () => {
     expect(lib).toMatch(/\[3-6\]\\d\{10\}/);
   });
 
-  it("shoots the worker's OWN Living CV with a chosen worker session, and the organization through the grant", () => {
-    expect(spec).toMatch(/rpc\/my_history_read_grants_v1/);
-    expect(spec).toMatch(/\/dashboard\/company\/history\?org=\$\{encodeURIComponent\(orgId\)\}/);
-    // Owner 2026-11-24: the worker screens are /cv, never the historical person card.
-    expect(spec).toMatch(/served\(wview, "\/cv", "cv-document-header"\)/);
-    expect(spec).not.toMatch(/\/dashboard\/company\/people\/\$\{personId\}/);
-    // The worker is a parameter (a minted synthetic slot), never minted for a real person.
-    expect(spec).toMatch(/PROD_QA_LCV_WORKER_SLOT/);
-    // Disabled by default (owner 2026-11-24): unset, no worker screen is taken or recorded.
-    expect(spec).toMatch(/if \(!WORKER_SLOT\) \{\n\s+\/\/ Disabled by default/);
-    expect(spec).toMatch(/const expected = VIEWPORTS\.length \* \(WORKER_SLOT \? 4 : 2\)/);
-    expect(spec).not.toMatch(/workspace-chip|workspace-option|"\/dashboard\/company\/people"\)/);
-    // A page the grant was not served (redirect, hidden) is a FAIL without an image.
-    expect(spec).toMatch(/redirected: the page was not served to the grant/);
-    // An "unavailable" read under the same root is not a screen either.
-    expect(spec).toMatch(/\[data-testid="company-person"\]\[data-state="unavailable"\]/);
-    expect(spec).toMatch(/company-work-history-unavailable/);
+  it("photographs ONLY the synthetic worker's own /cv; no grant, no other person, no organization page", () => {
+    // Owner 2026-12-02: the earlier grant-based reads of real organizations are gone.
+    expect(spec).not.toMatch(/my_history_read_grants_v1|organization_people|\/dashboard\/company\/|PROD_QA_LCV_WORKER_SLOT|"livingcv"/);
+    expect(spec).not.toMatch(/workspace-chip|workspace-option/);
+    const screensAt = spec.indexOf("const SCREENS = [");
+    const screens = spec.slice(screensAt, spec.indexOf("] as const;", screensAt));
+    const paths = [...screens.matchAll(/path: "([^"]+)"/g)].map((m) => m[1]);
+    expect(paths).toEqual(["/cv?tab=overview", "/cv?tab=experience", "/cv?tab=reviews"]);
+    expect(spec).toMatch(/await served\(view, s\.path, "cv-document-header"\)/);
+    expect(spec).toMatch(/const expected = VIEWPORTS\.length \* SCREENS\.length/);
+    // A page not served to the synthetic worker (redirect, hidden, unreadable) is a FAIL without an image.
+    expect(spec).toMatch(/redirected: the page was not served to the synthetic worker/);
+    expect(spec).toMatch(/\[data-testid="cv-not-worker"\]/);
+    // Its own name is pseudonymised; an organization that is not QA-SYNTHETIC is pseudonymised too.
+    expect(spec).toContain("const SYNTHETIC_ORG = /^QA-SYNTHETIC\\b/;");
+    expect(spec).toContain("(SYNTHETIC_ORG.test(org) ? keep : companies).push(org)");
+    expect(spec).toContain("buildPseudonyms(people, companies, keep)");
+  });
+
+  it("checks the CV against the walk's own synthetic facts (owner 2026-12-02)", () => {
+    const facts = fnBody("function factsOf");
+    for (const name of [
+      "entry stored with its hours",
+      "work history: one more journal entry",
+      "hours (decision 0025): every hour once",
+      "hours (decision 0025): a confirmation adds no hours",
+      "confirmed evidence: one more confirmed entry",
+      "hours on the CV: the same decision-0025 total",
+      "work history: the employer's line stands confirmed, with its recorded work",
+      "competences: evidence-backed skills on the map",
+    ]) {
+      expect(facts, name).toContain(`"${name}"`);
+    }
+    // The decision-0025 figure: work in numbers renders deriveProfessionalExperience's total, and the
+    // CV must show the same total, formatted exactly as the page formats it.
+    expect(spec).toContain('getByTestId("wi-experience-total")');
+    expect(spec).toContain('getAttribute("data-hours")');
+    expect(facts).toContain('formatDuration(roundHours(after.total), "hours", durationLocale(LOCALE), { splitFractions: false })');
+    const page = read("app/[locale]/cv/page.tsx");
+    expect(page).toContain('formatDuration(roundHours(h), "hours", durationLocale(locale), { splitFractions: false })');
+    expect(page).toContain("totalValue={premiumHours(experience?.ledger.total ?? 0)}");
+    const scale = read("components/app/work-in-numbers/experience-scale.tsx");
+    expect(scale).toContain("const experience = deriveProfessionalExperience(");
+    expect(scale).toContain('"data-hours": total.total');
+    // A failed fact fails the walk and is reported by name and numbers only.
+    expect(spec).toContain("failedFacts.length > 0 || failed.length > 0");
+    expect(spec).toContain("JSON.stringify({ expected, screens: results, facts }");
   });
 
   it("loads no stored photos or documents", () => {
@@ -137,7 +201,7 @@ describe("the workflow publishes only ciphertext", () => {
     expect(enc).toMatch(/shred -u/);
     expect(enc).toMatch(/no manifest/);
     expect(enc).toMatch(/s\.privacy === "PASS" && s\.file/);
-    expect(enc).toMatch(/\(m\.expected === 6 \|\| m\.expected === 12\) && m\.screens\.length === m\.expected/);
+    expect(enc).toMatch(/m\.expected === 9 && m\.screens\.length === m\.expected/);
     expect(enc).toMatch(/!ok \|\| stray\.length > 0/);
     expect(enc).toMatch(/zip -q -X "\$LCV_TMP\/lcv\.zip" manifest\.json/);
     expect(enc).toMatch(/openssl rand -hex 32/);
@@ -169,12 +233,14 @@ describe("the workflow publishes only ciphertext", () => {
     expect(tick.indexOf("One-shot pairs first")).toBeLessThan(tick.indexOf("today's cap reached"));
   });
 
-  it("the account is created only by the owner's provisioning workflow, never by a walk", () => {
+  it("no account is created and the read-grant account is no longer minted for the walk", () => {
     const prov = read("../../.github/workflows/prod-qa-fresh-provision.yml");
     expect(prov).toMatch(/OWNER-DISPATCH ONLY/);
-    expect(prov).toMatch(/- livingcv\n/);
-    expect(prov).toMatch(/targets="qa\.livingcv\+read1@labourmarket\.ai"/);
-    expect(workflow).toMatch(/mint_existing "qa\.livingcv\+read1@labourmarket\.ai" livingcv/);
+    // Owner 2026-12-02: the screens use the synthetic cast, minted by every walk run.
+    expect(workflow).not.toMatch(/mint_existing "qa\.livingcv\+read1@labourmarket\.ai"/);
+    expect(workflow).not.toMatch(/PROD_QA_LCV_WORKER_SLOT/);
+    expect(workflow).toMatch(/mint "qa\.worker\+multiw@labourmarket\.ai"\s+worker/);
+    expect(workflow).toMatch(/mint "qa\.owner\+multiw@labourmarket\.ai"\s+owner/);
   });
 
   it("a failure names one fixed cause from the walk's own vocabulary, never the error's text", () => {
