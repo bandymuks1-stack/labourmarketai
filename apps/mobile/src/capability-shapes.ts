@@ -536,6 +536,14 @@ export function asksState(p: WorkerProject): "ok" | "unavailable" | "not_read" |
   return read;
 }
 
+/** `calendar.agenda.get` — the agenda summary the web chat answers with,
+ *  already written in the caller's language, plus the real conflict count. */
+export type CalendarAgendaData = {
+  readonly kind: "summary";
+  readonly text: string;
+  readonly conflictCount: number;
+};
+
 export type WorkerProjectsData =
   | {
       readonly kind: "ok";
