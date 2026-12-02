@@ -148,8 +148,11 @@ async function readWorkerSummary(): Promise<WorkerEvidenceSummary | null | "unav
       hasWorkNeedContext: false,
     });
     return buildWorkerEvidenceSummary(report);
-  } catch {
+  } catch (err) {
     // A thrown read did not answer: never "no summary exists" (decision 0022).
+    // Logged (the error's kind only, never its message) so a code bug is
+    // visible rather than hidden behind "cannot be read".
+    console.error("[assist] worker summary read threw:", err instanceof Error ? err.name : typeof err);
     return "unavailable";
   }
 }

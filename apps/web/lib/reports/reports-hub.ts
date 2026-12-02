@@ -214,7 +214,10 @@ async function readWorkerEvidence(): Promise<WorkerEvidenceFigures | null | "una
       journalEntries: byKey.workEntrySummary?.metrics.entries ?? null,
       confirmations: byKey.workEntrySummary?.metrics.confirmations ?? null,
     };
-  } catch {
+  } catch (err) {
+    // Logged so a code bug never hides behind "cannot be read": the error's
+    // kind only — never its message, which may carry row data.
+    console.error("[reports] worker evidence read threw:", err instanceof Error ? err.name : typeof err);
     return "unavailable";
   }
 }

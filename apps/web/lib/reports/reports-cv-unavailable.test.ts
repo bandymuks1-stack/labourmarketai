@@ -21,6 +21,18 @@ describe("reports, assist and the chat: an unreadable CV is not 'no evidence'", 
     expect(assist).toContain('workerSummaryUnavailable: workerSummary === "unavailable",');
   });
 
+  it("a thrown read is logged by its kind only, never its message", () => {
+    for (const [file, tag] of [
+      [["lib", "reports", "reports-hub.ts"], "[reports] worker evidence read threw:"],
+      [["lib", "assist", "assist.ts"], "[assist] worker summary read threw:"],
+    ] as const) {
+      const src = read(...file);
+      expect(src).toContain(`console.error("${tag}", err instanceof Error ? err.name : typeof err);`);
+      expect(src).not.toContain(`console.error("${tag}", err)`);
+      expect(src).not.toMatch(/err\.message/);
+    }
+  });
+
   it("each surface says it could not be read before any 'empty' line", () => {
     const page = read("app", "[locale]", "dashboard", "reports", "page.tsx");
     expect(page.indexOf("reports-worker-evidence-unavailable")).toBeGreaterThan(-1);
