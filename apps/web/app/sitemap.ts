@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
 import { activeLocales } from "@/lib/i18n/config";
+import { WORKER_GUIDES, guideHreflang, guideUrl } from "@/lib/seo/worker-guides";
 import { localizedUrl, hreflangAlternates } from "@/lib/seo/metadata";
 import { SUPPORTED_COUNTRIES, isCountryPageIndexable } from "@/lib/labour-market/country-evidence";
 import { isVisionPublic } from "@/lib/config/vision-publication";
 import { localesPublishingAnyAnswer, publishedCategories } from "@/lib/answer-engine/publishing";
 import { EMPLOYER_INTENT_PATHS, EMPLOYER_MARKET_PATHS } from "@/lib/marketing/employer-markets";
-import { WORKER_GUIDES, guideHreflang, guideUrl } from "@/lib/seo/worker-guides";
 
 /**
  * /sitemap.xml — only public, indexable marketing pages, on the apex
@@ -97,21 +97,6 @@ function answerCategoryEntries(): MetadataRoute.Sitemap {
   return entries;
 }
 
-/**
- * Worker acquisition guides (lib/seo/worker-guides.ts). Each guide exists in
- * ONE content language under ONE UI locale, so it is emitted once — never per
- * active locale (every other locale 404s) — with the hreflang cluster of the
- * same guide in its other languages.
- */
-function workerGuideEntries(): MetadataRoute.Sitemap {
-  return WORKER_GUIDES.map((g) => ({
-    url: guideUrl(g),
-    changeFrequency: "monthly",
-    priority: 0.7,
-    alternates: { languages: guideHreflang(g) },
-  }));
-}
-
 /** The questions hub, in each language where it lists at least one answer. A
  *  locale whose answers all await review shows an empty hub, which is marked
  *  noindex and must not be advertised here either. */
@@ -133,6 +118,21 @@ function answerHubEntries(): MetadataRoute.Sitemap {
 const COUNTRY_PATHS: readonly string[] = SUPPORTED_COUNTRIES.filter(isCountryPageIndexable).map(
   (c) => `/labour-market/${c.toLowerCase()}`,
 );
+
+/**
+ * Worker acquisition guides (lib/seo/worker-guides.ts). Each guide exists in
+ * ONE content language under ONE UI locale, so it is emitted once — never per
+ * active locale (every other locale 404s) — with the hreflang cluster of the
+ * same guide in its other languages.
+ */
+function workerGuideEntries(): MetadataRoute.Sitemap {
+  return WORKER_GUIDES.map((g) => ({
+    url: guideUrl(g),
+    changeFrequency: "monthly",
+    priority: 0.7,
+    alternates: { languages: guideHreflang(g) },
+  }));
+}
 
 /** Core cross-sector audience pages — prioritised over secondary pages. */
 const CORE_PATHS: readonly string[] = [

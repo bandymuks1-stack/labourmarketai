@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { GUIDE_CHROME } from "@/content/worker-guides/professions";
+import { GUIDE_LANGUAGES, guidesInLanguage } from "@/lib/seo/worker-guides";
 import { buildPageMetadataFor } from "@/lib/seo/metadata";
 import { Link } from "@/lib/i18n/navigation";
 import { AuthCtaLink } from "@/components/layouts/auth-cta-link";
-import { GUIDE_CHROME } from "@/content/worker-guides/professions";
-import { GUIDE_LANGUAGES, guidesInLanguage } from "@/lib/seo/worker-guides";
 import { WORKER_PROFILE_DOOR_HREF } from "@/lib/marketing/worker-profile-door";
 
 export async function generateMetadata({
