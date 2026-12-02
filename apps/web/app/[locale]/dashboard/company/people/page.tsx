@@ -1,6 +1,6 @@
 import { actsAsAgency } from "@/lib/company/agency-capability";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { ClipboardList, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
+import { ClipboardList, ListTree, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
 import { OfferNoticePanel } from "../offer-notice-panel";
 
 import { Link } from "@/lib/i18n/navigation";
@@ -23,6 +23,7 @@ import { getOrgMembersData, readOrgMemberReviewSelection } from "@/lib/operation
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import { getTeamBrigadesData } from "@/lib/company/team-brigades";
+import { CompanyTeamStructure } from "@/components/app/organization/company-team-structure";
 import { listManagedProjects } from "@/lib/projects/projects";
 import { getWorkerReadiness } from "@/lib/company/worker-readiness";
 import { getManagerEvidence } from "@/lib/operations/manager-evidence";
@@ -232,6 +233,8 @@ export default async function CompanyPeoplePage({
   const availableViews = {
     menu: true,
     team: true,
+    // The company -> teams -> people tree: its own block (decision 0034).
+    structure: true,
     import: Boolean(capabilityOrgId),
     members: Boolean(orgMembers || managerEvidence),
     employment: Boolean(orgMembers),
@@ -243,6 +246,7 @@ export default async function CompanyPeoplePage({
       (key) => key === requestedView && availableViews[key],
     ) ?? "team";
   const showTeam = view === "team";
+  const showStructure = view === "structure";
   const showImport = availableViews.import && (view === "import" || view === "more");
 
   // WAVE B: everything below needs only wave A's answers, so it runs together.
@@ -295,7 +299,7 @@ export default async function CompanyPeoplePage({
         })
       : null,
     // An inaccessible focused view falls back to the authorized team view.
-    showTeam ? initialBrigades ?? getTeamBrigadesData() : null,
+    showTeam || showStructure ? initialBrigades ?? getTeamBrigadesData() : null,
     showTeam ? initialProjects ?? listManagedProjects() : [],
   ]);
   // ORG-2: the ONE agency rule (type OR declared workforce role).
@@ -390,6 +394,7 @@ export default async function CompanyPeoplePage({
   const titles = {
     menu: t("title"),
     team: workersLabels.title,
+    structure: tBrigades("structure.title"),
     import: tImport("title"),
     members: orgMembers ? orgMembersLabels.title : tManagerEvidence("title"),
     employment: tLifecycle("title"),
@@ -410,6 +415,7 @@ export default async function CompanyPeoplePage({
     "company-invitations": "team",
     "team-brigades": "team",
     operations: "team",
+    "company-team-structure": "structure",
     ...(availableViews.import ? {
       "people-import-section": "import",
       "people-import": "import",
@@ -476,6 +482,14 @@ export default async function CompanyPeoplePage({
             prefetch: false,
             testId: "company-people-brigades-card",
           },
+          {
+            key: "structure",
+            icon: ListTree,
+            label: tBrigades("structure.title"),
+            href: `${PEOPLE_HREF}?view=structure`,
+            prefetch: false,
+            testId: "company-people-structure-card",
+          },
           ...(inviteCard && !isStaffingAgency ? [inviteCard] : []),
           ...(availableViews.import ? [{
             key: "import",
@@ -508,6 +522,19 @@ export default async function CompanyPeoplePage({
       <HashTabRedirect tabByAnchor={tabByAnchor} current={view} param="view" />
 
       {showTeam && inviteLeads && inviteCard && <PremiumActionDeck ariaLabel={workersLabels.title} items={[inviteCard]} />}
+
+      {showStructure ? (
+        <div id="company-team-structure" className="scroll-mt-20" data-testid="company-people-structure-view">
+          {teamBrigades?.applied ? (
+            <CompanyTeamStructure
+              organizationName={(companyRow.displayName || companyRow.legalName || "").trim()}
+              teams={teamBrigades.teams}
+            />
+          ) : (
+            <TeamRosterEmptyState variant={isStaffingAgency ? "agency" : "company"} />
+          )}
+        </div>
+      ) : null}
 
       {showTeam ? (
         <div className="flex flex-col gap-6" data-testid="company-people-team-view">
