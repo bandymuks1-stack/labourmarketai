@@ -45,6 +45,10 @@ export type ReferralRow = {
   /** The LAST failure's class (candidates v4). Only a send that provably never left may be sent
    *  again; an UNKNOWN_OUTCOME (or an unclassified old failure) is reconciled first. */
   readonly failureClass?: string | null;
+  /** The partner's lead id and the stored token hash (candidates v5): the token is re-derived
+   *  from them so a reprocess re-sends the link the partner already showed (review L4). */
+  readonly reference?: string | null;
+  readonly tokenHash?: string | null;
 };
 
 export type ExclusionReason =
@@ -121,7 +125,8 @@ export function selectReprocessCandidates(
 
 export type ReprocessDeps = {
   readonly emailConfigured: () => boolean;
-  readonly mintToken: () => { token: string; hash: string };
+  /** The token for THIS row: the one already issued when it can be re-derived, else fresh. */
+  readonly mintToken: (row: ReferralRow) => { token: string; hash: string };
   /** `reissue_external_referral_v1` — returns 'ok' or the refusal. */
   readonly reissue: (invitationId: string, tokenHash: string) => Promise<string>;
   readonly buildLink: (locale: string, token: string) => string;
@@ -180,7 +185,7 @@ export async function reprocessExternalReferrals(
   let failed = 0;
   const refused: Record<string, number> = {};
   for (const row of batch) {
-    const { token, hash } = deps.mintToken();
+    const { token, hash } = deps.mintToken(row);
     const verdict = await deps.reissue(row.id, hash);
     if (verdict !== "ok") {
       refused[verdict] = (refused[verdict] ?? 0) + 1;

@@ -130,6 +130,7 @@ const EXPECTED_EVENTS = [
   "invitation_created",
   "invitation_opened",
   "invitation_declined",
+  "invitation_accept_failed",
   "external_referral_received",
   // Worker → real vacancy → interest → Nonstop commercial handoff (2026-09-17).
   "recognition_suggested",
