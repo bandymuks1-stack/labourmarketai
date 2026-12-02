@@ -203,6 +203,10 @@ describe("purge over the wire — the installed storage-js, the documented endpo
   const realClient = () =>
     createClient(URL_, KEY, {
       auth: { autoRefreshToken: false, persistSession: false },
+      // CI runs Node 20, which has no native WebSocket: the realtime client
+      // refuses to construct without a transport. Storage never uses it, so a
+      // never-opened stand-in is enough.
+      realtime: { transport: class {} as never },
       global: {
         fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
           const h = new Headers(init?.headers);
