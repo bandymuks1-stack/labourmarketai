@@ -19,7 +19,10 @@ import {
 } from "@/lib/communication/attachment-model";
 import { isContactAuthority, type ContactAuthority } from "@/lib/communication/contact-authority";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { purgeConversationAttachmentCdn } from "@/lib/communication/attachment-cdn-purge";
+import {
+  purgeConversationAttachmentCdn,
+  readConversationAttachmentPaths,
+} from "@/lib/communication/attachment-cdn-purge";
 import { emitMessageReceivedNotifications } from "@/lib/notifications/event-emitters";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -431,10 +434,21 @@ export async function removeConversationParticipantCore(
     console.error("[communication] remove participant failed:", error.code ?? "unknown");
     return participantRpcFailure(error);
   }
-  // The grant is already gone. The CDN purge runs in the background so the
+  const answer = { ok: true as const, data: { status: data === "already_revoked" ? ("already_revoked" as const) : ("ok" as const) } };
+  // The grant is already gone. The thread's file paths are read with the
+  // CALLER's session: the service role has no grant on the attachments table,
+  // so a service-client read is refused (42501) and nothing would be purged.
+  // The caller (the creator or a platform admin; the database allows no one
+  // else) still reads every file after the revoke. The read never throws.
+  const read = await readConversationAttachmentPaths(caller.supabase, input.conversationId);
+  if (!read) {
+    console.error("[communication] attachment CDN purge error: paths not read");
+    return answer;
+  }
+  // The purge (service key, Storage only) runs in the background so the
   // removal answers at once; its outcome is logged (counts only), never fatal.
   void Promise.resolve()
-    .then(() => purgeConversationAttachmentCdn(input.conversationId))
+    .then(() => purgeConversationAttachmentCdn(input.conversationId, read))
     .then((r) => {
       if (r.status === "partial" || r.status === "error") {
         console.error(`[communication] attachment CDN purge ${r.status}: purged ${r.purged}, failed ${r.failed}`);
@@ -443,7 +457,7 @@ export async function removeConversationParticipantCore(
     .catch(() => {
       console.error("[communication] attachment CDN purge failed to start");
     });
-  return { ok: true, data: { status: data === "already_revoked" ? "already_revoked" : "ok" } };
+  return answer;
 }
 
 /**
