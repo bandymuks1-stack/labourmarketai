@@ -19,8 +19,12 @@ import { MAX_DELIVERY_ATTEMPTS } from "@/lib/email/delivery-failure";
  *   - the database's own `resend_limit` (3 reissues) equals the retry budget
  *     here (MAX_DELIVERY_ATTEMPTS = 1 + 3); when it refuses, the row is
  *     dead-lettered with that reason, never retried again;
- *   - a recipient who already OPENED the link is never retried: a retry
- *     rotates the token and would break the link they hold.
+ *   - a recipient who already OPENED the link is never retried;
+ *   - the retry re-sends the SAME link (P4, 2026-11-30): `mintToken` gets the
+ *     row and returns the token the intake derived for that lead
+ *     (lib/invitations/referral-invite-token.ts), so the `inviteUrl` the
+ *     partner already showed stays valid. Only a row minted before that change
+ *     (random token) still gets a fresh one.
  *
  * Circuit breaker — ISOLATED to this partner-referral retry run (owner correction 2026-11-13
  * item 5). It is per-run state only: nothing is persisted, no global flag is set, and no other
@@ -43,11 +47,18 @@ export type RetryCandidate = {
   readonly locale: string | null;
   /** Attempts already made (≥ 1 for a row that failed once). */
   readonly attempts: number;
+  /** Partner source and lead id (candidates v2) — what the token is derived from. */
+  readonly sourceSlug?: string | null;
+  readonly reference?: string | null;
+  /** The stored sha256 of the current token (candidates v2). */
+  readonly tokenHash?: string | null;
 };
 
 export type RetryDeps = {
   readonly emailConfigured: () => boolean;
-  readonly mintToken: () => { token: string; hash: string };
+  /** The token to send for THIS row — the one already issued when it can be
+   *  re-derived (the link stays valid), else a fresh one. */
+  readonly mintToken: (row: RetryCandidate) => { token: string; hash: string };
   readonly reissue: (invitationId: string, tokenHash: string) => Promise<string>;
   readonly buildLink: (locale: string, token: string) => string;
   readonly send: (to: string, locale: string, link: string) => Promise<TransactionalSendResult>;
@@ -124,7 +135,7 @@ export async function retryDueDeliveries(
       deadLettered += 1;
       continue;
     }
-    const { token, hash } = deps.mintToken();
+    const { token, hash } = deps.mintToken(row);
     const verdict = await deps.reissue(row.id, hash);
     if (verdict !== "ok") {
       refused[verdict] = (refused[verdict] ?? 0) + 1;
