@@ -21,9 +21,10 @@ import { isInterestWithdrawn } from "@/lib/scouting/candidate-actionability";
  * included (withdrawn rows are never hidden from them).
  */
 
-/** A table that is not installed yet answers "no rows" honestly — the same
- *  two codes scouting's own interest read treats so. */
-const TABLE_ABSENT = new Set(["42P01", "PGRST205"]);
+/** Only a table that is not installed (42P01) answers "no rows". Anything
+ *  else — including a schema-cache miss (PGRST205) on a table that does
+ *  exist — is a read that did not answer, and the gate fails closed. */
+const TABLE_ABSENT = new Set(["42P01"]);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(c: SupabaseClient): any {

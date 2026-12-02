@@ -102,6 +102,8 @@ describe("the pair reader", () => {
   it("a failed or thrown read is unreadable, never 'still raised'", async () => {
     answers.demand_interest_signals = { data: null, error: { code: "57014" } };
     expect(await interestGateForEmployerAction(supabase as never, "need-1", "worker-1")).toBe("unreadable");
+    answers.demand_interest_signals = { data: null, error: { code: "PGRST205" } };
+    expect(await interestGateForEmployerAction(supabase as never, "need-1", "worker-1")).toBe("unreadable");
     answers.demand_interest_signals = () => {
       throw new Error("network");
     };
@@ -145,8 +147,8 @@ describe("contact (company.contact-worker, scouting button)", () => {
   it("the existing gates still decide first (shortlist)", async () => {
     answers.demand_shortlist = { data: null, error: null };
     answers.demand_interest_signals = { data: { status: "withdrawn" }, error: null };
-    expect(await contact()).toMatchObject({ ok: false });
-    expect(await contact()).not.toEqual({ ok: false, reason: "worker_withdrew" });
+    expect(await contact()).toEqual({ ok: false, reason: "not_shortlisted" });
+    expect(conversationsOpened).toEqual([]);
   });
 });
 
@@ -163,6 +165,13 @@ describe("booking proposal (company.propose-booking, scouting button)", () => {
     expect(r).toEqual({ kind: "refused", reason: "worker-withdrew" });
     expect(rpcCalls).toEqual([]);
     expect(proposeOutcomeState(r)).toBe("refused_withdrew");
+  });
+
+  it("a declined proposal keeps its own answer first", async () => {
+    answers.booking_requests = { data: { status: "declined" }, error: null, count: 0 };
+    answers.demand_interest_signals = { data: { status: "withdrawn" }, error: null };
+    expect(await propose()).toEqual({ kind: "refused", reason: "already-answered" });
+    expect(rpcCalls).toEqual([]);
   });
 
   it("an unread hand is refused before the RPC", async () => {
