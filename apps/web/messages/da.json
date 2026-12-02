@@ -14872,6 +14872,7 @@
       "voiceOpen": "Tal",
       "voiceBareYes": "Et udtalt “ja” er ikke en bekræftelse. Tryk på knappen på kortet for at bekræfte, eller sig, hvad du vil gøre.",
       "teamOffersIntro": "Hold og virksomheder, der har tilbudt sig til dine behov:",
+      "teamOffersUnavailable": "Ikke alle tilbud fra brigader og virksomheder kunne læses lige nu, så listen kan være ufuldstændig. Prøv igen eller åbn kandidaterne.",
       "teamOfferStatusAgreed": "aftalt i princippet",
       "chipTeamOfferAgree": "Aftal i princippet",
       "chipTeamOfferThread": "Skriv",

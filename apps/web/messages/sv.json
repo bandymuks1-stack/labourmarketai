@@ -15333,6 +15333,7 @@
       "voiceOpen": "Tala",
       "voiceBareYes": "Ett uttalat ”ja” är ingen bekräftelse. Tryck på knappen på kortet för att bekräfta, eller säg vad du vill göra.",
       "teamOffersIntro": "Arbetslag och företag som erbjudits för dina förfrågningar:",
+      "teamOffersUnavailable": "Alla erbjudanden från brigader och företag kunde inte läsas just nu, så listan kan vara ofullständig. Försök igen eller öppna kandidaterna.",
       "teamOfferStatusAgreed": "överenskommet i princip",
       "chipTeamOfferAgree": "Kom överens i princip",
       "chipTeamOfferThread": "Skriv",

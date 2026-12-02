@@ -15333,6 +15333,7 @@
       "voiceOpen": "Sprechen",
       "voiceBareYes": "Ein gesprochenes „Ja“ ist keine Bestätigung. Bestätigen Sie mit der Schaltfläche auf der Karte oder sagen Sie, was Sie tun möchten.",
       "teamOffersIntro": "Teams und Unternehmen, die sich für Ihren Bedarf angeboten haben:",
+      "teamOffersUnavailable": "Die Angebote von Brigaden und Firmen konnten gerade nicht alle gelesen werden; diese Liste kann unvollständig sein. Versuchen Sie es erneut oder öffnen Sie die Kandidaten.",
       "teamOfferStatusAgreed": "grundsätzlich vereinbart",
       "chipTeamOfferAgree": "Grundsätzlich zustimmen",
       "chipTeamOfferThread": "Schreiben",

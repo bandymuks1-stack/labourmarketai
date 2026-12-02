@@ -584,6 +584,8 @@ export type ChatLabels = {
   offerDeclined: string;
   offerDecisionFailed: string;
   teamOffersIntro: string;
+  /** The team-offer read did not answer: never shown as "nobody offered". */
+  teamOffersUnavailable: string;
   teamOfferStatusAgreed: string;
   chipTeamOfferAgree: string;
   chipTeamOfferThread: string;
@@ -4544,6 +4546,12 @@ export function ConversationChat({
           assistant(labels.agencyUnavailable, [{ id: "candidates", label: labels.chipCandidates }]);
           return;
         }
+        // Nothing to list AND the team-offer read did not answer: that is not
+        // "nobody offered" (decision 0022) - say it could not be read.
+        if (res.offers.length === 0 && res.teamOffers.length === 0 && res.teamOffersUnreadable) {
+          assistant(labels.teamOffersUnavailable, [{ id: "candidates", label: labels.chipCandidates }]);
+          return;
+        }
         if (res.offers.length === 0 && res.teamOffers.length === 0) {
           assistant(labels.clientOffersNone, [
             { id: "candidates", label: labels.chipCandidates },
@@ -4562,6 +4570,8 @@ export function ConversationChat({
         const text = [
           ...(lines.length > 0 ? [labels.clientOffersIntro, ...lines] : []),
           ...(teamLines.length > 0 ? [labels.teamOffersIntro, ...teamLines] : []),
+          // Some offers were read, but not every need's team offers: say so.
+          ...(res.teamOffersUnreadable ? [labels.teamOffersUnavailable] : []),
         ].join("\n");
         assistant(text, [
           ...res.offers.slice(0, 3).flatMap((o) => [

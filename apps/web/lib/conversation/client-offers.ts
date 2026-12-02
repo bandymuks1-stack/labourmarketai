@@ -43,7 +43,7 @@ export async function loadClientOffersForChat(): Promise<ClientOffersChatResult>
     // The agency-candidate reads and the team-offer reads are independent of
     // each other, so they run as ONE wave instead of two in sequence (perf
     // 2026-10-22) — the same reads, the same rows, half the waiting.
-    const [perDemand, teamPerDemand] = await Promise.all([
+    const [perDemand, teamRead] = await Promise.all([
       Promise.all(
         scanned.map(async (d) => {
           const rows = await listOfferedCandidatesForRequest(d.id);
@@ -65,11 +65,17 @@ export async function loadClientOffersForChat(): Promise<ClientOffersChatResult>
       .flat()
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
       .slice(0, CLIENT_OFFERS_CHAT_LIMIT);
-    const teamOffers = teamPerDemand
+    const teamOffers = teamRead.perDemand
       .flat()
       .sort((a, b) => (a.status === "offered" ? 0 : 1) - (b.status === "offered" ? 0 : 1) || (a.offeredAt < b.offeredAt ? 1 : -1))
       .slice(0, CLIENT_OFFERS_CHAT_LIMIT);
-    return { kind: "ok", offers, teamOffers, openDemands: demands.length };
+    return {
+      kind: "ok",
+      offers,
+      teamOffers,
+      teamOffersUnreadable: teamRead.unreadable,
+      openDemands: demands.length,
+    };
   } catch {
     return { kind: "error" };
   }
@@ -77,15 +83,20 @@ export async function loadClientOffersForChat(): Promise<ClientOffersChatResult>
 
 /** Brigades / companies offered against the same needs — the receiver-gated
  *  RPC the scouting section renders (team-level aggregates only). A failed
- *  read lists nothing for that need; it never invents an offer. Module-private
+ *  read lists nothing for that need and marks the answer `unreadable`; it never
+ *  invents an offer and never passes as "nobody offered". Module-private
  *  (this is a "use server" module: only the action above is exported). */
 async function readTeamOffersPerDemand(
   scanned: readonly { id: string; title: string }[],
-): Promise<ClientChatTeamOffer[][]> {
-  return Promise.all(
+): Promise<{ perDemand: ClientChatTeamOffer[][]; unreadable: boolean }> {
+  let unreadable = false;
+  const perDemand = await Promise.all(
     scanned.map(async (d) => {
       const r = await listReceivedOffers(d.id);
-      if (r.status !== "ok") return [];
+      if (r.status !== "ok") {
+        unreadable = true;
+        return [];
+      }
       return r.rows.flatMap<ClientChatTeamOffer>((o) =>
         o.status === "offered" || o.status === "accepted" || o.status === "assigned"
           ? [{
@@ -101,4 +112,5 @@ async function readTeamOffersPerDemand(
       );
     }),
   );
+  return { perDemand, unreadable };
 }

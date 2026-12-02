@@ -15333,6 +15333,7 @@
       "voiceOpen": "Speak",
       "voiceBareYes": "Spoken “yes” is not a confirmation. Press the button on the card to confirm, or say what you want to do.",
       "teamOffersIntro": "Brigades and companies offered for your needs:",
+      "teamOffersUnavailable": "Brigade and company offers could not all be read right now, so this list may be incomplete. Try again or open Candidates.",
       "teamOfferStatusAgreed": "agreed in principle",
       "chipTeamOfferAgree": "Agree in principle",
       "chipTeamOfferThread": "Write",
