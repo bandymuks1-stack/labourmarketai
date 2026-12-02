@@ -1827,6 +1827,7 @@
     "generatedAt": "Generert",
     "verifyNote": "Bekreftelser kan kontrolleres på plattformen.",
     "notWorker": "CV-eksport er tilgjengelig for arbeiderprofiler — den bygges av arbeidsjournalen og bekreftede ferdigheter.",
+    "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
     "claimFromJournal": "[EN] from work journal",
     "blocks": {
       "overview": "Oversikt",

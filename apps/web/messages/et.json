@@ -1827,6 +1827,7 @@
     "generatedAt": "Loodud",
     "verifyNote": "Kinnitusi saab kontrollida platvormil.",
     "notWorker": "CV eksport on saadaval töötaja profiilile — see koostatakse tööpäevikust ja kinnitatud oskustest.",
+    "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
     "claimFromJournal": "[EN] from work journal",
     "blocks": {
       "overview": "Ülevaade",

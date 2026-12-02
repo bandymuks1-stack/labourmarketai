@@ -8809,6 +8809,7 @@
     "proofEmpty": "Nog geen bevestigde registraties.",
     "generatedAt": "Gegenereerd",
     "notWorker": "CV-export is beschikbaar voor werknemersprofielen — het wordt opgebouwd uit het werkjournaal en bevestigde vaardigheden.",
+    "unavailable": "Uw cv kon nu niet worden gelezen. Probeer het zo opnieuw.",
     "summaryTitle": "Professionele samenvatting",
     "facts": {
       "recorded": "Het werkjournaal registreert {hours} u over {count, plural, one {# record} other {# records}}.",
@@ -11258,6 +11259,7 @@
     "print": "Afdrukken / opslaan als PDF",
     "back": "Profiel",
     "notWorker": "Dit rapport wordt opgebouwd uit het journaal en de vaardigheden van een werknemersprofiel. Maak uw werknemersprofiel aan om het te genereren.",
+    "unavailable": "Dit rapport kon nu niet worden opgesteld: uw logboek en vaardigheden konden niet worden gelezen. Probeer het zo opnieuw.",
     "ladderNote": "De registratieladder: wachtend op beoordeling → ondersteund door een werkvermelding → beoordeeld. Dit is geen score; beoordeling is een menselijke beslissing.",
     "s": {
       "profileEvidence": "Profielregistraties",

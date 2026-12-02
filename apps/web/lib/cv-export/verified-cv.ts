@@ -347,7 +347,12 @@ export type VerifiedCvData = {
 
 export type VerifiedCvResult =
   | { ok: true; cv: VerifiedCvData }
-  | { ok: false; code: "not_authenticated" | "no_worker" };
+  /** `unavailable`: a core read (the worker, profile, professions, skills,
+   *  work history, or whose confirmation a proof row is) did not answer. The
+   *  CV is then not built at all — a section with its rows missing would say
+   *  "no work history" / "no skills" about a person who has them, and an
+   *  unread self-confirmation would print as independent (decision 0022). */
+  | { ok: false; code: "not_authenticated" | "no_worker" | "unavailable" };
 
 type CvEntryRow = {
   id: string;
@@ -397,11 +402,12 @@ export async function buildVerifiedCv(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, code: "not_authenticated" };
 
-  const { data: worker } = await supabase
+  const { data: worker, error: workerError } = await supabase
     .from("workers")
     .select("id")
     .eq("profile_id", user.id)
     .maybeSingle();
+  if (workerError) return { ok: false, code: "unavailable" };
   if (!worker?.id) return { ok: false, code: "no_worker" };
   const workerId = worker.id;
 
@@ -474,6 +480,18 @@ export async function buildVerifiedCv(
       // person's own "confirmation" never counts). null = unknown.
       readOwnStandingConfirmedSkillIds(workerId),
     ]);
+
+  // The core sections: a read that did not answer is never an empty section.
+  // (A missing profile row is not a failure: `.single()` reports it as
+  // PGRST116, and the name then falls back as before.)
+  if (
+    (profileRes.error && profileRes.error.code !== "PGRST116") ||
+    wpRes.error ||
+    wsRes.error ||
+    ecRes.error
+  ) {
+    return { ok: false, code: "unavailable" };
+  }
 
   // ── Full CV System v1 sections — ALL best-effort/graceful reads. A table
   // that is not applied yet (42P01) or an optional column that is missing
@@ -858,11 +876,13 @@ export async function buildVerifiedCv(
     // rendered above. Marking by entry would label a manager-confirmed row as
     // self-confirmed whenever an older self-confirmation also existed.
     if (confirmedRows.length > 0) {
-      const { data: selfRows } = await supabase
+      const { data: selfRows, error: selfError } = await supabase
         .from("journal_entry_confirmations")
         .select("entry_id, created_at")
         .eq("confirmer_id", user.id)
         .in("entry_id", confirmedRows.map((r) => r.entryId));
+      // Unread, every own confirmation would print as an independent one.
+      if (selfError) return { ok: false, code: "unavailable" };
       const selfKeys = new Set(
         (selfRows ?? []).map((r) => `${r.entry_id}|${r.created_at}`),
       );
