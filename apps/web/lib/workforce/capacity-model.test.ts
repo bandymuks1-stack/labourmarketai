@@ -198,6 +198,104 @@ describe("an unreadable language level is UNKNOWN, never a proven miss", () => {
   });
 });
 
+describe("a detail source that did not answer is UNKNOWN, never a proven miss (CAL-4)", () => {
+  /**
+   * The capacity read fills each worker's skills, professions, certificates
+   * and languages from separate sources. When one of them errors (or is cut
+   * off at its bound) every worker arrives with an EMPTY list for it, and
+   * before this fix that emptiness read as "nobody holds the certificate":
+   * a confident shortfall built on a read that never happened.
+   */
+  const need = requirement({
+    headcount: 2,
+    certificates: ["SCC certificate"],
+    languages: [{ lang: "de", level: "B1", onePerTeamSufficient: false }],
+  });
+
+  it("certificate: unread source → unknown; read source without it → miss", () => {
+    const unread = worker({ workerId: "w-unread", certificates: [], certificatesKnown: false });
+    const read = worker({ workerId: "w-read", certificates: [] });
+    const gap = assess([need], supply({ workers: [unread, read] }))
+      .requirements[0].certificateGaps[0];
+    expect(gap.matchedWorkerIds).toEqual([]);
+    expect(gap.unknownWorkerIds).toEqual(["w-unread"]);
+    expect(gap.shortfall).toBe(2);
+  });
+
+  it("certificate: a holder found by a partial read still matches", () => {
+    const holder = worker({ workerId: "w-holder", certificatesKnown: false });
+    const gap = assess([need], supply({ workers: [holder] }))
+      .requirements[0].certificateGaps[0];
+    expect(gap.matchedWorkerIds).toEqual(["w-holder"]);
+    expect(gap.unknownWorkerIds).toEqual([]);
+  });
+
+  it("skill: unread source → unknown on the skill it lacks", () => {
+    // Fits by profession, so eligible; the formwork skill is not in the list.
+    const w = worker({
+      workerId: "w-skills-unread",
+      skills: ["concrete-pouring"],
+      skillsKnown: false,
+    });
+    const r = assess([need], supply({ workers: [w] })).requirements[0];
+    const formwork = r.skillGaps.find((g) => g.subject === "formwork")!;
+    const pouring = r.skillGaps.find((g) => g.subject === "concrete-pouring")!;
+    expect(formwork.unknownWorkerIds).toEqual(["w-skills-unread"]);
+    expect(pouring.matchedWorkerIds).toEqual(["w-skills-unread"]);
+    expect(pouring.unknownWorkerIds).toEqual([]);
+  });
+
+  it("language: nothing stated with an unread source → unknown", () => {
+    const w = worker({ workerId: "w-lang-unread", languages: [], languagesKnown: false });
+    const g = assess([need], supply({ workers: [w] })).requirements[0].languageGaps[0];
+    expect(g.matchedWorkerIds).toEqual([]);
+    expect(g.unknownWorkerIds).toEqual(["w-lang-unread"]);
+  });
+
+  it("headcount: fit that cannot be decided is unknown, never capacity", () => {
+    const undecided = worker({
+      workerId: "w-fit-unknown",
+      professions: [],
+      skills: [],
+      skillsKnown: false,
+      professionsKnown: false,
+    });
+    const proven = worker({ workerId: "w-no-fit", professions: [], skills: [] });
+    const r = assess([need], supply({ workers: [undecided, proven] })).requirements[0];
+    expect(r.matchedWorkerIds).toEqual([]);
+    expect(r.headcountGap.unknownWorkerIds).toEqual(["w-fit-unknown"]);
+    expect(r.headcountGap.shortfall).toBe(2);
+  });
+
+  it("headcount: an unavailable worker stays out even when fit is undecided", () => {
+    const w = worker({
+      workerId: "w-away",
+      availabilityStatus: "unavailable",
+      professions: [],
+      skills: [],
+      skillsKnown: false,
+    });
+    const r = assess([need], supply({ workers: [w] })).requirements[0];
+    expect(r.headcountGap.unknownWorkerIds).toEqual([]);
+  });
+
+  it("supervisor: cannot-supervise on an unread source → unknown", () => {
+    const sup = requirement({ kind: "supervisor", headcount: 1, professionSlug: null, skills: [] });
+    const w = worker({ workerId: "w-sup-unread", professions: [], skills: [], professionsKnown: false });
+    const g = assess([sup], supply({ workers: [w] })).requirements[0].supervisorGap!;
+    expect(g.matchedWorkerIds).toEqual([]);
+    expect(g.unknownWorkerIds).toEqual(["w-sup-unread"]);
+  });
+
+  it("absent flags keep the earlier answers exactly", () => {
+    const w = worker({ workerId: "w-plain", certificates: [], languages: [] });
+    const r = assess([need], supply({ workers: [w] })).requirements[0];
+    expect(r.certificateGaps[0].unknownWorkerIds).toEqual([]);
+    expect(r.languageGaps[0].unknownWorkerIds).toEqual([]);
+    expect(r.headcountGap.unknownWorkerIds).toEqual([]);
+  });
+});
+
 describe("certificateMatches (bounded free-text, honest)", () => {
   it("matches normalized equality and containment, not empty strings", () => {
     expect(certificateMatches("SCC Certificate", "scc certificate")).toBe(true);

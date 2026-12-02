@@ -529,6 +529,16 @@ async function readBrigades(
   return { state: { status: "ok", count: brigades.length }, brigades };
 }
 
+/**
+ * A worker detail source is the whole answer only when it read cleanly and
+ * below its bound. Otherwise an empty per-worker list means "not read", and
+ * the capacity model reports that worker as unknown on the dimension rather
+ * than as a miss (SEP-7).
+ */
+function sourceComplete(state: WorkforceSourceState): boolean {
+  return state.status === "ok" && state.count < WORKER_DETAIL_READ_LIMIT;
+}
+
 /* ------------------------------------------------------------------ */
 /* Combined read                                                        */
 /* ------------------------------------------------------------------ */
@@ -623,6 +633,10 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
       confirmedWorkHistoryCount: w.profile_id
         ? claims.counts.get(w.profile_id) ?? 0
         : 0,
+      skillsKnown: sourceComplete(skillsRead.state),
+      professionsKnown: sourceComplete(professionsRead.state),
+      certificatesKnown: sourceComplete(certificatesRead.state),
+      languagesKnown: sourceComplete(languagesRead.state),
     };
   });
 

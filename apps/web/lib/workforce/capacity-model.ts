@@ -80,6 +80,18 @@ export interface WorkerCapacityInput {
   readonly brigadeIds: readonly string[];
   /** Living-CV signal — confirmed work-history entries (0 when unknown). */
   readonly confirmedWorkHistoryCount: number;
+  /**
+   * SEP-7 per source. `false` means the source behind the matching list
+   * above could not be read for this caller (error, migration missing, or a
+   * read cut off at its bound), so an EMPTY list is "we do not know", not
+   * "this worker has none". Absent or `true` = the list is the whole answer.
+   * A worker who matches anyway (a skill from a confirmed profile claim, a
+   * certificate the partial read did return) still matches.
+   */
+  readonly skillsKnown?: boolean;
+  readonly professionsKnown?: boolean;
+  readonly certificatesKnown?: boolean;
+  readonly languagesKnown?: boolean;
 }
 
 export interface WorkerAssignmentInput {
@@ -127,10 +139,13 @@ export interface CapacityGap {
   /**
    * Workers whose coverage of this dimension COULD NOT BE DETERMINED — as
    * opposed to determined-and-negative, which is simply absence from
-   * `matchedWorkerIds`. Two dimensions produce this: the language dimension
-   * (a stated level outside the closed CEFR set ranks `null`) and the
-   * headcount / supervisor dimensions (a worker who FITS but whose
-   * availability status was never recorded). Guessing either way would put
+   * `matchedWorkerIds`. Every dimension that reads a worker detail source
+   * can produce this: language (a stated level outside the closed CEFR set
+   * ranks `null`, or the languages source did not answer), skill and
+   * certificate (their source did not answer for this caller), and
+   * headcount / supervisor (a worker who FITS but whose availability status
+   * was never recorded, or whose fit cannot be decided because the skills
+   * or professions source did not answer). Guessing either way would put
    * a number in front of an employer that the data does not support.
    * `shortfall` counts these as NOT covered (the cautious reading), so a
    * surface that ignores this field is conservative rather than wrong — but
@@ -245,6 +260,22 @@ export function workerFitsRequirement(
   return covered >= Math.ceil(requirement.skills.length / 2);
 }
 
+/**
+ * Fit cannot be decided: the worker does not fit on what was read, but a
+ * source the fit rule needs did not answer. Never counted as capacity and
+ * never reported as a proven miss.
+ */
+export function workerFitUnknown(
+  worker: WorkerCapacityInput,
+  requirement: Pick<WorkforceRequirement, "professionSlug" | "skills">,
+): boolean {
+  if (workerFitsRequirement(worker, requirement)) return false;
+  return (
+    (worker.skillsKnown === false && requirement.skills.length > 0) ||
+    (worker.professionsKnown === false && requirement.professionSlug !== null)
+  );
+}
+
 export type CapacityAvailability = "available" | "unavailable" | "unknown";
 
 /**
@@ -344,6 +375,7 @@ function assessRequirement(
   const busyFit: string[] = [];
   const nearMiss: string[] = [];
   const unknownAvailability: string[] = [];
+  const unknownFit: string[] = [];
 
   for (const w of workers) {
     const availability = availabilityOf(w, needStart);
@@ -357,6 +389,13 @@ function assessRequirement(
     if (fit && available && free) eligible.push(w.workerId);
     else if (fit && available && !free) busyFit.push(w.workerId);
     else if (fit && availability === "unknown") unknownAvailability.push(w.workerId);
+    else if (
+      availability !== "unavailable" &&
+      free &&
+      workerFitUnknown(w, requirement)
+    ) {
+      unknownFit.push(w.workerId);
+    }
     if (
       !fit &&
       requirement.professionSlug !== null &&
@@ -382,7 +421,7 @@ function assessRequirement(
     null,
     requirement.headcount,
     eligible,
-    unknownAvailability,
+    [...unknownAvailability, ...unknownFit],
   );
 
   const requiredHours = requirement.totalHours;
@@ -403,29 +442,37 @@ function assessRequirement(
         : null,
   };
 
-  const skillGaps = requirement.skills.map((skill) =>
-    gap(
+  // THREE ANSWERS here too: a worker without the skill or certificate on
+  // what was read is a proven miss only when its source answered in full.
+  const skillGaps = requirement.skills.map((skill) => {
+    const has = (w: WorkerCapacityInput) =>
+      w.skills.some((s) => norm(s) === norm(skill));
+    return gap(
       "skill",
       requirement.id,
       skill,
       requirement.headcount,
+      eligibleWorkers.filter(has).map((w) => w.workerId),
       eligibleWorkers
-        .filter((w) => w.skills.some((s) => norm(s) === norm(skill)))
+        .filter((w) => !has(w) && w.skillsKnown === false)
         .map((w) => w.workerId),
-    ),
-  );
+    );
+  });
 
-  const certificateGaps = requirement.certificates.map((cert) =>
-    gap(
+  const certificateGaps = requirement.certificates.map((cert) => {
+    const has = (w: WorkerCapacityInput) =>
+      w.certificates.some((c) => certificateMatches(c, cert));
+    return gap(
       "certificate",
       requirement.id,
       cert,
       requirement.headcount,
+      eligibleWorkers.filter(has).map((w) => w.workerId),
       eligibleWorkers
-        .filter((w) => w.certificates.some((c) => certificateMatches(c, cert)))
+        .filter((w) => !has(w) && w.certificatesKnown === false)
         .map((w) => w.workerId),
-    ),
-  );
+    );
+  });
 
   // THREE ANSWERS, NOT TWO. `languageLevelSatisfies` is now the canonical
   // one, which returns `null` for a level string outside the closed CEFR set.
@@ -435,7 +482,13 @@ function assessRequirement(
   const languageGaps = requirement.languages.map((need) => {
     const verdicts = eligibleWorkers.map((w) => {
       const stated = w.languages.filter((l) => norm(l.lang) === norm(need.lang));
-      if (stated.length === 0) return { workerId: w.workerId, verdict: false as boolean | null };
+      if (stated.length === 0) {
+        // Nothing stated is a miss only when the languages source answered.
+        return {
+          workerId: w.workerId,
+          verdict: (w.languagesKnown === false ? null : false) as boolean | null,
+        };
+      }
       // Best stated level wins: a `true` beats a `null` beats a `false`.
       const results = stated.map((l) => languageLevelSatisfies(l.level, need.level));
       if (results.some((r) => r === true)) return { workerId: w.workerId, verdict: true };
@@ -473,11 +526,17 @@ function assessRequirement(
             .map((w) => w.workerId),
           // A supervisor whose availability was never recorded is UNKNOWN
           // supervision capacity — reported, never counted.
+          // So is one who cannot supervise on what was read while the skills
+          // or professions source did not answer.
           workers
-            .filter(
-              (w) =>
-                workerCanSupervise(w) && availabilityOf(w, needStart) === "unknown",
-            )
+            .filter((w) => {
+              const availability = availabilityOf(w, needStart);
+              if (workerCanSupervise(w)) return availability === "unknown";
+              return (
+                availability !== "unavailable" &&
+                (w.skillsKnown === false || w.professionsKnown === false)
+              );
+            })
             .map((w) => w.workerId),
         )
       : null;
