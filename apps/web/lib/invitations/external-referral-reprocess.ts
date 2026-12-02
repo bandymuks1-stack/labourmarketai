@@ -8,8 +8,10 @@
  *
  *   - only pending, never-delivered, consented, NOT expired partner referrals
  *     (the database function `reissue_external_referral_v1` re-checks each);
- *   - never a synthetic address, never a person who already has an account
- *     (a "join the platform" mail to a member is wrong);
+ *   - never a synthetic address. A person who already has an account is
+ *     treated like anyone else (owner B, 2026-12-01: whether a partner's link
+ *     is re-issued must not depend on an account; the invite page signs an
+ *     account holder in);
  *   - one mail per address: duplicates collapse onto the newest referral,
  *     and an address that ALREADY received a partner invitation mail is
  *     never mailed again from an older duplicate row (2026-10-27 batch: the
@@ -57,7 +59,6 @@ export type ExclusionReason =
   | "expired"
   | "no_address"
   | "synthetic_address"
-  | "has_account"
   | "already_mailed_address"
   | "reserved_address"
   | "duplicate_address"
@@ -75,7 +76,6 @@ export function selectReprocessCandidates(
   rows: readonly ReferralRow[],
   input: {
     readonly now: Date;
-    readonly existingAccountEmails: ReadonlySet<string>;
     /** Addresses that already received a partner invitation mail (any row). */
     readonly alreadyMailedEmails?: ReadonlySet<string>;
     /** Addresses with a send reservation on any row (outcome unknown until
@@ -106,7 +106,6 @@ export function selectReprocessCandidates(
     else if (!row.expiresAt || new Date(row.expiresAt) <= input.now) skip("expired");
     else if (!address) skip("no_address");
     else if (SYNTHETIC_ADDRESS.test(address)) skip("synthetic_address");
-    else if (input.existingAccountEmails.has(address)) skip("has_account");
     else if (input.alreadyMailedEmails?.has(address)) skip("already_mailed_address");
     else if (input.reservedEmails?.has(address)) skip("reserved_address");
     else {

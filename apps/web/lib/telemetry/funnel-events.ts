@@ -306,6 +306,13 @@ export const FUNNEL_EVENTS = {
   // conversion.
   trialStarted: "trial_started",
   subscriptionInvoicePaid: "subscription_invoice_paid",
+  // ── Invitation STARTED (2026-11-30, P6.1). `invitation_opened` is counted
+  //    on the logged-out landing's server render, which a mail scanner's
+  //    prefetch also triggers. `invitation_started` is the HUMAN action: the
+  //    person submitted "Register" or "Sign in" on that page (a POST a scanner
+  //    does not make; lib/invitations/invite-page-actions.ts). step = 'signup'
+  //    | 'login', surface = 'invite_page'. Bounded scalars only.
+  invitationStarted: "invitation_started",
 } as const;
 
 /**

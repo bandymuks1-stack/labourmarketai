@@ -8689,6 +8689,7 @@
         "unknown": "Åbne punkter kunne ikke læses.",
         "offers": "{n, plural, one {# bookingtilbud} other {# bookingtilbud}} venter på dit svar",
         "invitations": "{n, plural, one {# invitation} other {# invitationer}} venter på dit svar",
+        "referralReview": "{n, plural, one {# oplysning venter på dit svar} other {# oplysninger venter på dit svar}}",
         "unread": "{n, plural, one {# samtale} other {# samtaler}} med ulæste beskeder"
       },
       "growth": {
@@ -9523,6 +9524,43 @@
         "blocked_by_design": "Blokeret med vilje"
       },
       "proofLabel": "bevis"
+    },
+    "tax": {
+      "title": "Stripe Tax-gennemgang",
+      "switchOn": "Stripe Tax er TIL: webhooken registrerer momsgrundlaget for hver betaling og markerer dem, hvor beskatningen er uklar.",
+      "switchOff": "Stripe Tax er FRA (BILLING_STRIPE_TAX_ENABLED): der registreres ingen momsdokumentation. Rækker fra en tidligere testkørsel vises fortsat.",
+      "unavailable": "Momsdokumentationen kan ikke vises endnu: lageret er ikke sat op.",
+      "error": "Gennemgangslisten kunne ikke læses lige nu.",
+      "empty": "Intet afventer momsgennemgang.",
+      "org": "Organisation",
+      "country": "Land",
+      "vatId": "Momsnummer",
+      "vatIdCheck": "Kontrol af momsnummer",
+      "automaticTax": "Automatisk moms",
+      "reverseCharge": "omvendt betalingspligt",
+      "subtotal": "Subtotal",
+      "vat": "Moms",
+      "total": "I alt",
+      "invoice": "Faktura",
+      "markReviewed": "Markér som gennemgået",
+      "saving": "Gemmer…",
+      "markError": "Ikke gemt",
+      "reason": {
+        "automaticTax": "Stripes automatiske moms er ikke fuldført ({status})",
+        "notRequested": "Automatisk moms blev ikke anmodet for denne betaling",
+        "amountMissing": "Intet beløb oplyst",
+        "countryMissing": "Intet faktureringsland",
+        "taxMissing": "Intet momsbeløb oplyst",
+        "noBreakdown": "Ingen momsopdeling fra Stripe",
+        "ltZero": "Litauisk kunde opkrævet 0 moms (21 % forventet)",
+        "foreignVatId": "Udenlandsk B2B med 0 moms, kontrol af momsnummer: {status}",
+        "foreignNoVatId": "Udenlandsk kunde med 0 moms uden momsnummer",
+        "ltRate": "Litauisk kunde opkrævet en anden momssats end 21%",
+        "foreignTaxed": "Udenlandsk kunde opkrævet moms uden bekræftet momsnummer (kontrol: {status})",
+        "euVerifiedTaxed": "EU-B2B med bekræftet momsnummer opkrævet moms (omvendt betalingspligt forventet)",
+        "nonEu": "Kunde uden for EU: momsbehandlingen skal gennemgås",
+        "other": "Andet: {code}"
+      }
     }
   },
   "conciergeOffer": {
@@ -11070,6 +11108,20 @@
       "cta": "Aktivér START-abonnementet",
       "note": "Du sendes videre til Stripe Checkout; abonnementet knyttes til denne organisation.",
       "chargedToday": "Ingen gratis prøveperiode: den første måned opkræves i Stripe Checkout i dag og derefter hver måned, indtil du opsiger. Stripe viser det præcise beløb inklusive moms, før du betaler."
+    },
+    "tax": {
+      "lastPayment": "Moms på den seneste betaling",
+      "total": "i alt",
+      "reverseCharge": "Ingen moms opkrævet: Stripe Tax har anvendt omvendt betalingspligt for dit momsnummer.",
+      "vatId": "Momsnummer",
+      "vatIdStatus": {
+        "pending": "kontrol afventer",
+        "verified": "gyldigt ifølge kontrol i EU-/UK-registret",
+        "unverified": "ikke gyldigt ifølge registerkontrollen",
+        "unavailable": "registerkontrol ikke tilgængelig",
+        "unknown": "kontrolresultat ikke modtaget"
+      },
+      "invoice": "Åbn faktura"
     }
   },
   "accountPlan": {
@@ -12523,6 +12575,8 @@
       "capacity": "Relation: {capacity}",
       "capacityNotEmployment": "Dette er ikke et jobtilbud og skaber ikke et ansættelsesforhold.",
       "selfStart": "Opret din egen konto",
+      "renewLink": "Send et nyt link",
+      "renewRequested": "Hvis invitationen kan fornyes, er et nyt link på vej til den adresse, den blev sendt til.",
       "anonExplainer": "Tilmeld dig eller log ind for at svare på denne invitation. Din konto, din profil og din arbejdshistorik forbliver dine: en accept skaber kun forbindelsen, aldrig en verificeret færdighed, en ansættelse eller en tildeling.",
       "register": "Tilmeld dig og fortsæt",
       "signIn": "Jeg har allerede en konto",
@@ -12558,7 +12612,7 @@
     },
     "referralReview": {
       "title": "Hvad {source} oplyste om dig",
-      "intro": "Disse linjer blev sendt med dit samtykke. De er oplysninger, ikke verificerede fakta. Godkend, ret eller afvis hver enkelt — dit svar registreres, og intet tilføjes til din profil, før du selv tilføjer det.",
+      "intro": "Disse linjer blev sendt med dit samtykke. Det er erklæringer, ikke kontrollerede fakta. Bekræft, ret eller afvis hver enkelt. Et bekræftet fag, en færdighed eller et sprog føjes til din profil, et afvist ikke.",
       "groups": {
         "professions": "Fag",
         "sectors": "Arbejdsområder",
@@ -12580,9 +12634,10 @@
       "correctionPlaceholder": "Din formulering",
       "failed": {
         "not_enabled": "Ikke tilgængelig lige nu.",
-        "error": "Dit svar kunne ikke gemmes. Prøv igen."
+        "error": "Dit svar kunne ikke gemmes. Prøv igen.",
+        "profile": "Dit svar er gemt, men kunne ikke føjes til din profil. Prøv igen."
       },
-      "boundary": "At bekræfte en linje her skaber ikke en færdighed eller et erhverv. Tilføj selv det, der er sandt, til din profil:",
+      "boundary": "Bekræftede linjer vises i din profil som din egen erklæring, ikke som kontrollerede fakta. At afvise en linje fjerner ikke noget fra din profil.",
       "toProfile": "åbn min profil"
     }
   },

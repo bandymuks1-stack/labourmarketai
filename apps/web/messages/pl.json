@@ -9150,6 +9150,7 @@
         "unknown": "Nie udało się odczytać otwartych pozycji.",
         "offers": "{n, plural, one {# propozycja rezerwacji czeka} few {# propozycje rezerwacji czekają} many {# propozycji rezerwacji czeka} other {# propozycji rezerwacji czeka}} na Państwa odpowiedź",
         "invitations": "{n, plural, one {# zaproszenie czeka} few {# zaproszenia czekają} many {# zaproszeń czeka} other {# zaproszenia czeka}} na Państwa odpowiedź",
+        "referralReview": "{n, plural, one {# zadeklarowana informacja czeka na odpowiedź} few {# zadeklarowane informacje czekają na odpowiedź} many {# zadeklarowanych informacji czeka na odpowiedź} other {# zadeklarowanej informacji czeka na odpowiedź}}",
         "unread": "{n, plural, one {# rozmowa} few {# rozmowy} many {# rozmów} other {# rozmowy}} z nieprzeczytanymi wiadomościami"
       },
       "growth": {
@@ -9984,6 +9985,43 @@
         "blocked_by_design": "Zablokowane z założenia"
       },
       "proofLabel": "dowód"
+    },
+    "tax": {
+      "title": "Przegląd Stripe Tax",
+      "switchOn": "Stripe Tax jest WŁĄCZONY: webhook zapisuje podstawę opodatkowania każdej płatności i oznacza niejasne przypadki.",
+      "switchOff": "Stripe Tax jest WYŁĄCZONY (BILLING_STRIPE_TAX_ENABLED): dowody podatkowe nie są zapisywane. Wiersze z wcześniejszego testu pozostają na liście.",
+      "unavailable": "Dowodów podatkowych nie można jeszcze pokazać: magazyn nie jest skonfigurowany.",
+      "error": "Nie udało się teraz odczytać listy przeglądu.",
+      "empty": "Nic nie czeka na przegląd podatkowy.",
+      "org": "Organizacja",
+      "country": "Kraj",
+      "vatId": "Numer VAT",
+      "vatIdCheck": "Sprawdzenie numeru VAT",
+      "automaticTax": "Podatek automatyczny",
+      "reverseCharge": "odwrotne obciążenie",
+      "subtotal": "Suma netto",
+      "vat": "Podatek VAT",
+      "total": "Razem",
+      "invoice": "Faktura",
+      "markReviewed": "Oznacz jako sprawdzone",
+      "saving": "Zapisywanie…",
+      "markError": "Nie zapisano",
+      "reason": {
+        "automaticTax": "Automatyczny podatek Stripe nieukończony ({status})",
+        "notRequested": "Dla tej płatności nie zażądano automatycznego podatku",
+        "amountMissing": "Brak kwoty",
+        "countryMissing": "Brak kraju rozliczeniowego",
+        "taxMissing": "Brak kwoty podatku",
+        "noBreakdown": "Brak rozbicia podatku od Stripe",
+        "ltZero": "Klient z Litwy z 0 VAT (oczekiwano 21%)",
+        "foreignVatId": "Zagraniczne B2B z 0 VAT, sprawdzenie numeru VAT: {status}",
+        "foreignNoVatId": "Klient zagraniczny z 0 VAT bez numeru VAT",
+        "ltRate": "Klient litewski z inną stawką VAT niż 21%",
+        "foreignTaxed": "Klient zagraniczny z naliczonym VAT bez potwierdzonego numeru VAT (weryfikacja: {status})",
+        "euVerifiedTaxed": "B2B z UE z potwierdzonym numerem VAT obciążony VAT (oczekiwano odwrotnego obciążenia)",
+        "nonEu": "Klient spoza UE: traktowanie VAT wymaga przeglądu",
+        "other": "Inne: {code}"
+      }
     }
   },
   "conciergeOffer": {
@@ -11531,6 +11569,20 @@
       "cta": "Aktywuj plan START",
       "note": "Zostaną Państwo przekierowani do Stripe Checkout; subskrypcja jest przypisana do tej organizacji.",
       "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę z VAT."
+    },
+    "tax": {
+      "lastPayment": "VAT w ostatniej płatności",
+      "total": "razem",
+      "reverseCharge": "Bez VAT: Stripe Tax zastosował odwrotne obciążenie dla numeru VAT Państwa.",
+      "vatId": "Numer VAT",
+      "vatIdStatus": {
+        "pending": "sprawdzanie w toku",
+        "verified": "ważny według sprawdzenia w rejestrze UE/UK",
+        "unverified": "nieważny według sprawdzenia w rejestrze",
+        "unavailable": "sprawdzenie w rejestrze niedostępne",
+        "unknown": "brak wyniku sprawdzenia"
+      },
+      "invoice": "Otwórz fakturę"
     }
   },
   "accountPlan": {
@@ -12984,6 +13036,8 @@
       "capacity": "Relacja: {capacity}",
       "capacityNotEmployment": "To nie jest oferta pracy i nie tworzy zatrudnienia.",
       "selfStart": "Utwórz własne konto",
+      "renewLink": "Wyślij nowy link",
+      "renewRequested": "Jeśli to zaproszenie można odnowić, nowy link został wysłany na adres, na który je wysłano.",
       "anonExplainer": "Proszę się zarejestrować lub zalogować, aby odpowiedzieć na to zaproszenie. Konto, profil i historia pracy pozostają Państwa: przyjęcie tworzy jedynie połączenie, nigdy zweryfikowanej umiejętności, zatrudnienia ani przydziału.",
       "register": "Zarejestruj się i kontynuuj",
       "signIn": "Mam już konto",
@@ -13019,7 +13073,7 @@
     },
     "referralReview": {
       "title": "Co {source} zadeklarował(a) o Państwu",
-      "intro": "Te informacje zostały przesłane za Państwa zgodą. To deklaracje, a nie zweryfikowane fakty. Proszę zaakceptować, poprawić lub odrzucić każdą z nich — Państwa odpowiedź zostaje zapisana, a nic nie trafia do Państwa profilu, dopóki sami Państwo tego nie dodadzą.",
+      "intro": "Te informacje przesłano za zgodą osoby, której dotyczą. To deklaracje, nie zweryfikowane fakty. Każdą z nich można potwierdzić, poprawić lub odrzucić. Potwierdzony zawód, umiejętność lub język trafia do profilu, odrzucony – nie.",
       "groups": {
         "professions": "Zawody",
         "sectors": "Dziedziny pracy",
@@ -13041,9 +13095,10 @@
       "correctionPlaceholder": "Państwa sformułowanie",
       "failed": {
         "not_enabled": "Chwilowo niedostępne.",
-        "error": "Nie udało się zapisać Państwa odpowiedzi. Proszę spróbować ponownie."
+        "error": "Nie udało się zapisać Państwa odpowiedzi. Proszę spróbować ponownie.",
+        "profile": "Odpowiedź zapisano, ale nie udało się dodać jej do profilu. Spróbuj ponownie."
       },
-      "boundary": "Potwierdzenie pozycji tutaj nie tworzy umiejętności ani zawodu. Proszę dodać do swojego profilu to, co jest prawdą, samodzielnie:",
+      "boundary": "Potwierdzone informacje widnieją w profilu jako własna deklaracja, nie jako zweryfikowane fakty. Odrzucenie informacji niczego nie usuwa z profilu.",
       "toProfile": "otwórz mój profil"
     }
   },

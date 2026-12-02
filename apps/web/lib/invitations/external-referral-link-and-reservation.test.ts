@@ -125,12 +125,12 @@ beforeEach(() => {
 });
 
 describe("P6.2 — an exception from the send", () => {
-  it("answers 201 with delivery 'delivery_failed' and leaves no reservation behind", async () => {
+  it("answers 201 with the neutral delivery value (decision 0033) and leaves no reservation behind", async () => {
     send.mockRejectedValueOnce(new Error("socket hang up"));
     const res = await POST(post());
     expect(res.status).toBe(201);
     const json = await res.json();
-    expect(json).toMatchObject({ ok: true, outcome: "created", delivery: "delivery_failed" });
+    expect(json).toMatchObject({ ok: true, outcome: "created", delivery: "not_sent" });
     expect(json.inviteUrl).toMatch(/\/invite\//);
     expect(row.current).toMatchObject({ deliveryStatus: "delivery_failed", reservedAt: null });
     // Recorded with its own reason; an unclear outcome is never auto-retried.

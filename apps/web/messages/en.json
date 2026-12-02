@@ -9150,6 +9150,7 @@
         "unknown": "Open items could not be read.",
         "offers": "{n, plural, one {# booking offer} other {# booking offers}} waiting for your answer",
         "invitations": "{n, plural, one {# invitation} other {# invitations}} waiting for your answer",
+        "referralReview": "{n, plural, one {# declared line} other {# declared lines}} waiting for your answer",
         "unread": "{n, plural, one {# conversation} other {# conversations}} with unread messages"
       },
       "growth": {
@@ -9984,6 +9985,43 @@
         "blocked_by_design": "Blocked by design"
       },
       "proofLabel": "proof"
+    },
+    "tax": {
+      "title": "Stripe Tax review",
+      "switchOn": "Stripe Tax is ON: the webhook records the tax basis of every payment and flags the ones whose taxation is unclear.",
+      "switchOff": "Stripe Tax is OFF (BILLING_STRIPE_TAX_ENABLED): no tax evidence is recorded. Rows from an earlier test run stay listed.",
+      "unavailable": "Tax evidence cannot be shown yet: its storage is not set up.",
+      "error": "The review list could not be read right now.",
+      "empty": "Nothing awaits tax review.",
+      "org": "Organization",
+      "country": "Country",
+      "vatId": "VAT number",
+      "vatIdCheck": "VAT number check",
+      "automaticTax": "Automatic tax",
+      "reverseCharge": "reverse charge",
+      "subtotal": "Subtotal",
+      "vat": "VAT",
+      "total": "Total",
+      "invoice": "Invoice",
+      "markReviewed": "Mark reviewed",
+      "saving": "Saving…",
+      "markError": "Not saved",
+      "reason": {
+        "automaticTax": "Stripe automatic tax not complete ({status})",
+        "notRequested": "Automatic tax was not requested for this payment",
+        "amountMissing": "No amount reported",
+        "countryMissing": "No billing country",
+        "taxMissing": "No tax amount reported",
+        "noBreakdown": "No tax breakdown from Stripe",
+        "ltZero": "Lithuanian customer charged 0 VAT (21% expected)",
+        "foreignVatId": "Foreign B2B at 0 VAT, VAT number check: {status}",
+        "foreignNoVatId": "Foreign customer at 0 VAT without a VAT number",
+        "ltRate": "Lithuanian customer charged a VAT rate other than 21%",
+        "foreignTaxed": "Foreign customer charged VAT without a verified VAT number (check: {status})",
+        "euVerifiedTaxed": "EU B2B with a verified VAT number charged VAT (reverse charge expected)",
+        "nonEu": "Customer outside the EU: VAT treatment needs review",
+        "other": "Other: {code}"
+      }
     }
   },
   "conciergeOffer": {
@@ -11531,6 +11569,20 @@
       "cta": "Activate the START plan",
       "note": "You will be taken to Stripe Checkout; the subscription is bound to this organization.",
       "chargedToday": "No free trial: the first month is charged at Stripe Checkout today, then monthly until you cancel. Stripe shows the exact amount with VAT before you pay."
+    },
+    "tax": {
+      "lastPayment": "VAT on the last payment",
+      "total": "total",
+      "reverseCharge": "No VAT charged: reverse charge applied by Stripe Tax for your VAT number.",
+      "vatId": "VAT number",
+      "vatIdStatus": {
+        "pending": "check pending",
+        "verified": "valid according to the EU/UK registry check",
+        "unverified": "not valid according to the registry check",
+        "unavailable": "registry check unavailable",
+        "unknown": "check result not received"
+      },
+      "invoice": "Open invoice"
     }
   },
   "accountPlan": {
@@ -12984,6 +13036,8 @@
       "capacity": "Relationship: {capacity}",
       "capacityNotEmployment": "This is not a job offer and does not create employment.",
       "selfStart": "Create your own account",
+      "renewLink": "Send a new link",
+      "renewRequested": "If this invitation can be renewed, a new link is on its way to the address it was sent to.",
       "anonExplainer": "Register or sign in to answer this invitation. Your account, profile and work record stay yours: accepting creates only the connection, never a verified skill, an employment or an assignment.",
       "register": "Register and continue",
       "signIn": "I already have an account",
@@ -13019,7 +13073,7 @@
     },
     "referralReview": {
       "title": "What {source} declared about you",
-      "intro": "These lines were sent with your consent. They are declarations, not verified facts. Accept, correct or reject each one — your answer is recorded, and nothing is added to your profile until you add it yourself.",
+      "intro": "These lines were sent with your consent. They are declarations, not verified facts. Confirm, correct or reject each one. A confirmed trade, skill or language is added to your profile; a rejected one is not.",
       "groups": {
         "professions": "Trades",
         "sectors": "Fields of work",
@@ -13041,9 +13095,10 @@
       "correctionPlaceholder": "Your wording",
       "failed": {
         "not_enabled": "Not available right now.",
-        "error": "Could not save your answer. Please try again."
+        "error": "Could not save your answer. Please try again.",
+        "profile": "Your answer is saved, but it could not be added to your profile. Please try again."
       },
-      "boundary": "Confirming a line here does not create a skill or a profession. Add what is true to your profile yourself:",
+      "boundary": "Confirmed lines appear in your profile as your own statement, not as verified facts. Rejecting a line does not remove anything from your profile.",
       "toProfile": "open my profile"
     }
   },

@@ -9150,6 +9150,7 @@
         "unknown": "Open punten konden niet worden gelezen.",
         "offers": "{n, plural, one {# boekingsaanbod wacht} other {# boekingsaanbiedingen wachten}} op uw antwoord",
         "invitations": "{n, plural, one {# uitnodiging wacht} other {# uitnodigingen wachten}} op uw antwoord",
+        "referralReview": "{n, plural, one {# opgegeven regel wacht op uw antwoord} other {# opgegeven regels wachten op uw antwoord}}",
         "unread": "{n, plural, one {# gesprek} other {# gesprekken}} met ongelezen berichten"
       },
       "growth": {
@@ -9984,6 +9985,43 @@
         "blocked_by_design": "Bewust geblokkeerd"
       },
       "proofLabel": "bewijs"
+    },
+    "tax": {
+      "title": "Stripe Tax-controle",
+      "switchOn": "Stripe Tax staat AAN: de webhook bewaart de belastinggrondslag van elke betaling en markeert onduidelijke gevallen.",
+      "switchOff": "Stripe Tax staat UIT (BILLING_STRIPE_TAX_ENABLED): er wordt geen belastingbewijs opgeslagen. Rijen uit een eerdere testronde blijven zichtbaar.",
+      "unavailable": "Belastingbewijs kan nog niet worden getoond: de opslag is niet ingericht.",
+      "error": "De controlelijst kon nu niet worden gelezen.",
+      "empty": "Niets wacht op belastingcontrole.",
+      "org": "Organisatie",
+      "country": "Land",
+      "vatId": "Btw-nummer",
+      "vatIdCheck": "Btw-nummercontrole",
+      "automaticTax": "Automatische belasting",
+      "reverseCharge": "btw verlegd",
+      "subtotal": "Subtotaal",
+      "vat": "Btw",
+      "total": "Totaal",
+      "invoice": "Factuur",
+      "markReviewed": "Markeren als gecontroleerd",
+      "saving": "Opslaan…",
+      "markError": "Niet opgeslagen",
+      "reason": {
+        "automaticTax": "Automatische belasting van Stripe niet voltooid ({status})",
+        "notRequested": "Voor deze betaling is geen automatische belasting gevraagd",
+        "amountMissing": "Geen bedrag gemeld",
+        "countryMissing": "Geen factuurland",
+        "taxMissing": "Geen belastingbedrag gemeld",
+        "noBreakdown": "Geen belastingspecificatie van Stripe",
+        "ltZero": "Litouwse klant met 0 btw (21% verwacht)",
+        "foreignVatId": "Buitenlandse B2B met 0 btw, btw-nummercontrole: {status}",
+        "foreignNoVatId": "Buitenlandse klant met 0 btw zonder btw-nummer",
+        "ltRate": "Litouwse klant met een ander btw-tarief dan 21%",
+        "foreignTaxed": "Buitenlandse klant met btw zonder bevestigd btw-nummer (controle: {status})",
+        "euVerifiedTaxed": "EU-B2B met bevestigd btw-nummer kreeg btw (btw-verlegging verwacht)",
+        "nonEu": "Klant buiten de EU: btw-behandeling controleren",
+        "other": "Overig: {code}"
+      }
     }
   },
   "conciergeOffer": {
@@ -11531,6 +11569,20 @@
       "cta": "Plan START activeren",
       "note": "U gaat naar Stripe Checkout; het abonnement is gekoppeld aan deze organisatie.",
       "chargedToday": "Geen gratis proefperiode: de eerste maand wordt vandaag bij Stripe Checkout afgerekend, daarna maandelijks tot u opzegt. Stripe toont vóór betaling het exacte bedrag met btw."
+    },
+    "tax": {
+      "lastPayment": "Btw op de laatste betaling",
+      "total": "totaal",
+      "reverseCharge": "Geen btw berekend: Stripe Tax heeft voor uw btw-nummer de btw verlegd.",
+      "vatId": "Btw-nummer",
+      "vatIdStatus": {
+        "pending": "controle loopt",
+        "verified": "geldig volgens de EU/VK-registercontrole",
+        "unverified": "niet geldig volgens de registercontrole",
+        "unavailable": "registercontrole niet bereikbaar",
+        "unknown": "controleresultaat niet ontvangen"
+      },
+      "invoice": "Factuur openen"
     }
   },
   "accountPlan": {
@@ -12984,6 +13036,8 @@
       "capacity": "Relatie: {capacity}",
       "capacityNotEmployment": "Dit is geen vacature-aanbod en schept geen dienstverband.",
       "selfStart": "Eigen account aanmaken",
+      "renewLink": "Nieuwe link sturen",
+      "renewRequested": "Als deze uitnodiging kan worden vernieuwd, is er een nieuwe link onderweg naar het adres waarnaar ze is verstuurd.",
       "anonExplainer": "Registreer of log in om deze uitnodiging te beantwoorden. Uw account, profiel en werkgeschiedenis blijven van u: aannemen legt alleen de verbinding, nooit een geverifieerde vaardigheid, dienstverband of toewijzing.",
       "register": "Registreren en doorgaan",
       "signIn": "Ik heb al een account",
@@ -13019,7 +13073,7 @@
     },
     "referralReview": {
       "title": "Wat {source} over u heeft opgegeven",
-      "intro": "Deze regels zijn met uw toestemming verzonden. Het zijn verklaringen, geen geverifieerde feiten. Bevestig, corrigeer of wijs elke regel af — uw antwoord wordt vastgelegd en er wordt niets aan uw profiel toegevoegd tot u dat zelf doet.",
+      "intro": "Deze regels zijn met uw toestemming verstuurd. Het zijn verklaringen, geen gecontroleerde feiten. Bevestig, corrigeer of wijs elke regel af. Een bevestigd beroep, vaardigheid of taal wordt aan uw profiel toegevoegd, een afgewezen niet.",
       "groups": {
         "professions": "Vakken",
         "sectors": "Werkgebieden",
@@ -13041,9 +13095,10 @@
       "correctionPlaceholder": "Uw formulering",
       "failed": {
         "not_enabled": "Momenteel niet beschikbaar.",
-        "error": "Uw antwoord kon niet worden opgeslagen. Probeer het opnieuw."
+        "error": "Uw antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
+        "profile": "Uw antwoord is opgeslagen, maar kon niet aan uw profiel worden toegevoegd. Probeer het opnieuw."
       },
-      "boundary": "Bevestigen maakt hier geen vaardigheid of vak aan. Voeg wat waar is zelf aan uw profiel toe:",
+      "boundary": "Bevestigde regels staan in uw profiel als uw eigen verklaring, niet als gecontroleerde feiten. Een regel afwijzen verwijdert niets uit uw profiel.",
       "toProfile": "mijn profiel openen"
     }
   },

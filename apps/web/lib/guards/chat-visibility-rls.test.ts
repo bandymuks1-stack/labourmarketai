@@ -551,6 +551,13 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/billing/effective-entitlements.ts",
       "lib/billing/reconcile.ts",
       "lib/billing/subscription-store.ts",
+      // 2026-10-23 (Stripe Tax, owner order): the tax evidence store. Writes
+      // ONLY billing_tax_evidence from the signed webhook (no user session) —
+      // the same billing-table design: no authenticated write policy, the
+      // service role is the only writer. Its admin review list and "mark
+      // reviewed" re-check isSuperadmin() inside the module. No chat table,
+      // nothing outbound.
+      "lib/billing/tax-evidence-store.ts",
       "lib/commercial/handoff-dispatch.ts",
       // 2026-12-01: CDN purge after a participant removal (OI-137). Runs only
       // after the caller's own revoke_conversation_participant succeeded;
@@ -572,6 +579,11 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/forecast/forecast-store.ts",
       "lib/invitations/delivery-attempts.ts",
       "lib/invitations/delivery-retry-run.ts",
+      // 2026-11-30 (P3): "send a new link" on an expired partner invitation,
+      // pressed by the person. Only service_role RPCs: resend_invitation_v1
+      // (partner path), mark_external_referral_delivery_v1 and, via
+      // signup-bridge / delivery-attempts, their own reads. No chat table.
+      "lib/invitations/expired-referral-renewal.ts",
       "lib/invitations/external-referral-receive.ts",
       "lib/invitations/external-referral-reprocess-run.ts",
       "lib/invitations/public-preview.ts",
