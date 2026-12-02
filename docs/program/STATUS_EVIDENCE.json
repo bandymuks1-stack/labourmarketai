@@ -544,6 +544,14 @@
    "result": "success",
    "build": "307f68b6",
    "at": "2026-12-01T18:13:00Z"
+  },
+  "invited-worker|desktop": {
+   "spec": "invited-worker",
+   "device": "desktop",
+   "run": 46830122056,
+   "result": "failure",
+   "build": "c162c199",
+   "at": "2026-12-02T07:13:18Z"
   }
  }
 }
