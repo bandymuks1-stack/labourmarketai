@@ -721,6 +721,14 @@ export type ClientOffersData = {
   readonly offers: readonly ClientAgencyOffer[];
   readonly teamOffers: readonly ClientTeamOffer[];
   readonly openDemands: number;
+  /**
+   * True when a need's agency-candidate (`offersUnreadable`) or team-offer
+   * (`teamOffersUnreadable`) read did not answer: the list may be incomplete,
+   * and an empty one is "could not read", never "nobody offered" (decision
+   * 0022). Optional: a server from before the flag sends neither.
+   */
+  readonly offersUnreadable?: boolean;
+  readonly teamOffersUnreadable?: boolean;
 };
 
 /**

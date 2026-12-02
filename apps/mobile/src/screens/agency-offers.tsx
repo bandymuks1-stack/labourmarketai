@@ -190,6 +190,20 @@ export function AgencyOffersScreen() {
   return (
     <CapabilityGate state={offers.state} reload={offers.reload} refusalText={refusalText}>
       {(data) => {
+        // A read that did not answer is not "nobody offered" (decision 0022):
+        // say which part could not be read, the web chat's own lines.
+        const unread = [
+          ...(data.offersUnreadable === true ? (["agencyOffers.candidatesUnavailable"] as const) : []),
+          ...(data.teamOffersUnreadable === true ? (["agencyOffers.teamsUnavailable"] as const) : []),
+        ];
+        const unreadNotes = unread.map((key) => (
+          <View key={key} testID={`agency-offers-unread-${key === "agencyOffers.teamsUnavailable" ? "teams" : "candidates"}`}>
+            <Body muted>{t(key)}</Body>
+          </View>
+        ));
+        if (data.offers.length === 0 && data.teamOffers.length === 0 && unread.length > 0) {
+          return <View testID="agency-offers-unavailable">{unreadNotes}</View>;
+        }
         if (data.offers.length === 0 && data.teamOffers.length === 0) {
           return (
             <View testID="agency-offers-none">
@@ -241,6 +255,7 @@ export function AgencyOffersScreen() {
                 <Divider />
               </View>
             ))}
+            {unreadNotes}
           </View>
         );
       }}
