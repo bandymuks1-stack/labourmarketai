@@ -855,7 +855,7 @@ export async function ProfileHubOverview({
                   declared: playerCard.skillsDeclared,
                   journal: playerCard.journalSupportedSkills,
                   confirmed: playerCard.verifiedSkills.length,
-                  entries: playerCard.evidenceEntries,
+                  entries: playerCard.unavailable.includes("evidenceEntries") ? "—" : playerCard.evidenceEntries,
                 })}
               </p>
               {/* Journal → skill evidence-support layer (v1), kept verbatim

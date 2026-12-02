@@ -31,6 +31,13 @@ const EMPTY: WorkerPlayerCard = {
 };
 
 describe("deriveWorkerReadiness — honest signals, never a fabricated score", () => {
+  it("an unread journal or skills read is neither met, a next step, nor counted (SEP-7)", () => {
+    const r = deriveWorkerReadiness({ ...EMPTY, unavailable: ["evidenceEntries", "skillsDeclared"] });
+    expect(r.total).toBe(4);
+    expect(missingReadinessPillars(r)).not.toContain("journal");
+    expect(missingReadinessPillars(r)).not.toContain("skills");
+  });
+
   it("empty card → 0 met, level start", () => {
     const r = deriveWorkerReadiness(EMPTY);
     expect(r.met).toBe(0);

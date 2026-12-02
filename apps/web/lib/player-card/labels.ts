@@ -247,7 +247,8 @@ export async function buildPlayerCardLabels(
       card.managerConfirmations > 0
         ? t("reputationValue", { count: card.managerConfirmations })
         : null,
-    reputationEmpty: t("reputationEmpty"),
+    // An unread confirmation count is not "nobody marked anything" (SEP-7).
+    reputationEmpty: card.unavailable.includes("managerConfirmations") ? t("skillsUnavailable") : t("reputationEmpty"),
     reputationHint: t("reputationHint"),
     workHistoryLabel: t("workHistoryLabel"),
     workHistoryUnnamed: t("workHistoryUnnamed"),

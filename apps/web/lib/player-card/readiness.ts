@@ -22,7 +22,14 @@ export type ReadinessPillarKey =
   | "evidence"
   | "workCard";
 
-export type ReadinessPillar = { key: ReadinessPillarKey; met: boolean };
+export type ReadinessPillar = {
+  key: ReadinessPillarKey;
+  met: boolean;
+  /** The read behind it did not answer: neither met nor a next step, and not
+   *  counted in `met` / `total` (SEP-7 — never "log your first entry" to a
+   *  person whose journal could not be read). */
+  unknown?: boolean;
+};
 
 export type WorkerReadiness = {
   /** How many readiness signals are met. */
@@ -39,6 +46,8 @@ export type WorkerReadiness = {
 
 /** Derive readiness from the REAL fields already on the player card. */
 export function deriveWorkerReadiness(card: WorkerPlayerCard): WorkerReadiness {
+  // Older / partial card shapes (fixtures, cached sample cards) may carry no list.
+  const unread = (d: WorkerPlayerCard["unavailable"][number]) => (card.unavailable ?? []).includes(d);
   const pillars: ReadinessPillar[] = [
     // MET MEANS "THIS PERSON NAMED WHAT THEY DO" — not "the catalogue carries
     // it". This read was `Boolean(card.professionSlug)`, the 49-row registry
@@ -52,16 +61,25 @@ export function deriveWorkerReadiness(card: WorkerPlayerCard): WorkerReadiness {
       met: Boolean(card.professionSlug) || Boolean(card.professionOwnWords),
     },
     { key: "availability", met: Boolean(card.availabilityStatus) },
-    { key: "skills", met: card.skillsDeclared > 0 },
-    { key: "journal", met: card.evidenceEntries > 0 },
+    {
+      key: "skills",
+      met: card.skillsDeclared > 0,
+      unknown: unread("skillsDeclared") || undefined,
+    },
+    {
+      key: "journal",
+      met: card.evidenceEntries > 0,
+      unknown: unread("evidenceEntries") || undefined,
+    },
     {
       key: "evidence",
       met: card.journalSupportedSkills > 0 || card.verifiedSkills.length > 0,
     },
     { key: "workCard", met: card.workCardConfirmed },
   ];
-  const met = pillars.filter((p) => p.met).length;
-  const total = pillars.length;
+  const known = pillars.filter((p) => !p.unknown);
+  const met = known.filter((p) => p.met).length;
+  const total = known.length;
   const fraction = total > 0 ? met / total : 0;
   const level: ReadinessLevel =
     fraction >= 0.8 ? "ready" : fraction >= 0.4 ? "building" : "start";
@@ -70,5 +88,5 @@ export function deriveWorkerReadiness(card: WorkerPlayerCard): WorkerReadiness {
 
 /** The keys of the pillars NOT yet met (UI surfaces them as next steps). */
 export function missingReadinessPillars(r: WorkerReadiness): ReadinessPillarKey[] {
-  return r.pillars.filter((p) => !p.met).map((p) => p.key);
+  return r.pillars.filter((p) => !p.met && !p.unknown).map((p) => p.key);
 }
