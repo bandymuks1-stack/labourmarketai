@@ -364,6 +364,29 @@ export default async function JournalPage({
       : `/${locale}/auth/login`);
   }
 
+  // ENDED relationships (named further down) depend only on the user, so
+  // their two reads travel beside the first batch instead of after it
+  // (phone LCP 2026-12-02: they were two sequential waves of their own).
+  // Same reads, same rows; a failure still surfaces where it is awaited.
+  const endedEngagementsRead = (async () => {
+    const { data: endedRows } = await supabase
+      .from("engagement_contexts")
+      .select("id, relationship_slug, organization_id, organizations(display_name, legal_name)")
+      .eq("profile_id", user.id)
+      .eq("status", "ended")
+      .in("relationship_slug", HISTORY_RELATIONSHIPS);
+    return withHistoricalOrgNames(
+      supabase,
+      (endedRows ?? []) as {
+        id: string;
+        relationship_slug: string;
+        organization_id: string | null;
+        organizations: { display_name: string | null; legal_name: string | null } | null;
+      }[],
+    );
+  })();
+  endedEngagementsRead.catch(() => {}); // awaited (and so thrown) below
+
   // Worker row, the submitter's own display name (owner UX recovery v1: every
   // journal entry names who submitted it), the active worker-side engagements
   // (the journal is only meaningful with one) and the active workspace.
@@ -611,21 +634,7 @@ export default async function JournalPage({
   // "Org · Relationship", marked as ended — never presented as current, never
   // anonymized. The org name comes through the historical read (names only).
   {
-    const { data: endedRows } = await supabase
-      .from("engagement_contexts")
-      .select("id, relationship_slug, organization_id, organizations(display_name, legal_name)")
-      .eq("profile_id", user.id)
-      .eq("status", "ended")
-      .in("relationship_slug", HISTORY_RELATIONSHIPS);
-    const named = await withHistoricalOrgNames(
-      supabase,
-      (endedRows ?? []) as {
-        id: string;
-        relationship_slug: string;
-        organization_id: string | null;
-        organizations: { display_name: string | null; legal_name: string | null } | null;
-      }[],
-    );
+    const named = await endedEngagementsRead;
     for (const r of named) {
       if (engagementChips.has(r.id)) continue;
       const org = r.organizations?.display_name ?? r.organizations?.legal_name ?? null;
@@ -741,6 +750,56 @@ export default async function JournalPage({
   // `esco_occupations.isco_group`), so the editors compose exactly the module
   // fields that family logs. Two bounded reads inside one batch slot; an
   // unmapped profession carries null and composes nothing.
+  //
+  // THE FOLLOW-UP READS CHAIN ON THEIR OWN INPUT (phone LCP 2026-12-02).
+  // Three reads that need one result of this batch used to wait for the
+  // WHOLE batch and then for each other — four more sequential waves before
+  // the page could render: the templates need only the directions, the
+  // standing confirmations only the skill rows, the photo counts only the
+  // entries. Each now starts the moment its own input lands, inside the
+  // batch's window. Same reads, same inputs, same results; each is awaited
+  // (and a failure thrown) exactly where it was awaited before.
+  const ownPathRead = readOwnOccupationPath(supabase, worker.id);
+  const journalTemplatesRead = ownPathRead.then((path) =>
+    listActiveJournalTemplates(
+      path.directions.map((d) => d.slug),
+      locale,
+    ),
+  );
+  journalTemplatesRead.catch(() => {}); // awaited (and so thrown) below
+  // `Promise.resolve` runs the query builder ONCE; both consumers share it.
+  const workerSkillsRead = Promise.resolve(
+    supabase
+      .from("worker_skills")
+      .select("skill_id, verified, verified_by, verified_at, source, skills(slug)")
+      .eq("worker_id", worker.id),
+  );
+  const standingConfirmedRead = workerSkillsRead.then(({ data }) =>
+    anyRecordedConfirmation(data ?? []) ? readOwnStandingConfirmedSkillIds(worker.id) : null,
+  );
+  standingConfirmedRead.catch(() => {}); // awaited (and so thrown) below
+  // G4 bridge: THE canonical journal-list core (v3 select + legacy fallback
+  // + live filter) — the same read the `journal.list` capability serves
+  // external clients.
+  const entriesListRead = listJournalEntries(
+    { supabase, userId: user.id },
+    { workerId: worker.id },
+  );
+  // ONE bounded photo-count read over the live entries (used further down).
+  // Only on the screens that reach it: the focused recorder and the
+  // historical-review notice return before it and never read it.
+  const entryPhotoCountsRead =
+    !composeFull && !editingId && !wantsHistoricalReview
+      ? entriesListRead.then((read) =>
+          read.ok
+            ? readPhotoCountsByEntry(
+                supabase,
+                read.entries.map((e) => e.id),
+              )
+            : null,
+        )
+      : null;
+  entryPhotoCountsRead?.catch(() => {}); // awaited (and so thrown) below
   const [
     ownPath,
     { data: skillIdRows },
@@ -749,19 +808,10 @@ export default async function JournalPage({
     organizationLedger,
     projectsByOrg,
   ] = await Promise.all([
-      readOwnOccupationPath(supabase, worker.id),
-      supabase
-        .from("worker_skills")
-        .select("skill_id, verified, verified_by, verified_at, source, skills(slug)")
-        .eq("worker_id", worker.id),
+      ownPathRead,
+      workerSkillsRead,
       readWorkerEntrySkillLinks(supabase, worker.id),
-      // G4 bridge: THE canonical journal-list core (v3 select + legacy
-      // fallback + live filter) — the same read the `journal.list`
-      // capability serves external clients.
-      listJournalEntries(
-        { supabase, userId: user.id },
-        { workerId: worker.id },
-      ),
+      entriesListRead,
       // The organization's own hour records about this person (owner §19:
       // timesheet lines, imported documents) — read beside the diary so
       // "work in numbers" can name the second ledger instead of hiding it.
@@ -791,10 +841,7 @@ export default async function JournalPage({
   // journal_profession_templates registry (owner-gated draft migration
   // 20260714180000). Registry missing / no active rows → [] and the composer
   // shows no picker (honest absence).
-  const journalTemplates = await listActiveJournalTemplates(
-    directions.map((d) => d.slug),
-    locale,
-  );
+  const journalTemplates = await journalTemplatesRead;
 
   // Worker's saved skills — used by the composer to surface
   // "this entry could strengthen X" suggestions for the rule-based parser.
@@ -846,7 +893,7 @@ export default async function JournalPage({
   // (lib/evidence/skill-confirmation-standing.ts).
   const standingSkillRows = withStandingConfirmation(
     skillIdRows ?? [],
-    anyRecordedConfirmation(skillIdRows ?? []) ? await readOwnStandingConfirmedSkillIds(worker.id) : null,
+    await standingConfirmedRead,
   );
   for (const r of standingSkillRows) {
     const slug = (r.skills as { slug: string | null } | null)?.slug ?? null;
@@ -904,6 +951,45 @@ export default async function JournalPage({
       </section>
     );
   }
+  // Up to 5 own live entries whose latest `pipeline_version` metric is below
+  // the current pipeline version (or absent) — healed further down.
+  const healStale = (entries ?? [])
+    .filter((e) => {
+      const latest = Math.max(
+        0,
+        ...(e.journal_entry_metrics ?? [])
+          .filter((m) => m.metric_slug === "pipeline_version")
+          .map((m) => m.value_numeric ?? 0),
+      );
+      return latest < JOURNAL_PIPELINE_VERSION;
+    })
+    .slice(0, 5);
+  // THE MANO CV CARD READS START HERE when nothing will be healed (phone LCP
+  // 2026-12-02). They depend on nothing this page computes — only the
+  // session — but sat at the very end of the render: a chain of about six
+  // waves (~0.7 s on production) that began only after the review states,
+  // the heal and the photo counts. When the heal WILL write (it writes
+  // `worker_skills` / `journal_entry_skills`, which the card reads), they
+  // keep their old place after it, so the card never reads a pre-heal state.
+  // The thermometer stays gated on a card exactly as before.
+  const startManoReads = () => {
+    const batch = Promise.all([
+      getWorkerPlayerCard(),
+      getOwnAvatar(),
+      // For the decision-0025 total on the card's fact strip (same rule as the profile).
+      readOwnExperienceRelationships(supabase, user.id).catch(() => null),
+    ]);
+    const thermometer = batch.then(([card]) =>
+      card ? getOwnThermometer().then(toThermometerView) : null,
+    );
+    batch.catch(() => {}); // awaited (and so thrown) below
+    thermometer.catch(() => {}); // awaited (and so thrown) below
+    return { batch, thermometer };
+  };
+  // Not on the focused recorder (`?compose=full`, `?editing=`): that screen
+  // returns before the card and never read it.
+  const earlyManoReads =
+    healStale.length === 0 && !composeFull && !editingId ? startManoReads() : null;
   const noticeRecordIds = historicalRecordId ? new Set([historicalRecordId]) : explicitRecordIds;
   const ownUnconfirmedIds = ownUnconfirmedOrganizationId
     ? await readOwnUnconfirmedEntryIds(ownUnconfirmedOrganizationId)
@@ -961,17 +1047,7 @@ export default async function JournalPage({
   // This heals ALL live historical entries progressively with zero admin
   // machinery. Counts-only logging happens inside the pipeline itself.
   {
-    const stale = (entries ?? [])
-      .filter((e) => {
-        const latest = Math.max(
-          0,
-          ...(e.journal_entry_metrics ?? [])
-            .filter((m) => m.metric_slug === "pipeline_version")
-            .map((m) => m.value_numeric ?? 0),
-        );
-        return latest < JOURNAL_PIPELINE_VERSION;
-      })
-      .slice(0, 5);
+    const stale = healStale;
     // In PARALLEL, not one after another (2026-10-18 perf: a person with five
     // unhealable entries paid five sequential pipeline runs on every visit).
     // Entries are independent and the pipeline is idempotent per entry.
@@ -1486,12 +1562,14 @@ export default async function JournalPage({
   const todayIso = viewerToday.todayIso;
   // ONE bounded photo-count read over the live entries — shared by the work
   // intelligence (evidence strength) and each row's EvidenceChain below.
-  const entryPhotoCounts = entries
-    ? await readPhotoCountsByEntry(
-        supabase,
-        entries.map((e) => e.id),
-      )
-    : null;
+  const entryPhotoCounts = entryPhotoCountsRead
+    ? await entryPhotoCountsRead
+    : entries
+      ? await readPhotoCountsByEntry(
+          supabase,
+          entries.map((e) => e.id),
+        )
+      : null;
   const workIntelligence =
     entries && skillLinksReady
       ? assembleWorkIntelligence({
@@ -1550,12 +1628,8 @@ export default async function JournalPage({
   // reads as before: the avatar never depended on the card, and the labels and
   // the thermometer are both gated on the SAME `manoCard` non-null check — so
   // they resolve together, and neither is fetched when there is no card.
-  const [manoCard, manoAvatar, manoRelationships] = await Promise.all([
-    getWorkerPlayerCard(),
-    getOwnAvatar(),
-    // For the decision-0025 total on the card's fact strip (same rule as the profile).
-    readOwnExperienceRelationships(supabase, user.id).catch(() => null),
-  ]);
+  const manoReads = earlyManoReads ?? startManoReads();
+  const [manoCard, manoAvatar, manoRelationships] = await manoReads.batch;
   const [manoCardLabels, manoThermometer] = manoCard
     ? await Promise.all([
         // Hours per engagement on the card — the SAME journal model this
@@ -1568,7 +1642,7 @@ export default async function JournalPage({
           allTimeTruncated: workIntelligence?.coverage.truncated ?? false,
           ...experienceFiguresOf(workIntelligence, manoRelationships),
         }),
-        getOwnThermometer().then(toThermometerView),
+        manoReads.thermometer,
       ])
     : [null, null];
 
