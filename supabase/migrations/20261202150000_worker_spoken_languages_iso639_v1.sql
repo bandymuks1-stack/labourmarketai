@@ -17,6 +17,10 @@
 -- apps/web/lib/worker/worker-languages-model.ts (pinned by
 -- lib/guards/worker-spoken-languages.test.ts).
 --
+-- The 183-code list appears twice below (the CHECK and the function's own
+-- validation). They must stay equal; lib/guards/worker-spoken-languages.test.ts
+-- (#3903) pins both to SPOKEN_LANGUAGE_CODES.
+--
 -- WHAT IS NOT CHANGED
 --   * the employer-required languages of a structured demand
 --     (demand_structured_v2_public) keep their 12 codes — a separate decision;

@@ -18,8 +18,13 @@
 --     nothing is written and the call fails with SQLSTATE 40001
 --     ('Work card changed'); the caller re-reads.
 -- Every existing call passes neither parameter and behaves exactly as before
--- (stamps the card, no concurrency check). updated_at is still set on every
--- write (public.workers has no set_updated_at trigger), so the check sees it.
+-- (stamps the card, no concurrency check). updated_at moves on every write:
+-- this function sets it, and production also has the trigger
+-- set_updated_at BEFORE UPDATE ON public.workers (now() equals stamp inside
+-- the transaction). ANY other write to the worker row moves it too, so the
+-- check is conservative: an unrelated change also fails with 40001, and the
+-- caller re-reads and retries. updated_at is microsecond-precise; the caller
+-- must pass back the exact value it read (#3903 passes PostgREST's string).
 --
 -- WHY DROP + CREATE: adding parameters changes the signature; CREATE OR
 -- REPLACE would leave a second overload and PostgREST could not choose between
