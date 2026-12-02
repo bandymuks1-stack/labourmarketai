@@ -102,9 +102,9 @@ on:
           # Numbers-only UX/UI measurements (worker/owner/agency x desktop/phone + active-locale sweep, ~115 page
           # loads, read-only) for the per-function UX audit. Prints [ux] lines; no screenshots. Dispatch only.
           - ux-metrics
-          # Coordinator order 2026-11-23 (owner-approved read-only grant): the owner's Living CV
-          # screens, de-identified before rendering, published ONLY encrypted to the coordinator's key.
-          # Read-only; needs the owner-created qa.livingcv+read1 account and its grant. Dispatch only.
+          # Owner decision 2026-12-02: the Living CV screens of the SYNTHETIC worker only (cast slot
+          # worker, confirmed by the synthetic owner), facts checked against the walk's own entry,
+          # de-identified before rendering, published ONLY encrypted to the coordinator's key. Dispatch only.
           - living-cv-screens
           # Owner decision 2026-10-26 §5: locale vs server load behind the slow non-LT pages. Dispatch only.
           - lcp-locale-probe
@@ -531,10 +531,6 @@ jobs:
             mint_existing "qa.buyer+act1@labourmarket.ai" buyer \
               || echo "::warning::qa.buyer+act1 not mintable — the buyer role of ux-metrics is recorded BLOCKED"
           fi
-          if [ "${{ needs.debounce.outputs.spec }}" = "living-cv-screens" ]; then
-            # Owner-created, read-only, granted by the owner's side. Not mintable means no screens.
-            mint_existing "qa.livingcv+read1@labourmarket.ai" livingcv
-          fi
           if [ "${{ needs.debounce.outputs.spec }}" = "invited-worker" ] || [ "${{ needs.debounce.outputs.spec }}" = "alert-mail" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-setup" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-check" ]; then
             mint_existing "qa.invited@labourmarket.ai" invited
           fi
@@ -713,7 +709,7 @@ jobs:
 
       # living-cv-screens: the repository is public, so the screens are published ONLY encrypted.
       # Owner 2026-11-23: every image passes its OWN privacy gate in the walk; one that fails is never
-      # written. The manifest lists all twelve screens with PASS or FAIL and the reason, and is
+      # written. The manifest lists all nine screens with PASS or FAIL and the reason, and is
       # encrypted with the images. A 375 px layout FAIL is still delivered, de-identified, and never
       # blocks the others. Here: every PNG must be one the manifest lists as privacy PASS, else
       # nothing is published. A random AES-256 key encrypts the zip; the coordinator's RSA public
@@ -743,14 +739,16 @@ jobs:
             exit 1
           fi
           # Every image on disk must be one the manifest lists as privacy PASS; the manifest must
-          # list twelve screens. Counts only.
+          # list nine screens. Counts only.
           node -e '
             const fs = require("fs"), path = require("path"), dir = process.argv[1];
             const m = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
             const listed = new Set(m.screens.filter((s) => s.privacy === "PASS" && s.file).map((s) => s.file));
             const pngs = fs.readdirSync(dir).filter((f) => f.endsWith(".png"));
             const stray = pngs.filter((f) => !listed.has(f));
-            if (m.screens.length !== 12 || stray.length > 0) { console.error(`screens=${m.screens.length} stray=${stray.length}`); process.exit(1); }
+            // Owner 2026-12-02: the synthetic worker's own CV only, 3 blocks x 3 widths.
+            const ok = m.expected === 9 && m.screens.length === m.expected;
+            if (!ok || stray.length > 0) { console.error(`screens=${m.screens.length} expected=${m.expected} stray=${stray.length}`); process.exit(1); }
             const pass = m.screens.filter((s) => s.status === "PASS").length;
             console.log(`images=${pngs.length} pass=${pass} fail=${m.screens.length - pass}`);
           ' "$LCV_DIR" >> "$GITHUB_STEP_SUMMARY"
