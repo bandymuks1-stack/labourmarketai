@@ -48,6 +48,16 @@ describe("deriveWorkerOps — honest readiness", () => {
     expect(c.needsDeclaredSkills).toBe(0);
   });
 
+  it("one read unknown, the other read a real gap: not ready, and not 'not known'", () => {
+    const r = deriveWorkerOps({
+      ...base,
+      readiness: { ...base.readiness, declaredSkills: null, journalEntries: 0, lastActivity: null },
+    });
+    expect(r.missing).toEqual(["work_evidence"]);
+    expect(r.ready).toBe(false);
+    expect(r.readinessUnknown).toBe(false);
+  });
+
   it("is ready ONLY when name + declared skill + work evidence are all present", () => {
     const ready = deriveWorkerOps({
       ...base,

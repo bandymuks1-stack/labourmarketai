@@ -192,7 +192,10 @@ export function deriveWorkerOps(input: WorkerOpsInput): WorkerOps {
   // manager to chase a person for skills or work they have recorded.
   if (readiness.declaredSkills !== null && readiness.declaredSkills <= 0) missing.push("declared_skills");
   if (readiness.journalEntries !== null && readiness.journalEntries <= 0) missing.push("work_evidence");
-  const readinessUnknown = readiness.declaredSkills === null || readiness.journalEntries === null;
+  const unread = readiness.declaredSkills === null || readiness.journalEntries === null;
+  // "Not known" only while no gap was actually read: a person with a read gap
+  // is not ready, whatever the other read would have said.
+  const readinessUnknown = unread && missing.length === 0;
 
   const needsFollowUp = readiness.journalEntries !== null && readiness.lastActivity == null;
 
@@ -212,7 +215,7 @@ export function deriveWorkerOps(input: WorkerOpsInput): WorkerOps {
     openReviewItems: readiness.openReviewItems,
     lastActivity: readiness.lastActivity,
     // Nor "ready": what was not read was not checked.
-    ready: missing.length === 0 && !readinessUnknown,
+    ready: missing.length === 0 && !unread,
     readinessUnknown,
     missing,
     needsFollowUp,

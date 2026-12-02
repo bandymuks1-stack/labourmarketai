@@ -104,6 +104,16 @@ describe("buildOperationsCsv — real data only", () => {
     expect(csv).not.toMatch(/verified|approved|guaranteed/i);
   });
 
+  it("a person whose readiness could not be read is 'unknown', never 'not_ready' or 0 (decision 0022)", () => {
+    const row = buildOperationsCsv(
+      ops([worker({ ready: false, readinessUnknown: true, missing: [], declaredSkills: null, journalEntries: null, openReviewItems: null })]),
+    )
+      .trimEnd()
+      .split("\r\n")[1];
+    expect(row).toContain("unknown");
+    expect(row).not.toContain("not_ready");
+  });
+
   it("escapes a worker name with a comma so columns stay aligned", () => {
     const csv = buildOperationsCsv(ops([worker({ name: "Doe, John" })]));
     expect(csv).toContain('"Doe, John"');

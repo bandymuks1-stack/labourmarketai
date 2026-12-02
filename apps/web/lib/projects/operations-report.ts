@@ -58,7 +58,7 @@ function workerRow(w: WorkerOps): string[] {
   return [
     w.name,
     w.operationalStatus ?? "not_set",
-    w.ready ? "ready_checked_fields" : "not_ready",
+    w.ready ? "ready_checked_fields" : w.readinessUnknown ? "unknown" : "not_ready",
     w.declaredSkills === null ? "unknown" : String(w.declaredSkills),
     w.confirmedSkills === null ? "unknown" : String(w.confirmedSkills),
     w.journalEntries === null ? "unknown" : String(w.journalEntries),
@@ -70,7 +70,7 @@ function workerRow(w: WorkerOps): string[] {
     w.declaredSkills === null ? "unknown" : w.declaredSkills <= 0 ? "yes" : "no", // needs_skill_info (manager-visible proxy)
     w.lastActivity ?? "",
     w.missing.join("|"),
-    w.needsFollowUp ? "yes" : "no",
+    w.journalEntries === null ? "unknown" : w.needsFollowUp ? "yes" : "no",
     w.assignedAt,
   ];
 }
