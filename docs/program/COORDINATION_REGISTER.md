@@ -113,6 +113,25 @@ Binding until the owner changes them. Full text, conditions and parameters: priv
 | 32 | GitHub and Supabase settings | A | not started: least-privilege setup instruction |
 | 33 | Second Codex project entry | B, later C | in progress: the Codex project opens the canonical repository; old-entry removal waits for the unique-work list |
 
+### Production result, 2026-12-01 / 2026-12-02 UTC
+
+- **Merged:** #3891 chat CDN purge `819e1623`; #3892 Ukrainian catalog, not activated `51805f93`; #3876 prod-qa act3 `307f68b6`; #3889 Nonstop P5, invitation language `b58fd8e4`; #3885 Nonstop P1/P4/P6 `9c542665`; #3887 Nonstop P3/P6 renewal and account-privacy closure (owner decision B below) `c162c199`. #3887 carries #3888 (Nonstop P2, declared context to profile; the owner approved the pending branch for a verified e-mail) and #2685 (Stripe Tax evidence, switched off). Both were closed as merged through #3887, because the live migration-parity gate needs every applied migration's file on one branch.
+- **Applied to production** (Supabase MCP `apply_migration`, owner approval by PR number 2026-12-01; md5 of every function body, grants and `security definer` read back against the repository): #3885 (two migrations, including the reviewed Nonstop acceptance repair; no mail sent), #3887, #3888, #2685. Versions and read-back in [`APPLIED_LEDGER.md`](../APPLIED_LEDGER.md). `BILLING_STRIPE_TAX_ENABLED` stays OFF; payments are not activated. #3878's apply had no ledger row; added (ledger version to be read).
+- **Not applied:** `20261201110000` (#3893, `uk` intake locale), held until Ukrainian is activated.
+- **Walk:** prod-qa-walk `chat-revocation` run 46709549655 on `307f68b6` (with #3891) passed 15/15 with a KNOWN LIMIT: #3891's purge is not effective in production. OI-137 stays open; investigation pending. Detail in FUNCTION_REGISTER row 5.4 and the private record.
+
+### Owner decisions, 2026-12-01
+
+| # | Topic | Decision |
+|---|---|---|
+| A | #3888 stamp retry | Variant 1, with no SQL change |
+| B | Partner referrals and account existence | The partner learns nothing about whether an account exists. A failed mail must not leave the candidate unable to register; the existing retry and fallback are used |
+| C | Non-public data in the public history | Removed through the GitHub Support history-cleanup request; no history rewrite |
+| D | Ukrainian | Stays inactive |
+| E | #3893 (`uk` intake locale) | Applied only together with the `uk` activation |
+| F | Codex | No credits bought |
+| G | PR body files | Kept per PR in the worktree `.tmp`; the PR number and branch are checked before any `gh pr edit` |
+
 ### Production result, 2026-11-29 evening — owner-approved merges
 
 - **Merged (owner approval by number, Codex clean on the head, required checks green):** #2356 (Next.js 15.5.29 security), #1617, #3708, #3709, #3721, #3713, #2970, #3701, #3731, #3737, #3350, #3866, #3796, #3238, #3864, #3863, #3249, #3862, #3239, #3166. #1619 closed as a duplicate of #1617.
@@ -1186,4 +1205,4 @@ Limits: mergeability and checks are a snapshot. The 8 dependency PRs were compar
 | OI-134 | #2780 (closed, Codex P1 follow-up to #2778): a journal parsing defect leaves a second work item's skill unrecognised (decision 0023). **Still present on main.** | defect | P1 | coordinator assigns |  | #2780's rule and its regression tests are on main | 2.13, 2.19 | Re-checked on main 8d5bda5f, 2026-11-29; fix branch `fix/cc/journal-comma-no-shadow` (#2780 head 681ae61e); detail in the private record |
 | OI-135 | #3226: chat new-message e-mail on by default, with opt-out (owner decision 2026-11-11), not shipped. | owner order | P2 | owner decides, then coordinator | the owner's OK for live outreach on this PR; retarget from the merged base `fix/cc/chat-revoked-no-alerts` to main and resolve its conflicts | Merged after the owner's live-outreach OK; a production walk shows the e-mail for a new chat message and the opt-out | 5.7 | On main 8d5bda5f: e-mail defaults OFF for every kind (`lib/notifications/notification-preferences.ts`). #3226 is an open draft with needs-human-gate, head aba22e1b |
 | OI-136 | Owner 2026-11-13, FREE-limit transition (keep existing needs, refuse new ones above the limit, 30 days): the customer notice, the stored 30-day date and the reminder are not built. | owner order | P2 | owner decides, then coordinator | the owner's notice text; #3305 | The notice is shown, the 30-day date is stored, the reminder goes out, and #3305's pin test passes on main | 7.2 | Only the pin test exists, in open draft #3305 (head b00e3df0, not merged); nothing on main 8d5bda5f; no PR for the notice, the date or the reminder |
-| OI-137 | Security item open (recorded 2026-12-01): chat attachment access after a participant is removed. Fix in review (#3891). | security limit | P1 | coordinator; owner (Supabase Support request) | the fix PR merged and deployed | Production walk chat-revocation on a build with the fix passes without the KNOWN LIMIT annotation | 5.4 | detail in the private record |
+| OI-137 | Security item open (recorded 2026-12-01): chat attachment access after a participant is removed. #3891 merged and deployed, but its purge is not effective in production (walk 46709549655 on `307f68b6`, KNOWN LIMIT, 2026-12-01); investigation pending. | security limit | P1 | coordinator; owner (Supabase Support request) | the fix PR merged and deployed | Production walk chat-revocation on a build with the fix passes without the KNOWN LIMIT annotation | 5.4 | detail in the private record |
