@@ -12617,7 +12617,7 @@
         "professions": "Fag",
         "sectors": "Arbejdsområder",
         "skills": "Færdigheder",
-        "experience": "Års erfaring",
+        "experience": "Oplyst erfaring, år",
         "languages": "Sprog",
         "residence": "Bopæl",
         "work_status": "Arbejdsstatus",
@@ -12638,6 +12638,13 @@
         "EMPLOYED_IN_EU": "Ansat i EU",
         "OTHER": "Andet"
       },
+      "results": {
+        "added": "Føjet til profilen",
+        "already": "Allerede i profilen",
+        "kept": "Profilen uændret",
+        "pending": "Ikke tilføjet endnu",
+        "not_added": "Ikke i profilen"
+      },
       "accept": "Korrekt",
       "reject": "Ikke mig",
       "correct": "Ret",
@@ -12647,7 +12654,8 @@
       "failed": {
         "not_enabled": "Ikke tilgængelig lige nu.",
         "error": "Dit svar kunne ikke gemmes. Prøv igen.",
-        "profile": "Dit svar er gemt, men kunne ikke føjes til din profil. Prøv igen."
+        "profile": "Dit svar er gemt, men kunne ikke føjes til din profil. Prøv igen.",
+        "changed": "Din profil blev ændret i mellemtiden. Prøv igen."
       },
       "boundary": "Bekræftede linjer vises i din profil som din egen erklæring, ikke som kontrollerede fakta. At afvise en linje fjerner ikke noget fra din profil.",
       "toProfile": "åbn min profil"

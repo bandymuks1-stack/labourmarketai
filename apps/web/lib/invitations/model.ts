@@ -439,6 +439,30 @@ export function splitWrittenProfessions(freeText: unknown): {
   return { professions, rest: rest || null };
 }
 
+/** What a confirmed line did to the profile, as the person is told it
+ *  (owner 2026-12-02: show which data were written and which were kept). */
+export type ReviewResult = "added" | "already" | "kept" | "pending" | "not_added";
+
+/** A profile outcome of the review action → the line's result. Pure. */
+export function reviewResultOfOutcome(outcome: string | null | undefined): ReviewResult | null {
+  switch (outcome) {
+    case "written":
+      return "added";
+    case "already_in_profile":
+      return "already";
+    case "not_written_profile_kept":
+      return "kept";
+    case "not_written_needs_migration":
+      return "pending";
+    case "not_written_no_profile_field":
+    case "not_written_invalid":
+    case "not_written_unknown_language":
+      return "not_added";
+    default:
+      return null;
+  }
+}
+
 export const REVIEW_DECISIONS = ["accepted", "rejected", "corrected"] as const;
 export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
 

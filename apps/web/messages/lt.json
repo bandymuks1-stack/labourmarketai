@@ -13078,7 +13078,7 @@
         "professions": "Specialybės",
         "sectors": "Darbo sritys",
         "skills": "Įgūdžiai",
-        "experience": "Patirtis metais",
+        "experience": "Deklaruota patirtis, metai",
         "languages": "Kalbos",
         "residence": "Gyvenamoji vieta",
         "work_status": "Darbo statusas",
@@ -13099,6 +13099,13 @@
         "EMPLOYED_IN_EU": "Dirba ES",
         "OTHER": "Kita"
       },
+      "results": {
+        "added": "Įrašyta į profilį",
+        "already": "Jau yra profilyje",
+        "kept": "Profilis nepakeistas",
+        "pending": "Dar neįrašyta",
+        "not_added": "Neįrašoma į profilį"
+      },
       "accept": "Teisinga",
       "reject": "Ne apie mane",
       "correct": "Pataisyti",
@@ -13108,7 +13115,8 @@
       "failed": {
         "not_enabled": "Šiuo metu nepasiekiama.",
         "error": "Nepavyko išsaugoti atsakymo. Bandykite dar kartą.",
-        "profile": "Atsakymas išsaugotas, bet į profilį jo įrašyti nepavyko. Bandykite dar kartą."
+        "profile": "Atsakymas išsaugotas, bet į profilį jo įrašyti nepavyko. Bandykite dar kartą.",
+        "changed": "Profilis tuo metu pasikeitė. Bandykite dar kartą."
       },
       "boundary": "Patvirtintos eilutės profilyje rodomos kaip jūsų pačių pareiškimas, ne kaip patikrinti faktai. Atmetus eilutę, iš profilio niekas nepašalinama.",
       "toProfile": "atidaryti mano profilį"

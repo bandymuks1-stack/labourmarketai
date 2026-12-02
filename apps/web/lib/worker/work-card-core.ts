@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DomainCaller } from "@/lib/domain/caller";
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
+import { WORK_CARD_PARTIAL_STAMP_AVAILABLE } from "@/lib/worker/work-card-state";
 import { forgetJobAlertEvaluation } from "@/lib/notifications/job-alert-throttle";
 
 /**
@@ -53,11 +54,28 @@ export type WorkCardCoreInput = {
   /** ISO-3166 alpha-2 */
   locationCountry?: string | null;
   preferredCountries?: string[] | null;
+  /** The whole country list sent AS GIVEN, never normalized: a caller that
+   *  adds one country keeps every stored entry, also one that no longer
+   *  resolves (owner 2026-12-02, "neprarasti anksčiau įrašytų šalių").
+   *  Wins over `preferredCountries`. */
+  preferredCountriesVerbatim?: readonly string[] | null;
+  /** false: a PARTIAL confirmation — `work_card_confirmed_at` is not
+   *  stamped (owner 2026-12-02, variant 1). Needs the RED migration
+   *  20261202160000; refused as `needs_migration` until it is applied. */
+  stampConfirmed?: boolean;
+  /** `workers.updated_at` as the caller read it: the save is refused as
+   *  `stale` when the row changed since (same migration). */
+  expectedUpdatedAt?: string | null;
 };
 
 export type WorkCardCoreResult =
   | { ok: true }
-  | { ok: false; code: "needs_migration" | "invalid" | "error"; message?: string };
+  | { ok: false; code: "needs_migration" | "invalid" | "error" | "stale"; message?: string };
+
+
+/** The RPC's "row changed since you read it" (SQLSTATE serialization_failure). */
+const WORK_CARD_CHANGED_CODE = "40001";
+const MAX_VERBATIM_COUNTRIES = 40;
 
 /**
  * Save one or more card fields as the caller. Only validated values reach the
@@ -94,7 +112,20 @@ export async function saveWorkerCardCore(
   if (locationRaw !== "" && locationCountry === null) {
     return { ok: false, code: "invalid", message: "location_country" };
   }
-  const preferredCountries = normalizeCountryList(input.preferredCountries);
+  const verbatim = input.preferredCountriesVerbatim ?? null;
+  if (
+    verbatim !== null &&
+    (verbatim.length > MAX_VERBATIM_COUNTRIES || verbatim.some((c) => typeof c !== "string" || c.length > 80))
+  ) {
+    return { ok: false, code: "invalid", message: "preferred_countries" };
+  }
+  const preferredCountries = verbatim !== null ? [...verbatim] : normalizeCountryList(input.preferredCountries);
+
+  const partial = input.stampConfirmed === false;
+  const expected = input.expectedUpdatedAt ?? null;
+  if ((partial || expected !== null) && !WORK_CARD_PARTIAL_STAMP_AVAILABLE) {
+    return { ok: false, code: "needs_migration" };
+  }
 
   const { error } = await asAny(caller.supabase).rpc("save_worker_card", {
     p_availability_status: availability,
@@ -103,9 +134,14 @@ export async function saveWorkerCardCore(
     p_preferred_countries: preferredCountries,
     p_salary_min: salaryMin,
     p_salary_max: salaryMax,
+    // Sent only when asked for: every other caller makes exactly the call it
+    // made before the migration.
+    ...(partial ? { p_stamp_confirmed: false } : {}),
+    ...(expected !== null ? { p_expected_updated_at: expected } : {}),
   });
 
   if (error) {
+    if (error.code === WORK_CARD_CHANGED_CODE) return { ok: false, code: "stale" };
     if (isMigrationMissing(error.code)) return { ok: false, code: "needs_migration" };
     console.error("[work-card] save failed:", error.message);
     return { ok: false, code: "error", message: error.message };

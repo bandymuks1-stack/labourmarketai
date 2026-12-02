@@ -13078,7 +13078,7 @@
         "professions": "Trades",
         "sectors": "Fields of work",
         "skills": "Skills",
-        "experience": "Years of experience",
+        "experience": "Declared experience, years",
         "languages": "Languages",
         "residence": "Place of residence",
         "work_status": "Work status",
@@ -13099,6 +13099,13 @@
         "EMPLOYED_IN_EU": "Employed in the EU",
         "OTHER": "Other"
       },
+      "results": {
+        "added": "Added to profile",
+        "already": "Already in profile",
+        "kept": "Profile kept",
+        "pending": "Not added yet",
+        "not_added": "Not in profile"
+      },
       "accept": "Correct",
       "reject": "Not me",
       "correct": "Fix",
@@ -13108,7 +13115,8 @@
       "failed": {
         "not_enabled": "Not available right now.",
         "error": "Could not save your answer. Please try again.",
-        "profile": "Your answer is saved, but it could not be added to your profile. Please try again."
+        "profile": "Your answer is saved, but it could not be added to your profile. Please try again.",
+        "changed": "Your profile changed meanwhile. Please try again."
       },
       "boundary": "Confirmed lines appear in your profile as your own statement, not as verified facts. Rejecting a line does not remove anything from your profile.",
       "toProfile": "open my profile"

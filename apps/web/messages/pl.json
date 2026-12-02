@@ -13078,7 +13078,7 @@
         "professions": "Zawody",
         "sectors": "Dziedziny pracy",
         "skills": "Umiejętności",
-        "experience": "Lata doświadczenia",
+        "experience": "Deklarowane doświadczenie, lata",
         "languages": "Języki",
         "residence": "Miejsce zamieszkania",
         "work_status": "Status zatrudnienia",
@@ -13099,6 +13099,13 @@
         "EMPLOYED_IN_EU": "Zatrudniony w UE",
         "OTHER": "Inne"
       },
+      "results": {
+        "added": "Dodano do profilu",
+        "already": "Już w profilu",
+        "kept": "Profil bez zmian",
+        "pending": "Jeszcze nie dodano",
+        "not_added": "Nie w profilu"
+      },
       "accept": "Zgadza się",
       "reject": "To nie ja",
       "correct": "Popraw",
@@ -13108,7 +13115,8 @@
       "failed": {
         "not_enabled": "Chwilowo niedostępne.",
         "error": "Nie udało się zapisać Państwa odpowiedzi. Proszę spróbować ponownie.",
-        "profile": "Odpowiedź zapisano, ale nie udało się dodać jej do profilu. Spróbuj ponownie."
+        "profile": "Odpowiedź zapisano, ale nie udało się dodać jej do profilu. Spróbuj ponownie.",
+        "changed": "Profil zmienił się w międzyczasie. Spróbuj ponownie."
       },
       "boundary": "Potwierdzone informacje widnieją w profilu jako własna deklaracja, nie jako zweryfikowane fakty. Odrzucenie informacji niczego nie usuwa z profilu.",
       "toProfile": "otwórz mój profil"

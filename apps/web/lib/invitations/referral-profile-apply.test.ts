@@ -8,15 +8,18 @@ import { matchWorkerToNeed, type MatchNeed } from "@/lib/market/match-v1";
 import {
   WRITTEN_PROFESSION_KEY,
   declaredContextItems,
+  reviewResultOfOutcome,
   splitWrittenProfessions,
   type ReviewDecision,
 } from "@/lib/invitations/model";
+import { WORK_CARD_PARTIAL_STAMP_AVAILABLE } from "@/lib/worker/work-card-state";
 import {
   acceptedTrades,
   applyReferralDecision,
   findDeclaredItem,
   itemNeedsReview,
   resolveDeclaredProfession,
+  settledReviewResult,
   type ProfileSnapshot,
   type ReferralProfileDeps,
 } from "@/lib/invitations/referral-profile-apply";
@@ -124,6 +127,7 @@ function snapshot(t: MutableTables): ProfileSnapshot {
     skillClaimKeys: new Set(t.profile_skill_claims.map((r) => normalizeClaimLabel(r.label))),
     locationCountry: (t.workers[0]?.current_location_country as string | null | undefined) ?? null,
     preferredCountries: (t.workers[0]?.preferred_countries as string[] | null | undefined) ?? [],
+    workerUpdatedAt: (t.workers[0]?.updated_at as string | null | undefined) ?? null,
   };
 }
 
@@ -155,10 +159,13 @@ function deps(t: MutableTables, calls: string[]): ReferralProfileDeps {
       return true;
     },
     saveWorkCard: async (card) => {
-      calls.push(`card:${card.locationCountry ?? "-"}:${(card.preferredCountries ?? []).join(",") || "-"}`);
+      calls.push(`card:${card.locationCountry ?? "-"}:${(card.preferredCountriesVerbatim ?? []).join(",") || "-"}`);
+      // The RPC's concurrency check: the row as read, or nothing is written.
+      if (card.expectedUpdatedAt !== t.workers[0].updated_at) return "stale";
       if (card.locationCountry) t.workers[0].current_location_country = card.locationCountry;
-      if (card.preferredCountries) t.workers[0].preferred_countries = [...card.preferredCountries];
-      return true;
+      if (card.preferredCountriesVerbatim) t.workers[0].preferred_countries = [...card.preferredCountriesVerbatim];
+      t.workers[0].updated_at = `${t.workers[0].updated_at}+1`;
+      return "ok";
     },
   };
 }
@@ -374,6 +381,7 @@ describe("a canonical code keeps the trades its wording adds (Codex P2 on #3888)
     skillClaimKeys: new Set(),
     locationCountry: null,
     preferredCountries: [],
+    workerUpdatedAt: null,
   };
 
   it("resolves the code AND the raw wording", () => {
@@ -410,6 +418,7 @@ describe("done is read from the profile, not from a clock", () => {
     skillClaimKeys: new Set(),
     locationCountry: null,
     preferredCountries: [],
+    workerUpdatedAt: null,
   };
   const item = findDeclaredItem(DECLARED, "professions:0")!;
 
@@ -877,13 +886,21 @@ describe("owner decisions 2026-12-02: countries, residence, years and work statu
     destinations: ["DE", "NL"],
   };
   const item = (key: string) => findDeclaredItem(OWNER, key)!;
-  const apply = (t: MutableTables, key: string, decision: ReviewDecision, extra: { correction?: string; languageLevel?: string } = {}) => {
+  // The work-card logic as it runs once the RED migration 20261202160000 is
+  // applied; the switched-off state has its own test below.
+  const apply = (
+    t: MutableTables,
+    key: string,
+    decision: ReviewDecision,
+    extra: { correction?: string; languageLevel?: string; workCardWritable?: boolean } = {},
+  ) => {
     const calls: string[] = [];
     return applyReferralDecision(deps(t, calls), snapshot(t), {
       item: item(key),
       decision,
       correction: extra.correction ?? null,
       languageLevel: extra.languageLevel ?? null,
+      workCardWritable: extra.workCardWritable ?? true,
     }).then((outcome) => ({ outcome, calls }));
   };
   const noCountry = () => {
@@ -915,7 +932,7 @@ describe("owner decisions 2026-12-02: countries, residence, years and work statu
     expect(outcome).toBe("written");
     expect(calls).toEqual(["card:-:LT,DE"]);
     expect(t.workers[0].preferred_countries).toEqual(["LT", "DE"]);
-    expect(itemNeedsReview(item("destinations:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
+    expect(itemNeedsReview(item("destinations:0"), { decision: "accepted", correction: null }, snapshot(t), true)).toBe(false);
     // A rejected one writes nothing.
     const r = await apply(t, "destinations:1", "rejected");
     expect(r).toEqual({ outcome: "not_written_rejected", calls: [] });
@@ -929,7 +946,7 @@ describe("owner decisions 2026-12-02: countries, residence, years and work statu
     full.workers[0].preferred_countries = ["LT", "LV", "EE", "PL", "SE", "NO", "DK", "FI", "FR", "BE", "AT", "CH"];
     expect(await apply(full, "destinations:0", "accepted")).toEqual({ outcome: "not_written_profile_kept", calls: [] });
     // Kept by the profile: settled, not asked again.
-    expect(itemNeedsReview(item("destinations:0"), { decision: "accepted", correction: null }, snapshot(full))).toBe(false);
+    expect(itemNeedsReview(item("destinations:0"), { decision: "accepted", correction: null }, snapshot(full), true)).toBe(false);
   });
 
   it("a confirmed residence country fills an EMPTY workers.current_location_country; the city has no field", async () => {
@@ -947,8 +964,8 @@ describe("owner decisions 2026-12-02: countries, residence, years and work statu
     expect(calls).toEqual([]);
     expect(t.workers[0].current_location_country).toBe("LT");
     // Neither waiting nor re-offered: the profile's own value stands.
-    expect(itemNeedsReview(item("residence:0"), undefined, snapshot(t))).toBe(false);
-    expect(itemNeedsReview(item("residence:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
+    expect(itemNeedsReview(item("residence:0"), undefined, snapshot(t), true)).toBe(false);
+    expect(itemNeedsReview(item("residence:0"), { decision: "accepted", correction: null }, snapshot(t), true)).toBe(false);
   });
 
   it("a corrected residence is read like the partner's field: its country is written", async () => {
@@ -1000,6 +1017,121 @@ describe("owner decisions 2026-12-02: countries, residence, years and work statu
     const APP = join(__dirname, "..", "..");
     const actions = readFileSync(join(APP, "lib/invitations/actions.ts"), "utf8");
     expect(actions).toMatch(/saveWorkCard: async \(card\) => \{\s*const r = await saveWorkerCardCore\(/);
+    // A partial confirmation, checked against the row as read (owner, #3903).
+    expect(actions).toMatch(/stampConfirmed: false,\s*expectedUpdatedAt: card\.expectedUpdatedAt,/);
+    // A changed card is read again once, never forced.
+    expect(actions).toMatch(/if \(outcome !== "not_written_profile_changed"\) return outcome;[\s\S]*?readProfileSnapshot\(supabase, profileId\)/);
     expect(actions).not.toMatch(/rpc\("save_worker_card"/);
+  });
+});
+
+describe("owner decisions on #3903: the card, kept countries, concurrency, per-line result", () => {
+  const OWNER = {
+    v: 1,
+    professions: [],
+    sectors: [],
+    skills: [],
+    yearsClaimed: 8,
+    languages: [],
+    residenceCountry: "TR",
+    destinations: ["DE"],
+  };
+  const item = (key: string) => findDeclaredItem(OWNER, key)!;
+
+  it("until the card's partial save exists, residence and destinations are recorded and NOT written", async () => {
+    expect(WORK_CARD_PARTIAL_STAMP_AVAILABLE).toBe(false);
+    for (const key of ["destinations:0", "residence:0"]) {
+      const t = tables();
+      t.workers[0].current_location_country = null;
+      const calls: string[] = [];
+      const outcome = await applyReferralDecision(deps(t, calls), snapshot(t), { item: item(key), decision: "accepted" });
+      expect(outcome, key).toBe("not_written_needs_migration");
+      expect(calls, key).toEqual([]);
+      // Settled until then; offered again once the switch is on.
+      expect(itemNeedsReview(item(key), { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
+      expect(itemNeedsReview(item(key), { decision: "accepted", correction: null }, snapshot(t), true)).toBe(true);
+      expect(settledReviewResult(item(key), { decision: "accepted", correction: null }, snapshot(t))).toBe("pending");
+    }
+  });
+
+  it("every stored country is kept exactly as stored, also one that no longer resolves", async () => {
+    const t = tables();
+    t.workers[0].preferred_countries = ["lt", "Atlantis"];
+    const calls: string[] = [];
+    const outcome = await applyReferralDecision(deps(t, calls), snapshot(t), {
+      item: item("destinations:0"),
+      decision: "accepted",
+      workCardWritable: true,
+    });
+    expect(outcome).toBe("written");
+    expect(t.workers[0].preferred_countries).toEqual(["lt", "Atlantis", "DE"]);
+    // A stored lower-case code is the same country, not a new one.
+    const held = tables();
+    held.workers[0].preferred_countries = ["de"];
+    const again = await applyReferralDecision(deps(held, []), snapshot(held), {
+      item: item("destinations:0"),
+      decision: "accepted",
+      workCardWritable: true,
+    });
+    expect(again).toBe("already_in_profile");
+  });
+
+  it("a card changed since it was read is not written; the outcome says so", async () => {
+    const t = tables();
+    const snap = snapshot(t);
+    t.workers[0].updated_at = "changed-elsewhere";
+    const calls: string[] = [];
+    const outcome = await applyReferralDecision(deps(t, calls), snap, {
+      item: item("destinations:0"),
+      decision: "accepted",
+      workCardWritable: true,
+    });
+    expect(outcome).toBe("not_written_profile_changed");
+    expect(t.workers[0].preferred_countries).toEqual(["LT"]);
+    // Read again, the same decision is written.
+    const fresh = await applyReferralDecision(deps(t, calls), snapshot(t), {
+      item: item("destinations:0"),
+      decision: "accepted",
+      workCardWritable: true,
+    });
+    expect(fresh).toBe("written");
+  });
+
+  it("the core refuses a partial or checked save until the migration is applied, and maps the RPC's 40001", () => {
+    const core = readFileSync(join(__dirname, "..", "worker", "work-card-core.ts"), "utf8");
+    expect(core).toMatch(/if \(\(partial \|\| expected !== null\) && !WORK_CARD_PARTIAL_STAMP_AVAILABLE\) \{\s*return \{ ok: false, code: "needs_migration" \};/);
+    expect(core).toMatch(/\.\.\.\(partial \? \{ p_stamp_confirmed: false \} : \{\}\)/);
+    expect(core).toMatch(/if \(error\.code === WORK_CARD_CHANGED_CODE\) return \{ ok: false, code: "stale" \};/);
+  });
+
+  it("each confirmed line says what it did to the profile", () => {
+    expect(reviewResultOfOutcome("written")).toBe("added");
+    expect(reviewResultOfOutcome("already_in_profile")).toBe("already");
+    expect(reviewResultOfOutcome("not_written_profile_kept")).toBe("kept");
+    expect(reviewResultOfOutcome("not_written_needs_migration")).toBe("pending");
+    expect(reviewResultOfOutcome("not_written_no_profile_field")).toBe("not_added");
+    expect(reviewResultOfOutcome("failed")).toBeNull();
+    const t = tables();
+    expect(settledReviewResult(item("experience:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe("not_added");
+    expect(settledReviewResult(item("residence:0"), { decision: "accepted", correction: null }, snapshot(t), true)).toBe("kept");
+    expect(settledReviewResult(item("destinations:0"), { decision: "accepted", correction: null, applied: true }, snapshot(t), true)).toBe("added");
+    expect(settledReviewResult(item("destinations:0"), { decision: "rejected", correction: null }, snapshot(t), true)).toBeNull();
+    const ui = readFileSync(join(__dirname, "..", "..", "components/app/referral-context-review.tsx"), "utf8");
+    expect(ui).toContain('data-testid="referral-item-result"');
+    expect(ui).toMatch(/r\.profile === "not_written_profile_changed"[\s\S]*?setFailed\("changed"\)/);
+  });
+
+  it("declared years stay a declared fact: never Living CV experience", () => {
+    const APP = join(__dirname, "..", "..");
+    for (const f of [
+      "lib/journal/professional-experience.ts",
+      "lib/journal/professional-experience-read.ts",
+      "lib/journal/experience-figures.ts",
+      "lib/cv-export/verified-cv.ts",
+    ]) {
+      expect(readFileSync(join(APP, f), "utf8"), f).not.toMatch(/yearsClaimed|declared_context|context_review/);
+    }
+    const en = JSON.parse(readFileSync(join(APP, "messages/en.json"), "utf8"));
+    expect(en.network.referralReview.groups.experience).toMatch(/^Declared/);
   });
 });

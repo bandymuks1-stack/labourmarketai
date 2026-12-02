@@ -13078,7 +13078,7 @@
         "professions": "Vakken",
         "sectors": "Werkgebieden",
         "skills": "Vaardigheden",
-        "experience": "Jaren ervaring",
+        "experience": "Opgegeven ervaring, jaren",
         "languages": "Talen",
         "residence": "Woonplaats",
         "work_status": "Werkstatus",
@@ -13099,6 +13099,13 @@
         "EMPLOYED_IN_EU": "Werkzaam in de EU",
         "OTHER": "Anders"
       },
+      "results": {
+        "added": "Aan profiel toegevoegd",
+        "already": "Al in profiel",
+        "kept": "Profiel ongewijzigd",
+        "pending": "Nog niet toegevoegd",
+        "not_added": "Niet in profiel"
+      },
       "accept": "Klopt",
       "reject": "Niet ik",
       "correct": "Corrigeren",
@@ -13108,7 +13115,8 @@
       "failed": {
         "not_enabled": "Momenteel niet beschikbaar.",
         "error": "Uw antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
-        "profile": "Uw antwoord is opgeslagen, maar kon niet aan uw profiel worden toegevoegd. Probeer het opnieuw."
+        "profile": "Uw antwoord is opgeslagen, maar kon niet aan uw profiel worden toegevoegd. Probeer het opnieuw.",
+        "changed": "Uw profiel is intussen gewijzigd. Probeer het opnieuw."
       },
       "boundary": "Bevestigde regels staan in uw profiel als uw eigen verklaring, niet als gecontroleerde feiten. Een regel afwijzen verwijdert niets uit uw profiel.",
       "toProfile": "mijn profiel openen"

@@ -13078,7 +13078,7 @@
         "professions": "Gewerke",
         "sectors": "Arbeitsbereiche",
         "skills": "Fähigkeiten",
-        "experience": "Jahre Erfahrung",
+        "experience": "Angegebene Erfahrung, Jahre",
         "languages": "Sprachen",
         "residence": "Wohnort",
         "work_status": "Arbeitsstatus",
@@ -13099,6 +13099,13 @@
         "EMPLOYED_IN_EU": "In der EU beschäftigt",
         "OTHER": "Sonstiges"
       },
+      "results": {
+        "added": "Zum Profil hinzugefügt",
+        "already": "Bereits im Profil",
+        "kept": "Profil unverändert",
+        "pending": "Noch nicht hinzugefügt",
+        "not_added": "Nicht im Profil"
+      },
       "accept": "Stimmt",
       "reject": "Nicht ich",
       "correct": "Korrigieren",
@@ -13108,7 +13115,8 @@
       "failed": {
         "not_enabled": "Derzeit nicht verfügbar.",
         "error": "Ihre Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.",
-        "profile": "Ihre Antwort ist gespeichert, konnte aber nicht ins Profil übernommen werden. Bitte versuchen Sie es erneut."
+        "profile": "Ihre Antwort ist gespeichert, konnte aber nicht ins Profil übernommen werden. Bitte versuchen Sie es erneut.",
+        "changed": "Ihr Profil wurde inzwischen geändert. Bitte versuchen Sie es erneut."
       },
       "boundary": "Bestätigte Angaben erscheinen in Ihrem Profil als Ihre eigene Angabe, nicht als geprüfte Fakten. Wenn Sie eine Angabe verwerfen, wird nichts aus Ihrem Profil entfernt.",
       "toProfile": "mein Profil öffnen"

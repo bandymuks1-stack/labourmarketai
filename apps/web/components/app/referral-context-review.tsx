@@ -4,7 +4,12 @@ import { useMemo, useState, useTransition } from "react";
 
 import { Link } from "@/lib/i18n/navigation";
 import { reviewReferralContextAction } from "@/lib/invitations/actions";
-import type { DeclaredContextItem, ReviewDecision } from "@/lib/invitations/model";
+import {
+  reviewResultOfOutcome,
+  type DeclaredContextItem,
+  type ReviewDecision,
+  type ReviewResult,
+} from "@/lib/invitations/model";
 import { foldText } from "@/lib/structuring/normalize";
 
 /**
@@ -28,7 +33,13 @@ import { foldText } from "@/lib/structuring/normalize";
  * 2026-12-02) and never replace a value the profile already holds. Sectors,
  * work status, the city and years of experience are recorded as answers only.
  */
-type ReviewState = { decision: ReviewDecision; correction?: string | null };
+type ReviewState = {
+  decision: ReviewDecision;
+  correction?: string | null;
+  /** What the line did to the profile (owner 2026-12-02: the person sees
+   *  which data were added and which the profile kept). */
+  result?: ReviewResult | null;
+};
 
 /**
  * Every word this component renders, resolved on the SERVER page. The
@@ -47,7 +58,9 @@ export type ReferralReviewLabels = {
   save: string;
   cancel: string;
   correctionPlaceholder: string;
-  failed: { not_enabled: string; error: string; profile: string };
+  failed: { not_enabled: string; error: string; profile: string; changed: string };
+  /** One short word per result of a confirmed line. */
+  results: Record<ReviewResult, string>;
   /** Registry trades in the language on screen: the chips a corrected trade
    *  line offers, and the names of what a confirm writes. */
   professions: readonly { slug: string; label: string }[];
@@ -100,7 +113,7 @@ export function ReferralContextReview({
   const [reviews, setReviews] = useState<Record<string, ReviewState>>(initialReviews ?? {});
   const [correcting, setCorrecting] = useState<string | null>(null);
   const [correction, setCorrection] = useState("");
-  const [failed, setFailed] = useState<"not_enabled" | "error" | "profile" | null>(null);
+  const [failed, setFailed] = useState<"not_enabled" | "error" | "profile" | "changed" | null>(null);
   const [leveling, setLeveling] = useState<string | null>(null);
   const [level, setLevel] = useState("");
   const [pending, startTransition] = useTransition();
@@ -142,10 +155,18 @@ export function ReferralContextReview({
         // reload the server offers it again the same way: a confirmation
         // whose effect the profile lacks is never shown as settled.
         setFailed("profile");
+      } else if (r.status === "ok" && r.outcome === "recorded" && r.profile === "not_written_profile_changed") {
+        // The profile changed while this was saved (also after one re-read):
+        // nothing was written and the line stays open to try again.
+        setFailed("changed");
       } else if (r.status === "ok" && r.outcome === "recorded") {
         setReviews((prev) => ({
           ...prev,
-          [item.key]: { decision, correction: decision === "corrected" ? text ?? null : null },
+          [item.key]: {
+            decision,
+            correction: decision === "corrected" ? text ?? null : null,
+            result: decision === "rejected" ? null : reviewResultOfOutcome(r.profile),
+          },
         }));
         setCorrecting(null);
         setCorrection("");
@@ -212,6 +233,12 @@ export function ReferralContextReview({
                         }`}
                       >
                         {labels.decisions[state.decision]}
+                        {state.result && (
+                          <span className="text-text-muted" data-testid="referral-item-result" data-result={state.result}>
+                            {" · "}
+                            {labels.results[state.result]}
+                          </span>
+                        )}
                       </span>
                     ) : leveling === item.key ? (
                       <span className="ml-auto flex items-center gap-1.5">
@@ -350,7 +377,9 @@ export function ReferralContextReview({
             ? labels.failed.not_enabled
             : failed === "profile"
               ? labels.failed.profile
-              : labels.failed.error}
+              : failed === "changed"
+                ? labels.failed.changed
+                : labels.failed.error}
         </p>
       )}
 
