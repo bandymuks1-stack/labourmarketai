@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import BookingsPage from "@/app/[locale]/dashboard/bookings/page";
+import type { BookingRow } from "@/lib/booking/booking-actions";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -10,6 +14,48 @@ import {
   type BookingStatus,
 } from "../booking/booking-state";
 import { activeLocales } from "@/lib/i18n/config";
+
+const readModel = vi.hoisted(() => ({
+  all: vi.fn(),
+  pending: vi.fn(),
+  watermark: vi.fn(),
+  workspace: vi.fn(),
+}));
+
+vi.mock("next-intl/server", () => ({
+  getTranslations: async (namespace: string) => (key: string) => `${namespace}.${key}`,
+  setRequestLocale: vi.fn(),
+}));
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: ({ href, children, ...props }: { href: string; children: ReactNode; "data-testid"?: string }) =>
+    createElement("a", { href, "data-testid": props["data-testid"] }, children),
+}));
+vi.mock("@/lib/booking/booking-actions", () => ({
+  listMyBookings: readModel.all,
+  listMyPendingIncomingBookings: readModel.pending,
+  getBookingRequestsSeenAt: readModel.watermark,
+}));
+vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: readModel.workspace }));
+vi.mock("@/lib/booking/booking-conversation", () => ({ openBookingConversationAction: vi.fn() }));
+vi.mock("@/components/app/booking-respond-buttons", () => ({
+  BookingRespondButtons: () => createElement("button", { "data-control": "respond" }),
+}));
+vi.mock("@/components/app/booking-withdraw-button", () => ({
+  BookingWithdrawButton: () => createElement("button", { "data-control": "withdraw" }),
+}));
+vi.mock("@/components/app/booking-manage-controls", () => ({
+  BookingManageControls: () => createElement("button", { "data-control": "manage" }),
+}));
+vi.mock("@/components/app/propose-booking-button", () => ({
+  ProposeBookingButton: ({ variant, requestId, workerId }: { variant: string; requestId: string; workerId: string }) =>
+    createElement("button", { "data-control": variant, "data-request": requestId, "data-worker": workerId }),
+}));
+vi.mock("@/components/app/mark-bookings-seen", () => ({
+  MarkBookingsSeen: () => createElement("span", { "data-testid": "bookings-seen-marker" }),
+}));
+vi.mock("@/components/app/home/home-retry", () => ({ HomeRetry: () => null }));
+vi.mock("@/components/ui/premium-action-card", () => ({ PremiumActionDeck: () => null }));
+vi.mock("@/components/app/collaboration-checks-note", () => ({ CollaborationChecksNote: () => null }));
 
 /**
  * Booking lifecycle guard (quality-train PR C).
@@ -52,8 +98,8 @@ const flattenKeys = (o: Record<string, unknown>, prefix = ""): string[] =>
 
 // The page renders the worker list (incoming) before the company list
 // (outgoing) — slice the source so placement assertions can tell them apart.
-const INCOMING_START = PAGE.indexOf('title={t("incoming.title")}');
-const OUTGOING_START = PAGE.indexOf('title={t("outgoing.title")}');
+const INCOMING_START = PAGE.indexOf('direction="incoming"');
+const OUTGOING_START = PAGE.indexOf('direction="outgoing"');
 const INCOMING = PAGE.slice(INCOMING_START, OUTGOING_START);
 const OUTGOING = PAGE.slice(OUTGOING_START);
 
@@ -135,6 +181,87 @@ describe("withdraw exists ONLY where the lifecycle allows it (company × propose
         ).toBe(from === "proposed" && by === "company");
       }
     }
+  });
+});
+
+describe("booking controls in the real register and scoped views", () => {
+  function row(direction: "incoming" | "outgoing", status: BookingStatus): BookingRow {
+    return {
+      id: `${direction}-${status}`, requestId: "same-request", workerId: "same-worker",
+      status, startDate: "2026-11-29", expectedEndDate: null, locationCountry: null,
+      roleText: null, note: null, isOwner: direction === "outgoing", readinessSnapshot: null,
+      createdAt: "2026-11-20T00:00:00.000Z", updatedAt: "2026-11-28T00:00:00.000Z",
+      responseDeadlineDate: null, proposerName: null, changedFrom: null,
+    };
+  }
+
+  const markup = async (view?: string) => renderToStaticMarkup(await BookingsPage({
+    params: Promise.resolve({ locale: "en" }),
+    searchParams: Promise.resolve({ view }),
+  }));
+
+  const card = (html: string, direction: "incoming" | "outgoing", status: BookingStatus) => {
+    const item = html.match(new RegExp(`<li[^>]+data-testid="booking-${direction}-${status}"[^>]*>[\\s\\S]*?</li>`))?.[0];
+    expect(item, `${direction} ${status} renders`).toBeDefined();
+    return item!;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    readModel.all.mockResolvedValue({
+      kind: "ok",
+      incoming: ALL_STATUSES.map((status) => row("incoming", status)),
+      outgoing: ALL_STATUSES.map((status) => row("outgoing", status)),
+    });
+    readModel.pending.mockResolvedValue({ kind: "ok", incoming: [row("incoming", "proposed")], outgoing: [] });
+    readModel.watermark.mockResolvedValue({ kind: "seen", seenAt: "2026-11-27T00:00:00.000Z" });
+    readModel.workspace.mockResolvedValue({ membershipsComplete: true, workspaces: [{ kind: "organization" }] });
+  });
+
+  it("every ordinary register row exposes only its actor's controls and the real next step", async () => {
+    const html = await markup();
+    expect(html).toContain("bookings.incoming.title");
+    expect(html).toContain("bookings.outgoing.title");
+    expect(html).toContain("bookings-seen-marker");
+    for (const status of ALL_STATUSES) {
+      const incoming = card(html, "incoming", status);
+      const outgoing = card(html, "outgoing", status);
+      expect(incoming.includes('data-control="respond"')).toBe(status === "proposed");
+      expect(incoming.includes("booking-incoming-message-cta")).toBe(status === "accepted");
+      expect(incoming).not.toMatch(/booking-outgoing-message-cta|booking-declined-next-action|data-control="(?:withdraw|manage|rebook)"/);
+      expect(outgoing).not.toMatch(/booking-incoming-message-cta|data-control="respond"/);
+      expect(outgoing.includes("booking-outgoing-message-cta")).toBe(status === "accepted");
+      expect(outgoing.includes('data-control="withdraw"')).toBe(status === "proposed");
+      expect(outgoing.includes('data-control="manage"')).toBe(status === "proposed" || status === "accepted");
+      expect(outgoing.includes("booking-declined-next-action")).toBe(status === "declined");
+      expect(outgoing.includes('data-control="rebook"')).toBe(status === "withdrawn");
+      if (outgoing.includes('data-control="rebook"')) {
+        expect(outgoing).toContain('data-request="same-request" data-worker="same-worker"');
+      }
+    }
+  });
+
+  it("keeps the received notice on the own pending worker rows only", async () => {
+    const html = await markup("incoming-pending");
+    expect(html).toContain("auth.notifications.types.pending_bookings");
+    expect(card(html, "incoming", "proposed")).toContain('data-control="respond"');
+    expect(html).not.toMatch(/booking-outgoing-|booking-incoming-(?:accepted|declined)|bookings-seen-marker/);
+    expect(readModel.pending).toHaveBeenCalledOnce();
+    expect(readModel.all).not.toHaveBeenCalled();
+    expect(readModel.workspace).not.toHaveBeenCalled();
+    expect(readModel.watermark).not.toHaveBeenCalled();
+  });
+
+  it("keeps the response notice on eligible outgoing answers without advancing its receipt", async () => {
+    const html = await markup("responses");
+    expect(html).toContain("auth.notifications.types.booking_responses");
+    expect(card(html, "outgoing", "accepted")).toContain("booking-outgoing-message-cta");
+    expect(card(html, "outgoing", "declined")).toContain("booking-declined-next-action");
+    expect(html).toContain('href="/dashboard/bookings#booking-outgoing"');
+    expect(html).not.toMatch(/booking-incoming-|booking-outgoing-(?:proposed|withdrawn|expired)"|bookings-seen-marker/);
+    expect(readModel.pending).not.toHaveBeenCalled();
+    expect(readModel.all).toHaveBeenCalledOnce();
+    expect(readModel.workspace).not.toHaveBeenCalled();
   });
 });
 

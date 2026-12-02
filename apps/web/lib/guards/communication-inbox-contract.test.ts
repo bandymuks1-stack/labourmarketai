@@ -26,7 +26,7 @@ const msg = (loc: string) =>
 
 const LIST_PAGE = "app/[locale]/dashboard/communication/page.tsx";
 const THREAD_PAGE = "app/[locale]/dashboard/communication/[conversationId]/page.tsx";
-const ACTIVE = ["lt", "en", "ru", "nl", "de", "pl"] as const;
+const ACTIVE = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
 
 describe("unread-first inbox ordering", () => {
   const src = read(LIST_PAGE);
@@ -128,9 +128,15 @@ describe("support is secondary, instructions CTA stays instruction-only", () => 
   it("the support launcher renders BELOW the conversation list", () => {
     const src = read(LIST_PAGE);
     const list = src.indexOf("conversations.map");
-    const launcher = src.indexOf("<SupportConversationLauncher");
+    const launcher = src.indexOf("<SupportConversationLauncher locale={locale} />");
     expect(list).toBeGreaterThan(-1);
     expect(launcher).toBeGreaterThan(list);
+  });
+  it("opens the specific support form directly from an approvals notice", () => {
+    const src = read(LIST_PAGE);
+    expect(src).toMatch(/if \(support === "work-review"\) \{[\s\S]*?return \([\s\S]*?<SupportConversationLauncher locale=\{locale\} initialSubject=/);
+    expect(src.indexOf('if (support === "work-review")')).toBeLessThan(src.indexOf("conversations.map"));
+    expect(src).not.toMatch(/initialSubject=[^>]*\sautoSubmit/);
   });
   it("'view instruction' CTA lives only on the instructions block", () => {
     // The inbox cards open conversations; only AttentionInstructions renders

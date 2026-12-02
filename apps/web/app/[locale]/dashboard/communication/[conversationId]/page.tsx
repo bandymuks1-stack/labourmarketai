@@ -3,10 +3,13 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { PageBack } from "@/components/app/premium/page-back";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
+import { headers } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Link } from "@/lib/i18n/navigation";
 import { Lock } from "lucide-react";
 import { AdminJoinConversation } from "@/components/app/admin-join-conversation";
+import { ConversationParticipants } from "@/components/app/conversation-participants";
+import { readConversationParticipants } from "@/lib/communication/conversation-participants";
 import { CommunicationComposer } from "@/components/app/communication-composer";
 import { MarkReadOnMount } from "@/components/app/mark-read-on-mount";
 import { readTeamOfferMessageLabels, readTeamOfferThreadContext } from "@/lib/company/team-offer-thread-context";
@@ -14,6 +17,8 @@ import { RefreshOnFocus } from "@/components/app/refresh-on-focus";
 import { deriveIsAdmin } from "@/lib/auth/admin-signal";
 import { createClient } from "@/lib/supabase/server";
 import { resolveViewerTexts } from "@/lib/communication/translation-read";
+import { readCommunicationLocale, viewerLocaleFor } from "@/lib/i18n/communication-locale";
+import { initialWriteLanguage } from "@/lib/communication/initial-write-language";
 import type { ViewerText } from "@/lib/communication/translation";
 import { describeConversationCard } from "@/lib/communication/conversation-display";
 import { readCounterpartIdentities } from "@/lib/communication/contact-permission";
@@ -71,7 +76,20 @@ export default async function ConversationDetailPage({
     .select("id, subject, kind, created_by, updated_at")
     .eq("id", conversationId)
     .maybeSingle();
-  if (!convRes.data) notFound();
+  if (!convRes.data) {
+    // A person REMOVED from the thread (revoked_at set) still sees their own
+    // participant row. Tell them honestly that it is no longer available and
+    // send them to the inbox — no thread shell, subject or participants.
+    // Anyone else gets the plain 404, as before.
+    const { data: ownRow } = await asAny(supabase)
+      .from("conversation_participants")
+      .select("revoked_at")
+      .eq("conversation_id", conversationId)
+      .eq("profile_id", user.id)
+      .maybeSingle();
+    if (ownRow?.revoked_at) redirect(`/${locale}/dashboard/communication?notice=unavailable`);
+    notFound();
+  }
   const conversation = convRes.data;
 
   // Same honest context model as the list — so the thread header tells the
@@ -135,6 +153,13 @@ export default async function ConversationDetailPage({
   // original always one tap away. Without an owner egress grant every
   // message comes back as its original — honestly, with a language badge.
   //
+  // COMM-1: the viewer's language is the one they chose to READ messages in
+  // (profiles.communication_locale — any of the 13 communication languages,
+  // including uk / ka which have no UI route), falling back to the page's UI
+  // locale exactly as before while nothing is chosen or the owner-gated
+  // column is not applied.
+  const communicationLocale = await readCommunicationLocale(supabase, user.id);
+  const viewerLocale = viewerLocaleFor(communicationLocale, locale);
   // NOT awaited here: each message streams in behind its own Suspense
   // boundary, showing the ORIGINAL until the viewer's rendering arrives.
   // Awaited, a slow provider held the whole conversation back — production
@@ -148,12 +173,12 @@ export default async function ConversationDetailPage({
       original_language:
         (m as { original_language?: string | null }).original_language ?? null,
     })),
-    locale,
+    viewerLocale,
     user.id,
   ).catch(() => new Map<string, ViewerText>());
 
   // Message attachments (user-journey repair v1) — participant-scoped
-  // metadata + short-lived signed URLs from the PRIVATE bucket. Degrades to
+  // metadata, each file linked to the app's attachment door (never a storage URL). Degrades to
   // an empty map while the owner-gated migration 20260712130000 is not
   // applied, so the thread renders exactly as before.
   const attachmentsRead = await listConversationAttachments(conversationId);
@@ -189,6 +214,19 @@ export default async function ConversationDetailPage({
     .eq("profile_id", user.id)
     .maybeSingle();
   const viewerIsParticipant = !!viewerParticipantRow;
+  // Participant management: the thread's creator or a platform admin only.
+  const canManageParticipants = conversation.created_by === user.id || viewerIsAdmin;
+
+  // The language the composer starts in: what this person wrote last here,
+  // else their browser's language, else the page's (chat audit defect 2).
+  const ownLast = [...messages].reverse().find((m) => m.author_id === user.id);
+  const defaultWriteLanguage = initialWriteLanguage({
+    ownLastLanguage: ownLast
+      ? ((ownLast as unknown as { original_language?: string | null }).original_language ?? null)
+      : null,
+    acceptLanguage: (await headers()).get("accept-language"),
+    uiLocale: locale,
+  });
 
   return (
     <div className="flex flex-col gap-5">
@@ -318,6 +356,20 @@ export default async function ConversationDetailPage({
         isParticipant={viewerIsParticipant}
       />
 
+      {/* Its own boundary: the panel's reads never hold back the thread
+          (awaited in the page, they delayed the shell and changed how the
+          message boundaries stream — hiring-chain H-6 on #3878). */}
+      {canManageParticipants && (
+        <Suspense fallback={null}>
+          <ParticipantsSection
+            supabase={supabase}
+            viewerId={user.id}
+            conversation={conversation}
+            locale={locale}
+          />
+        </Suspense>
+      )}
+
       {messagesFailed ? (
         <p
           role="alert"
@@ -376,19 +428,19 @@ export default async function ConversationDetailPage({
                       data-testid={`message-attachments-${m.id}`}
                     >
                       {atts.map((a) =>
-                        a.signedUrl && isImageAttachmentMime(a.mimeType) ? (
+                        a.href && isImageAttachmentMime(a.mimeType) ? (
                           <li key={a.id}>
-                            {/* Image opens full-size in a new tab via the same
-                                short-lived signed URL — no public URL exists. */}
+                            {/* Image opens full-size in a new tab through the app's
+                                attachment door, which re-checks access every time. */}
                             <a
-                              href={a.signedUrl}
+                              href={a.href}
                               target="_blank"
                               rel="noreferrer noopener"
                               className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
-                                src={a.signedUrl}
+                                src={a.href}
                                 alt={a.fileName}
                                 loading="lazy"
                                 className="max-h-48 max-w-full rounded-md border border-ink-600 object-contain"
@@ -397,9 +449,9 @@ export default async function ConversationDetailPage({
                           </li>
                         ) : (
                           <li key={a.id}>
-                            {a.signedUrl ? (
+                            {a.href ? (
                               <a
-                                href={a.signedUrl}
+                                href={a.href}
                                 target="_blank"
                                 rel="noreferrer noopener"
                                 className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-ink-500 px-3 py-2 text-xs font-medium text-brand-blue transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
@@ -429,6 +481,7 @@ export default async function ConversationDetailPage({
       <CommunicationComposer
         conversationId={conversationId}
         locale={locale}
+        defaultWriteLanguage={defaultWriteLanguage}
         teamOfferId={offerContext ? (offerParam ?? null) : null}
       />
     </div>
@@ -495,6 +548,30 @@ async function ViewerMessageText({
         </details>
       ) : null}
     </>
+  );
+}
+
+/** The participants panel (creator or admin), streamed on its own. */
+async function ParticipantsSection({
+  supabase,
+  viewerId,
+  conversation,
+  locale,
+}: {
+  supabase: SupabaseClient;
+  viewerId: string;
+  conversation: { id: string; created_by: string };
+  locale: string;
+}) {
+  const view = await readConversationParticipants(supabase, viewerId, conversation);
+  return (
+    <ConversationParticipants
+      conversationId={conversation.id}
+      locale={locale}
+      participants={view.participants}
+      former={view.former}
+      candidates={view.candidates}
+    />
   );
 }
 

@@ -17,8 +17,11 @@ import { listMyPendingWorkerInvitations } from "@/lib/worker/invitations";
 import {
   inviteTokenFromNextPath,
   invitationImpliesWorkerContext,
+  invitationJoinsExistingOrganization,
 } from "@/lib/invitations/model";
 import { resolveInvitedWorkerContext } from "@/lib/onboarding/invited-worker-context";
+import { readMyInvitationDecision } from "@/lib/invitations/my-decision";
+import { readDeclaredOnboardingProfessions } from "@/lib/invitations/my-referral-context";
 import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
 import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { EDUCATION_TYPE_SLUGS } from "@/lib/worker/worker-education-model";
@@ -71,13 +74,26 @@ export default async function OnboardingPage({
   // above that button (owner decision 1).
   let invitationReviewNotice: string | null = null;
   if (inviteToken) {
-    const preview = await readPublicInvitationPreview(inviteToken, { emitOpened: false });
+    const [preview, myDecision] = await Promise.all([
+      readPublicInvitationPreview(inviteToken, { emitOpened: false }),
+      readMyInvitationDecision(inviteToken),
+    ]);
+    // The SAME rule completeOnboarding enforces (resolveInvitedWorkerContext):
+    // a person joining an existing organization sets up no organization of
+    // their own here (owner P0 2026-11-22).
     impliedWorker =
       preview.kind === "ok" &&
-      invitationImpliesWorkerContext({
+      (invitationImpliesWorkerContext({
         invitationType: preview.preview.invitationType,
         externalSourceSlug: preview.preview.externalSourceSlug,
-      });
+      }) ||
+        invitationJoinsExistingOrganization({
+          invitationType: preview.preview.invitationType,
+          organizationName: preview.preview.organizationName,
+          status: preview.preview.status,
+          expiresAt: preview.preview.expiresAt,
+          myDecision,
+        }));
     if (
       preview.kind === "ok" &&
       preview.preview.status === "pending" &&
@@ -104,6 +120,11 @@ export default async function OnboardingPage({
     const invited = await resolveInvitedWorkerContext(null);
     impliedWorker = invited.workerImplied;
   }
+
+  // The trades a partner declared about this invited worker, pre-filled for
+  // them to edit (Nonstop referral P2). Only for a worker the invitation
+  // already implies; never for anyone else.
+  const declaredProfessions = impliedWorker ? await readDeclaredOnboardingProfessions() : [];
 
   const supabase = await createClient();
   // ONE `profiles` read per request. This used to be its own SELECT; it is now
@@ -144,7 +165,7 @@ export default async function OnboardingPage({
   const visibility = await loadEmployerVisibilityForChat();
   const employerVisibility =
     visibility.kind === "state" && visibility.consent ? (
-      <DiscoverabilityConsent locale={locale} source="onboarding" {...visibility.consent} />
+      <DiscoverabilityConsent compact locale={locale} source="onboarding" {...visibility.consent} />
     ) : null;
   const tOnboard = await getTranslations("auth.onboarding");
   // Student step (universal first-run router): the education-type registry
@@ -190,7 +211,7 @@ export default async function OnboardingPage({
       <header className="relative z-10 mx-auto flex max-w-container items-center justify-between gap-3 px-6 py-6 sm:px-12">
         <Link
           href="/"
-          className="flex items-center gap-2 font-display text-lg font-bold tracking-tightest text-text-primary"
+          className="flex min-h-11 items-center gap-2 font-display text-lg font-bold tracking-tightest text-text-primary"
         >
           <LmLogo title="" className="h-7 w-auto shrink-0" />
           <span>
@@ -220,6 +241,7 @@ export default async function OnboardingPage({
           invitationToken={inviteToken}
           invitationReviewNotice={invitationReviewNotice}
           defaultProfessionSlug={handoff.professionSlug}
+          defaultProfessions={declaredProfessions}
           doorIntents={handoff.door}
           doorWords={doorWords}
           employerVisibility={employerVisibility}

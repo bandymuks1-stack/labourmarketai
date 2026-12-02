@@ -1,5 +1,8 @@
 # Premium completion — canonical execution register
 
+> **SUPERSEDED as a status register (2026-11-29).** Current status lives only in [`docs/program/FUNCTION_REGISTER.md`](/docs/program/FUNCTION_REGISTER.md) (functions) and [`docs/program/COORDINATION_REGISTER.md`](/docs/program/COORDINATION_REGISTER.md) (work, PRs, owner decisions). This file is kept for history; do not update or rely on its statuses.
+
+
 Owner directive 2026-10-09 (P0). One register, one coordinator. This file is the
 single place for status; do not start a parallel register. Authority for what the
 product IS: `docs/OWNER_TARGET_ARCHITECTURE_V1.md`. Run

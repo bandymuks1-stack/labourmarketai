@@ -44,6 +44,7 @@ import {
   listMyTasks,
   listMyTeamTasks,
   listProjectTasks,
+  readLinkedWorkTask,
   type MyTasksResult,
 } from "@/lib/tasks/tasks";
 import {
@@ -88,6 +89,7 @@ import { listOrganizationMembers } from "@/lib/company/memberships";
 import { createUtcFormatter } from "@/lib/time/display";
 import { taskAnchorId } from "@/lib/projects/stage-gantt";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { PageBack } from "@/components/app/premium/page-back";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -210,7 +212,7 @@ export default async function TasksPage({
     reservation?: string;
     rtask?: string;
     /** Deep link from the project timeline / planning: highlight this task. */
-    task?: string;
+    task?: string | string[];
     /** Deep link from a project's first step: open the create form. */
     create?: string;
   }>;
@@ -219,15 +221,17 @@ export default async function TasksPage({
   setRequestLocale(locale);
 
   const sp = await searchParams;
-  const view: "my" | "board" = sp.view === "board" ? "board" : "my";
+  const attentionOnly = sp.view === "attention" && sp.task === undefined;
+  const view = attentionOnly ? "attention" : sp.view === "board" ? "board" : "my";
+  const now = new Date();
   const projectFilter =
-    sp.project && UUID_RX.test(sp.project) ? sp.project : null;
+    !attentionOnly && sp.project && UUID_RX.test(sp.project) ? sp.project : null;
   const stageFilter =
     projectFilter && sp.stage && (sp.stage === "none" || UUID_RX.test(sp.stage))
       ? sp.stage
       : null;
   const showClosed = sp.closed === "1";
-  const highlightTaskId = sp.task && UUID_RX.test(sp.task) ? sp.task : null;
+  const highlightTaskId = typeof sp.task === "string" && UUID_RX.test(sp.task) ? sp.task.toLowerCase() : null;
   const notice = sp.notice && NOTICES.has(sp.notice) ? sp.notice : null;
 
   const t = await getTranslations("tasks");
@@ -276,7 +280,7 @@ export default async function TasksPage({
     teamTasksRead,
   ] =
     await Promise.all([
-      listMyTasks(),
+      listMyTasks(attentionOnly ? now : undefined),
       projectFilter
         ? listProjectTasks(projectFilter)
         : Promise.resolve<MyTasksResult | null>(null),
@@ -285,7 +289,7 @@ export default async function TasksPage({
       resolveEmployerCompanyContext(),
       // Tasks reached through a team that is ACTIVELY assigned to the task or
       // its work object (20261003150700) - shown with a visible "via team" tag.
-      listMyTeamTasks(),
+      attentionOnly ? Promise.resolve({ tasks: [], viaTeamByTask: new Map<string, string>() }) : listMyTeamTasks(),
     ]);
   const viaTeamByTask = teamTasksRead.viaTeamByTask;
   // Team organizations through which the caller reaches each project (their own
@@ -312,6 +316,15 @@ export default async function TasksPage({
     myResult.status === "ok" ? myResult.tasks.map((task) => task.id) : [],
   );
   const teamOnlyTasks = teamTasksRead.tasks.filter((task) => !myOwnTaskIds.has(task.id));
+  const taskAlreadyListed = highlightTaskId !== null && (
+    myOwnTaskIds.has(highlightTaskId) ||
+    teamOnlyTasks.some((task) => task.id === highlightTaskId) ||
+    (projectResult?.status === "ok" && projectResult.tasks.some((task) => task.id === highlightTaskId))
+  );
+  const linkedResult = meId && highlightTaskId && !taskAlreadyListed
+    ? await readLinkedWorkTask(supabase, highlightTaskId, projectFilter)
+    : null;
+  const linkedTask = linkedResult?.status === "ok" ? linkedResult.tasks[0] : undefined;
 
   // Train D — archived filtering: completed projects accept no new tasks;
   // the pickers only offer active work.
@@ -347,6 +360,7 @@ export default async function TasksPage({
   // Dependencies + history for every listed task — one bounded read.
   const listedIds = [
     ...new Set([
+      ...(linkedTask ? [linkedTask.id] : []),
       ...(myResult.status === "ok" ? myResult.tasks.map((t) => t.id) : []),
       ...teamOnlyTasks.map((t) => t.id),
       ...(projectResult && projectResult.status === "ok"
@@ -367,6 +381,7 @@ export default async function TasksPage({
   const allTasks: WorkTask[] = [
     ...new Map(
       [
+        ...(linkedTask ? [linkedTask] : []),
         ...(myResult.status === "ok" ? myResult.tasks : []),
         ...teamOnlyTasks,
         ...(projectResult && projectResult.status === "ok"
@@ -411,7 +426,6 @@ export default async function TasksPage({
   ]);
 
   const dateFmt = createUtcFormatter(locale, { dateStyle: "medium" });
-  const now = new Date();
 
   /* ---------------------------------------------------------------- */
   /* Shared render helpers (server-side, pure presentation)            */
@@ -427,8 +441,8 @@ export default async function TasksPage({
     return (
       <>
         <input type="hidden" name="locale" value={locale} />
-        {view === "board" ? (
-          <input type="hidden" name="view" value="board" />
+        {view !== "my" ? (
+          <input type="hidden" name="view" value={view} />
         ) : null}
         {projectFilter ? (
           <input type="hidden" name="project" value={projectFilter} />
@@ -1278,6 +1292,33 @@ export default async function TasksPage({
       <p className="text-sm text-text-secondary">{t("intro")}</p>
     </header>
   );
+  const outcomeNotices = (
+    <>
+      {notice ? (
+        <p role="status"
+          className={`rounded-md border px-3 py-2 text-sm ${
+            notice === "created" || notice === "updated"
+              ? "border-state-success/50 bg-state-success/10 text-state-success"
+              : "border-state-warning/50 bg-state-warning/10 text-text-primary"
+          }`}
+          data-testid={`tasks-notice-${notice}`}>
+          {t(`notice.${notice}`)}
+        </p>
+      ) : null}
+      {blockersOpenAdvisory > 0 ? (
+        <p role="status" className="rounded-md border border-state-warning/50 bg-state-warning/10 px-3 py-2 text-sm text-text-primary"
+          data-testid="tasks-advisory-blockers-open">
+          {t("advisory.blockersOpen", { n: blockersOpenAdvisory })}
+        </p>
+      ) : null}
+      {reservationAdvisory && reservationAdvisory.state !== "clear" ? (
+        <div className="flex flex-col gap-1" data-testid="tasks-advisory-reservation">
+          <p className="text-xs text-text-muted">{t("advisory.reservationLead")}</p>
+          <ReservationNotice verdict={reservationAdvisory} labels={reservationLabels} />
+        </div>
+      ) : null}
+    </>
+  );
 
   if (myResult.status === "not-authed") {
     return (
@@ -1306,7 +1347,20 @@ export default async function TasksPage({
     );
   }
 
-  const myTasks = [...myResult.tasks, ...teamOnlyTasks];
+  const myTasks = [...(linkedTask ? [linkedTask] : []), ...myResult.tasks, ...teamOnlyTasks];
+
+  if (attentionOnly) {
+    const activity = await getTranslations("activityCentre");
+    return (
+      <div className="flex flex-col gap-4" data-testid="tasks-page">
+        <PageBack href="/dashboard/tasks" prefetch={false}>{t("title")}</PageBack>
+        <PageTitle>{activity("filters.attention")}</PageTitle>
+        {outcomeNotices}
+        {myResult.error ? <p role="status">{t("loadError")}</p>
+          : <TaskList tasks={myResult.tasks} emptyLabel={activity("allClear")} testid="tasks-attention" />}
+      </div>
+    );
+  }
 
   /* PROJECT → STAGE → TASK → SUBTASK view of the project-filtered list.
      WBS numbers are DERIVED (lib/projects/wbs.ts), never stored, and only
@@ -1505,38 +1559,13 @@ export default async function TasksPage({
     <div className="flex flex-col gap-6" data-testid="tasks-page">
       {header}
 
-      {notice ? (
-        <p
-          role="status"
-          className={`rounded-md border px-3 py-2 text-sm ${
-            notice === "created" || notice === "updated"
-              ? "border-state-success/50 bg-state-success/10 text-state-success"
-              : "border-state-warning/50 bg-state-warning/10 text-text-primary"
-          }`}
-          data-testid={`tasks-notice-${notice}`}
-        >
-          {t(`notice.${notice}`)}
-        </p>
-      ) : null}
+      {outcomeNotices}
 
-      {blockersOpenAdvisory > 0 ? (
-        <p
-          role="status"
-          className="rounded-md border border-state-warning/50 bg-state-warning/10 px-3 py-2 text-sm text-text-primary"
-          data-testid="tasks-advisory-blockers-open"
-        >
-          {t("advisory.blockersOpen", { n: blockersOpenAdvisory })}
+      {linkedResult && !linkedTask && notice !== "not_found" ? (
+        <p role="status" data-testid="task-link-unavailable"
+          className="rounded-md border border-ink-600 px-3 py-2 text-sm text-text-secondary">
+          {t(linkedResult.status === "ok" && !linkedResult.error ? "notice.not_found" : "loadError")}
         </p>
-      ) : null}
-
-      {reservationAdvisory && reservationAdvisory.state !== "clear" ? (
-        <div className="flex flex-col gap-1" data-testid="tasks-advisory-reservation">
-          <p className="text-xs text-text-muted">{t("advisory.reservationLead")}</p>
-          <ReservationNotice
-            verdict={reservationAdvisory}
-            labels={reservationLabels}
-          />
-        </div>
       ) : null}
 
       {/* Internal-only honesty note — a task contacts nobody. */}
