@@ -4,9 +4,13 @@ import { join } from "node:path";
 
 import {
   buildHoursCsv,
+  HOURS_CSV_HEADER,
   hoursExportRange,
+  hoursExportRows,
+  hoursXlsxFilename,
   summarizeHours,
 } from "@/lib/journal/hours-export";
+import { buildXlsxTable } from "@/lib/reports/xlsx-table";
 import { deriveEntryWorkTime, type WorkTimeMetricRow } from "@/lib/journal/work-time";
 
 const metric = (row: Partial<WorkTimeMetricRow> & { metric_slug: string }): WorkTimeMetricRow => ({
@@ -131,5 +135,49 @@ describe("the export is a representation, never a ledger", () => {
 
   it("a failed hours read is an error, never a file of zeros", () => {
     expect(route).toMatch(/hours_unavailable[\s\S]{0,40}status: 503/);
+  });
+});
+
+describe("Excel download: the same hours table as the CSV", () => {
+  const entries = [
+    entry("a", "2026-09-27", 9),
+    entry("b", "2026-09-15", 7.5),
+    entry("d", "2026-09-20", null),
+  ];
+  const month = summarizeHours(entries, hoursExportRange("month", "2026-09-27"));
+
+  it("the CSV is the one table, row for row", () => {
+    const rows = hoursExportRows(month);
+    const csvLines = buildHoursCsv(month).replace(/^\uFEFF/, "").trim().split("\r\n");
+    expect(csvLines).toHaveLength(rows.length + 1);
+    expect(rows.at(-2)).toEqual(["total", "2026-09-01..2026-09-30", 16.5, 0]);
+    expect(rows.at(-1)).toEqual(["entries_without_duration", "", "", "", 1]);
+  });
+
+  it("round-trips through a real workbook with hours as numbers", async () => {
+    const ExcelJS = (await import("exceljs")).default;
+    const buf = await buildXlsxTable({
+      sheetName: "hours",
+      header: HOURS_CSV_HEADER,
+      rows: hoursExportRows(month),
+      createdDay: month.start,
+    });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf as unknown as ArrayBuffer);
+    const ws = wb.worksheets[0];
+    expect(ws.getRow(1).getCell(1).value).toBe("work_date");
+    expect(ws.rowCount).toBe(hoursExportRows(month).length + 1);
+    expect(ws.getRow(2).getCell(3).value).toBe(7.5);
+    expect(ws.getRow(2).getCell(3).type).toBe(ExcelJS.ValueType.Number);
+  });
+
+  it("the route serves the workbook from the same rows, still read-only", () => {
+    const route = readFileSync(join(__dirname, "..", "..", "app/[locale]/dashboard/journal/hours/route.ts"), "utf8");
+    expect(route).toMatch(/format"\) === "xlsx"/);
+    expect(route).toMatch(/rows: hoursExportRows\(summary\)/);
+  });
+
+  it("filename names the period", () => {
+    expect(hoursXlsxFilename("month", "2026-09-01", "2026-09-30")).toBe("work-hours-month-2026-09-01_2026-09-30.xlsx");
   });
 });

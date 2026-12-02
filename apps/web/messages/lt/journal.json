@@ -1208,6 +1208,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# įrašas} few {# įrašai} other {# įrašų}}",
     "dayEmpty": "{day} — įrašų nėra",
     "exportHours": "Atsisiųsti valandas:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "savaitė",
       "2weeks": "2 savaitės",
