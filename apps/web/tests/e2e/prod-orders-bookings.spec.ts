@@ -833,18 +833,20 @@ test("B-1 (6.4). a customer saves a request draft on the buyer workspace", async
   // The buyer workspace is gated on the customer role. Only an identity that
   // already holds it walks this step: adding a role here would change a
   // synthetic account's active role for every other walk.
+  //
+  // WHO HOLDS IT is read from each identity's OWN active `profile_roles` rows
+  // (the same rows `requireRoleOrRedirect` checks), one cheap API read per
+  // identity. It used to open /lt/dashboard/buyer as each of five identities
+  // and wait up to 30 s for the dashboard: on the phone profile those five
+  // page loads alone outlived the 240 s test budget (run 46928628418), so the
+  // step timed out instead of skipping. The page itself is still walked below
+  // for the identity that holds the role.
   let slot: string | null = null;
   for (const s of ["worker2", "worker", "owner", "manager", "agency"]) {
     if (!existsSync(state(s))) continue;
-    const { ctx, page } = await as(browser, s);
-    await page.goto("/lt/dashboard/buyer");
-    const ok = await page
-      .getByTestId("buyer-dashboard")
-      .waitFor({ state: "visible", timeout: 30_000 })
-      .then(() => true)
-      .catch(() => false);
-    await ctx.close();
-    if (ok) {
+    const res = await qaApi("/rest/v1/profile_roles?select=role&role=eq.customer&is_active=eq.true", bearerOf(s));
+    const rows = res.ok ? ((await res.json()) as unknown[]) : [];
+    if (rows.length > 0) {
       slot = s;
       break;
     }
