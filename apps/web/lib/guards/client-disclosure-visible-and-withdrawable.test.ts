@@ -116,7 +116,9 @@ describe("4. the page composes it without widening the surface", () => {
   const code = stripTs(PAGE);
 
   it("the read is skipped entirely when the section will not render", () => {
-    expect(code).toMatch(/clientInvites\.kind === "ok"\s*\? await listSharedRequestsByClient\(/);
+    // Read together with the drafted needs (one round trip, 2026-12-02); still
+    // never issued when the connections read did not answer.
+    expect(code).toMatch(/clientInvites\.kind === "ok"\s*\? (await )?listSharedRequestsByClient\(/);
   });
 
   it("only ACTIVE connections are passed", () => {
