@@ -6755,6 +6755,7 @@
       "needsFollowUp": "Nachfassen nötig",
       "openReviewItems": "Offene Prüfpunkte",
       "instructionsSent": "Gesendete Anweisungen",
+      "readinessUnknownNote": "Für einige Personen konnten Fähigkeiten oder Arbeitsnachweise nicht gelesen werden; ihre Bereitschaft ist daher nicht bekannt",
       "openHint": "Liste anzeigen"
     },
     "actionsTitle": "Aktionen",
@@ -6770,6 +6771,7 @@
     "worker": {
       "readyChip": "Bereit: Fähigkeiten und Arbeitsnachweise",
       "notReadyChip": "Noch nicht bereit",
+      "readinessUnknownChip": "Nicht bekannt",
       "declaredSkills": "Angegebene Fähigkeiten",
       "confirmedSkills": "Bestätigte Fähigkeiten",
       "evidence": "Arbeitsnachweise",

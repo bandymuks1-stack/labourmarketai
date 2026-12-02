@@ -6755,6 +6755,7 @@
       "needsFollowUp": "Opvolging nodig",
       "openReviewItems": "Open beoordelingsitems",
       "instructionsSent": "Instructies verstuurd",
+      "readinessUnknownNote": "Voor sommige mensen konden vaardigheden of werkregistraties niet worden gelezen, dus hun gereedheid is niet bekend",
       "openHint": "Lijst tonen"
     },
     "actionsTitle": "Acties",
@@ -6770,6 +6771,7 @@
     "worker": {
       "readyChip": "Klaar: vaardigheden en werkbewijs",
       "notReadyChip": "Nog niet klaar",
+      "readinessUnknownChip": "Niet bekend",
       "declaredSkills": "Opgegeven vaardigheden",
       "confirmedSkills": "Bevestigde vaardigheden",
       "evidence": "Werkbewijs",

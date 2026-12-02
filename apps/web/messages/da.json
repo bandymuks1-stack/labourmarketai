@@ -6294,6 +6294,7 @@
       "needsFollowUp": "Kræver opfølgning",
       "openReviewItems": "Åbne punkter til gennemgang",
       "instructionsSent": "Sendte instruktioner",
+      "readinessUnknownNote": "Færdigheder eller arbejdsregistreringer kunne ikke læses for nogle personer, så deres parathed er ikke kendt",
       "openHint": "Vis liste"
     },
     "actionsTitle": "Handlinger",
@@ -6309,6 +6310,7 @@
     "worker": {
       "readyChip": "Klar: færdigheder og dokumentation af arbejde",
       "notReadyChip": "Ikke klar endnu",
+      "readinessUnknownChip": "Ikke kendt",
       "declaredSkills": "Selvangivne færdigheder",
       "confirmedSkills": "Bekræftede færdigheder",
       "evidence": "Dokumentation af arbejde",

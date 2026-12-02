@@ -6755,6 +6755,7 @@
       "needsFollowUp": "Behöver uppföljning",
       "openReviewItems": "Öppna granskningspunkter",
       "instructionsSent": "Skickade instruktioner",
+      "readinessUnknownNote": "Färdigheter eller arbetsposter kunde inte läsas för några personer, så deras beredskap är inte känd",
       "openHint": "Visa lista"
     },
     "actionsTitle": "Åtgärder",
@@ -6770,6 +6771,7 @@
     "worker": {
       "readyChip": "Redo: färdigheter och arbetsbelägg",
       "notReadyChip": "Inte redo ännu",
+      "readinessUnknownChip": "Inte känt",
       "declaredSkills": "Angivna färdigheter",
       "confirmedSkills": "Bekräftade färdigheter",
       "evidence": "Arbetsbelägg",

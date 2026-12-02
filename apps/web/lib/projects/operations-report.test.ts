@@ -27,6 +27,7 @@ const worker = (over: Partial<WorkerOps>): WorkerOps => ({
   ready: true,
   missing: [],
   needsFollowUp: false,
+  readinessUnknown: false,
   operationalStatus: null,
   readinessItems: [],
   docsMissing: 0,
@@ -56,6 +57,7 @@ const ops = (workers: WorkerOps[]): ProjectOperations => ({
     needsFollowUp: 0,
     openReviewItems: 0,
     instructionsSent: 0,
+    readinessUnknown: 0,
     byOperationalStatus: {
       candidate: 0,
       contacted: 0,
