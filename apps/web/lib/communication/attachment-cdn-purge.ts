@@ -28,17 +28,25 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * `already_revoked`, so repeating the removal retries the purge. The purge is
  * idempotent and order-free: a concurrent re-add or a second removal only
  * causes another origin fetch, never an inconsistency, so it needs no lock.
- * The caller does not wait for it: the removal answers as soon as the
- * database accepted it, and the purge finishes in the background within
+ * The caller waits only for the path read (one query under its own session,
+ * while its request is still live); the purge then finishes in the background within
  * DEADLINE_MS (each call has its own timeout, failed paths get one delayed
  * retry pass).
  *
- * WHO. The purge endpoint accepts only the service key (documented), so this
- * runs on the server with the admin client, scoped to the one thread whose
- * removal just succeeded. Object paths never leave the server and are never
- * logged; failures log counts only. A failed purge never fails the removal
- * (the grant is already gone); the result (`partial` / `error`, with
- * counts) is logged by the caller.
+ * WHO. Two clients, two jobs. The file paths are read with the CALLER's own
+ * session (`readConversationAttachmentPaths`): `service_role` holds no grant on
+ * `conversation_message_attachments` (only `authenticated` SELECT, under RLS),
+ * so a service-client read is refused with 42501 and nothing gets purged
+ * (production, 2026-12-01: the read 403'd and no `/storage/v1/cdn/` request was
+ * ever made). The caller can read every file of the thread after the revoke:
+ * the database lets only the thread's creator (never revocable) or a platform
+ * admin (`is_admin()` in the SELECT policy) remove someone. The purge itself
+ * (`DELETE /storage/v1/cdn/{bucket}/{path}`) accepts only the service key
+ * (documented), so it runs on the server with the admin client, scoped to the
+ * paths of the one thread whose removal just succeeded. Object paths never
+ * leave the server and are never logged; failures log counts only. A failed
+ * purge never fails the removal (the grant is already gone); the result
+ * (`partial` / `error`, with counts) is logged by the caller.
  */
 
 export type AttachmentCdnPurgeResult = {
@@ -59,10 +67,14 @@ export const CDN_PURGE_DEADLINE_MS = 60_000;
 /** Pause before the one retry pass over failed paths. */
 export const CDN_PURGE_RETRY_DELAY_MS = 3_000;
 
-type PurgeClient = Pick<SupabaseClient, "from" | "storage">;
+type PathReader = Pick<SupabaseClient, "from">;
+type PurgeClient = Pick<SupabaseClient, "storage">;
+
+/** The thread's file paths, as the caller's own session reads them. */
+export type ConversationAttachmentPaths = { paths: string[]; truncated: boolean };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function asAny(c: PurgeClient): any {
+function asAny(c: unknown): any {
   return c;
 }
 
@@ -80,45 +92,62 @@ async function purgeOne(client: PurgeClient, path: string): Promise<boolean> {
   return false;
 }
 
+/**
+ * Read the storage paths of every file of a thread with the CALLER's own
+ * RLS-scoped client (see WHY above: the service role has no grant on this
+ * table). Returns null when the read failed (logged, code only); never throws.
+ */
+export async function readConversationAttachmentPaths(
+  reader: PathReader,
+  conversationId: string,
+): Promise<ConversationAttachmentPaths | null> {
+  // Paged under the server's 1000-row cap (row-cap-1000 guard), in id order so
+  // pages neither skip nor repeat a row.
+  const rows: { storage_path?: string | null }[] = [];
+  let truncated = false;
+  try {
+    for (let from = 0; from < CDN_PURGE_MAX_OBJECTS; from += READ_PAGE) {
+      const to = Math.min(from + READ_PAGE, CDN_PURGE_MAX_OBJECTS) - 1;
+      const { data, error } = await asAny(reader)
+        .from("conversation_message_attachments")
+        .select("storage_path")
+        .eq("conversation_id", conversationId)
+        .order("id")
+        .range(from, to)
+        .abortSignal(AbortSignal.timeout(CDN_PURGE_CALL_TIMEOUT_MS));
+      if (error) {
+        console.error("[communication] attachment CDN purge: path read failed:", error.code ?? "unknown");
+        return null;
+      }
+      const page = (data ?? []) as { storage_path?: string | null }[];
+      rows.push(...page);
+      if (page.length < to - from + 1) break;
+      // A full last page at the cap: there may be more rows than one removal
+      // purges. Report it; never claim "ok".
+      if (to + 1 >= CDN_PURGE_MAX_OBJECTS) truncated = true;
+    }
+  } catch {
+    console.error("[communication] attachment CDN purge: path read failed: exception");
+    return null;
+  }
+  const paths = [
+    ...new Set(rows.map((r) => r.storage_path).filter((p): p is string => typeof p === "string" && p.length > 0)),
+  ];
+  return { paths, truncated };
+}
+
 export async function purgeConversationAttachmentCdn(
   conversationId: string,
+  read: ConversationAttachmentPaths,
   client: PurgeClient = createAdminClient() as unknown as PurgeClient,
   opts: { retryDelayMs?: number; deadlineMs?: number } = {},
 ): Promise<AttachmentCdnPurgeResult> {
   const deadline = Date.now() + (opts.deadlineMs ?? CDN_PURGE_DEADLINE_MS);
   const retryDelayMs = opts.retryDelayMs ?? CDN_PURGE_RETRY_DELAY_MS;
-  // Paged under the server's 1000-row cap (row-cap-1000 guard), in id order so
-  // pages neither skip nor repeat a row.
-  const rows: { storage_path?: string | null }[] = [];
-  let truncated = false;
-  for (let from = 0; from < CDN_PURGE_MAX_OBJECTS; from += READ_PAGE) {
-    const to = Math.min(from + READ_PAGE, CDN_PURGE_MAX_OBJECTS) - 1;
-    const { data, error } = await asAny(client)
-      .from("conversation_message_attachments")
-      .select("storage_path")
-      .eq("conversation_id", conversationId)
-      .order("id")
-      .range(from, to)
-      .abortSignal(AbortSignal.timeout(CDN_PURGE_CALL_TIMEOUT_MS));
-    if (error) {
-      console.error("[communication] attachment CDN purge: path read failed:", error.code ?? "unknown");
-      return { status: "error", purged: 0, failed: 0 };
-    }
-    const page = (data ?? []) as { storage_path?: string | null }[];
-    rows.push(...page);
-    if (page.length < to - from + 1) break;
-    // A full last page at the cap: there may be more rows than one removal
-    // purges. Report it; never claim "ok".
-    if (to + 1 >= CDN_PURGE_MAX_OBJECTS) truncated = true;
-  }
-  const paths = [
-    ...new Set(
-      rows
-        .map((r) => r.storage_path)
-        .filter((p): p is string => typeof p === "string" && p.startsWith(`${conversationId}/`)),
-    ),
-  ];
-  if (paths.length === 0) return { status: "none", purged: 0, failed: 0 };
+  const truncated = read.truncated;
+  // The service key may purge only this thread's own folder.
+  const paths = [...new Set(read.paths.filter((p) => typeof p === "string" && p.startsWith(`${conversationId}/`)))];
+  if (paths.length === 0) return { status: truncated ? "partial" : "none", purged: 0, failed: 0 };
 
   const runPass = async (list: string[]): Promise<string[]> => {
     const failedPaths: string[] = [];
