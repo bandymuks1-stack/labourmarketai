@@ -84,6 +84,7 @@ import {
   emitNotificationEvent,
   emitNotificationEventInBackground,
   isNotificationStoreWriteBlocked,
+  notificationDedupeKey,
   type NotificationEventInput,
   type JournalReviewDecision,
   type NotificationEntityType,
@@ -1340,12 +1341,13 @@ export async function emitWorkflowEscalatedNotifications(
 //                            documents page shows); org scope: the register
 //                            entry's responsible person (falling back to
 //                            its creator). Deduped by the store's UNIQUE
-//                            (recipient, type:entity) key, so a document is
-//                            durably announced ONCE per validity period —
-//                            a renewed document that expires again later is
-//                            a recorded v1 limitation, not a silent bug.
-// All three stay INERT until the lead applies the v3 constraint widening —
-// the CHECK rejects the insert and the fire-and-forget wrapper logs it.
+//                            (recipient, type:entity:period) key, the period
+//                            being the validity end: a document is announced
+//                            ONCE per validity period, and a renewed document
+//                            (same row, new end date) is announced again when
+//                            it nears its NEW end (2026-12-02; until then the
+//                            key had no period and a renewal was never
+//                            re-announced).
 
 // The document-engine tables ship behind the human-gated 20260817140000
 // migration, so they are not in the generated Database types yet — the
@@ -1425,6 +1427,46 @@ function isInsideExpiryWindow(dateOnly: string | null, now: Date): boolean {
   return ms >= 0 && ms < DOCUMENT_EXPIRING_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 }
 
+/**
+ * Which expiring documents were ALREADY announced for their current validity
+ * period under the earlier per-document key (`document_expiring:<id>`, before
+ * the key named the period). A row with that key created on or after the
+ * period's window opened announced THIS period: it is not announced again
+ * under the new key. A row from before the window belongs to an earlier
+ * period (the document was renewed in place), so the new period IS announced.
+ * Unreadable = nothing known, so the store's own key decides (at worst one
+ * repeat, never a missed reminder).
+ */
+async function announcedUnderEarlierKey(
+  admin: AdminClient,
+  recipient: string,
+  docs: readonly { id: string; until: string }[],
+): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (docs.length === 0) return out;
+  try {
+    const keys = docs.map((d) => notificationDedupeKey("document_expiring", d.id));
+    const { data, error } = await admin
+      .from("notification_events")
+      .select("dedupe_key, created_at")
+      .eq("recipient_profile_id", recipient)
+      .in("dedupe_key", keys);
+    if (error) return out;
+    for (const row of (data ?? []) as { dedupe_key: string; created_at: string }[]) {
+      const doc = docs.find((d) => notificationDedupeKey("document_expiring", d.id) === row.dedupe_key);
+      if (doc && new Date(row.created_at).getTime() >= expiryWindowOpens(doc.until)) out.add(doc.id);
+    }
+  } catch {
+    // Nothing known: fall through to the store's key.
+  }
+  return out;
+}
+
+/** The instant a date-only validity end enters the expiry window. */
+export function expiryWindowOpens(dateOnly: string): number {
+  return new Date(`${dateOnly}T23:59:59Z`).getTime() - DOCUMENT_EXPIRING_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+}
+
 /** Durable "your document enters the 30-day expiry window" facts for one
  *  worker's OWN documents.
  *
@@ -1463,17 +1505,21 @@ export function emitWorkerDocumentExpiringNotifications(workerId: string): void 
         .not("valid_until", "is", null)
         .limit(200);
       const now = new Date();
-      for (const row of (data ?? []) as {
-        id: string;
-        valid_until: string | null;
-      }[]) {
-        if (!isInsideExpiryWindow(row.valid_until, now)) continue;
+      // One reminder per document PER VALIDITY PERIOD: a renewal updates the
+      // same row (upsert_worker_document), so the period is the key.
+      const expiring = ((data ?? []) as { id: string; valid_until: string | null }[])
+        .filter((row) => isInsideExpiryWindow(row.valid_until, now))
+        .map((row) => ({ id: row.id, until: row.valid_until as string }));
+      const announced = await announcedUnderEarlierKey(admin, recipient, expiring);
+      for (const doc of expiring) {
+        if (announced.has(doc.id)) continue;
         emitNotificationEventInBackground(admin, {
           recipientProfileId: recipient,
           eventType: "document_expiring",
           entityType: "worker_document",
-          entityId: row.id,
+          entityId: doc.id,
           metadata: {},
+          dedupePeriod: doc.until,
         });
       }
     } catch (err) {
@@ -1528,12 +1574,15 @@ export function emitOrgDocumentExpiringNotifications(
           allowedByRecipient.set(recipient, allowed);
         }
         if (!allowed) continue;
+        const until = row.expires_on as string;
+        if ((await announcedUnderEarlierKey(admin, recipient, [{ id: row.id, until }])).has(row.id)) continue;
         emitNotificationEventInBackground(admin, {
           recipientProfileId: recipient,
           eventType: "document_expiring",
           entityType: "org_document",
           entityId: row.id,
           metadata: {},
+          dedupePeriod: until,
         });
       }
     } catch (err) {

@@ -515,15 +515,29 @@ export interface NotificationEventInput {
   readonly entityType: NotificationEntityType;
   readonly entityId: string;
   readonly metadata?: NotificationEventMetadata;
+  /**
+   * A fact that recurs for the SAME entity in a new period (a renewed
+   * document that enters its expiry window again) names that period here, as
+   * a calendar day (YYYY-MM-DD). The dedupe key then scopes to it, so the new
+   * period is announced once and the old one is never repeated. Anything that
+   * is not a calendar day is ignored (the plain per-entity key).
+   */
+  readonly dedupePeriod?: string;
 }
 
+const PERIOD_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 /** One event per (type, entity) per recipient — a retried action re-emitting
- *  the same fact is a no-op. Pure; exported for tests and emitters. */
+ *  the same fact is a no-op; with a period, one per (type, entity, period).
+ *  Pure; exported for tests and emitters. */
 export function notificationDedupeKey(
   eventType: NotificationEventType,
   entityId: string,
+  period?: string,
 ): string {
-  return `${eventType}:${entityId}`;
+  return period && PERIOD_DAY.test(period)
+    ? `${eventType}:${entityId}:${period}`
+    : `${eventType}:${entityId}`;
 }
 
 /** Postgres/PostgREST codes that prove the store is ABSENT (unapplied
@@ -600,7 +614,7 @@ export async function emitNotificationEvent(
       event_type: input.eventType,
       entity_type: input.entityType,
       entity_id: input.entityId,
-      dedupe_key: notificationDedupeKey(input.eventType, input.entityId),
+      dedupe_key: notificationDedupeKey(input.eventType, input.entityId, input.dedupePeriod),
       metadata: sanitizeMetadata(input.metadata),
     } as never);
     if (!error) return { kind: "written" };
