@@ -12,8 +12,15 @@ const state = vi.hoisted(() => ({
   error: null as { code: string } | null,
 }));
 
+// The shared read goes through the cookie-less anon client, never a caller's
+// session client: the server client must not be touched at all.
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({
+  createClient: async () => {
+    throw new Error("the shared preview read must not use a caller's session client");
+  },
+}));
+vi.mock("@/lib/supabase/anon", () => ({
+  anonClient: () => ({
     rpc: async (name: string, params: { p_id: string }) => {
       state.calls.push(`${name}:${params.p_id}`);
       await new Promise((r) => setTimeout(r, 5));

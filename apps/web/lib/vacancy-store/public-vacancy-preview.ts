@@ -29,6 +29,7 @@ import { cache } from "react";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { anonClient } from "@/lib/supabase/anon";
 
 /**
  * These three functions were applied to production on 2026-08-18 but are not in
@@ -389,7 +390,9 @@ export const getPublicVacancyPreview = cache(async function getPublicVacancyPrev
   const pending = previewInFlight.get(id);
   if (pending) return pending;
   const run = (async () => {
-    const read = await readPublicVacancyPreviewWith(await createClient(), id);
+    // The cookie-less anon client: the read is shared by every waiter, so it
+    // must not ride one caller's session (an expired token would fail them all).
+    const read = await readPublicVacancyPreviewWith(anonClient(), id);
     // Only a found, live ad is kept: "not found" and "not provisioned" are
     // re-asked every time, so a new or reopened ad is never hidden by a cache.
     if (read && read !== "not_provisioned") rememberPreview(id, read);
