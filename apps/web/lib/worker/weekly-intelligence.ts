@@ -207,7 +207,7 @@ export const getWeeklyPersonalIntelligence = cache(
     // unavailable (null → omitted), never a guess. A truncated entry read is
     // treated the same: a link on an unread entry cannot be judged.
     let journalBackedSlugs: ReadonlySet<string> | null = null;
-    if (linkRead.ok && !entryFlags.error && !entryFlags.truncated) {
+    if (linkRead.ok && !linkRead.truncated && !entryFlags.error && !entryFlags.truncated) {
       const linkedSkillIds = new Set(
         linksOnCvLiveEntries(linkRead.rows, entryFlags.rows).map((r) => r.skill_id),
       );
