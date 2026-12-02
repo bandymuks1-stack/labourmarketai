@@ -624,7 +624,7 @@ The SEO, GEO, internal search and UX/UI tables and the 288 function rows are cou
 | E-2 | Employer: sees candidates and contacts them | PASS | prod walk company-chain 41672031864 (2026-11-03) C-2, C-3 | Coordinator: re-walk on risk |
 | E-3 | Employer: shortlist with internal notes | PASS | prod walk company-talent-history 41279265278 (2026-11-01) K-3, K-4 | Coordinator: re-walk on risk |
 | E-4 | Employer: proposes dates, worker accepts | PASS | prod walk orders-bookings 41787683432 (2026-11-04, `d69327239`) | Coordinator: re-walk on risk |
-| E-5 | Employer: decides to hire and closes the need | NOT VERIFIED | 4.30: decision and history UI not finished | GREEN executor: build the UI. Coordinator: walk |
+| E-5 | Employer: decides to hire and closes the need | NOT VERIFIED | 4.30: the decision and history UI exists (#3446) and its core path was walked (agency-chain A-8, run 44241546296, 2026-11-18); the row stays unverified only for agency commissions (RED #3353) and agency-to-agency | Owner: RED #3353. Coordinator: walk the rest |
 | E-6 | Employer: buys a plan alone | FAIL | 7.28 payee and terms; 7.15 hidden by design during the pilot | Owner + legal: clauses and approval. Paid plans stay off until then |
 | C-1 | Customer: record and a request in the own workspace | PASS | prod walk buyer-workspace 41785749357 (2026-11-04, `d69327239`) | Coordinator: re-walk on risk |
 | C-2 | Customer: finds goods and services, asks the seller | PASS | prod walk marketplace 41790404575 (2026-11-04, `d69327239`) | Coordinator: re-walk on risk |
@@ -817,7 +817,7 @@ Owner rule: a page is not done because CI passed or a sitemap answered 200. Thes
 | 3.35 | Commitment overlap -> warning -> alternatives -> override -> audit | not proven end to end | Owner: RED #2795. Coordinator: walk the flow |
 | 3.36 | Company Living CV | implementation under validation | 2026-11-26: #3823/#3824 production verified; final person/company standard in [existing design reference](../design/living-cv-reference-2026-11-24/README.md); premium redesign deferred for core user functions |
 | 4.29 | Interest->vacancy hand-off | production facts, no walk or Chrome check | Coordinator: name a production job run or Chrome check for it; the production data stays true |
-| 4.30 | Candidate pipeline -> hire decision -> close need (+ agency commissions, agency-to-agency) | not proven end to end | GREEN executor: decision and history UI. Coordinator: walk |
+| 4.30 | Candidate pipeline -> hire decision -> close need (+ agency commissions, agency-to-agency) | not proven end to end | Decision and history UI exists (#3446), core path walked (agency-chain A-8, run 44241546296). Open: agency commissions (owner, RED #3353) and agency-to-agency (not built) |
 | 5.14 | Command finder + voice | production facts, no walk or Chrome check | Coordinator: add a finder step to a walk |
 | 5.15 | Voice as equal door | not proven end to end | Owner: voice host (deferred 2026-10-08) |
 | 6.11 | Cross-border readiness | production facts, no walk or Chrome check | Coordinator: Chrome check of the public part |
