@@ -308,6 +308,39 @@ name: parity-journey
             id: "project-loaded"
           timeout: 60000
 
+# --- 4b. My calendar (#3926, owner decision #22): calendar.agenda.get is read ---
+# READ ONLY. A build without the screen logs NOT PROVEN and goes on; a build
+# with it must LOAD the agenda (a failed read fails the step, never a pass).
+- tapOn:
+    id: "tab-today"
+- scrollUntilVisible:
+    element:
+      id: "today-open-calendar"
+    direction: UP
+    timeout: 30000
+    centerElement: true
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "today-open-calendar"
+    commands:
+      - evalScript: ${console.log('[NOT PROVEN] 3.14 phone calendar: this build has no My calendar (#3926)')}
+- runFlow:
+    when:
+      visible:
+        id: "today-open-calendar"
+    commands:
+      - tapOn:
+          id: "today-open-calendar"
+      - extendedWaitUntil:
+          visible:
+            id: "calendar-loaded"
+          timeout: 60000
+      - assertVisible:
+          id: "calendar-open-web"
+      - evalScript: ${console.log('[PROVEN] 3.14 phone calendar: My calendar loaded calendar.agenda.get')}
+
 # --- last. Sign out, back to the form ---
 - tapOn:
     id: "tab-settings"

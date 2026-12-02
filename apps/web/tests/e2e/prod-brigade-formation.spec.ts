@@ -585,6 +585,44 @@ test("B2B-9b. the same hours by API: the buyer reads them, a third organization 
   console.info(`[b2b] API door: buyer ${buyer.rows} row(s) ${buyer.hours} h; third org ${third.rows}; anon ${anon.status}`);
 });
 
+// ── Rows 3.43 and 3.39 (#3289): the team structure views and removing ONE member ──
+//
+// Read-only except S-3, which ends ONE membership of THIS run's synthetic
+// brigade and runs only when the dispatch sets team_member_remove=true
+// (PROD_QA_TEAM_REMOVE=1). Each step skips as NOT PROVEN when the serving build
+// has no such view or its precondition is missing — never a vacuous pass.
+
+test("S-1 (3.43). the owner sees this run's brigade in the company's team structure", async ({ browser }) => {
+  test.skip(!teamTestId, "NOT PROVEN: this run did not create its brigade");
+  const { ctx, page } = await as(browser, "owner");
+  try {
+    await useWorkspace(page, ALFA, `${PEOPLE}?view=structure`);
+    const view = page.getByTestId("company-people-structure-view");
+    const shown = await view.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
+    test.skip(!shown, "NOT PROVEN: the serving build has no team structure view (#3289 not deployed)");
+    const tree = view.getByTestId("company-team-tree");
+    await expect(tree).toBeVisible({ timeout: 30_000 });
+    await expect(tree, "the company is the root").toContainText(ALFA);
+    await expect(tree, "this run's brigade is under the company").toContainText(TEAM);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("S-2 (3.43). the buyer's project shows project → this run's brigade", async ({ browser }) => {
+  test.skip(!gamaProjectId, "NOT PROVEN: B2B-7 did not hand the brigade into the buyer's project");
+  const { ctx, page } = await as(browser, "manager");
+  try {
+    await useWorkspace(page, GAMA, `/lt/dashboard/projects/${gamaProjectId}`);
+    const tree = page.getByTestId("stadium-structure");
+    const shown = await tree.waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
+    test.skip(!shown, "NOT PROVEN: the serving build has no project structure view (#3289 not deployed)");
+    await expect(tree.getByTestId("stadium-team").filter({ hasText: TEAM }), "the brigade is a node of the project").toHaveCount(1);
+  } finally {
+    await ctx.close();
+  }
+});
+
 test("B2B-10. the buyer ends this run's team assignment (history kept), so the next run can disband the brigade", async ({ browser }) => {
   const { ctx, page } = await as(browser, "manager");
   await useWorkspace(page, GAMA, "/lt/dashboard/projects");
@@ -593,6 +631,35 @@ test("B2B-10. the buyer ends this run's team assignment (history kept), so the n
   await row.getByTestId("project-team-end").click();
   await expect(page.getByTestId("project-team-row").filter({ hasText: TEAM })).toHaveCount(0, { timeout: 30_000 });
   await ctx.close();
+});
+
+test("S-3 (3.39). the owner removes ONE member of this run's brigade: the brigade and the other member stay", async ({ browser }) => {
+  test.skip(process.env.PROD_QA_TEAM_REMOVE !== "1", "NOT PROVEN: removing a member is a production write; dispatch with team_member_remove=true to prove it");
+  test.skip(!teamTestId, "NOT PROVEN: this run did not create its brigade");
+  const { ctx, page } = await as(browser, "owner");
+  try {
+    await useWorkspace(page, ALFA);
+    const card = page.getByTestId(teamTestId);
+    await expect(card).toContainText(TEAM, { timeout: 30_000 });
+    const members = card.locator('li[data-testid^="team-member-"]');
+    const present = await members.first().waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
+    test.skip(!present, "NOT PROVEN: the serving build has no per-member control (#3289 not deployed)");
+    await expect(members, "both members joined in steps 5-7").toHaveCount(2);
+    const rowId = (await members.last().getAttribute("data-testid")) ?? "";
+    const engagement = rowId.replace(/^team-member-/, "");
+    expect(engagement, "the member row names its membership").not.toBe("");
+    const remove = card.getByTestId(`team-member-remove-${engagement}`);
+    // Two steps: the first press only asks.
+    await remove.click();
+    await expect(members, "asking removes nobody").toHaveCount(2);
+    await card.getByTestId(`team-member-remove-${engagement}-yes`).click();
+    await expect(members, "exactly one member was removed").toHaveCount(1, { timeout: 30_000 });
+    await page.reload();
+    await expect(page.getByTestId(teamTestId), "the brigade itself stays").toContainText(TEAM, { timeout: 30_000 });
+    await expect(page.getByTestId(teamTestId).locator('li[data-testid^="team-member-"]'), "one member remains after a reload").toHaveCount(1, { timeout: 30_000 });
+  } finally {
+    await ctx.close();
+  }
 });
 
 /**

@@ -261,6 +261,12 @@ async function firstFreeDay(from: number): Promise<string> {
 // proves plain acceptance instead; its booking stays history (O-8) and is the
 // next run's witness. The latest witness is used so one lasts longest.
 let overlapBookingId = "";
+/**
+ * Row 3.35 — what O-5 saw of the clash's ALTERNATIVES (#3909), proved or not
+ * proved in O-5a. `no-clash`: this run had no witness, so no clash to show
+ * them on; `absent`: the clash showed without them (a build before #3909).
+ */
+let clashAlternatives: "proven" | "no-clash" | "absent" | "" = "";
 let acceptedBookingDay = "";
 async function knownSyntheticOverlapDay(): Promise<string | null> {
   const manager = JSON.parse(Buffer.from(bearerOf("manager").split(".")[1], "base64url").toString("utf8")).sub as string;
@@ -423,6 +429,7 @@ test("O-5 (5.13). the worker accepts the proposal on the phone", async ({ browse
   const conflict = row.getByTestId("booking-conflict");
   if (!overlapBookingId) {
     test.info().annotations.push({ type: "overlap", description: "no future synthetic witness: plain acceptance proved; this booking is the next run's witness" });
+    clashAlternatives = "no-clash";
     await expect(responded).toBeVisible({ timeout: 30_000 });
     await expect(conflict).toHaveCount(0);
     const plain = await qaApi(`/rest/v1/booking_requests?select=status,clash_acknowledged&id=eq.${bookingId}`, bearerOf("worker"));
@@ -431,6 +438,26 @@ test("O-5 (5.13). the worker accepts the proposal on the phone", async ({ browse
   } else {
     await expect(conflict, "ordinary acceptance must report the known clash").toBeVisible({ timeout: 30_000 });
     await expect(responded).toHaveCount(0);
+    // 3.35 ALTERNATIVES beside the override (#3909): the calendar and the
+    // ordinary decline step. The decline step is opened and cancelled — it
+    // writes nothing — and the booking must still be `proposed` after it.
+    const calendar = row.getByTestId("booking-conflict-calendar");
+    if ((await calendar.count()) === 0) {
+      clashAlternatives = "absent";
+    } else {
+      await expect(calendar).toBeVisible();
+      await expect(calendar).toHaveAttribute("href", /\/dashboard\/planning$/);
+      await row.getByTestId("booking-conflict-decline-open").click();
+      const form = row.getByTestId("booking-decline-form");
+      await expect(form, "the decline alternative opens the ordinary decline step").toBeVisible({ timeout: 30_000 });
+      await form.getByRole("button", { name: /Atšaukti|Cancel/ }).click();
+      await expect(form).toHaveCount(0);
+      await expect(conflict, "cancelling returns to the clash, not the plain offer").toBeVisible();
+      const still = await qaApi(`/rest/v1/booking_requests?select=status&id=eq.${bookingId}`, bearerOf("worker"));
+      expect(still.ok).toBe(true);
+      expect(await still.json(), "opening and cancelling the decline wrote nothing").toEqual([{ status: "proposed" }]);
+      clashAlternatives = "proven";
+    }
     await row.getByTestId("booking-accept-anyway").click();
     await expect(responded).toBeVisible({ timeout: 30_000 });
     await expect(row.getByTestId("booking-clash-acknowledged")).toBeVisible();
@@ -465,6 +492,14 @@ test("O-5 (5.13). the worker accepts the proposal on the phone", async ({ browse
   await expect(page.getByRole("main").getByTestId(`booking-${bookingId}`))
     .toHaveAttribute("data-status", "accepted", { timeout: 30_000 });
   await ctx.close();
+});
+
+test("O-5a (3.35). the clash offered its alternatives beside the override", () => {
+  // Never a vacuous pass: proved only when O-5 met a real clash AND saw them.
+  test.skip(clashAlternatives === "no-clash", "NOT PROVEN: no synthetic witness this run, so no clash to offer alternatives on");
+  test.skip(clashAlternatives === "absent", "NOT PROVEN: the clash showed without its alternatives (the serving build predates #3909)");
+  test.skip(clashAlternatives === "", "NOT PROVEN: O-5 did not reach the clash");
+  expect(clashAlternatives).toBe("proven");
 });
 
 test("O-6 (5.13). Gama sees the acceptance and opens the conversation with the worker", async ({ browser }) => {

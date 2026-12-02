@@ -210,6 +210,10 @@ on:
         description: "Calendar planning only: previous run ID whose marked synthetic pair to resume"
         type: number
         required: false
+      team_member_remove:
+        description: "Brigade formation only: also remove ONE member of this run's synthetic brigade (row 3.39; a production write)"
+        type: boolean
+        default: false
       budget_override:
         description: "Run even if the 24 h production-walk budget is used up (owner only)"
         type: boolean
@@ -577,6 +581,7 @@ jobs:
           # light unless a person dispatched the walk in the dark scheme (a choice input: no free text).
           PROD_QA_THEME: ${{ github.event_name == 'workflow_dispatch' && inputs.theme || 'light' }}
           PROD_QA_CALENDAR_RESUME_RUN: ${{ github.event_name == 'workflow_dispatch' && needs.debounce.outputs.spec == 'calendar-planning' && github.event.inputs.calendar_resume_run || '' }}
+          PROD_QA_TEAM_REMOVE: ${{ github.event_name == 'workflow_dispatch' && needs.debounce.outputs.spec == 'brigade-formation' && github.event.inputs.team_member_remove == 'true' && '1' || '0' }}
           SR1_READINGS_FILE: ${{ github.workspace }}/sr1-readings.jsonl
           # living-cv-screens only: the plaintext screens, outside the repository, destroyed below.
           PROD_QA_LCV_DIR: ${{ runner.temp }}/lcv
