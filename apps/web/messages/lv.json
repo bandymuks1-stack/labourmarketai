@@ -2627,6 +2627,22 @@
   "waze": {
     "open": "Atvērt Waze"
   },
+  "accountBilling": {
+    "tax": {
+      "lastPayment": "[EN] VAT on the last payment",
+      "total": "[EN] total",
+      "reverseCharge": "[EN] No VAT charged: reverse charge applied by Stripe Tax for your VAT number.",
+      "vatId": "[EN] VAT number",
+      "vatIdStatus": {
+        "pending": "[EN] check pending",
+        "verified": "[EN] valid according to the EU/UK registry check",
+        "unverified": "[EN] not valid according to the registry check",
+        "unavailable": "[EN] registry check unavailable",
+        "unknown": "[EN] check result not received"
+      },
+      "invoice": "[EN] Open invoice"
+    }
+  },
   "structuredDemand": {
     "requirementTier": {
       "mandatory": "Obligāti",
@@ -3009,6 +3025,45 @@
     },
     "proposedBy": "Piedāvā: {name}",
     "termsChanged": "Uzņēmums mainīja nosacījumus. Jūs bijāt piekritis: {previous}. Izlemiet par jaunajiem datumiem vēlreiz."
+  },
+  "adminBilling": {
+    "tax": {
+      "title": "[EN] Stripe Tax review",
+      "switchOn": "[EN] Stripe Tax is ON: the webhook records the tax basis of every payment and flags the ones whose taxation is unclear.",
+      "switchOff": "[EN] Stripe Tax is OFF (BILLING_STRIPE_TAX_ENABLED): no tax evidence is recorded. Rows from an earlier test run stay listed.",
+      "unavailable": "[EN] Tax evidence cannot be shown yet: its storage is not set up.",
+      "error": "[EN] The review list could not be read right now.",
+      "empty": "[EN] Nothing awaits tax review.",
+      "org": "[EN] Organization",
+      "country": "[EN] Country",
+      "vatId": "[EN] VAT number",
+      "vatIdCheck": "[EN] VAT number check",
+      "automaticTax": "[EN] Automatic tax",
+      "reverseCharge": "[EN] reverse charge",
+      "subtotal": "[EN] Subtotal",
+      "vat": "[EN] VAT",
+      "total": "[EN] Total",
+      "invoice": "[EN] Invoice",
+      "markReviewed": "[EN] Mark reviewed",
+      "saving": "[EN] Saving…",
+      "markError": "[EN] Not saved",
+      "reason": {
+        "automaticTax": "[EN] Stripe automatic tax not complete ({status})",
+        "notRequested": "[EN] Automatic tax was not requested for this payment",
+        "amountMissing": "[EN] No amount reported",
+        "countryMissing": "[EN] No billing country",
+        "taxMissing": "[EN] No tax amount reported",
+        "noBreakdown": "[EN] No tax breakdown from Stripe",
+        "ltZero": "[EN] Lithuanian customer charged 0 VAT (21% expected)",
+        "foreignVatId": "[EN] Foreign B2B at 0 VAT, VAT number check: {status}",
+        "foreignNoVatId": "[EN] Foreign customer at 0 VAT without a VAT number",
+        "ltRate": "[EN] Lithuanian customer charged a VAT rate other than 21%",
+        "foreignTaxed": "[EN] Foreign customer charged VAT without a verified VAT number (check: {status})",
+        "euVerifiedTaxed": "[EN] EU B2B with a verified VAT number charged VAT (reverse charge expected)",
+        "nonEu": "[EN] Customer outside the EU: VAT treatment needs review",
+        "other": "[EN] Other: {code}"
+      }
+    }
   },
   "marketplace": {
     "requestAgain": "[EN] Request again",

@@ -9985,6 +9985,43 @@
         "blocked_by_design": "Blockerat avsiktligt"
       },
       "proofLabel": "bevis"
+    },
+    "tax": {
+      "title": "Stripe Tax-granskning",
+      "switchOn": "Stripe Tax är PÅ: webhooken registrerar skatteunderlaget för varje betalning och flaggar dem vars beskattning är oklar.",
+      "switchOff": "Stripe Tax är AV (BILLING_STRIPE_TAX_ENABLED): inget skatteunderlag registreras. Rader från en tidigare testkörning listas fortfarande.",
+      "unavailable": "Skatteunderlag kan inte visas ännu: lagringen för det är inte konfigurerad.",
+      "error": "Granskningslistan kunde inte läsas just nu.",
+      "empty": "Inget väntar på skattegranskning.",
+      "org": "Organisation",
+      "country": "Land",
+      "vatId": "Momsregistreringsnummer",
+      "vatIdCheck": "Kontroll av momsnummer",
+      "automaticTax": "Automatisk skatt",
+      "reverseCharge": "omvänd skattskyldighet",
+      "subtotal": "Delsumma",
+      "vat": "Moms",
+      "total": "Totalt",
+      "invoice": "Faktura",
+      "markReviewed": "Markera som granskad",
+      "saving": "Sparar…",
+      "markError": "Inte sparat",
+      "reason": {
+        "automaticTax": "Stripes automatiska skatt inte slutförd ({status})",
+        "notRequested": "Automatisk skatt begärdes inte för denna betalning",
+        "amountMissing": "Inget belopp angivet",
+        "countryMissing": "Inget faktureringsland",
+        "taxMissing": "Inget skattebelopp angivet",
+        "noBreakdown": "Ingen skatteuppdelning från Stripe",
+        "ltZero": "Litauisk kund debiterad 0 moms (21 % förväntas)",
+        "foreignVatId": "Utländsk B2B med 0 moms, kontroll av momsnummer: {status}",
+        "foreignNoVatId": "Utländsk kund med 0 moms utan momsnummer",
+        "ltRate": "Litauisk kund debiterad en annan momssats än 21%",
+        "foreignTaxed": "Utländsk kund debiterad moms utan bekräftat momsnummer (kontroll: {status})",
+        "euVerifiedTaxed": "EU-B2B med bekräftat momsnummer debiterad moms (omvänd skattskyldighet väntad)",
+        "nonEu": "Kund utanför EU: momshanteringen behöver granskas",
+        "other": "Övrigt: {code}"
+      }
     }
   },
   "conciergeOffer": {
@@ -11532,6 +11569,20 @@
       "cta": "Aktivera START-planen",
       "note": "Du skickas till Stripe Checkout; abonnemanget knyts till den här organisationen.",
       "chargedToday": "Ingen gratis provperiod: den första månaden debiteras i Stripe Checkout i dag och sedan varje månad tills du avslutar. Stripe visar det exakta beloppet inklusive moms innan du betalar."
+    },
+    "tax": {
+      "lastPayment": "Moms på den senaste betalningen",
+      "total": "totalt",
+      "reverseCharge": "Ingen moms debiterad: Stripe Tax tillämpade omvänd skattskyldighet för ditt momsnummer.",
+      "vatId": "Momsregistreringsnummer",
+      "vatIdStatus": {
+        "pending": "kontroll pågår",
+        "verified": "giltigt enligt registerkontrollen i EU/Storbritannien",
+        "unverified": "inte giltigt enligt registerkontrollen",
+        "unavailable": "registerkontrollen är inte nåbar",
+        "unknown": "inget kontrollresultat mottaget"
+      },
+      "invoice": "Öppna faktura"
     }
   },
   "accountPlan": {
