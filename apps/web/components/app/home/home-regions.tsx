@@ -208,6 +208,8 @@ export async function HomeWaitingView({
         return t("open.offers", { n: item.count });
       case "invitations":
         return t("open.invitations", { n: item.count });
+      case "referral":
+        return t("open.referralReview", { n: item.count });
       case "unread":
         return t("open.unread", { n: item.count });
       case "untimed":

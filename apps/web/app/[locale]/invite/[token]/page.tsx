@@ -17,13 +17,19 @@ import { findExternalReferralSource } from "@/lib/invitations/external-sources";
 import {
   AGENCY_CLIENT_PROPOSED_ROLE,
   declaredContextItems,
+  splitWrittenProfessions,
   isAgencyClientInvitation,
   maskEmail,
 } from "@/lib/invitations/model";
+import { ReferralContextReview } from "@/components/app/referral-context-review";
+import { loadReferralReviewLabels } from "@/lib/invitations/referral-review-labels";
 import {
-  ReferralContextReview,
-  type ReferralReviewLabels,
-} from "@/components/app/referral-context-review";
+  acceptTradesFor,
+  readMyProfileSnapshot,
+  readMyReferralContext,
+  readReviews as readReviewStates,
+  settleReview,
+} from "@/lib/invitations/my-referral-context";
 import { formatUtcDate } from "@/lib/time/display";
 // The ONE list that says "this happened and it was a placement, not a job".
 import { REVIEW_NOTICE_VERSION, showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
@@ -88,23 +94,6 @@ type Preview = {
   declared_context?: unknown;
   context_review?: unknown;
 };
-
-/** The person's earlier review decisions, from the v2 preview. Unknown
- *  shapes yield nothing — never a crash on the person's own page. */
-function readReviews(
-  raw: unknown,
-): Record<string, { decision: "accepted" | "rejected" | "corrected"; correction?: string | null }> {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-  const out: Record<string, { decision: "accepted" | "rejected" | "corrected"; correction?: string | null }> = {};
-  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (!value || typeof value !== "object") continue;
-    const d = (value as { decision?: unknown }).decision;
-    if (d !== "accepted" && d !== "rejected" && d !== "corrected") continue;
-    const c = (value as { correction?: unknown }).correction;
-    out[key] = { decision: d, correction: typeof c === "string" ? c : null };
-  }
-  return out;
-}
 
 const NOTICES = new Set([
   "not_enabled",
@@ -481,8 +470,11 @@ export default async function InvitePage({
     });
   const source = findExternalReferralSource(preview.external_source_slug);
   const contextItems = declaredContextItems(preview.declared_context);
-  const declaredFreeText = (preview.declared_context as { freeText?: unknown } | null)
-    ?.freeText;
+  // The trade lines of the free text are review items of their own; the
+  // rest is shown as written.
+  const declaredFreeText = splitWrittenProfessions(
+    (preview.declared_context as { freeText?: unknown } | null)?.freeText,
+  ).rest;
   const safeNotice = notice && NOTICES.has(notice) ? notice : null;
   const isDemand = preview.invitation_type === "invite_to_demand";
   // THE AGENCY'S CONNECTION INVITATION (2026-09-24). Accepting it here only
@@ -502,33 +494,17 @@ export default async function InvitePage({
     agencyClient && invitedAddress.length > 0 && invitedAddress !== signedInAddress;
   // Resolved here, on the server: the /invite tree ships no `network`
   // messages to the client (client-messages-allowlist).
-  const tReview = await getTranslations("network.referralReview");
-  const reviewLabels: ReferralReviewLabels = {
-    title: tReview("title", { source: "{source}" }),
-    intro: tReview("intro"),
-    groups: {
-      professions: tReview("groups.professions"),
-      sectors: tReview("groups.sectors"),
-      skills: tReview("groups.skills"),
-      languages: tReview("groups.languages"),
-      destinations: tReview("groups.destinations"),
-      freeText: tReview("groups.freeText"),
-    },
-    decisions: {
-      accepted: tReview("decisions.accepted"),
-      rejected: tReview("decisions.rejected"),
-      corrected: tReview("decisions.corrected"),
-    },
-    accept: tReview("accept"),
-    reject: tReview("reject"),
-    correct: tReview("correct"),
-    save: tReview("save"),
-    cancel: tReview("cancel"),
-    correctionPlaceholder: tReview("correctionPlaceholder"),
-    failed: { not_enabled: tReview("failed.not_enabled"), error: tReview("failed.error") },
-    boundary: tReview("boundary"),
-    toProfile: tReview("toProfile"),
-  };
+  //
+  // The profile judges "settled" only where profile writes exist: when the
+  // person's own referral read is not in the database yet (migration
+  // 20261201090000 not applied), a recorded decision is shown as recorded,
+  // exactly as before P2 — never re-offered against a profile nothing writes.
+  const [reviewLabels, referralRead, snapshotRead] = await Promise.all([
+    loadReferralReviewLabels(),
+    readMyReferralContext(),
+    readMyProfileSnapshot(),
+  ]);
+  const profileSnapshot = referralRead.status === "ok" ? snapshotRead : null;
 
   return shell(
     <>
@@ -716,15 +692,18 @@ export default async function InvitePage({
 
       {/* WHAT WAS DECLARED ABOUT YOU — shown only to the person who accepted,
           only for an external-source referral, and only as declared input:
-          accept / reject / correct each line. Nothing here is verified and
-          nothing here writes a skill; the profile paths that exist do. */}
+          accept / reject / correct each line. Nothing here is verified; a
+          confirmed line reaches the profile through the canonical writers,
+          and "settled" is judged against the profile (the same rule as the
+          profile's own review). */}
       {myDecision === "accepted" && preview.invitation_id && contextItems.length > 0 && (
         <ReferralContextReview
           invitationId={preview.invitation_id}
           sourceName={source?.displayName ?? preview.external_source_slug ?? ""}
           items={contextItems}
           freeText={typeof declaredFreeText === "string" ? declaredFreeText : null}
-          initialReviews={readReviews(preview.context_review)}
+          initialReviews={settleReview(contextItems, readReviewStates(preview.context_review), profileSnapshot).settled}
+          acceptTrades={acceptTradesFor(contextItems)}
           labels={reviewLabels}
         />
       )}

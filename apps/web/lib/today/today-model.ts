@@ -94,6 +94,9 @@ export type TodayAttention = {
   readonly invitationsNeedMailboxProof?: boolean;
   /** Unread conversations; `onlyId` when exactly one, so the door opens it. */
   readonly unread: { readonly count: number; readonly onlyId: string | null } | null;
+  /** Lines a partner declared about the person, still to confirm or reject
+   *  (Nonstop referral P2). Absent or null when not read — then no item. */
+  readonly referralReview?: number | null;
 };
 
 export type TodayDoorKind = "offers" | "invitations" | "unread";
@@ -105,9 +108,13 @@ export const TODAY_DOOR_HREFS: Readonly<Record<TodayDoorKind, string>> = {
   unread: "/dashboard/communication",
 };
 
+/** Where the declared-line review lives for a signed-in person. */
+export const REFERRAL_REVIEW_HREF = "/dashboard/profile#referral-review";
+
 export type TodayOpenItem =
   | { readonly kind: "offers"; readonly count: number; readonly href: string }
   | { readonly kind: "invitations"; readonly count: number; readonly href: string }
+  | { readonly kind: "referral"; readonly count: number; readonly href: string }
   | { readonly kind: "unread"; readonly count: number; readonly href: string }
   | { readonly kind: "untimed"; readonly entries: number; readonly href: string }
   | { readonly kind: "unlabelled"; readonly entries: number; readonly href: string }
@@ -236,6 +243,11 @@ export function deriveTodayDoors(attention: TodayAttention | null): TodayOpenIte
       count: attention.invitations,
       href: TODAY_DOOR_HREFS.invitations,
     });
+  }
+  // A partner's declaration waiting for the person's yes / no — the review
+  // on their own profile (the invite link is not needed any more).
+  if (typeof attention.referralReview === "number" && attention.referralReview > 0) {
+    items.push({ kind: "referral", count: attention.referralReview, href: REFERRAL_REVIEW_HREF });
   }
   if (attention.unread !== null && attention.unread.count > 0) {
     items.push({

@@ -315,6 +315,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       // retry candidates exemption. Independent of the 2026-10-06 closure. RED draft, needs-human-gate,
       // NOT applied.
       "20261201061500_external_referral_renewal_v1.sql",
+      // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read (list_my_referral_context_v1).
+      // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261201090000_referral_declared_context_to_profile_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),

@@ -8689,6 +8689,7 @@
         "unknown": "Åbne punkter kunne ikke læses.",
         "offers": "{n, plural, one {# bookingtilbud} other {# bookingtilbud}} venter på dit svar",
         "invitations": "{n, plural, one {# invitation} other {# invitationer}} venter på dit svar",
+        "referralReview": "{n, plural, one {# oplysning venter på dit svar} other {# oplysninger venter på dit svar}}",
         "unread": "{n, plural, one {# samtale} other {# samtaler}} med ulæste beskeder"
       },
       "growth": {
@@ -12560,7 +12561,7 @@
     },
     "referralReview": {
       "title": "Hvad {source} oplyste om dig",
-      "intro": "Disse linjer blev sendt med dit samtykke. De er oplysninger, ikke verificerede fakta. Godkend, ret eller afvis hver enkelt — dit svar registreres, og intet tilføjes til din profil, før du selv tilføjer det.",
+      "intro": "Disse linjer blev sendt med dit samtykke. Det er erklæringer, ikke kontrollerede fakta. Bekræft, ret eller afvis hver enkelt. Et bekræftet fag, en færdighed eller et sprog føjes til din profil, et afvist ikke.",
       "groups": {
         "professions": "Fag",
         "sectors": "Arbejdsområder",
@@ -12582,9 +12583,10 @@
       "correctionPlaceholder": "Din formulering",
       "failed": {
         "not_enabled": "Ikke tilgængelig lige nu.",
-        "error": "Dit svar kunne ikke gemmes. Prøv igen."
+        "error": "Dit svar kunne ikke gemmes. Prøv igen.",
+        "profile": "Dit svar er gemt, men kunne ikke føjes til din profil. Prøv igen."
       },
-      "boundary": "At bekræfte en linje her skaber ikke en færdighed eller et erhverv. Tilføj selv det, der er sandt, til din profil:",
+      "boundary": "Bekræftede linjer vises i din profil som din egen erklæring, ikke som kontrollerede fakta. At afvise en linje fjerner ikke noget fra din profil.",
       "toProfile": "åbn min profil"
     }
   },

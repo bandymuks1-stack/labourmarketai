@@ -9150,6 +9150,7 @@
         "unknown": "Open items could not be read.",
         "offers": "{n, plural, one {# booking offer} other {# booking offers}} waiting for your answer",
         "invitations": "{n, plural, one {# invitation} other {# invitations}} waiting for your answer",
+        "referralReview": "{n, plural, one {# declared line} other {# declared lines}} waiting for your answer",
         "unread": "{n, plural, one {# conversation} other {# conversations}} with unread messages"
       },
       "growth": {
@@ -13021,7 +13022,7 @@
     },
     "referralReview": {
       "title": "What {source} declared about you",
-      "intro": "These lines were sent with your consent. They are declarations, not verified facts. Accept, correct or reject each one — your answer is recorded, and nothing is added to your profile until you add it yourself.",
+      "intro": "These lines were sent with your consent. They are declarations, not verified facts. Confirm, correct or reject each one. A confirmed trade, skill or language is added to your profile; a rejected one is not.",
       "groups": {
         "professions": "Trades",
         "sectors": "Fields of work",
@@ -13043,9 +13044,10 @@
       "correctionPlaceholder": "Your wording",
       "failed": {
         "not_enabled": "Not available right now.",
-        "error": "Could not save your answer. Please try again."
+        "error": "Could not save your answer. Please try again.",
+        "profile": "Your answer is saved, but it could not be added to your profile. Please try again."
       },
-      "boundary": "Confirming a line here does not create a skill or a profession. Add what is true to your profile yourself:",
+      "boundary": "Confirmed lines appear in your profile as your own statement, not as verified facts. Rejecting a line does not remove anything from your profile.",
       "toProfile": "open my profile"
     }
   },
