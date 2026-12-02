@@ -425,7 +425,7 @@ async function headerLink(page: Page, locale: Locale): Promise<ReturnType<Page["
   if (bar) return bar;
   const trigger = page.getByTestId("header-nav-sheet-trigger").filter({ visible: true }).first();
   if ((await trigger.count()) === 0) {
-    headerMiss = `no-trigger bar_links=${await barLinks.count()} header=${await page.getByTestId("header-core-nav").count()}`;
+    headerMiss = `no-trigger bar_links=${n(await barLinks.count())} header=${n(await page.getByTestId("header-core-nav").count())}`;
     return null;
   }
   await trigger.click({ timeout: 10_000 }).catch(() => undefined);
@@ -433,7 +433,7 @@ async function headerLink(page: Page, locale: Locale): Promise<ReturnType<Page["
   const shown = await sheet.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false);
   const link = await pickLink(page, sheet.locator("a[href]"), area, false);
   if (!link) {
-    headerMiss = `sheet=${shown ? "shown" : "absent"} sheet_links=${await sheet.locator("a[href]").count()} url=${staticPath(page.url())}`;
+    headerMiss = `sheet=${shown ? "shown" : "absent"} sheet_links=${n(await sheet.locator("a[href]").count())} url=${staticPath(page.url())}`;
   }
   return link;
 }
@@ -475,7 +475,12 @@ async function clickJourney(browser: Browser, w: Where, start: string): Promise<
     // leads there, so a failed L1 can leave the page on it).
     const here = new URL(page.url());
     const onHome = here.pathname.replace(/\/$/, "") === `/${w.locale}/dashboard` && !here.searchParams.has("category");
-    if (!onHome) await clickAway(page, logo);
+    if (!onHome && here.pathname.replace(/\/$/, "") === `/${w.locale}/dashboard`) {
+      // Same path, only the category goes: wait for that, not for a path change.
+      const left = page.waitForURL((u) => !u.searchParams.has("category"), { timeout: 20_000 }).catch(() => undefined);
+      await logo.click({ timeout: 10_000 }).catch(() => undefined);
+      await left;
+    } else if (!onHome) await clickAway(page, logo);
     const composer = page.getByTestId("composer-input").filter({ visible: true }).first();
     const opened = await composer.waitFor({ state: "visible", timeout: 20_000 }).then(
       () => true,
