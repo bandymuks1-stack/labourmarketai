@@ -203,7 +203,12 @@ describe("the read-only action scope", () => {
       }
     };
     for (const d of ["app", "lib", "components"]) walk(join(APP, d));
-    expect(users.sort()).toEqual(["lib/conversation/opening-brief.ts", "lib/supabase/request-scope.ts"]);
+    // Each is a read-only loader a client component calls on mount.
+    expect(users.sort()).toEqual([
+      "lib/conversation/opening-brief.ts",
+      "lib/supabase/request-scope.ts",
+      "lib/world-state/context-actions.ts",
+    ]);
   });
 
   it("the three resolutions are scoped only through readOnlyScoped, and stay request-cached for the render", () => {

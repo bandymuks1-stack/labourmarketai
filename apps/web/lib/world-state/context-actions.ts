@@ -7,6 +7,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { EntityContextResult } from "./entity-context";
 import { resolveEntityContext } from "./resolvers";
 import { resolveWorkContext, type WorkContextResult } from "./work-context-server";
+import { withReadOnlyScope } from "@/lib/supabase/request-scope";
 import type { EntityRef } from "./world-state";
 
 /**
@@ -30,6 +31,10 @@ export async function loadEntityContext(ref: EntityRef): Promise<EntityContextRe
 
 /** The no-selection state: the person's real work context. */
 export async function loadWorkContext(): Promise<WorkContextResult> {
-  const locale = await getLocale();
-  return resolveWorkContext(locale);
+  // Read-only loader (the desktop context panel on mount): the workspace and
+  // session resolutions run once (lib/supabase/request-scope.ts).
+  return withReadOnlyScope(async () => {
+    const locale = await getLocale();
+    return resolveWorkContext(locale);
+  });
 }
