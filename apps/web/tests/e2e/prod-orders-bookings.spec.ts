@@ -6,7 +6,7 @@ import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 import { proveActionTiles } from "./action-tile-proof";
 import { answerNoProjectIfAsked } from "./worklog-context";
 
-import { bearerOf, qaApi } from "./prod-qa-api";
+import { bearerOf, qaApi, subOf } from "./prod-qa-api";
 import { needLinks, requestIdOf, submitSyntheticNeed } from "./prod-need-post";
 
 /**
@@ -844,8 +844,17 @@ test("B-1 (6.4). a customer saves a request draft on the buyer workspace", async
   let slot: string | null = null;
   for (const s of ["worker2", "worker", "owner", "manager", "agency"]) {
     if (!existsSync(state(s))) continue;
-    const res = await qaApi("/rest/v1/profile_roles?select=role&role=eq.customer&is_active=eq.true", bearerOf(s));
-    const rows = res.ok ? ((await res.json()) as unknown[]) : [];
+    const token = bearerOf(s);
+    // Own rows only, by profile id as the server gate reads them: RLS would
+    // also show an admin other people's rows.
+    const res = await qaApi(
+      `/rest/v1/profile_roles?select=role&role=eq.customer&is_active=eq.true&profile_id=eq.${encodeURIComponent(subOf(token))}`,
+      token,
+    );
+    // A read that did not answer is not "holds no role" (it would turn into a
+    // silent skip): it fails here.
+    expect(res.status, `own profile_roles read for ${s}`).toBe(200);
+    const rows = (await res.json()) as unknown[];
     if (rows.length > 0) {
       slot = s;
       break;
