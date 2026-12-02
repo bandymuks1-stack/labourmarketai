@@ -82,7 +82,14 @@ export type CardReadDimension =
   /** `managerConfirmations` and the confirmation rows behind `provenance`. */
   | "managerConfirmations"
   | "evidenceTimeline"
-  | "skillEvidence";
+  | "skillEvidence"
+  /** `candidateSkills` (the clarification prompt count). */
+  | "candidateSkills"
+  /** `latestEvidenceAt`: null is then "not known", never "no entry yet". */
+  | "latestEvidence"
+  /** `provenance` was derived from a count or rows that could not be read:
+   *  its class may be too low and must not be stated as the person's. */
+  | "provenance";
 
 export interface WorkerPlayerCard {
   displayName: string | null;
@@ -618,9 +625,10 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle()
-          .then((r: { data: { created_at: string } | null }) => r.data)
-          .catch(() => null)
-      : Promise.resolve(null),
+          // The error is kept: a failed read is "not known", never "no entry".
+          .then((r: { data: { created_at: string } | null; error: unknown }) => ({ row: r.data, failed: Boolean(r.error) }))
+          .catch(() => ({ row: null, failed: true }))
+      : Promise.resolve({ row: null, failed: false }),
     // §5.2 DOCUMENTS — the worker's OWN records through the documents
     // surface's own reader (metadata only, never a file). Any non-ok state
     // (disabled / no worker / needs-migration / error) yields null so the
@@ -664,6 +672,13 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
   if (managerConfirmationsRead === null || provenanceRowsRead === null) unavailable.push("managerConfirmations");
   if (entryTimestampsRead === null) unavailable.push("evidenceTimeline");
   if (skillLinksRead === null) unavailable.push("skillEvidence");
+  if (candidateSkillsRead === null) unavailable.push("candidateSkills");
+  if (latestEntry.failed) unavailable.push("latestEvidence");
+  // The class reads the entry count and the confirmation rows: either unread
+  // and the class may be understated, so it is named, not stated.
+  if (evidenceEntriesRead === null || managerConfirmationsRead === null || provenanceRowsRead === null) {
+    unavailable.push("provenance");
+  }
   const evidenceEntries = evidenceEntriesRead ?? 0;
   const managerConfirmations = managerConfirmationsRead ?? 0;
   const provenanceRows = provenanceRowsRead ?? [];
@@ -692,7 +707,7 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
         (e) => typeof e.label === "string" && e.label.length > 0,
       )?.label ?? null,
     professions: professionEntries,
-    latestEvidenceAt: latestEntry?.created_at ?? null,
+    latestEvidenceAt: latestEntry.row?.created_at ?? null,
     workHistory,
     unavailable,
     locationCountry: worker?.current_location_country ?? null,

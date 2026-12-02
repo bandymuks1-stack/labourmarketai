@@ -1737,7 +1737,8 @@
       "today": "Letzter Eintrag — heute",
       "yesterday": "Letzter Eintrag — gestern",
       "onDate": "Letzter Eintrag — {date}",
-      "none": "Noch keine Einträge"
+      "none": "Noch keine Einträge",
+      "unread": "Letzter Eintrag — konnte gerade nicht gelesen werden"
     },
     "activity": {
       "label": "Aktivität heute",

@@ -1737,7 +1737,8 @@
       "today": "Laatste registratie — vandaag",
       "yesterday": "Laatste registratie — gisteren",
       "onDate": "Laatste registratie — {date}",
-      "none": "Nog geen registraties"
+      "none": "Nog geen registraties",
+      "unread": "Laatste invoer — kon nu niet worden gelezen"
     },
     "activity": {
       "label": "Activiteit vandaag",

@@ -29,6 +29,21 @@ describe("player card: an unread count is unknown, never 0", () => {
     expect(byKey.get("records")).toMatchObject({ status: "absent", count: 0 });
   });
 
+  it("the provenance class, both charts, the prompt count and the latest date are never stated over an unread read", () => {
+    const src = readFileSync(join(__dirname, "player-card.ts"), "utf8");
+    for (const d of ["candidateSkills", "latestEvidence", "provenance"]) {
+      expect(src).toContain(`unavailable.push("${d}")`);
+    }
+    const labels = readFileSync(join(__dirname, "labels.ts"), "utf8");
+    expect(labels).toContain('(card.unavailable ?? []).includes("provenance")');
+    expect(labels).toContain('(card.unavailable ?? []).includes("latestEvidence")');
+    const view = readFileSync(join(__dirname, "..", "..", "components", "app", "worker-player-card.tsx"), "utf8");
+    expect(view).toContain('card.unavailable.includes("evidenceTimeline") ?');
+    expect(view).toContain('card.unavailable.includes("skillEvidence") ?');
+    expect(view).toContain("edge={provenanceUnknown ? undefined : <ProvenanceEdge provenanceClass={card.provenance.class} />}");
+    expect(view).toContain('value={candidateUnavailable ? "—" : String(card.candidateSkills)}');
+  });
+
   it("the reader names every count it could not read", () => {
     const src = readFileSync(join(__dirname, "player-card.ts"), "utf8");
     for (const d of ["evidenceEntries", "managerConfirmations", "evidenceTimeline", "skillEvidence"]) {

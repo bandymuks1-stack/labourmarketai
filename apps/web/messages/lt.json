@@ -1737,7 +1737,8 @@
       "today": "Paskutinis įrašas — šiandien",
       "yesterday": "Paskutinis įrašas — vakar",
       "onDate": "Paskutinis įrašas — {date}",
-      "none": "Įrašų dar nėra"
+      "none": "Įrašų dar nėra",
+      "unread": "Paskutinis įrašas — dabar nepavyko perskaityti"
     },
     "activity": {
       "label": "Šiandienos aktyvumas",

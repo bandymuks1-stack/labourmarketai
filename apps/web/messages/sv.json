@@ -1737,7 +1737,8 @@
       "today": "Senaste anteckningen — i dag",
       "yesterday": "Senaste anteckningen — i går",
       "onDate": "Senaste anteckningen — {date}",
-      "none": "Inga anteckningar ännu"
+      "none": "Inga anteckningar ännu",
+      "unread": "Senaste post — kunde inte läsas just nu"
     },
     "activity": {
       "label": "Aktivitet i dag",

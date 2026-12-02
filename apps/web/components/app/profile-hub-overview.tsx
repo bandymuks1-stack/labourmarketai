@@ -330,7 +330,10 @@ export async function ProfileHubOverview({
   const latest = playerCard?.latestEvidenceAt
     ? new Date(playerCard.latestEvidenceAt)
     : null;
-  let freshness = tState("freshness.none");
+  // An unread date is "could not be read", never "no evidence yet" (SEP-7).
+  let freshness = (playerCard?.unavailable ?? []).includes("latestEvidence")
+    ? tState("freshness.unread")
+    : tState("freshness.none");
   if (latest && !Number.isNaN(latest.getTime())) {
     const k = dayKey(latest);
     freshness =
