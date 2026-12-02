@@ -105,7 +105,7 @@ test("RL-2 + RL-3. registering through the link accepts it; the confirmed lines 
   await p.waitForURL(/\/en\/auth\/signup/, { timeout: 30_000 });
   // An ADDRESSED invitation: the form names the invited address (masked,
   // read-only) instead of asking for it, and asks for a password only.
-  const invited = p.getByTestId("signup-invited-email");
+  const invited = p.locator('input[name="invited-address"]');
   await expect(invited, "the sign-up form carries the invited address").toBeVisible({ timeout: 30_000 });
   await expect(invited).not.toBeEditable();
   await expect(p.locator('input[name="confirm_password"]')).toHaveCount(0);
