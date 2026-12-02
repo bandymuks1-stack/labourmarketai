@@ -308,7 +308,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // "no" answers and refused to waive itself; the waiver record arrived
     // WITH the owner approval, in the same commit that carries the
     // @human-gate-approved annotation on the RED migration.
-    expect(SCOPED_OWNER_WAIVERS).toHaveLength(9);
+    expect(SCOPED_OWNER_WAIVERS).toHaveLength(10);
     expect(SCOPED_OWNER_WAIVERS.map((r) => r.id)).toEqual([
       "public-acquisition-route-create-cv",
       "public-acquisition-route-jobs",
@@ -319,6 +319,7 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
       "journal-photo-viewer-modal",
       "public-acquisition-route-services",
       "public-navigation-directory",
+      "public-acquisition-route-worker-guides",
     ]);
 
     // The 2026-08-31 boundary, executable rather than trusted: three codes,
@@ -888,6 +889,63 @@ describe("public navigation directory — owner approval for #3845", () => {
     expect(evaluateFindings(findings, { ...context, pullRequest: 3846 }, [record]).pass).toBe(false);
     for (const other of [{ ...findings[0], what: "/dashboard" }, { ...findings[0], code: "duplicate_action" }]) {
       expect(evaluateFindings([...findings, other], context, [record]).pass).toBe(false);
+    }
+  });
+});
+
+describe("public worker guides — owner approval 2026-12-02 for #3178", () => {
+  const route = "/work-abroad/[guide]";
+  const page = "apps/web/app/[locale]/(marketing)/work-abroad/[guide]/page.tsx";
+  const record = SCOPED_OWNER_WAIVERS.find((w) => w.id === "public-acquisition-route-worker-guides")!;
+  const findings = [{ code: "not_ai_controlled", axiom: "A-01", what: route }];
+  const context = { pullRequest: 3178, headSha: null, today: "2026-12-02", changedFiles: record.files };
+
+  it("admits only the one measured finding, on this route, for #3178", () => {
+    expect(record.pullRequests).toEqual([3178]);
+    expect(record.axioms).toEqual(["A-01"]);
+    expect(record.files).toEqual([route, page]);
+    expect(record.expectedFindings).toEqual([{ code: "not_ai_controlled", file: route }]);
+    expect(record.approvedAt).toBe("2026-12-02");
+    expect(record).not.toHaveProperty("expiresAt");
+    expect(record.owner).toMatch(/public informational content only/);
+    expect(evaluateFindings(findings, context, [record]).pass).toBe(true);
+    expect(evaluateFindings(findings, { ...context, pullRequest: 3179 }, [record]).pass).toBe(false);
+    for (const other of [
+      { ...findings[0], what: "/work-abroad" },
+      { ...findings[0], code: "not_reflected_on_map" },
+      { ...findings[0], axiom: "A-09" },
+    ]) {
+      expect(evaluateFindings([...findings, other], context, [record]).pass).toBe(false);
+    }
+  });
+
+  it("the owner's limit holds in code: no private data, no authentication", () => {
+    // "Leidimas taikomas tik viešam informaciniam turiniui, nesuteikiant
+    // prieigos prie privačių naudotojų duomenų ar autentifikavimo
+    // reikalaujančių funkcijų." The guide page and the modules it renders
+    // from must not import a database client, a session or auth reader, or a
+    // server action, and must not call one.
+    const web = resolve(__dirname, "..", "..");
+    const sources = [
+      "app/[locale]/(marketing)/work-abroad/[guide]/page.tsx",
+      "lib/seo/worker-guides.ts",
+      "content/worker-guides/countries.ts",
+      "content/worker-guides/professions.ts",
+    ].map((p) => [p, readFileSync(resolve(web, p), "utf8")] as const);
+    const forbidden = [
+      /@\/lib\/supabase\//,
+      /@supabase\//,
+      /@\/lib\/auth\//,
+      /\bcreateClient\s*\(/,
+      /\bgetUser\s*\(/,
+      /\bgetSession\s*\(/,
+      /\bcookies\s*\(/,
+      /\bheaders\s*\(/,
+      /["']use server["']/,
+      /requireRole/,
+    ];
+    for (const [path, src] of sources) {
+      for (const re of forbidden) expect(src, `${path} must not match ${re}`).not.toMatch(re);
     }
   });
 });
