@@ -46,9 +46,10 @@ describe("the scouting core looks at hand-raisers before giving up on structure"
     const giveUp = CORE.indexOf("if (source === null)");
     expect(read).toBeGreaterThan(-1);
     expect(giveUp).toBeGreaterThan(read);
-    expect(CORE).toMatch(/kind: "not-structured",\s*demand,\s*handRaisers: await readUnassessedHandRaisers\(/);
+    expect(CORE).toMatch(/const raised = await readUnassessedHandRaisers\(/);
+    expect(CORE).toMatch(/kind: "not-structured",\s*demand,\s*handRaisers: raised\.handRaisers,/);
     // The result type forces every consumer to see the field.
-    expect(CORE).toMatch(/kind: "not-structured"; demand: CompanyDemand; handRaisers: UnassessedHandRaiser\[\]/);
+    expect(CORE).toMatch(/kind: "not-structured";\s*demand: CompanyDemand;\s*handRaisers: UnassessedHandRaiser\[\];/);
   });
 
   it("the unassessed read reuses the privacy gates and scores NOTHING", () => {

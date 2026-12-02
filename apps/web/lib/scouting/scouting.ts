@@ -184,6 +184,16 @@ async function readCompanyDemands(): Promise<CompanyDemandRead | null> {
   }
 }
 
+/** The candidate-state reads scouting makes besides the pool itself. */
+export type ScoutStateRead = "interest" | "shortlist";
+
+/** A table that is not installed yet answers "no rows" honestly; any other
+ *  error is a read that did not answer. */
+const STATE_TABLE_ABSENT = new Set(["42P01", "PGRST205"]);
+function stateReadFailed(error: { code?: string } | null | undefined): boolean {
+  return Boolean(error) && !(error?.code && STATE_TABLE_ABSENT.has(error.code));
+}
+
 export type ScoutResult =
   | {
       kind: "ok";
@@ -209,6 +219,10 @@ export type ScoutResult =
        *  second reduction. Optional: older callers/tests build results
        *  without it. */
       need?: MatchNeed;
+      /** Candidate states whose read did not answer (decision 0022): a
+       *  missing "raised a hand" / "shortlisted" marker is then UNKNOWN, not
+       *  "never happened". Optional: older callers/tests omit it. */
+      statesUnreadable?: readonly ScoutStateRead[];
     }
   | { kind: "not-found" }
   /**
@@ -219,7 +233,13 @@ export type ScoutResult =
    * band, no rank, no fit. Empty when nobody (visible, not withdrawn) raised a
    * hand — the plain "not structured" state, exactly as before.
    */
-  | { kind: "not-structured"; demand: CompanyDemand; handRaisers: UnassessedHandRaiser[] }
+  | {
+      kind: "not-structured";
+      demand: CompanyDemand;
+      handRaisers: UnassessedHandRaiser[];
+      /** As on `ok`: an empty hand-raiser list over a failed read is not "nobody". */
+      statesUnreadable?: readonly ScoutStateRead[];
+    }
   | { kind: "needs-migration" }
   /** W8 slice 1: the caller is not acting for a company right now. Its own
    *  kind, never "not-found" — "you are in your personal space" and "that
@@ -366,11 +386,13 @@ export async function runScoutingCore(
   // 2026-10-22), and the unstructured state used to return before anyone
   // looked — the worker saw "interested", the employer saw nobody.
   const interestByWorker: Record<string, string> = {};
+  const statesUnreadable: ScoutStateRead[] = [];
   try {
-    const { data: ints } = await asAny(supabase)
+    const { data: ints, error: intsError } = await asAny(supabase)
       .from("demand_interest_signals")
       .select("worker_id, status")
       .eq("request_id", requestId);
+    if (stateReadFailed(intsError)) statesUnreadable.push("interest");
     for (const r of (ints ?? []) as { worker_id: string; status: string }[]) {
       // WITHDRAWN IS KEPT, not dropped (owner ruling 2026-09-22). Filtering
       // it out here turned "this person withdrew from your opportunity" into
@@ -381,7 +403,8 @@ export async function runScoutingCore(
       interestByWorker[r.worker_id] = r.status;
     }
   } catch {
-    // owner-gated migration not applied yet → no interest signals
+    // A thrown read did not answer either (decision 0022).
+    statesUnreadable.push("interest");
   }
 
   // The need's own stated start, from the canonical structured payload —
@@ -396,18 +419,21 @@ export async function runScoutingCore(
   // the text, no detectable profession) → honest unstructured state, plus the
   // people who raised a hand on it. Nothing is matched, scored or ranked.
   if (source === null) {
+    const raised = await readUnassessedHandRaisers(supabase, {
+      userId: user.id,
+      requestId,
+      needStatus: req.status,
+      needStartsOn,
+      nowIso,
+      interestByWorker,
+      excludeFixtures: !isSyntheticFixtureLabel(employer.organizationName),
+    });
+    if (raised.shortlistUnreadable) statesUnreadable.push("shortlist");
     return {
       kind: "not-structured",
       demand,
-      handRaisers: await readUnassessedHandRaisers(supabase, {
-        userId: user.id,
-        requestId,
-        needStatus: req.status,
-        needStartsOn,
-        nowIso,
-        interestByWorker,
-        excludeFixtures: !isSyntheticFixtureLabel(employer.organizationName),
-      }),
+      handRaisers: raised.handRaisers,
+      ...(statesUnreadable.length > 0 ? { statesUnreadable } : {}),
     };
   }
 
@@ -435,7 +461,9 @@ export async function runScoutingCore(
       .map(([workerId]) => workerId),
   });
 
-  const shortlist = await readShortlistForDemand(supabase, user.id, requestId);
+  const shortlistRead = await readShortlistForDemand(supabase, user.id, requestId);
+  if (shortlistRead === null) statesUnreadable.push("shortlist");
+  const shortlist = shortlistRead ?? new Map<string, { status: ShortlistStatus; note: string | null }>();
 
   // Facet allowlists come from the visible supply itself; the requested
   // filters are clamped to them (a probe value matching nothing is dropped)
@@ -537,24 +565,36 @@ export async function runScoutingCore(
     metadata: { candidate_count: candidates.length, surface: "scouting" },
   });
 
-  return { kind: "ok", demand, candidates, interestByWorker, facets, filters, retrieval, need };
+  return {
+    kind: "ok",
+    demand,
+    candidates,
+    interestByWorker,
+    facets,
+    filters,
+    retrieval,
+    need,
+    ...(statesUnreadable.length > 0 ? { statesUnreadable } : {}),
+  };
 }
 
 /** Existing shortlist statuses + internal notes for this demand
  *  (owner-scoped; the note column existed since 20260612220000 and is now
- *  actually read — extension B). One read for both scouting paths. */
+ *  actually read — extension B). One read for both scouting paths. Null:
+ *  the read did not answer — never "nobody is shortlisted" (decision 0022). */
 async function readShortlistForDemand(
   supabase: SupabaseClient,
   userId: string,
   requestId: string,
-): Promise<Map<string, { status: ShortlistStatus; note: string | null }>> {
+): Promise<Map<string, { status: ShortlistStatus; note: string | null }> | null> {
   const shortlist = new Map<string, { status: ShortlistStatus; note: string | null }>();
   try {
-    const { data: sl } = await asAny(supabase)
+    const { data: sl, error } = await asAny(supabase)
       .from("demand_shortlist")
       .select("worker_id, status, note")
       .eq("owner_id", userId)
       .eq("request_id", requestId);
+    if (stateReadFailed(error)) return null;
     for (const r of (sl ?? []) as {
       worker_id: string;
       status: ShortlistStatus;
@@ -563,7 +603,7 @@ async function readShortlistForDemand(
       shortlist.set(r.worker_id, { status: r.status, note: r.note ?? null });
     }
   } catch {
-    // table absent (pre-apply) → no shortlist statuses yet
+    return null;
   }
   return shortlist;
 }
@@ -599,11 +639,11 @@ async function readUnassessedHandRaisers(
     readonly interestByWorker: Readonly<Record<string, string>>;
     readonly excludeFixtures: boolean;
   },
-): Promise<UnassessedHandRaiser[]> {
+): Promise<{ handRaisers: UnassessedHandRaiser[]; shortlistUnreadable: boolean }> {
   const raised = Object.entries(input.interestByWorker)
     .filter(([, status]) => status !== "withdrawn")
     .map(([workerId]) => workerId);
-  if (raised.length === 0) return [];
+  if (raised.length === 0) return { handRaisers: [], shortlistUnreadable: false };
 
   // EVERY hand-raiser, in pool-sized batches: one call takes at most
   // SUPPLY_POOL_BUDGET ids and drops the rest, so a need with more hands than
@@ -613,7 +653,7 @@ async function readUnassessedHandRaisers(
   for (let i = 0; i < raised.length; i += SUPPLY_POOL_BUDGET) {
     batches.push(raised.slice(i, i + SUPPLY_POOL_BUDGET));
   }
-  const [pools, shortlist] = await Promise.all([
+  const [pools, shortlistRead] = await Promise.all([
     Promise.all(
       batches.map((workerIds) =>
         buildSupplyCandidates(supabase, {
@@ -626,8 +666,9 @@ async function readUnassessedHandRaisers(
     readShortlistForDemand(supabase, input.userId, input.requestId),
   ]);
   const visible = pools.flatMap((p) => p.candidates);
+  const shortlist = shortlistRead ?? new Map<string, { status: ShortlistStatus; note: string | null }>();
 
-  return visible
+  const handRaisers = visible
     .flatMap((c) => {
       // Only the ids asked for come back; a row without its own hand is not
       // a hand-raiser, so it is not shown here under any label.
@@ -665,6 +706,7 @@ async function readUnassessedHandRaisers(
       }),
     )
     .sort((a, b) => a.workerId.localeCompare(b.workerId));
+  return { handRaisers, shortlistUnreadable: shortlistRead === null };
 }
 
 export type ShortlistWriteResult =

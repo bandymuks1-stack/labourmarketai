@@ -465,6 +465,12 @@ export default async function CompanyScoutingPage({
   // a worker with none, so the ranking itself is what is untrustworthy.
   const factsUnreadable =
     result?.kind === "ok" && result.retrieval.unreadableFacts.length > 0;
+  // Raised hands, shortlist, bookings or conversations that could not be
+  // read: a missing marker below is then unknown, never "did not happen".
+  const statesUnreadable =
+    ((result?.kind === "ok" || result?.kind === "not-structured") &&
+      (result.statesUnreadable?.length ?? 0) > 0) ||
+    pipelineFacts?.unreadable === true;
 
   const statusLabels = {
     strong: t("status.strong"),
@@ -779,6 +785,15 @@ export default async function CompanyScoutingPage({
           data-testid="scouting-facts-unreadable"
         >
           {t("pool.factsUnreadable")}
+        </p>
+      ) : null}
+
+      {statesUnreadable ? (
+        <p
+          className="rounded-md border border-state-warning/40 bg-state-warning/10 px-4 py-3 text-xs leading-relaxed text-text-secondary"
+          data-testid="scouting-states-unreadable"
+        >
+          {t("pool.statesUnreadable")}
         </p>
       ) : null}
 
