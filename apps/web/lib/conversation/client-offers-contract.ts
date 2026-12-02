@@ -46,6 +46,8 @@ export type ClientOffersChatResult =
        * (decision 0022, SEP-7) — the same rule the bell and the count use.
        */
       readonly teamOffersUnreadable: boolean;
+      /** The same for the agency-offered candidates in `offers`. */
+      readonly offersUnreadable: boolean;
       readonly openDemands: number;
     }
   | { readonly kind: "no-company" }

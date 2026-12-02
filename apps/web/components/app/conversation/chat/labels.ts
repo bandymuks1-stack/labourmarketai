@@ -256,6 +256,7 @@ const CHAT_KEYS = [
   "projectCreateIntro",
   "projectCreatedNext",
   "clientOffersIntro",
+  "clientOffersUnavailable",
   "teamOffersIntro",
   "teamOffersUnavailable",
   "teamOfferStatusAgreed",

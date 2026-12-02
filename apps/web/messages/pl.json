@@ -13319,6 +13319,7 @@
       "openBookings": "Otwórz rezerwacje"
     },
     "title": "Kandydaci zaproponowani przez agencję",
+    "unavailable": "Nie udało się teraz odczytać kandydatów zaproponowanych przez agencje do tej potrzeby.",
     "subtitle": "Połączona agencja pracy zaproponowała tych pracowników do tego zapytania. Proszę przejrzeć, skontaktować się lub zarezerwować ich za pomocą tych samych elementów poniżej.",
     "via": "Przez",
     "worker": {
@@ -15064,6 +15065,7 @@
       "projectCreateIntro": "Nowy projekt. Nazwa i miasto — potem od razu przypiszą Państwo tu ludzi.",
       "projectCreatedNext": "Projekt utworzony. Proszę przypisać ludzi od razu tutaj — albo wrócić do niego później z „Moje projekty”.",
       "clientOffersIntro": "Kandydaci zaproponowani przez agencje do Państwa potrzeb:",
+      "clientOffersUnavailable": "Nie udało się teraz w pełni odczytać kandydatów zaproponowanych przez agencje.",
       "clientOffersNone": "Nikt jeszcze nie zaoferował kandydatów, brygady ani firmy do Państwa otwartych potrzeb.",
       "clientBridgeInvitesIntro": "Agencje zapraszające Państwa do współpracy:",
       "clientBridgeShareIntro": "Potrzeby, które mogą Państwo udostępnić połączonej agencji:",

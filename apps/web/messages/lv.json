@@ -4403,6 +4403,7 @@
       "projectCreateIntro": "Jauns projekts. Nosaukums un pilsēta — tad cilvēkus varēsiet piesaistīt tepat.",
       "projectCreatedNext": "Projekts izveidots. Piesaistiet cilvēkus tepat — vai atgriezieties pie tā vēlāk no “Mani projekti”.",
       "clientOffersIntro": "Aģentūru piedāvātie kandidāti jūsu vajadzībām:",
+      "clientOffersUnavailable": "[EN] Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Jūsu atvērtajām vajadzībām vēl neviens nav piedāvājis kandidātus, brigādi vai uzņēmumu.",
       "chipOfferAccept": "Pieņemt",
       "chipOfferDecline": "Noraidīt",

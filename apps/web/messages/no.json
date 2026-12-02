@@ -4403,6 +4403,7 @@
       "projectCreateIntro": "Et nytt prosjekt. Navn og by — så kan du tildele folk her.",
       "projectCreatedNext": "Prosjekt opprettet. Tildel folk her — eller kom tilbake til det senere fra «Mine prosjekter».",
       "clientOffersIntro": "Kandidater byråer har tilbudt til deres behov:",
+      "clientOffersUnavailable": "[EN] Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Ingen har ennå tilbudt kandidater, et lag eller en bedrift til dine åpne behov.",
       "chipOfferAccept": "Godta",
       "chipOfferDecline": "Avslå",

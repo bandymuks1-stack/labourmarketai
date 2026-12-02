@@ -4403,6 +4403,7 @@
       "projectCreateIntro": "Uus projekt. Nimi ja linn — seejärel saad siinsamas inimesi määrata.",
       "projectCreatedNext": "Projekt loodud. Määra inimesed siinsamas — või tule selle juurde hiljem tagasi „Minu projektid“ alt.",
       "clientOffersIntro": "Agentuuride pakutud kandidaadid sinu vajadustele:",
+      "clientOffersUnavailable": "[EN] Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Sinu avatud vajadustele pole veel keegi pakkunud kandidaate, brigaadi ega ettevõtet.",
       "chipOfferAccept": "Võta vastu",
       "chipOfferDecline": "Lükka tagasi",

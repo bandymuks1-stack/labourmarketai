@@ -43,11 +43,18 @@ export async function loadClientOffersForChat(): Promise<ClientOffersChatResult>
     // The agency-candidate reads and the team-offer reads are independent of
     // each other, so they run as ONE wave instead of two in sequence (perf
     // 2026-10-22) — the same reads, the same rows, half the waiting.
+    let offersUnreadable = false;
     const [perDemand, teamRead] = await Promise.all([
       Promise.all(
         scanned.map(async (d) => {
-          const rows = await listOfferedCandidatesForRequest(d.id);
-          return rows
+          const read = await listOfferedCandidatesForRequest(d.id);
+          // A read that did not answer lists nothing for this need and marks
+          // the answer incomplete; it never passes as "nobody offered".
+          if (read.status !== "ok") {
+            offersUnreadable = true;
+            return [];
+          }
+          return read.rows
             .filter((r) => r.offerStatus === "offered")
             .map<ClientChatOffer>((r) => ({
               offerId: r.offerId,
@@ -74,6 +81,7 @@ export async function loadClientOffersForChat(): Promise<ClientOffersChatResult>
       offers,
       teamOffers,
       teamOffersUnreadable: teamRead.unreadable,
+      offersUnreadable,
       openDemands: demands.length,
     };
   } catch {

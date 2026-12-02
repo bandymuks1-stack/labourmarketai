@@ -12858,6 +12858,7 @@
       "openBookings": "Åbn bookinger"
     },
     "title": "Kandidater foreslået af bureauer",
+    "unavailable": "Kandidater tilbudt af bureauer til dette behov kunne ikke læses lige nu.",
     "subtitle": "Et forbundet bemandingsbureau har foreslået disse arbejdstagere til denne anmodning. Gennemgå, kontakt eller book dem med de samme funktioner nedenfor.",
     "via": "Via",
     "worker": {
@@ -14603,6 +14604,7 @@
       "projectCreateIntro": "Et nyt projekt. Navn og by — så kan du tildele folk lige her.",
       "projectCreatedNext": "Projekt oprettet. Tildel folk lige her — eller vend tilbage til det senere fra “Mine projekter”.",
       "clientOffersIntro": "Kandidater, som bureauer har tilbudt til jeres behov:",
+      "clientOffersUnavailable": "Kandidater tilbudt af bureauer kunne ikke læses fuldt ud lige nu.",
       "clientOffersNone": "Ingen har endnu tilbudt kandidater, et hold eller en virksomhed til dine åbne behov.",
       "clientBridgeInvitesIntro": "Bureauer, der inviterer dig til samarbejde:",
       "clientBridgeShareIntro": "Behov, du kan dele med et forbundet bureau:",

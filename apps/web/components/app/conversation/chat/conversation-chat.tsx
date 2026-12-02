@@ -586,6 +586,8 @@ export type ChatLabels = {
   teamOffersIntro: string;
   /** The team-offer read did not answer: never shown as "nobody offered". */
   teamOffersUnavailable: string;
+  /** The agency-candidate read did not answer: never shown as "nobody offered". */
+  clientOffersUnavailable: string;
   teamOfferStatusAgreed: string;
   chipTeamOfferAgree: string;
   chipTeamOfferThread: string;
@@ -4546,10 +4548,14 @@ export function ConversationChat({
           assistant(labels.agencyUnavailable, [{ id: "candidates", label: labels.chipCandidates }]);
           return;
         }
-        // Nothing to list AND the team-offer read did not answer: that is not
-        // "nobody offered" (decision 0022) - say it could not be read.
-        if (res.offers.length === 0 && res.teamOffers.length === 0 && res.teamOffersUnreadable) {
-          assistant(labels.teamOffersUnavailable, [{ id: "candidates", label: labels.chipCandidates }]);
+        // A read that did not answer is not "nobody offered" (decision 0022):
+        // say which part could not be read.
+        const unreadLines = [
+          ...(res.offersUnreadable ? [labels.clientOffersUnavailable] : []),
+          ...(res.teamOffersUnreadable ? [labels.teamOffersUnavailable] : []),
+        ];
+        if (res.offers.length === 0 && res.teamOffers.length === 0 && unreadLines.length > 0) {
+          assistant(unreadLines.join("\n"), [{ id: "candidates", label: labels.chipCandidates }]);
           return;
         }
         if (res.offers.length === 0 && res.teamOffers.length === 0) {
@@ -4570,8 +4576,8 @@ export function ConversationChat({
         const text = [
           ...(lines.length > 0 ? [labels.clientOffersIntro, ...lines] : []),
           ...(teamLines.length > 0 ? [labels.teamOffersIntro, ...teamLines] : []),
-          // Some offers were read, but not every need's team offers: say so.
-          ...(res.teamOffersUnreadable ? [labels.teamOffersUnavailable] : []),
+          // Some offers were read, but not every need's: say so.
+          ...unreadLines,
         ].join("\n");
         assistant(text, [
           ...res.offers.slice(0, 3).flatMap((o) => [
