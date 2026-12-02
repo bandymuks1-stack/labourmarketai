@@ -3,13 +3,18 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { readWorkerCoreRow } from "@/lib/data/worker-core";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 import {
   alertableSearches,
+  hasAnyCriteria,
   toDiscoveryFilterState,
   type SavedSearch,
   type SavedSearchReading,
 } from "@/lib/opportunities/saved-search-model";
 import { emitSavedSearchMatchNotification } from "@/lib/notifications/event-emitters";
+import { resolveOwnWorkerId } from "@/lib/opportunities/saved-opportunities";
+import { savedSearchMatchEntityId } from "@/lib/opportunities/saved-search-alert-id";
 
 /**
  * The worker's own saved searches (DEM-8).
@@ -53,6 +58,25 @@ export interface MySavedSearches {
 }
 
 const READ_LIMIT = 50;
+const SAVED_SEARCH_COLUMNS = "id, label, criteria, notify, last_seen_at";
+
+type SavedSearchRow = {
+  id: string;
+  label: string;
+  criteria: unknown;
+  notify: boolean | null;
+  last_seen_at: string | null;
+};
+
+function toSavedSearch(row: SavedSearchRow): SavedSearch {
+  return {
+    id: row.id,
+    label: row.label,
+    criteria: toDiscoveryFilterState(row.criteria),
+    notify: row.notify !== false,
+    lastSeenAt: row.last_seen_at,
+  };
+}
 
 export async function getMySavedSearches(): Promise<MySavedSearches> {
   const supabase = await createClient();
@@ -61,9 +85,19 @@ export async function getMySavedSearches(): Promise<MySavedSearches> {
   } = await supabase.auth.getUser();
   if (!user) return { searches: [], available: false };
 
+  // The worker_id filter is NOT redundant with RLS (same rule as the private
+  // bookmarks in saved-opportunities.ts). `worker_saved_searches_select` also
+  // admits `is_admin()`, so without it an admin's board listed up to 50 OTHER
+  // workers' private searches, emitted `saved_search_match` alerts to the
+  // admin for them, and offered a delete the RPC (own rows only) silently
+  // ignored. A person without a worker row has no saved searches to show.
+  const workerId = await resolveOwnWorkerId(supabase, user.id);
+  if (!workerId) return { searches: [], available: false };
+
   const res = await asAny(supabase)
     .from("worker_saved_searches")
-    .select("id, label, criteria, notify, last_seen_at")
+    .select(SAVED_SEARCH_COLUMNS)
+    .eq("worker_id", workerId)
     .order("created_at", { ascending: false })
     .limit(READ_LIMIT);
   if (res.error) {
@@ -73,21 +107,70 @@ export async function getMySavedSearches(): Promise<MySavedSearches> {
     return { searches: [], available: false };
   }
 
-  type Row = {
-    id: string;
-    label: string;
-    criteria: unknown;
-    notify: boolean | null;
-    last_seen_at: string | null;
-  };
-  const searches: SavedSearch[] = ((res.data ?? []) as Row[]).map((r) => ({
-    id: r.id,
-    label: r.label,
-    criteria: toDiscoveryFilterState(r.criteria),
-    notify: r.notify !== false,
-    lastSeenAt: r.last_seen_at,
-  }));
-  return { searches, available: true };
+  return { searches: ((res.data ?? []) as SavedSearchRow[]).map(toSavedSearch), available: true };
+}
+
+type SavedSearchNoticeRead =
+  | { kind: "ready"; search: SavedSearch }
+  | { kind: "missing" | "unavailable" };
+
+/** The page passes the authenticated viewer ID from the worker role guard. */
+export async function readMySavedSearchNotice(input: {
+  userId: string;
+  searchId?: unknown;
+  noticeId?: unknown;
+}): Promise<SavedSearchNoticeRead> {
+  const historical = input.searchId === undefined;
+  const id = historical ? input.noticeId : input.searchId;
+  if (!isUuid(id) || (!historical && input.noticeId !== undefined)) return { kind: "missing" };
+  try {
+    const supabase = await createClient();
+    const worker = await readWorkerCoreRow({ supabase, userId: input.userId });
+    if (!worker.ok) return { kind: "unavailable" };
+    if (!worker.value) return { kind: "missing" };
+    if (!isUuid(worker.value.id)) return { kind: "unavailable" };
+    const searches = () => asAny(supabase).from("worker_saved_searches");
+    let searchId = id.toLowerCase();
+    if (historical) {
+      const { data: event, error } = await asAny(supabase).from("notification_events")
+        .select("created_at")
+        .eq("recipient_profile_id", input.userId)
+        .eq("event_type", "saved_search_match")
+        .eq("entity_type", "saved_search")
+        .eq("entity_id", searchId)
+        .maybeSingle();
+      if (error) return { kind: "unavailable" };
+      if (!event) return { kind: "missing" };
+      if (typeof event.created_at !== "string") return { kind: "unavailable" };
+      const createdAt = new Date(event.created_at);
+      if (!Number.isFinite(createdAt.getTime())) return { kind: "unavailable" };
+      const possibleDays = [createdAt.toISOString().slice(0, 10)];
+      // A render that started late Sunday UTC can write just after Monday starts.
+      if (createdAt.getUTCDay() === 1) {
+        createdAt.setUTCDate(createdAt.getUTCDate() - 1);
+        possibleDays.push(createdAt.toISOString().slice(0, 10));
+      }
+      const { data, error: searchError } = await searches().select("id")
+        .eq("worker_id", worker.value.id)
+        .order("id", { ascending: true })
+        .limit(READ_LIMIT + 1);
+      if (searchError || !Array.isArray(data) || data.length > READ_LIMIT) return { kind: "unavailable" };
+      const recovered = (data as { id: string }[]).find((row) =>
+        possibleDays.some((day) => savedSearchMatchEntityId(row.id, day) === searchId));
+      if (!recovered) return { kind: "missing" };
+      searchId = recovered.id;
+    }
+    const { data, error } = await searches().select(SAVED_SEARCH_COLUMNS)
+      .eq("worker_id", worker.value.id)
+      .eq("id", searchId)
+      .maybeSingle();
+    if (error) return { kind: "unavailable" };
+    if (!data) return { kind: "missing" };
+    const search = toSavedSearch(data);
+    return hasAnyCriteria(search.criteria) ? { kind: "ready", search } : { kind: "unavailable" };
+  } catch {
+    return { kind: "unavailable" };
+  }
 }
 
 export { isFeatureAbsent as isSavedSearchStoreAbsent };

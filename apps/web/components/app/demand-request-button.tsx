@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SAVE_TIMEOUT_MS } from "@/lib/async/with-timeout";
 import { useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
@@ -19,8 +20,10 @@ import {
   saveDemandDraftAction,
 } from "@/lib/demand/demand-drafts-actions";
 import type { DemandPrefill, DemandUrgency } from "@/lib/demand/demand-request";
+import { parseCompanyNeedPrefill, type CompanyNeedPrefill } from "@/lib/staffing/company-need-prefill";
 import { DemandAdvancedSections } from "@/components/app/demand-advanced-sections";
 import {
+  defaultCurrencyForCountry,
   buildStructuredV2Input,
   storedV2ToFormState,
   EMPTY_ADVANCED_DEMAND_STATE,
@@ -31,6 +34,7 @@ import {
   deriveCompensationHonestyFlags,
   requiresTalentPoolDisclosure,
   sanitizeStructuredDemandV2,
+  teamCompositionFor,
 } from "@/lib/demand/structured-demand-v2";
 import {
   buildWorkCategoryOptions,
@@ -86,9 +90,19 @@ export function DemandRequestButton({
   intent,
   stepTitles,
   repeatRequestId = null,
+  hasOwnPreviousRequest = null,
   usage = null,
+  organizationId = null,
 }: {
+  /** Whether the caller already has a request of this direction to copy
+   *  from (read by the page). False hides "Fill from my last request";
+   *  null (unknown) keeps it. */
+  hasOwnPreviousRequest?: boolean | null;
   intent: "hire_workers" | "partner";
+  /** The organization this page was rendered for. Sent with the submit so a
+   *  workspace switched meanwhile (another tab) REFUSES instead of posting
+   *  the need into a company the person did not see. */
+  organizationId?: string | null;
   /** Pre-submit open-needs usage for the acting workspace: the ONE gate's
    *  verdict reshaped (lib/billing/open-needs-usage.ts). Null / not visible
    *  while billing is not enforced: nothing is shown. */
@@ -101,6 +115,7 @@ export function DemandRequestButton({
   repeatRequestId?: string | null;
 }) {
   const t = useTranslations("auth.dashboard.wow.demand");
+  const tStale = useTranslations("conversation.forms.ui");
   const router = useRouter();
   // Structured field labels reuse the existing 3-locale catalogues (no new
   // 11-locale keys): companyNeed for the field labels + accommodation options,
@@ -126,6 +141,9 @@ export function DemandRequestButton({
   const [workType, setWorkType] = useState("");
   const [country, setCountry] = useState("");
   const [teamSize, setTeamSize] = useState("");
+  // Teams of a stated size read from the description ("3 brigados po 4") —
+  // kept beside the total only while the count still equals teams × size.
+  const [teamComposition, setTeamComposition] = useState<{ teams: number; perTeam: number } | null>(null);
   const [accommodation, setAccommodation] = useState("");
   const accommodationOptions: { value: string; label: string }[] = [
     { value: "provided_free", label: tc("accFree") },
@@ -169,10 +187,17 @@ export function DemandRequestButton({
   const countryOptions: { value: string; label: string }[] = countryOptionsForLocale(locale);
   const [estimate, setEstimate] = useState<EstimateInputs>(EMPTY_ESTIMATE_INPUTS);
   const [showDescError, setShowDescError] = useState(false);
+  // A need with no country is invisible to every country filter (workers,
+  // agencies, search). The market is never guessed, so it is asked for.
+  const [showCountryError, setShowCountryError] = useState(false);
   const [autoSuggested, setAutoSuggested] = useState(false);
-  const [state, setState] = useState<"idle" | "sending" | "done" | "error" | "needsMigration" | "limitUpgrade" | "limitIndividual">(
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error" | "needsMigration" | "limitUpgrade" | "limitIndividual" | "workspaceChanged">(
     "idle",
   );
+  // The need this form just saved, so its next step opens THAT need's
+  // candidates. Without it the scouting room picks a need by its own rule (most
+  // offers or hands raised first), which can be an older need.
+  const [savedRequestId, setSavedRequestId] = useState<string | null>(null);
   // Advanced structured clusters (structured_v2, PR 2) — optional; empty
   // stays an honest "not stated" and the request submits exactly as before.
   const tsd = useTranslations("structuredDemand");
@@ -181,6 +206,22 @@ export function DemandRequestButton({
   });
   const patchAdv = (patch: Partial<AdvancedDemandFormState>) =>
     setAdv((prev) => ({ ...prev, ...patch }));
+  // The pay currency follows the chosen country (SE → SEK) while no amount is
+  // typed yet: a default the person sees in the picker and can change, never
+  // a conversion of numbers already written (Swedish employer audit M-1).
+  useEffect(() => {
+    const currency = defaultCurrencyForCountry(country);
+    if (!currency) return;
+    // EVERY amount the currency applies to (buildStructuredV2Input prices the
+    // pay range, the guaranteed base and the per diem in `adv.currency`): any
+    // of them typed means the currency is the person's, and stays.
+    setAdv((prev) =>
+      [prev.compMin, prev.compMax, prev.guaranteedBase, prev.perDiem].every((v) => v.trim() === "") &&
+      prev.currency !== currency
+        ? { ...prev, currency }
+        : prev,
+    );
+  }, [country]);
   // Duplicate-and-edit: prefill the whole wizard from the owner's OWN last
   // request (repeat action, Capability E/G). Own data only; nothing invented.
   const [prefillState, setPrefillState] = useState<
@@ -277,6 +318,17 @@ export function DemandRequestButton({
   useEffect(() => {
     if (autoPrefillRan.current) return;
     autoPrefillRan.current = true;
+    // The estimate's worker count and country can arrive in the address (the
+    // project calculator's account route, the company-need adapter's bounded
+    // prefill; employer path P0 2026-11-15). Applied at once, and again after a
+    // saved draft, so the numbers the person just entered stay.
+    const fromAddress: CompanyNeedPrefill =
+      intent === "hire_workers" ? parseCompanyNeedPrefill(new URLSearchParams(window.location.search)) : {};
+    const applyAddress = () => {
+      if (fromAddress.country) setCountry(fromAddress.country);
+      if (fromAddress.numberOfWorkers != null) setTeamSize(String(fromAddress.numberOfWorkers));
+    };
+    applyAddress();
     void (async () => {
       try {
         if (repeatRequestId) {
@@ -285,6 +337,7 @@ export function DemandRequestButton({
           const rep = await getDemandPrefillByIdAction(intent, repeatRequestId);
           if (rep.found && !descRef.current.trim()) {
             applyPrefill(rep);
+            applyAddress();
             setDraftSource(false);
             setPrefillState("done");
             return;
@@ -294,6 +347,7 @@ export function DemandRequestButton({
         if (!res.found || res.source !== "draft") return;
         if (descRef.current.trim()) return; // untouched check at apply time
         applyPrefill(res);
+        applyAddress();
         setDraftSource(true);
         setPrefillState("draft");
       } catch {
@@ -306,10 +360,21 @@ export function DemandRequestButton({
   // server uses, so the preview never disagrees with what will be stored.
   const advWire = buildStructuredV2Input(adv);
   const advV2 = sanitizeStructuredDemandV2(advWire);
+  /** The structured cluster to send, with the team composition added while
+   *  it still explains the number of workers (the server re-checks). */
+  function withTeam(wire: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+    const team = teamCompositionFor(
+      teamSize.trim() ? Number(teamSize) : null,
+      teamComposition?.teams,
+      teamComposition?.perTeam,
+    );
+    return team ? { ...(wire ?? {}), team } : wire;
+  }
   const honestyFlags = deriveCompensationHonestyFlags(advV2);
   const talentPoolDisclosure = requiresTalentPoolDisclosure(advV2);
 
   const descOk = description.trim().length > 0;
+  const countryOk = country !== "";
   // The estimate is OPTIONAL. It only blocks submit when the user actually
   // engaged it AND it is invalid (negatives / impossible %). An untouched
   // estimate never blocks and is never persisted.
@@ -327,6 +392,13 @@ export function DemandRequestButton({
       return;
     }
     setShowDescError(false);
+    // Step 2 gate: the country is what puts the need in front of workers and
+    // agencies in that market. Without it the need is saved but never found.
+    if (step === 2 && !countryOk) {
+      setShowCountryError(true);
+      return;
+    }
+    setShowCountryError(false);
     // Deterministic auto-suggest: when entering the criteria step, pre-fill the
     // structured selects from the free text (only empty ones, never overriding
     // the user). Closed-set values only; the user reviews and can correct.
@@ -335,6 +407,9 @@ export function DemandRequestButton({
       if (s.workType && !workType) setWorkType(s.workType);
       if (s.country && !country) setCountry(s.country);
       if (s.teamSize != null && !teamSize.trim()) setTeamSize(String(s.teamSize));
+      setTeamComposition(
+        s.teamCount != null && s.perTeamSize != null ? { teams: s.teamCount, perTeam: s.perTeamSize } : null,
+      );
       if (s.startPeriod) setUrgency(s.startPeriod);
       if (s.accommodation && !accommodation) setAccommodation(s.accommodation);
       setAutoSuggested(s.reasons.length > 0);
@@ -352,9 +427,61 @@ export function DemandRequestButton({
       setShowDescError(true);
       return;
     }
+    if (!countryOk) {
+      setStep(2);
+      setShowCountryError(true);
+      return;
+    }
     setState("sending");
+    const sentAt = new Date().toISOString();
+    // ONE outcome per send: the answer, or the watchdog below, whichever
+    // settles first; the other then does nothing.
+    let settled = false;
+    // WAS IT SAVED? — a plain request to /api/demand/just-saved, never a
+    // server action: server actions share the router's one queue, and a lost or
+    // stuck answer can strand an action queued behind it (CI run 45365699921).
+    const askSaved = (): Promise<string | null> =>
+      fetch("/api/demand/just-saved", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
+        body: JSON.stringify({ intent, role, description, sentAt }),
+        signal: AbortSignal.timeout(SAVE_TIMEOUT_MS),
+      })
+        .then((r) => (r.ok ? (r.json() as Promise<{ id?: unknown }>) : null))
+        .then((j) => (j && typeof j.id === "string" ? j.id : null))
+        .catch(() => null);
+    // A recovered outcome (the answer was lost or never came): the same steps
+    // the answer's own success path takes below.
+    const confirmSaved = async (id: string) => {
+      setSavedRequestId(id);
+      setState("done");
+      if (draftSource) {
+        await deleteDemandDraftAction(intent === "hire_workers" ? "company_request" : "agency_offer").catch(() => undefined);
+      }
+      router.refresh();
+    };
+    // THE ANSWER NEVER ARRIVES (production run 45241051644: saved, matched,
+    // and still no confirmation in 30 s). While the send is still pending, ask
+    // whether the need is saved; found → confirm it. Not found → keep waiting
+    // for the answer: a slow save is never called a failure early.
+    void (async () => {
+      for (const wait of [10_000, 8_000, 8_000, 8_000]) {
+        await new Promise((r) => setTimeout(r, wait));
+        if (settled) return;
+        const id = await askSaved();
+        if (settled) return;
+        if (id) {
+          settled = true;
+          await confirmSaved(id);
+          return;
+        }
+      }
+    })();
+    let res: Awaited<ReturnType<typeof submitDemandRequestAction>> | undefined;
     try {
-      const res = await submitDemandRequestAction(intent, {
+      res = await submitDemandRequestAction(intent, {
         role,
         description,
         location,
@@ -368,41 +495,65 @@ export function DemandRequestButton({
         transport: transport || undefined,
         requiredTools: requiredTools.length > 0 ? requiredTools : undefined,
         estimate: estimateEngaged ? estimate : undefined,
-        structuredV2: advWire,
-      });
-      setState(
-        res.ok
-          ? "done"
-          : res.code === "needs_migration"
-            ? "needsMigration"
-            : res.code === "over_open_need_limit"
-              // Owner launch pricing 2026-09-05: the plan ceiling, said honestly —
-              // the €99 plan, or the individual plan above it. Nothing charged.
-              ? res.next === "individual_plan"
-                ? "limitIndividual"
-                : "limitUpgrade"
-              : "error",
-      );
-      // Canonical-journey P3: the submitted request supersedes the draft it
-      // was continued from — close the draft (draft→closed, guard-allowed)
-      // so exactly ONE canonical demand row remains. Best-effort: a failure
-      // leaves a stale draft behind (harmless), never blocks the submit.
-      if (res.ok && draftSource) {
-        try {
-          await deleteDemandDraftAction(
-            intent === "hire_workers" ? "company_request" : "agency_offer",
-          );
-        } catch {
-          /* stale draft is harmless; the submit already succeeded */
-        }
-      }
-      // Refresh server components so the read-back list below shows the new
-      // request immediately — it used to stay stale until a manual reload
-      // (audit PR4: "demand submit success is a dead end").
-      if (res.ok) router.refresh();
+        structuredV2: withTeam(advWire),
+      }, { expectedOrganizationId: organizationId });
     } catch {
-      setState("error");
+      res = undefined;
     }
+    if (settled) return;
+    // THE ANSWER WAS LOST: the request failed in transit or came back
+    // unreadable, yet the need may be saved. Ask before saying "could not
+    // send" — a retry would post it twice.
+    if (!res || typeof res !== "object" || typeof res.ok !== "boolean") {
+      const savedId = await askSaved();
+      if (settled) return;
+      settled = true;
+      if (savedId) await confirmSaved(savedId);
+      else setState("error");
+      return;
+    }
+    settled = true;
+    // The server is the rule (web, chat and MCP share it): a refused country
+    // sends the person back to the picker with the reason beside it.
+    if (!res.ok && res.code === "country_required") {
+      setState("idle");
+      setStep(2);
+      setShowCountryError(true);
+      return;
+    }
+    setSavedRequestId(res.ok ? res.requestId : null);
+    setState(
+      res.ok
+        ? "done"
+        : res.code === "workspace_changed"
+          ? "workspaceChanged"
+        : res.code === "needs_migration"
+          ? "needsMigration"
+          : res.code === "over_open_need_limit"
+            // Owner launch pricing 2026-09-05: the plan ceiling, said honestly —
+            // the €99 plan, or the individual plan above it. Nothing charged.
+            ? res.next === "individual_plan"
+              ? "limitIndividual"
+              : "limitUpgrade"
+            : "error",
+    );
+    // Canonical-journey P3: the submitted request supersedes the draft it
+    // was continued from — close the draft (draft→closed, guard-allowed)
+    // so exactly ONE canonical demand row remains. Best-effort: a failure
+    // leaves a stale draft behind (harmless), never blocks the submit.
+    if (res.ok && draftSource) {
+      try {
+        await deleteDemandDraftAction(
+          intent === "hire_workers" ? "company_request" : "agency_offer",
+        );
+      } catch {
+        /* stale draft is harmless; the submit already succeeded */
+      }
+    }
+    // Refresh server components so the read-back list below shows the new
+    // request immediately — it used to stay stale until a manual reload
+    // (audit PR4: "demand submit success is a dead end").
+    if (res.ok) router.refresh();
   }
 
   const urgencyOptions: { value: DemandUrgency; label: string }[] = [
@@ -508,15 +659,31 @@ export function DemandRequestButton({
           ✓ {t(`${key}.done`)}
         </p>
         <p className="text-xs text-text-secondary">{t("form.submittedHeading")}</p>
-        {/* The exact next step — the scouting room where matches + interest for
-            this need appear (audit PR4: success used to be a dead-end panel). */}
-        <Link
-          href={"/dashboard/company/scouting" as "/dashboard"}
-          className="w-fit text-sm font-medium text-brand-blue hover:underline"
-          data-testid="demand-done-scouting-link"
-        >
-          {t("form.doneScoutingLink")} →
-        </Link>
+        {/* The exact next step. A NEED: the scouting room where matches +
+            interest for it appear (audit PR4: success used to be a dead-end
+            panel). An OFFER has no matches to scout — its next step is the
+            organisation's own offers list, where the saved offer now stands. */}
+        {intent === "hire_workers" ? (
+          <Link
+            href={
+              (savedRequestId
+                ? `/dashboard/company/scouting?request=${encodeURIComponent(savedRequestId)}`
+                : "/dashboard/company/scouting") as "/dashboard"
+            }
+            className="w-fit text-sm font-medium text-brand-blue hover:underline"
+            data-testid="demand-done-scouting-link"
+          >
+            {t("form.doneScoutingLink")} →
+          </Link>
+        ) : (
+          <Link
+            href={"/dashboard/company/needs#agency-offers" as "/dashboard"}
+            className="w-fit text-sm font-medium text-brand-blue hover:underline"
+            data-testid="demand-done-offers-link"
+          >
+            {t("form.doneOffersLink")} →
+          </Link>
+        )}
         {summaryList}
         {estimateSummary}
       </div>
@@ -582,6 +749,7 @@ export function DemandRequestButton({
         <div className="flex flex-col gap-4">
           {/* Duplicate-and-edit — repeat action: copy the own last request
               into the form, then edit. Own data echoed back; nothing invented. */}
+          {hasOwnPreviousRequest === false ? null : (
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
@@ -617,6 +785,7 @@ export function DemandRequestButton({
               </span>
             )}
           </div>
+          )}
           <label className="flex flex-col gap-1.5">
             <Label>{t(`${key}.roleLabel`)}</Label>
             <Input
@@ -686,12 +855,24 @@ export function DemandRequestButton({
               <Label>{tc("country")}</Label>
               <DarkListbox
                 value={country}
-                onChange={setCountry}
+                onChange={(v) => {
+                  setCountry(v);
+                  if (v) setShowCountryError(false);
+                }}
                 options={countryOptions}
                 ariaLabel={tc("country")}
                 placeholder="—"
                 testId="demand-country-select"
               />
+              {showCountryError && (
+                <span
+                  className="text-xs text-state-danger"
+                  role="alert"
+                  data-testid="demand-country-error"
+                >
+                  {t("form.countryRequired")}
+                </span>
+              )}
             </label>
             <label className="flex flex-col gap-1.5">
               <Label>{tc("numberOfWorkers")}</Label>
@@ -962,7 +1143,7 @@ export function DemandRequestButton({
             type="button"
             size="sm"
             onClick={create}
-            disabled={state === "sending" || !descOk || !estimateOk}
+            disabled={state === "sending" || !descOk || !estimateOk || !countryOk}
             // Mobile-first: the room's primary action is a full-width tap target
             // on phones, compact on larger screens.
             className="w-full sm:w-auto sm:self-start"
@@ -1011,6 +1192,11 @@ export function DemandRequestButton({
       {(state === "limitUpgrade" || state === "limitIndividual") && (
         <p className="text-xs text-state-warning" role="alert" data-testid="demand-open-need-limit" data-next={state === "limitIndividual" ? "individual_plan" : "upgrade"}>
           {state === "limitIndividual" ? t("errorOpenNeedLimitIndividual") : t("errorOpenNeedLimitUpgrade")}
+        </p>
+      )}
+      {state === "workspaceChanged" && (
+        <p className="text-xs text-state-warning" role="alert" data-testid="demand-workspace-changed">
+          {tStale("errorStale")}
         </p>
       )}
       {state === "needsMigration" && (

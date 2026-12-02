@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * DEM-8 — a recurring query that notifies.
@@ -145,9 +146,9 @@ describe("one notification path, not a second one", () => {
     const start = emitters.indexOf("export async function emitSavedSearchMatchNotification");
     const block = emitters.slice(start, emitters.indexOf("/**", start + 10));
     expect(block).toMatch(/await deliver\(admin, \{/);
-    expect(block).toMatch(/deterministicEntityId\(/);
-    // POINTER-ONLY, like the digest: no count is persisted.
-    expect(block).not.toMatch(/metadata:/);
+    expect(block).toMatch(/savedSearchMatchEntityId\(input\.savedSearchId, input\.todayIso\)/);
+    // The UUID is the only hint. The private question and any count stay out.
+    expect(block.match(/metadata:\s*\{[^}]*\}/g)).toEqual(["metadata: { savedSearchId: input.savedSearchId }"]);
   });
 
   it("the deterministic id has ONE implementation", () => {
@@ -155,6 +156,7 @@ describe("one notification path, not a second one", () => {
     // the same alert twice.
     const digest = read("lib/notifications/weekly-digest-emitter.ts");
     expect(digest).toMatch(/deterministicEntityId\(`weekly_digest:/);
+    expect(read("lib/opportunities/saved-search-alert-id.ts")).toMatch(/deterministicEntityId\(`saved_search:/);
     expect(code(digest)).not.toMatch(/createHash/);
   });
 });
@@ -184,8 +186,8 @@ describe("one matcher: the board's own", () => {
 describe("unknown is never rendered as nothing-new — SEP-7", () => {
   it("newSinceSeen is null when a match carries no date", () => {
     const c = code(read(MODEL));
-    expect(c).toMatch(/const anyUndated = matches\.some\(\(c\) => !c\.need\.createdAt\);/);
-    expect(c).toMatch(/anyUndated\s*\?\s*null/);
+    expect(c).toMatch(/const anyUndated = matches\.some\(\(c\) => !c\.need\.createdAt/);
+    expect(c).toMatch(/const newMatches = anyUndated[\s\S]{0,140}\? null/);
   });
 
   it("an unknown count can never raise an alert", () => {
@@ -213,20 +215,39 @@ describe("honest invisibility before the owner applies it", () => {
     expect(c).toMatch(/42P01|PGRST205/);
   });
 
+  it("the reader names the owner: an admin never reads other workers' searches", () => {
+    // The select policy also admits is_admin(); the filter is the privacy line.
+    const c = code(read(READER));
+    expect(c).toMatch(/resolveOwnWorkerId\(supabase, user\.id\)/);
+    expect(c).toMatch(/\.from\("worker_saved_searches"\)[\s\S]{0,120}\.eq\("worker_id", workerId\)/);
+  });
+
   it("the board renders no control at all while it is unavailable", () => {
     const page = code(read("app/[locale]/dashboard/opportunities/page.tsx"));
     expect(page).toMatch(/savedSearches\.available \? \(/);
+  });
+
+  it("the focused result uses only the caller's current matching platform records", () => {
+    const page = code(read("app/[locale]/dashboard/opportunities/page.tsx"));
+    const focused = page.slice(page.indexOf("async function SavedSearchNoticeResults"), page.indexOf("export default async function OpportunitiesPage"));
+    expect(focused).toContain("await loadWorkerPlatformDemand()");
+    expect(focused).toContain("readSavedSearchMatches(search, board.opportunities)");
+    expect(focused).toContain("reading.newMatches.map");
+    expect(focused).toContain("savedSearches.noticeNewUnknown");
+    expect(focused).toContain('data-testid="saved-search-notice-list"');
+    expect(focused).not.toMatch(/notifySavedSearchMatches|markSearchSeenAction|ExternalVacanciesSection/);
+    expect(page.indexOf("return <SavedSearchNoticeResults")).toBeLessThan(page.indexOf("const savedSearches = await getMySavedSearches()"));
   });
 
   it("the actions map an absent store to its own outcome, not to an error", () => {
     expect(code(read(ACTIONS))).toMatch(/"feature-absent"/);
   });
 
-  for (const loc of ["en", "lt", "ru", "nl", "de"]) {
+  for (const loc of activeLocales) {
     it(`${loc} carries the strip copy and every outcome`, () => {
       const s = JSON.parse(read(`messages/${loc}.json`)).opportunities?.savedSearches;
       expect(s, `${loc}.opportunities.savedSearches`).toBeTruthy();
-      for (const key of ["title", "intro", "empty", "matches", "new", "delete", "saveCurrent"]) {
+      for (const key of ["title", "intro", "empty", "matches", "new", "delete", "saveCurrent", "noticeUnavailable", "noticeReadFailed", "noticeNewMatches", "noticeNewUnknown"]) {
         expect(s[key], `${loc}.${key}`).toBeTruthy();
       }
       for (const outcome of ["saved", "deleted", "invalid", "limit", "auth", "feature-absent", "error"]) {

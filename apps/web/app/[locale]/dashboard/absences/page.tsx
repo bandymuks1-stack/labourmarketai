@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createClient } from "@/lib/supabase/server";
 import { type Role } from "@/lib/auth/actions";
-import { getMyAbsences, getManagerPendingAbsences } from "@/lib/leave/absences";
+import { getMyAbsences, getManagerPendingAbsences, readAbsenceNotice } from "@/lib/leave/absences";
 import {
   getMyLeaveBalances,
   getPendingAbsenceAdvisories,
@@ -18,6 +18,13 @@ import { MyAbsencesPanel, ManagerAbsencesPanel } from "@/components/app/absence-
 import { AbsentNowPanel } from "@/components/app/absent-now-panel";
 import { LeaveBalancePanel } from "./balance-panel";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { Notice } from "@/components/ui/Notice";
+import { HomeRetry } from "@/components/app/home/home-retry";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/absences", "absences.pageTitle");
+
 
 export const dynamic = "force-dynamic";
 
@@ -31,8 +38,10 @@ const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
  */
 export default async function AbsencesPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ absence?: string | string[]; view?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -44,11 +53,51 @@ export default async function AbsencesPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
 
+  const retry = await getTranslations("homeRegions");
+  const retryLabels = { label: retry("retry"), pendingLabel: retry("retrying") };
+
   // The layout already read this row through the ONE request-cached reader;
   // re-reading it here was one more serial round trip per page view.
-  const { profile } = await getSessionProfile();
+  const { profile, profileRead } = await getSessionProfile();
   const role = (profile?.active_role as Role) ?? "worker";
   const isManager = MANAGER_ROLES.has(role);
+  const { absence, view } = (await searchParams) ?? {};
+  if (absence !== undefined) {
+    const record = await readAbsenceNotice(absence, user.id, isManager);
+    const notices = await getTranslations("auth.notifications");
+    if (record.kind === "unavailable") {
+      return <Notice title={<h1>{t("pageTitle")}</h1>} destination={{ href: "/dashboard/absences", label: notices("openMyAbsences") }}>
+        {notices("recordUnavailable")}
+      </Notice>;
+    }
+    if (record.kind === "read-failed") {
+      return <Notice tone="warning" title={<h1>{t("pageTitle")}</h1>}
+        action={<HomeRetry {...retryLabels} testid="absence-notice-retry" />}>
+        {notices("recordReadFailed")}
+      </Notice>;
+    }
+    if (record.kind === "own") return <><PageTitle>{t("pageTitle")}</PageTitle>
+      <MyAbsencesPanel showRequestForm={false} data={{ applied: true, workerId: record.absence.workerId, absences: [record.absence] }} /></>;
+    if (record.kind === "review") {
+      const pending = [record.absence];
+      return <><PageTitle>{t("pageTitle")}</PageTitle><ManagerAbsencesPanel focused retryLabels={retryLabels} data={{ applied: true, pending }}
+        advisories={Object.fromEntries(await getPendingAbsenceAdvisories(pending))} /></>;
+    }
+  }
+  if (view === "pending") {
+    if (profileRead === "failed") {
+      return <><PageTitle>{t("pageTitle")}</PageTitle><ManagerAbsencesPanel retryLabels={retryLabels} data={{ applied: false, readFailed: true }} /></>;
+    }
+    if (!isManager) {
+      const notices = await getTranslations("auth.notifications");
+      const workspace = await getTranslations("workspace");
+      return <Notice title={<h1>{t("managerTitle")}</h1>}
+        destination={{ href: "/dashboard/start", label: workspace("accessNotice.setupCta") }}>{notices("absenceReviewerRequired")}</Notice>;
+    }
+    const data = await getManagerPendingAbsences();
+    return <><PageTitle>{t("pageTitle")}</PageTitle><ManagerAbsencesPanel retryLabels={retryLabels} data={data}
+      advisories={data.applied ? Object.fromEntries(await getPendingAbsenceAdvisories(data.pending)) : {}} /></>;
+  }
 
   const [my, managerPending, availability, myBalances] = await Promise.all([
     getMyAbsences(),
@@ -102,7 +151,7 @@ export default async function AbsencesPage({
 
       {isManager && absentNow ? <AbsentNowPanel state={absentNow} /> : null}
       {isManager && managerPending ? (
-        <ManagerAbsencesPanel data={managerPending} advisories={advisories} />
+        <ManagerAbsencesPanel retryLabels={retryLabels} data={managerPending} advisories={advisories} />
       ) : null}
       <LeaveBalancePanel data={myBalances} />
       <MyAbsencesPanel data={my} />

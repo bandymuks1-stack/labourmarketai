@@ -3,23 +3,28 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { FoldedRows, FOLDED_ROWS_VISIBLE } from "@/components/app/folded-rows";
 import {
   Plus,
-  Pencil,
-  Trash2,
-  Play,
-  Pause,
-  Archive,
-  RotateCcw,
   MessageSquare,
   ArrowRight,
 } from "lucide-react";
 
+import { StatusChip } from "@/components/app/status-chip";
+import {
+  MarketEntryActions,
+  MarketEntryChip,
+  MarketEntryVisibility,
+} from "@/components/app/market-entry-lifecycle";
+import { listingAdapter } from "@/lib/market-lifecycle/adapters";
+import type { EntryAction } from "@/lib/market-lifecycle/contract";
 import { Link } from "@/lib/i18n/navigation";
+import { getCountryMeta } from "@/lib/location/country-model";
 import {
   createMarketplaceListingAction,
   updateMarketplaceListingAction,
   setMarketplaceListingStatusAction,
+  applyMarketplaceListingAction,
   deleteMarketplaceListingAction,
   enquireAboutListingAction,
 } from "@/lib/marketplace/listings";
@@ -57,11 +62,14 @@ import { assessPublish } from "@/lib/marketplace/publish-policy";
  * messaging).
  */
 
-const STATUS_RING: Record<ListingStatus, string> = {
-  draft: "border-ink-500 bg-ink-800/40 text-text-muted",
-  active: "border-state-success/40 bg-state-success/5 text-state-success",
-  paused: "border-ink-500 bg-ink-800/40 text-text-secondary",
-  closed: "border-state-warning/40 bg-state-warning/5 text-state-warning",
+/** Test ids the walk specs already use, one per contract action. */
+const LISTING_TEST_ID: Record<EntryAction, (id: string) => string> = {
+  publish: (id) => `listing-activate-${id}`,
+  resume: (id) => `listing-activate-${id}`,
+  pause: (id) => `listing-pause-${id}`,
+  complete: (id) => `listing-close-${id}`,
+  withdraw: (id) => `listing-withdraw-${id}`,
+  edit: (id) => `listing-edit-${id}`,
 };
 
 type Draft = {
@@ -80,6 +88,8 @@ type Draft = {
   quantity: string;
   unit: string;
   expiresOn: string;
+  /** Publish as the governed active organization (create only; see `publisher`). */
+  asOrganization: boolean;
 };
 
 const EMPTY_DRAFT: Draft = {
@@ -100,6 +110,7 @@ const EMPTY_DRAFT: Draft = {
   quantity: "",
   unit: "",
   expiresOn: "",
+  asOrganization: true,
 };
 
 function toNumber(v: string): number | null {
@@ -128,22 +139,35 @@ export function MarketplaceListingsSection({
   myRows,
   discoveryRows,
   needsMigration,
+  readUnavailable = false,
   extended,
   unavailable = [],
+  publisher = null,
   locale,
+  view = "all",
 }: {
   myRows: MarketplaceListingRow[];
   discoveryRows: MarketplaceDiscoveryRow[];
   needsMigration: boolean;
+  /** The platform's own listings read failed (audit 2026-10-16, M-2). */
+  readUnavailable?: boolean;
   /** The universal-marketplace migration is applied. */
   extended: boolean;
   /** Federated sources that could not be read (never rendered as empty). */
   unavailable?: readonly ("vacancies" | "workforce" | "demand")[];
+  /** The organization the person governs in the active workspace — offered as
+   *  the publisher of a NEW listing (owner or manager only; the RPC re-checks). */
+  publisher?: { id: string; name: string } | null;
   locale: string;
+  /** Which block the page shows (decision 0034: one block per screen). */
+  view?: "all" | "browse" | "mine";
 }) {
   const t = useTranslations("marketplaceListings");
+  const tDisclosure = useTranslations("common.disclosure");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  // The ONE lifecycle contract's view of a listing (lib/market-lifecycle).
+  const adapter = listingAdapter({ pauseSupported: extended, closedOutcomeStored: false });
   const [mode, setMode] = useState<
     { kind: "idle" } | { kind: "create" } | { kind: "edit"; id: string }
   >({ kind: "idle" });
@@ -165,7 +189,6 @@ export function MarketplaceListingsSection({
   const focusCls = (id: string) => (focusId === id ? " ring-2 ring-brand-blue" : "");
   // Two-step delete (G-12b): the trash icon only ARMS the row; the permanent
   // delete needs the explicit second press.
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
   const inputCls =
     "w-full rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-brand-blue";
@@ -204,6 +227,7 @@ export function MarketplaceListingsSection({
       quantity: row.quantity != null ? String(row.quantity) : "",
       unit: row.unit ?? "",
       expiresOn: row.expiresAt ? row.expiresAt.slice(0, 10) : "",
+      asOrganization: row.organizationId !== null,
     });
     setMode({ kind: "edit", id: row.id });
   }
@@ -268,6 +292,10 @@ export function MarketplaceListingsSection({
           extended && draft.expiresOn
             ? new Date(`${draft.expiresOn}T23:59:59`).toISOString()
             : null,
+        // The publisher is chosen once, at creation; an edit never moves a
+        // listing between a person and an organization.
+        organizationId:
+          mode.kind === "create" && publisher && draft.asOrganization ? publisher.id : null,
       };
       const res =
         mode.kind === "edit"
@@ -276,6 +304,27 @@ export function MarketplaceListingsSection({
       if (res.kind === "ok") {
         close();
         router.refresh();
+      } else {
+        setError(errorFor(res));
+      }
+    });
+  }
+
+  /** A lifecycle contract action from the row (`MarketEntryActions`). */
+  function runAction(row: MarketplaceListingRow, action: EntryAction) {
+    if (action === "edit") {
+      openEdit(row);
+      return;
+    }
+    startTransition(async () => {
+      const res = await applyMarketplaceListingAction(row.id, action, row.status);
+      if (res.kind === "ok") {
+        setAckFor(null);
+        setLegalAck(false);
+        router.refresh();
+      } else if (res.kind === "legal-check-required") {
+        setError(null);
+        setAckFor(row.id);
       } else {
         setError(errorFor(res));
       }
@@ -299,7 +348,6 @@ export function MarketplaceListingsSection({
   }
 
   function remove(id: string) {
-    setConfirmingId(null);
     startTransition(async () => {
       const res = await deleteMarketplaceListingAction(id);
       if (res.kind === "ok") router.refresh();
@@ -307,13 +355,16 @@ export function MarketplaceListingsSection({
     });
   }
 
-  if (needsMigration) {
+  if (needsMigration || readUnavailable) {
     return (
       <section className="card-border p-4">
         <h2 className="font-display text-lg font-semibold text-text-primary">{t("title")}</h2>
         <p className="mt-2 text-sm text-text-secondary">{t("intro")}</p>
-        <p className="mt-3 rounded-md border border-ink-500 bg-ink-800/40 p-3 text-sm text-text-muted">
-          {t("notAvailable")}
+        <p
+          className="mt-3 rounded-md border border-ink-500 bg-ink-800/40 p-3 text-sm text-text-muted"
+          data-testid={readUnavailable ? "listings-read-unavailable" : undefined}
+        >
+          {readUnavailable ? t("readUnavailable") : t("notAvailable")}
         </p>
       </section>
     );
@@ -369,11 +420,14 @@ export function MarketplaceListingsSection({
           for finding work, services, goods and opportunities; managing one's
           own listings follows. */}
       {/* ── Browse active listings + enquire ───────────────────────────── */}
+      {view !== "mine" && (
       <section className="flex flex-col gap-3">
-        <div>
-          <h2 className="font-display text-lg font-semibold text-text-primary">{t("browseTitle")}</h2>
-          <p className="text-sm text-text-secondary">{t("browseIntro")}</p>
-        </div>
+        {view === "all" && (
+          <div>
+            <h2 className="font-display text-lg font-semibold text-text-primary">{t("browseTitle")}</h2>
+            <p className="text-sm text-text-secondary">{t("browseIntro")}</p>
+          </div>
+        )}
 
         {extended && (
           <div className="flex flex-col gap-2">
@@ -381,7 +435,7 @@ export function MarketplaceListingsSection({
               role="tablist"
               aria-label={t("domainFilterLabel")}
               data-testid="market-group-tabs"
-              className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
+              className="flex flex-wrap gap-1"
             >
               {(["all", ...groupKeys] as const).map((g) => {
                 const selected = g === "all" ? domainTab === "all" : activeGroup === g;
@@ -393,7 +447,7 @@ export function MarketplaceListingsSection({
                     aria-selected={selected}
                     data-testid={`market-group-${g}`}
                     onClick={() => setDomainTab(g)}
-                    className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 py-2 text-sm transition-colors ${
+                    className={`inline-flex min-h-11 max-w-full items-center rounded-full border px-3 py-2 text-sm transition-colors ${
                       selected
                         ? "border-text-primary bg-ink-700 text-text-primary"
                         : "border-ink-500 text-text-secondary hover:border-text-secondary"
@@ -409,7 +463,7 @@ export function MarketplaceListingsSection({
                 role="group"
                 aria-label={groupLabel(activeGroup)}
                 data-testid="market-domain-chips"
-                className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
+                className="flex flex-wrap gap-1"
               >
                 {[activeGroup, ...GROUPS[activeGroup]].map((d) => (
                   <button
@@ -418,7 +472,7 @@ export function MarketplaceListingsSection({
                     aria-pressed={domainTab === d}
                     data-testid={`market-domain-${d}`}
                     onClick={() => setDomainTab(d)}
-                    className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 py-1.5 text-meta transition-colors sm:min-h-9 ${
+                    className={`inline-flex min-h-11 max-w-full items-center rounded-full border px-3 py-1.5 text-meta transition-colors sm:min-h-9 ${
                       domainTab === d
                         ? "border-text-secondary text-text-primary"
                         : "border-ink-600 text-text-secondary hover:border-text-secondary"
@@ -437,7 +491,7 @@ export function MarketplaceListingsSection({
             role="group"
             aria-label={t("actorFilterLabel")}
             data-testid="market-actor-filter"
-            className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1"
+            className="flex flex-wrap gap-1"
           >
             {(["all", ...actorKindsPresent] as const).map((k) => (
               <button
@@ -445,7 +499,7 @@ export function MarketplaceListingsSection({
                 type="button"
                 aria-pressed={actorTab === k}
                 onClick={() => setActorTab(k)}
-                className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 py-2 text-sm transition-colors ${
+                className={`inline-flex min-h-11 max-w-full items-center rounded-full border px-3 py-2 text-sm transition-colors ${
                   actorTab === k
                     ? "border-text-primary bg-ink-700 text-text-primary"
                     : "border-ink-500 text-text-secondary hover:border-text-secondary"
@@ -483,8 +537,19 @@ export function MarketplaceListingsSection({
             {t("browseEmpty")}
           </p>
         ) : (
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {shownRows.map((row) => (
+          // ONE SCREEN, THEN A FOLD (decision 0034, owner P0 2026-11-24): the
+          // first rows show and the rest open in place, so the page is never a
+          // long scroll. A row a link focuses (`?focus=`) is never folded away.
+          <FoldedRows
+            rows={shownRows}
+            testId="market-browse-more"
+            listClassName="grid grid-cols-1 gap-2 sm:grid-cols-2"
+            showAll={
+              focusId && shownRows.findIndex((r) => r.id === focusId) >= FOLDED_ROWS_VISIBLE
+                ? undefined
+                : (count) => tDisclosure("showAll", { count })
+            }
+            render={(row) => (
               <li
                 key={`${row.sourceTable}:${row.id}`}
                 id={row.sourceTable === "marketplace_listings" ? `listing-${row.id}` : undefined}
@@ -495,8 +560,11 @@ export function MarketplaceListingsSection({
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
+                  {/* No stated title: the row's own kind is its headline
+                      ("Available workforce"), not "Title not stated" (design
+                      audit 2026-11-22); the kind is then not repeated below. */}
                   <span className="font-medium text-text-primary">
-                    {row.title || t("titleNotStated")}
+                    {row.title || subjectLabel(row.subject, row.domain) || t("titleNotStated")}
                   </span>
                   <span className="rounded-full border border-ink-500 bg-ink-800/40 px-2 py-0.5 text-meta text-text-muted">
                     {t(`directions.${row.direction}`)}
@@ -529,16 +597,19 @@ export function MarketplaceListingsSection({
                   <p className="text-xs text-text-secondary">{row.publisherName}</p>
                 )}
                 <p className="text-xs text-text-muted">
-                  {subjectLabel(row.subject, row.domain)}
-                  {row.locationLabel ? ` · ${row.locationLabel}` : ""}
-                  {row.locationCountry ? ` (${row.locationCountry})` : ""}
-                  {row.priceAmount != null
-                    ? ` · ${formatAmount(row.priceAmount, row.currency, locale)}`
-                    : row.priceText
-                      ? ` · ${row.priceText}`
-                      : ""}
-                  {row.quantity != null ? ` · ${row.quantity}${row.unit ? ` ${row.unit}` : ""}` : ""}
-                  {row.expiresAt ? ` · ${t("expiresOn", { date: formatDate(row.expiresAt) })}` : ""}
+                  {[
+                    row.title ? subjectLabel(row.subject, row.domain) : null,
+                    row.locationLabel || row.locationCountry
+                      ? `${row.locationLabel ?? ""}${row.locationCountry ? `${row.locationLabel ? " " : ""}(${row.locationCountry})` : ""}`
+                      : null,
+                    row.priceAmount != null
+                      ? formatAmount(row.priceAmount, row.currency, locale)
+                      : row.priceText || null,
+                    row.quantity != null ? `${row.quantity}${row.unit ? ` ${row.unit}` : ""}` : null,
+                    row.expiresAt ? t("expiresOn", { date: formatDate(row.expiresAt) }) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
                 {row.description && (
                   <p className="line-clamp-3 text-sm text-text-secondary">{row.description}</p>
@@ -566,16 +637,20 @@ export function MarketplaceListingsSection({
                   </Link>
                 )}
               </li>
-            ))}
-          </ul>
+            )}
+          />
         )}
       </section>
+      )}
 
       {/* ── Manage my listings ─────────────────────────────────────────── */}
+      {view !== "browse" && (
       <section className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
           <div>
-            <h2 className="font-display text-lg font-semibold text-text-primary">{t("myTitle")}</h2>
+            {view === "all" && (
+              <h2 className="font-display text-lg font-semibold text-text-primary">{t("myTitle")}</h2>
+            )}
             <p className="text-sm text-text-secondary">{t("intro")}</p>
           </div>
           {mode.kind === "idle" && (
@@ -666,6 +741,20 @@ export function MarketplaceListingsSection({
             {draft.domain === "service_need" && (
               <p className="text-xs text-text-muted">{t("serviceNeedHint")}</p>
             )}
+            {mode.kind === "create" && publisher && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-text-secondary">{t("formPublisherLabel")}</span>
+                <select
+                  className={inputCls}
+                  value={draft.asOrganization ? "organization" : "self"}
+                  data-testid="listing-form-publisher"
+                  onChange={(e) => setDraft({ ...draft, asOrganization: e.target.value === "organization" })}
+                >
+                  <option value="organization">{publisher.name}</option>
+                  <option value="self">{t("publisherSelf")}</option>
+                </select>
+              </label>
+            )}
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-text-secondary">{t("formTitleLabel")}</span>
               <input
@@ -698,7 +787,16 @@ export function MarketplaceListingsSection({
                   data-testid="listing-form-country"
                   maxLength={2}
                   placeholder={t("formCountryPlaceholder")}
-                  onChange={(e) => setDraft({ ...draft, locationCountry: e.target.value.toUpperCase() })}
+                  onChange={(e) => {
+                    const code = e.target.value.toUpperCase();
+                    // The price currency follows the country while the person
+                    // has not chosen one themselves (audit 2026-10-16, M-4):
+                    // a Norwegian seller no longer publishes an EUR price by
+                    // inertia. A deliberate choice is never overwritten.
+                    const inherited = draft.currency === "" || draft.currency === EMPTY_DRAFT.currency;
+                    const next = inherited ? (getCountryMeta(code)?.currency ?? EMPTY_DRAFT.currency) : draft.currency;
+                    setDraft({ ...draft, locationCountry: code, currency: next });
+                  }}
                 />
               </label>
               <label className="flex flex-col gap-1 text-sm">
@@ -717,7 +815,6 @@ export function MarketplaceListingsSection({
                   className={inputCls}
                   value={draft.priceText}
                   maxLength={80}
-                  placeholder={t("formPricePlaceholder")}
                   onChange={(e) => setDraft({ ...draft, priceText: e.target.value })}
                 />
               </label>
@@ -834,12 +931,24 @@ export function MarketplaceListingsSection({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium text-text-primary">{row.title}</span>
-                      <span className={`rounded-full border px-2 py-0.5 text-meta ${STATUS_RING[row.status]}`}>
-                        {t(`status.${row.status}`)}
-                      </span>
+                      <MarketEntryChip
+                        facts={adapter.facts(row)}
+                        visibility={{ expired: isExpired(row.expiresAt) }}
+                        testId={`listing-status-${row.id}`}
+                      />
                       {isExpired(row.expiresAt) && (
-                        <span className="rounded-full border border-state-warning/40 bg-state-warning/5 px-2 py-0.5 text-meta text-state-warning">
+                        <StatusChip variant="attention" className="px-2 py-0.5 text-meta">
                           {t("expired")}
+                        </StatusChip>
+                      )}
+                      {row.organizationId && (
+                        <span
+                          data-testid="my-listing-publisher"
+                          className="rounded-full border border-ink-500 bg-ink-800/40 px-2 py-0.5 text-meta text-text-muted"
+                        >
+                          {row.organizationId === publisher?.id
+                            ? t("publishedAs", { name: publisher.name })
+                            : t("publishedAsOrganization")}
                         </span>
                       )}
                     </div>
@@ -855,104 +964,30 @@ export function MarketplaceListingsSection({
                       {row.quantity != null ? ` · ${row.quantity}${row.unit ? ` ${row.unit}` : ""}` : ""}
                       {row.expiresAt ? ` · ${t("expiresOn", { date: formatDate(row.expiresAt) })}` : ""}
                     </p>
+                    {/* Whether OTHERS can find it right now, in words — the
+                        ONE lifecycle contract's line, the same on every row. */}
+                    <div className="mt-1">
+                      <MarketEntryVisibility
+                        facts={adapter.facts(row)}
+                        visibility={{ expired: isExpired(row.expiresAt) }}
+                        testId={`listing-visibility-${row.id}`}
+                      />
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {row.status !== "active" ? (
-                      <button
-                        type="button"
-                        title={t("activate")}
-                        aria-label={t("activate")}
-                        onClick={() => changeStatus(row.id, "active")}
-                        data-testid={`listing-activate-${row.id}`}
-                        disabled={pending}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded border border-ink-500 text-state-success hover:border-state-success sm:h-8 sm:w-8"
-                      >
-                        <Play aria-hidden className="h-4 w-4" />
-                      </button>
-                    ) : (
-                      <>
-                        {extended && (
-                          <button
-                            type="button"
-                            title={t("pause")}
-                            aria-label={t("pause")}
-                            onClick={() => changeStatus(row.id, "paused")}
-                            disabled={pending}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded border border-ink-500 text-text-secondary hover:border-brand-blue sm:h-8 sm:w-8"
-                          >
-                            <Pause aria-hidden className="h-4 w-4" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          title={t("close")}
-                          aria-label={t("close")}
-                          onClick={() => changeStatus(row.id, "closed")}
-                          disabled={pending}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded border border-ink-500 text-state-warning hover:border-state-warning sm:h-8 sm:w-8"
-                        >
-                          <Archive aria-hidden className="h-4 w-4" />
-                        </button>
-                      </>
-                    )}
-                    {row.status === "closed" && (
-                      <button
-                        type="button"
-                        title={t("reopen")}
-                        aria-label={t("reopen")}
-                        onClick={() => changeStatus(row.id, "draft")}
-                        disabled={pending}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded border border-ink-500 text-text-secondary hover:border-brand-blue sm:h-8 sm:w-8"
-                      >
-                        <RotateCcw aria-hidden className="h-4 w-4" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      title={t("edit")}
-                      aria-label={t("edit")}
-                      onClick={() => openEdit(row)}
-                      disabled={pending}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded border border-ink-500 text-text-secondary hover:border-brand-blue sm:h-8 sm:w-8"
-                    >
-                      <Pencil aria-hidden className="h-4 w-4" />
-                    </button>
-                    {confirmingId === row.id ? (
-                      <span
-                        role="alertdialog"
-                        aria-label={t("removeConfirm")}
-                        className="inline-flex items-center gap-2 text-xs text-text-secondary"
-                      >
-                        {t("removeConfirm")}
-                        <button
-                          type="button"
-                          onClick={() => remove(row.id)}
-                          disabled={pending}
-                          data-testid={`listing-remove-confirm-${row.id}`}
-                          className="inline-flex min-h-11 items-center rounded border border-state-danger px-2 py-1 text-state-danger sm:min-h-8"
-                        >
-                          {t("remove")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmingId(null)}
-                          className="inline-flex min-h-11 items-center rounded border border-ink-500 px-2 py-1 sm:min-h-8"
-                        >
-                          {t("cancel")}
-                        </button>
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        title={t("remove")}
-                        aria-label={t("remove")}
-                        onClick={() => setConfirmingId(row.id)}
-                        disabled={pending}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded border border-ink-500 text-state-danger hover:border-state-danger sm:h-8 sm:w-8"
-                      >
-                        <Trash2 aria-hidden className="h-4 w-4" />
-                      </button>
-                    )}
+                  {/* The contract's actions, in words; hiding (pause /
+                      complete / remove from market) is one reversible click,
+                      apart from permanent deletion, which confirms first. */}
+                  {/* min-w-0, not shrink-0: an armed delete confirmation must
+                      wrap inside the row, never push past the card. */}
+                  <div className="min-w-0">
+                    <MarketEntryActions
+                      support={adapter.support}
+                      facts={adapter.facts(row)}
+                      onAction={(action) => runAction(row, action)}
+                      pending={pending}
+                      testIdFor={(action) => LISTING_TEST_ID[action](row.id)}
+                      erase={{ onConfirm: () => remove(row.id), testId: `listing-remove-${row.id}` }}
+                    />
                   </div>
                 </div>
                 {ackFor === row.id && (
@@ -982,6 +1017,7 @@ export function MarketplaceListingsSection({
           </ul>
         )}
       </section>
+      )}
     </div>
   );
 }

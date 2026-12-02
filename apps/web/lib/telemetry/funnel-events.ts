@@ -87,6 +87,11 @@ export const FUNNEL_EVENTS = {
   signupCompleted: "signup_completed",
   cvUploadStarted: "cv_upload_started",
   cvUploadSucceeded: "cv_upload_succeeded",
+  //    2026-10-20: a CV read that did NOT succeed. Without it a failed
+  //    upload left no trace at all — the funnel could not tell a
+  //    wrong format from a server failure. result = "error", error_code = the
+  //    client's closed failure code (cv-import-client.ts), never file data.
+  cvUploadFailed: "cv_upload_failed",
   bookingViewed: "booking_viewed",
   bookingAccepted: "booking_accepted",
   bookingDeclined: "booking_declined",
@@ -190,6 +195,12 @@ export const FUNNEL_EVENTS = {
   invitationOpened: "invitation_opened",
   invitationDeclined: "invitation_declined",
   externalReferralReceived: "external_referral_received",
+  //    2026-11-30 (P1): an acceptance the SERVER attempted for the invitation
+  //    the person came through (onboarding finish, or the retry at the next
+  //    sign-in) that did not end accepted. result = "error", error_code = the
+  //    database's own outcome (email_unverified, expired, not_found, …). It
+  //    is retried at the next sign-in; never a token, an e-mail or an id.
+  invitationAcceptFailed: "invitation_accept_failed",
   // ── Worker → real vacancy → interest → Nonstop commercial handoff
   //    (2026-09-17). The funnel states the owner asked to measure, as
   //    bounded scalars at the real action points: `recognition_*` when the
@@ -280,12 +291,28 @@ export const FUNNEL_EVENTS = {
   offerCreated: "offer_created",
   organizationHiringReady: "organization_hiring_ready",
   subscriptionStarted: "subscription_started",
+  // The top of the revenue funnel (2026-10-19, owner "PRODUCT TO REVENUE"):
+  // nothing measured who saw the price or started paying, so the step between
+  // activation and payment was invisible. Plan-button clicks use cta_clicked
+  // with cta_id "pricing_plan_<slug>" (one click event, one vocabulary).
+  //    - pricing_viewed     the public /pricing page rendered for a visitor.
+  //    - checkout_started   the server created a provider checkout session
+  //                         (live or test, metadata carries no identity).
+  pricingViewed: "pricing_viewed",
+  checkoutStarted: "checkout_started",
   // trial_started: a verified LIVE-mode `customer.subscription.created` whose
   // subscription status is "trialing" with a trial_end, persisted ok. One per
   // subscription (Stripe sends `created` once). NOT a payment and not paid
   // conversion.
   trialStarted: "trial_started",
   subscriptionInvoicePaid: "subscription_invoice_paid",
+  // ── Invitation STARTED (2026-11-30, P6.1). `invitation_opened` is counted
+  //    on the logged-out landing's server render, which a mail scanner's
+  //    prefetch also triggers. `invitation_started` is the HUMAN action: the
+  //    person submitted "Register" or "Sign in" on that page (a POST a scanner
+  //    does not make; lib/invitations/invite-page-actions.ts). step = 'signup'
+  //    | 'login', surface = 'invite_page'. Bounded scalars only.
+  invitationStarted: "invitation_started",
 } as const;
 
 /**

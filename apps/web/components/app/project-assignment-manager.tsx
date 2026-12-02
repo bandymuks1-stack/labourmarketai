@@ -1,6 +1,7 @@
 "use client";
 
 import { PersonIdentityCard } from "@/components/app/identity/person-identity-card";
+import { Button } from "@/components/ui/Button";
 
 import { useActionState, useTransition, useState } from "react";
 
@@ -22,10 +23,12 @@ import type { ManagedProject, ProjectAssignment } from "@/lib/projects/projects"
 import type { ManagedWorker } from "@/lib/instructions/instructions";
 import type { EngagementWorker } from "@/lib/projects/booking-engagement-workers";
 import type {
+  ReservationGap,
   ReservationSource,
   ReservationVerdict,
 } from "@/lib/workforce/commitment-reservation";
 import { playerInitials } from "@/lib/identity/player-identity";
+import { unknownReason } from "@/lib/workforce/reservation-unknown-reason";
 import { Link } from "@/lib/i18n/navigation";
 import { offersRosterWorker } from "@/lib/projects/assignment-authority";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
@@ -55,6 +58,10 @@ export interface ProjectManagerLabels {
   createNameLabel: string;
   createNamePlaceholder: string;
   createCityLabel: string;
+  /** The country select on the inline create (ISO list, page locale). */
+  createCountryLabel: string;
+  createCountryOptions: ReadonlyArray<{ readonly value: string; readonly label: string }>;
+  countryRequired: string;
   createCityPlaceholder: string;
   createSubmit: string;
   noCompany: string;
@@ -89,6 +96,11 @@ export interface ProjectManagerLabels {
   reservationCollidesTitle: string;
   reservationNotBlocking: string;
   reservationUnknown: string;
+  /** WHY the free days could not be confirmed, by the verdict's first gap —
+   *  "the project has no dates" next to "Assigned" reads as an explanation,
+   *  the bare "could not confirm" read as a failure (UX review 2026-10-24, 3.6).
+   *  Optional: a caller without it keeps the generic line. */
+  reservationUnknownWhy?: Partial<Record<ReservationGap["reason"], string>>;
   reservationSource: Record<ReservationSource, string>;
   /** The conflict flow's decision step: who is confirmed free, swap, undo. */
   reservationAlternativesTitle: string;
@@ -129,6 +141,7 @@ export type ReservationLabels = Pick<
   | "reservationCollidesTitle"
   | "reservationNotBlocking"
   | "reservationUnknown"
+  | "reservationUnknownWhy"
   | "reservationSource"
   | "reservationAlternativesTitle"
   | "reservationSwap"
@@ -140,10 +153,12 @@ type ProjectWithAssignments = ManagedProject & {
   assignments: ProjectAssignment[];
 };
 
-const primary =
-  "inline-flex w-fit items-center gap-2 rounded-md bg-gradient-cta px-4 py-2 text-sm font-semibold text-text-on-brand transition-transform hover:-translate-y-0.5";
+// Every button here is the shared OUTLINED secondary Button (owner P0
+// 2026-11-12: one design system; duplication audit ORG-9): form submits sit
+// below the page's one primary action (the action deck's "New project"), so
+// none of them is a gold fill (owner design pass 2026-10-26).
 const field =
-  "rounded-md border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-text-primary";
+  "rounded-md border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-text-primary max-sm:min-h-11 max-sm:text-base";
 
 function resultError(
   r: ProjectActionResult | null,
@@ -158,7 +173,9 @@ function resultError(
         ? l.needsMigration
         : r.code === "no_company"
           ? l.noCompany
-          : l.errorMsg;
+          : r.code === "country_required"
+            ? l.countryRequired
+            : l.errorMsg;
   return (
     <span className="text-xs text-state-danger" role="status">
       {msg}
@@ -213,7 +230,7 @@ export function ReservationNotice({
   if (verdict.state === "unknown") {
     return (
       <p className="text-xs text-text-muted" role="status" data-testid="assign-reservation-unknown">
-        {labels.reservationUnknown}
+        {unknownReason(verdict, labels)}
       </p>
     );
   }
@@ -245,15 +262,17 @@ export function ReservationNotice({
             {alternatives.map((a) => (
               <li key={a.profileId} className="flex items-center justify-between gap-3">
                 <span className="min-w-0 truncate text-xs text-text-primary">{a.name}</span>
-                <button
+                <Button
                   type="button"
                   disabled={busy}
                   onClick={() => onSwap(a.profileId)}
                   data-testid="assign-reservation-swap"
-                  className="min-h-11 sm:min-h-8 rounded-md border border-ink-500 px-2.5 py-1 text-xs font-semibold text-text-secondary hover:border-brand-blue"
+                  variant="secondary"
+                  size="sm"
+                  className="min-h-11"
                 >
                   {labels.reservationSwap}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -284,26 +303,30 @@ export function ReservationNotice({
       ) : null}
       <div className="flex flex-wrap gap-2">
         {onKeep ? (
-          <button
+          <Button
             type="button"
             disabled={busy}
             onClick={() => onKeep(reason === "" ? null : reason)}
             data-testid="assign-reservation-keep"
-            className="min-h-11 sm:min-h-8 rounded-md border border-ink-500 px-2.5 py-1 text-xs font-semibold text-text-secondary hover:border-brand-blue"
+            variant="secondary"
+            size="sm"
+            className="min-h-11"
           >
             {labels.reservationKeep}
-          </button>
+          </Button>
         ) : null}
         {onUndo ? (
-          <button
+          <Button
             type="button"
             disabled={busy}
             onClick={onUndo}
             data-testid="assign-reservation-undo"
-            className="min-h-11 sm:min-h-8 rounded-md border border-ink-500 px-2.5 py-1 text-xs font-semibold text-text-secondary hover:border-brand-orange"
+            variant="secondary"
+            size="sm"
+            className="min-h-11"
           >
             {labels.reservationUndo}
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>
@@ -363,14 +386,20 @@ export function ProjectAssignmentManager({
   const [decision, setDecision] = useState<{ for: unknown } | null>(null);
   const [deciding, startDeciding] = useTransition();
   const decided = decision !== null && decision.for === assignState;
+  // Undo / swap that did not happen must say so: the manager otherwise reads
+  // an unchanged screen as "done" while the person is still assigned.
+  const [decideFailed, setDecideFailed] = useState(false);
   const undoAssignment = () => {
     const a = assignState?.ok ? assignState.assigned : undefined;
     if (!a) return;
+    setDecideFailed(false);
     startDeciding(async () => {
       const r = await endAssignmentAction(a.projectId, a.workerProfileId);
       if (r.ok) {
         await recordAssignmentDecisionAction(a.projectId, a.workerProfileId, "undone");
         setDecision({ for: assignState });
+      } else {
+        setDecideFailed(true);
       }
     });
   };
@@ -392,9 +421,13 @@ export function ProjectAssignmentManager({
   const swapAssignment = (profileId: string) => {
     const a = assignState?.ok ? assignState.assigned : undefined;
     if (!a) return;
+    setDecideFailed(false);
     startDeciding(async () => {
       const ended = await endAssignmentAction(a.projectId, a.workerProfileId);
-      if (!ended.ok) return;
+      if (!ended.ok) {
+        setDecideFailed(true);
+        return;
+      }
       const fd = new FormData();
       fd.set("project_id", a.projectId);
       fd.set("worker_profile_id", profileId);
@@ -402,6 +435,8 @@ export function ProjectAssignmentManager({
       if (r.ok) {
         await recordAssignmentDecisionAction(a.projectId, a.workerProfileId, "swapped");
         setDecision({ for: assignState });
+      } else {
+        setDecideFailed(true);
       }
     });
   };
@@ -430,7 +465,16 @@ export function ProjectAssignmentManager({
       }
     });
   };
-  const preResult = pre && pre.key === precheckKey && pre.result.ok ? pre.result : null;
+  // Once THIS project + person is assigned, the pre-save advisory is over: it
+  // said "nothing is assigned yet" beside "Assigned", and repeated the
+  // post-save reservation notice word for word (UX review 2026-10-24, 3.6).
+  // The post-save notice below is then the one place the verdict is stated.
+  const justAssigned =
+    assignState?.ok === true &&
+    assignState.assigned !== undefined &&
+    `${assignState.assigned.projectId}:${assignState.assigned.workerProfileId}` === precheckKey;
+  const preResult =
+    !justAssigned && pre && pre.key === precheckKey && pre.result.ok ? pre.result : null;
   const preLabels: ReservationLabels | null =
     labels.precheckCollidesTitle && labels.precheckChoose && labels.precheckAssignAnyway
       ? {
@@ -441,6 +485,8 @@ export function ProjectAssignmentManager({
         }
       : null;
   const [ended, setEnded] = useState<Set<string>>(new Set());
+  // The one assignment whose "end" was refused — said in its row, never silent.
+  const [endFailed, setEndFailed] = useState<string | null>(null);
   const onTeam = new Set(rosterHere.map((w) => w.profileId));
   const engagementOnly = engagementWorkers.filter((w) => !onTeam.has(w.workerProfileId));
 
@@ -454,16 +500,47 @@ export function ProjectAssignmentManager({
         </p>
         <label className="flex flex-col gap-1 text-xs">
           <span className="font-mono uppercase tracking-label text-text-muted">{labels.createNameLabel}</span>
-          <input name="title" required placeholder={labels.createNamePlaceholder} className={field} />
+          <input name="title" required placeholder={labels.createNamePlaceholder} className={field} data-testid="project-create-title" />
         </label>
         <label className="flex flex-col gap-1 text-xs">
           <span className="font-mono uppercase tracking-label text-text-muted">{labels.createCityLabel}</span>
-          <input name="city" placeholder={labels.createCityPlaceholder} className={field} />
+          <input name="city" placeholder={labels.createCityPlaceholder} className={field} data-testid="project-create-city" />
         </label>
-        <div className="flex items-center gap-3">
-          <button type="submit" disabled={creating} className={primary}>
+        <label className="flex flex-col gap-1 text-xs">
+          <span className="font-mono uppercase tracking-label text-text-muted">{labels.createCountryLabel}</span>
+          <select name="country" defaultValue="" className={field} data-testid="project-create-country">
+            <option value="">—</option>
+            {labels.createCountryOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="submit"
+            disabled={creating}
+            variant="secondary"
+            size="sm"
+            className="min-h-11"
+            data-testid="project-create-inline-submit"
+          >
             {creating ? labels.sending : labels.createSubmit}
-          </button>
+          </Button>
+          {/* The project now exists: the success answer is the door into it,
+              never silence (the result carries the new id). */}
+          {createState?.ok && createState.id ? (
+            <Link
+              href={`/dashboard/projects/${createState.id}/operations`}
+              role="status"
+              data-testid="project-create-open-board"
+              data-project-id={createState.id}
+              className="text-xs font-medium text-state-success underline-offset-4 hover:underline"
+            >
+              {labels.openBoard} →
+            </Link>
+          ) : null}
           {resultError(createState, labels, labels.createNotAuthorized)}
         </div>
       </form>
@@ -491,6 +568,7 @@ export function ProjectAssignmentManager({
             <span className="font-mono uppercase tracking-label text-text-muted">{labels.projectLabel}</span>
             <select
               name="project_id"
+              data-testid="assign-project-select"
               value={selProject}
               onChange={(e) => {
                 const nextProject = e.target.value;
@@ -583,18 +661,23 @@ export function ProjectAssignmentManager({
             </div>
           ) : null}
           <div className="flex items-center gap-3">
-            <button
+            <Button
               id="assign-worker-submit"
               type="submit"
               disabled={assigning}
-              className={primary}
+              variant="secondary"
+              size="sm"
+              className="min-h-11"
+              data-testid="assign-worker-submit"
             >
               {assigning ? labels.sending : labels.assignSubmit}
-            </button>
+            </Button>
             {assignState?.ok && !decided && (
-              <span className="text-xs text-state-success" role="status">{labels.assigned}</span>
+              <span className="text-xs text-state-success" role="status" data-testid="assign-worker-done">{labels.assigned}</span>
             )}
-            {resultError(assignState, labels)}
+            {assignState && !assignState.ok ? (
+              <span data-testid="assign-worker-failed">{resultError(assignState, labels)}</span>
+            ) : null}
           </div>
           {decided ? (
             <p className="text-xs text-state-success" role="status" data-testid="assign-reservation-decided">
@@ -612,6 +695,11 @@ export function ProjectAssignmentManager({
               reasons={labels.overrideReasons}
               keepFailed={keepFailed}
             />
+          ) : null}
+          {decideFailed && !decided ? (
+            <p className="text-xs text-state-danger" role="alert" data-testid="assign-reservation-decide-failed">
+              {labels.errorMsg}
+            </p>
           ) : null}
         </form>
       )}
@@ -639,7 +727,7 @@ export function ProjectAssignmentManager({
                 const key = `${p.id}:${a.workerProfileId}`;
                 const isEnded = ended.has(key);
                 return (
-                  <li key={key} className={`flex items-center justify-between gap-3 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2 ${isEnded ? "opacity-60" : ""}`} data-testid="roster-worker-chip">
+                  <li key={key} className={`flex items-center justify-between gap-3 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2 ${isEnded ? "opacity-60" : ""}`} data-testid="roster-worker-chip" data-project-id={p.id} data-worker-profile-id={a.workerProfileId} data-ended={isEnded ? "true" : undefined}>
                     {/* The SAME identity the team list and the candidate read
                         use, at row density; a photo only where the one photo
                         rule gave the viewer one. */}
@@ -653,20 +741,30 @@ export function ProjectAssignmentManager({
                       professions={[]}
                       meta={[]}
                     />
+                    {!isEnded && endFailed === key ? (
+                      <span className="text-xs text-state-danger" role="alert" data-testid="assignment-end-failed">
+                        {labels.errorMsg}
+                      </span>
+                    ) : null}
                     {!isEnded && (
-                      <button
+                      <Button
                         type="button"
                         disabled={endPending}
                         onClick={() =>
                           startEnd(async () => {
+                            setEndFailed(null);
                             const r = await endAssignmentAction(p.id, a.workerProfileId);
                             if (r.ok) setEnded((s) => new Set(s).add(key));
+                            else setEndFailed(key);
                           })
                         }
-                        className="rounded-md border border-ink-500 px-2.5 py-1 text-xs font-semibold text-text-secondary hover:border-brand-orange"
+                        variant="secondary"
+                        size="sm"
+                        className="min-h-11"
+                        data-testid="assignment-end"
                       >
                         {labels.end}
-                      </button>
+                      </Button>
                     )}
                   </li>
                 );

@@ -1,4 +1,5 @@
 import { runAutoMatchForDemand } from "@/lib/scouting/auto-match";
+import { resolveCountryCode } from "@/lib/location/country-model";
 import "server-only";
 
 import { countedOnce } from "@/lib/journal/counted-once";
@@ -8,7 +9,7 @@ import { z } from "zod";
 import { requireEmployerCompanyForCaller } from "@/lib/company/employer-company-context";
 import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
 import { hasOrganizationCapability } from "@/lib/company/role-capabilities";
-import { isDemandKind } from "@/lib/demand/market-direction";
+import { isDemandKind, isLabourDemandRow } from "@/lib/demand/market-direction";
 import { readProjectDocumentedPeriods } from "@/lib/organization-evidence/project-documented-period";
 import { closeDemand, reopenDemand } from "@/lib/demand/demand-lifecycle";
 import { canCloseFrom, canReopenFrom } from "@/lib/demand/demand-lifecycle-model";
@@ -17,6 +18,7 @@ import {
   PROJECT_TITLE_MAX,
   PROJECT_TITLE_MIN,
 } from "@/lib/projects/create-project-core";
+import { PROJECT_CITY_MAX } from "@/lib/projects/project-title-limits";
 import {
   canTransition,
   isTerminalStatus,
@@ -37,6 +39,7 @@ import {
 } from "./confirmable";
 import type { CapabilityCaller, CapabilityDescriptor } from "./contract";
 import { demandContextRefusal } from "./employer-context-refusal";
+import { demandsOfWorkspaceFilter } from "@/lib/demand/demand-org-scope";
 
 /**
  * EMPLOYER OPERATIONS — the company side of the work graph for an authorized
@@ -131,9 +134,9 @@ const demandList: CapabilityDescriptor = {
     const { data, error } = await asAny(caller.supabase)
       .from("customer_requests")
       .select(
-        "id, title, status, kind, country, location, role_or_work_type, team_size, start_period, duration, created_at",
+        "id, title, status, kind, payload, country, location, role_or_work_type, team_size, start_period, duration, created_at",
       )
-      .or(`profile_id.eq.${caller.userId},organization_id.eq.${employer.organizationId}`)
+      .or(demandsOfWorkspaceFilter(caller.userId, employer.organizationId))
       .order("created_at", { ascending: false })
       .limit(50);
     // FAILED ≠ EMPTY (SEP-7).
@@ -144,6 +147,8 @@ const demandList: CapabilityDescriptor = {
       title: string | null;
       status: string | null;
       kind: string | null;
+      /** Read only to classify (help-desk / privacy rows are not needs); never returned. */
+      payload: unknown;
       country: string | null;
       location: string | null;
       role_or_work_type: string | null;
@@ -154,8 +159,9 @@ const demandList: CapabilityDescriptor = {
     };
     const rows = ((data ?? []) as Row[])
       // DIRECTION (SEP-4): classified, never guessed — an unrecognised kind
-      // is dropped, exactly as the scouting read does.
-      .filter((r) => isDemandKind(r.kind))
+      // is dropped, exactly as the scouting read does; a help-desk or privacy
+      // request to the platform is not one of the organization's needs.
+      .filter((r) => isLabourDemandRow(r))
       .filter((r) => parsed.includeClosed || r.status !== "closed");
 
     const ids = rows.map((r) => r.id);
@@ -225,7 +231,7 @@ async function readNeedForLifecycle(
     .from("customer_requests")
     .select("id, title, status, kind")
     .eq("id", requestId)
-    .or(`profile_id.eq.${caller.userId},organization_id.eq.${organizationId}`)
+    .or(demandsOfWorkspaceFilter(caller.userId, organizationId))
     .maybeSingle();
   return (data as { id: string; title: string | null; status: string | null; kind: string | null } | null) ?? null;
 }
@@ -534,12 +540,30 @@ const projectsList: CapabilityDescriptor = {
 const projectCreateFields = z
   .object({
     title: z.string().trim().min(PROJECT_TITLE_MIN).max(PROJECT_TITLE_MAX),
-    city: z.string().trim().min(1).max(200).nullish(),
+    city: z.string().trim().min(1).max(PROJECT_CITY_MAX).nullish(),
+    /** ISO-3166 alpha-2 (or a country name) of the project's place. Required
+     *  when `city` is given; the draft names it as missing otherwise. */
+    country: z.string().trim().min(2).max(80).nullish(),
   })
   .strict();
 
 function normalizedProject(d: z.infer<typeof projectCreateFields>): Record<string, unknown> {
-  return { title: d.title.trim(), city: d.city?.trim() || null };
+  return { title: d.title.trim(), city: d.city?.trim() || null, country: resolveCountryCode(d.country ?? null) };
+}
+
+/** A place without a country: the canonical core refuses it, so the draft says
+ *  what to ask before minting a token (owner decision 2026-11-12, J-1). */
+function projectCountryMissing(d: z.infer<typeof projectCreateFields>): ExecResult | null {
+  const resolved = resolveCountryCode(d.country ?? null);
+  if ((d.country?.trim() && !resolved) || (d.city?.trim() && !resolved)) {
+    return {
+      ok: false,
+      code: "country_required",
+      missing: ["country"],
+      message: "A project with a place needs the country it is in (ISO-3166 alpha-2 `country`). Ask the person; nothing was drafted.",
+    };
+  }
+  return null;
 }
 
 const projectFingerprint = (organizationId: string) => `project-create:${organizationId}`;
@@ -558,7 +582,8 @@ const projectCreateDraft: CapabilityDescriptor = {
   kind: "draft",
   title: "Draft a new project",
   description:
-    "Validates a new project (title, optional city) for the organization the " +
+    "Validates a new project (title, optional city, and `country`: ISO-3166 " +
+    "alpha-2, REQUIRED when a city is given; ask, never guess) for the organization the " +
     "caller is acting for and returns a preview naming that organization plus " +
     "a one-time confirmation token. NOTHING is created. The project starts as " +
     "a draft; confirming requires project.create_confirm with this exact input " +
@@ -571,6 +596,8 @@ const projectCreateDraft: CapabilityDescriptor = {
     const employer = await employerOrRefusal(caller);
     if (!employer.ok) return demandContextRefusal(employer.reason);
     if (!hasOrganizationCapability(employer.role, "manage-projects")) return manageProjectsRefusal();
+    const missing = projectCountryMissing(draft);
+    if (missing) return missing;
     const token = mintCapabilityConfirmation({
       actionId: "project.create_confirm",
       input: normalizedProject(draft),
@@ -628,8 +655,10 @@ const projectCreateConfirm: CapabilityDescriptor = {
     const created = await insertProjectForCompany(caller.supabase, employer.companyId, {
       title: n.title as string,
       city: (n.city as string | null) ?? null,
+      country: (n.country as string | null) ?? null,
     });
     if (!created.ok) {
+      if (created.reason === "country_required") return projectCountryMissing(draft) ?? { ok: false, code: "country_required" };
       if (created.code && PG_UNDEFINED.has(created.code)) {
         return { ok: false, code: "needs_migration", message: "Projects are not enabled on this environment." };
       }

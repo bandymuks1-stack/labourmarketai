@@ -276,7 +276,9 @@ describe("4. enums pass through VERBATIM", () => {
     expect(PAGE).toMatch(/t\(`status\.\$\{d\.derivedStatus\}` as never\)/);
     expect(PAGE).toMatch(/tc\(`verification\.\$\{d\.verification\}`\)/);
     // Verification is shown ONLY when the axis is really readable.
-    expect(PAGE).toMatch(/inv\.verificationAvailable && d\.verification/);
+    expect(PAGE).toMatch(/verificationAvailable && d\.verification/);
+    expect(PAGE).toContain("verificationAvailable={inv.verificationAvailable}");
+    expect(PAGE).toContain("verificationAvailable={inventory.verificationAvailable}");
   });
 
   it("filters validate against the real value sets and never error", () => {

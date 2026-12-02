@@ -153,12 +153,14 @@ The service-role client (`lib/supabase/admin.ts`, `createAdminClient()`,
 | `app/api/leads/route.ts` | **runtime** | **No** — writes `leads` only (anon funnel, §17.2) | ✅ legitimate; RLS-less by design for anonymous capture |
 | `lib/billing/subscription-store.ts` | **runtime** | **No** — billing tables only (Stripe TEST webhook; no user session exists) | ✅ legitimate; billing tables carry no authenticated write policy by design |
 | `lib/billing/customer-store.ts` | **runtime** | **No** — `billing_customers` only (Stripe TEST multi-subject v2: per-billing-subject customer mapping; webhook/checkout write side has no user session) | ✅ legitimate; same billing-table design — no authenticated write policy, service-role is the only write path; no chat table, nothing outbound |
+| `lib/billing/tax-evidence-store.ts` | **runtime** | **No** — `billing_tax_evidence` only (Stripe Tax evidence, owner order 2026-10-23: written by the signed webhook, which has no user session; the superadmin review list + "mark reviewed" re-check `isSuperadmin()` inside the module) | ✅ legitimate; same billing-table design — owner/admin SELECT only, no authenticated write policy, service role is the only write path; never edits an amount; no chat table, nothing outbound |
 | `lib/admin/billing-actions.ts` | **runtime** | **No** — billing tables only (admin manual pilot override, `isSuperadmin`-gated) | ✅ legitimate; same billing-table design |
 | `lib/billing/checkout-operations-store.ts` | **runtime** | **No** — `billing_checkout_operations` only (billing safety v1: the server-side checkout-operation identity the Stripe idempotency key derives from; written by the checkout route and the webhook, neither of which has a user-session write path) | ✅ legitimate; same billing-table design — admin SELECT only, no authenticated write policy, service role is the only write path; no chat table, nothing outbound |
 | `lib/billing/reconcile.ts` | **runtime** | **No** — READ-ONLY over `billing_subscriptions` / `billing_customers` / `payment_webhook_events` / `billing_checkout_operations` (billing safety v1 reconciliation report, `isSuperadmin`-gated) | ✅ legitimate; the last three are admin-SELECT via `public.is_admin()` (active_role only) while the app admin signal is dual, so the service role is the only read path that agrees with the app gate; writes nothing (`writesPerformed: 0`), never charges; no chat table, nothing outbound |
 | `lib/billing/effective-entitlements.ts` | **runtime** | **No** — READ-ONLY `billing_subscriptions` for an ORGANIZATION billing subject only (payments production calm v1, 2026-09-22) | ✅ legitimate; the table's only SELECT policy is `owner_id = auth.uid() or is_admin()`, so through the user client an organization's plan was visible ONLY to the profile that paid — a co-manager with `manage-billing` in the same workspace resolved as free. The read is scoped by the SERVER-resolved subject (`resolveBillingSubject` → `resolveEmployerCompanyContext`, the caller's own active `company_memberships` row through the RLS-scoped session — the same subject the checkout route binds a session to), filtered by adapter mode, projects plan_key / status / provider_subscription_id / updated_at only (no payer identity, no customer id), writes nothing (P7 guard), falls back to the user client when no service key is configured; personal subjects keep the user-scoped read. No RLS change; no chat table; nothing outbound |
 | `lib/admin/company-need-intakes.ts` | **runtime** | **No** — reads/updates `company_need_public_intakes` only (Public Intake Owner Queue v1, `isSuperadmin`-gated) | ✅ legitimate; the table has no anon/authenticated RLS policy by design (PR #678: write-only via anon RPC, read-only via service role); status update only, writes nothing outbound |
 | `lib/sales/lead-intake.ts` | **runtime** | **No** — READ-ONLY `waitlist` SELECT (§8.14 intake panel, `isSuperadmin`-gated) | ✅ legitimate; `waitlist` has no authenticated read policy by design (0005: anon INSERT only, reads service-role only); writes nothing |
+| `lib/forecast/forecast-store.ts` | **runtime** (VPS cron `forecast-recompute` only) | **No** — calls ONLY the three service-role-granted SECURITY DEFINER doors of the forecast migration (`forecast_due_candidates_v1`, `forecast_project_facts_v1`, `forecast_record_v1`); no table read or written directly | ✅ legitimate; the scheduler has no user session. The facts door returns opaque keys, statuses, dates and numeric metric rows only (no names, no entry text); writes go only to the forecast tables (derived readings, SEP-1). No chat table, nothing outbound |
 | `lib/env.ts` | env plumbing (`requireSupabaseServiceEnv`) | No | ✅ |
 | `scripts/admin-promote.ts` | CLI (interactive) | No (`profiles`) | ✅ operator tool |
 | `scripts/admin-grant-superadmin.ts` | CLI (dry-run + double flag) | No (`profiles`/`profile_roles`) | ✅ operator tool |
@@ -342,6 +344,24 @@ audit.
   so the first spend caller can pair its failure path with compensation.
   Pinned in the `chat-visibility-rls.test.ts` caller inventory.
 
+- **2026-10-21 — `lib/lmc/wallet.ts`** (LMC Commercial Train Wagon 2 wallet
+  server layer; owner order 2026-10-21 "build and test the purchase, spend and
+  ledger flows behind the flags, and leave them OFF until the owner
+  approves"). Typed callers for `lmc_record_purchase_v1` and `lmc_spend_v1`,
+  plus `spendLmcForAction`, which pairs a spend with the existing
+  `compensateSpend` seam. Service role is genuinely required rather than
+  convenient: applied migration
+  `20261006100300_lmc_ledger_server_only_execute_v1.sql` revokes EXECUTE on
+  both RPCs from `public`, `anon` and `authenticated` and grants it to
+  `service_role` ONLY. Every entry point returns `disabled` on its
+  literal-`false` TS kill-switch before the client is constructed (pinned by
+  `lib/guards/lmc-wallet-flags-off.test.ts`); behind it the RPCs re-check
+  `lmc_settings` (fail-closed) and `lmc_spend_v1` re-checks that the actor
+  owns the debited account or is an admin. The module calls exactly two RPCs
+  directly, touches no table directly, no chat table, nothing outbound, and
+  has no product call site (Stripe top-up is Wagon 4, UI is Wagon 7).
+  Pinned in the `chat-visibility-rls.test.ts` caller inventory.
+
 - **2026-09-22 — `lib/vacancy-store/vacancy-translation-read.ts`** (reader-locale
   rendering of PUBLIC job advertisements, owner P0 2026-09-22 §9). Touches ONE
   table, `public_vacancies`, and within it only the `translations` column added
@@ -400,6 +420,25 @@ audit.
   `chat-visibility-rls.test.ts` caller inventory. Full design and acceptance
   evidence: `docs/handoffs/FIRST_PARTY_SUPPLY_BRIDGE_V1.md`.
 
+- `app/api/internal/commercial-requests/v1/route.ts` (2026-11-07) — the Agentai OS
+  pull of commercial requests. Behind its own `COMMERCIAL_REQUESTS_FEED_TOKEN`
+  machine secret (401 while unset). Service role is needed because no signed-in
+  user's RLS view holds these rows (RLS on, no policies), and it reads with the
+  `select` grant from `20260713190000`. Names, e-mail, company and description are
+  read only to recognise a test row; the body holds id, door, creation time, status,
+  admin link and that flag (`lib/staffing/commercial-requests-feed.ts`). Touches no
+  chat table and sends nothing.
+
+- `app/api/internal/capability-readback/v1/route.ts` (2026-10-22) — the
+  Agentai OS capability readback. Behind the same `SUPPLY_FEED_BEARER_TOKEN`
+  machine secret (503 while unset, 401 on a wrong token). Service role is
+  needed because the answer is whole-table aggregate COUNTS, which no single
+  user's RLS view can give; all from `agentai_capability_readback_counts_v1()`
+  (SECURITY DEFINER like `ops_product_metrics_v1`, EXECUTE for service_role
+  only — the service role is not granted SELECT on most counted tables). The body is a fixed list of non-negative integers
+  (`lib/api/capability-readback.ts`); no row, name, id or address. Touches no
+  chat table and sends nothing.
+
 - **2026-10-06 — `lib/invitations/signup-bridge.ts`** (frictionless addressed
   invite, PR #2167). Calls ONE service_role-only SECURITY DEFINER read,
   `get_invitation_signup_context_v1` (migration `20261006100500`, RED, not
@@ -408,6 +447,17 @@ audit.
   table directly, writes nothing, touches no chat table, answers only for a
   still-usable addressed invitation, and grants nothing: acceptance still needs
   the session e-mail to equal the invited address (`20261003151100`).
+
+- **2026-11-13 — `lib/invitations/delivery-attempts.ts` and
+  `lib/invitations/delivery-retry-run.ts`** (invitation delivery reliability, owner
+  P0). The first records WHY a send failed through one service_role-only function,
+  `record_invitation_delivery_attempt_v1` (reason code, class, next retry — never an
+  address, never `delivery_status`). The second is the CRON_SECRET-only scheduled retry of
+  TEMPORARY failures of already-authorised partner referral sends; it calls only
+  service_role-only functions from migration `20261113190000` (RED, unapplied at the time
+  of writing) plus the existing `reissue_external_referral_v1` /
+  `mark_external_referral_delivery_v1`. Neither reads or writes a table directly or
+  touches a chat table. Pinned in the `chat-visibility-rls.test.ts` caller inventory.
 
 - **2026-09-17 — `lib/invitations/external-referral-receive.ts` and
   `lib/invitations/public-preview.ts`** (universal invitation / referral
@@ -473,3 +523,35 @@ audit.
   into or rendered by the page. It writes nothing and sends nothing outbound. The same
   module runs hourly in `scripts/product-monitor.ts` (GitHub Actions, secret held by
   GitHub), whose issue text is aggregate numbers only.
+
+- **2026-10-19 — `app/api/cron/privacy-erasure/route.ts`** (owner decision
+  2026-10-19, automated GDPR account erasure). CRON_SECRET-gated sweep run by the
+  VPS cron. With the service-role client it calls ONLY the service-role-granted
+  `privacy_erasure_*` RPCs and `erase_user_account_v3`, and the Storage API to
+  remove the files the database plan lists for the person being erased. It reads
+  no chat table itself; where a conversation message was authored by the erased
+  person, the executor severs the author inside the database under the reviewed
+  registry, and the message stays for the counterparty. Responses are counts only.
+
+- **2026-11-01 — `lib/forecast/forecast-read.ts`** (owner order 2026-10-24 Stage 7, register
+  3.34: the forecast engine on the project course screen). On the manager project page
+  it first asks the viewer's OWN session `can_manage_project(project)`; only on `true`
+  does it call, with the service-role client, the ONE service-role-granted
+  `forecast_project_facts_v1` (applied migration 20261025045152) for that project.
+  That function returns opaque md5 keys, statuses, dates and numeric rows only — no
+  entry text, review note or name. The pure engine computes the forecast in memory;
+  nothing is written (no forecast row, no signal consumed), no chat table is read,
+  nothing is sent outbound.
+
+- **2026-12-01 — `lib/communication/attachment-cdn-purge.ts`** (owner order 2026-12-01,
+  chat attachment security; register OI-137). After a participant is removed, Supabase
+  Storage's Smart CDN could still serve that person an edge copy of a private-bucket file.
+  This module runs only after the caller's own `revoke_conversation_participant` succeeded
+  (the database decided the authority). With the service-role client it reads ONLY
+  `conversation_message_attachments.storage_path` of that one thread (paged under the
+  1000-row cap, id order), and calls Storage `purgeCache` for each path, which Supabase
+  accepts only with the service key. It is a chat-table READ under the service role,
+  justified because the remover's own session may not see every file of the thread
+  (`visible_from`), and a missed path would stay cached for the removed person. Paths are
+  never returned to the client or logged (counts only). It writes, copies, moves and
+  deletes nothing, and sends nothing outbound.

@@ -1,7 +1,7 @@
-// Canonical locale set — BINDING per PLATFORM_DOCTRINE §2.4. Exactly 11:
+// Canonical locale set — BINDING per PLATFORM_DOCTRINE §2.4. Exactly 12:
 // EN (source) + 9 launch markets + RU (worker language, DI-approved
 // amendment 2026-06-12 — most workers on the first real sites operate in
-// Russian; see doctrine §9 changelog). The 11 JSON files MUST exist in repo
+// Russian; see doctrine §9 changelog). The 12 JSON files MUST exist in repo
 // at all times (§2.4 file-presence requirement). §2.4 also REQUIRES new
 // i18n keys to land in all 11 in the same PR, but measured 2026-08-30 that
 // has NOT held in practice: the six unrouted catalogs (lv/et/da/no/sv/pl)
@@ -9,6 +9,13 @@
 // active ones, and ~31-61% of the leaves they do hold are [EN] placeholders
 // — canonical measurement in docs/LANGUAGE_MATRIX.md §2.1. The set itself
 // never shrinks.
+//
+// UK (Ukrainian) joined the catalog set by owner decision 2026-12-01 ("full
+// LabourMarket.ai platform language", doctrine §2.4 amendment): the catalog is
+// built at full parity, legal texts included, but `uk` is NOT active until the
+// translations are complete and verified (owner: "do not activate until the
+// translations are finished and checked"). It is a worker language across
+// markets, like RU, not a market of its own.
 //
 // market → locale code: Lithuania=lt, Latvia=lv, Estonia=et, Netherlands=nl,
 // Germany=de, Denmark=da, Norway=no, Sweden=sv, Poland=pl. RU is a worker
@@ -25,6 +32,7 @@ export const locales = [
   "sv",
   "pl",
   "ru",
+  "uk",
 ] as const;
 export type Locale = (typeof locales)[number];
 
@@ -40,16 +48,35 @@ export type Locale = (typeof locales)[number];
 // + 6 taxonomy files) reached full parity with EN — zero `[EN]` markers,
 // guarded by lib/guards/i18n-lt-en-parity.test.ts and the i18n-debt
 // zero baselines. RU/NL/DE are AI-seeded full translations pending human
-// review (§7.4) — the language selector preview-tags non-Tier-1 locales.
+// review (§7.4). The selector shows plain language names (owner ruling
+// 2026-09-22, see components/marketing/locale-switcher.tsx); the Tier 1 vs
+// Tier 2 review state is tracked here and in docs/LANGUAGE_MATRIX.md.
 // PL activated 2026-09-20 (owner approval, acquisition loop P0): the first
 // Polish-language campaign for a Swedish welder job sent every Polish reader
 // to /en because /pl was not routed. Same rule as NL/DE: activated only
 // after the base catalog + 6 taxonomy files reached full parity with EN
 // (AI-seeded, preview-tagged, pending §7.4 human review).
-export const activeLocales = ["lt", "en", "ru", "nl", "de", "pl"] as const;
+// SV activated by owner decision 2026-11-11 (option A): a large Swedish
+// company tests production. Same rule: base catalog + 6 taxonomy files at
+// full parity with LT, zero [EN] markers (AI-seeded, pending §7.4 review).
+export const activeLocales = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
 export type ActiveLocale = (typeof activeLocales)[number];
 
 export const defaultLocale: ActiveLocale = "lt";
+
+/**
+ * Is this a routed UI locale? The ONE membership test against `activeLocales`.
+ *
+ * Use it instead of a hand-written subset (`new Set(["en", "lt", "ru"])`,
+ * `locale === "lt" || locale === "ru" ? … : "en"`): a hard-coded subset
+ * silently serves English to every locale it forgot (NL, DE and PL readers
+ * got English AI output for exactly that reason) and has to be found and
+ * edited again each time a locale is activated. Guarded by
+ * lib/guards/locale-subset-hardcode.test.ts. Pure.
+ */
+export function isActiveLocale(value: string | null | undefined): value is ActiveLocale {
+  return typeof value === "string" && (activeLocales as readonly string[]).includes(value);
+}
 
 /**
  * Clamp a caller-supplied locale to the closed ACTIVE set, else the default.
@@ -89,9 +116,10 @@ export const tier1Locales = ["en", "lt"] as const;
 // content-free change; it still needs the owner-gated CHECK widening to be
 // applied before rows can carry it (see the migration above).
 //
-//   uk — Ukrainian (DeepL + LLM tier capable)
+//   uk — Ukrainian: communication-only from 2026-09-17, a catalog locale
+//        (in `locales`) since the owner decision of 2026-12-01
 //   ka — Georgian  (LLM tier capable; DeepL has no Georgian)
-export const communicationLocales = [...locales, "uk", "ka"] as const;
+export const communicationLocales = [...locales, "ka"] as const;
 export type CommunicationLocale = (typeof communicationLocales)[number];
 
 export function isCommunicationLocale(value: string): value is CommunicationLocale {

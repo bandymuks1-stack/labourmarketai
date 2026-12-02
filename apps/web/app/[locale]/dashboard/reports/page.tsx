@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BookOpen, BriefcaseBusiness, ClipboardCheck, Download, Files, FolderKanban, NotebookPen, Receipt, UserCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -20,7 +21,15 @@ import { OPEN_WORK_TASK_STATUSES } from "@/lib/tasks/task-model";
 import { createUtcFormatter } from "@/lib/time/display";
 import type { Role } from "@/lib/auth/actions";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { PageBack } from "@/components/app/premium/page-back";
+import { PremiumActionDeck } from "@/components/ui/premium-action-card";
+import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
 import { ExplainMore } from "@/components/app/premium/disclosure";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/reports", "reports.title");
+
 
 /**
  * Reports hub (control room PR K, capability gap map §12) — the role-specific
@@ -42,6 +51,22 @@ export const dynamic = "force-dynamic";
 
 const ROLES = new Set<Role>(["worker", "company", "agency", "customer"]);
 
+const reportsPath = "/dashboard/reports";
+const workerReports = [
+  { key: "evidence", title: "worker.evidence.title", icon: UserCheck },
+  { key: "activity", title: "worker.activity.title", icon: NotebookPen },
+  { key: "exports", title: "exports.title", icon: Download },
+] as const;
+const orgReports = [
+  { key: "journal", title: "org.journal.title", icon: BookOpen },
+  { key: "projects", title: "org.projects.title", icon: FolderKanban },
+  { key: "tasks", title: "org.tasks.title", icon: ClipboardCheck },
+  { key: "demand", title: "org.demand.title", icon: BriefcaseBusiness },
+  { key: "documents", title: "org.documents.title", icon: Files },
+  { key: "finance", title: "org.finance.title", icon: Receipt },
+] as const;
+const journalAnchor = { journal: "journal" };
+
 /** A member row links to the person page only on a real worker id — the
  *  report keys an entry with no worker on "—". */
 const UUID_RE =
@@ -50,7 +75,7 @@ const UUID_RE =
 const SECTION_CLASS =
   "flex flex-col gap-3 rounded-md border border-ink-500 bg-ink-800/30 p-4";
 const LINK_CLASS =
-  "w-fit text-sm font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+  "inline-flex min-h-11 min-w-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 const EMPTY_CLASS =
   "rounded-md border border-dashed border-ink-500 p-3 text-sm text-text-secondary";
 
@@ -120,7 +145,7 @@ export default async function ReportsHubPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ journalWindow?: string }>;
+  searchParams?: Promise<{ journalWindow?: string; view?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -139,17 +164,37 @@ export default async function ReportsHubPage({
     : "worker";
 
   const t = await getTranslations("reports");
-  const view = await getReportsView(role);
 
   // Windowed journal detail (V8 GAP 4) — an expandable section of THIS page,
   // not a page of its own (product gate A-09: no new surface). Absent or
   // invalid `?journalWindow=` renders the collapsed summary only.
   const sp = (await searchParams) ?? {};
   const journalWindowKey = journalWindowKeyFrom(sp.journalWindow);
+  const sections = role === "worker" ? workerReports : orgReports;
+  const requested = sp.view ?? (journalWindowKey ? "journal" : undefined);
+  const section = sections.find(item => item.key === requested);
+  if (!section) {
+    const tRooms = await getTranslations("companyActionRooms");
+    return (
+      <div className="flex flex-col gap-6" data-testid="reports-hub">
+        {role !== "worker" && <HashTabRedirect tabByAnchor={journalAnchor} current="menu" param="view" />}
+        <PageBack href="/dashboard">{tRooms("backToActions")}</PageBack>
+        <PageTitle>{t("title")}</PageTitle>
+        <PremiumActionDeck
+          ariaLabel={t("title")}
+          items={sections.map(item => ({
+            key: item.key, label: t(item.title), icon: item.icon,
+            href: `${reportsPath}?view=${item.key}`, prefetch: false,
+          }))}
+        />
+      </div>
+    );
+  }
+  const view = await getReportsView(role);
   // `workTime` — the per-member hours roll-up (issue #1689, owner §14) rides
   // the same read; the collapsed tile above stays count-sized.
   const journalDetail =
-    view.kind === "org" && journalWindowKey !== null
+    view.kind === "org" && section.key === "journal" && journalWindowKey !== null
       ? await getJournalWindowReport(journalWindowKey, undefined, {
           workTime: true,
         })
@@ -163,29 +208,22 @@ export default async function ReportsHubPage({
 
   return (
     <div className="flex flex-col gap-6" data-testid="reports-hub">
-      <header className="flex flex-col gap-1">
-        <p className="font-mono text-meta uppercase tracking-label text-text-muted">
-          {t("eyebrow")}
-        </p>
-        <PageTitle>{t("title")}</PageTitle>
-        <p className="text-sm text-text-secondary">{t("intro")}</p>
-        <p className="text-xs text-text-muted">{t("honestyNote")}</p>
-      </header>
+      <PageBack href={reportsPath} data-testid="reports-back">{t("title")}</PageBack>
 
       {view.kind === "worker" ? (
         <>
           {/* Worker 1 — profile & evidence figures (evidence-report rules). */}
-          <section
+          {section.key === "evidence" && <section
             className={SECTION_CLASS}
             data-testid="reports-worker-evidence"
             aria-labelledby="reports-worker-evidence-heading"
           >
-            <h2
+            <h1
               id="reports-worker-evidence-heading"
               className="font-display text-lg font-semibold tracking-tight text-text-primary"
             >
               {t("worker.evidence.title")}
-            </h2>
+            </h1>
             {view.evidence ? (
               <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 <MetricTile
@@ -222,20 +260,20 @@ export default async function ReportsHubPage({
             >
               {t("worker.evidence.link")} →
             </Link>
-          </section>
+          </section>}
 
           {/* Worker 2 — journal / evidence activity (own head counts). */}
-          <section
+          {section.key === "activity" && <section
             className={SECTION_CLASS}
             data-testid="reports-worker-activity"
             aria-labelledby="reports-worker-activity-heading"
           >
-            <h2
+            <h1
               id="reports-worker-activity-heading"
               className="font-display text-lg font-semibold tracking-tight text-text-primary"
             >
               {t("worker.activity.title")}
-            </h2>
+            </h1>
             {view.activity.journalEntryCount !== null &&
             view.activity.journalPhotoCount !== null ? (
               <dl className="grid grid-cols-2 gap-2 sm:max-w-sm">
@@ -264,20 +302,20 @@ export default async function ReportsHubPage({
             >
               {t("worker.activity.link")} →
             </Link>
-          </section>
+          </section>}
 
           {/* Worker 3 — the exports that already exist (nothing invented). */}
-          <section
+          {section.key === "exports" && <section
             className={SECTION_CLASS}
             data-testid="reports-worker-exports"
             aria-labelledby="reports-worker-exports-heading"
           >
-            <h2
+            <h1
               id="reports-worker-exports-heading"
               className="font-display text-lg font-semibold tracking-tight text-text-primary"
             >
               {t("exports.title")}
-            </h2>
+            </h1>
             <p className="text-xs text-text-muted">{t("exports.note")}</p>
             <ul className="flex flex-col gap-1">
               <li>
@@ -310,11 +348,12 @@ export default async function ReportsHubPage({
                 </a>
               </li>
             </ul>
-          </section>
+          </section>}
         </>
       ) : (
         <OrgSections
           view={view}
+          selected={section.key}
           t={t}
           locale={locale}
           journalWindowKey={journalWindowKey}
@@ -322,12 +361,14 @@ export default async function ReportsHubPage({
           activityName={activityName}
         />
       )}
+      <p className="text-xs text-text-muted">{t("honestyNote")}</p>
     </div>
   );
 }
 
 function OrgSections({
   view,
+  selected,
   t,
   locale,
   journalWindowKey,
@@ -335,6 +376,7 @@ function OrgSections({
   activityName,
 }: {
   view: OrgReportsView;
+  selected: string;
   t: Translate;
   locale: string;
   /** Non-null = the journal detail is expanded on this window. */
@@ -346,17 +388,17 @@ function OrgSections({
   return (
     <>
       {/* Org 1 — own demand requests. */}
-      <section
+      {selected === "demand" && <section
         className={SECTION_CLASS}
         data-testid="reports-org-demand"
         aria-labelledby="reports-org-demand-heading"
       >
-        <h2
+        <h1
           id="reports-org-demand-heading"
           className="font-display text-lg font-semibold tracking-tight text-text-primary"
         >
           {t("org.demand.title")}
-        </h2>
+        </h1>
         {demand.state === "ok" ? (
           <>
             {/* W8/W14-6: the ORGANIZATION rollup (org demand spine). */}
@@ -423,20 +465,20 @@ function OrgSections({
         >
           {t("org.demand.link")} →
         </Link>
-      </section>
+      </section>}
 
       {/* Org 2 — own project status counts. */}
-      <section
+      {selected === "projects" && <section
         className={SECTION_CLASS}
         data-testid="reports-org-projects"
         aria-labelledby="reports-org-projects-heading"
       >
-        <h2
+        <h1
           id="reports-org-projects-heading"
           className="font-display text-lg font-semibold tracking-tight text-text-primary"
         >
           {t("org.projects.title")}
-        </h2>
+        </h1>
         {projects.state === "ok" ? (
           projects.total === 0 ? (
             <p className={EMPTY_CLASS}>{t("org.projects.empty")}</p>
@@ -466,20 +508,20 @@ function OrgSections({
         >
           {t("org.projects.link")} →
         </Link>
-      </section>
+      </section>}
 
       {/* Org 3 — own task status counts (degrades until D2 is applied). */}
-      <section
+      {selected === "tasks" && <section
         className={SECTION_CLASS}
         data-testid="reports-org-tasks"
         aria-labelledby="reports-org-tasks-heading"
       >
-        <h2
+        <h1
           id="reports-org-tasks-heading"
           className="font-display text-lg font-semibold tracking-tight text-text-primary"
         >
           {t("org.tasks.title")}
-        </h2>
+        </h1>
         {tasks.state === "ok" ? (
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <MetricTile label={t("org.tasks.open")} value={tasks.open} />
@@ -502,20 +544,20 @@ function OrgSections({
         >
           {t("org.tasks.link")} →
         </Link>
-      </section>
+      </section>}
 
       {/* Org 4 — consented pool document readiness (aggregate counts only). */}
-      <section
+      {selected === "documents" && <section
         className={SECTION_CLASS}
         data-testid="reports-org-documents"
         aria-labelledby="reports-org-documents-heading"
       >
-        <h2
+        <h1
           id="reports-org-documents-heading"
           className="font-display text-lg font-semibold tracking-tight text-text-primary"
         >
           {t("org.documents.title")}
-        </h2>
+        </h1>
         {documents.state === "ok" ? (
           documents.workers === 0 ? (
             <p className={EMPTY_CLASS}>{t("org.documents.empty")}</p>
@@ -546,7 +588,7 @@ function OrgSections({
         >
           {t("org.documents.link")} →
         </Link>
-      </section>
+      </section>}
 
       {/* Org 5 — work-journal activity (V8 GAP 5): recorded entries in the
           org's engagements over the last seven calendar days, the current
@@ -554,18 +596,18 @@ function OrgSections({
           Counts only — no rating, no score. The per-worker windowed detail
           (V8 GAP 4) expands INSIDE this section via ?journalWindow= — a
           same-page state, not a new surface (product gate A-09). */}
-      <section
+      {selected === "journal" && <section
         id="journal"
         className={SECTION_CLASS}
         data-testid="reports-org-journal"
         aria-labelledby="reports-org-journal-heading"
       >
-        <h2
+        <h1
           id="reports-org-journal-heading"
           className="font-display text-lg font-semibold tracking-tight text-text-primary"
         >
           {t("org.journal.title")}
-        </h2>
+        </h1>
         {journal.state === "ok" ? (
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <MetricTile
@@ -602,20 +644,20 @@ function OrgSections({
             activityName={activityName}
           />
         )}
-      </section>
+      </section>}
 
       {/* Org 6 — own finance records (degrades until I2 is applied). */}
-      <section
+      {selected === "finance" && <section
         className={SECTION_CLASS}
         data-testid="reports-org-finance"
         aria-labelledby="reports-org-finance-heading"
       >
-        <h2
+        <h1
           id="reports-org-finance-heading"
           className="font-display text-lg font-semibold tracking-tight text-text-primary"
         >
           {t("org.finance.title")}
-        </h2>
+        </h1>
         {finance.state === "ok" ? (
           <dl className="grid grid-cols-2 gap-2 sm:max-w-sm">
             <MetricTile
@@ -650,7 +692,7 @@ function OrgSections({
             </a>
           ) : null}
         </div>
-      </section>
+      </section>}
     </>
   );
 }
@@ -1017,7 +1059,7 @@ function JournalWindowDetail({
       )}
 
       <Link
-        href={"/dashboard/reports#journal" as "/dashboard"}
+        href={"/dashboard/reports?view=journal#journal" as "/dashboard"}
         className={LINK_CLASS}
         data-testid="journal-window-collapse"
       >

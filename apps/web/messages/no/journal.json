@@ -30,6 +30,13 @@
   "engagement": "[EN] Context",
   "engagementChoose": "Velg tilknytning…",
   "engagementAmbiguous": "Dette arbeidet kan høre til mer enn én tilknytning. Velg hvilken før du lagrer.",
+  "unnamedOrganization": {
+    "company": "Virksomhet uten navn",
+    "agency": "Byrå uten navn",
+    "other": "Organisasjon uten navn",
+    "ended": "Tidligere organisasjon uten navn"
+  },
+  "activeWorkspaceNoRelationship": "Du handler på vegne av {org}, men det er ikke registrert noe arbeidsforhold med {org}, så det tilbys ikke her. Velg konteksten arbeidet egentlig hører til.",
   "project": "Prosjekt",
   "projectChoose": "Velg prosjekt…",
   "projectNone": "Ikke prosjektarbeid",
@@ -93,7 +100,16 @@
       "outcomeBlocked": "[EN] not confirmed ({code})",
       "receipt": "Bekreftet: {title}",
       "receiptSkills": "{count, plural, one {# ferdighet} other {# ferdigheter}}",
-      "skillsUnavailable": "Ferdighetslisten kunne ikke leses — trykket bekrefter bare selve oppføringen."
+      "skillsUnavailable": "Ferdighetslisten kunne ikke leses — trykket bekrefter bare selve oppføringen.",
+      "projectFilterLabel": "Prosjekt",
+      "projectAll": "Alle prosjekter ({n})",
+      "projectNone": "Uten prosjekt ({n})",
+      "projectUnnamed": "Prosjekt, navnet vises ikke",
+      "projectOption": "{name} ({n})",
+      "projectShow": "Vis",
+      "projectResult": "Viser {shown} av {total} oppføringer",
+      "projectOnCard": "Prosjekt: {name}",
+      "noProjectOnCard": "Uten prosjekt"
     },
     "result": {
       "entrySuperseded": "Oppføringen er allerede erstattet av en nyere versjon — kortet er ikke lenger aktuelt og fjernes fra listen.",
@@ -148,7 +164,7 @@
     "pageTitle": "Stemmeinnføring",
     "pageIntro": "Fortell om arbeidsdagen din — du gjennomgår og retter teksten før noe lagres.",
     "backToJournal": "Tilbake til dagboken",
-    "unavailable": "Stemmetranskripsjon er ikke satt opp ennå. Transkripsjonsserveren er ikke koblet til av plattformeieren — opptak er deaktivert inntil videre. Du kan alltid skrive innlegget som tekst.",
+    "unavailable": "Stemmetranskripsjon er ikke tilgjengelig ennå — opptak er slått av inntil videre. Du kan alltid skrive innlegget som tekst.",
     "disclosureTitle": "Før du tar opp",
     "disclosureProcessing": "Opptaket ditt sendes til en behandlingsserver kontrollert av LabourMarket.ai for å gjøres om til tekst. Ingen tredjeparts taletjeneste brukes.",
     "disclosureWhy": "Det brukes bare til å lage teksten nedenfor — ikke noe annet.",
@@ -306,5 +322,12 @@
     "metricsInsertFailed": "Oppføringen ble ikke lagret fullstendig: {reason}. Oppføringen ble forkastet — prøv igjen.",
     "moduleFieldInvalid": "Disse opplysningene hører ikke til denne typen engasjement: {fields}. Ingenting ble lagret — fjern dem og prøv igjen."
   },
-  "contextEnded": "avsluttet"
+  "contextEnded": "avsluttet",
+  "dayChoice": {
+    "today": "I dag",
+    "yesterday": "I går",
+    "weekAgo": "For en uke siden",
+    "calendar": "Kalender",
+    "earlier": "Tidligere oppføringer"
+  }
 }

@@ -29,6 +29,7 @@ export const RECOGNITION_LANGUAGES = [
   "da",
   "no",
   "sv",
+  "uk",
 ] as const;
 export type RecognitionLanguage = (typeof RECOGNITION_LANGUAGES)[number];
 

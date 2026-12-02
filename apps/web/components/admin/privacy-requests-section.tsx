@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 
+import { PageTitle } from "@/components/app/premium/page-title";
 import { reviewPrivacyRequestAction } from "@/lib/admin/privacy-request-actions";
 import {
   listPrivacyRequestQueue,
@@ -19,7 +21,7 @@ import { formatUtcDateTime } from "@/lib/time/display";
  * review statuses with an optional note (plain form post — no client JS;
  * the audit entry is appended into the row's payload by the lib). Phase 2
  * adds the read-only deletion-plan PREVIEW, expanded same-page via
- * `?deletionPlanFor=<requestId>` — a design projection, never execution.
+ * `?view=privacy&deletionPlanFor=<requestId>` — a design projection, never execution.
  *
  * The honest boundary stands: NOTHING here deletes anything. The only
  * mutating control is the review verb; destructive execution stays
@@ -35,18 +37,45 @@ const REVIEW_NOTICES = [
   "error",
 ] as const;
 
-export async function PrivacyRequestsSection({
+type PrivacyRequestsProps = {
+  locale: string;
+  deletionPlanFor?: string | null;
+  reviewNotice?: string | null;
+};
+
+export async function PrivacyRequestsSection(props: PrivacyRequestsProps) {
+  const t = await getTranslations("admin.privacyRequests");
+  // The browser never sends the fragment to the server. Its real focus target
+  // must be in the first paint even when Close clears the preview query.
+  return (
+    <section
+      className="flex flex-col gap-3"
+      data-testid="admin-privacy-requests"
+      aria-labelledby="admin-privacy-requests-heading"
+    >
+      <header className="flex flex-col gap-1">
+        <PageTitle
+          id="admin-privacy-requests-heading"
+          tabIndex={-1}
+          className="scroll-mt-20"
+        >
+          {t("title")}
+        </PageTitle>
+        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
+      </header>
+      <Suspense fallback={null}>
+        <PrivacyRequestRows {...props} t={t} />
+      </Suspense>
+    </section>
+  );
+}
+
+async function PrivacyRequestRows({
   locale,
   deletionPlanFor = null,
   reviewNotice = null,
-}: {
-  locale: string;
-  /** `?deletionPlanFor=` — which request row's plan preview is expanded. */
-  deletionPlanFor?: string | null;
-  /** `?privacyReviewNotice=` — the review action's redirect outcome. */
-  reviewNotice?: string | null;
-}) {
-  const t = await getTranslations("admin.privacyRequests");
+  t,
+}: PrivacyRequestsProps & { t: Awaited<ReturnType<typeof getTranslations>> }) {
   const result = await listPrivacyRequestQueue();
   const notice =
     reviewNotice && (REVIEW_NOTICES as readonly string[]).includes(reviewNotice)
@@ -64,21 +93,7 @@ export async function PrivacyRequestsSection({
     : null;
 
   return (
-    <section
-      className="flex flex-col gap-3"
-      data-testid="admin-privacy-requests"
-      aria-labelledby="admin-privacy-requests-heading"
-    >
-      <header className="flex flex-col gap-1">
-        <h2
-          id="admin-privacy-requests-heading"
-          className="scroll-mt-20 font-display text-xl font-bold tracking-tightest text-text-primary"
-        >
-          {t("title")}
-        </h2>
-        <p className="text-sm text-text-secondary">{t("subtitle")}</p>
-      </header>
-
+    <>
       {/* The review action's redirect outcome — feedback via navigation. */}
       {notice ? (
         <p
@@ -138,6 +153,18 @@ export async function PrivacyRequestsSection({
                 <span className="font-mono text-meta text-text-muted">
                   {formatUtcDateTime(r.createdAtIso, locale)}
                 </span>
+                <span
+                  className={
+                    r.overdue
+                      ? "font-mono text-meta font-semibold text-state-warning"
+                      : "font-mono text-meta text-text-muted"
+                  }
+                  data-testid={`admin-privacy-request-due-${r.id}`}
+                >
+                  {t(r.overdue ? "overdue" : "due", {
+                    date: formatUtcDateTime(r.dueAtIso, locale) ?? r.dueAtIso.slice(0, 10),
+                  })}
+                </span>
                 <span className="min-w-0 break-all font-mono text-meta text-text-muted">
                   {r.email ?? r.profileId?.slice(0, 8) ?? "—"}
                 </span>
@@ -193,7 +220,7 @@ export async function PrivacyRequestsSection({
                 /* Relative query link — same page, locale-preserving, no
                    admin path literal outside the admin tree. */
                 <a
-                  href={`?deletionPlanFor=${r.id}#admin-privacy-requests-heading`}
+                  href={`?view=privacy&deletionPlanFor=${r.id}#admin-privacy-requests-heading`}
                   className="w-fit text-xs font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                   data-testid={`admin-privacy-plan-link-${r.id}`}
                 >
@@ -209,7 +236,7 @@ export async function PrivacyRequestsSection({
       <p className="text-meta text-text-muted" data-testid="admin-privacy-requests-note">
         {t("review.honesty")} {t("manualNote")}
       </p>
-    </section>
+    </>
   );
 }
 
@@ -261,7 +288,7 @@ async function PlanPreviewBlock({
       )}
 
       <a
-        href="?#admin-privacy-requests-heading"
+        href="?view=privacy#admin-privacy-requests-heading"
         className="w-fit text-xs font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
         data-testid="admin-privacy-plan-collapse"
       >

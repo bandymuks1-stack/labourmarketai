@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * TEAMS / BRIGADES LAYER guards (product-tree branch 13, train §8.3).
@@ -310,7 +311,7 @@ describe("app surface — reuse of the existing spine, no parallel team system",
     expect(lib).toMatch(/get_team_capability_summary_v1/);
     expect(lib).toMatch(/RPC_NOT_FOUND_CODE = "42883"/);
     expect(lib).toMatch(/applied: false/);
-    expect(page).toMatch(/teamBrigades\.applied \?/);
+    expect(page).toMatch(/teamBrigades\?\.applied \?/);
     // The empty roster card picks the agency vocabulary for a staffing
     // agency ("candidate bench") and the company one otherwise — one
     // component, one page, the variant is data.
@@ -347,7 +348,7 @@ describe("app surface — reuse of the existing spine, no parallel team system",
 });
 
 describe("i18n — teamBrigades + teamEnquiries namespaces present in every ACTIVE locale", () => {
-  for (const locale of ["en", "lt", "ru", "nl", "de"]) {
+  for (const locale of activeLocales) {
     it(`${locale} carries the full teamBrigades catalogue`, () => {
       const messages = JSON.parse(readWeb(`messages/${locale}.json`));
       const ns = messages.teamBrigades;

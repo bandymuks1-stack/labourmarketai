@@ -19,12 +19,13 @@ vi.mock("@/lib/data/worker-core", () => ({
   readWorkerCoreRow: async () => ({ ok: true, value: { id: "w-1" } }),
 }));
 
-const { JOURNAL_LIST_PAGE_SIZE, listJournalEntries, readAllPages } = await import(
+const { JOURNAL_LIST_MAX_PAGES, JOURNAL_LIST_PAGE_SIZE, listJournalEntries, listOwnJournalEntriesByIds, readAllPages } = await import(
   "./journal-list-core"
 );
 
 type Row = {
   id: string;
+  worker_id?: string;
   original_text: string;
   created_at: string;
   deleted_at: string | null;
@@ -72,7 +73,19 @@ function pagedClient(
         selects.push(s);
         return b;
       };
-      for (const m of ["eq", "order", "is", "in"]) b[m] = () => b;
+      const predicates: Array<(row: Row) => boolean> = [];
+      b.eq = (column: keyof Row, value: unknown) => {
+        predicates.push((row) => (column === "worker_id" ? row.worker_id ?? "w-1" : row[column]) === value);
+        return b;
+      };
+      b.is = b.eq;
+      b.in = (column: keyof Row, values: readonly unknown[]) => {
+        predicates.push((row) => values.includes(row[column]));
+        return b;
+      };
+      b.order = () => b;
+      const matching = () => data.filter((row) => predicates.every((predicate) => predicate(row)));
+      b.then = (resolve: (value: { data: Row[]; error: null }) => unknown) => resolve({ data: matching(), error: null });
       b.range = async (from: number, to: number) => {
         ranges.push([from, to]);
         if (opts.failSelectContaining && select.includes(opts.failSelectContaining)) {
@@ -83,14 +96,14 @@ function pagedClient(
         if (opts.failFrom !== undefined && from === opts.failFrom) {
           return { data: null, error: { message: "boom" } };
         }
-        return { data: data.slice(from, to + 1), error: null };
+        return { data: matching().slice(from, to + 1), error: null };
       };
       b.limit = async (n: number) => {
         limits.push(n);
         if (opts.failSelectContaining && select.includes(opts.failSelectContaining)) {
           return { data: null, error: { message: "undefined_column" } };
         }
-        return { data: data.slice(0, n), error: null };
+        return { data: matching().slice(0, n), error: null };
       };
       return b;
     },
@@ -98,6 +111,26 @@ function pagedClient(
   const caller = { supabase: client, userId: "u-1" } as unknown as DomainCaller;
   return { caller, ranges, limits, selects };
 }
+
+describe("exact Journal notice targets outside the diary cap", () => {
+  it("finds the older owned record and excludes deleted, replaced and foreign records", async () => {
+    const cap = JOURNAL_LIST_PAGE_SIZE * JOURNAL_LIST_MAX_PAGES;
+    const dataset = rows(cap + 5, (i) => {
+      if (i === 0) return { correction_of: `e-${cap + 3}` };
+      if (i === cap + 1) return { deleted_at: "2026-01-02T00:00:00Z" };
+      if (i === cap + 2) return { worker_id: "another-worker" };
+      if (i === cap + 4) return { superseded_by: "replacement" };
+      return {};
+    });
+    const { caller } = pagedClient(dataset);
+    const diary = await listJournalEntries(caller, { workerId: "w-1" });
+    expect(diary.ok && diary.coverage.truncated).toBe(true);
+    expect(diary.ok && diary.entries.some((row) => row.id === dataset[cap].id)).toBe(false);
+    const requestedIds = dataset.slice(cap).map((row) => row.id);
+    const selected = await listOwnJournalEntriesByIds(caller, "w-1", requestedIds);
+    expect(selected?.map((row) => row.id)).toEqual([dataset[cap].id]);
+  });
+});
 
 describe("readAllPages — the one paging loop", () => {
   it("reads until a SHORT page (a full last page is followed by one more, empty, read)", async () => {
@@ -171,6 +204,78 @@ describe("listJournalEntries — every live row, in 1000-row pages, with coverag
     expect(r.entries).toHaveLength(1197);
     expect(r.correctedOriginals.map((e) => e.id)).toEqual(["e-00009"]);
     expect(r.coverage).toEqual({ entriesRead: 1197, truncated: false });
+  });
+
+  it("a RETURNED original answered by its correction is one card: the correction (walk work-verification V-4)", async () => {
+    // Production walk 2026-10-25 (run 40209944686): after the worker answered
+    // "changes requested" with a correction, the original's card was gone from
+    // the diary. That is this rule, not a lost decision: the original keeps its
+    // decision row and rides in `correctedOriginals`; the diary (built from
+    // `entries`) lists the chain once, by its live correction.
+    const decision = { confirmation_scope: { decision: "changes_requested" }, created_at: "2026-10-25T10:00:00Z" };
+    const data = [
+      { ...rows(1)[0], id: "fix", correction_of: "orig" },
+      { ...rows(1)[0], id: "orig", journal_entry_confirmations: [decision] as never[] },
+    ];
+    const { caller } = pagedClient(data);
+    const r = await listJournalEntries(caller, { workerId: "w-1" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.entries.map((e) => e.id)).toEqual(["fix"]);
+    expect(r.correctedOriginals.map((e) => e.id)).toEqual(["orig"]);
+    expect(r.correctedOriginals[0].journal_entry_confirmations).toEqual([decision]);
+  });
+
+  it("the correction CARRIES its original's decision provenance — and the chain still counts once", async () => {
+    // Walk work-verification 2026-10-25 / PR #2786: once answered, the
+    // returned or rejected original was nowhere on screen. The list core now
+    // hands the correction's card what it answered (decision, role, date,
+    // real note) — from the rows it already read, without listing or
+    // counting the original.
+    const returned = {
+      confirmation_scope: { decision: "changes_requested", note: "nurodyk kvadratus" },
+      created_at: "2026-10-25T10:00:00Z",
+      confirmer_role: "owner",
+    };
+    const rejected = {
+      confirmation_scope: { decision: "rejected", note: "ne tas objektas" },
+      created_at: "2026-10-25T11:00:00Z",
+      confirmer_role: "owner",
+    };
+    const base = rows(1)[0];
+    const data = [
+      { ...base, id: "fix-a", correction_of: "orig-a" },
+      { ...base, id: "orig-a", journal_entry_confirmations: [returned] as never[] },
+      { ...base, id: "fix-b", correction_of: "orig-b" },
+      { ...base, id: "orig-b", journal_entry_confirmations: [rejected] as never[] },
+      { ...base, id: "plain" },
+    ];
+    const { caller } = pagedClient(data);
+    const r = await listJournalEntries(caller, { workerId: "w-1" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    // Count once: three cards, three counted entries — never five.
+    expect(r.entries.map((e) => e.id)).toEqual(["fix-a", "fix-b", "plain"]);
+    expect(r.coverage.entriesRead).toBe(3);
+    expect(r.correctedOriginals.map((e) => e.id)).toEqual(["orig-a", "orig-b"]);
+    // The provenance rides on the correction's id, and only there.
+    expect(r.correctionProvenance).toEqual({
+      "fix-a": [
+        { originalId: "orig-a", result: "changes_requested", role: "owner", at: "2026-10-25T10:00:00Z", note: "nurodyk kvadratus", automatic: false },
+      ],
+      "fix-b": [
+        { originalId: "orig-b", result: "rejected", role: "owner", at: "2026-10-25T11:00:00Z", note: "ne tas objektas", automatic: false },
+      ],
+    });
+    expect(Object.keys(r.correctionProvenance).every((id) => r.entries.some((e) => e.id === id))).toBe(true);
+    // The correction's own evidence stays its own: it inherits no decision row.
+    expect(r.entries.find((e) => e.id === "fix-a")?.journal_entry_confirmations).toEqual([]);
+  });
+
+  it("the legacy projection carries no provenance (nothing it could read)", async () => {
+    const { caller } = pagedClient(rows(3), { failSelectContaining: "superseded_by" });
+    const r = await listJournalEntries(caller, { workerId: "w-1" });
+    expect(r.ok && r.correctionProvenance).toEqual({});
   });
 
   it("a caller-bounded read is ONE `.limit()` page and says whether the bound was hit", async () => {

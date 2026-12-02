@@ -2,7 +2,7 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { FileSpreadsheet, ClipboardList } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
-import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { requireCompanyOrHistoryGrant } from "@/lib/organization-evidence/history-read-access";
 import { EvidenceImportSection } from "@/components/app/evidence-import-section";
 import { CompanyWorkHistory, CompanyPlaceHistory } from "@/components/app/organization/company-work-history";
 import { PerformingCompanyPanel } from "@/components/app/organization/performing-company-panel";
@@ -12,6 +12,12 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { HistoryQualitySection } from "@/components/app/organization/history-quality-section";
+import { HistoryDuplicateReview } from "@/components/app/organization/history-duplicate-review";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/company/history");
+
 
 /**
  * ISTORIJA — the historical import door (owner IA correction 2026-09-16,
@@ -40,7 +46,7 @@ export default async function CompanyHistoryPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await requireRoleOrRedirect(locale, "company");
+  const access = await requireCompanyOrHistoryGrant(locale);
   const sp = (await searchParams) ?? {};
   const evidenceSession =
     typeof sp.evidenceSession === "string" && sp.evidenceSession.trim() !== ""
@@ -51,6 +57,28 @@ export default async function CompanyHistoryPage({
   const org = typeof sp.org === "string" && sp.org.trim() !== "" ? sp.org.trim() : null;
   const t = await getTranslations("organizationDoors.pages.history");
   const tQuality = await getTranslations("historyQuality");
+  const tDup = await getTranslations("historyDuplicates");
+
+  // A history READ grant (20261124053000): the recorded history only. No
+  // quality fixes, duplicate decisions, performing-company panel, import,
+  // sessions, photo import or neighbour doors: those act or lead to pages the
+  // grant does not open.
+  if (access === "grant") {
+    return (
+      <div className="flex flex-col gap-6" data-testid="company-history" data-access="read-grant">
+        <header className="flex flex-col gap-1">
+          <PageTitle>{t("title")}</PageTitle>
+          <p className="text-sm text-text-secondary">{t("subtitle")}</p>
+        </header>
+        <CompanyWorkHistory locale={locale} organizationId={org} />
+        {place ? (
+          <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
+            <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />
+          </section>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6" data-testid="company-history">
@@ -70,11 +98,27 @@ export default async function CompanyHistoryPage({
           before the door for adding more. */}
       <CompanyWorkHistory locale={locale} organizationId={org} />
 
+      {/* ONE PLACE — the detail every place tile links to (`?place=` +
+          #company-place-detail): who worked there, when, what, hours. Without
+          it the tiles reloaded the same page and the people were unreachable. */}
+      {place ? (
+        <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
+          <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />
+        </section>
+      ) : null}
+
       {/* DATA QUALITY — what the import produced vs what was recognised,
           every recorded mismatch and its undo (owner 2026-10-14). */}
       <DetailsHashOpener targetId="history-quality" />
       <Fold id="history-quality" title={tQuality("title")} hint={tQuality("link")} testId="history-quality-fold">
         <HistoryQualitySection locale={locale} />
+      </Fold>
+
+      {/* POSSIBLE DUPLICATES — the organization decides record by record;
+          nothing changes automatically (owner 2026-10-21). */}
+      <DetailsHashOpener targetId="history-duplicates" />
+      <Fold id="history-duplicates" title={tDup("title")} hint={tDup("hint")} testId="history-duplicates-fold">
+        <HistoryDuplicateReview locale={locale} />
       </Fold>
 
       {/* WHO PERFORMED IT — only when this organization's books hold work that

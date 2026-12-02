@@ -43,6 +43,25 @@ export interface CheckoutSessionInput {
   readonly cancelUrl: string;
 }
 
+/**
+ * A ONE-TIME Checkout Session (payment mode) for a server-fixed amount — the
+ * organization pilot pass (lib/billing/pilot-pass-core.ts). Never a
+ * subscription; the client supplies none of these fields.
+ */
+export interface OneTimeCheckoutInput {
+  readonly amountCents: number;
+  readonly currency: string;
+  readonly productName: string;
+  readonly clientReferenceId: string;
+  readonly customerEmail?: string | null;
+  /** The payer's stored customer (cus_…): the payment joins their history and portal. */
+  readonly providerCustomerId?: string | null;
+  readonly metadata: Readonly<Record<string, string>>;
+  readonly idempotencyKey: string;
+  readonly successUrl: string;
+  readonly cancelUrl: string;
+}
+
 /** Normalized READ of one provider subscription (reconciliation / admission). */
 export interface ProviderSubscriptionView {
   readonly id: string;
@@ -75,6 +94,21 @@ export type RetrieveRawSubscriptionResult =
 
 export type ListSubscriptionsResult =
   | { ok: true; subscriptions: readonly ProviderSubscriptionView[] }
+  | { ok: false; reason: string };
+
+/**
+ * READ-ONLY tax evidence sources (Stripe Tax, owner order 2026-10-23): the
+ * Checkout Session re-read WITH its tax breakdown (a webhook payload never
+ * carries `total_details.breakdown` — it is expand-only), and the customer's
+ * tax ids with their current verification status. Either part may be null when
+ * not asked for or not found.
+ */
+export type TaxEvidenceSourcesResult =
+  | {
+      ok: true;
+      session: Record<string, unknown> | null;
+      taxIds: readonly Record<string, unknown>[] | null;
+    }
   | { ok: false; reason: string };
 
 export type CheckoutSessionResult =
@@ -117,6 +151,10 @@ export interface BillingProvider {
   createCheckoutSession(
     input: CheckoutSessionInput,
   ): Promise<CheckoutSessionResult>;
+  /** One-time payment session (the organization pilot pass). */
+  createOneTimeCheckoutSession?(
+    input: OneTimeCheckoutInput,
+  ): Promise<CheckoutSessionResult>;
   /** Create a provider TEST customer for a profile (canonical metadata). */
   createCustomer(input: CreateCustomerInput): Promise<CreateCustomerResult>;
   /** Create a Customer Portal session for the caller's OWN customer. */
@@ -136,6 +174,15 @@ export interface BillingProvider {
   retrieveSubscriptionRaw(providerSubscriptionId: string): Promise<RetrieveRawSubscriptionResult>;
   /** READ-ONLY: every subscription (any status) of one provider customer. */
   listCustomerSubscriptions(providerCustomerId: string): Promise<ListSubscriptionsResult>;
+  /**
+   * READ-ONLY (Stripe Tax): the session with its tax breakdown and the
+   * customer's tax ids. Optional — the noop provider has none; never creates,
+   * updates or charges anything.
+   */
+  retrieveTaxEvidenceSources?(input: {
+    readonly sessionId?: string | null;
+    readonly customerId?: string | null;
+  }): Promise<TaxEvidenceSourcesResult>;
 }
 
 /**

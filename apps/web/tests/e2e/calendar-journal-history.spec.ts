@@ -57,16 +57,26 @@ const composer = (page: Page) => page.getByPlaceholder(/Parašyk/i).first();
 const dateField = (page: Page) => page.locator('input[type="date"]').first();
 
 async function saveThroughConfirm(page: Page): Promise<void> {
-  // preview -> explicit confirm: the first "Išsaugoti" shows "Patvirtinti
-  // įrašą?", the second commits. Never auto-confirm in product code; the test
-  // simply performs both human steps.
-  for (let i = 0; i < 3; i++) {
-    const save = page.getByRole("button", { name: /^Išsaugoti$/ }).last();
-    if ((await save.count()) === 0) break;
-    await save.click();
-    await page.waitForTimeout(2_000);
-    if ((await page.getByText(/Patvirtinti įrašą/i).count()) === 0) break;
-  }
+  // preview -> explicit confirm: "Toliau" shows "Patvirtinti įrašą?", and
+  // "Išsaugoti" commits (the first button saves nothing, so it no longer
+  // says "Išsaugoti" — activation audit fix #5). Never auto-confirm in
+  // product code; the test simply performs both human steps.
+  //
+  // It WAITS FOR EACH STEP instead of sleeping a fixed 2 s. The old loop
+  // read "no confirm prompt after 2 s" as "already saved" and stopped, so on
+  // a loaded machine (the prompt arriving at 2.5 s) nothing was committed and
+  // the read-back later failed as if the entry had been lost (isolated run
+  // 2026-10-16: no row in journal_entries for that marker).
+  const next = () => page.getByRole("button", { name: /^Toliau$/ }).last();
+  const save = () => page.getByRole("button", { name: /^Išsaugoti$/ }).last();
+  const confirmStep = page.getByText(/Patvirtinti įrašą/i);
+  const done = page.locator('[data-testid="worklog-done"]');
+  await next().click();
+  await expect(confirmStep.or(done).first()).toBeVisible({ timeout: 30_000 });
+  if (!(await done.isVisible())) await save().click();
+  await expect(done, "the work-log save never reached its saved state").toBeVisible({
+    timeout: 30_000,
+  });
 }
 
 test.describe("Calendar — a past journal day is visible and reachable", () => {
@@ -88,30 +98,41 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
     // but the first run of this spec produced no row at all from it — so the
     // journey is driven the way the working intake spec drives it, rather than
     // asserting against a flow that looks right and saves nothing.
-    await page.goto("/lt/dashboard");
-    await composer(page).fill("Užpildyk darbo žurnalą");
-    await composer(page).press("Enter");
-    await expect(dateField(page)).toBeVisible({ timeout: 30_000 });
-    await dateField(page).fill(workDay);
-    await page.locator('input[type="text"]').first().fill(site);
-    await page.locator("textarea").first().fill(`Betonavau pamatus. ${marker}`);
-    await saveThroughConfirm(page);
+    const record = async (text: string) => {
+      await page.goto("/lt/dashboard");
+      await composer(page).fill("Užpildyk darbo žurnalą");
+      await composer(page).press("Enter");
+      await expect(dateField(page)).toBeVisible({ timeout: 30_000 });
+      await dateField(page).fill(workDay);
+      await page.locator('input[type="text"]').first().fill(site);
+      await page.locator("textarea").first().fill(text);
+      await saveThroughConfirm(page);
+    };
+    const otherMarker = `E2E-KITAS-${Date.now()}`;
+    await record(`Betonavau pamatus. ${marker}`);
+    await record(`Tvarkiau įrankius. ${otherMarker}`);
 
     // ── the month the work HAPPENED in — today is outside this grid ─────────
     await page.goto(`/lt/dashboard/planning?view=month&date=${workDay}`);
-    await expect(page.locator('[data-testid="planning-month"]')).toBeVisible();
+    // Scoped to <main>. The page streams in through a hidden `<div id="S:n">`
+    // that Next.js swaps into place; for that moment a second, hidden copy of
+    // the month section exists outside <main>, and an unscoped locator fails
+    // strict mode at once (isolated run 2026-10-16). The person reads <main>;
+    // so does the test.
+    const main = page.getByRole("main");
+    await expect(main.locator('[data-testid="planning-month"]')).toBeVisible();
 
     // THE REGRESSION, DIRECTLY: the day carries a JOURNAL mark, not merely a
     // count. Before the fix the entry was not even read for this range.
     await expect(
-      page.locator(`[data-testid="planning-month-journal-${workDay}"]`),
+      main.locator(`[data-testid="planning-month-journal-${workDay}"]`),
     ).toBeVisible();
 
     // The legend is what makes the mark mean something to a reader.
-    await expect(page.locator('[data-testid="planning-month-legend"]')).toBeVisible();
+    await expect(main.locator('[data-testid="planning-month-legend"]')).toBeVisible();
 
     // ── open the day and read what was recorded ─────────────────────────────
-    await page.locator(`[data-testid="planning-month-cell-${workDay}"]`).click();
+    await main.locator(`[data-testid="planning-month-cell-${workDay}"]`).click();
     await page.waitForURL(new RegExp(`view=day.*date=${workDay}`), { timeout: 30_000 });
     const dayView = page.locator('[data-testid="planning-day-view"]');
     await expect(dayView).toBeVisible();
@@ -143,6 +164,23 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
     );
     await expect(dayCell).toBeVisible();
     await expect(dayCell).toHaveAttribute("data-state", "selected");
+
+    const dayGroup = main.getByTestId("journal-day-group");
+    const entryCard = (text: string) => dayGroup.locator('[data-testid^="journal-entry-card-"]').filter({ hasText: text });
+    await expect(entryCard(marker)).toBeVisible();
+    await expect(entryCard(otherMarker)).toBeVisible();
+    const entryId = (await entryCard(marker).getAttribute("data-testid"))?.replace("journal-entry-card-", "");
+    expect(entryId).toBeTruthy();
+
+    await page.goto(`/lt/dashboard/journal?date=${workDay}&entry=${entryId}#journal-focused-records`);
+    await expect(main.locator("#journal-focused-records")).toBeVisible();
+    await expect(entryCard(marker)).toBeVisible();
+    await expect(main.getByText(otherMarker, { exact: false })).toHaveCount(0);
+
+    const missing = "10000000-0000-0000-0000-000000000000";
+    await page.goto(`/lt/dashboard/journal?date=${workDay}&entry=${missing}#journal-focused-records`);
+    await expect(main.locator("#journal-focused-records")).toBeVisible();
+    await expect(main.getByTestId("journal-day-group")).toHaveCount(0);
   });
 
   test("the forward-only agenda offers a way into past days", async ({ page }) => {
@@ -151,8 +189,11 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
     // was a dead end rather than a door. (The month grid is the default view
     // since 2026-09-28; the agenda is one tap away.)
     await loginAsWorker(page);
-    await page.goto("/lt/dashboard/planning?view=agenda");
-    const link = page.locator('[data-testid="planning-past-link"]');
+    await page.goto("/lt/dashboard/planning");
+    await expect(page.getByTestId("planning-view-month")).toHaveAttribute("aria-current", "true");
+    await page.getByTestId("planning-view-agenda").click();
+    await expect(page.getByTestId("planning-view-agenda")).toHaveAttribute("aria-current", "true");
+    const link = page.getByRole("main").locator('[data-testid="planning-past-link"]');
     await expect(link).toBeVisible();
 
     // It is a real touch target, like every other control in this toolbar.
@@ -162,7 +203,9 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
 
     await link.click();
     await page.waitForURL(/view=month/, { timeout: 30_000 });
-    await expect(page.locator('[data-testid="planning-month"]')).toBeVisible();
+    await expect(
+      page.getByRole("main").locator('[data-testid="planning-month"]'),
+    ).toBeVisible();
   });
 
   test("every calendar toolbar control meets the 44px touch minimum", async ({
@@ -176,7 +219,10 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
     for (const width of [320, 360, 375, 390, 412]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/lt/dashboard/planning?view=month");
-      await expect(page.locator('[data-testid="planning-views"]')).toBeVisible();
+      // The browser measurement skips hidden controls.
+      await expect(
+        page.getByRole("main").locator('[data-testid="planning-views"]'),
+      ).toBeVisible();
 
       const tooSmall = await page.evaluate(() => {
         const bad: string[] = [];
@@ -188,10 +234,11 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
           '[data-testid="planning-filters"] a',
         ].join(",");
         for (const el of document.querySelectorAll(sel)) {
+          if (!el.getClientRects().length) continue;
           const r = el.getBoundingClientRect();
-          if (r.height > 0 && r.height < 44) {
+          if (r.height < 44 || r.width < 44) {
             bad.push(
-              `${el.getAttribute("data-testid") ?? el.tagName}:${Math.round(r.height)}`,
+              `${el.getAttribute("data-testid") ?? el.tagName}:${r.width.toFixed(1)}x${r.height.toFixed(1)}`,
             );
           }
         }

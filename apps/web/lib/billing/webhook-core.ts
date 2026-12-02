@@ -5,6 +5,8 @@
  * mode + idempotency around this, and persists via the service-role store.
  */
 
+import { summarizePilotPassSession } from "@/lib/billing/pilot-pass-core";
+
 export type SubStatus =
   | "none"
   | "trialing"
@@ -42,6 +44,10 @@ const HANDLED = new Set([
   // state is touched). Delivered only if the endpoint subscribes to it; the
   // local window closes the operation regardless.
   "checkout.session.expired",
+  // Stripe Tax (owner order 2026-10-23): the asynchronous VIES/HMRC result of a
+  // collected VAT id. Moves no subscription state — it records the
+  // verification on the tax evidence rows (lib/billing/tax-evidence-apply.ts).
+  "customer.tax_id.updated",
 ]);
 
 export function isHandledEventType(type: string): boolean {
@@ -120,6 +126,12 @@ export interface SubscriptionUpsert {
   providerPriceId?: string | null;
   unitAmountCents?: number | null;
   currency?: string | null;
+  /**
+   * The payment outcome already known when the row is written. A paid
+   * one-time session (the pilot pass) carries it itself: its invoice names no
+   * subscription, so no invoice event can ever set it afterwards.
+   */
+  lastPaymentStatus?: PaymentStatus | null;
   /**
    * "link" = checkout.session.completed (knows ids, not state — never
    * regresses an existing row's status); default "subscription".
@@ -409,6 +421,9 @@ export function summarizeRecordedEvent(
     const d = parseDisputeObject(obj);
     return d ? { ...d } : null;
   }
+  // The organization pilot pass: the database row itself shows what was paid,
+  // by which organization, in which mode, for which plan (pilot-pass-core).
+  if (type === "checkout.session.completed") return summarizePilotPassSession(obj);
   return null;
 }
 

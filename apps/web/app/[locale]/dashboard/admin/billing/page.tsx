@@ -11,8 +11,14 @@ import {
 } from "@/lib/billing/readiness";
 import { AdminPilotGrantForm } from "@/components/app/admin-pilot-grant-form";
 import { AdminLmcPanel } from "@/components/app/admin-lmc-panel";
+import { AdminTaxReviewSection } from "@/components/app/admin-tax-review-section";
 import { BillingTestCheckout } from "@/components/marketing/billing-test-checkout";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/admin/billing");
+
 
 /**
  * Admin billing center (Stripe sprint PR6). Shows the billing config state
@@ -177,6 +183,10 @@ export default async function AdminBillingPage({
           </ul>
         )}
       </section>
+
+      {/* Stripe Tax review list (owner order 2026-10-23): rows the webhook's
+          review rules flagged; read-only except "mark reviewed". */}
+      <AdminTaxReviewSection locale={locale} />
 
       {/* Stripe TEST checkout — moved here from the public /pricing page
           (launch repair Scope C): test checkout is internal-only, behind

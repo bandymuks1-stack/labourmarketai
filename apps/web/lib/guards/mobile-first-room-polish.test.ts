@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { PEOPLE_MENU_HREF } from "@/lib/navigation/work-areas";
 
 /**
  * Mobile-first room polish (v1). After the room-based IA reset, each room must
@@ -71,7 +72,7 @@ describe("ŠIANDIEN reads as one clear page on a phone (IA 2026-09-13 §5)", () 
     const screen = read("components/app/today/today-screen.tsx");
     const header = screen.indexOf('data-testid="today-header"');
     const waiting = screen.indexOf("<HomeWaiting");
-    const others = ["<EmployerVisibilityAsk", "<HomeRunning", "<HomeBecause", "<HomeOutside"].map((m) =>
+    const others = ["<HomeEmployerVisibility", "<HomeRunning", "<HomeBecause", "<HomeOutside"].map((m) =>
       screen.indexOf(m),
     );
     expect(waiting).toBeGreaterThan(header);
@@ -86,8 +87,16 @@ describe("ŠIANDIEN reads as one clear page on a phone (IA 2026-09-13 §5)", () 
     }
   });
 
-  it("the worker bar keeps the primitive's tap height", () => {
-    expect(read("components/app/bottom-nav.tsx")).toMatch(/h-16 flex-col/);
+  it("the phone navigation keeps a generous tap height", () => {
+    const header = read("components/app/conversation/chat/conversation-header.tsx");
+    const opener = header.match(/<Link\b[^>]*href=\{dashboardGoalHref\("menu"\)\}[^>]*>/)?.[0];
+    expect(opener).toMatch(/className=\{phone \? cn\("[^"]*\bmin-h-11\b/);
+    const tile = header.match(/<AreaLink\b[\s\S]*?className=\{cn\(([\s\S]*?)\)\}>/)?.[0];
+    expect(PEOPLE_MENU_HREF).toBe("/dashboard/company/people?view=menu");
+    expect(tile).toContain("href={menuAreaHref(item)}");
+    expect(read("lib/navigation/dashboard-menu-areas.ts")).toContain('item.id === "area:people" ? PEOPLE_MENU_HREF : item.href');
+    expect(tile).toMatch(/\bmin-h-20\b/);
+    expect(tile).toMatch(/\bmin-h-11\b/);
   });
 });
 

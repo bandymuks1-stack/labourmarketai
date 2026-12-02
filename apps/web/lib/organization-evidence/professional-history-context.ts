@@ -89,6 +89,12 @@ export interface HistoryContextInput {
   readonly supplierOrganizationId: string | null;
   readonly sourceKind: string | null;
   readonly rowOrigin: string | null;
+  /** The source's own dataset label, verbatim (`source_fact.source_sheet`,
+   *  e.g. the sheet name "Vivat Rex PL"): the entity-at-the-time provenance
+   *  that places a record in a stated business period (decision 2026-09-30).
+   *  Data only — a surface names a PERIOD it resolved from it, never the raw
+   *  label (a sheet may be named after a person). */
+  readonly sourceLabel?: string | null;
   /** The record's REPORTED (base) state, before any lifecycle event. */
   readonly reportedState: string | null;
   readonly attestation: { readonly role: string | null; readonly self: boolean } | null;
@@ -133,6 +139,9 @@ export interface HistoryContext {
     readonly supplierName: string | null;
     /** Rebuilt from an earlier record, not entered as it happened. */
     readonly reconstructed: boolean;
+    /** The source's dataset label as the record carries it (see
+     *  `HistoryContextInput.sourceLabel`); null when the source had none. */
+    readonly label: string | null;
   };
   readonly proof: {
     /** Distinct facts that hold. Empty = nobody has said anything yet. */
@@ -227,6 +236,25 @@ export function deriveHistoryProof(input: {
   };
 }
 
+/**
+ * THE PROJECT A RECORD BELONGS TO — the record's own link, else the project
+ * of the work object (site) it was recorded at (owner addendum 2026-11-23: a
+ * fact recorded once is used by every related function). An imported history
+ * can carry `project_id = NULL` on every record while each record's work
+ * object belongs to a project: the link exists THROUGH the work object, and
+ * every reader resolves it the same way. Read-time only: nothing is
+ * back-filled, and a work object without a project leaves the record without
+ * one (never guessed from a name or free text).
+ */
+export function recordProjectId(
+  record: { readonly projectId: string | null; readonly workObjectId: string | null },
+  projectOfObject: ReadonlyMap<string, string | null>,
+): string | null {
+  if (record.projectId) return record.projectId;
+  if (!record.workObjectId) return null;
+  return projectOfObject.get(record.workObjectId) ?? null;
+}
+
 export function buildHistoryContext(i: HistoryContextInput): HistoryContext {
   const projectName = clean(i.projectName);
   const project = i.projectId && projectName ? { id: i.projectId, name: projectName } : null;
@@ -291,6 +319,7 @@ export function buildHistoryContext(i: HistoryContextInput): HistoryContext {
         ? clean(i.organizationNames?.get(i.supplierOrganizationId))
         : null,
       reconstructed,
+      label: clean(i.sourceLabel ?? null),
     },
     proof,
     hasDetail,

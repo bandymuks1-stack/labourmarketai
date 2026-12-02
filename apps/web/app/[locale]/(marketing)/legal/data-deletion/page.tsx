@@ -64,7 +64,7 @@ export default async function DataDeletionPage({
       className="mx-auto max-w-3xl px-6 py-16 sm:px-12"
       data-testid="legal-data-deletion"
     >
-      <h1 className="font-display text-4xl font-bold tracking-tightest text-text-primary">
+      <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary break-words hyphens-auto sm:text-4xl">
         {t("title")}
       </h1>
 
@@ -104,13 +104,13 @@ export default async function DataDeletionPage({
         </p>
       </section>
 
-      <nav aria-label={t("relatedLabel")} className="mt-10 flex flex-wrap gap-x-6 gap-y-2">
-        <Link href="/legal/privacy" className="text-sm text-text-secondary hover:text-text-primary">
+      <nav aria-label={t("relatedLabel")} className="mt-10 flex flex-wrap gap-x-6">
+        <Link href="/legal/privacy" className="inline-flex min-h-11 items-center text-sm text-text-secondary hover:text-text-primary">
           {t("relatedPrivacy")} →
         </Link>
         <Link
           href="/legal/data-access"
-          className="text-sm text-text-secondary hover:text-text-primary"
+          className="inline-flex min-h-11 items-center text-sm text-text-secondary hover:text-text-primary"
         >
           {t("relatedDataAccess")} →
         </Link>

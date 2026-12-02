@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * R-4, GREEN half (2026-09-19 completion window).
@@ -44,8 +45,14 @@ describe("R-4 GREEN — the read: governance members without a reviewer engageme
     expect(panel).toMatch(/viewerIsRegisteredOwner && governanceWithoutReviewer\.length > 0/);
   });
 
-  it("is a read only — the model writes nothing and calls no RPC", () => {
-    expect(model).not.toMatch(/\.rpc\(|\.insert\(|\.update\(|\.upsert\(|\.delete\(/);
+  it("keeps the ordinary reader RPC-free and limits the focused reader to existing authority reads", () => {
+    expect(model).not.toMatch(/\.insert\(|\.update\(|\.upsert\(|\.delete\(/);
+    const focused = model.indexOf("export async function readOrgMemberReviewSelection");
+    expect(focused).toBeGreaterThan(0);
+    expect(model.slice(0, focused)).not.toContain(".rpc(");
+    expect([...model.slice(focused).matchAll(/\.rpc\(("[^"]+")/g)].map((call) => call[1]))
+      .toEqual(['"manages_organization"', '"is_admin"']);
+    expect(model.slice(focused).match(/\.rpc\(/g)).toHaveLength(2);
   });
 });
 
@@ -76,7 +83,7 @@ describe("R-4 GREEN — the refusal names its real reason", () => {
   it("copy exists in every active locale: panel labels, membership role names and the refusal", () => {
     expect(labels).toMatch(/authorityTitle: tOrg\("authority\.title"\)/);
     expect(labels).toMatch(/external_manager: tOrg\("roles\.external_manager"\)/);
-    for (const loc of ["en", "lt", "ru", "nl", "de"]) {
+    for (const loc of activeLocales) {
       const main = JSON.parse(read(`messages/${loc}.json`)).orgMembers;
       for (const k of ["title", "intro", "grant", "granted"]) {
         expect(typeof main.authority[k], `${loc}.authority.${k}`).toBe("string");

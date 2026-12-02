@@ -1,8 +1,14 @@
 import "server-only";
+import { readCorrectedOriginalIds } from "@/lib/journal/corrected-originals-read";
+import { withStandingConfirmation } from "@/lib/evidence/skill-confirmation-standing";
+import { readOwnStandingConfirmedSkillIds } from "@/lib/evidence/skill-confirmation-standing-read";
 
-import { EMPLOYER_BASIS_OR_FILTER } from "@/lib/journal/review-status";
+import { countConfirmedEntries, type ConfirmableEntryRow } from "@/lib/journal/review-status";
 import { withHistoricalOrgNames } from "@/lib/company/historical-org-names";
 import { cache } from "react";
+import { getTranslations } from "next-intl/server";
+import { countDeclaredSkills } from "@/lib/cv-export/skill-presentation";
+import { mapClaimLabelsToCatalogSlugs } from "@/lib/profile/claim-catalog-promotion";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth/session-profile";
@@ -89,7 +95,7 @@ export interface WorkerPlayerCard {
   /** Work-journal entries the worker has recorded (their own evidence). */
   evidenceEntries: number;
   /** New unread work/safety instructions needing attention. */
-  attentionInstructions: number;
+  attentionInstructions: number | null;
   /** Whether the worker has confirmed their work card. */
   workCardConfirmed: boolean;
   /** Manager-confirmed skills (worker_skills.verified = true) — the ONLY
@@ -205,8 +211,15 @@ type VerifiedSkillsRead =
   | { readonly status: "ok"; readonly badges: VerifiedSkillBadge[] }
   | { readonly status: "unavailable" };
 
+/** The card shows at most this many confirmed-skill badges. */
+const VERIFIED_BADGE_LIMIT = 12;
+
 /**
- * Verified (manager-confirmed) skills + their icons. A failed SKILL read is
+ * Verified (manager-confirmed) skills + their icons — ONLY confirmations that
+ * still STAND (lib/evidence/skill-confirmation-standing.ts): a confirmation
+ * whose work was later rejected, corrected or deleted, or one the person made
+ * on their own skill, is not a badge. A standing read that failed is
+ * `unavailable`, never an empty "none confirmed yet". A failed SKILL read is
  * `unavailable` (identity truth: it used to return `[]`, and the card then
  * said "none confirmed yet" about a read that never happened). A failed
  * ICON read only drops the icons — the icon is decoration, the skill is the
@@ -219,17 +232,25 @@ async function verifiedSkillBadges(
   try {
     const { data: rows, error } = await asAny(supabase)
       .from("worker_skills")
-      .select("skill_id, skills(slug)")
+      .select("skill_id, verified, verified_by, verified_at, skills(slug)")
       .eq("worker_id", workerId)
-      .eq("verified", true)
-      .limit(12);
+      .eq("verified", true);
     if (error) return { status: "unavailable" };
-    const skills = ((rows ?? []) as {
+    const recorded = (rows ?? []) as {
       skill_id: string | null;
+      verified: boolean | null;
+      verified_by: string | null;
+      verified_at?: string | null;
       skills: { slug: string | null } | null;
-    }[])
+    }[];
+    if (recorded.length === 0) return { status: "ok", badges: [] };
+    const standing = await readOwnStandingConfirmedSkillIds(workerId);
+    if (standing === null) return { status: "unavailable" };
+    const skills = withStandingConfirmation(recorded, standing)
+      .filter((r) => r.verified)
       .map((r) => ({ id: r.skill_id, slug: r.skills?.slug ?? null }))
-      .filter((s): s is { id: string; slug: string } => !!s.id && !!s.slug);
+      .filter((s): s is { id: string; slug: string } => !!s.id && !!s.slug)
+      .slice(0, VERIFIED_BADGE_LIMIT);
     if (skills.length === 0) return { status: "ok", badges: [] };
 
     const { data: iconRows } = await asAny(supabase)
@@ -277,28 +298,45 @@ async function declaredSkillsUnionCount(
   profileId: string,
   skillRows: readonly WorkerSkillRow[],
 ): Promise<{ count: number; status: "ok" | "unavailable" }> {
-  const norm = (s: string): string =>
-    s.toLowerCase().replace(/\s+/g, " ").trim();
-  const labels = new Set<string>();
+  // ONE counting rule (audit CV-16): the number is the items the skills list
+  // shows, by `presentSkills`. This used to dedup claim labels against
+  // catalogue SLUGS, so a claim in the person's own language never met the
+  // skill it names and was counted a second time.
+  const labels: string[] = [];
   let status: "ok" | "unavailable" = "ok";
   try {
     const { data: claims, error } = await asAny(supabase)
       .from("profile_skill_claims")
-      .select("normalized_label")
+      .select("label")
       .eq("profile_id", profileId);
     if (error) status = "unavailable";
-    for (const c of (claims ?? []) as { normalized_label: string | null }[]) {
-      if (c.normalized_label) labels.add(norm(c.normalized_label));
+    for (const c of (claims ?? []) as { label: string | null }[]) {
+      if (c.label) labels.push(c.label);
     }
   } catch {
     // Keep whatever we have, but say the total is not known.
     status = "unavailable";
   }
-  for (const r of skillRows) {
-    const label = r.skills?.slug ?? r.skill_id;
-    if (label) labels.add(norm(String(label)));
+  let nameOf = (slug: string): string => slug;
+  try {
+    const tSkill = await getTranslations("skillNames");
+    nameOf = (slug) => (tSkill.has(slug) ? tSkill(slug) : slug);
+  } catch {
+    // No request locale (a job, a test): slugs still count once each.
   }
-  return { count: labels.size, status };
+  const mapped = mapClaimLabelsToCatalogSlugs(labels);
+  const count = countDeclaredSkills({
+    slugs: skillRows
+      .map((r) => r.skills?.slug ?? r.skill_id)
+      .filter((x): x is string => typeof x === "string" && x !== ""),
+    claims: labels.map((label) => ({
+      label,
+      origin: "profile" as const,
+      mappedSlugs: mapped.get(label.trim()) ?? [],
+    })),
+    nameOf,
+  });
+  return { count, status };
 }
 
 /**
@@ -365,10 +403,14 @@ async function ownNewestConfirmations(
   }
 }
 
-/** Manager confirmations on the worker's own entries. 0 on any error. */
+/**
+ * Entries of the worker's that someone else confirmed: employer decisions only (decision
+ * 0018), never the person's own (EVID-2). 0 on any error.
+ */
 async function ownConfirmationsCount(
   supabase: SupabaseClient,
   workerId: string,
+  subjectProfileId: string,
 ): Promise<number> {
   try {
     // LIVE ONLY — a confirmation on a retracted or superseded entry is not a
@@ -376,18 +418,12 @@ async function ownConfirmationsCount(
     // adjacent read four lines down had already been filtering `deleted_at`:
     // one file, two answers to the same question.
     const { data: entryRows } = await liveJournalEntriesOnly(
-      asAny(supabase).from("journal_entries").select("id").eq("worker_id", workerId),
-    );
-    const ids = ((entryRows ?? []) as { id: string }[]).map((e) => e.id);
-    if (ids.length === 0) return 0;
-    return await safeCount(
       asAny(supabase)
-        .from("journal_entry_confirmations")
-        .select("id", { count: "exact", head: true })
-        .in("entry_id", ids)
-        // Manager confirmations only (decision 0018).
-        .or(EMPLOYER_BASIS_OR_FILTER),
+        .from("journal_entries")
+        .select("id, correction_of, journal_entry_confirmations(confirmation_scope, created_at, confirmer_id)")
+        .eq("worker_id", workerId),
     );
+    return countConfirmedEntries((entryRows ?? []) as ConfirmableEntryRow[], subjectProfileId);
   } catch {
     return 0;
   }
@@ -433,15 +469,24 @@ async function journalSkillLinkSlugs(
   workerId: string,
 ): Promise<{ slug: string | null }[]> {
   try {
-    const { data, error } = await asAny(supabase)
-      .from("journal_entry_skills")
-      .select("skills(slug)")
-      .eq("worker_id", workerId)
-      .limit(2000);
-    if (error || !Array.isArray(data)) return [];
-    return (data as { skills: { slug: string | null } | null }[]).map((r) => ({
-      slug: r.skills?.slug ?? null,
-    }));
+    const [{ data, error }, corrected] = await Promise.all([
+      asAny(supabase)
+        .from("journal_entry_skills")
+        // LIVE entries only: a deleted or superseded entry is no longer
+        // evidence (its skill links are kept for history, not counted).
+        .select("journal_entry_id, skills(slug), journal_entries!inner(deleted_at, superseded_by)")
+        .eq("worker_id", workerId)
+        .is("journal_entries.deleted_at", null)
+        .is("journal_entries.superseded_by", null)
+        .limit(1000),
+      readCorrectedOriginalIds(supabase, workerId),
+    ]);
+    if (error || !Array.isArray(data) || corrected === null) return [];
+    // Counted once: a confirmed original that a live correction replaces is
+    // not evidence a second time (and not for a skill the correction dropped).
+    return (data as { journal_entry_id: string; skills: { slug: string | null } | null }[])
+      .filter((r) => !corrected.has(r.journal_entry_id))
+      .map((r) => ({ slug: r.skills?.slug ?? null }));
   } catch {
     return [];
   }
@@ -534,12 +579,12 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
       : Promise.resolve(0),
     listAttentionInstructions()
       .then((x) => x.length)
-      .catch(() => 0),
+      .catch(() => null),
     workerId
       ? verifiedSkillBadges(supabase, workerId)
       : Promise.resolve<VerifiedSkillsRead>({ status: "ok", badges: [] }),
     workerId
-      ? ownConfirmationsCount(supabase, workerId)
+      ? ownConfirmationsCount(supabase, workerId, user.id)
       : Promise.resolve(0),
     // Primary profession from the ONE cached profession read (was its own
     // `is_primary = true` select — one of 4 identical ones per navigation).

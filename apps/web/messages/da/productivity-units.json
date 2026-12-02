@@ -1,16 +1,16 @@
 {
-  "minutes": "[EN] minutes",
-  "hours": "[EN] hours",
-  "days": "[EN] days",
+  "minutes": "minutter",
+  "hours": "timer",
+  "days": "dage",
   "square_meters": "m²",
   "meters": "m",
-  "pieces": "[EN] pcs",
+  "pieces": "stk.",
   "kilograms": "kg",
-  "packages": "[EN] packages",
-  "box_per_day": "[EN] boxes/day",
-  "square_meters_per_day": "[EN] m²/day",
+  "packages": "pakker",
+  "box_per_day": "kasser/dag",
+  "square_meters_per_day": "m²/dag",
   "kilometers": "km",
-  "pallets": "[EN]pallets",
-  "covers": "[EN]covers",
-  "cases": "[EN]cases"
+  "pallets": "paller",
+  "covers": "kuverter",
+  "cases": "sager"
 }

@@ -10,9 +10,26 @@ import { getTranslations } from "next-intl/server";
 import { outboundLinkOrigin } from "@/lib/domain/canonical";
 import { createClient } from "@/lib/supabase/server";
 import {
+  stampReferralItemApplied,
+  readMyReferralByInvitation,
+  readProfileSnapshot,
+} from "@/lib/invitations/my-referral-context";
+import { addOwnProfession, addWorkerDirection, setPrimaryProfessionBySlug } from "@/lib/worker/actions";
+import {
+  applyReferralDecision,
+  findDeclaredItem,
+  isProfessionItemKey,
+  pickedRegistryTrade,
+  type ReferralApplyOutcome,
+} from "@/lib/invitations/referral-profile-apply";
+import { saveProfileSkillClaims } from "@/lib/profile/profile-skill-claims";
+import { promoteConfirmedClaimsAction } from "@/lib/profile/claim-catalog-promotion-actions";
+import { parseWorkerLanguageLevel } from "@/lib/worker/worker-languages-model";
+import {
   isTransactionalEmailConfigured,
 } from "@/lib/email/transactional";
 import { guardedSendTransactionalEmail } from "@/lib/email/send-ledger-store";
+import { recordDeliveryAttempt } from "@/lib/invitations/delivery-attempts";
 import {
   buildInvitationBody,
   buildInvitationSubject,
@@ -29,6 +46,7 @@ import {
   parseEmailList,
   REVIEW_ITEM_KEY_RX,
   type InvitationType,
+  type ReviewDecision,
 } from "@/lib/invitations/model";
 import {
   emitDemandInterestNotification,
@@ -264,8 +282,15 @@ export async function createAndSendInvitations(input: {
       text: buildInvitationBody(tEmail, {
         link: inviteLink,
         personalMessage: input.personalMessage ?? null,
+        // create_invitation_v1 keeps the table default: now() + 14 days.
+        validDays: DEFAULT_INVITATION_EXPIRY_DAYS,
       }),
     }, { kind: "invitation", organizationId: input.organizationId ?? null });
+    if (sendResult.status === "suppressed_synthetic_address") {
+      // Never mailed by design (synthetic QA plus-address): the link is the result.
+      results.push({ email, outcome: "created", invitationId, inviteLink });
+      continue;
+    }
     const deliveryOutcome =
       sendResult.status === "sent" ? "sent" : "delivery_failed";
     // Record the TRUTHFUL provider result (never 'sent' without an ack).
@@ -284,6 +309,9 @@ export async function createAndSendInvitations(input: {
         markRes.error.message,
       );
     }
+    // WHY it failed (reason code + class), never the address. No automatic
+    // retry here: the inviter sees `delivery_failed` and can resend.
+    await recordDeliveryAttempt({ invitationId, path: "create", result: sendResult, attempts: 1, autoRetry: false });
     results.push({
       email,
       outcome: sendResult.status === "sent" ? "sent" : "delivery_failed",
@@ -309,7 +337,7 @@ export async function createAndSendInvitations(input: {
 export type SimpleInvitationResult =
   | { status: "needs-migration" }
   | { status: "not-authed" }
-  | { status: "ok"; outcome: string; inviteLink?: string };
+  | { status: "ok"; outcome: string; inviteLink?: string; profile?: ReferralApplyOutcome };
 
 export async function revokeInvitationAction(input: {
   invitationId: string;
@@ -380,11 +408,25 @@ export async function resendInvitationAction(input: {
       text: buildInvitationBody(tEmail, {
         link: inviteLink,
         personalMessage: input.personalMessage ?? null,
+        // resend_invitation_v1 sets expires_at = now() + 14 days.
+        validDays: DEFAULT_INVITATION_EXPIRY_DAYS,
       }),
     }, { kind: "invitation" });
+    if (sendResult.status === "suppressed_synthetic_address") {
+      // Never mailed by design (synthetic QA plus-address): the new link is the result.
+      revalidatePath(`/${input.locale}/dashboard/network`);
+      return { status: "ok", outcome: "created", inviteLink };
+    }
     await asAny(supabase).rpc("mark_invitation_delivery_v1", {
       p_invitation_id: input.invitationId,
       p_outcome: sendResult.status === "sent" ? "sent" : "delivery_failed",
+    });
+    await recordDeliveryAttempt({
+      invitationId: input.invitationId,
+      path: "resend",
+      result: sendResult,
+      attempts: 1,
+      autoRetry: false,
     });
     revalidatePath(`/${input.locale}/dashboard/network`);
     return {
@@ -460,6 +502,7 @@ async function afterInvitationAccepted(args: {
   if (data?.relationship === "interest_recorded" && data?.relationship_id) {
     await emitDemandInterestNotification({
       signalId: String(data.relationship_id),
+      requestId: typeof data.target_request_id === "string" ? data.target_request_id : undefined,
       ownerProfileId: (data?.inviter_profile_id ?? null) as string | null,
       actorProfileId: userId,
       country: null,
@@ -769,22 +812,32 @@ export async function createShareableInvitationAction(input: {
     text: buildInvitationBody(tEmail, {
       link: inviteLink,
       personalMessage: input.personalMessage ?? null,
+      validDays: expiresInDays,
     }),
   }, { kind: "invitation", organizationId: input.organizationId ?? null });
+  if (sendResult.status === "suppressed_synthetic_address") {
+    // Never mailed by design (synthetic QA plus-address): the link is the result.
+    return { status: "ok", outcome: "created", invitationId, inviteLink, maxUses };
+  }
   const deliveryOutcome = sendResult.status === "sent" ? "sent" : "delivery_failed";
   await asAny(supabase).rpc("mark_invitation_delivery_v1", {
     p_invitation_id: invitationId,
     p_outcome: deliveryOutcome,
   });
+  await recordDeliveryAttempt({ invitationId, path: "create", result: sendResult, attempts: 1, autoRetry: false });
   return { status: "ok", outcome: deliveryOutcome, invitationId, inviteLink, maxUses };
 }
 
 /**
  * ACCEPT / REJECT / CORRECT one declared item (universal network v1, R:
  * the worker confirmation boundary). Records the person's decision on their
- * own acceptance row with provenance. It never writes a skill or a
- * profession: the existing profile paths remain the only writers, and the
- * screen points the person at them.
+ * own acceptance row with provenance (`review_referral_context_v1`).
+ *
+ * Nonstop referral P2 (2026-12-01): a CONFIRMED or CORRECTED profession,
+ * skill or language then reaches the profile through the canonical writers
+ * (`applyReferralDecision`), in this same session, from the line as
+ * stored on the server. A rejected line writes nothing. A language needs the
+ * level the person chose; without one nothing is recorded or written.
  */
 export async function reviewReferralContextAction(input: {
   invitationId: string;
@@ -792,6 +845,10 @@ export async function reviewReferralContextAction(input: {
   decision: string;
   correction?: string | null;
   reason?: string | null;
+  languageLevel?: string | null;
+  /** A registry trade the person PICKED for a corrected trade line (a chip,
+   *  as in onboarding). Without it a correction is kept as their words. */
+  professionSlug?: string | null;
 }): Promise<SimpleInvitationResult> {
   const supabase = await createClient();
   const {
@@ -800,6 +857,13 @@ export async function reviewReferralContextAction(input: {
   if (!user) return { status: "not-authed" };
   if (!REVIEW_ITEM_KEY_RX.test(input.itemKey) || !isReviewDecision(input.decision)) {
     return { status: "ok", outcome: "invalid_item" };
+  }
+  if (
+    input.decision !== "rejected" &&
+    input.itemKey.startsWith("languages:") &&
+    !parseWorkerLanguageLevel(input.languageLevel ?? "")
+  ) {
+    return { status: "ok", outcome: "level_required" };
   }
   const { data, error } = await asAny(supabase).rpc("review_referral_context_v1", {
     p_invitation_id: input.invitationId,
@@ -813,5 +877,111 @@ export async function reviewReferralContextAction(input: {
       ? { status: "needs-migration" }
       : { status: "ok", outcome: "error" };
   }
-  return { status: "ok", outcome: (data?.outcome ?? "error") as string };
+  const outcome = (data?.outcome ?? "error") as string;
+  if (outcome !== "recorded" || input.decision === "rejected") {
+    return { status: "ok", outcome, ...(outcome === "recorded" ? { profile: "not_written_rejected" as const } : {}) };
+  }
+  const profile = await applyRecordedReferralDecision(supabase, user.id, {
+    invitationId: input.invitationId,
+    itemKey: input.itemKey,
+    decision: input.decision,
+    correction: input.correction ?? null,
+    languageLevel: input.languageLevel ?? null,
+    professionSlug:
+      input.decision === "corrected" && isProfessionItemKey(input.itemKey)
+        ? pickedRegistryTrade(input.professionSlug)
+        : null,
+  });
+  if (profile === "written" || profile === "already_in_profile") {
+    // "Applied" is recorded apart from the decision: only an applied
+    // confirmation stops being offered, so a trade the person later removes
+    // is not asked about again, and a failed write still is. A failed stamp
+    // is retried once at once: without it the profile-presence check judges
+    // the line by the person's words only, and a correction made by picking
+    // a registry trade would be offered again.
+    await stampReferralItemApplied(supabase, input.invitationId, input.itemKey);
+  }
+  if (profile === "written") revalidatePath("/", "layout");
+  return { status: "ok", outcome, profile };
+}
+
+/** The recorded decision → the profile, from the declaration as STORED (the
+ *  person's own acceptance read), never from what the browser sent. Every
+ *  profession write goes through THE ONE PROFESSION PATH (lib/worker/actions).
+ *  If the read function is not in the database yet (the code deployed before
+ *  migration 20261201090000) nothing is written and
+ *  "not_written_needs_migration" is returned: the decision is recorded and
+ *  shown as recorded, not as a profile error. Any other failure is "failed":
+ *  the line stays open to retry. */
+async function applyRecordedReferralDecision(
+  supabase: SupabaseClient,
+  profileId: string,
+  input: {
+    invitationId: string;
+    itemKey: string;
+    decision: ReviewDecision;
+    correction: string | null;
+    languageLevel: string | null;
+    professionSlug: string | null;
+  },
+): Promise<ReferralApplyOutcome> {
+  try {
+    // The invitation-specific lookup, not the feed: a write never depends on
+    // the referral being among the newest ones (Codex P2 on #3888).
+    const [listed, snap] = await Promise.all([
+      readMyReferralByInvitation(supabase, input.invitationId),
+      readProfileSnapshot(supabase, profileId),
+    ]);
+    if (listed === "missing") return "not_written_needs_migration";
+    if (!listed || !snap) return "failed";
+    const row = listed.row?.state === "accepted" ? listed.row : null;
+    if (!row) return "failed";
+    const item = findDeclaredItem(row.declared, input.itemKey);
+    if (!item) return "not_written_invalid";
+    return await applyReferralDecision(
+      {
+        addProfessionBySlug: async (slug, primary) => {
+          if (primary) return setPrimaryProfessionBySlug(slug);
+          const { data: prof } = await supabase
+            .from("professions")
+            .select("id")
+            .eq("slug", slug)
+            .eq("is_active", true)
+            .maybeSingle();
+          const id = (prof as { id?: string } | null)?.id;
+          if (!id) return false;
+          await addWorkerDirection(id);
+          return true;
+        },
+        addOwnWords: async (label) => {
+          const fd = new FormData();
+          fd.set("label", label);
+          // No locale: the partner's words carry no language we could state.
+          const r = await addOwnProfession(fd);
+          return r.ok ? "ok" : r.reason === "duplicate" ? "duplicate" : "failed";
+        },
+        saveSkillClaim: async (label) => {
+          await saveProfileSkillClaims([label]);
+        },
+        promoteSkill: async (label) => {
+          await promoteConfirmedClaimsAction([label]);
+        },
+        saveLanguage: async (lang, level) => {
+          const { error } = await asAny(supabase).rpc("save_worker_language_v1", { p_lang: lang, p_level: level });
+          return !error;
+        },
+      },
+      snap,
+      {
+        item,
+        decision: input.decision,
+        correction: input.correction,
+        languageLevel: input.languageLevel,
+        professionSlug: input.professionSlug,
+      },
+    );
+  } catch (e) {
+    console.error("[referral-review] profile write failed", { code: (e as { code?: string })?.code ?? null });
+    return "failed";
+  }
 }

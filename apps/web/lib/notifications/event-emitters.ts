@@ -86,6 +86,8 @@ import {
   isNotificationStoreWriteBlocked,
   type NotificationEventInput,
   type JournalReviewDecision,
+  type NotificationEntityType,
+  type NotificationEventMetadata,
   type NotificationEventType,
 } from "./events";
 import {
@@ -102,12 +104,12 @@ import {
   maybeDispatchNotificationEmail,
   type NotificationEmailDispatchOutcome,
 } from "./email-dispatch";
+import { maybeDispatchWebPush } from "./web-push-dispatch";
 import {
   journalReviewEntityId,
   messageReceivedEntityId,
 } from "./message-coalescing";
-import { deterministicEntityId } from "./deterministic-entity-id";
-import { isoWeekKey } from "../worker/weekly-intelligence-model";
+import { savedSearchMatchEntityId } from "@/lib/opportunities/saved-search-alert-id";
 import { getWorkerCoreRow } from "../data/worker-core";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { buildOwnWorkerContext } from "@/lib/opportunities/worker-subject";
@@ -115,6 +117,38 @@ import { getWorkerJobRecommendations } from "@/lib/opportunities/recommendations
 import { getWeeklyPersonalIntelligence } from "../worker/weekly-intelligence";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
+
+/**
+ * The OTHER party of a team offer, as the recipient of its notification: for
+ * the team that offered or withdrew, the owner of the need; for the company
+ * answering, the person who made the offer. Neither side can read the other
+ * under its own RLS, so it comes from the gated SECURITY DEFINER
+ * `team_offer_counterpart_v1` (20261112213100, RED, owner-gated).
+ *
+ * Decision 0033: that identity must never reach the other party. The function
+ * is executable by service_role ONLY, so it is called here with the admin
+ * client, passing the caller id the calling server action verified from the
+ * session (never browser input) and the event being notified. It answers only
+ * when the offer's current state matches the event and the caller is on the
+ * side that caused it. The id addresses one notification row and is never
+ * returned to the browser, MCP or chat. Until the migration is applied, or on
+ * any error, this is null and the notification names an unresolved recipient
+ * instead of guessing.
+ */
+export async function resolveTeamOfferCounterpart(
+  offerId: string,
+  callerId: string,
+  event: "offered" | "withdrawn" | "accepted" | "declined",
+): Promise<string | null> {
+  try {
+    const { data, error } = await (createAdminClient() as unknown as {
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+    }).rpc("team_offer_counterpart_v1", { p_offer_id: offerId, p_caller: callerId, p_event: event });
+    return !error && typeof data === "string" ? data : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * ONE greppable marker for "the domain write happened and the recipient was
@@ -167,7 +201,10 @@ type DeliverOutcome =
   | "write_blocked"
   | "unexpected_error"
   /** The recipient stored an explicit in-app opt-out for this type. */
-  | "suppressed_preference";
+  | "suppressed_preference"
+  /** The send-time re-check said the recipient may no longer be told (a
+   *  participant removed between the read and the delivery). */
+  | "recipient_ineligible";
 
 /**
  * Why a write-path emitter did not deliver. The LOGGED reasons are real
@@ -191,6 +228,9 @@ export type NotificationUndeliveredReason =
   | "self_action"
   /** Approved silence: the recipient stored an in-app opt-out. */
   | "suppressed_preference"
+  /** Approved silence: the send-time re-check found the recipient no longer
+   *  eligible (removed from the thread) — no channel ran after that. */
+  | "recipient_ineligible"
   /** Approved silence: this event type does not carry this status. */
   | "not_applicable"
   /** Named degradation: the store is not applied here. */
@@ -353,6 +393,11 @@ function reportEmailOutcome(
 async function deliverDetailed(
   admin: AdminClient,
   input: NotificationEventInput,
+  opts?: {
+    /** Asked right before EACH channel (bell, e-mail, push); false stops
+     *  that channel and every later one. */
+    readonly isEligible?: () => Promise<boolean>;
+  },
 ): Promise<{
   readonly outcome: DeliverOutcome;
   readonly email: NotificationEmailDispatchOutcome | null;
@@ -367,6 +412,15 @@ async function deliverDetailed(
     // APPROVED silence: the recipient turned this type off themselves.
     return { outcome: "suppressed_preference", email: null };
   }
+  const eligible = async (): Promise<boolean> => {
+    if (!opts?.isEligible) return true;
+    try {
+      return (await opts.isEligible()) === true;
+    } catch {
+      return false;
+    }
+  };
+  if (!(await eligible())) return { outcome: "recipient_ineligible", email: null };
   const outcome = await emitNotificationEvent(admin, input);
   if (outcome.kind === "unexpected_error") {
     // `duplicate` and `feature_unavailable` are approved outcomes and stay
@@ -376,8 +430,19 @@ async function deliverDetailed(
   }
   let email: NotificationEmailDispatchOutcome | null = null;
   if (outcome.kind === "written") {
+    // Re-checked again: the bell insert above took a round trip, and a
+    // removal in that window must not reach the person's inbox or device.
+    if (!(await eligible())) return { outcome: outcome.kind, email: null };
     email = await maybeDispatchNotificationEmail(admin, input, prefRows);
     reportEmailOutcome(input.eventType, email);
+    // COM-3 push hop: the same event, the same recipient, the same copy as
+    // the bell. Inert until the owner switches the channel on (flag + VAPID
+    // keys) AND the person opted in on a device; never fails the insert.
+    if (!(await eligible())) return { outcome: outcome.kind, email };
+    const push = await maybeDispatchWebPush(admin, input, prefRows);
+    if (push.kind === "send_failed") {
+      console.warn("[notifications/push] not delivered", { eventType: input.eventType, reason: push.reason });
+    }
   }
   return { outcome: outcome.kind, email };
 }
@@ -706,6 +771,7 @@ function undelivered(reason: string, detail?: string): void {
  * The facts the write path hands this emitter. Every one is resolved by the
  * write path from ITS OWN authoritative reads — never from the browser:
  *   - `signalId`      — `.select("id")` of the upsert, under the worker's RLS;
+ *   - `requestId`     — the reviewed board demand or accepted invitation's target;
  *   - `ownerProfileId`— `contact_demand_owner_v1` (SECURITY DEFINER, applied
  *                        20260723053000), called under the CALLER's session
  *                        right after the write. The RPC reveals the owner only
@@ -718,6 +784,7 @@ function undelivered(reason: string, detail?: string): void {
  */
 export interface DemandInterestNotificationFacts {
   readonly signalId: string;
+  readonly requestId?: string;
   readonly ownerProfileId: string | null;
   readonly actorProfileId: string;
   readonly country: string | null;
@@ -746,7 +813,7 @@ export async function emitDemandInterestNotification(
   facts: DemandInterestNotificationFacts,
 ): Promise<NotificationEmitResult> {
   try {
-    const { signalId, actorProfileId, country } = facts;
+    const { signalId, requestId, actorProfileId, country } = facts;
     if (!signalId) {
       undelivered("signal_unreadable");
       return { delivered: false, reason: "signal_unreadable" };
@@ -776,14 +843,16 @@ export async function emitDemandInterestNotification(
       return { delivered: false, reason: "suppressed_preference" };
     }
 
+    const metadata = {
+      ...(requestId ? { requestId } : {}),
+      ...(/^[A-Z]{2}$/.test(country ?? "") ? { country: country as string } : {}),
+    };
     const outcome = await emitNotificationEvent(admin, {
       recipientProfileId: owner,
       eventType: "demand_interest_expressed",
       entityType: "demand_interest_signal",
       entityId: signalId,
-      metadata: /^[A-Z]{2}$/.test(country ?? "")
-        ? { country: country as string }
-        : {},
+      metadata,
     });
     if (outcome.kind === "unexpected_error") {
       // `duplicate` and `feature_unavailable` are approved outcomes and stay
@@ -797,6 +866,8 @@ export async function emitDemandInterestNotification(
           recipientProfileId: owner,
           eventType: "demand_interest_expressed",
           entityType: "demand_interest_signal",
+          entityId: signalId,
+          metadata,
         },
         prefRows,
       );
@@ -844,8 +915,8 @@ export async function emitDemandInterestNotification(
  * were passed over — not a gap to close silently. Acknowledgement is different
  * in kind: the company chose to say something.
  *
- * METADATA: empty. The demand's country is the WORKER's counterparty data
- * here, not their own, and nothing about the answer needs a render hint.
+ * Metadata carries the opaque request ID so the destination can verify that
+ * it is the demand associated with this signal.
  */
 export async function emitDemandInterestResponseNotification(input: {
   readonly requestId: string;
@@ -891,7 +962,7 @@ export async function emitDemandInterestResponseNotification(input: {
       eventType: "demand_interest_reviewed",
       entityType: "demand_interest_response",
       entityId: signalId,
-      metadata: {},
+      metadata: { requestId: input.requestId },
     });
     if (outcome.kind === "unexpected_error") {
       notDelivered("demand_interest_reviewed", "insert_failed", outcome.code);
@@ -903,6 +974,8 @@ export async function emitDemandInterestResponseNotification(input: {
           recipientProfileId: recipient,
           eventType: "demand_interest_reviewed",
           entityType: "demand_interest_response",
+          entityId: signalId,
+          metadata: { requestId: input.requestId },
         },
         prefRows,
       );
@@ -1071,26 +1144,28 @@ async function readWorkflowInstanceLite(
  *  and after a step handover. */
 export async function emitWorkflowStepPendingNotifications(
   instanceId: string,
-): Promise<void> {
+): Promise<boolean> {
   try {
     const admin = createAdminClient();
     const instance = await readWorkflowInstanceLite(admin, instanceId);
-    if (!instance || instance.currentStepOrder === null) return;
+    if (!instance) return false;
+    if (instance.currentStepOrder === null) return true;
 
-    const { data: stepData } = await asWorkflowClient(admin)
+    const { data: stepData, error: stepError } = await asWorkflowClient(admin)
       .from("workflow_instance_steps")
       .select("id, status")
       .eq("instance_id", instance.id)
       .eq("step_order", instance.currentStepOrder)
       .maybeSingle();
     const step = stepData as { id?: string; status?: string } | null;
-    if (!step?.id) return;
-    if (step.status !== "active" && step.status !== "escalated") return;
+    if (stepError || !step?.id) return false;
+    if (step.status !== "active" && step.status !== "escalated") return true;
 
-    const { data: slotData } = await asWorkflowClient(admin)
+    const { data: slotData, error: slotError } = await asWorkflowClient(admin)
       .from("workflow_instance_approvers")
       .select("approver_profile_id, delegated_to_profile_id, decision")
       .eq("instance_step_id", step.id);
+    if (slotError || !slotData?.length) return false;
     const recipients = new Set<string>();
     for (const raw of (slotData ?? []) as {
       approver_profile_id?: string;
@@ -1101,15 +1176,18 @@ export async function emitWorkflowStepPendingNotifications(
       if (raw.approver_profile_id) recipients.add(raw.approver_profile_id);
       if (raw.delegated_to_profile_id) recipients.add(raw.delegated_to_profile_id);
     }
+    let complete = true;
     for (const recipientProfileId of recipients) {
-      await deliver(admin, {
+      const outcome = await deliver(admin, {
         recipientProfileId,
         eventType: "workflow_step_pending",
         entityType: "workflow_instance",
         entityId: instance.id,
         metadata: {},
       });
+      if (!["written", "duplicate", "suppressed_preference"].includes(outcome)) complete = false;
     }
+    return complete;
   } catch (err) {
     // Emission is an enhancement; the domain write already succeeded.
     notDelivered(
@@ -1117,6 +1195,7 @@ export async function emitWorkflowStepPendingNotifications(
       "threw",
       err instanceof Error ? err.message.slice(0, 200) : undefined,
     );
+    return false;
   }
 }
 
@@ -1691,9 +1770,8 @@ export async function emitSavedSearchMatchNotification(input: {
       recipientProfileId: input.recipientProfileId,
       eventType: "saved_search_match",
       entityType: "saved_search",
-      entityId: deterministicEntityId(
-        `saved_search:${input.savedSearchId}:${isoWeekKey(input.todayIso)}`,
-      ),
+      entityId: savedSearchMatchEntityId(input.savedSearchId, input.todayIso),
+      metadata: { savedSearchId: input.savedSearchId },
     });
   } catch {
     // Never surfaced to the reader — the board they are looking at is the
@@ -1754,6 +1832,13 @@ export interface MessageReceivedNotificationFacts {
   /** All participant profile ids as read under the sender's session (the
    *  sender may be included; it is filtered here). */
   readonly participantProfileIds: readonly string[];
+  /** SEND-TIME eligibility (P0 chat privacy, owner 2026-11-11): asked again
+   *  right before EACH channel (bell insert, e-mail, push) for each
+   *  recipient, so a removal that lands between the participant read and the
+   *  delivery stops the remaining channels. Read by the send path under the
+   *  author's session (service_role holds no grant on the participant table).
+   *  Must answer false when it cannot tell. Absent = no re-check. */
+  readonly isStillParticipant?: (profileId: string) => Promise<boolean>;
   /** Clock seam - epoch ms; defaults to now. */
   readonly nowMs?: number;
 }
@@ -1782,13 +1867,18 @@ export async function emitMessageReceivedNotifications(
     );
     const results: NotificationEmitResult[] = [];
     for (const recipient of recipients) {
-      const d = await deliverDetailed(admin, {
-        recipientProfileId: recipient,
-        eventType: "message_received",
-        entityType: "conversation",
-        entityId,
-        metadata: { conversationId: facts.conversationId },
-      });
+      const recheck = facts.isStillParticipant;
+      const d = await deliverDetailed(
+        admin,
+        {
+          recipientProfileId: recipient,
+          eventType: "message_received",
+          entityType: "conversation",
+          entityId,
+          metadata: { conversationId: facts.conversationId },
+        },
+        recheck ? { isEligible: () => recheck(recipient) } : undefined,
+      );
       results.push(resultFromOutcome(d.outcome, d.email?.kind ?? null));
     }
     return combineResults(results, "message_received");
@@ -1809,8 +1899,8 @@ export async function emitMessageReceivedNotifications(
  * granted `workers` read) - the offline party who otherwise learns the
  * outcome only by opening the journal. Never the reviewer: a manager
  * reviewing their own entry is not told about their own tap. The reviewer's
- * NOTE is free text and never reaches the event; metadata carries only the
- * decision.
+ * NOTE is free text and never reaches the event; metadata carries the
+ * decision and the journal record's opaque link target.
  */
 export interface JournalReviewNotificationFacts {
   readonly entryId: string;
@@ -1842,7 +1932,7 @@ export async function emitJournalReviewDecisionNotification(
       eventType: "journal_review_decided",
       entityType: "journal_entry",
       entityId: journalReviewEntityId(facts.entryId, facts.decision),
-      metadata: { decision: facts.decision },
+      metadata: { decision: facts.decision, journalEntryId: facts.entryId },
     });
     return resultFromOutcome(d.outcome, d.email?.kind ?? null);
   } catch (err) {
@@ -1933,6 +2023,7 @@ import {
   type JobAlertPairReader,
 } from "@/lib/opportunities/job-alert-candidates";
 import type { StoredPublicVacancyV1 } from "@/lib/vacancy-store/vacancy-read";
+import { claimJobAlertEvaluation } from "./job-alert-throttle";
 
 export interface JobAlertRunCounts {
   written: number;
@@ -1981,10 +2072,6 @@ async function announceJobs(
   return counts;
 }
 
-/** Best-effort throttle for the read-time path: one evaluation per person per
- *  window per warm instance. The dedupe key, not this map, is the authority. */
-const JOB_ALERT_READ_TIME_TTL_MS = 30 * 60 * 1000;
-const jobAlertLastRun = new Map<string, number>();
 
 /**
  * Read-time entrance — fired from the worker's own dashboard render, detached
@@ -2000,9 +2087,8 @@ export function maybeEmitJobAlertsInBackground(): void {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) return;
-      const last = jobAlertLastRun.get(user.id) ?? 0;
-      if (Date.now() - last < JOB_ALERT_READ_TIME_TTL_MS) return;
-      jobAlertLastRun.set(user.id, Date.now());
+      // Best-effort throttle (job-alert-throttle.ts); a work-card save resets it.
+      if (!claimJobAlertEvaluation(user.id)) return;
 
       const ctx = await buildOwnWorkerContext(supabase, user.id);
       if (!ctx) return;
@@ -2131,4 +2217,103 @@ export async function emitJobAlertNotificationsForCron(): Promise<JobAlertCronRe
   } catch {
     return { kind: "unavailable", reason: "thrown" };
   }
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * B2B OFFERS (v12, 20261111230000) - a team (brigade) offered itself to a
+ * company need, or an agency proposed a candidate for it. Both directions
+ * were silent: the demand owner found offers only by opening scouting, and
+ * the supplier never learned the answer (Swedish employer audit, N-1/N-2).
+ *
+ * THE RECIPIENT IS A FACT THE WRITE PATH HANDS IN, resolved under the
+ * CALLER's own session from the offer's own rows - never from request input,
+ * never with the admin client. service_role holds no grant on
+ * customer_requests, team_demand_offers or agency_candidate_offers (the
+ * 2026-09-17 demand-interest lesson), and none is added:
+ *   - candidate offer received: the agency reads its offer row's request and
+ *     that request's owner through the share policy it already holds
+ *     (customer_requests_select_agency_share);
+ *   - candidate offer answered: the client reads the offer's `created_by`
+ *     (agency_candidate_offers_select admits the client company);
+ *   - team offer, both directions: the counterpart comes from the gated
+ *     SECURITY DEFINER `team_offer_counterpart_v1`, a separate owner-gated
+ *     migration. Until it exists the recipient is unresolved and nothing is
+ *     sent - named, never guessed.
+ *
+ * ONE recipient, the person the offer is addressed to or came from - never an
+ * organization-wide fan-out. Idempotent: the entity is the OFFER, so a retried
+ * write re-emits the same (type, offer) key and the store's UNIQUE
+ * (recipient, dedupe_key) turns it into a no-op. The row carries no name, no
+ * contact, no CV field: the received event carries only the need's opaque
+ * id (its link target), the answer only `decision`.
+ *
+ * Inert until the v12 constraint is applied: the insert fails its CHECK and
+ * the result says so, the v2..v11 precedent.
+ * ═════════════════════════════════════════════════════════════════════════ */
+export type OfferNotificationKind = "team" | "candidate";
+
+const OFFER_RECEIVED = {
+  team: { eventType: "team_offer_received", entityType: "team_demand_offer" },
+  candidate: { eventType: "candidate_offer_received", entityType: "agency_candidate_offer" },
+} as const;
+const OFFER_ANSWERED = {
+  team: { eventType: "team_offer_answered", entityType: "team_demand_offer_response" },
+  candidate: { eventType: "candidate_offer_answered", entityType: "agency_candidate_offer_response" },
+} as const;
+
+export interface OfferNotificationFacts {
+  readonly kind: OfferNotificationKind;
+  /** The offer row's id - the entity, and so the dedupe key. */
+  readonly offerId: string;
+  /** Resolved by the write path under the caller's session (see above).
+   *  Null = unresolved: nothing is sent and the miss is named. */
+  readonly recipientProfileId: string | null;
+  /** auth.uid() of the person who made the offer or answered it. */
+  readonly actorProfileId: string;
+}
+
+export interface OfferAnsweredFacts extends OfferNotificationFacts {
+  readonly decision: "accepted" | "declined";
+}
+
+async function deliverOfferEvent(
+  eventType: NotificationEventType,
+  entityType: NotificationEntityType,
+  facts: OfferNotificationFacts,
+  metadata?: NotificationEventMetadata,
+): Promise<NotificationEmitResult> {
+  if (!facts.recipientProfileId) return undeliveredResult(eventType, "recipient_unresolved");
+  if (facts.recipientProfileId === facts.actorProfileId) return { delivered: false, reason: "self_action" };
+  try {
+    const admin = createAdminClient();
+    return resultFromOutcome(
+      await deliver(admin, {
+        recipientProfileId: facts.recipientProfileId,
+        eventType,
+        entityType,
+        entityId: facts.offerId,
+        ...(metadata ? { metadata } : {}),
+      }),
+    );
+  } catch (err) {
+    return undeliveredResult(eventType, "threw", err instanceof Error ? err.message.slice(0, 200) : undefined);
+  }
+}
+
+/** A NEW offer reached the demand owner. The only metadata is the need's id,
+ *  so the bell opens scouting on that need; the offer itself is read there,
+ *  under the owner's own RLS. */
+export async function emitOfferReceivedNotification(
+  facts: OfferNotificationFacts & { readonly requestId: string | null },
+): Promise<NotificationEmitResult> {
+  const { eventType, entityType } = OFFER_RECEIVED[facts.kind];
+  return deliverOfferEvent(eventType, entityType, facts, facts.requestId ? { requestId: facts.requestId } : undefined);
+}
+
+/** The company answered; the one who offered hears which answer. */
+export async function emitOfferAnsweredNotification(
+  facts: OfferAnsweredFacts,
+): Promise<NotificationEmitResult> {
+  const { eventType, entityType } = OFFER_ANSWERED[facts.kind];
+  return deliverOfferEvent(eventType, entityType, facts, { decision: facts.decision });
 }

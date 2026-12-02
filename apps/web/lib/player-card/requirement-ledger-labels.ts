@@ -23,7 +23,13 @@ export async function buildRequirementLedgerLabels(): Promise<InstructionLedgerL
   const [t, tDocs, tSkills, tLm] = await Promise.all([
     getTranslations("instructions"),
     getTranslations("documents"),
-    getTranslations("skills"),
+    // The skill CATALOGUE (`messages/<locale>/skill-names.json`), the one
+    // every other surface names a skill from. This read `skills` — the
+    // skills section's UI copy, which holds no slug — so every skill fell
+    // through to its slug with the dashes removed: "arc welding",
+    // "welding blueprint" on a German or Lithuanian profile (owner P0
+    // 2026-11-23).
+    getTranslations("skillNames"),
     getTranslations("labourMarket"),
   ]);
   const countryName = (c: string | null): string =>
@@ -31,6 +37,8 @@ export async function buildRequirementLedgerLabels(): Promise<InstructionLedgerL
 
   return {
     ratio: (have, total) => t("card.ledger.ratio", { have, total }),
+    ratioNone: t("card.ledger.ratioNone"),
+    ratioUnknown: (count) => t("card.ledger.ratioUnknown", { count }),
     state: {
       valid: t("card.ledger.state.valid"),
       expiring: t("card.ledger.state.expiring"),
@@ -81,8 +89,8 @@ export async function buildRequirementLedgerLabels(): Promise<InstructionLedgerL
       switch (r.kind) {
         case "add_document":
           return t("card.ledger.resolution.addDocument");
-        case "issuing_authority":
-          return t("card.ledger.resolution.issuingAuthority", { title: r.title });
+        case "information_source":
+          return t("card.ledger.resolution.informationSource", { title: r.title });
         case "training_program":
           return t("card.ledger.resolution.trainingProgram", { title: r.title });
         case "service_offering":
