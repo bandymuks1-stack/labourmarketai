@@ -89,6 +89,28 @@ describe("POST /api/referrals/external/v1", () => {
     expect(receive).not.toHaveBeenCalled();
   });
 
+  it("every not-sent reason answers the partner the SAME neutral value (owner decision 2026-12-01, 0033)", async () => {
+    const seen = new Set<string>();
+    for (const delivery of ["not_sent", "delivery_failed"] as const) {
+      receive.mockResolvedValueOnce({
+        outcome: "created",
+        invitationId: "11111111-1111-4111-8111-111111111111",
+        inviteUrl: "https://labourmarket.ai/ru/invite/tok",
+        delivery,
+      });
+      const json = await (await POST(post(envelope()))).json();
+      seen.add(json.delivery);
+    }
+    expect([...seen]).toEqual(["not_sent"]);
+    receive.mockResolvedValueOnce({
+      outcome: "created",
+      invitationId: "11111111-1111-4111-8111-111111111111",
+      inviteUrl: "https://labourmarket.ai/ru/invite/tok",
+      delivery: "sent",
+    });
+    expect((await (await POST(post(envelope()))).json()).delivery).toBe("sent");
+  });
+
   it("stores exactly once: created → 201 with the one-time link; the receiver gets the registry's consent version", async () => {
     receive.mockResolvedValue({
       outcome: "created",

@@ -8,6 +8,14 @@
 > Do not assign work to or wait for an inactive agent. This is the same binding
 > rule for Claude Code, Codex and every other executor.
 
+> **One register (binding, owner 2026-11-29):** record every merged PR, every
+> applied migration, every production walk result and every owner decision in
+> the one central register: [`docs/program/COORDINATION_REGISTER.md`](docs/program/COORDINATION_REGISTER.md)
+> for work, PRs and decisions, [`docs/program/FUNCTION_REGISTER.md`](docs/program/FUNCTION_REGISTER.md)
+> for each function's status, and [`docs/APPLIED_LEDGER.md`](docs/APPLIED_LEDGER.md)
+> for SQL. The same for Codex and Claude Code. No parallel registers. Details:
+> [AGENTS.md — One register](AGENTS.md#one-register).
+
 > ⚡ **FIRST COMMAND — run this before any architectural or product change:**
 >
 > ```bash
@@ -210,7 +218,7 @@ repo setting *Allow auto-merge* must be ON, and branch protection on `main` must
 require both `quality` and `migration-safety` status checks. Until those are set,
 auto-merge is inert and Claude Code falls back to waiting for CI then merging.
 
-## Deploy freeze emergency — the owner only, in person (binding, owner P0 2026-11-24)
+## Deploy freeze emergency — the owner only, in person (binding — follows from owner P0 2026-11-24; owner to confirm)
 
 `deploy-vps.yml` refuses every deploy while an issue labelled `deploy-freeze` is
 open (a post-deploy check genuinely failed). Its `emergency=true` dispatch goes
@@ -226,10 +234,14 @@ freeze reports the blocker and the fix PR to the owner and waits.
 ## Branch strategy
 
 - `main` — production branch, deployed to the VPS by `.github/workflows/deploy-vps.yml` after Quality Gates passes on `main`
-- Small fixes (≤3 files OR ≤200 LOC): commit directly to `main` is OK
+- Small fixes (≤3 files OR ≤200 LOC): commit directly to `main` is OK only
+  where the **Merge model** above allows it. When branch protection requires the
+  `quality` and `migration-safety` checks on `main`, a small fix also goes
+  through a PR and those checks.
 - Larger features (>3 files OR new module): use feature branch
   - Claude Code: `feat/cc/<short-name>` or `fix/cc/<short-name>`
-  - Antigravity/Codex: `feat/ag/...`, `fix/ag/...`
+  - Antigravity: `feat/ag/...`, `fix/ag/...`
+  - Codex: `codex/...`
   - Manual DI work: `feat/manual/...`
 - Feature branches: GREEN-class PRs auto-merge once CI is green (see **Merge
   model** above); RED-class PRs open as **draft** with `needs-human-gate` for DI.
@@ -326,7 +338,13 @@ slice rules. Auto-commit is now the default; manual review is the exception.
 
 ## Universal Architecture Migration (May 2026)
 
-Active sequence:
+> **Historical.** This May 2026 sequence is finished and superseded by
+> [`docs/OWNER_TARGET_ARCHITECTURE_V1.md`](docs/OWNER_TARGET_ARCHITECTURE_V1.md),
+> the one canonical architecture. The list below is a record, not the current
+> plan. Its principles stay binding where the doctrine and the canonical
+> architecture state them.
+
+Sequence (May 2026):
 1. **PR #9** — Docs-only architecture & handoff suite (this commit)
 2. **PR #10** — Non-destructive universal schema migration
 3. **PR #11** — Universal Work Journal UI + API

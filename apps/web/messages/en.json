@@ -4771,10 +4771,10 @@
               "humanConfirmNote": "These are suggestions only — you decide what to enter. They never change your numbers."
             }
           },
-          "errorOpenNeedLimitUpgrade": "This organization's free plan allows 1 active position. Close one, or activate the Organization plan (€99/month) in your organization account.",
+          "errorOpenNeedLimitUpgrade": "This organization's free plan allows 1 active position. Close one, or activate the START plan (€95/month) in your organization account.",
           "errorOpenNeedLimitIndividual": "This organization has reached the active-position limit of its plan. Nothing was charged or changed. Contact us.",
           "openNeedUsage": "Active positions: {used} of {limit} used · {remaining} remaining",
-          "openNeedUsageUpgradeCta": "Activate the Organization plan",
+          "openNeedUsageUpgradeCta": "Activate the START plan",
           "openNeedUsageIndividual": "You have reached your plan's limit. Contact us to discuss your needs."
         }
       },
@@ -5782,7 +5782,7 @@
         ]
       },
       "business": {
-        "name": "Organization",
+        "name": "START",
         "tagline": "For organizations actively hiring and building teams",
         "features": [
           "No fixed limit on active positions",
@@ -5816,7 +5816,7 @@
     "faq": [
       {
         "q": "Why only one paid plan?",
-        "a": "Every organization — employer, staffing provider, contractor or training provider — gets the same product. What changes is scale: 1 active position free, and no fixed limit on active positions for €99/month."
+        "a": "Every organization — employer, staffing provider, contractor or training provider — gets the same product. What changes is scale: 1 active position free, and no fixed limit on active positions for €95/month."
       },
       {
         "q": "Will the Free tier stay free?",
@@ -5828,7 +5828,7 @@
       },
       {
         "q": "Is there a limit on active positions?",
-        "a": "Free includes 1 active position. The Organization plan has no fixed limit on active positions. Normal protections against abuse, such as request rate limits, still apply."
+        "a": "Free includes 1 active position. The START plan has no fixed limit on active positions. Normal protections against abuse, such as request rate limits, still apply."
       }
     ],
     "priceState": {
@@ -5851,7 +5851,7 @@
       "Every organization — employer, staffing provider, contractor or training provider — gets the same product and the same one paid plan. Online payment is not open yet, so nothing is charged today.",
       "Yes. Persons stay free, and registering an organization and posting its workforce needs are free.",
       "Online payment is not open to the public yet, so nothing can be bought here. Registration and posting workforce needs are free.",
-      "The Organization plan has no fixed limit on active positions. Online payment is not open yet; a free-plan limit applies only to an organization whose account shows billing as active, and that account then shows the limit. Normal protections against abuse, such as request rate limits, still apply."
+      "The START plan has no fixed limit on active positions. Online payment is not open yet; a free-plan limit applies only to an organization whose account shows billing as active, and that account then shows the limit. Normal protections against abuse, such as request rate limits, still apply."
     ]
   },
   "privacySelfService": {
@@ -7394,7 +7394,26 @@
     "translatedFrom": "Machine translation from {lang}",
     "showOriginal": "Original ({lang})",
     "translationUnavailable": "Original ({lang}) — no translation available",
-    "loadError": "Could not load messages right now. What you see is not the full picture — try again."
+    "loadError": "Could not load messages right now. What you see is not the full picture — try again.",
+    "participants": {
+      "title": "Participants",
+      "you": "You",
+      "unnamed": "Participant",
+      "add": "Add",
+      "readd": "Add again",
+      "addLabel": "Add a person",
+      "choose": "Choose a person",
+      "remove": "Remove",
+      "confirmRemove": "Confirm removal",
+      "cancel": "Cancel",
+      "historyNote": "People you add see messages from the moment they are added.",
+      "errors": {
+        "notAuthorized": "Only the conversation's creator or an administrator can change participants.",
+        "noPermission": "You have no connection that allows adding this person.",
+        "cap": "Too many participants (at most 20).",
+        "failed": "Participants could not be changed. Try again."
+      }
+    }
   },
   "orgTier1Warning": {
     "eyebrow": "Your organisation",
@@ -9131,6 +9150,7 @@
         "unknown": "Open items could not be read.",
         "offers": "{n, plural, one {# booking offer} other {# booking offers}} waiting for your answer",
         "invitations": "{n, plural, one {# invitation} other {# invitations}} waiting for your answer",
+        "referralReview": "{n, plural, one {# declared line} other {# declared lines}} waiting for your answer",
         "unread": "{n, plural, one {# conversation} other {# conversations}} with unread messages"
       },
       "growth": {
@@ -9415,7 +9435,7 @@
       "reopen": "Reopen this need",
       "closedNote": "Closed — hidden from workers.",
       "error": "Could not save. Try again.",
-      "limitUpgrade": "This organization's free plan allows 1 active position. Close one, or activate the Organization plan (€99/month) in your organization account.",
+      "limitUpgrade": "This organization's free plan allows 1 active position. Close one, or activate the START plan (€95/month) in your organization account.",
       "limitIndividual": "This organization has reached the active-position limit of its plan. Nothing was charged or changed. Contact us.",
       "closedCandidatesHistory": "This need is closed. Below is who was compared and what was decided while it was open — history, not an action list. Reopen the need to assess candidates again."
     },
@@ -9571,7 +9591,7 @@
     "plans": {
       "free_worker": "Free Worker",
       "worker_plus": "Extra features for persons (not offered)",
-      "company_pilot": "Organization",
+      "company_pilot": "START",
       "agency_pilot": "Separate agency plan (not offered)",
       "admin_internal": "Admin / Internal",
       "free_organization": "Organization Free"
@@ -9965,12 +9985,49 @@
         "blocked_by_design": "Blocked by design"
       },
       "proofLabel": "proof"
+    },
+    "tax": {
+      "title": "Stripe Tax review",
+      "switchOn": "Stripe Tax is ON: the webhook records the tax basis of every payment and flags the ones whose taxation is unclear.",
+      "switchOff": "Stripe Tax is OFF (BILLING_STRIPE_TAX_ENABLED): no tax evidence is recorded. Rows from an earlier test run stay listed.",
+      "unavailable": "Tax evidence cannot be shown yet: its storage is not set up.",
+      "error": "The review list could not be read right now.",
+      "empty": "Nothing awaits tax review.",
+      "org": "Organization",
+      "country": "Country",
+      "vatId": "VAT number",
+      "vatIdCheck": "VAT number check",
+      "automaticTax": "Automatic tax",
+      "reverseCharge": "reverse charge",
+      "subtotal": "Subtotal",
+      "vat": "VAT",
+      "total": "Total",
+      "invoice": "Invoice",
+      "markReviewed": "Mark reviewed",
+      "saving": "Saving…",
+      "markError": "Not saved",
+      "reason": {
+        "automaticTax": "Stripe automatic tax not complete ({status})",
+        "notRequested": "Automatic tax was not requested for this payment",
+        "amountMissing": "No amount reported",
+        "countryMissing": "No billing country",
+        "taxMissing": "No tax amount reported",
+        "noBreakdown": "No tax breakdown from Stripe",
+        "ltZero": "Lithuanian customer charged 0 VAT (21% expected)",
+        "foreignVatId": "Foreign B2B at 0 VAT, VAT number check: {status}",
+        "foreignNoVatId": "Foreign customer at 0 VAT without a VAT number",
+        "ltRate": "Lithuanian customer charged a VAT rate other than 21%",
+        "foreignTaxed": "Foreign customer charged VAT without a verified VAT number (check: {status})",
+        "euVerifiedTaxed": "EU B2B with a verified VAT number charged VAT (reverse charge expected)",
+        "nonEu": "Customer outside the EU: VAT treatment needs review",
+        "other": "Other: {code}"
+      }
     }
   },
   "conciergeOffer": {
     "banner": {
       "badge": "Early access",
-      "bodyLive": "The Organization plan can be activated in the account by secure payment. We still serve the first clients directly: a workforce request is free to submit, and the final scope is agreed before work starts.",
+      "bodyLive": "The START plan can be activated in the account by secure payment. We still serve the first clients directly: a workforce request is free to submit, and the final scope is agreed before work starts.",
       "body": "Public payments are not enabled yet. First clients are served directly: submitting a workforce inquiry is free, and the final price is always confirmed with you before any paid work starts.",
       "cta": "Submit a workforce inquiry"
     },
@@ -11508,10 +11565,24 @@
       "hint": "Checks the payment provider once for this workspace. It only reads - nothing is charged or changed."
     },
     "subscribe": {
-      "title": "Organization plan",
-      "cta": "Activate the Organization plan",
+      "title": "START plan",
+      "cta": "Activate the START plan",
       "note": "You will be taken to Stripe Checkout; the subscription is bound to this organization.",
       "chargedToday": "No free trial: the first month is charged at Stripe Checkout today, then monthly until you cancel. Stripe shows the exact amount with VAT before you pay."
+    },
+    "tax": {
+      "lastPayment": "VAT on the last payment",
+      "total": "total",
+      "reverseCharge": "No VAT charged: reverse charge applied by Stripe Tax for your VAT number.",
+      "vatId": "VAT number",
+      "vatIdStatus": {
+        "pending": "check pending",
+        "verified": "valid according to the EU/UK registry check",
+        "unverified": "not valid according to the registry check",
+        "unavailable": "registry check unavailable",
+        "unknown": "check result not received"
+      },
+      "invoice": "Open invoice"
     }
   },
   "accountPlan": {
@@ -12965,6 +13036,8 @@
       "capacity": "Relationship: {capacity}",
       "capacityNotEmployment": "This is not a job offer and does not create employment.",
       "selfStart": "Create your own account",
+      "renewLink": "Send a new link",
+      "renewRequested": "If this invitation can be renewed, a new link is on its way to the address it was sent to.",
       "anonExplainer": "Register or sign in to answer this invitation. Your account, profile and work record stay yours: accepting creates only the connection, never a verified skill, an employment or an assignment.",
       "register": "Register and continue",
       "signIn": "I already have an account",
@@ -13000,7 +13073,7 @@
     },
     "referralReview": {
       "title": "What {source} declared about you",
-      "intro": "These lines were sent with your consent. They are declarations, not verified facts. Accept, correct or reject each one — your answer is recorded, and nothing is added to your profile until you add it yourself.",
+      "intro": "These lines were sent with your consent. They are declarations, not verified facts. Confirm, correct or reject each one. A confirmed trade, skill or language is added to your profile; a rejected one is not.",
       "groups": {
         "professions": "Trades",
         "sectors": "Fields of work",
@@ -13022,9 +13095,10 @@
       "correctionPlaceholder": "Your wording",
       "failed": {
         "not_enabled": "Not available right now.",
-        "error": "Could not save your answer. Please try again."
+        "error": "Could not save your answer. Please try again.",
+        "profile": "Your answer is saved, but it could not be added to your profile. Please try again."
       },
-      "boundary": "Confirming a line here does not create a skill or a profession. Add what is true to your profile yourself:",
+      "boundary": "Confirmed lines appear in your profile as your own statement, not as verified facts. Rejecting a line does not remove anything from your profile.",
       "toProfile": "open my profile"
     }
   },
@@ -14492,7 +14566,7 @@
         "errorDuplicateName": "You already have an organization with this name. Choose another name.",
         "errorStale": "Something changed while you were reviewing (for example, the active workspace). Nothing was saved — start again.",
         "errorConflict": "This value already differs. Open advanced mode to replace it.",
-        "errorOpenNeedLimitUpgrade": "This organization's free plan allows 1 active position. Close one, or activate the Organization plan (€99/month) in your organization account.",
+        "errorOpenNeedLimitUpgrade": "This organization's free plan allows 1 active position. Close one, or activate the START plan (€95/month) in your organization account.",
         "errorOpenNeedLimitIndividual": "This organization has reached the active-position limit of its plan. Nothing was charged or changed. Contact us.",
         "errorCountryRequired": "Add the country of the place (a name or a code, e.g. Sweden or SE)."
       },
@@ -16782,7 +16856,9 @@
       },
       "intro": "You have been invited via LabourMarket.ai.",
       "open": "Open the invitation:",
-      "validity": "The link is valid for 14 days. If you were not expecting this, simply ignore this email."
+      "validity": "The link is valid for {days, plural, one {# day} other {# days}}. If you were not expecting this, simply ignore this email.",
+      "ignore": "If you were not expecting this, simply ignore this email.",
+      "interfaceLanguages": "The LabourMarket.ai interface is available in {languages}. The link opens it in English."
     }
   },
   "approvals": {
@@ -20705,8 +20781,8 @@
     "notSameWork": "These records no longer match — refresh the page."
   },
   "pilotPass": {
-    "title": "Organization plan — {days}-day pilot for 1 €",
-    "intro": "Pay 1 € once and your organization gets the paid Organization plan for {days} days. What it adds over the free plan: no limit on open positions and workforce needs at the same time (the free plan allows one). Messaging, candidate summaries, team selection and bookings stay available as on the free plan.",
+    "title": "START plan — {days}-day pilot for 1 €",
+    "intro": "Pay 1 € once and your organization gets the paid START plan for {days} days. What it adds over the free plan: no limit on open positions and workforce needs at the same time (the free plan allows one). Messaging, candidate summaries, team selection and bookings stay available as on the free plan.",
     "terms": "One-time payment. Nothing renews and nothing is charged again: after {days} days the plan ends by itself and the organization returns to the free plan. The plan appears below as soon as Stripe confirms the payment.",
     "pay": "Pay 1 € — {days}-day pilot",
     "status": {
@@ -20724,7 +20800,7 @@
     },
     "elsewhere": "Choose {organization} in the workspace selector at the top of the page — the pilot is started from that organization's workspace.",
     "invite": {
-      "line": "Pay 1 € once for {days} days of the paid Organization plan. Nothing renews.",
+      "line": "Pay 1 € once for {days} days of the paid START plan. Nothing renews.",
       "cta": "Open the pilot"
     }
   },

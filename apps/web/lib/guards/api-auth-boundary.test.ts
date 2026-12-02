@@ -154,6 +154,10 @@ const CLASSIFICATION: Record<
     class: "shared",
     why: "The representative canonical READ and WRITE. Authority stays with ownsWorker + RLS.",
   },
+  "communication/attachments/[attachmentId]/route.ts": {
+    class: "shared",
+    why: "The one door to a chat attachment's bytes (#3878 owner condition: a removed participant loses access). Access is decided per request by the attachment row's RLS under the caller's own client and the bytes are streamed with no-store, because a storage URL the CDN has cached outlives a removal. A bearer client reads the same files the web thread shows, no more.",
+  },
   "documents/file/[fileId]/route.ts": {
     class: "shared",
     why: "The one document download door, and the most authorization-heavy read in app/api — which is exactly why it is worth proving over the new transport rather than avoiding.",

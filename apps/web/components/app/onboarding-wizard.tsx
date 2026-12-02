@@ -123,6 +123,7 @@ export function OnboardingWizard({
   invitationToken = null,
   invitationReviewNotice = null,
   defaultProfessionSlug = null,
+  defaultProfessions = [],
   doorIntents = [],
   doorWords = null,
   employerVisibility = null,
@@ -154,6 +155,10 @@ export function OnboardingWizard({
   invitationReviewNotice?: string | null;
   /** Registry profession the sentence named (exactly one), else null. */
   defaultProfessionSlug?: string | null;
+  /** The trades a partner declared about an invited person (Nonstop
+   *  referral P2): SUGGESTIONS the person adds with one tap — never
+   *  pre-selected, never stored on their behalf. */
+  defaultProfessions?: readonly ProfessionEntry[];
   /** The landing DOOR the person came through, when `returnTo` is exactly
    *  the path the first-run router hands these intents (lib/onboarding/
    *  landing-handoff, `nextPathForIntents` inverted). A door is a default,
@@ -254,6 +259,18 @@ export function OnboardingWizard({
           .map((p) => selfDeclaredProfessionKey(p.label as string)),
       ),
     [professions],
+  );
+  // The trades a partner declared, OFFERED as one-tap suggestions the person
+  // adds themselves — never pre-selected (Nonstop referral P2).
+  const declaredSuggestions = useMemo(
+    () =>
+      defaultProfessions.filter((p) =>
+        p.slug
+          ? PROFESSION_SLUGS.includes(p.slug) && !namedSlugs.has(p.slug)
+          : Boolean(normalizeSelfDeclaredProfession(p.label)) &&
+            !namedWords.has(selfDeclaredProfessionKey(p.label as string)),
+      ),
+    [defaultProfessions, namedSlugs, namedWords],
   );
   /** Registry professions whose name contains what is being typed. SUGGESTIONS,
    *  never a filter on what may be entered: anything typed can be added as it
@@ -1004,6 +1021,26 @@ export function OnboardingWizard({
                 {t("profession_add")}
               </Button>
             </div>
+            {professionDraft.trim() === "" && declaredSuggestions.length > 0 && (
+              <ul className="flex flex-wrap gap-2" data-testid="onboarding-declared-suggestions">
+                {declaredSuggestions.map((p) => (
+                  <li key={p.slug ?? `l:${p.label}`}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        p.slug
+                          ? addRegistryProfession(p.slug)
+                          : setProfessions((prev) => [...prev, { slug: null, label: p.label }])
+                      }
+                      data-testid="onboarding-declared-suggestion"
+                      className="rounded-full border border-dashed border-ink-500 px-3 py-1 text-sm text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+                    >
+                      + {showProfession(p)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             {professionSuggestions.length > 0 && (
               <ul
                 className="flex flex-wrap gap-2"
