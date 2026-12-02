@@ -6,7 +6,7 @@
  *   --provision  1. stores ONE synthetic partner referral for
  *                   `qa.invited@labourmarket.ai` through the SAME database
  *                   function the partner door calls (`receive_external_referral_v1`,
- *                   service_role only). Reference `QA-SYNTHETIC-invited-mbx1`,
+ *                   service_role only). Reference `QA-SYNTHETIC-invited-mbx2`,
  *                   consent text marked QA-SYNTHETIC, empty declared context.
  *                   That function writes the invitation and an audit row and
  *                   calls nobody — the partner is not contacted.
@@ -37,7 +37,11 @@ import {
 import { findAuthUserByEmail } from "../lib/testing/prod-qa-find-user";
 
 const ACK = "--i-understand-production";
-export const QA_INVITED_REFERENCE = "QA-SYNTHETIC-invited-mbx1";
+// mbx2 (2026-12-02): the mbx1 referral expired after the 2026-11-03 cycle and its
+// owner clean-up (docs/qa/invited-worker-invitation-cleanup.sql) was not run, so a
+// replay answered `duplicate` and the new account met no live invitation. A new
+// reference starts a clean cycle; the clean-up and purge SQL name it.
+export const QA_INVITED_REFERENCE = "QA-SYNTHETIC-invited-mbx2";
 
 function fail(message: string): void {
   console.error(`[prod-qa-invited] ${message}`);

@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { test, expect, type Browser, type Page } from "./prod-walk";
+import { contextPanel } from "./prod-context-panel";
 
 /**
  * PRODUCTION — A MANAGER RUNS THE DAY FROM THE CHAT (owner programme
@@ -259,6 +260,11 @@ test("C-12. Dutch and German job-search phrases reach the worker's opportunities
       await page.goto("/lt/dashboard?result=calendar");
       await expect(page.getByTestId("composer-input")).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("opportunities-view")).toHaveCount(0);
+      // On a phone `?result=` opens the context sheet over the composer, so a
+      // person closes it before typing (prod-context-panel.ts). Runs 46308146748,
+      // 46309847996 and 46318110602 tapped send through the open sheet. The new
+      // result opens the sheet again by itself; a desktop is unchanged.
+      await contextPanel(page, "closed");
       const replies = page.getByTestId("msg-assistant");
       const before = await replies.count();
       await page.getByTestId("composer-input").fill(phrase);

@@ -130,6 +130,7 @@ const EXPECTED_EVENTS = [
   "invitation_created",
   "invitation_opened",
   "invitation_declined",
+  "invitation_accept_failed",
   "external_referral_received",
   // Worker → real vacancy → interest → Nonstop commercial handoff (2026-09-17).
   "recognition_suggested",
@@ -162,6 +163,9 @@ const EXPECTED_EVENTS = [
   // the top of the revenue funnel (2026-10-19, PRODUCT TO REVENUE)
   "pricing_viewed",
   "checkout_started",
+  // P6.1 (2026-11-30): the human press on the invite page, apart from the
+  // server-render `invitation_opened` a mail scanner also triggers.
+  "invitation_started",
 ] as const;
 
 describe("activation funnel — event registry", () => {

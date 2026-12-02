@@ -14,7 +14,7 @@ import { assertSyntheticAddress, imapConfigured, nextUid, waitForMailLink } from
  * signed in to `qa.invited@labourmarket.ai`, and only when the owner's
  * read-only synthetic QA mailbox (D-4, `prod-qa-imap.ts`) is configured. The
  * owner's `prod-qa-invited-provision.yml` stored ONE synthetic partner
- * referral addressed to it (`QA-SYNTHETIC-invited-mbx1`) and created the
+ * referral addressed to it (`QA-SYNTHETIC-invited-mbx2`) and created the
  * account (confirmed, passwordless, no role). The walk never creates either,
  * and it arrives at the site WITHOUT `?next=/invite/<token>` — the token was
  * discarded at provisioning, exactly like a person who opened the mail
