@@ -99,13 +99,7 @@ Paskutinis užbaigtas produkcijos bandymas kiekvienam scenarijui ir ekranui, nep
 
 ## Pokyčiai nuo ankstesnės ataskaitos
 
-Lyginama su ataskaita, sugeneruota 2026-12-02 09:42.
-
-- Veikia produkcijoje: 208 → 208.
-- Atvirų PR: 79 → 115; sujungta per laikotarpį 8.
-- Produkcijos diegimų per laikotarpį: 8 sėkmingi, 0 nepavykę.
-
-Funkcijų būsenų pokyčių registre nėra.
+Ankstesnė ataskaita sugeneruota tuo pačiu metu (2026-12-02 21:42) — palyginimo nėra.
 
 ## B. Trumpa vadovo suvestinė
 
@@ -113,7 +107,7 @@ Funkcijų būsenų pokyčių registre nėra.
 
 - **Produkcija ir main:** produkcijoje `2ab54154`, sveikata gera. `main` HEAD – `f2c94d16` (#3902, tik dokumentai); jo diegimas sėkmingas, versijos numeris dėl dokumentų nesikeičia. Per laikotarpį 8 sėkmingi diegimai, 0 nepavykusių. Įšaldymo nėra. Migracijų patikra sėkminga (`46890468621`): visi 511 failų produkcijos žurnale.
 - **Pokyčiai:** sujungti 8 PR:
-  - #3897 – pokalbio failų valymas naudoja kviečiančiojo sesiją; saugumo punktas uždarytas registre (#3902);
+  - #3897 – saugumo pataisa (detalės privačiame Internal Brain); patikrinta chat-revocation `46851188581`, punktas uždarytas registre (#3902);
   - #3899 – savaitinis patvirtintų įgūdžių skaičius sutampa su Living CV;
   - #3900, #3901 – manager-chat ir invited-worker bandymų pataisos;
   - #3898 – izoliuotas testas nuo partnerio kvietimo iki Living CV;
@@ -341,7 +335,7 @@ Nepavykę diegimai: nėra.
 - #3900 test(prod-qa): manager-chat C-12 closes the phone sheet before typing
 - #3899 fix(cv): weekly backed skills count only links the Living CV counts
 - #3898 test(referrals): isolated walk from partner referral to Living CV
-- #3897 fix(chat): read purge paths with the caller's session, not service
+- #3897 fix(chat): security fix (details in the private record)
 - #3896 docs(program): 12h status report 2026-12-02 09:45
 - #3895 docs(program): record 2026-12-01/02 merges, applies and walk
 
