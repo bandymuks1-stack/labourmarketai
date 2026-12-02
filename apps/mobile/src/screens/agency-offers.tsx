@@ -202,7 +202,7 @@ export function AgencyOffersScreen() {
           </View>
         ));
         if (data.offers.length === 0 && data.teamOffers.length === 0 && unread.length > 0) {
-          return <View testID="agency-offers-unavailable">{unreadNotes}</View>;
+          return <View style={styles.stack} testID="agency-offers-unavailable">{unreadNotes}</View>;
         }
         if (data.offers.length === 0 && data.teamOffers.length === 0) {
           return (
