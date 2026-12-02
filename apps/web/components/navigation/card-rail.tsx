@@ -84,6 +84,21 @@ function subscribeToGoalLocation(notify: () => void) {
 
 const noGoalLocation = () => () => {};
 
+/**
+ * A history traversal (Back / Forward) inside the app. A rail card is a
+ * client navigation, so Back no longer reloads the document (navigation type
+ * stays the first load's) and the rail mounts again from the router: this
+ * flag, set by `popstate` before the router renders, is how the mounted rail
+ * knows it was reached by Back and should return focus to its opener. It is
+ * consumed by the first rail that restores.
+ */
+let traversalPending = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    traversalPending = true;
+  });
+}
+
 function browserGroup(groupCount: number): number {
   if (groupCount < 2) return 0;
   const values = new URLSearchParams(window.location.search).getAll("group");
@@ -161,7 +176,10 @@ export function CardRail({
   useEffect(() => {
     if (groupCount < 2) return;
     const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    let traversed = navigation?.type === "back_forward";
+    // Document Back (a full load from the history) or an in-app Back that
+    // mounted this rail from the router (`popstate` fired just before).
+    let traversed = navigation?.type === "back_forward" || traversalPending;
+    traversalPending = false;
     let frame = 0;
 
     function restore() {
@@ -202,12 +220,22 @@ export function CardRail({
       afterPagePaint();
     }
 
+    // An in-app Back that keeps this rail mounted (the router re-renders the
+    // same page for the previous entry).
+    function onPopState() {
+      traversed = true;
+      traversalPending = false;
+      afterPagePaint();
+    }
+
     // The browser restores its own focus during document traversal.
     if (document.readyState === "complete") afterPagePaint();
     window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("popstate", onPopState);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("popstate", onPopState);
     };
   }, [group, groupCount]);
 
@@ -273,10 +301,10 @@ export function CardRail({
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     if (rememberGoalEntry) rememberGoalOpener(card.id, "home");
     if (groupCount > 1 && window.matchMedia("(max-width: 639.98px)").matches) {
-      // A document return restores the addressed group before the invoking card gets focus.
+      // The opener is remembered in THIS history entry; Back (in-app or a
+      // document return) restores the addressed group, then focuses it. The
+      // card's own link navigates in the app: no full page load.
       window.history.replaceState({ ...window.history.state, goalFunction: card.id }, "");
-      e.preventDefault();
-      window.location.assign(e.currentTarget.href);
       return;
     }
     if (onSelect) {
