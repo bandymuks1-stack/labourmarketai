@@ -7472,6 +7472,11 @@ export function ConversationChat({
           listWorkLogEngagements()
             .then((res) => {
               setTyping(false);
+              // A read that did not answer is not "no work relationship".
+              if (res.kind === "unavailable") {
+                assistant(t("currentWork.unreadable"));
+                return;
+              }
               const active = res.kind === "ok" ? res.engagements.filter((e) => e.orgName) : [];
               const ended =
                 res.kind === "ok" ? (res.endedOrgNames ?? []) : [];

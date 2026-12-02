@@ -8608,6 +8608,7 @@
       "empty": "Šiame dokumente skaitomo teksto nerasta.",
       "failed": "Dokumento perskaityti nepavyko.",
       "noEngagement": "Pirmiausia reikia darbo konteksto — atsidarykite skydelį ir jį susikurkite.",
+      "engagementsUnavailable": "Jūsų darbo santykių dabar nepavyko perskaityti. Bandykite dar kartą.",
       "workDateHint": "Dokumente nenurodyta, kurią dieną darbas atliktas. Datą pasirinkite jūs — nieko už jus neįrašome."
     },
     "currentVersion": "Versija {n}",

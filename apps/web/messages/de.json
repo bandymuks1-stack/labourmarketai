@@ -8608,6 +8608,7 @@
       "empty": "In diesem Dokument wurde kein lesbarer Text gefunden.",
       "failed": "Das Dokument konnte nicht gelesen werden.",
       "noEngagement": "Sie brauchen zuerst einen Arbeitskontext — öffnen Sie das Dashboard und richten Sie einen ein.",
+      "engagementsUnavailable": "Ihre Arbeitsbeziehungen konnten gerade nicht gelesen werden. Versuchen Sie es erneut.",
       "workDateHint": "Das Dokument nennt nicht, an welchem Tag die Arbeit erledigt wurde. Wählen Sie das Datum selbst — es wird nichts für Sie eingetragen."
     },
     "currentVersion": "Version {n}",

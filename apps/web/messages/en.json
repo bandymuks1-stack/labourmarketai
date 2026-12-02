@@ -8608,6 +8608,7 @@
       "empty": "No readable text was found in this document.",
       "failed": "The document could not be read.",
       "noEngagement": "You need a work context first — open the dashboard to set one up.",
+      "engagementsUnavailable": "Your work relationships could not be read right now. Try again.",
       "workDateHint": "The document does not say which day this work was done. Choose the date yourself — nothing is filled in for you."
     },
     "currentVersion": "Version {n}",

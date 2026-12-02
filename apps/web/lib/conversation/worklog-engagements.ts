@@ -80,7 +80,10 @@ export type WorkLogEngagementsResult =
     }
   | { kind: "no-worker" }
   | { kind: "no-context" }
-  | { kind: "not-authed" };
+  | { kind: "not-authed" }
+  /** A read did not answer: never "no worker profile" or "no work relationship"
+   *  (decision 0022, SEP-7). */
+  | { kind: "unavailable" };
 
 export async function listWorkLogEngagements(
   workDay?: string | null,
@@ -95,14 +98,15 @@ export async function listWorkLogEngagements(
   } = await supabase.auth.getUser();
   if (!user) return { kind: "not-authed" };
 
-  const { data: worker } = await supabase
+  const { data: worker, error: workerError } = await supabase
     .from("workers")
     .select("id")
     .eq("profile_id", user.id)
     .maybeSingle();
+  if (workerError) return { kind: "unavailable" };
   if (!worker) return { kind: "no-worker" };
 
-  const { data: ecRows } = await supabase
+  const { data: ecRows, error: ecError } = await supabase
     .from("engagement_contexts")
     .select(
       "id, relationship_slug, title, is_primary, organization_id, status, started_at, ended_at, organizations(display_name, legal_name, organization_type)",
@@ -111,6 +115,7 @@ export async function listWorkLogEngagements(
     .eq("status", "active")
     .in("relationship_slug", [...PROFESSIONAL_HISTORY_RELATIONSHIPS])
     .order("is_primary", { ascending: false });
+  if (ecError) return { kind: "unavailable" };
 
   // A context with no org and no title used to fall back to the RAW
   // relationship slug — the owner saw a literal "employee" in a Lithuanian

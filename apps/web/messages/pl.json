@@ -8608,6 +8608,7 @@
       "empty": "W tym dokumencie nie znaleziono czytelnego tekstu.",
       "failed": "Nie udało się odczytać dokumentu.",
       "noEngagement": "Najpierw potrzebny jest kontekst pracy — proszę otworzyć panel i go utworzyć.",
+      "engagementsUnavailable": "Nie udało się teraz odczytać Państwa relacji zawodowych. Proszę spróbować ponownie.",
       "workDateHint": "Dokument nie podaje, którego dnia wykonano pracę. Proszę wybrać datę samodzielnie — nic nie jest wypełniane za Państwa."
     },
     "currentVersion": "Wersja {n}",

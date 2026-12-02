@@ -8608,6 +8608,7 @@
       "empty": "Geen leesbare tekst gevonden in dit document.",
       "failed": "Het document kon niet worden gelezen.",
       "noEngagement": "U heeft eerst een werkcontext nodig — open het dashboard om er een aan te maken.",
+      "engagementsUnavailable": "Uw werkrelaties konden nu niet worden gelezen. Probeer het opnieuw.",
       "workDateHint": "Het document vermeldt niet op welke dag dit werk is gedaan. Kies zelf de datum — er wordt niets voor u ingevuld."
     },
     "currentVersion": "Versie {n}",
