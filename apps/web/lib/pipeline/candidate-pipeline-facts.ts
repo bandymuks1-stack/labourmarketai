@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { readWorkerProfileIds } from "@/lib/visibility/discoverable-workers";
+import { readWorkerProfileIdsOrNull } from "@/lib/visibility/discoverable-workers";
 
 /**
  * Server-side fact loading for the canonical candidate pipeline (P4).
@@ -115,7 +115,9 @@ export async function loadDemandPipelineFacts(
     }
     // 1) Resolve worker → profile ids server-side only (never sent to client).
     const profileToWorker = new Map<string, string>();
-    for (const [workerId, profileId] of await readWorkerProfileIds(supabase, ids)) {
+    const related = await readWorkerProfileIdsOrNull(supabase, ids);
+    if (related === null) return { bookingByWorker, conversationByWorker, unreadable: true };
+    for (const [workerId, profileId] of related) {
       profileToWorker.set(profileId, workerId);
     }
     if (profileToWorker.size === 0) {

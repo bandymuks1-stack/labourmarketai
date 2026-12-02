@@ -15634,6 +15634,7 @@
       "handRaisersNotAssessed": "Beroepsmatch niet beoordeeld: deze behoefte noemt geen beroep. Ze hebben zich zelf gemeld; er worden geen vaardigheden, kwalificaties of match beweerd.",
       "handRaiserBadge": "Beroepsmatch niet beoordeeld",
       "candidatesRetrievalCapped": "Er waren meer mensen bereikbaar dan we deze keer konden bekijken, dus deze lijst is niet het hele aanbod.",
+      "candidatesStatesUnreadable": "Sommige kandidaatstatussen (opgestoken handen, shortlist, boekingen, gesprekken) konden nu niet worden gelezen. Een ontbrekende markering hieronder betekent niet dat het niet is gebeurd.",
       "candidatesEmpty": "Op dit moment past niemand in het zichtbare aanbod bij deze behoefte.",
       "candidatesCapped": "{shown} van {total} getoond.",
       "demandStatus": {

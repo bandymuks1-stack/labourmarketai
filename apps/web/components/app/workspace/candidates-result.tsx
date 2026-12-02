@@ -355,6 +355,11 @@ function CandidateList({
             <p className="text-meta text-state-amber" data-testid="candidates-hand-raisers-note">
               {t("handRaisersNotAssessed")}
             </p>
+            {view.statesUnreadable && (
+              <p className="text-meta text-state-amber" data-testid="candidates-hand-raisers-states-unreadable">
+                {t("candidatesStatesUnreadable")}
+              </p>
+            )}
             <ul className="flex flex-col divide-y divide-border/40">
               {view.handRaisers.map((c) => (
                 <li key={c.workerId} className="py-3">
@@ -393,6 +398,11 @@ function CandidateList({
       {view.retrievalCapped && (
         <p className="text-meta text-state-amber" data-testid="candidates-retrieval-capped">
           {t("candidatesRetrievalCapped")}
+        </p>
+      )}
+      {view.statesUnreadable && (
+        <p className="text-meta text-state-amber" data-testid="candidates-states-unreadable">
+          {t("candidatesStatesUnreadable")}
         </p>
       )}
 

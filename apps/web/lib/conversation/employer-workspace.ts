@@ -73,7 +73,8 @@ async function pipelineFactsFor(
   try {
     return await loadDemandPipelineFacts(requestId, workerIds);
   } catch {
-    return { bookingByWorker: new Map<string, string>(), conversationByWorker: new Set<string>() };
+    // A loader that threw did not answer: the facts are unknown, not "none".
+    return { bookingByWorker: new Map<string, string>(), conversationByWorker: new Set<string>(), unreadable: true };
   }
 }
 
@@ -218,6 +219,7 @@ export async function loadEmployerCandidatesForChat(
         };
       }),
       handRaisersTotal: result.handRaisers.length,
+      statesUnreadable: (result.statesUnreadable?.length ?? 0) > 0 || raisedFacts.unreadable === true,
     };
   }
 
@@ -272,5 +274,6 @@ export async function loadEmployerCandidatesForChat(
     total: result.candidates.length,
     capped: result.candidates.length > shown.length,
     retrievalCapped: result.retrieval.capped,
+    statesUnreadable: (result.statesUnreadable?.length ?? 0) > 0 || facts.unreadable === true,
   };
 }

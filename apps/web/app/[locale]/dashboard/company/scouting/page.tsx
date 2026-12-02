@@ -520,7 +520,12 @@ export default async function CompanyScoutingPage({
 
   // E-1: a structured-less need with nobody's hand up yet offers the available
   // workforce as the action, right under its status card.
-  const supplyIsTheAction = result?.kind === "not-structured" && handRaisers.length === 0;
+  // Not while the raised hands could not be read: "nobody's hand up" would
+  // then be a guess (decision 0022).
+  const supplyIsTheAction =
+    result?.kind === "not-structured" &&
+    handRaisers.length === 0 &&
+    !(result.statesUnreadable ?? []).includes("interest");
   const guidanceTop = (
     <>
       {/* Privacy frame — contacts hidden, profile-safe only (Step 3A policy). */}

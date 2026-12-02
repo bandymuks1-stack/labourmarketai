@@ -15634,6 +15634,7 @@
       "handRaisersNotAssessed": "Yrkesmatchning inte bedömd: det här behovet anger inget yrke. De har själva räckt upp handen; ingen färdighet, kvalifikation eller lämplighet antyds.",
       "handRaiserBadge": "Yrkesmatchning inte bedömd",
       "candidatesRetrievalCapped": "Fler personer var nåbara än vi kunde titta på den här gången, så listan visar inte hela utbudet.",
+      "candidatesStatesUnreadable": "Vissa kandidatlägen (räckta händer, urvalslista, bokningar, samtal) kunde inte läsas just nu. En saknad markering nedan betyder inte att det inte har hänt.",
       "candidatesEmpty": "Ingen i det synliga utbudet matchar det här behovet just nu.",
       "candidatesCapped": "Visar {shown} av {total}.",
       "demandStatus": {

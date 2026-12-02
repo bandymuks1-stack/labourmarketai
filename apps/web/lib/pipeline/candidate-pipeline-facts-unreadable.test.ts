@@ -24,7 +24,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/visibility/discoverable-workers", () => ({ readWorkerProfileIds: async () => new Map() }));
+vi.mock("@/lib/visibility/discoverable-workers", () => ({ readWorkerProfileIdsOrNull: async () => new Map() }));
 
 import { loadDemandPipelineFacts } from "./candidate-pipeline-facts";
 
@@ -43,6 +43,21 @@ describe("candidate pipeline facts: a failed read is unknown, not 'none'", () =>
     answers.booking_requests = { data: null, error: { code: "42P01" } };
     const f = await loadDemandPipelineFacts("r-1", ["w-1"]);
     expect(f.unreadable).toBe(false);
+  });
+
+  it("no contact is offered while raised hands are unknown, and the list stays", () => {
+    const src = readFileSync(join(__dirname, "..", "scouting", "scouting.ts"), "utf8");
+    expect(src).toContain('const interestUnknown = statesUnreadable.includes("interest");');
+    expect(src).toContain("candidates: interestUnknown ? candidates.map((c) => ({ ...c, canContact: false })) : candidates,");
+  });
+
+  it("the share, bridge, location and shortlist-write reads name their failure", () => {
+    const src = readFileSync(join(__dirname, "..", "scouting", "scouting.ts"), "utf8");
+    expect(src).toContain('if (stateReadFailed(shareError)) return { kind: "error", message: "share_read_failed" };');
+    expect(src).toContain('if (stateReadFailed(bridgeError)) needFactsUnreadable.push("skills");');
+    expect(src).toContain('if (stateReadFailed(locError)) needFactsUnreadable.push("location");');
+    expect(src).toContain('if (reqError) return { kind: "error", message: "need_read_failed" };');
+    expect(src).toContain('if (stateReadFailed(noteError)) return { kind: "error", message: "note_read_failed" };');
   });
 
   it("scouting's interest and shortlist reads name their failure", () => {

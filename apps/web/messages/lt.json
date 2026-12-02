@@ -15634,6 +15634,7 @@
       "handRaisersNotAssessed": "Profesijos atitiktis nevertinta: šis poreikis neįvardija profesijos. Ranką jie pakėlė patys; jokie gebėjimai, kvalifikacija ar tinkamumas nėra teigiami.",
       "handRaiserBadge": "Profesijos atitiktis nevertinta",
       "candidatesRetrievalCapped": "Žmonių buvo pasiekiama daugiau, nei šįkart spėjome peržiūrėti, todėl šis sąrašas nėra visa pasiūla.",
+      "candidatesStatesUnreadable": "Kai kurių kandidatų būsenų (pakeltų rankų, atrankos sąrašo, užsakymų, pokalbių) dabar nepavyko perskaityti. Žymos nebuvimas žemiau nereiškia, kad to nebuvo.",
       "candidatesEmpty": "Šiuo metu matomoje pasiūloje šiam poreikiui tinkančių žmonių nėra.",
       "candidatesCapped": "Rodoma {shown} iš {total}.",
       "demandStatus": {

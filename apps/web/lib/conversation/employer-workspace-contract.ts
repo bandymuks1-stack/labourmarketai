@@ -172,6 +172,9 @@ export type EmployerCandidatesResult =
        *  retrieval budget allowed. An employer reading a short list is
        *  entitled to know the platform did not look at everyone. */
       readonly retrievalCapped: boolean;
+      /** A raised-hand, shortlist, booking or conversation read did not
+       *  answer: a missing stage marker is unknown, not "none" (decision 0022). */
+      readonly statesUnreadable: boolean;
     }
   | {
       readonly kind: "not-structured";
@@ -181,6 +184,8 @@ export type EmployerCandidatesResult =
       readonly handRaisers: readonly EmployerHandRaiserRow[];
       /** How many visible hand-raisers there are (before the panel cap). */
       readonly handRaisersTotal: number;
+      /** As on `ok`: an empty list over a failed read is not "nobody". */
+      readonly statesUnreadable: boolean;
     }
   | { readonly kind: "not-found" }
   | { readonly kind: "needs-migration" }

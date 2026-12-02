@@ -15173,6 +15173,7 @@
       "handRaisersNotAssessed": "Faglig match ikke vurderet: dette behov angiver intet fag. De har selv rakt hånden op; ingen færdighed, kvalifikation eller egnethed antydes.",
       "handRaiserBadge": "Faglig match ikke vurderet",
       "candidatesRetrievalCapped": "Flere personer var tilgængelige, end vi kunne se på denne gang, så listen er ikke hele udbuddet.",
+      "candidatesStatesUnreadable": "Nogle kandidattilstande (rakte hænder, udvalgsliste, bookinger, samtaler) kunne ikke læses lige nu. En manglende markering nedenfor betyder ikke, at det ikke er sket.",
       "candidatesEmpty": "Ingen i det synlige udbud matcher dette behov lige nu.",
       "candidatesCapped": "Viser {shown} af {total}.",
       "demandStatus": {
