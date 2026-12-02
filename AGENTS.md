@@ -4,6 +4,75 @@
 
 ---
 
+## Mandatory continuity between agents
+
+**Owner instruction, 2026-11-27. Binding on Codex, Claude Code and every other
+agent, including a new or resumed session.**
+
+Before starting work or changing a file:
+
+1. Read the [current Claude Code handoff](docs/program/COORDINATION_REGISTER.md#claude-code-handoff) for the release, open PRs and private evidence paths, then read the function register and current PR
+   bodies. Establish what the previous executor completed, where it stopped,
+   which acceptance criteria remain and which approvals already apply. A new
+   chat does not reset the task or invalidate an existing approval.
+2. Verify the repository, branch and working-tree changes; inspect relevant
+   open/merged PRs, their current heads/checks, and pending migrations or
+   deployments. Reconcile them with the affected production build and existing
+   production evidence. A historic handover is context, not current truth.
+3. Continue the existing unfinished implementation before creating another
+   branch or solution for the same problem. Preserve useful uncommitted work,
+   history and proven functionality; do not overwrite another active claim.
+   Repeat successful checks only for a concrete change, regression or missing
+   acceptance criterion. Do not restart a full audit to regain context.
+4. Confirm that a named executor is actually active before assigning work or
+   waiting for it. A tool, model name, old assignment or local process alone is
+   not evidence of an active executor. When no other executor is active, carry
+   out the authorized work yourself under the existing claim/takeover rules;
+   do not leave tasks assigned to an inactive agent or require the owner to
+   relay routine progress. A genuine gate blocks its dependent action only:
+   continue independent authorized work while CI or an approval is pending.
+
+Before ending or handing over work, and before a context transition when possible,
+record a continuation receipt in the **existing PR and/or coordination entry**:
+
+- objective, repository/branch, current SHA and relevant PRs;
+- what changed, what is committed/pushed, and any remaining local changes with
+  their paths; never call an uncommitted change shared or available elsewhere;
+- validation and actual production state, with existing run/build references;
+  distinguish implemented, reviewed, merged, deployed and production-verified;
+- remaining acceptance criteria, the next concrete action, and each real
+  blocker with the exact required decision/input and its governing rule;
+- already granted approvals and their scope, so the next executor neither
+  asks again nor extends them to a different migration or action.
+
+The next executor must be able to continue from that receipt without rebuilding
+the prior analysis. A chat transcript alone is not a shared handover. Use the
+existing private evidence location for sensitive details and only permitted
+identifiers/statuses in public GitHub records. **Do not create another register,
+audit, orchestration process or handoff system.** This rule extends the existing
+`docs/CHATGPT_CLAUDE_EXECUTION_PROTOCOL.md` and coordination protocol; it does
+not replace their safety, ownership, review or production gates.
+
+### One register
+
+**Owner instruction, 2026-11-29. Binding on Codex, Claude Code and every other
+agent.** Every result is recorded in the one central register, in the same PR
+as the work, or in the next docs PR when the result comes later:
+
+| What | Where |
+|---|---|
+| a merged PR, its work and its open follow-ups | [`docs/program/COORDINATION_REGISTER.md`](docs/program/COORDINATION_REGISTER.md) |
+| an owner decision (linked to its `docs/DECISIONS/` file when it has one) | [`docs/program/COORDINATION_REGISTER.md`](docs/program/COORDINATION_REGISTER.md) |
+| a function's status, including each production walk result (run, build, outcome) | [`docs/program/FUNCTION_REGISTER.md`](docs/program/FUNCTION_REGISTER.md) |
+| an applied migration | [`docs/APPLIED_LEDGER.md`](docs/APPLIED_LEDGER.md) |
+
+A result that exists only in a PR body, a chat, a private note or another file
+is not recorded. Codex and Claude Code use the same three files; no agent keeps
+a parallel register. Sensitive detail stays in the private evidence location,
+with only a pointer in the register.
+
+---
+
 ## Naming — labourmarket.ai only
 
 Owner ruling 2026-08-23: **"LABMA" is not a name, alias, predecessor,
@@ -337,6 +406,31 @@ helper text without a real need. Legal, consent, security and essential action-c
 stay. Reviews apply this as a criterion (`.claude/skills/code-review/SKILL.md`). Full text:
 `docs/DECISIONS/0032-no-interface-noise.md`.
 
+## Platform navigation (binding)
+
+Use the [role-aware navigation contract](docs/launch/role-aware-navigation-contract-v1.md)
+for new functions, moved entry points, route changes and shell changes. Keep a
+visible primary action for the current role and workspace. A user must be able
+to find an eligible function through its category using the existing public or
+signed-in navigation. A direct URL, search result or AI suggestion is insufficient
+evidence of discovery. Keep server-side authorization and canonical routes intact.
+
+Render a selected category and a selected function as separate, addressable
+views. The prior page must leave the screen and the keyboard reading order.
+Check the entry, function action and return path on both mobile and desktop.
+
+Every actionable banner, warning, notification and count must open its named
+record, filtered set or action in one activation. Preserve the workspace and
+record on reload. Verify the destination with another record present and with
+access absent or revoked. Give a clear reason and a lawful next step without
+disclosing restricted details. Opening a notice must never submit a decision.
+
+Before reporting completion, verify the affected paths by real interactions on
+the isolated stack using the [navigation design rules](DESIGN.md#navigation).
+Record click depth, the exact localized destination and any unverified matrix
+cells. The existing `core-journeys` and `e2e-smoke` results cover their configured
+specs. A Playwright listing or static guard alone does not prove browser behavior.
+
 ## Direct counterparty and responsibility chain (binding, decision 0033, owner rule 2026-11-19)
 
 This applies to every party: employers, workers, agencies, contractors, subcontractors, suppliers,
@@ -487,6 +581,19 @@ filename convention; no reuse of an existing migration version (re-run hazard).
 repo setting *Allow auto-merge* must be ON, and branch protection on `main` must
 require both `quality` and `migration-safety` status checks. Until those are set,
 auto-merge is inert and Claude Code falls back to waiting for CI then merging.
+
+## Deploy freeze emergency — the owner only, in person (binding — follows from owner P0 2026-11-24; owner to confirm)
+
+`deploy-vps.yml` refuses every deploy while an issue labelled `deploy-freeze` is
+open (a post-deploy check genuinely failed). Its `emergency=true` dispatch goes
+through the freeze. The workflow can only check that the actor is the
+repository owner's GitHub ACCOUNT — and every agent session acts through that
+same account, so the check cannot tell an agent from the owner.
+
+Therefore: **agents never dispatch `deploy-vps.yml` with `emergency=true`, and
+never remove the `deploy-freeze` label or close a freeze issue to get a deploy
+through.** Only the owner does, in person. An agent that needs a deploy during a
+freeze reports the blocker and the fix PR to the owner and waits.
 
 ## Branch strategy
 

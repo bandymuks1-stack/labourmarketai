@@ -242,7 +242,9 @@ describe("app — the team's project is offered, labelled 'via team', from one r
 
   it("listMyTasks keeps its assignee/creator meaning (team tasks are a separate, labelled read)", () => {
     const src = read("lib/tasks/tasks.ts");
-    expect(src).toMatch(/q\.or\(`assignee_profile_id\.eq\.\$\{user\.id\},created_by\.eq\.\$\{user\.id\}`\)/);
+    expect(src).toContain('query.or(`assignee_profile_id.eq.${user.id},created_by.eq.${user.id}`)');
+    expect(src).toContain('taskAttentionCandidates(query, user.id)');
+    expect(src).toContain('.or(`assignee_profile_id.eq.${profileId},created_by.eq.${profileId}`)');
   });
 });
 

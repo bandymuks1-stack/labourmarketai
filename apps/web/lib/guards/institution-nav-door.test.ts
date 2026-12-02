@@ -45,11 +45,10 @@ describe("institution door in the header and phone menu", () => {
 
   it("both menus show the existing account note on such a link", () => {
     const mega = read("components/layouts/intent-mega-menu.tsx");
-    const more = mega.slice(mega.indexOf('data-testid="intent-more-links"'));
-    expect(more).toMatch(/\{link\.account && \([\s\S]*?\{link\.accountNote \?\? accountLabel\}/);
+    expect(mega).toContain('href={publicNavigationHref("more")}');
     const mobile = read("components/layouts/mobile-nav-menu.tsx");
-    const items = mobile.slice(mobile.indexOf("{items.map((item) =>"));
-    expect(items).toMatch(/\{item\.account && \([\s\S]*?\{item\.accountNote \?\? accountLabel\}/);
+    expect(mobile).toContain("items.filter((item) => item.account ||");
+    expect(mobile.slice(mobile.indexOf("otherItems.map"))).toContain("item.accountNote ?? accountLabel");
   });
 
   it("the institution door, a sign-UP link, carries the existing sign-up note", () => {

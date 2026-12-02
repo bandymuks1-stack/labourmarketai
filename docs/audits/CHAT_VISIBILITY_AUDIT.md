@@ -153,6 +153,7 @@ The service-role client (`lib/supabase/admin.ts`, `createAdminClient()`,
 | `app/api/leads/route.ts` | **runtime** | **No** — writes `leads` only (anon funnel, §17.2) | ✅ legitimate; RLS-less by design for anonymous capture |
 | `lib/billing/subscription-store.ts` | **runtime** | **No** — billing tables only (Stripe TEST webhook; no user session exists) | ✅ legitimate; billing tables carry no authenticated write policy by design |
 | `lib/billing/customer-store.ts` | **runtime** | **No** — `billing_customers` only (Stripe TEST multi-subject v2: per-billing-subject customer mapping; webhook/checkout write side has no user session) | ✅ legitimate; same billing-table design — no authenticated write policy, service-role is the only write path; no chat table, nothing outbound |
+| `lib/billing/tax-evidence-store.ts` | **runtime** | **No** — `billing_tax_evidence` only (Stripe Tax evidence, owner order 2026-10-23: written by the signed webhook, which has no user session; the superadmin review list + "mark reviewed" re-check `isSuperadmin()` inside the module) | ✅ legitimate; same billing-table design — owner/admin SELECT only, no authenticated write policy, service role is the only write path; never edits an amount; no chat table, nothing outbound |
 | `lib/admin/billing-actions.ts` | **runtime** | **No** — billing tables only (admin manual pilot override, `isSuperadmin`-gated) | ✅ legitimate; same billing-table design |
 | `lib/billing/checkout-operations-store.ts` | **runtime** | **No** — `billing_checkout_operations` only (billing safety v1: the server-side checkout-operation identity the Stripe idempotency key derives from; written by the checkout route and the webhook, neither of which has a user-session write path) | ✅ legitimate; same billing-table design — admin SELECT only, no authenticated write policy, service role is the only write path; no chat table, nothing outbound |
 | `lib/billing/reconcile.ts` | **runtime** | **No** — READ-ONLY over `billing_subscriptions` / `billing_customers` / `payment_webhook_events` / `billing_checkout_operations` (billing safety v1 reconciliation report, `isSuperadmin`-gated) | ✅ legitimate; the last three are admin-SELECT via `public.is_admin()` (active_role only) while the app admin signal is dual, so the service role is the only read path that agrees with the app gate; writes nothing (`writesPerformed: 0`), never charges; no chat table, nothing outbound |
@@ -541,3 +542,16 @@ audit.
   entry text, review note or name. The pure engine computes the forecast in memory;
   nothing is written (no forecast row, no signal consumed), no chat table is read,
   nothing is sent outbound.
+
+- **2026-12-01 — `lib/communication/attachment-cdn-purge.ts`** (owner order 2026-12-01,
+  chat attachment security; register OI-137). After a participant is removed, Supabase
+  Storage's Smart CDN could still serve that person an edge copy of a private-bucket file.
+  This module runs only after the caller's own `revoke_conversation_participant` succeeded
+  (the database decided the authority). With the service-role client it reads ONLY
+  `conversation_message_attachments.storage_path` of that one thread (paged under the
+  1000-row cap, id order), and calls Storage `purgeCache` for each path, which Supabase
+  accepts only with the service key. It is a chat-table READ under the service role,
+  justified because the remover's own session may not see every file of the thread
+  (`visible_from`), and a missed path would stay cached for the removed person. Paths are
+  never returned to the client or logged (counts only). It writes, copies, moves and
+  deletes nothing, and sends nothing outbound.

@@ -17,6 +17,7 @@ import {
   WORK_TASK_TITLE_MAX,
   WORK_TASK_TITLE_MIN,
   isMigrationMissingCode,
+  parseTaskReturnView,
   isValidWorkTaskPriority,
   isValidWorkTaskStatus,
   statusChangeAdvisory,
@@ -91,7 +92,7 @@ function tasksUrl(
   advisory: Advisory = {},
 ): string {
   const params = new URLSearchParams();
-  if (view === "board") params.set("view", "board");
+  if (view === "board" || view === "attention") params.set("view", view);
   if (project && UUID_RX.test(project)) params.set("project", project);
   params.set("notice", notice);
   // ADVISORY ONLY (SEP-2) — codes and counts, never names or labels: the
@@ -126,7 +127,7 @@ function readContext(formData: FormData): FormContext {
   const rawLocale = String(formData.get("locale") ?? "lt");
   return {
     locale: LOCALE_RX.test(rawLocale) ? rawLocale : "lt",
-    view: formData.get("view") === "board" ? "board" : null,
+    view: parseTaskReturnView(formData.get("view")),
     project: String(formData.get("project") ?? "") || null,
   };
 }

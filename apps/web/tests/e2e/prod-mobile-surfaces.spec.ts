@@ -317,24 +317,28 @@ async function navReading(page: Page, where: string): Promise<{ strips: string[]
   return r;
 }
 
-const DOORS_STRIP = "organization-doors";
-
-/** The approved doors row on a phone, measured: one row, the next door
- *  peeking past the edge, 44 px targets, focusable links, and the page itself
- *  not wider than the phone. */
-async function doorsRow(page: Page): Promise<{ rows: number; peeks: boolean; minTarget: number; keyboard: boolean; pageScrollsSideways: boolean }> {
-  return page.getByTestId(DOORS_STRIP).first().evaluate((nav) => {
-    const doors = [...nav.querySelectorAll<HTMLElement>('[data-testid^="organization-door-"]')];
-    const box = nav.getBoundingClientRect();
-    const rects = doors.map((d) => d.getBoundingClientRect());
-    return {
-      rows: new Set(rects.map((r) => Math.round(r.top))).size,
-      peeks: rects.some((r) => r.left < box.right - 8 && r.right > box.right + 2),
-      minTarget: Math.min(...rects.map((r) => Math.min(r.height, r.width))),
-      keyboard: doors.length > 0 && doors.every((d) => d.tagName === "A" && d.hasAttribute("href") && d.tabIndex >= 0),
-      pageScrollsSideways: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-    };
-  });
+async function verifyOrganizationDirectory(page: Page, path: string) {
+  const entry = page.getByTestId("organization-areas-link");
+  await entry.click();
+  const directory = page.getByTestId("organization-door-directory");
+  await expect(directory).toBeVisible();
+  const cards = directory.locator("a[data-rail-card]");
+  expect(await cards.count()).toBeGreaterThan(1);
+  const complete = await cards.evaluateAll(links => links.every(link => {
+    const box = link.getBoundingClientRect();
+    return link.hasAttribute("href") && link.tabIndex >= 0 && box.width >= 44 && box.height >= 44 &&
+      box.left >= -1 && box.right <= document.documentElement.clientWidth + 1 &&
+      link.scrollWidth <= link.clientWidth + 1;
+  }));
+  expect(complete, "all organization destinations are fully visible keyboard and touch targets").toBe(true);
+  await expectNoSidewaysScroll(page, "organization directory");
+  const calendar = directory.locator('[data-card-id="calendar"]');
+  await calendar.click();
+  await expect(page.getByTestId("planning-page")).toBeVisible({ timeout: 30_000 });
+  await page.goBack();
+  await directory.getByTestId("navigation-back").click();
+  await expect(page).toHaveURL(url => url.pathname === path);
+  await expect(entry).toBeFocused();
 }
 
 test("M-6. one navigation system: no sideways strips, no header overlap, labels at 1280, the area switcher links", async ({ browser }) => {
@@ -356,15 +360,9 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
         await settle(page);
         const r = await navReading(page, `${slot} ${path} @${vp.width}`);
         const phone = vp.width < 640;
-        const others = phone ? r.strips.filter((s) => s !== DOORS_STRIP) : r.strips;
-        expect(others, `${path} @${vp.width}: no sideways-scrolling navigation strip`).toEqual([]);
-        if (phone && r.strips.includes(DOORS_STRIP)) {
-          const d = await doorsRow(page);
-          expect(d.rows, `${path} @${vp.width}: the doors are one row`).toBe(1);
-          expect(d.peeks, `${path} @${vp.width}: the next door visibly peeks at the edge`).toBe(true);
-          expect(d.minTarget, `${path} @${vp.width}: every door is at least 44 px`).toBeGreaterThanOrEqual(43.5);
-          expect(d.keyboard, `${path} @${vp.width}: every door is a focusable link`).toBe(true);
-          expect(d.pageScrollsSideways, `${path} @${vp.width}: the page itself does not scroll sideways`).toBe(false);
+        expect(r.strips, `${path} @${vp.width}: no sideways-scrolling navigation strip`).toEqual([]);
+        if (phone && slot === "owner" && (path.endsWith("/company") || path.endsWith("/projects"))) {
+          await verifyOrganizationDirectory(page, path);
         }
         expect(r.overlaps, `${path} @${vp.width}: no overlapping header controls`).toBe(0);
         if (vp.width >= 1280) expect(r.labels.length, `${path} @1280: the core nav items carry visible names`).toBeGreaterThanOrEqual(4);
@@ -379,6 +377,166 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
         expect(cards, "the area switcher's cards are links").toBeGreaterThanOrEqual(3);
       } else {
         console.info(`[nav] ${slot} home @${vp.width}: no area switcher on this home`);
+      }
+      if (vp.width < 640) {
+        const categoryViewports = [vp, { width: 375, height: 667 }];
+        for (const categoryViewport of categoryViewports) {
+          await page.setViewportSize(categoryViewport);
+          const category = slot === "owner" ? "workers" : "work";
+          const entry = page.getByTestId("goal-rail").locator(`a[data-card-id="${category}"]`);
+          await entry.click();
+          const functions = page.getByTestId("function-rail").locator("a[data-rail-card]");
+          await expect(functions.nth(1)).toBeVisible();
+          await expect(functions.first()).toBeFocused();
+          if (slot === "worker") {
+            const jobs = functions.first();
+            await expect(jobs).toHaveAttribute("data-card-id", "jobs");
+            await expect(jobs).toHaveAttribute("href", "/lt/jobs");
+            const skills = page.getByTestId("function-rail").locator('a[data-card-id="skills"]');
+            await expect(skills).toHaveAttribute("href", "/lt/dashboard/profile?tab=skills");
+            await expect(skills).toBeInViewport({ ratio: 1 });
+            await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+            await expect(jobs).toBeInViewport({ ratio: 1 });
+          }
+          const [first, second] = await Promise.all([functions.first().boundingBox(), functions.nth(1).boundingBox()]);
+          expect(first).not.toBeNull();
+          expect(second).not.toBeNull();
+          expect(Math.abs(first!.y - second!.y), "two complete choices fit side by side").toBeLessThan(2);
+          expect(second!.x).toBeGreaterThanOrEqual(first!.x + first!.width - 1);
+          const groups = page.getByTestId("function-rail").locator('[data-rail-part="groups"] a');
+          expect(await groups.count(), "long categories expose direct group links").toBeGreaterThan(1);
+          const allIds = await functions.evaluateAll(cards => cards.map(card => card.getAttribute("data-card-id")));
+          const seen: (string | null)[] = [];
+          const visibleFunctions = functions.filter({ visible: true });
+          for (let i = 0; i < await groups.count(); i++) {
+            const selector = groups.nth(i);
+            await expect(selector).toBeInViewport({ ratio: 1 });
+            const box = (await selector.boundingBox())!;
+            expect(Math.min(box.width, box.height), "each group link has a 44px target").toBeGreaterThanOrEqual(44);
+            if (i > 0) {
+              await selector.focus();
+              await selector.press("Enter");
+              await expect(selector).toBeFocused();
+            }
+            await expect(selector).toHaveAttribute("aria-current", "page");
+            await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+            for (const card of await visibleFunctions.all()) await expect(card).toBeInViewport({ ratio: 1 });
+            seen.push(...await visibleFunctions.evaluateAll(cards => cards.map(card => card.getAttribute("data-card-id"))));
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(categoryViewport.width);
+          }
+          expect(seen).toEqual(allIds);
+          await expectNoSidewaysScroll(page, `${slot} function directory`);
+
+          if (slot === "worker" && categoryViewport.width === 375) {
+            await groups.nth(1).click();
+            const profile = visibleFunctions.first();
+            await expect(profile).toHaveAttribute("href", "/lt/dashboard/profile");
+            await profile.focus();
+            await profile.press("ArrowRight");
+            const numbers = visibleFunctions.nth(1);
+            await expect(numbers).toBeFocused();
+            await expect(numbers).toHaveAttribute("href", "/lt/dashboard/work-in-numbers");
+            await numbers.press("Enter");
+            await expect(page).toHaveURL(/\/lt\/dashboard\/work-in-numbers$/);
+            await page.goBack({ waitUntil: "commit" });
+            await expect(page).toHaveURL(url => url.searchParams.get("category") === "work" && url.searchParams.get("group") === "2");
+            await expect(groups.nth(1)).toHaveAttribute("aria-current", "page");
+            await expect(numbers).toBeInViewport({ ratio: 1 });
+            await expect(numbers).toBeFocused();
+            await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+            await expect(numbers).toBeFocused();
+            await page.reload();
+            await expect(groups.nth(1)).toHaveAttribute("aria-current", "page");
+            await expect(numbers).toBeInViewport({ ratio: 1 });
+            await expect(profile).toBeFocused();
+          }
+          await page.getByTestId("goal-panel-close").click();
+          await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" && !url.search);
+          await expect(entry).toBeFocused();
+          if (slot === "worker" && categoryViewport.width === 375) {
+            await entry.click();
+            await expect(functions.first()).toBeFocused();
+            await groups.last().click();
+            await expect(groups.last()).toHaveAttribute("aria-current", "page");
+            await page.keyboard.press("Escape");
+            await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" && !url.search);
+            await expect(entry).toBeFocused();
+          }
+        }
+
+        await page.setViewportSize({ width: 375, height: 667 });
+        await page.goto("/lt/dashboard/journal");
+        await page.getByTestId("header-nav-sheet-trigger").click();
+        const goal = slot === "owner" ? "workers" : "work";
+        const menu = page.getByTestId("header-goal-choices");
+        await expect(menu.locator("a[data-card-id]")).toHaveCount(6);
+        for (const link of await menu.locator("a:visible").all()) {
+          await expect(link).toBeInViewport({ ratio: 1 });
+          const box = (await link.boundingBox())!;
+          expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        }
+        const group = menu.locator(`a[data-goal-id="${goal}"][data-goal-group="2"]`);
+        await expect(group).toHaveAttribute("href", `/lt/dashboard?category=${goal}&group=2`);
+        await expect(group).toBeInViewport({ ratio: 1 });
+        await group.click();
+        await expect(page).toHaveURL(url => url.searchParams.get("category") === goal && url.searchParams.get("group") === "2");
+        const [card, href] = slot === "owner" ? ["companyNeed", "/lt/company-need"] : ["forWorkers", "/lt/for-workers"];
+        const choice = page.getByTestId("function-rail").locator(`a[data-card-id="${card}"]`);
+        await expect(choice).toHaveAttribute("href", href);
+        await expect(choice).toBeInViewport({ ratio: 1 });
+        await choice.click();
+        await expect(page).toHaveURL(url => url.pathname === href);
+        await page.goBack({ waitUntil: "commit" });
+        await expect(choice).toBeInViewport({ ratio: 1 });
+        await page.getByTestId("goal-panel-close").click();
+        await expect(page).toHaveURL(url => url.searchParams.get("category") === "menu");
+        await expect(group).toBeFocused();
+
+        if (slot === "owner") {
+          for (const [id, href] of [["history", "/lt/dashboard/company/history"], ["settings", "/lt/dashboard/company/settings"]] as const) {
+            await page.goto("/lt/dashboard/journal");
+            await page.getByTestId("header-nav-sheet-trigger").click();
+            for (const link of await page.locator('[data-menu-pane="root"] a:visible').all()) {
+              await expect(link).toBeInViewport({ ratio: 1 });
+            }
+            await page.getByTestId("organization-areas-link").click();
+            const directory = page.getByTestId("organization-door-directory");
+            const door = page.getByTestId("organization-door-directory").locator(`a[data-card-id="${id}"]`);
+            await expect(door).toHaveAttribute("href", href);
+            await expect(door).toBeInViewport({ ratio: 1 });
+            await door.click();
+            await expect(page).toHaveURL(url => url.pathname === href);
+            await page.goBack({ waitUntil: "commit" });
+            await expect(directory).toBeVisible();
+            await page.reload();
+            await expect(directory.locator("a[data-rail-card]").first()).toBeFocused();
+            await directory.getByTestId("navigation-back").click();
+            await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" && url.search === "?category=menu" && !url.hash);
+            await expect(page.getByTestId("organization-areas-link")).toBeFocused();
+          }
+
+          const native = await browser.newContext({
+            baseURL: new URL(page.url()).origin,
+            storageState: await ctx.storageState(),
+            viewport: { width: 375, height: 667 },
+            isMobile: true,
+            hasTouch: true,
+            javaScriptEnabled: false,
+          });
+          try {
+            const ssr = await native.newPage();
+            await ssr.goto("/lt/dashboard?category=organization");
+            const back = ssr.getByTestId("organization-door-directory").getByTestId("navigation-back");
+            await expect(back).toHaveAttribute("href", "/lt/dashboard?category=menu#organization-areas-link");
+            await back.click();
+            await expect(ssr).toHaveURL(url => url.pathname === "/lt/dashboard"
+              && url.search === "?category=menu" && url.hash === "#organization-areas-link");
+            await expect(ssr.getByTestId("organization-areas-link")).toBeInViewport({ ratio: 1 });
+            await expect(ssr.getByTestId("organization-areas-link")).toBeFocused();
+          } finally {
+            await native.close();
+          }
+        }
       }
       await ctx.close();
     }

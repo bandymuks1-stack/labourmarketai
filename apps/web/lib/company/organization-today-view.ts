@@ -98,6 +98,6 @@ export async function loadOrganizationTodayView(input: {
       conflicts,
       invitations: pendingInvitationCount(invitations),
       claims: claims === null ? null : claims.length,
-    }),
+    }, organizationId),
   };
 }

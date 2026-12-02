@@ -96,6 +96,9 @@ describe("the sentence is true for a non-admin manager, in every catalogue", () 
     lv: "nekad kā tukšs saraksts",
     no: "aldri som en tom liste",
     sv: "aldrig som en tom lista",
+    // UK was written after the fix (2026-12-01); this is how the old promise
+    // would read, so a regression into it is still caught.
+    uk: "ніколи як порожній список",
   };
 
   it("every locale has the old promise on record here (the pin cannot go stale by omission)", () => {

@@ -46,6 +46,7 @@ describe("classifyDeliveryFailure — explicit replies", () => {
   it("our own guards refused before any provider call → TEMPORARY (nothing can have left)", () => {
     expect(classifyDeliveryFailure("rate_limited").failureClass).toBe("TEMPORARY");
     expect(classifyDeliveryFailure("ledger_unavailable").failureClass).toBe("TEMPORARY");
+    expect(classifyDeliveryFailure("address_unreadable").failureClass).toBe("TEMPORARY");
   });
 });
 

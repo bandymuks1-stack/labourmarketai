@@ -50,7 +50,7 @@ describe("the registry IS the approved launch table (limits, not figures)", () =
     expect(defaultPlanFor("agency").slug).toBe(FREE_ORGANIZATION_PLAN_KEY); // no role tunnel
   });
 
-  it("ORGANIZATION (€99): the ONE sellable plan, NO numeric active-position limit, the same capabilities; the figure is NOT here", () => {
+  it("START (€95, plan key company_pilot): the ONE sellable plan, NO numeric active-position limit, the same capabilities; the figure is NOT here", () => {
     const p = getPlan(ORGANIZATION_PLAN_KEY)!;
     expect(isSellablePlan(p)).toBe(true);
     // included (boolean true) and deliberately unmetered: no numeric ceiling
@@ -58,7 +58,7 @@ describe("the registry IS the approved launch table (limits, not figures)", () =
     expect(planIncludes(p, "company_create_needs")).toBe(true);
     expect(read("lib/billing/plans.ts")).not.toMatch(/OPEN_NEEDS_CONTACT_THRESHOLD/);
     expect(PRE_PAYMENT_PLANS.filter(isSellablePlan).map((x) => x.slug)).toEqual([ORGANIZATION_PLAN_KEY]);
-    expect(/99/.test(read("lib/billing/plans.ts").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, ""))).toBe(false);
+    expect(/\b9[59]\b/.test(read("lib/billing/plans.ts").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, ""))).toBe(false);
   });
 
   it("deferred plans exist for history but are never sellable", () => {

@@ -27,6 +27,8 @@ import {
   isValidWorkflowRuleKind,
   isValidWorkflowRuleRole,
   isWorkflowMigrationMissingCode,
+  parseWorkflowInstanceId,
+  workflowApprovalsHref,
   workflowSlugFromName,
   type WorkflowNotice,
 } from "@/lib/approvals/approvals-model";
@@ -78,11 +80,14 @@ const UUID_RX =
 const LOCALE_RX = /^[a-z]{2}$/;
 const EMAIL_RX = /^[^\s@]{1,64}@[^\s@]{1,255}$/;
 
-type FormContext = { locale: string };
+type FormContext = { locale: string; detailInstanceId?: string };
 
-function readContext(formData: FormData): FormContext {
+function readContext(formData: FormData, instanceAction = false): FormContext {
   const rawLocale = String(formData.get("locale") ?? "lt");
-  return { locale: LOCALE_RX.test(rawLocale) ? rawLocale : "lt" };
+  const detailInstanceId = instanceAction && formData.get("approvalDetail") === "1"
+    ? parseWorkflowInstanceId(formData.get("instanceId"))
+    : undefined;
+  return { locale: LOCALE_RX.test(rawLocale) ? rawLocale : "lt", detailInstanceId };
 }
 
 const SUCCESS_NOTICES: readonly WorkflowNotice[] = [
@@ -108,7 +113,9 @@ function finish(ctx: FormContext, notice: WorkflowNotice): never {
   if ((SUCCESS_NOTICES as readonly string[]).includes(notice)) {
     revalidatePath("/", "layout");
   }
-  redirect(`/${ctx.locale}/dashboard/network?wf=${notice}#approvals`);
+  redirect(ctx.detailInstanceId
+    ? `/${ctx.locale}${workflowApprovalsHref(ctx.detailInstanceId, notice)}`
+    : `/${ctx.locale}/dashboard/network?wf=${notice}#approvals`);
 }
 
 function noticeForRpcError(error: { code?: string }): WorkflowNotice {
@@ -485,7 +492,7 @@ export async function startWorkflowRequestAction(
 export async function decideWorkflowStepAction(
   formData: FormData,
 ): Promise<void> {
-  const ctx = readContext(formData);
+  const ctx = readContext(formData, true);
   const { supabase } = await requireUser(ctx);
 
   const instanceId = String(formData.get("instanceId") ?? "").trim();
@@ -519,7 +526,7 @@ export async function decideWorkflowStepAction(
 export async function delegateWorkflowStepAction(
   formData: FormData,
 ): Promise<void> {
-  const ctx = readContext(formData);
+  const ctx = readContext(formData, true);
   const { supabase, userId } = await requireUser(ctx);
 
   const instanceId = String(formData.get("instanceId") ?? "").trim();
@@ -550,7 +557,7 @@ export async function delegateWorkflowStepAction(
 export async function withdrawWorkflowInstanceAction(
   formData: FormData,
 ): Promise<void> {
-  const ctx = readContext(formData);
+  const ctx = readContext(formData, true);
   const { supabase } = await requireUser(ctx);
 
   const instanceId = String(formData.get("instanceId") ?? "").trim();
@@ -574,7 +581,7 @@ export async function withdrawWorkflowInstanceAction(
 export async function cancelWorkflowInstanceAction(
   formData: FormData,
 ): Promise<void> {
-  const ctx = readContext(formData);
+  const ctx = readContext(formData, true);
   const { supabase } = await requireUser(ctx);
 
   const instanceId = String(formData.get("instanceId") ?? "").trim();

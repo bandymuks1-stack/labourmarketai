@@ -31,7 +31,9 @@ describe("the workspace chip shrinks with its header slot on a desktop", () => {
 
   it("More names the active overflow page only from 2xl, where the row fits it", () => {
     expect(HEADER).toMatch(/const OVERFLOW_ACTIVE_LABEL = "hidden 2xl:inline";/);
-    expect(HEADER).toMatch(/<span className=\{activeItem \? OVERFLOW_ACTIVE_LABEL : WIDE_LABEL\}>\{triggerLabel\}<\/span>/);
+    expect(HEADER).toContain('const WIDE_LABEL = "hidden min-[1800px]:inline"');
+    expect(HEADER).toMatch(/<span className=\{phone \? "[^"]*" : activeItem \? OVERFLOW_ACTIVE_LABEL : WIDE_LABEL\}>\{current \?\? label\}<\/span>/);
+    expect(HEADER).toContain("activeItem ? labelOf(activeItem) : null");
   });
 
   it("the chip, its button and its static badge may shrink and truncate", () => {

@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
 import { listAttentionInstructions } from "@/lib/instructions/instructions";
+import { instructionRecordHref } from "@/lib/instructions/instruction-destinations";
 
 /**
  * "Reikia jūsų dėmesio" — surfaces REAL new (unread) work instructions inside
@@ -15,7 +16,8 @@ import { listAttentionInstructions } from "@/lib/instructions/instructions";
  * full instruction + original + clarification live on /dashboard/instructions.
  */
 export async function AttentionInstructions() {
-  const items = await listAttentionInstructions();
+  const items = await listAttentionInstructions().catch(() => null);
+  if (!items) return null;
   if (items.length === 0) return null;
 
   const t = await getTranslations("instructions.attention");
@@ -46,19 +48,18 @@ export async function AttentionInstructions() {
           return (
             <li
               key={ins.id}
-              className="flex flex-col gap-1 rounded-md border border-ink-600 bg-ink-800/40 p-3"
               data-testid="attention-instruction-item"
             >
-              <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                {t("from", { name: ins.authorName ?? "—" })}
-              </span>
-              <p className="text-sm leading-snug text-text-primary">{snippet}</p>
               <Link
-                href="/dashboard/instructions"
-                className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-md border border-brand-blue/40 px-3 py-1.5 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue/10"
+                href={instructionRecordHref(ins.id)}
+                className="group flex min-h-11 flex-col gap-1 rounded-md border border-ink-600 bg-ink-800/40 p-3 hover:border-brand-blue"
                 data-testid="attention-instruction-view"
               >
-                {t("viewCta")} →
+                <span className="font-mono text-meta uppercase tracking-label text-text-muted">
+                  {t("from", { name: ins.authorName ?? "—" })}
+                </span>
+                <span className="text-sm leading-snug text-text-primary">{snippet}</span>
+                <span className="text-xs font-semibold text-brand-blue group-hover:underline">{t("viewCta")} →</span>
               </Link>
             </li>
           );

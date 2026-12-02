@@ -25,6 +25,7 @@ import {
   type VerifyResultParam,
 } from "@/lib/auth/email-verification";
 import { routing } from "@/lib/i18n/routing";
+import { retryInvitedAcceptanceAtSignIn } from "@/lib/onboarding/invited-worker-context";
 
 /**
  * E-mail confirmation / OAuth callback. Supabase redirects here after the
@@ -229,6 +230,22 @@ export async function GET(
       );
       verifyResult = vError ? "failed" : verifyOutcomeToParam(vData?.outcome);
       console.info("[auth/callback] email proof", { trace: traceId, result: verifyResult });
+    } else if (emailConfirmFlow || verification?.type === "signup") {
+      // SIGNUP CONFIRMATION = MAILBOX PROOF (owner decision 2026-12-01): the
+      // person clicked the mailed signup link. Recorded through the SAME
+      // database door, which accepts only a session whose signed `amr` says
+      // `email/signup` — never `email_confirmed_at` alone (auto-confirmed
+      // accounts carry it too). Idempotent; a failure never blocks sign-in.
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { data: sData, error: sError } = await (supabase as any).rpc("confirm_my_email_v1");
+        console.info("[auth/callback] signup confirmation proof", {
+          trace: traceId,
+          result: sError ? "failed" : verifyOutcomeToParam(sData?.outcome),
+        });
+      } catch {
+        // The person stays unverified; the progressive proof still works.
+      }
     }
 
     const { data: profile } = await supabase
@@ -322,6 +339,14 @@ export async function GET(
       if (nextParam) onboarding.searchParams.set("next", nextParam);
       return withLocaleCookie(NextResponse.redirect(onboarding));
     }
+
+    // THE RETRY AT THE NEXT SIGN-IN (P1, 2026-11-30): an onboarded person
+    // whose partner invitation is still pending — a failed accept at the
+    // onboarding finish, or an address proved only now (the mailbox-proof
+    // return lands here) — gets it accepted through the same server helper.
+    // Only a partner join_platform referral addressed to the verified address
+    // and older than the account; never throws, never blocks sign-in.
+    await retryInvitedAcceptanceAtSignIn(landingLocale, user.created_at ?? null);
 
     // A `next` value carrying its OWN locale prefix is an explicit deep link
     // and keeps it; a bare path gets the landing locale prefixed.

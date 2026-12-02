@@ -4,9 +4,10 @@ import { resolve } from "node:path";
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
 import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 import { proveActionTiles } from "./action-tile-proof";
+import { answerNoProjectIfAsked } from "./worklog-context";
 
 import { bearerOf, qaApi } from "./prod-qa-api";
-import { chooseDemandCountryIfEmpty } from "./demand-country";
+import { needLinks, requestIdOf, submitSyntheticNeed } from "./prod-need-post";
 
 /**
  * PRODUCTION ORDERS, BOOKINGS, EXECUTION — owner area 12 (registry rows 5.13,
@@ -22,8 +23,9 @@ import { chooseDemandCountryIfEmpty } from "./demand-country";
  *                    reload: Gama finds the booked person on its people page
  *                    and in its engagements; the worker, in Personal space,
  *                    sees the engagement with Gama; Alfa sees neither (O-9..O-11).
- *                    Gama↔Vytas has been active since the first run (no walk
- *                    ends it), so the step proves it EXISTS, not that it is new.
+ *                    HIRE-5: ends only this synthetic pair's former hire first, preserving
+ *                    its history; the new acceptance must create a new hire. Its work
+ *                    relationship then carries a journal entry, company confirmation and CV.
  *   6.9  Finance   — the owner records an expense for the workspace company,
  *                    finds it in the CSV export, then cancels it.
  *   6.7  Procurement — the owner files an inquiry for the ACTIVE workspace,
@@ -90,15 +92,6 @@ function dayFromToday(days: number): string {
   return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** The scouting need links of the active workspace, by visible title. */
-function needLinks(page: Page, text: string): Locator {
-  return page.locator('a[href*="/dashboard/company/scouting?request="]', { hasText: text });
-}
-
-function requestIdOf(href: string | null): string {
-  return /request=([0-9a-f-]{36})/.exec(href ?? "")?.[1] ?? "";
-}
-
 /** One booking row on /dashboard/bookings, found by this run's note. */
 function bookingRow(page: Page, direction: "incoming" | "outgoing"): Locator {
   return page
@@ -135,6 +128,10 @@ async function closeNeed(page: Page, requestId: string): Promise<"closed" | "alr
 }
 
 let workerId = "";
+let workerProfileId = "";
+let hiringCompanyId = "";
+let hiringOrganizationId = "";
+const priorRelationshipIds = new Set<string>();
 let requestId = "";
 let bookingId = "";
 
@@ -165,6 +162,74 @@ test("O-0. the worker's own worker id (own row, own token)", async () => {
   const rows = (await res.json()) as { id: string }[];
   expect(rows.length, "exactly one own worker row").toBe(1);
   workerId = rows[0].id;
+  workerProfileId = sub;
+});
+
+// The bell renders one body in the desktop popover and one in the phone sheet;
+// only the one for the current width is visible, so the row is picked by
+// visibility. Exactly one visible row per record: a real duplicate still fails.
+async function openEngagementNotice(page: Page, type: string, destination: string) {
+  await page.getByTestId("notification-bell").first().click();
+  const link = page.locator(`[data-testid="notification-row"][data-notification-type="${type}"] a[href$="${destination}"]:visible`);
+  await expect(link).toBeVisible({ timeout: 30_000 });
+  await expect(link, "one notice for this record").toHaveCount(1);
+  const target = new URL(`/lt${destination}`, page.url()).href;
+  await link.click();
+  await page.waitForURL(target, { timeout: 30_000 });
+}
+
+// A long-lived active booking would make record_booking_engagement return the old
+// row, so it could not exercise the newly installed hire trigger. The ordinary UI
+// ends only the allowlisted worker's QA-SYNTHETIC Gama hire. Nothing is erased.
+test("O-0a (HIRE-5). end this synthetic pair's former hire, keeping its history", async ({ browser }) => {
+  const response = await qaApi(
+    `/rest/v1/company_worker_engagements?select=id,companies(display_name,legal_name)&worker_id=eq.${workerId}&status=eq.active`,
+    bearerOf("manager"),
+  );
+  expect(response.status).toBe(200);
+  const rows = (await response.json()) as { id: string; companies: { display_name: string | null; legal_name: string | null } | null }[];
+  const own = rows.filter((r) => [r.companies?.display_name, r.companies?.legal_name].some((n) => (n ?? "").includes(GAMA)));
+  expect(own.length, "at most one active hire for the synthetic pair").toBeLessThanOrEqual(1);
+  const orgResponse = await qaApi(`/rest/v1/organizations?select=id,legacy_company_id,display_name&display_name=like.${encodeURIComponent(GAMA + "%")}`, bearerOf("manager"));
+  expect(orgResponse.status).toBe(200);
+  const orgs = (await orgResponse.json()) as { id: string; legacy_company_id: string; display_name: string }[];
+  expect(orgs).toHaveLength(1);
+  expect(orgs[0]!.display_name).toContain(GAMA);
+  hiringOrganizationId = orgs[0]!.id;
+  hiringCompanyId = orgs[0]!.legacy_company_id;
+  if (own.length > 0) {
+    const id = own[0]!.id;
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    const { ctx, page } = await as(browser, "manager");
+    try {
+      await useWorkspace(page, GAMA);
+      await page.goto("/lt/dashboard?result=engagements");
+      const card = page.getByTestId(`engagement-${id}`).filter({ visible: true }).first();
+      await expect(card).toBeVisible({ timeout: 60_000 });
+      await card.getByTestId(`engagement-end-${id}`).click();
+      await card.getByTestId(`engagement-end-confirm-${id}`).click();
+      await expect(card.getByTestId(`engagement-status-${id}`)).toHaveAttribute("data-status", "ended", { timeout: 30_000 });
+      const retained = await qaApi(`/rest/v1/company_worker_engagements?select=id,status&id=eq.${id}`, bearerOf("worker"));
+      expect(retained.status).toBe(200);
+      expect(await retained.json(), "the former hire remains history").toEqual([{ id, status: "ended" }]);
+      const recipient = await as(browser, "worker");
+      try {
+        await recipient.page.goto("/lt/dashboard");
+        await openEngagementNotice(recipient.page, "event_engagement_ended", `/dashboard/network?engagement=${id}`);
+        const notice = recipient.page.getByTestId("network-engagement-notice");
+        await expect(notice.getByTestId(`engagement-status-${id}`)).toHaveAttribute("data-status", "ended");
+        await expect(notice.getByTestId(`engagement-ended-at-${id}`)).toBeVisible();
+        await expect(notice.getByTestId(`engagement-end-${id}`)).toHaveCount(0);
+      } finally { await recipient.ctx.close(); }
+    } finally { await ctx.close(); }
+  }
+  const before = await qaApi(`/rest/v1/engagement_contexts?select=id,status&profile_id=eq.${workerProfileId}&organization_id=eq.${hiringOrganizationId}`, bearerOf("worker"));
+  expect(before.status).toBe(200);
+  const relationships = (await before.json()) as { id: string; status: string }[];
+  // Never end an independently owned relationship to make a test pass.
+  // If another fixture added one, this creation proof must stop honestly.
+  expect(relationships.filter((r) => r.status === "active"), "no active relationship before the new acceptance").toHaveLength(0);
+  for (const row of relationships) priorRelationshipIds.add(row.id);
 });
 
 /**
@@ -189,23 +254,33 @@ async function firstFreeDay(from: number): Promise<string> {
   throw new Error("no free day in a year of accepted bookings");
 }
 
+// #2795 uses a previous synthetic Gama booking as an immutable overlap witness.
+// It changes only this run's new booking, through the existing worker controls.
+// Witnesses are only read, never moved, so their dates pass: when no accepted
+// synthetic booking starts today or later, this run proposes a free day and
+// proves plain acceptance instead; its booking stays history (O-8) and is the
+// next run's witness. The latest witness is used so one lasts longest.
+let overlapBookingId = "";
+let acceptedBookingDay = "";
+async function knownSyntheticOverlapDay(): Promise<string | null> {
+  const manager = JSON.parse(Buffer.from(bearerOf("manager").split(".")[1], "base64url").toString("utf8")).sub as string;
+  const res = await qaApi(
+    `/rest/v1/booking_requests?select=id,start_date,note&status=eq.accepted&worker_id=eq.${encodeURIComponent(workerId)}&owner_id=eq.${encodeURIComponent(manager)}&start_date=gte.${dayFromToday(0)}&order=start_date.desc&limit=100`,
+    bearerOf("worker"),
+  );
+  expect(res.ok, "own existing synthetic bookings can be read").toBe(true);
+  const rows = (await res.json()) as { id: string; start_date: string; note: string | null }[];
+  const prior = rows.find((row) => row.note?.startsWith("QA-SYNTHETIC") && row.id !== bookingId);
+  if (!prior) return null;
+  overlapBookingId = prior.id;
+  return prior.start_date;
+}
+
 async function submitNeed(page: Page): Promise<"done" | "limit"> {
-  await page.goto("/lt/dashboard/company/needs?audience=need#demand-intake");
-  await page.getByTestId("demand-role").fill(NEED_ROLE);
   // Name a trade: a need nothing can be recognised in is "not structured" on
   // scouting (lib/scouting/scouting.ts runScoutingCore), which renders no
   // candidates at all — not even the hand-raiser O-3 looks for.
-  await page.getByTestId("demand-description").fill(`${NOTE}: synthetic need for the production booking walk, 1 mūrininkas.`);
-  await page.getByTestId("demand-next").click();
-  const size = page.getByTestId("demand-team-size");
-  if (await size.isVisible().catch(() => false)) await size.fill("1");
-  await chooseDemandCountryIfEmpty(page);
-  await page.getByTestId("demand-next").click();
-  await page.getByTestId("demand-create").click();
-  const done = page.getByTestId("demand-done");
-  const limit = page.getByTestId("demand-open-need-limit");
-  await expect(done.or(limit)).toBeVisible({ timeout: 30_000 });
-  return (await limit.isVisible()) ? "limit" : "done";
+  return submitSyntheticNeed(page, NEED_ROLE, `${NOTE}: synthetic need for the production booking walk, 1 mūrininkas.`);
 }
 
 test("O-1 (5.13). Gama posts this run's need through the demand intake", async ({ browser }) => {
@@ -310,8 +385,10 @@ test("O-4 (5.13). Gama sees the proposal, withdraws it, and proposes new dates",
 
   // The company's own withdrawal may be undone with new dates (repeat actions).
   await withdrawn.getByTestId("propose-again-open").click();
-  // A free day for the proposal the worker will accept in O-5.
-  const outcome = await propose(withdrawn, await firstFreeDay(28));
+  // Deliberately overlap one retained synthetic booking; never alter that witness.
+  // Without a future witness, a free day: this booking becomes the next witness.
+  acceptedBookingDay = (await knownSyntheticOverlapDay()) ?? (await firstFreeDay(21));
+  const outcome = await propose(withdrawn, acceptedBookingDay);
   expect(outcome, "the second proposal was sent").toBe("sent");
   await page.reload();
   await expect(bookingById(page, bookingId)).toHaveAttribute("data-status", "proposed", {
@@ -329,31 +406,43 @@ test("O-5 (5.13). the worker accepts the proposal on the phone", async ({ browse
   await expect(row).toHaveAttribute("data-status", "proposed");
   await expect(row.getByTestId("booking-proposer")).toContainText(GAMA);
 
+  const bell = page.getByTestId("notification-bell");
+  await bell.click();
+  const href = `/lt/dashboard/bookings?booking=${bookingId}`;
+  const notice = page.locator(`[data-notification-type="event_booking_proposed"] a[href="${href}"]:visible`).first();
+  await expect(notice).toBeVisible({ timeout: 30_000 });
+  await notice.click();
+  await expect(page).toHaveURL(url => url.pathname + url.search === href);
+  await expect(bell).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("main").locator("li[data-direction][data-status]")).toHaveCount(1);
+  await expect(row).toBeVisible();
   await row.getByTestId("booking-accept-open").click();
   await expect(row.getByTestId("booking-accept-disclosure")).toBeVisible();
   await row.getByTestId("booking-accept-confirm").click();
   const responded = row.getByTestId("booking-responded");
   const conflict = row.getByTestId("booking-conflict");
-  await expect(responded.or(conflict)).toBeVisible({ timeout: 30_000 });
-  if (await conflict.isVisible()) {
-    // An earlier run's accepted booking overlaps these dates. The product's
-    // own answer is one deliberate second action, recorded as such.
-    console.info("[bookings] accept met a date clash; the worker accepts knowingly");
+  if (!overlapBookingId) {
+    test.info().annotations.push({ type: "overlap", description: "no future synthetic witness: plain acceptance proved; this booking is the next run's witness" });
+    await expect(responded).toBeVisible({ timeout: 30_000 });
+    await expect(conflict).toHaveCount(0);
+    const plain = await qaApi(`/rest/v1/booking_requests?select=status,clash_acknowledged&id=eq.${bookingId}`, bearerOf("worker"));
+    expect(plain.ok).toBe(true);
+    expect(await plain.json()).toEqual([{ status: "accepted", clash_acknowledged: false }]);
+  } else {
+    await expect(conflict, "ordinary acceptance must report the known clash").toBeVisible({ timeout: 30_000 });
+    await expect(responded).toHaveCount(0);
     await row.getByTestId("booking-accept-anyway").click();
-    // Run 40216243755: the database refused the acknowledged accept (the
-    // overlap constraint still held) and the UI re-showed the same conflict,
-    // so the button visibly did nothing. That refusal is now its own answer.
-    const notRecordable = row.getByTestId("booking-overlap-not-recordable");
-    await expect(responded.or(notRecordable)).toBeVisible({ timeout: 30_000 });
-    if (await notRecordable.isVisible()) {
-      // Honest, and not a loop: the acknowledgement control is gone.
-      await expect(row.getByTestId("booking-accept-anyway")).toHaveCount(0);
-      expect(
-        false,
-        "the acknowledged overlap could not be recorded: the clash-marker migration " +
-          "(20261025180000, RED) is not applied yet — the UI says so and offers decline",
-      ).toBe(true);
-    }
+    await expect(responded).toBeVisible({ timeout: 30_000 });
+    await expect(row.getByTestId("booking-clash-acknowledged")).toBeVisible();
+    const accepted = await qaApi(`/rest/v1/booking_requests?select=status,clash_acknowledged&id=eq.${bookingId}`, bearerOf("worker"));
+    expect(accepted.ok).toBe(true);
+    expect(await accepted.json()).toEqual([{ status: "accepted", clash_acknowledged: true }]);
+    const witness = await qaApi(`/rest/v1/booking_requests?select=status&id=eq.${overlapBookingId}`, bearerOf("worker"));
+    expect(witness.ok).toBe(true);
+    expect(await witness.json(), "prior booking remains accepted").toEqual([{ status: "accepted" }]);
+    const receipt = await qaApi(`/rest/v1/booking_request_events?select=id&booking_request_id=eq.${bookingId}&event_type=eq.clash_acknowledged&related_booking_request_id=eq.${overlapBookingId}`, bearerOf("worker"));
+    expect(receipt.ok).toBe(true);
+    expect(await receipt.json(), "one retained acknowledgement naming the known overlap").toHaveLength(1);
   }
   await page.reload();
   // Run 40200190351: after this reload the row matched TWICE (identical
@@ -371,6 +460,10 @@ test("O-5 (5.13). the worker accepts the proposal on the phone", async ({ browse
   const inMainRow = page.getByRole("main").getByTestId(`booking-${bookingId}`);
   await expect(inMainRow, "the booking renders once on the page").toHaveCount(1, { timeout: 30_000 });
   await expect(inMainRow).toHaveAttribute("data-status", "accepted", { timeout: 30_000 });
+  await page.goto("/lt/dashboard");
+  await openEngagementNotice(page, "event_engagement_created", `/dashboard/bookings?booking=${bookingId}`);
+  await expect(page.getByRole("main").getByTestId(`booking-${bookingId}`))
+    .toHaveAttribute("data-status", "accepted", { timeout: 30_000 });
   await ctx.close();
 });
 
@@ -389,7 +482,7 @@ test("O-6 (5.13). Gama sees the acceptance and opens the conversation with the w
 
 test("O-7 (5.13). the accepted booking is in the worker's plan on its date", async ({ browser }) => {
   const { ctx, page } = await as(browser, "worker");
-  await page.goto(`/lt/dashboard/planning?view=agenda&source=booking&date=${dayFromToday(28)}`);
+  await page.goto(`/lt/dashboard/planning?view=agenda&source=booking&date=${acceptedBookingDay}`);
   await expect(page.getByTestId("planning-agenda")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId(`planning-item-booking:${bookingId}`)).toBeVisible({ timeout: 30_000 });
   await ctx.close();
@@ -413,14 +506,16 @@ test("O-9 (5.13). Gama finds the booked worker on its people page and in its eng
   // The accept (respond_booking_request_v4) makes or keeps ONE active engagement for the pair.
   // Read with the manager's own token: RLS lets the owning company read only its own rows.
   const res = await qaApi(
-    `/rest/v1/company_worker_engagements?select=id,status,companies(display_name,legal_name)&worker_id=eq.${encodeURIComponent(workerId)}&status=eq.active`,
+    `/rest/v1/company_worker_engagements?select=id,status,company_id,source_booking_id,companies(display_name,legal_name)&worker_id=eq.${encodeURIComponent(workerId)}&status=eq.active`,
     bearerOf("manager"),
   );
   expect(res.status, "the company's own engagements answered").toBe(200);
-  const rows = (await res.json()) as { id: string; companies: { display_name: string | null; legal_name: string | null } | null }[];
+  const rows = (await res.json()) as { id: string; company_id: string; source_booking_id: string; companies: { display_name: string | null; legal_name: string | null } | null }[];
   const gama = rows.filter((r) => [r.companies?.display_name, r.companies?.legal_name].some((n) => (n ?? "").includes(GAMA)));
   expect(gama.length, "exactly one active Gama engagement with the booked worker").toBe(1);
   engagementId = gama[0]!.id;
+  expect(gama[0]!.company_id).toBe(hiringCompanyId);
+  expect(gama[0]!.source_booking_id, "this acceptance created the hire, not an earlier run").toBe(bookingId);
 
   const { ctx, page } = await as(browser, "manager");
   await useWorkspace(page, GAMA);
@@ -435,6 +530,80 @@ test("O-9 (5.13). Gama finds the booked worker on its people page and in its eng
   expect(name.length, "the booked person is named").toBeGreaterThan(0);
   await engagementActive(page, "Gama", name);
   await ctx.close();
+});
+
+test("O-9a (HIRE-5). the new hire carries work to company confirmation and Living CV", async ({ browser }) => {
+  test.setTimeout(480_000);
+  const orgResponse = await qaApi(`/rest/v1/organizations?select=id,display_name&legacy_company_id=eq.${hiringCompanyId}`, bearerOf("manager"));
+  expect(orgResponse.status).toBe(200);
+  const orgs = (await orgResponse.json()) as { id: string; display_name: string }[];
+  expect(orgs).toHaveLength(1);
+  expect(orgs[0]!.display_name).toContain(GAMA);
+  const contexts = await qaApi(`/rest/v1/engagement_contexts?select=id,journal_review_enabled&profile_id=eq.${workerProfileId}&organization_id=eq.${orgs[0]!.id}&status=eq.active`, bearerOf("worker"));
+  expect(contexts.status).toBe(200);
+  const relationships = (await contexts.json()) as { id: string; journal_review_enabled: boolean }[];
+  expect(relationships, "the accepted hire is connected to one work relationship").toHaveLength(1);
+  const relationship = relationships[0]!;
+  expect(orgs[0]!.id).toBe(hiringOrganizationId);
+  expect(priorRelationshipIds.has(relationship.id), "the new acceptance opened a new interval").toBe(false);
+  const company = await as(browser, "manager");
+  const worker = await as(browser, "worker", true);
+  try {
+    await useWorkspace(company.page, GAMA);
+    if (!relationship.journal_review_enabled) {
+      const people = company.page.getByRole("main");
+      await people.getByTestId("company-people-back").click({ timeout: 60_000 });
+      await people.getByTestId("company-people-members-card").click({ timeout: 60_000 });
+      await people.getByTestId(`toggle-review-${relationship.id}`).click();
+      await expect.poll(async () => {
+        const res = await qaApi(`/rest/v1/engagement_contexts?select=journal_review_enabled&id=eq.${relationship.id}`, bearerOf("worker"));
+        expect(res.status).toBe(200);
+        return ((await res.json()) as { journal_review_enabled: boolean }[])[0]?.journal_review_enabled;
+      }, { timeout: 30_000 }).toBe(true);
+    }
+    await worker.page.goto("/lt/cv");
+    await expect(worker.page.getByTestId("cv-skills").filter({ visible: true })).toBeVisible({ timeout: 60_000 });
+    const confirmed = worker.page.getByTestId("cv-confirmed-work").filter({ visible: true });
+    const beforeConfirmed = (await confirmed.count()) ? Number(await confirmed.getAttribute("data-entries")) : 0;
+    await worker.page.goto("/lt/dashboard/work-in-numbers");
+    const journal = worker.page.getByTestId("wi-experience-journal").filter({ visible: true });
+    await expect(journal).toBeVisible({ timeout: 60_000 });
+    const beforeHours = Number(await journal.getAttribute("data-hours"));
+    const entryText = `QA-SYNTHETIC ${RUN} HIRE: šiandien 2 valandas mūrijau blokelių sieną`;
+    await worker.page.goto("/lt/dashboard/journal");
+    const main = worker.page.getByRole("main");
+    await main.getByTestId("journal-quick-record-text").fill(entryText);
+    await main.getByTestId("journal-quick-record-understand").click();
+    await expect(main.getByTestId("worklog-flow")).toBeVisible({ timeout: 60_000 });
+    const context = main.getByTestId("worklog-context");
+    await expect(context, "the worker can select the hiring company").toBeVisible();
+    await context.selectOption(relationship.id);
+    await answerNoProjectIfAsked(worker.page);
+    await main.getByTestId("worklog-save").click();
+    await main.getByTestId("worklog-confirm").click();
+    await expect(main.getByTestId("worklog-done")).toBeVisible({ timeout: 30_000 });
+    const stored = await qaApi(`/rest/v1/journal_entries?select=id,engagement_context_id&worker_id=eq.${workerId}&original_text=eq.${encodeURIComponent(entryText)}`, bearerOf("worker"));
+    expect(stored.status).toBe(200);
+    const entries = (await stored.json()) as { id: string; engagement_context_id: string }[];
+    expect(entries).toHaveLength(1);
+    expect(entries[0]!.engagement_context_id).toBe(relationship.id);
+    const entryId = entries[0]!.id;
+    await company.page.goto("/lt/dashboard/inbox");
+    const inbox = company.page.getByRole("main");
+    await expect(inbox.getByTestId(`inbox-entry-${entryId}`)).toBeVisible({ timeout: 60_000 });
+    await inbox.getByTestId(`journal-approve-entry-${entryId}`).click();
+    await expect.poll(async () => {
+      const res = await qaApi(`/rest/v1/journal_entry_confirmations?select=confirmation_scope&entry_id=eq.${entryId}`, bearerOf("worker"));
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { confirmation_scope: { decision?: string } }[]).map((r) => r.confirmation_scope.decision);
+    }, { timeout: 30_000 }).toEqual(["approved"]);
+    await worker.page.goto("/lt/cv");
+    await expect(confirmed).toHaveAttribute("data-entries", String(beforeConfirmed + 1), { timeout: 60_000 });
+    await expect(worker.page.getByRole("main").first().getByTestId("cv-history-node").filter({ hasText: GAMA }).getByTestId("cv-history-recorded").first()).toBeVisible();
+    await worker.page.goto("/lt/dashboard/work-in-numbers");
+    await expect(journal, "the confirmed work counts once").toHaveAttribute("data-hours", String(beforeHours + 2), { timeout: 60_000 });
+    // The synthetic confirmed entry and its attributable history are retained.
+  } finally { await worker.ctx.close(); await company.ctx.close(); }
 });
 
 test("O-10 (5.13). the worker, in Personal space on the phone, sees the engagement with Gama", async ({ browser }) => {
@@ -683,7 +852,8 @@ test("B-1 (6.4). a customer saves a request draft on the buyer workspace", async
   test.skip(slot === null, "no synthetic identity holds the customer role (owner decision: provision one)");
 
   const { ctx, page } = await as(browser, slot!);
-  await page.goto("/lt/dashboard/buyer");
+  // The new-request form is its own block (decision 0034, `?tab=new`).
+  await page.goto("/lt/dashboard/buyer?tab=new");
   const form = page.getByTestId("buyer-requests-form");
   await expect(form, "the customer setup is complete enough to file requests").toBeVisible({ timeout: 30_000 });
   await page.getByTestId("buyer-requests-field-title").fill(`${NOTE} užsakymas`);
