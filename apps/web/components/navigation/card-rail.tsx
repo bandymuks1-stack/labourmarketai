@@ -17,6 +17,7 @@ import { ChevronLeft, ChevronRight, Pin, PinOff } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
 import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
 import { NAV_CARD_ICONS } from "@/components/navigation/nav-card-icon";
+import { LinkPendingMark } from "@/components/app/nav-link-pending";
 import type { NavCardIconKey } from "@/lib/navigation/nav-card-icons";
 import { cn } from "@/lib/utils";
 import { GOAL_CARD_GROUP_SIZE, goalCardGroups, goalCardGroupHref } from "@/lib/navigation/goal-card-groups";
@@ -26,12 +27,27 @@ import { useSignedInHint } from "@/components/layouts/nav-auth-ctas";
 /** Fragments stay on the page. Signed-in category entries are client navigations (LocalizedDocumentLink). */
 const CardLink = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<"a"> & { href: string; documentLink?: boolean }>(
   function CardLink({ href, documentLink, ...rest }, ref) {
-    if (documentLink) return <LocalizedDocumentLink ref={ref} href={href} {...rest} />;
-    return href.startsWith("#") ? (
-      <a ref={ref} href={href} {...rest} />
-    ) : (
+    if (href.startsWith("#")) return <a ref={ref} href={href} {...rest} />;
+    // A router link shows its own pending mark, so a tap answers at once.
+    const { children, className, ...props } = rest;
+    const content = (
+      <>
+        {children}
+        <LinkPendingMark />
+      </>
+    );
+    if (documentLink) {
+      return (
+        <LocalizedDocumentLink ref={ref} href={href} className={cn("relative", className)} {...props}>
+          {content}
+        </LocalizedDocumentLink>
+      );
+    }
+    return (
       // A signed-in destination is never prefetched from a public page.
-      <Link ref={ref} href={href} prefetch={href.startsWith("/dashboard") ? false : undefined} {...rest} />
+      <Link ref={ref} href={href} prefetch={href.startsWith("/dashboard") ? false : undefined} className={cn("relative", className)} {...props}>
+        {content}
+      </Link>
     );
   },
 );
