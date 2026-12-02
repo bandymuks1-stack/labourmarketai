@@ -119,6 +119,10 @@ const assignmentRow = (page: Page, title: string): Locator =>
     .filter({ hasText: WORKER_NAME });
 
 let workerId = "";
+/** What E-6 saw in the clash notice's alternatives list (read before the keep). */
+let alternativesSeen: { count: number; includesAssigned: boolean; swapButtons: number } | null = null;
+/** When E-6 began, so E-6b reads only the receipt THIS run's keep left. */
+let e6StartedAt = "";
 let workerProfileId = "";
 let projectA = "";
 let projectB = "";
@@ -359,6 +363,8 @@ test("E-5 (3.6). the worker is assigned to project A, and it persists", async ({
 });
 
 test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and leaves a receipt", async ({ browser }) => {
+  // A minute of slack for clock skew between this runner and the database.
+  e6StartedAt = new Date(Date.now() - 60_000).toISOString();
   const { ctx, page } = await as(browser, "owner");
   await useWorkspace(page, ALFA);
   await assign(page, projectB);
@@ -377,6 +383,26 @@ test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and le
     throw new Error(`no post-save clash notice on B (collides=${collides} unknown=${unknown} done=${done})`);
   }
   await expect(inMain(page).getByTestId("assign-reservation-collides").last()).toBeVisible();
+  // 3.35, the ALTERNATIVES step, read BEFORE the decision (the list leaves
+  // with the notice once the keep is recorded). READ ONLY: no swap is
+  // clicked, so the walk writes exactly what it wrote before. The post-save
+  // notice is the last one in the form (the pre-save one sits above it).
+  const alternatives = inMain(page).getByTestId("assign-reservation-alternatives");
+  if ((await alternatives.count()) > 0) {
+    const list = alternatives.last();
+    const names = (await list.locator("li").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+    alternativesSeen = {
+      count: names.length,
+      includesAssigned: names.some((n) => WORKER_NAME.test(n)),
+      swapButtons: await list.getByTestId("assign-reservation-swap").count(),
+    };
+  } else {
+    alternativesSeen = { count: 0, includesAssigned: false, swapButtons: 0 };
+  }
+  test.info().annotations.push({
+    type: "evidence",
+    description: `alternatives listed on the clash: ${alternativesSeen.count}`,
+  });
   await reason.selectOption("agreed_with_worker");
   await inMain(page).getByTestId("assign-reservation-keep").last().click();
   const decided = inMain(page).getByTestId("assign-reservation-decided");
@@ -393,6 +419,29 @@ test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and le
   const rows = (await res.json()) as { id: string; reason_code: string | null }[];
   expect(rows.length, "at least one override receipt on B for this worker").toBeGreaterThan(0);
   await ctx.close();
+});
+
+test("E-6b (3.35). the same clash offered colleagues free on those dates, and the kept decision is audited with its reason", async () => {
+  // overlap (E-6: collides) → warning (E-6: the notice) → ALTERNATIVES (here)
+  // → override (E-6: kept knowingly) → audit (here: the receipt carries the
+  // reason the owner picked). Nothing is written in this step.
+  expect(alternativesSeen, "E-6 did not reach the clash notice").not.toBeNull();
+  test.skip(
+    alternativesSeen!.count === 0,
+    "3.35 NOT PROVEN by this run: no Alfa colleague was confirmed free on project B's dates, so no alternatives were listed",
+  );
+  expect(alternativesSeen!.includesAssigned, "the person who clashes is offered as their own alternative").toBe(false);
+  expect(alternativesSeen!.swapButtons, "every listed colleague can be assigned instead").toBe(alternativesSeen!.count);
+  // The audit: THIS run's receipt (created since E-6 began) names the clash
+  // and the reason the owner picked. A read with the owner's own token.
+  const res = await qaApi(
+    `/rest/v1/commitment_override_receipts?select=reason_code,collisions&project_id=eq.${projectB}&worker_id=eq.${workerId}&created_at=gte.${encodeURIComponent(e6StartedAt)}`,
+    bearerOf("owner"),
+  );
+  expect(res.status, "receipts answered").toBe(200);
+  const own = (await res.json()) as { reason_code: string | null; collisions: unknown[] }[];
+  expect(own.length, "this run's keep left a receipt").toBeGreaterThan(0);
+  expect(own.some((r) => r.reason_code === "agreed_with_worker" && r.collisions.length > 0), "the receipt records the clash and the reason picked in E-6").toBe(true);
 });
 
 test("E-7 (3.9). the worker's readiness checklist on project A exists and persists", async ({ browser }) => {

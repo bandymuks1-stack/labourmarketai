@@ -22,6 +22,27 @@ import { answerNoProjectIfAsked, chooseWorkContextIfAsked } from "./worklog-cont
  * with the synthetic cast: the worker is QA-SYNTHETIC Vytas (employee of
  * QA-SYNTHETIC Alfa, journal review on), the employer is Alfa's owner.
  * The entry text carries the run id, so the walk finds exactly its own entry.
+ *
+ * 2b (11.9, human-in-loop learning review, owner decision #28: contextual
+ * navigation only). READ ONLY. The owner's opening brief in Alfa offers the
+ * door to /dashboard/learning ONLY while a pending suggestion exists; the walk
+ * follows that door and reads the queue. It never approves or rejects (that
+ * would consume the suggestion and is a write this walk does not make), and
+ * its own entry carries no accepted skill, so the walk adds no suggestion
+ * either. With no pending suggestion the step SKIPS as unproven.
+ *
+ * ── 2b SEEDING (owner / coordinator, once; NOT done by this walk or by agents)
+ *
+ * One pending suggestion in Alfa, made through the product's own doors:
+ *   1. As the QA worker (Vytas), /lt/dashboard/journal: open one of the
+ *      worker's own QA-SYNTHETIC entries recorded in Alfa (journal review is
+ *      on there) and accept ONE recognised skill offered on it.
+ *   2. The next time Alfa's owner opens /lt/dashboard, the one producer turns
+ *      that acceptance into a PENDING `confirm_skill` suggestion under the
+ *      owner's own rights (lib/learning/signal-queue-producer.ts).
+ * Leave it pending: deciding it removes the door and makes 2b skip again. The
+ * accepted skill is the synthetic worker's own record and counts in their own
+ * Living CV only.
  */
 const RUN = process.env.GITHUB_RUN_ID ?? `local${Date.now().toString(36)}`;
 // AB5h is a reference code, never five extra hours. Keep the real journal/CV path.
@@ -207,6 +228,41 @@ test("2. the employer finds it in the review queue and approves it", async ({ br
   await leftQueue.catch((e: unknown) => {
     throw new Error(`the approved entry did not leave the inbox; last reading: ${lastReading}\n${String(e)}`);
   });
+  await close();
+});
+
+test("2b (11.9). a pending learning suggestion is reached from the owner's brief and read, not decided", async ({ browser }) => {
+  const { page, close } = await as(browser, "owner");
+  await page.goto("/lt/dashboard");
+  await workspace(page, "QA-SYNTHETIC Alfa");
+  await page.goto("/lt/dashboard");
+  const door = page.getByTestId("chat-chip-link:/dashboard/learning").filter({ visible: true }).first();
+  const offered = await door
+    .waitFor({ state: "visible", timeout: 30_000 })
+    .then(() => true)
+    .catch(() => false);
+  test.info().annotations.push({ type: "evidence", description: `learning review door offered: ${offered}` });
+  if (!offered) {
+    await close();
+    test.skip(true, "11.9 NOT PROVEN by this run: no pending learning suggestion in Alfa (see 2b SEEDING in the header)");
+    return;
+  }
+  await door.click();
+  await expect(page).toHaveURL(/\/lt\/dashboard\/learning(?:[?#].*)?$/, { timeout: 30_000 });
+  const main = page.getByRole("main"); // hidden streaming holder, see step 1
+  await expect(main.getByTestId("learning-page")).toBeVisible({ timeout: 30_000 });
+  // The door promised a pending suggestion, so the queue is not empty.
+  await expect(main.getByTestId("learning-empty")).toHaveCount(0);
+  const rows = main.getByTestId("learning-review-row");
+  await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+  const n = await rows.count();
+  test.info().annotations.push({ type: "evidence", description: `learning review rows: ${n}` });
+  // Each row says WHAT is suggested and ABOUT WHAT, and links the journal
+  // context before any decision (never a blind approve).
+  const first = rows.first();
+  await expect(first.getByTestId("learning-item-kind")).not.toHaveText("");
+  await expect(first.getByTestId("learning-item-subject")).not.toHaveText("");
+  await expect(first.getByTestId("learning-review-context-link")).toHaveAttribute("href", /\/dashboard\/inbox/);
   await close();
 });
 
