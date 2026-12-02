@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -125,6 +126,24 @@ export async function getEmployerWorkerCommitments(
   if (workerIds.length === 0) return { status: "ok", commitments: [], undatedProjects: [] };
   const supabase = caller?.supabase ?? (await createClient());
   const ids = workerIds.slice(0, READ_LIMIT);
+  // REQUEST-SCOPED (DB load, 2026-12-02): the company page asks for the same
+  // roster's commitments from more than one block (roster commitments, the
+  // utilisation strip, capacity) — production edge logs show the six reads
+  // below twice in one `/dashboard/company` render. React `cache()` answers
+  // the second ask from the first, keyed on the SAME client (so the same
+  // caller and RLS scope) and the same set of ids; a new render reads again.
+  return readCommitmentsOnce(supabase, [...new Set(ids)].sort().join(","));
+}
+
+const readCommitmentsOnce = cache(
+  (supabase: SupabaseClient, idsKey: string): Promise<EmployerCommittedWorkResult> =>
+    readCommitments(supabase, idsKey.split(",")),
+);
+
+async function readCommitments(
+  supabase: SupabaseClient,
+  ids: string[],
+): Promise<EmployerCommittedWorkResult> {
 
   // ONE WAVE (perf 2026-10-22). The bookings, assignments, team assignments,
   // worker-identity and planned-window reads depend on nothing but `ids`, so
