@@ -23,7 +23,7 @@ import { GOAL_CARD_GROUP_SIZE, goalCardGroups, goalCardGroupHref } from "@/lib/n
 import { rememberGoalOpener } from "@/lib/navigation/goal-focus";
 import { useSignedInHint } from "@/components/layouts/nav-auth-ctas";
 
-/** Fragments stay on the page. Signed-in category entries open a separate document. */
+/** Fragments stay on the page. Signed-in category entries are client navigations (LocalizedDocumentLink). */
 const CardLink = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<"a"> & { href: string; documentLink?: boolean }>(
   function CardLink({ href, documentLink, ...rest }, ref) {
     if (documentLink) return <LocalizedDocumentLink ref={ref} href={href} {...rest} />;
