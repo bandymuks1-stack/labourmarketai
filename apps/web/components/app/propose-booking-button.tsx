@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { Link } from "@/lib/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { proposeBookingAction, type BookingActionResult } from "@/lib/booking/booking-actions";
@@ -202,6 +203,9 @@ export function ProposeBookingButton({
       ) : state === "not_entitled" ? (
         <span className="text-meta text-state-amber" data-testid="propose-booking-not-entitled">
           {labels.notEntitled}
+          <Link href="/dashboard/account#account-plan" className="ms-1 font-medium text-brand-blue underline-offset-2 hover:underline" data-testid="propose-booking-plan-link">
+            {tPropose("seePlan")}
+          </Link>
         </span>
       ) : state === "rate_limited" ? (
         // Bounded request budget reached (Wagon 1) — honest limit note.

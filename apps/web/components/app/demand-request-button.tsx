@@ -116,6 +116,7 @@ export function DemandRequestButton({
 }) {
   const t = useTranslations("auth.dashboard.wow.demand");
   const tStale = useTranslations("conversation.forms.ui");
+  const tPlan = useTranslations("bookings.propose");
   const router = useRouter();
   // Structured field labels reuse the existing 3-locale catalogues (no new
   // 11-locale keys): companyNeed for the field labels + accommodation options,
@@ -1192,6 +1193,11 @@ export function DemandRequestButton({
       {(state === "limitUpgrade" || state === "limitIndividual") && (
         <p className="text-xs text-state-warning" role="alert" data-testid="demand-open-need-limit" data-next={state === "limitIndividual" ? "individual_plan" : "upgrade"}>
           {state === "limitIndividual" ? t("errorOpenNeedLimitIndividual") : t("errorOpenNeedLimitUpgrade")}
+          {state === "limitUpgrade" ? (
+            <Link href="/dashboard/account#account-plan" className="ms-1 font-medium text-brand-blue underline-offset-2 hover:underline" data-testid="demand-open-need-limit-plan">
+              {tPlan("seePlan")}
+            </Link>
+          ) : null}
         </p>
       )}
       {state === "workspaceChanged" && (

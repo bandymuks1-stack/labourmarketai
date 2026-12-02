@@ -9742,6 +9742,7 @@
       "againModeNote": "To ponownie otwiera tę samą propozycję dla tego samego pracownika z nowymi datami — pracownik podejmuje decyzję ponownie. Nic nie jest zarezerwowane, dopóki nie zaakceptuje.",
       "afterSent": "Pracownik otrzymał Państwa propozycję i zaakceptuje ją lub odrzuci. Odpowiedź zobaczą Państwo w sekcji Rezerwacje, a do tego czasu mogą Państwo wycofać propozycję.",
       "rateLimited": "Osiągnięto limit propozycji rezerwacji (10 otwartych, 30 dziennie). Proszę spróbować ponownie później.",
+      "seePlan": "Państwa plan",
       "alreadyAccepted": "Pracownik już przyjął tę propozycję — uzgodnione warunki nie są tu nadpisywane. Zmiany ustalcie w rozmowie.",
       "refusedNotReachable": "Tej osobie nie można stąd zaproponować rezerwacji — nie udostępniła profilu pracodawcom i nie łączy jej z Państwem relacja zawodowa.",
       "refusedNeedClosed": "To zapotrzebowanie jest zamknięte — proszę otworzyć je ponownie, zanim zaproponują Państwo rezerwację.",
