@@ -5,7 +5,7 @@ import type {
   RequirementLedgerRow,
   RequirementResolution,
 } from "@/lib/player-card/requirement-ledger";
-import { WORKER_LANGUAGE_NATIVE_NAMES, type WorkerLanguageCode } from "@/lib/worker/worker-languages-model";
+import { workerLanguageName } from "@/lib/worker/worker-languages-model";
 
 /**
  * WHAT THE PROJECT STILL NEEDS FROM ME — the VISUAL side of the gap-resolution
@@ -100,7 +100,7 @@ function subjectLabel(row: RequirementLedgerRow, labels: InstructionLedgerLabels
     case "skill":
       return labels.skill(s.slug);
     case "language": {
-      const name = WORKER_LANGUAGE_NATIVE_NAMES[s.code as WorkerLanguageCode] ?? s.code.toUpperCase();
+      const name = workerLanguageName(s.code);
       return s.level ? `${name} ${s.level}` : name;
     }
     case "availability":

@@ -15,6 +15,9 @@
  * into a monthly expectation.
  */
 
+import { COUNTRY_NAME_LOCALES, countryNameKey } from "@/lib/location/country-model";
+import { SPOKEN_LANGUAGE_CODES } from "@/lib/worker/worker-languages-model";
+
 // ── Proposal shapes ──────────────────────────────────────────────────────────
 
 export type CvProposalConfidence = "high" | "medium" | "low";
@@ -215,12 +218,44 @@ const DECLARED_LANGUAGE_EXTRA_RULES: ReadonlyArray<[RegExp, string]> = [
   [/anglais|ingl[eé]s|inglese/i, "en"],
 ];
 
+let spokenLanguageNameIndex: Map<string, string> | null = null;
+
+/** Every ISO 639-1 language's CLDR name in the product's name languages
+ *  (`COUNTRY_NAME_LOCALES`) and in itself ("Türkçe"), folded the way country
+ *  names are (`countryNameKey`). A name two languages share is no language. */
+function buildSpokenLanguageNameIndex(): Map<string, string> {
+  const index = new Map<string, string>();
+  const ambiguous = new Set<string>();
+  const put = (name: string | undefined, code: string): void => {
+    const key = name ? countryNameKey(name) : "";
+    if (key === "") return;
+    const seen = index.get(key);
+    if (seen !== undefined && seen !== code) ambiguous.add(key);
+    else index.set(key, code);
+  };
+  const nameOf = (locale: string, code: string): string | undefined => {
+    try {
+      return new Intl.DisplayNames([locale], { type: "language", fallback: "none" }).of(code);
+    } catch {
+      return undefined;
+    }
+  };
+  for (const code of SPOKEN_LANGUAGE_CODES) {
+    for (const locale of COUNTRY_NAME_LOCALES) put(nameOf(locale, code), code);
+    put(nameOf(code, code), code);
+  }
+  for (const key of ambiguous) index.delete(key);
+  return index;
+}
+
 /**
- * ONE declared language field ("English", "русский", "ru") → a language code
- * from the same lexicon the CV import reads, or null. Only a LOWER-CASE
- * two-letter value is read as an ISO code (a form's "No" is an answer, not
- * Norwegian); the caller still checks it against the closed
- * `worker_languages` set. A value that names no known language is null.
+ * ONE declared language field ("English", "русский", "Turkish", "ru") → an
+ * ISO 639-1 code, or null: first the lexicon the CV import reads, then the
+ * exact CLDR name of any ISO 639-1 language (never a substring). Only a
+ * LOWER-CASE two-letter value is read as a code (a form's "No" is an answer,
+ * not Norwegian); the caller still checks it against what the database
+ * admits (`WORKER_RECORDABLE_LANGUAGES`). A value that names no language is
+ * null.
  */
 export function declaredLanguageCode(value: string): string | null {
   const s = value.trim();
@@ -228,7 +263,8 @@ export function declaredLanguageCode(value: string): string | null {
   for (const [re, code] of [...LANGUAGE_RULES, ...DECLARED_LANGUAGE_EXTRA_RULES]) {
     if (re.test(s)) return code;
   }
-  return null;
+  spokenLanguageNameIndex ??= buildSpokenLanguageNameIndex();
+  return spokenLanguageNameIndex.get(countryNameKey(s)) ?? null;
 }
 
 const CEFR_RE = /\b([ABC][12])\b/;

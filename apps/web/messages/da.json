@@ -12612,19 +12612,31 @@
     },
     "referralReview": {
       "title": "Hvad {source} oplyste om dig",
-      "intro": "Disse linjer blev sendt med dit samtykke. Det er erklæringer, ikke kontrollerede fakta. Bekræft, ret eller afvis hver enkelt. Et bekræftet fag, en færdighed eller et sprog føjes til din profil, et afvist ikke.",
+      "intro": "Disse linjer blev sendt med dit samtykke. Det er erklæringer, ikke kontrollerede fakta. Bekræft, ret eller afvis hver enkelt. En bekræftet linje føjes til din profil, hvis den har et felt til den, en afvist ikke.",
       "groups": {
         "professions": "Fag",
         "sectors": "Arbejdsområder",
         "skills": "Færdigheder",
+        "experience": "Års erfaring",
         "languages": "Sprog",
-        "destinations": "Lande",
+        "residence": "Bopæl",
+        "work_status": "Arbejdsstatus",
+        "destinations": "Hvor du vil arbejde",
         "freeText": "Med dine egne ord"
       },
       "decisions": {
         "accepted": "Bekræftet",
         "rejected": "Afvist",
         "corrected": "Rettet"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "EU-borger",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "Fastboende eller varigt bosat i EU",
+        "TEMPORARY_RESIDENCE": "Midlertidig opholdstilladelse",
+        "TEMPORARY_PROTECTION": "Midlertidig beskyttelse",
+        "WORK_PERMIT_BASED_RESIDENCE": "Ophold på grundlag af arbejdstilladelse",
+        "EMPLOYED_IN_EU": "Ansat i EU",
+        "OTHER": "Andet"
       },
       "accept": "Korrekt",
       "reject": "Ikke mig",

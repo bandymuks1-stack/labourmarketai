@@ -13073,19 +13073,31 @@
     },
     "referralReview": {
       "title": "Wat {source} over u heeft opgegeven",
-      "intro": "Deze regels zijn met uw toestemming verstuurd. Het zijn verklaringen, geen gecontroleerde feiten. Bevestig, corrigeer of wijs elke regel af. Een bevestigd beroep, vaardigheid of taal wordt aan uw profiel toegevoegd, een afgewezen niet.",
+      "intro": "Deze regels zijn met uw toestemming verstuurd. Het zijn verklaringen, geen gecontroleerde feiten. Bevestig, corrigeer of wijs elke regel af. Een bevestigde regel wordt aan uw profiel toegevoegd als daar een veld voor is, een afgewezen niet.",
       "groups": {
         "professions": "Vakken",
         "sectors": "Werkgebieden",
         "skills": "Vaardigheden",
+        "experience": "Jaren ervaring",
         "languages": "Talen",
-        "destinations": "Landen",
+        "residence": "Woonplaats",
+        "work_status": "Werkstatus",
+        "destinations": "Waar u wilt werken",
         "freeText": "In uw eigen woorden"
       },
       "decisions": {
         "accepted": "Bevestigd",
         "rejected": "Afgewezen",
         "corrected": "Gecorrigeerd"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "EU-burger",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "Langdurig of permanent ingezetene van de EU",
+        "TEMPORARY_RESIDENCE": "Tijdelijke verblijfsvergunning",
+        "TEMPORARY_PROTECTION": "Tijdelijke bescherming",
+        "WORK_PERMIT_BASED_RESIDENCE": "Verblijf op basis van een werkvergunning",
+        "EMPLOYED_IN_EU": "Werkzaam in de EU",
+        "OTHER": "Anders"
       },
       "accept": "Klopt",
       "reject": "Niet ik",

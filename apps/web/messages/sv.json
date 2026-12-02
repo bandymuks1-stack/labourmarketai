@@ -13073,19 +13073,31 @@
     },
     "referralReview": {
       "title": "Vad {source} uppgav om dig",
-      "intro": "Dessa rader skickades med ditt samtycke. De är uppgifter, inte kontrollerade fakta. Bekräfta, rätta eller avvisa var och en. Ett bekräftat yrke, en färdighet eller ett språk läggs till i din profil, ett avvisat inte.",
+      "intro": "Dessa rader skickades med ditt samtycke. De är uppgifter, inte kontrollerade fakta. Bekräfta, rätta eller avvisa var och en. En bekräftad rad läggs till i din profil om den har ett fält för den, en avvisad inte.",
       "groups": {
         "professions": "Yrken",
         "sectors": "Arbetsområden",
         "skills": "Färdigheter",
+        "experience": "År av erfarenhet",
         "languages": "Språk",
-        "destinations": "Länder",
+        "residence": "Bostadsort",
+        "work_status": "Arbetsstatus",
+        "destinations": "Var du vill arbeta",
         "freeText": "Med dina egna ord"
       },
       "decisions": {
         "accepted": "Bekräftad",
         "rejected": "Avvisad",
         "corrected": "Korrigerad"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "EU-medborgare",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "Varaktigt eller permanent bosatt i EU",
+        "TEMPORARY_RESIDENCE": "Tidsbegränsat uppehållstillstånd",
+        "TEMPORARY_PROTECTION": "Tillfälligt skydd",
+        "WORK_PERMIT_BASED_RESIDENCE": "Uppehåll grundat på arbetstillstånd",
+        "EMPLOYED_IN_EU": "Anställd i EU",
+        "OTHER": "Annat"
       },
       "accept": "Stämmer",
       "reject": "Inte jag",

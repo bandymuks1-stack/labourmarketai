@@ -122,6 +122,8 @@ function snapshot(t: MutableTables): ProfileSnapshot {
     hasPrimary: rows.some((r) => r.is_primary === true),
     languages: new Set(t.worker_languages.map((r) => r.lang)),
     skillClaimKeys: new Set(t.profile_skill_claims.map((r) => normalizeClaimLabel(r.label))),
+    locationCountry: (t.workers[0]?.current_location_country as string | null | undefined) ?? null,
+    preferredCountries: (t.workers[0]?.preferred_countries as string[] | null | undefined) ?? [],
   };
 }
 
@@ -150,6 +152,12 @@ function deps(t: MutableTables, calls: string[]): ReferralProfileDeps {
     saveLanguage: async (lang, level) => {
       calls.push(`language:${lang}:${level}`);
       t.worker_languages.push({ worker_id: WORKER, lang, level });
+      return true;
+    },
+    saveWorkCard: async (card) => {
+      calls.push(`card:${card.locationCountry ?? "-"}:${(card.preferredCountries ?? []).join(",") || "-"}`);
+      if (card.locationCountry) t.workers[0].current_location_country = card.locationCountry;
+      if (card.preferredCountries) t.workers[0].preferred_countries = [...card.preferredCountries];
       return true;
     },
   };
@@ -364,6 +372,8 @@ describe("a canonical code keeps the trades its wording adds (Codex P2 on #3888)
     hasPrimary: false,
     languages: new Set(),
     skillClaimKeys: new Set(),
+    locationCountry: null,
+    preferredCountries: [],
   };
 
   it("resolves the code AND the raw wording", () => {
@@ -398,6 +408,8 @@ describe("done is read from the profile, not from a clock", () => {
     hasPrimary: false,
     languages: new Set(),
     skillClaimKeys: new Set(),
+    locationCountry: null,
+    preferredCountries: [],
   };
   const item = findDeclaredItem(DECLARED, "professions:0")!;
 
@@ -848,5 +860,146 @@ describe("code deployed before the migration (reviewer P2 on #3888)", () => {
     const APP = join(__dirname, "..", "..");
     const page = readFileSync(join(APP, "app/[locale]/invite/[token]/page.tsx"), "utf8");
     expect(page).toMatch(/const profileSnapshot = referralRead\.status === "ok" \? snapshotRead : null;/);
+  });
+});
+
+describe("owner decisions 2026-12-02: countries, residence, years and work status", () => {
+  const OWNER = {
+    v: 1,
+    professions: [],
+    sectors: [],
+    skills: [],
+    yearsClaimed: 8,
+    languages: ["Turkish"],
+    residenceCountry: "TR",
+    city: "Istanbul",
+    workStatus: "TEMPORARY_PROTECTION",
+    destinations: ["DE", "NL"],
+  };
+  const item = (key: string) => findDeclaredItem(OWNER, key)!;
+  const apply = (t: MutableTables, key: string, decision: ReviewDecision, extra: { correction?: string; languageLevel?: string } = {}) => {
+    const calls: string[] = [];
+    return applyReferralDecision(deps(t, calls), snapshot(t), {
+      item: item(key),
+      decision,
+      correction: extra.correction ?? null,
+      languageLevel: extra.languageLevel ?? null,
+    }).then((outcome) => ({ outcome, calls }));
+  };
+  const noCountry = () => {
+    const t = tables();
+    t.workers[0].current_location_country = null;
+    return t;
+  };
+
+  it("the review shows years, residence (country + city) and work status as lines of their own", () => {
+    const items = declaredContextItems(OWNER);
+    expect(items.map((i) => i.key)).toEqual([
+      "experience:0",
+      "languages:0",
+      "residence:0",
+      "work_status:0",
+      "destinations:0",
+      "destinations:1",
+    ]);
+    expect(item("experience:0").label).toBe("8");
+    expect(item("residence:0")).toMatchObject({ group: "residence", code: "TR", city: "Istanbul" });
+    expect(item("work_status:0")).toMatchObject({ group: "work_status", code: "TEMPORARY_PROTECTION" });
+    // UNKNOWN states nothing about the person: no line.
+    expect(declaredContextItems({ ...OWNER, workStatus: "UNKNOWN" }).some((i) => i.group === "work_status")).toBe(false);
+  });
+
+  it("a confirmed country to work in is ADDED to workers.preferred_countries through the work card writer", async () => {
+    const t = tables();
+    const { outcome, calls } = await apply(t, "destinations:0", "accepted");
+    expect(outcome).toBe("written");
+    expect(calls).toEqual(["card:-:LT,DE"]);
+    expect(t.workers[0].preferred_countries).toEqual(["LT", "DE"]);
+    expect(itemNeedsReview(item("destinations:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
+    // A rejected one writes nothing.
+    const r = await apply(t, "destinations:1", "rejected");
+    expect(r).toEqual({ outcome: "not_written_rejected", calls: [] });
+  });
+
+  it("a country already in the list is not written again; a full list is never overwritten", async () => {
+    const t = tables();
+    t.workers[0].preferred_countries = ["DE"];
+    expect(await apply(t, "destinations:0", "accepted")).toEqual({ outcome: "already_in_profile", calls: [] });
+    const full = tables();
+    full.workers[0].preferred_countries = ["LT", "LV", "EE", "PL", "SE", "NO", "DK", "FI", "FR", "BE", "AT", "CH"];
+    expect(await apply(full, "destinations:0", "accepted")).toEqual({ outcome: "not_written_profile_kept", calls: [] });
+    // Kept by the profile: settled, not asked again.
+    expect(itemNeedsReview(item("destinations:0"), { decision: "accepted", correction: null }, snapshot(full))).toBe(false);
+  });
+
+  it("a confirmed residence country fills an EMPTY workers.current_location_country; the city has no field", async () => {
+    const t = noCountry();
+    const { outcome, calls } = await apply(t, "residence:0", "accepted");
+    expect(outcome).toBe("written");
+    expect(calls).toEqual(["card:TR:-"]);
+    expect(t.workers[0].current_location_country).toBe("TR");
+  });
+
+  it("a residence country the profile already holds is NEVER overwritten", async () => {
+    const t = tables(); // the profile says LT
+    const { outcome, calls } = await apply(t, "residence:0", "accepted");
+    expect(outcome).toBe("not_written_profile_kept");
+    expect(calls).toEqual([]);
+    expect(t.workers[0].current_location_country).toBe("LT");
+    // Neither waiting nor re-offered: the profile's own value stands.
+    expect(itemNeedsReview(item("residence:0"), undefined, snapshot(t))).toBe(false);
+    expect(itemNeedsReview(item("residence:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
+  });
+
+  it("a corrected residence is read like the partner's field: its country is written", async () => {
+    const t = noCountry();
+    const { outcome, calls } = await apply(t, "residence:0", "corrected", { correction: "Vilnius, Lithuania" });
+    expect(outcome).toBe("written");
+    expect(calls).toEqual(["card:LT:-"]);
+  });
+
+  it("years of experience and work status are recorded only — nothing is written (decision 0025)", async () => {
+    const t = tables();
+    expect(await apply(t, "experience:0", "accepted")).toEqual({ outcome: "not_written_no_profile_field", calls: [] });
+    expect(await apply(t, "experience:0", "corrected", { correction: "6" })).toEqual({
+      outcome: "not_written_no_profile_field",
+      calls: [],
+    });
+    expect(await apply(t, "work_status:0", "accepted")).toEqual({ outcome: "not_written_no_profile_field", calls: [] });
+    // Undecided they wait; decided they are settled.
+    expect(itemNeedsReview(item("experience:0"), undefined, snapshot(t))).toBe(true);
+    expect(itemNeedsReview(item("experience:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
+    expect(itemNeedsReview(item("work_status:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
+  });
+
+  it("experience_years is written by nothing on this path", () => {
+    const APP = join(__dirname, "..", "..");
+    for (const f of ["lib/invitations/referral-profile-apply.ts", "lib/invitations/actions.ts"]) {
+      const code = readFileSync(join(APP, f), "utf8")
+        .split("\n")
+        .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+        .join("\n");
+      expect(code, f).not.toMatch(/experience_years|experienceYears/);
+    }
+  });
+
+  it("a real language the database does not admit yet is recorded, not written, and offered again later", async () => {
+    expect(declaredLanguageCode("Turkish")).toBe("tr");
+    expect(declaredLanguageCode("Türkçe")).toBe("tr");
+    expect(declaredLanguageCode("Romanian")).toBe("ro");
+    expect(declaredLanguageCode("No")).toBeNull();
+    expect(declaredLanguageCode("Other")).toBeNull();
+    const t = tables();
+    const { outcome, calls } = await apply(t, "languages:0", "accepted", { languageLevel: "B1" });
+    expect(outcome).toBe("not_written_needs_migration");
+    expect(calls).toEqual([]);
+    expect(itemNeedsReview(item("languages:0"), { decision: "accepted", correction: null }, snapshot(t))).toBe(false);
+  });
+
+  it("the action writes residence and countries through the work card's one writer", () => {
+    const APP = join(__dirname, "..", "..");
+    const actions = readFileSync(join(APP, "lib/invitations/actions.ts"), "utf8");
+    expect(actions).toMatch(/saveWorkCard: async \(card\) => \{\s*const r = await saveWorkerCardCore\(/);
+    expect(actions).not.toMatch(/rpc\("save_worker_card"/);
   });
 });

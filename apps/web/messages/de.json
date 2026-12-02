@@ -13073,19 +13073,31 @@
     },
     "referralReview": {
       "title": "Was {source} über Sie angegeben hat",
-      "intro": "Diese Angaben wurden mit Ihrer Einwilligung übermittelt. Es sind Erklärungen, keine geprüften Fakten. Bestätigen, korrigieren oder verwerfen Sie jede einzelne. Ein bestätigter Beruf, eine Fähigkeit oder Sprache wird Ihrem Profil hinzugefügt, eine verworfene nicht.",
+      "intro": "Diese Angaben wurden mit Ihrer Einwilligung übermittelt. Es sind Erklärungen, keine geprüften Fakten. Bestätigen, korrigieren oder verwerfen Sie jede einzelne. Eine bestätigte Angabe wird Ihrem Profil hinzugefügt, wenn es dafür ein Feld hat, eine verworfene nicht.",
       "groups": {
         "professions": "Gewerke",
         "sectors": "Arbeitsbereiche",
         "skills": "Fähigkeiten",
+        "experience": "Jahre Erfahrung",
         "languages": "Sprachen",
-        "destinations": "Länder",
+        "residence": "Wohnort",
+        "work_status": "Arbeitsstatus",
+        "destinations": "Wo Sie arbeiten möchten",
         "freeText": "In Ihren Worten"
       },
       "decisions": {
         "accepted": "Bestätigt",
         "rejected": "Verworfen",
         "corrected": "Korrigiert"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "EU-Bürger",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "Langfristig oder dauerhaft in der EU ansässig",
+        "TEMPORARY_RESIDENCE": "Befristete Aufenthaltserlaubnis",
+        "TEMPORARY_PROTECTION": "Vorübergehender Schutz",
+        "WORK_PERMIT_BASED_RESIDENCE": "Aufenthalt aufgrund einer Arbeitserlaubnis",
+        "EMPLOYED_IN_EU": "In der EU beschäftigt",
+        "OTHER": "Sonstiges"
       },
       "accept": "Stimmt",
       "reject": "Nicht ich",

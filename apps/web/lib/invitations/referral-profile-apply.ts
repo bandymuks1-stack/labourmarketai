@@ -1,6 +1,8 @@
 import "server-only";
 
 import { declaredLanguageCode } from "@/lib/cv/structured-parse";
+import { splitResidence } from "@/lib/invitations/external-referral-contract";
+import { resolveCountryCode } from "@/lib/location/country-model";
 import {
   WRITTEN_PROFESSION_KEY,
   declaredContextItems,
@@ -16,6 +18,7 @@ import {
   selfDeclaredProfessionKey,
 } from "@/lib/worker/self-declared-profession";
 import {
+  isSpokenLanguage,
   parseWorkerLanguage,
   parseWorkerLanguageLevel,
   type WorkerLanguageCode,
@@ -45,7 +48,18 @@ import {
  *               kept as the person's own words — unclassified, never a guess.
  *     skill     `saveProfileSkillClaims` + `promoteConfirmedClaimsAction`.
  *     language  `save_worker_language_v1` with the level the person chose.
- *   sectors / destinations → the decision is recorded only.
+ *     residence the country → `workers.current_location_country`, and
+ *     countries to work in → `workers.preferred_countries` (added to the
+ *               list, never replacing it), both through the work card's
+ *               ONE writer (`saveWorkerCardCore` / `save_worker_card`).
+ *   sectors, work status, the city and years of experience → the decision is
+ *   recorded only: the profile has no field for a sector, a work status or a
+ *   city, and experience is the ONE derived history (decision 0025 —
+ *   `workers.experience_years` is written by nothing).
+ *
+ * NEVER OVERWRITTEN (owner 2026-12-02): a residence country the profile
+ * already holds stays, whatever the partner declared; a country list is only
+ * added to. Such a line is recorded and settled (`not_written_profile_kept`).
  *
  * "Done" is "applied", not a clock: a confirmed line that was never applied
  * (recorded before P2, or the write failed) and whose effect the profile
@@ -62,6 +76,10 @@ export type ProfileSnapshot = {
   readonly languages: ReadonlySet<string>;
   /** `normalizeClaimLabel` of each stored skill claim's label. */
   readonly skillClaimKeys: ReadonlySet<string>;
+  /** `workers.current_location_country`, or null when unset. */
+  readonly locationCountry: string | null;
+  /** `workers.preferred_countries`, as stored. */
+  readonly preferredCountries: readonly string[];
 };
 
 export type ReferralProfileDeps = {
@@ -70,6 +88,11 @@ export type ReferralProfileDeps = {
   readonly saveSkillClaim: (label: string) => Promise<void>;
   readonly promoteSkill: (label: string) => Promise<void>;
   readonly saveLanguage: (lang: WorkerLanguageCode, level: WorkerLanguageLevel) => Promise<boolean>;
+  /** The work card's one writer; an omitted field keeps its value. */
+  readonly saveWorkCard: (input: {
+    readonly locationCountry?: string;
+    readonly preferredCountries?: readonly string[];
+  }) => Promise<boolean>;
 };
 
 export type ReferralApplyOutcome =
@@ -80,12 +103,18 @@ export type ReferralApplyOutcome =
   | "not_written_needs_level"
   | "not_written_unknown_language"
   | "not_written_invalid"
+  /** The profile already holds its own value (a residence country, a full
+   *  country list): never overwritten, the decision is recorded. */
+  | "not_written_profile_kept"
   /** The read/stamp functions are not in the database yet: the decision is
    *  recorded, nothing is written, and it is not shown as a profile error. */
   | "not_written_needs_migration"
   | "failed";
 
 const REGISTRY = new Set<string>(PROFESSION_SLUGS);
+
+/** The bound `normalizeCountryList` keeps on `workers.preferred_countries`. */
+export const MAX_PREFERRED_COUNTRIES = 12;
 
 /** Answers a form field gives when it has no trade in it. */
 const NOT_A_TRADE = new Set([
@@ -177,7 +206,9 @@ export type ProfileEffect =
   | { readonly kind: "profession"; readonly slugs: readonly string[] }
   | { readonly kind: "own_words"; readonly label: string }
   | { readonly kind: "skill"; readonly label: string }
-  | { readonly kind: "language"; readonly lang: WorkerLanguageCode };
+  | { readonly kind: "language"; readonly lang: WorkerLanguageCode }
+  | { readonly kind: "residence_country"; readonly country: string }
+  | { readonly kind: "preferred_country"; readonly country: string };
 
 /** A registry trade the person PICKED (a chip, as in onboarding), or null. */
 export function pickedRegistryTrade(slug: string | null | undefined): string | null {
@@ -224,6 +255,16 @@ export function itemProfileEffect(
       const lang = parseWorkerLanguage(declaredLanguageCode(words) ?? "");
       return lang ? { kind: "language", lang } : null;
     }
+    case "residence": {
+      // A correction is read like the partner's field ("City, Country");
+      // only its country has a profile field.
+      const country = corrected ? splitResidence(corrected).country : resolveCountryCode(item.code ?? "");
+      return country ? { kind: "residence_country", country } : null;
+    }
+    case "destinations": {
+      const country = resolveCountryCode(words);
+      return country ? { kind: "preferred_country", country } : null;
+    }
     default:
       return null;
   }
@@ -239,7 +280,26 @@ export function effectInProfile(effect: ProfileEffect, snap: ProfileSnapshot): b
       return snap.skillClaimKeys.has(normalizeClaimLabel(effect.label));
     case "language":
       return snap.languages.has(effect.lang);
+    case "residence_country":
+      return snap.locationCountry === effect.country;
+    case "preferred_country":
+      return snap.preferredCountries.includes(effect.country);
   }
+}
+
+/** The profile holds its OWN value where this effect would go, so the
+ *  effect is never written (owner 2026-12-02: confirmed profile data is not
+ *  overwritten): another residence country, or a full country list. Pure. */
+export function effectKeptByProfile(effect: ProfileEffect, snap: ProfileSnapshot): boolean {
+  if (effectInProfile(effect, snap)) return false;
+  if (effect.kind === "residence_country") return snap.locationCountry !== null;
+  if (effect.kind === "preferred_country") return snap.preferredCountries.length >= MAX_PREFERRED_COUNTRIES;
+  return false;
+}
+
+/** In the profile already, or held by the profile's own value. Pure. */
+function effectSettledByProfile(effect: ProfileEffect, snap: ProfileSnapshot): boolean {
+  return effectInProfile(effect, snap) || effectKeptByProfile(effect, snap);
 }
 
 /** The registry trades a plain CONFIRM of this item writes — shown in the
@@ -268,11 +328,11 @@ export function itemNeedsReview(
   snap: ProfileSnapshot | null,
 ): boolean {
   const effect = itemProfileEffect(item, review?.decision === "corrected" ? review.correction : null);
-  if (!review) return !(effect && snap && effectInProfile(effect, snap));
+  if (!review) return !(effect && snap && effectSettledByProfile(effect, snap));
   if (review.decision === "rejected") return false;
   if (review.applied) return false;
   if (!effect || !snap) return false;
-  return !effectInProfile(effect, snap);
+  return !effectSettledByProfile(effect, snap);
 }
 
 /** The stored declaration's item for this key, or null — the server never
@@ -300,16 +360,25 @@ export async function applyReferralDecision(
 ): Promise<ReferralApplyOutcome> {
   if (input.decision === "rejected") return "not_written_rejected";
   const correction = input.decision === "corrected" ? (input.correction ?? null) : null;
-  if (input.item.group === "sectors" || input.item.group === "destinations") {
+  if (
+    input.item.group === "sectors" ||
+    input.item.group === "experience" ||
+    input.item.group === "work_status"
+  ) {
     return "not_written_no_profile_field";
   }
   const effect = itemProfileEffect(input.item, correction, correction ? input.professionSlug : null);
   if (!effect) {
-    return input.item.group === "languages" ? "not_written_unknown_language" : "not_written_invalid";
+    if (input.item.group !== "languages") return "not_written_invalid";
+    // A real language the database does not admit yet (Turkish before the
+    // widening is applied): recorded, not written, offered again after.
+    const code = declaredLanguageCode((correction ?? "").trim() || input.item.label);
+    return code && isSpokenLanguage(code) ? "not_written_needs_migration" : "not_written_unknown_language";
   }
   const level = parseWorkerLanguageLevel(input.languageLevel ?? "");
   if (effect.kind === "language" && !level) return "not_written_needs_level";
   if (effectInProfile(effect, snap)) return "already_in_profile";
+  if (effectKeptByProfile(effect, snap)) return "not_written_profile_kept";
   try {
     switch (effect.kind) {
       case "profession":
@@ -334,6 +403,16 @@ export async function applyReferralDecision(
         return "written";
       case "language":
         return (await deps.saveLanguage(effect.lang, level as WorkerLanguageLevel)) ? "written" : "failed";
+      case "residence_country":
+        return (await deps.saveWorkCard({ locationCountry: effect.country })) ? "written" : "failed";
+      case "preferred_country":
+        // The whole list is saved (the RPC replaces it): the stored list plus
+        // this country, nothing removed.
+        return (await deps.saveWorkCard({
+          preferredCountries: [...snap.preferredCountries, effect.country],
+        }))
+          ? "written"
+          : "failed";
     }
   } catch {
     return "failed";

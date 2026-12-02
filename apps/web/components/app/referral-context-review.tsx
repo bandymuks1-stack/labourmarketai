@@ -23,8 +23,10 @@ import { foldText } from "@/lib/structuring/normalize";
  * A trade line names, before it is confirmed, the registry trade(s) a confirm
  * writes; a CORRECTION is kept as the person's own words unless they pick a
  * registry trade from the chips (decision 0023).
- * A language asks for the person's level first; nothing is invented. Sectors
- * and countries are recorded as answers only.
+ * A language asks for the person's level first; nothing is invented.
+ * Residence country and the countries to work in reach the work card (owner
+ * 2026-12-02) and never replace a value the profile already holds. Sectors,
+ * work status, the city and years of experience are recorded as answers only.
  */
 type ReviewState = { decision: ReviewDecision; correction?: string | null };
 
@@ -54,7 +56,26 @@ export type ReferralReviewLabels = {
   levels: readonly { value: string; label: string }[];
   boundary: string;
   toProfile: string;
+  /** Country names in the language on screen, by ISO-2 code. */
+  countries: Readonly<Record<string, string>>;
+  /** The declared work statuses in the language on screen. */
+  workStatuses: Readonly<Record<string, string>>;
 };
+
+/** A line as the person reads it: country and work-status codes named. */
+function displayOf(item: DeclaredContextItem, labels: ReferralReviewLabels): string {
+  const country = (code: string) => labels.countries[code.toUpperCase()] ?? code;
+  switch (item.group) {
+    case "destinations":
+      return country(item.label);
+    case "residence":
+      return [item.city, item.code ? country(item.code) : null].filter(Boolean).join(", ");
+    case "work_status":
+      return labels.workStatuses[item.code ?? item.label] ?? item.label;
+    default:
+      return item.label;
+  }
+}
 
 export function ReferralContextReview({
   invitationId,
@@ -160,6 +181,7 @@ export function ReferralContextReview({
               .filter((i) => i.group === group)
               .map((item) => {
                 const state = reviews[item.key];
+                const shown = displayOf(item, labels);
                 return (
                   <li
                     key={item.key}
@@ -170,11 +192,11 @@ export function ReferralContextReview({
                     <span className="min-w-0 break-words text-text-primary">
                       {state?.decision === "corrected" && state.correction ? (
                         <>
-                          <s className="text-text-muted">{item.label}</s>{" "}
+                          <s className="text-text-muted">{shown}</s>{" "}
                           <span>{state.correction}</span>
                         </>
                       ) : (
-                        item.label
+                        shown
                       )}
                       {!state && (acceptTrades?.[item.key]?.length ?? 0) > 0 && (
                         <span className="text-text-muted" data-testid="referral-accept-trades">
@@ -285,7 +307,7 @@ export function ReferralContextReview({
                             disabled={pending}
                             onClick={() => {
                               setCorrecting(item.key);
-                              setCorrection(item.label);
+                              setCorrection(shown);
                             }}
                             data-testid="referral-correct"
                             className="rounded border border-ink-500 px-2 py-1 text-meta text-text-secondary hover:border-brand-blue hover:text-text-primary disabled:opacity-50"

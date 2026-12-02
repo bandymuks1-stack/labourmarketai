@@ -139,11 +139,12 @@ export async function readProfileSnapshot(sb: any, profileId: string): Promise<P
   try {
     const { data: worker, error: workerError } = await sb
       .from("workers")
-      .select("id")
+      .select("id, current_location_country, preferred_countries")
       .eq("profile_id", profileId)
       .maybeSingle();
     if (workerError) return null;
-    const workerId = (worker as { id?: unknown } | null)?.id;
+    const w = worker as { id?: unknown; current_location_country?: unknown; preferred_countries?: unknown } | null;
+    const workerId = w?.id;
     const hasWorker = typeof workerId === "string";
     const none = { data: [], error: null };
     const [profs, langs, claims] = await Promise.all([
@@ -161,6 +162,13 @@ export async function readProfileSnapshot(sb: any, profileId: string): Promise<P
       hasPrimary: pr.some((p) => p.is_primary === true),
       languages: new Set(((langs.data ?? []) as { lang: string }[]).map((l) => l.lang)),
       skillClaimKeys: new Set(((claims.data ?? []) as { label: string }[]).map((c) => normalizeClaimLabel(c.label))),
+      locationCountry:
+        typeof w?.current_location_country === "string" && w.current_location_country.trim() !== ""
+          ? w.current_location_country.trim().toUpperCase()
+          : null,
+      preferredCountries: Array.isArray(w?.preferred_countries)
+        ? (w.preferred_countries as unknown[]).filter((c): c is string => typeof c === "string").map((c) => c.toUpperCase())
+        : [],
     };
   } catch {
     return null;

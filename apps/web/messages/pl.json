@@ -13073,19 +13073,31 @@
     },
     "referralReview": {
       "title": "Co {source} zadeklarował(a) o Państwu",
-      "intro": "Te informacje przesłano za zgodą osoby, której dotyczą. To deklaracje, nie zweryfikowane fakty. Każdą z nich można potwierdzić, poprawić lub odrzucić. Potwierdzony zawód, umiejętność lub język trafia do profilu, odrzucony – nie.",
+      "intro": "Te informacje przesłano za zgodą osoby, której dotyczą. To deklaracje, nie zweryfikowane fakty. Każdą z nich można potwierdzić, poprawić lub odrzucić. Potwierdzona informacja trafia do profilu, jeśli jest w nim na nią pole, odrzucona – nie.",
       "groups": {
         "professions": "Zawody",
         "sectors": "Dziedziny pracy",
         "skills": "Umiejętności",
+        "experience": "Lata doświadczenia",
         "languages": "Języki",
-        "destinations": "Kraje",
+        "residence": "Miejsce zamieszkania",
+        "work_status": "Status zatrudnienia",
+        "destinations": "Gdzie chcesz pracować",
         "freeText": "Własnymi słowami"
       },
       "decisions": {
         "accepted": "Potwierdzone",
         "rejected": "Odrzucone",
         "corrected": "Poprawione"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "Obywatel UE",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "Rezydent długoterminowy lub stały UE",
+        "TEMPORARY_RESIDENCE": "Zezwolenie na pobyt czasowy",
+        "TEMPORARY_PROTECTION": "Ochrona czasowa",
+        "WORK_PERMIT_BASED_RESIDENCE": "Pobyt na podstawie zezwolenia na pracę",
+        "EMPLOYED_IN_EU": "Zatrudniony w UE",
+        "OTHER": "Inne"
       },
       "accept": "Zgadza się",
       "reject": "To nie ja",

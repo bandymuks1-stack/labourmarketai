@@ -3,6 +3,8 @@ import "server-only";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import type { ReferralReviewLabels } from "@/components/app/referral-context-review";
+import { WORK_STATUSES } from "@/lib/invitations/external-referral-contract";
+import { ALL_ISO_COUNTRIES, countryDisplayName } from "@/lib/location/country-model";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 import { WORKER_LANGUAGE_LEVELS } from "@/lib/worker/worker-languages-model";
 
@@ -32,7 +34,10 @@ export async function loadReferralReviewLabels(): Promise<ReferralReviewLabels> 
       professions: tReview("groups.professions"),
       sectors: tReview("groups.sectors"),
       skills: tReview("groups.skills"),
+      experience: tReview("groups.experience"),
       languages: tReview("groups.languages"),
+      residence: tReview("groups.residence"),
+      work_status: tReview("groups.work_status"),
       destinations: tReview("groups.destinations"),
       freeText: tReview("groups.freeText"),
     },
@@ -55,6 +60,12 @@ export async function loadReferralReviewLabels(): Promise<ReferralReviewLabels> 
     boundary: tReview("boundary"),
     toProfile: tReview("toProfile"),
     professions,
+    // Country names from the runtime's CLDR data, the one country naming
+    // (`countryDisplayName`), for the residence and destination lines.
+    countries: Object.fromEntries(ALL_ISO_COUNTRIES.map((code) => [code, countryDisplayName(code, locale)])),
+    workStatuses: Object.fromEntries(
+      WORK_STATUSES.filter((s) => s !== "UNKNOWN").map((s) => [s, tReview(`workStatuses.${s}`)]),
+    ),
     level: tLangs("level"),
     levels: WORKER_LANGUAGE_LEVELS.map((l) => ({
       value: l,

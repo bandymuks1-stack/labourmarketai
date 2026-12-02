@@ -25,6 +25,8 @@ import {
 import { saveProfileSkillClaims } from "@/lib/profile/profile-skill-claims";
 import { promoteConfirmedClaimsAction } from "@/lib/profile/claim-catalog-promotion-actions";
 import { parseWorkerLanguageLevel } from "@/lib/worker/worker-languages-model";
+import { saveWorkerCardCore } from "@/lib/worker/work-card-core";
+import type { DomainCaller } from "@/lib/domain/caller";
 import {
   isTransactionalEmailConfigured,
 } from "@/lib/email/transactional";
@@ -834,7 +836,8 @@ export async function createShareableInvitationAction(input: {
  * own acceptance row with provenance (`review_referral_context_v1`).
  *
  * Nonstop referral P2 (2026-12-01): a CONFIRMED or CORRECTED profession,
- * skill or language then reaches the profile through the canonical writers
+ * skill or language — and (owner 2026-12-02) residence country or a country
+ * to work in — then reaches the profile through the canonical writers
  * (`applyReferralDecision`), in this same session, from the line as
  * stored on the server. A rejected line writes nothing. A language needs the
  * level the person chose; without one nothing is recorded or written.
@@ -969,6 +972,18 @@ async function applyRecordedReferralDecision(
         saveLanguage: async (lang, level) => {
           const { error } = await asAny(supabase).rpc("save_worker_language_v1", { p_lang: lang, p_level: level });
           return !error;
+        },
+        // The work card's ONE writer (the web form, the chat and MCP run it):
+        // residence country and the countries the person wants to work in.
+        saveWorkCard: async (card) => {
+          const r = await saveWorkerCardCore(
+            { supabase, userId: profileId } as DomainCaller,
+            {
+              ...(card.locationCountry ? { locationCountry: card.locationCountry } : {}),
+              ...(card.preferredCountries ? { preferredCountries: [...card.preferredCountries] } : {}),
+            },
+          );
+          return r.ok;
         },
       },
       snap,

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { WORKER_SPOKEN_LANGUAGES_WIDENED } from "../../lib/worker/worker-languages-model";
 import { BASE, PASSWORD, isolatedStack, lit, sql, userId } from "./isolated-web-a-helpers";
 
 /**
@@ -17,7 +18,13 @@ import { BASE, PASSWORD, isolatedStack, lit, sql, userId } from "./isolated-web-
  *        onboarding (never pre-selected), and onboarding returns them to it;
  *   RL-3 on the invitation they confirm a trade, a skill and a language and
  *        reject a sector: the confirmed lines are written to the profile and
- *        stamped applied, the rejected one writes nothing;
+ *        stamped applied, the rejected one writes nothing. Owner decisions
+ *        2026-12-02: a confirmed country to work in is added to
+ *        `workers.preferred_countries`; the declared residence, years of
+ *        experience and work status are shown and decided, and the residence
+ *        country onboarding already set is NOT overwritten; years are never
+ *        written (decision 0025); a language the database does not admit yet
+ *        (Turkish) is recorded, not written;
  *   RL-4 the Living CV shows the confirmed trade, skill and language, and the
  *        profile has nothing left to review.
  *
@@ -61,8 +68,11 @@ test("RL-1. a partner referral through the real door becomes one invitation with
         professions: [{ id: "welder", raw: "Welder" }],
         sectors: ["construction"],
         skills: [SKILL],
-        languages: ["English"],
-        destinations: [],
+        yearsClaimed: 6,
+        languages: ["English", "Turkish"],
+        residenceCountry: "Istanbul, Turkey",
+        workStatus: "TEMPORARY_PROTECTION",
+        destinations: ["Germany"],
         contact: { name: PERSON_NAME, email: PERSON },
       },
       consent: {
@@ -141,6 +151,20 @@ test("RL-2 + RL-3. registering through the link accepts it; the confirmed lines 
   await lang.getByTestId("referral-language-save").click();
   await expect(lang).toHaveAttribute("data-decision", "accepted", { timeout: 30_000 });
   await decide(p, "sectors:0", "reject");
+  // Owner decisions 2026-12-02: the new lines, as the person reads them.
+  await expect(p.getByTestId("referral-item-experience:0")).toContainText("6");
+  await expect(p.getByTestId("referral-item-residence:0")).toContainText("Istanbul");
+  await expect(p.getByTestId("referral-item-work_status:0")).toContainText("Temporary protection");
+  await expect(p.getByTestId("referral-item-destinations:0")).toContainText("Germany");
+  await decide(p, "destinations:0", "accept");
+  await decide(p, "residence:0", "accept");
+  await decide(p, "experience:0", "accept");
+  await decide(p, "work_status:0", "accept");
+  const turkish = p.getByTestId("referral-item-languages:1");
+  await turkish.getByTestId("referral-accept").click();
+  await turkish.getByTestId("referral-language-level").selectOption("B1");
+  await turkish.getByTestId("referral-language-save").click();
+  await expect(turkish).toHaveAttribute("data-decision", "accepted", { timeout: 30_000 });
   await expect(p.getByTestId("referral-review-failed")).toHaveCount(0);
   await p.screenshot({ path: `${SHOTS}/4-decided.png`, fullPage: true });
 
@@ -178,6 +202,30 @@ test("RL-2 + RL-3. registering through the link accepts it; the confirmed lines 
   }
   expect(r["sectors:0"]?.decision).toBe("rejected");
   expect(r["sectors:0"]?.applied_at, "a rejected line writes nothing").toBeFalsy();
+
+  // The work card: the confirmed country to work in is added; the residence
+  // country onboarding set (Lithuania) is the person's own and stays.
+  const [card] = sql<{ residence: string | null; countries: string[] | null; years: number | null }>(
+    `select current_location_country as residence, preferred_countries as countries, experience_years as years
+       from public.workers where profile_id = ${lit(personId)}`,
+  );
+  expect(card?.countries ?? [], "the confirmed country to work in is on the profile").toContain("DE");
+  expect(card?.residence, "a residence country the profile holds is never overwritten").toBe("LT");
+  expect(card?.years, "years of experience are never written (decision 0025)").toBeNull();
+  expect(r["destinations:0"]?.applied_at, "destinations:0 reached the profile").toBeTruthy();
+  for (const key of ["residence:0", "experience:0", "work_status:0"]) {
+    expect(r[key]?.decision, key).toBe("accepted");
+    expect(r[key]?.applied_at, `${key} is recorded, not written`).toBeFalsy();
+  }
+  // Turkish is recorded either way; it reaches the profile only once the
+  // owner's migration is applied and the widening is switched on.
+  expect(r["languages:1"]?.decision).toBe("accepted");
+  if (WORKER_SPOKEN_LANGUAGES_WIDENED) {
+    expect(langs).toContainEqual({ lang: "tr", level: "B1" });
+  } else {
+    expect(langs.map((l) => l.lang), "Turkish waits for the owner's migration").not.toContain("tr");
+    expect(r["languages:1"]?.applied_at).toBeFalsy();
+  }
 
   // RL-4: the Living CV.
   await p.goto(`${BASE}/en/cv`);
