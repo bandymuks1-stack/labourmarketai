@@ -17119,7 +17119,8 @@
       "refresh": "Vernieuwen uit journaal",
       "submit": "Indienen ter goedkeuring",
       "sync": "Status bijwerken",
-      "exportCsv": "CSV downloaden"
+      "exportCsv": "CSV downloaden",
+      "exportXlsx": "Excel downloaden"
     },
     "org": {
       "title": "Urenstaten van het team",

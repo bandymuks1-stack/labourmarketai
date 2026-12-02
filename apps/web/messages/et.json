@@ -6006,7 +6006,8 @@
       "refresh": "[EN] Refresh from journal",
       "submit": "[EN] Submit for approval",
       "sync": "[EN] Update status",
-      "exportCsv": "[EN] Download CSV"
+      "exportCsv": "[EN] Download CSV",
+      "exportXlsx": "[EN] Download Excel"
     },
     "org": {
       "title": "[EN] Team timesheets",

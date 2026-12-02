@@ -1743,7 +1743,7 @@ const PLATFORM: readonly CapabilityRow[] = [
     anchors: ["lib/reports"],
     coreModule: null,
     surfaces: ["app/[locale]/dashboard/admin"],
-    note: "Six real downloads, CSV/JSON only; no PDF or XLSX generator.",
+    note: "Six real downloads, CSV/JSON. 2026-12-02: the timesheet download also comes as an Excel workbook (`?format=xlsx`, `lib/timesheets/timesheet-xlsx.ts`), built from the same export table as its CSV (`timesheetExportRows`), values only, no formulas. No PDF generator; the other downloads are CSV/JSON only.",
   },
   {
     id: "GOV-8",
