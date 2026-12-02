@@ -76,11 +76,19 @@ describe("the one export table", () => {
     expect(hoursTotal[col("title")]).toBe("TOTAL");
     expect(hoursTotal[col("value")]).toBe(9.5);
     expect(hoursTotal[col("unit")]).toBe("hours");
-    expect(hoursTotal[col("hours")]).toBe(9.5);
+    // Empty, so a sum over the hours column counts each line once.
+    expect(hoursTotal[col("hours")]).toBe("");
     expect(daysTotal[col("value")]).toBe(2);
     expect(daysTotal[col("unit")]).toBe("days");
-    // Day units are never converted into hours.
     expect(daysTotal[col("hours")]).toBe("");
+  });
+
+  it("summing the hours column gives the total once, never twice", () => {
+    const sum = rows.reduce(
+      (acc, r) => acc + (typeof r[col("hours")] === "number" ? (r[col("hours")] as number) : 0),
+      0,
+    );
+    expect(sum).toBe(sheet.snapshot.totals.totalHours);
   });
 
   it("the CSV is the same table, aligned to its header", () => {

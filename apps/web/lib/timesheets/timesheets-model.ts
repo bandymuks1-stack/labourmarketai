@@ -390,11 +390,7 @@ export function timesheetExportRows(
     ]);
   }
   const totals = sheet.snapshot.totals;
-  const totalRow = (
-    value: number,
-    unit: "hours" | "days",
-    hours: TimesheetExportCell,
-  ): TimesheetExportCell[] => [
+  const totalRow = (value: number, unit: "hours" | "days"): TimesheetExportCell[] => [
     sheet.periodStart,
     sheet.periodEnd,
     sheet.status,
@@ -405,15 +401,16 @@ export function timesheetExportRows(
     "",
     value,
     unit,
-    hours,
+    "",
     "",
     "",
   ];
-  rows.push(totalRow(totals.totalHours, "hours", totals.totalHours));
-  if (totals.totalDayUnits > 0) {
-    // Day units are never converted into hours: the hours cell stays empty.
-    rows.push(totalRow(totals.totalDayUnits, "days", ""));
-  }
+  // The `hours` cell of a TOTAL row stays EMPTY: a sum over the hours
+  // column (in the CSV, or SUM over that column in Excel) must count every
+  // line once, not the lines plus their own total. Day units are never
+  // converted into hours either.
+  rows.push(totalRow(totals.totalHours, "hours"));
+  if (totals.totalDayUnits > 0) rows.push(totalRow(totals.totalDayUnits, "days"));
   return rows;
 }
 
