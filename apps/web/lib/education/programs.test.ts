@@ -94,3 +94,42 @@ describe("institution programmes read — shape guarantees", () => {
     expect(isMissingSchemaCode(undefined)).toBe(false);
   });
 });
+
+describe("open join requests for the institution's brief (J-12 attention)", () => {
+  it("counts only requested rows; members, declined and withdrawn rows are not requests", async () => {
+    const { countRequestedMembers } = await import("@/lib/education/programs");
+    expect(
+      countRequestedMembers([
+        {
+          id: "c1",
+          education_cohort_members: [
+            { status: "requested" },
+            { status: "active" },
+            { status: "declined" },
+            { status: "requested" },
+          ],
+        },
+        { id: "c2", education_cohort_members: [{ status: "withdrawn" }, { status: "left" }] },
+        { id: "c3", education_cohort_members: null },
+      ]),
+    ).toBe(2);
+  });
+
+  it("the brief says it only for a known count above zero, with the programmes door", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const brief = readFileSync(join(__dirname, "..", "conversation", "opening-brief.ts"), "utf8");
+    expect(brief).toContain("countOpenCohortJoinRequests(ws.organizationId)");
+    expect(brief).toMatch(/requests !== null && requests > 0/);
+    expect(brief).toContain('addChip("link:/dashboard/company/education?view=programs#institution-programs-title", t("chipProgrammes"))');
+  });
+
+  it("the count shares the decider gate of the programmes read (unknown is null, never 0)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(__dirname, "programs.ts"), "utf8");
+    const fn = src.slice(src.indexOf("export async function countOpenCohortJoinRequests"));
+    expect(fn).toContain('rpc("is_education_cohort_internal_decider_v1"');
+    expect(fn).toMatch(/deciderRes\.data !== true\) return null/);
+  });
+});

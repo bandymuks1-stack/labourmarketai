@@ -445,6 +445,18 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
         lines.push(t("briefEduLearnerInvitesPending", { count: learners.counts.pending }));
         addChip("link:/dashboard/network?invite=1&type=join_organization&relationship=student", t("chipInviteStudent"));
       }
+      // A learner's own request to join a group (J-12) waits for the
+      // institution's answer. Counted only for the institution's decider and
+      // only when the count is known; the door is the programmes section,
+      // where each request is accepted or declined.
+      if (lines.length < MAX_LINES) {
+        const { countOpenCohortJoinRequests } = await import("@/lib/education/programs");
+        const requests = await countOpenCohortJoinRequests(ws.organizationId);
+        if (requests !== null && requests > 0) {
+          lines.push(t("briefEduJoinRequests", { count: requests }));
+          addChip("link:/dashboard/company/education?view=programs#institution-programs-title", t("chipProgrammes"));
+        }
+      }
     }
     // Agency offers on the company's OWN demands still awaiting the client's
     // decision — the other side of the agency's "offers awaiting" rung above.

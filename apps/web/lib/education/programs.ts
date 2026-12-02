@@ -297,3 +297,52 @@ export async function readInstitutionPrograms(organizationId: string): Promise<I
 
   return { status: "ok", programs, assignable, membersVisible };
 }
+
+/**
+ * How many learners asked to join one of this institution's groups and wait
+ * for an answer — the attention count for the institution's opening brief.
+ *
+ * The SAME reads and the SAME gate as `readInstitutionPrograms`: only the
+ * institution's own decider (`is_education_cohort_internal_decider_v1`) sees
+ * membership rows, so for anyone else, and whenever a read fails or the join
+ * columns do not exist yet, the answer is `null` (not known), never 0. A
+ * request is a `requested` row of a cohort that is not archived, of a
+ * programme that is not archived (`splitCohortMembers` draws the same line).
+ */
+export async function countOpenCohortJoinRequests(organizationId: string): Promise<number | null> {
+  try {
+    const supabase = await createClient();
+    const [programsRes, deciderRes] = await Promise.all([
+      asAny(supabase)
+        .from("education_programs")
+        .select("id")
+        .eq("organization_id", organizationId)
+        .is("archived_at", null)
+        .limit(100),
+      asAny(supabase).rpc("is_education_cohort_internal_decider_v1", { p_org: organizationId }),
+    ]);
+    if (programsRes.error || deciderRes.error || deciderRes.data !== true) return null;
+    const programIds = ((programsRes.data ?? []) as Array<{ id: string }>).map((p) => String(p.id));
+    if (programIds.length === 0) return 0;
+    const cohortsRes = await asAny(supabase)
+      .from("education_cohorts")
+      .select("id, education_cohort_members(status)")
+      .in("program_id", programIds)
+      .is("archived_at", null)
+      .limit(300);
+    if (cohortsRes.error) return null;
+    return countRequestedMembers((cohortsRes.data ?? []) as Array<Record<string, unknown>>);
+  } catch {
+    return null;
+  }
+}
+
+/** Pure half of the count: `requested` membership rows across the cohorts. */
+export function countRequestedMembers(cohorts: ReadonlyArray<Record<string, unknown>>): number {
+  let n = 0;
+  for (const c of cohorts) {
+    const rows = Array.isArray(c.education_cohort_members) ? c.education_cohort_members : [];
+    for (const m of rows as Array<Record<string, unknown>>) if (String(m.status) === "requested") n += 1;
+  }
+  return n;
+}
