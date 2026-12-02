@@ -220,8 +220,10 @@ export function derivePersonalWorkspaceIntro(input: {
   }
 
   const met = input.readiness.pillars.filter((p) => p.met).map((p) => p.key);
+  // An unknown pillar (its read did not answer) is never the next action:
+  // "log your first entry" to a person whose journal could not be read.
   const nextMissing =
-    input.readiness.pillars.find((p) => !p.met)?.key ?? null;
+    input.readiness.pillars.find((p) => !p.met && !p.unknown)?.key ?? null;
 
   const primary: IntroAction =
     nextMissing === null

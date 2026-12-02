@@ -61,14 +61,16 @@ export function deriveWorkerReadiness(card: WorkerPlayerCard): WorkerReadiness {
       met: Boolean(card.professionSlug) || Boolean(card.professionOwnWords),
     },
     { key: "availability", met: Boolean(card.availabilityStatus) },
+    // `met` is never true for an unknown pillar, so no consumer has to
+    // remember to check `unknown` before drawing a check mark.
     {
       key: "skills",
-      met: card.skillsDeclared > 0,
+      met: !unread("skillsDeclared") && card.skillsDeclared > 0,
       unknown: unread("skillsDeclared") || undefined,
     },
     {
       key: "journal",
-      met: card.evidenceEntries > 0,
+      met: !unread("evidenceEntries") && card.evidenceEntries > 0,
       unknown: unread("evidenceEntries") || undefined,
     },
     {

@@ -320,7 +320,9 @@ export async function ProfileHubOverview({
   const nothingMissing =
     steps.length > 0 &&
     missingSteps.length === 0 &&
-    missingStepless.length === 0;
+    missingStepless.length === 0 &&
+    // Never "nothing missing" while a pillar could not be read (SEP-7).
+    !(readiness?.pillars.some((p) => p.unknown) ?? false);
 
   // ── freshness + today's activity (absorbed from ProfileStateStrip) ──────
   const dayKey = (d: Date): string => utcDayKey(d) ?? "";

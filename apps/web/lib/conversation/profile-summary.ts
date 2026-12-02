@@ -86,7 +86,15 @@ export async function loadProfileSummaryForChat(
 
   return {
     kind: "summary",
-    intro: introFor(variant, readiness.met, readiness.total, missing.length, t),
+    // An unknown pillar keeps the "complete" sentence away: the counts say
+    // what is known (SEP-7), never "everything is there".
+    intro: introFor(
+      variant,
+      readiness.met,
+      readiness.total,
+      missing.length + readiness.pillars.filter((p) => p.unknown).length,
+      t,
+    ),
     done,
     missing,
     missingKeys,
