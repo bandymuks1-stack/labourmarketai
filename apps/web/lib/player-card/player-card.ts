@@ -95,7 +95,7 @@ export interface WorkerPlayerCard {
   /** Work-journal entries the worker has recorded (their own evidence). */
   evidenceEntries: number;
   /** New unread work/safety instructions needing attention. */
-  attentionInstructions: number;
+  attentionInstructions: number | null;
   /** Whether the worker has confirmed their work card. */
   workCardConfirmed: boolean;
   /** Manager-confirmed skills (worker_skills.verified = true) — the ONLY
@@ -579,7 +579,7 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
       : Promise.resolve(0),
     listAttentionInstructions()
       .then((x) => x.length)
-      .catch(() => 0),
+      .catch(() => null),
     workerId
       ? verifiedSkillBadges(supabase, workerId)
       : Promise.resolve<VerifiedSkillsRead>({ status: "ok", badges: [] }),

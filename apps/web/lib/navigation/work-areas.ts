@@ -68,6 +68,9 @@ export const PERSONAL_WORK_AREAS: readonly WorkArea[] = TODAY_STATIONS.map((s) =
   labelKey: `todayScreen.home.stations.${s.id}`,
 }));
 
+export const PEOPLE_MENU_HREF = "/dashboard/company/people?view=menu";
+export const BUYER_MENU_HREF = "/dashboard/buyer?tab=menu";
+
 /** The organization workspace: the company model's doors, by priority. The
  *  calendar entry is the ONE calendar; "capacity" is the workforce zone. */
 export const ORGANIZATION_WORK_AREAS: readonly WorkArea[] = [
@@ -128,6 +131,12 @@ export const ORGANIZATION_EDUCATION_AREA: WorkArea = {
  */
 /** "Invite a worker / an employee": the invitation panel, employee type. */
 export const WORKER_INVITE_HREF = "/dashboard/network?invite=1&type=join_as_employee";
+
+/** Open the existing worker invitation form for the organization the caller is viewing. */
+export function workerInviteHref(organizationId: string): string {
+  return `${WORKER_INVITE_HREF}&org=${encodeURIComponent(organizationId)}`;
+}
+
 /** "Add / create an organisation": the setup form in CREATE mode. Without
  *  `new=1` the form EDITS the active or single owned company, so "+ Add
  *  company" used to open the existing company's profile. `new=1` still
@@ -193,12 +202,14 @@ export const AGENCY_NEED_AREA_LABEL_KEY = "organizationDoors.needsAgency";
  * THE CUSTOMER'S OWN DOOR in the one header (owner P0-2, coordinator ruling
  * 2026-11-03): a person who HOLDS the customer role, outside an organization
  * workspace, finds "Mano užklausos" (/dashboard/buyer — the customer role's
- * home) first in "More" and the phone sheet. Same rule as the
+ * home) first in "More" and the phone sheet, with a separate buyer category.
+ * Same rule as the
  * organization doors: the primary row stays the A-03 core loop, this adds no
  * primary item, and the page re-checks the customer role itself.
  */
 export const CUSTOMER_HEADER_DOORS: readonly NavItem[] = [
   { id: "area:buyer", href: "/dashboard/buyer", tabLabelKey: "roleDashboards.buyer.title", iconKey: "package" },
+  { id: "area:buyer-menu", href: BUYER_MENU_HREF, tabLabelKey: "activitySetupHub.buyer", iconKey: "package" },
 ];
 
 /**

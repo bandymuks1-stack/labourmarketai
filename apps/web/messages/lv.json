@@ -203,10 +203,10 @@
           "done": "[EN] Saved. Your need is now visible in your space.",
           "error": "[EN] Couldn't send. Please try again.",
           "progressHelper": "[EN] These steps show progress. Active actions are shown below.",
-          "errorOpenNeedLimitUpgrade": "Šīs organizācijas bezmaksas plāns ļauj 1 aktīvu pozīciju. Aizveriet vienu vai aktivizējiet plānu „Organizācija” (99 €/mēn.) organizācijas kontā.",
+          "errorOpenNeedLimitUpgrade": "Šīs organizācijas bezmaksas plāns ļauj 1 aktīvu pozīciju. Aizveriet vienu vai aktivizējiet plānu „START” (95 €/mēn.) organizācijas kontā.",
           "errorOpenNeedLimitIndividual": "Šī organizācija ir sasniegusi sava plāna aktīvo pozīciju ierobežojumu. Nekas netika iekasēts vai mainīts. Sazinieties ar mums.",
           "openNeedUsage": "Aktīvās pozīcijas: izmantotas {used} no {limit} · atlikušas {remaining}",
-          "openNeedUsageUpgradeCta": "Aktivizēt plānu „Organizācija”",
+          "openNeedUsageUpgradeCta": "Aktivizēt plānu „START”",
           "openNeedUsageIndividual": "Jūs esat sasniedzis sava plāna ierobežojumu. Sazinieties ar mums, lai pārrunātu savas vajadzības.",
           "form": {
             "countryRequired": "Izvēlieties valsti, kurā tiks veikts darbs."
@@ -1002,7 +1002,7 @@
     "faq": [
       {
         "q": "Kāpēc tikai viens maksas plāns?",
-        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Atšķiras tikai mērogs: 1 aktīva pozīcija bez maksas, bet par 99 €/mēn. — bez noteikta aktīvo pozīciju ierobežojuma."
+        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Atšķiras tikai mērogs: 1 aktīva pozīcija bez maksas, bet par 95 €/mēn. — bez noteikta aktīvo pozīciju ierobežojuma."
       },
       {
         "q": "Vai bezmaksas līmenis paliks bezmaksas?",
@@ -1014,7 +1014,7 @@
       },
       {
         "q": "Vai aktīvajām pozīcijām ir ierobežojums?",
-        "a": "Bezmaksas plānā ir 1 aktīva pozīcija. Plānam „Organizācija” nav noteikta aktīvo pozīciju ierobežojuma. Joprojām darbojas ierastā aizsardzība pret ļaunprātīgu izmantošanu, piemēram, pieprasījumu biežuma ierobežojumi."
+        "a": "Bezmaksas plānā ir 1 aktīva pozīcija. Plānam „START” nav noteikta aktīvo pozīciju ierobežojuma. Joprojām darbojas ierastā aizsardzība pret ļaunprātīgu izmantošanu, piemēram, pieprasījumu biežuma ierobežojumi."
       }
     ],
     "faqTitle": "Biežāk uzdotie jautājumi par cenām",
@@ -1032,7 +1032,7 @@
         "tagline": "Personāla partneriem."
       },
       "business": {
-        "name": "Organizācija",
+        "name": "START",
         "tagline": "Organizācijām, kas aktīvi pieņem darbā un veido komandas",
         "features": [
           "Bez noteikta aktīvo pozīciju ierobežojuma",
@@ -1765,7 +1765,26 @@
       "sent": "[EN] Reply sent."
     },
     "translationUnavailable": "Oriģināls ({lang}) — tulkojums nav pieejams",
-    "loadError": "Ziņas šobrīd neizdevās ielādēt. Redzamais nav pilnīga aina — mēģiniet vēlreiz."
+    "loadError": "Ziņas šobrīd neizdevās ielādēt. Redzamais nav pilnīga aina — mēģiniet vēlreiz.",
+    "participants": {
+      "title": "Dalībnieki",
+      "you": "Jūs",
+      "unnamed": "Dalībnieks",
+      "add": "Pievienot",
+      "readd": "Pievienot vēlreiz",
+      "addLabel": "Pievienot personu",
+      "choose": "Izvēlieties personu",
+      "remove": "Noņemt",
+      "confirmRemove": "Apstiprināt noņemšanu",
+      "cancel": "Atcelt",
+      "historyNote": "Pievienotās personas redz ziņas no brīža, kad tās pievienotas.",
+      "errors": {
+        "notAuthorized": "Dalībniekus var mainīt tikai sarunas izveidotājs vai administrators.",
+        "noPermission": "Jums nav saiknes, kas ļauj pievienot šo personu.",
+        "cap": "Pārāk daudz dalībnieku (ne vairāk kā 20).",
+        "failed": "Dalībniekus neizdevās mainīt. Mēģiniet vēlreiz."
+      }
+    }
   },
   "trust": {
     "unreadHint": "Daļu no tā tikko neizdevās saskaitīt, un tā tiek rādīta kā “—”. Tas nenozīmē, ka jums to nav — vienkārši neizdevās nolasīt skaitļus. Pārlādējiet pēc brīža.",
@@ -2082,6 +2101,10 @@
           "source_unreadable": "Part of the calendar could not be read just now, so free days can't be confirmed."
         }
       }
+    },
+    "create": {
+      "countryLabel": "Valsts",
+      "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
     }
   },
   "projectOps": {
@@ -2568,7 +2591,7 @@
       "reopen": "[EN] Reopen this need",
       "closedNote": "[EN] Closed — hidden from workers.",
       "error": "[EN] Could not save. Try again.",
-      "limitUpgrade": "Šīs organizācijas bezmaksas plāns ļauj 1 aktīvu pozīciju. Aizveriet vienu vai aktivizējiet plānu „Organizācija” (99 €/mēn.) organizācijas kontā.",
+      "limitUpgrade": "Šīs organizācijas bezmaksas plāns ļauj 1 aktīvu pozīciju. Aizveriet vienu vai aktivizējiet plānu „START” (95 €/mēn.) organizācijas kontā.",
       "limitIndividual": "Šī organizācija ir sasniegusi sava plāna aktīvo pozīciju ierobežojumu. Nekas netika iekasēts vai mainīts. Sazinieties ar mums.",
       "closedCandidatesHistory": "[EN] This need is closed. Below is who was compared and what was decided while it was open — history, not an action list. Reopen the need to assess candidates again."
     },
@@ -2603,6 +2626,22 @@
   },
   "waze": {
     "open": "Atvērt Waze"
+  },
+  "accountBilling": {
+    "tax": {
+      "lastPayment": "[EN] VAT on the last payment",
+      "total": "[EN] total",
+      "reverseCharge": "[EN] No VAT charged: reverse charge applied by Stripe Tax for your VAT number.",
+      "vatId": "[EN] VAT number",
+      "vatIdStatus": {
+        "pending": "[EN] check pending",
+        "verified": "[EN] valid according to the EU/UK registry check",
+        "unverified": "[EN] not valid according to the registry check",
+        "unavailable": "[EN] registry check unavailable",
+        "unknown": "[EN] check result not received"
+      },
+      "invoice": "[EN] Open invoice"
+    }
   },
   "structuredDemand": {
     "requirementTier": {
@@ -2987,6 +3026,45 @@
     "proposedBy": "Piedāvā: {name}",
     "termsChanged": "Uzņēmums mainīja nosacījumus. Jūs bijāt piekritis: {previous}. Izlemiet par jaunajiem datumiem vēlreiz."
   },
+  "adminBilling": {
+    "tax": {
+      "title": "[EN] Stripe Tax review",
+      "switchOn": "[EN] Stripe Tax is ON: the webhook records the tax basis of every payment and flags the ones whose taxation is unclear.",
+      "switchOff": "[EN] Stripe Tax is OFF (BILLING_STRIPE_TAX_ENABLED): no tax evidence is recorded. Rows from an earlier test run stay listed.",
+      "unavailable": "[EN] Tax evidence cannot be shown yet: its storage is not set up.",
+      "error": "[EN] The review list could not be read right now.",
+      "empty": "[EN] Nothing awaits tax review.",
+      "org": "[EN] Organization",
+      "country": "[EN] Country",
+      "vatId": "[EN] VAT number",
+      "vatIdCheck": "[EN] VAT number check",
+      "automaticTax": "[EN] Automatic tax",
+      "reverseCharge": "[EN] reverse charge",
+      "subtotal": "[EN] Subtotal",
+      "vat": "[EN] VAT",
+      "total": "[EN] Total",
+      "invoice": "[EN] Invoice",
+      "markReviewed": "[EN] Mark reviewed",
+      "saving": "[EN] Saving…",
+      "markError": "[EN] Not saved",
+      "reason": {
+        "automaticTax": "[EN] Stripe automatic tax not complete ({status})",
+        "notRequested": "[EN] Automatic tax was not requested for this payment",
+        "amountMissing": "[EN] No amount reported",
+        "countryMissing": "[EN] No billing country",
+        "taxMissing": "[EN] No tax amount reported",
+        "noBreakdown": "[EN] No tax breakdown from Stripe",
+        "ltZero": "[EN] Lithuanian customer charged 0 VAT (21% expected)",
+        "foreignVatId": "[EN] Foreign B2B at 0 VAT, VAT number check: {status}",
+        "foreignNoVatId": "[EN] Foreign customer at 0 VAT without a VAT number",
+        "ltRate": "[EN] Lithuanian customer charged a VAT rate other than 21%",
+        "foreignTaxed": "[EN] Foreign customer charged VAT without a verified VAT number (check: {status})",
+        "euVerifiedTaxed": "[EN] EU B2B with a verified VAT number charged VAT (reverse charge expected)",
+        "nonEu": "[EN] Customer outside the EU: VAT treatment needs review",
+        "other": "[EN] Other: {code}"
+      }
+    }
+  },
   "marketplace": {
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
@@ -3002,6 +3080,7 @@
     "available": "Pieejams",
     "availableFrom": "No {date}",
     "experienceYears": "{n} g. pieredze",
+    "recordedExperienceHours": "Pieejamajos darba ierakstos: {hours} st.",
     "skillsTitle": "Prasmes",
     "skillsEmpty": "Nav prasmju, ko drīkstat redzēt.",
     "skillVerified": "[EN] Confirmed by a manager's record",
@@ -3961,7 +4040,9 @@
         "supplyTeamSize": "Cik cilvēku jums ir",
         "supplyLocation": "Kur viņi var strādāt",
         "demandCountry": "Valsts, kurā tiks veikts darbs",
-        "demandCountryPlaceholder": "piem., Zviedrija vai SE"
+        "demandCountryPlaceholder": "piem., Zviedrija vai SE",
+        "projectCountry": "Valsts",
+        "projectCountryPlaceholder": "piem., Zviedrija vai SE"
       },
       "availability": {
         "available": "[EN] Available",
@@ -3990,8 +4071,9 @@
         "errorInvalid": "[EN] Please check the fields and try again.",
         "errorNeedsMigration": "[EN] This isn't enabled yet. Please try later.",
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
-        "errorOpenNeedLimitUpgrade": "Šīs organizācijas bezmaksas plāns ļauj 1 aktīvu pozīciju. Aizveriet vienu vai aktivizējiet plānu „Organizācija” (99 €/mēn.) organizācijas kontā.",
-        "errorOpenNeedLimitIndividual": "Šī organizācija ir sasniegusi sava plāna aktīvo pozīciju ierobežojumu. Nekas netika iekasēts vai mainīts. Sazinieties ar mums."
+        "errorOpenNeedLimitUpgrade": "Šīs organizācijas bezmaksas plāns ļauj 1 aktīvu pozīciju. Aizveriet vienu vai aktivizējiet plānu „START” (95 €/mēn.) organizācijas kontā.",
+        "errorOpenNeedLimitIndividual": "Šī organizācija ir sasniegusi sava plāna aktīvo pozīciju ierobežojumu. Nekas netika iekasēts vai mainīts. Sazinieties ar mums.",
+        "errorCountryRequired": "Norādiet vietas valsti (nosaukumu vai kodu, piem., Zviedrija vai SE)."
       },
       "urgency": {
         "flexible": "Elastīgi",
@@ -5235,6 +5317,17 @@
       "queueEmpty": "[EN] Nothing is waiting for moderation.",
       "disputeQueueTitle": "[EN] Disputes",
       "disputeQueueEmpty": "[EN] No open disputes.",
+      "takeDispute": "[EN] Take the dispute into review",
+      "disputeReasonLabel": "[EN] Reason for the dispute",
+      "responseQueueTitle": "[EN] Replies awaiting moderation",
+      "responseQueueEmpty": "[EN] No reply is waiting for moderation.",
+      "itemNotListed": "Šī ieraksta nav parādītajā rindā.",
+      "replyToLabel": "[EN] Reply to this experience",
+      "disputeOpenedLabel": "[EN] Dispute opened",
+      "disputeReviewStartedLabel": "[EN] Review started",
+      "conflictNotice": "[EN] You are a party to this experience, so you cannot decide here. Another moderator must take it.",
+      "conflictUnknown": "[EN] Could not check whether you are a party to this experience. No decision is possible right now.",
+      "disputeReasonShared": "[EN] The reason is shown to both sides and recorded in the audit trail.",
       "take": "[EN] Take into moderation",
       "publish": "[EN] Publish",
       "reject": "[EN] Reject",
@@ -5260,6 +5353,7 @@
         "dispute_exists": "[EN] A dispute is already open.",
         "reason_required": "[EN] A reason is required.",
         "invalid_transition": "[EN] That step is not possible from the current state.",
+        "conflict_of_interest": "[EN] You are a party to this experience. Another moderator must decide.",
         "not_found": "[EN] Not found.",
         "error": "[EN] Something went wrong. Nothing was saved."
       }
@@ -5276,6 +5370,7 @@
       "cta": "[EN] Open a dispute",
       "sending": "[EN] Opening…",
       "openedNote": "[EN] Dispute opened. The experience stays published until a moderator decides.",
+      "decisionReasonLabel": "[EN] Reason for the decision",
       "errors": {
         "needs_migration": "Pašlaik nav pieejams. Nekas netika saglabāts.",
         "not_authenticated": "[EN] Please sign in first.",
@@ -5290,6 +5385,7 @@
         "dispute_exists": "[EN] A dispute is already open.",
         "reason_required": "[EN] A reason is required.",
         "invalid_transition": "[EN] That step is not possible from the current state.",
+        "conflict_of_interest": "[EN] You are a party to this experience. Another moderator must decide.",
         "not_found": "[EN] Not found.",
         "error": "[EN] Something went wrong. Nothing was saved."
       }
@@ -5314,6 +5410,7 @@
         "dispute_exists": "[EN] A dispute is already open.",
         "reason_required": "[EN] A reason is required.",
         "invalid_transition": "[EN] That step is not possible from the current state.",
+        "conflict_of_interest": "[EN] You are a party to this experience. Another moderator must decide.",
         "not_found": "[EN] Not found.",
         "error": "[EN] Something went wrong. Nothing was saved."
       },
@@ -5348,6 +5445,7 @@
         "dispute_exists": "[EN] A dispute is already open.",
         "reason_required": "[EN] A reason is required.",
         "invalid_transition": "[EN] That step is not possible from the current state.",
+        "conflict_of_interest": "[EN] You are a party to this experience. Another moderator must decide.",
         "not_found": "[EN] Not found.",
         "error": "[EN] Something went wrong. Nothing was saved."
       }
@@ -5948,9 +6046,36 @@
       "not_authorized": "[EN] You are not allowed to do this.",
       "not_found": "[EN] Timesheet not found.",
       "limit_reached": "[EN] Too many open timesheets — submit or remove existing ones first.",
-      "error": "[EN] Something went wrong. Nothing was saved."
+      "error": "[EN] Something went wrong. Nothing was saved.",
+      "schedule_saved": "Atskaišu grafiks saglabāts."
     },
-    "taskAmbiguous": "saistīti {count} uzdevumi — stundas nav attiecinātas uz vienu"
+    "taskAmbiguous": "saistīti {count} uzdevumi — stundas nav attiecinātas uz vienu",
+    "schedule": {
+      "title": "Automātiskas darba laika atskaites",
+      "consent": "Iesniegt manu reģistrēto darbu par iepriekšējo dienu, septiņām dienām vai kalendāro mēnesi izvēlētajai apstiprināšanas plūsmai. Darbs netiek apstiprināts automātiski.",
+      "enabled": "Ieslēgts",
+      "frequency": "Biežums",
+      "daily": "Katru dienu",
+      "weekly": "Katru nedēļu",
+      "monthly": "Katru mēnesi · 1. datumā",
+      "weekday": "Iknedēļas iesniegšanas diena",
+      "time": "Iesniegšanas laiks",
+      "zone": "Laika josla",
+      "recipients": "Apstiprināšanas saņēmēji",
+      "selectTemplate": "Izvēlieties apstiprināšanas veidni",
+      "save": "Saglabāt",
+      "next": "Nākamā iesniegšana: {date} ({zone})",
+      "manageRecipients": "Pārvaldīt apstiprināšanas saņēmējus",
+      "outcome": {
+        "submitted": "Iesniegts apstiprināšanai.",
+        "already_submitted": "Šis periods jau ir iesniegts.",
+        "empty": "Šajā periodā nav reģistrēta darba.",
+        "overlap": "Apturēts: periods pārklājas ar esošu atskaiti.",
+        "not_allowed": "Apturēts: piekļuve organizācijai vairs nav pieejama.",
+        "no_template": "Apturēts: apstiprināšanas veidne nav pieejama.",
+        "error": "Iesniegšana neizdevās; mēģinājums tiks atkārtots."
+      }
+    }
   },
   "requests": {
     "title": "Pieprasījumi",
@@ -7525,7 +7650,7 @@
     },
     "noHours": "Ieraksti bez norādītām stundām: {count}. Nezināmas stundas netiek skaitītas kā nulle.",
     "undated": "Ieraksti bez norādīta datuma: {count}. Tie paliek vēsturē zemāk.",
-    "periodApart": "{hours} h no kopsummas ir perioda kopsummas, turētas atsevišķi un nekad nesadalītas pa dienām vai mēnešiem.",
+    "periodApart": "Turklāt: {hours} h norādītas kā perioda kopsummas — nav iekļautas augstāk norādītajās stundās un nekad netiek sadalītas pa dienām vai mēnešiem.",
     "noWorkObject": "Ieraksti, kas nav saistīti ar platformai zināmu projektu vai vietu: {count}. Tie paliek šajā vēsturē ar avota nosaukumu.",
     "places": {
       "title": "Pēc projekta vai vietas",
@@ -8233,7 +8358,8 @@
       "setUpAgency": "Reģistrēt aģentūru",
       "setUpInstitution": "Mācību iestādēm",
       "b2bEnquiry": "Uzņēmējdarbības pakalpojumu pieprasījums (B2B)",
-      "projectEnquiry": "Individuāla projekta pieprasījums"
+      "projectEnquiry": "Individuāla projekta pieprasījums",
+      "findServices": "Meklēt personīgos pakalpojumus"
     },
     "assistant": "Jautāt asistentam",
     "start": {
@@ -8305,12 +8431,57 @@
       "error": "[EN] Something went wrong. Please try again."
     }
   },
+  "publicServices": {
+    "title": "[EN] Find personal services",
+    "lead": "[EN] Services published by individuals.",
+    "search": "[EN] Search",
+    "query": "[EN] Service or keyword",
+    "country": "Valsts",
+    "category": "[EN] Category",
+    "clear": "[EN] Clear filters",
+    "unavailable": "[EN] Service search is unavailable",
+    "unavailableHint": "[EN] Please try again later.",
+    "retry": "[EN] Try again",
+    "emptyFiltered": "[EN] No services match these filters",
+    "empty": "[EN] No personal services have been published publicly yet",
+    "results": "[EN] Services",
+    "remote": "[EN] Remote",
+    "pagination": "[EN] Search pages",
+    "previous": "[EN] Previous",
+    "next": "[EN] Next",
+    "page": "[EN] Page {page}",
+    "refine": "[EN] Narrow your search to see more relevant services.",
+    "back": "[EN] All services",
+    "delivery": "[EN] Delivery",
+    "rate": "[EN] Rate",
+    "personalService": "[EN] Personal service",
+    "signInToRequest": "[EN] Sign in to request",
+    "manage": "[EN] Manage this service",
+    "contactUnavailable": "[EN] The request action is unavailable. Please try again later.",
+    "notFound": "[EN] Service not found",
+    "notFoundHint": "[EN] This service is no longer publicly available.",
+    "allCountries": "Visas valstis"
+  },
+  "serviceOfferings": {
+    "form": {
+      "publicLabel": "[EN] Show this personal service publicly",
+      "publicHint": "[EN] When active and unexpired, its title, description, category, country, remote option and rate are visible without signing in. Do not include private contact details. Uncheck and save to remove public visibility."
+    },
+    "publicAudience": "[EN] Public search selected",
+    "memberAudience": "[EN] Signed-in members selected"
+  },
   "businessProfile": {
     "team": {
       "living": {
         "activityTitle": "Darba ieraksti pa periodiem",
         "currentTeamTitle": "Pašreizējā komanda"
       }
+    }
+  },
+  "companyOps": {
+    "createProject": {
+      "countryLabel": "Valsts",
+      "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
     }
   }
 }

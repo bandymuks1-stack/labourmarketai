@@ -80,7 +80,12 @@ export function bearerOf(slot: string): string {
 export async function qaApi(
   path: `/${string}`,
   token: string | null,
-  init: { method?: "GET" | "POST" | "DELETE"; body?: unknown } = {},
+  init: {
+    method?: "GET" | "POST" | "PATCH" | "DELETE";
+    body?: unknown;
+    /** PostgREST `Prefer` header, e.g. `return=representation`. */
+    prefer?: string;
+  } = {},
 ): Promise<Response> {
   const origin = qaApiOrigin();
   const anon = process.env.PROD_QA_ANON_KEY ?? "";
@@ -92,8 +97,36 @@ export async function qaApi(
       apikey: anon,
       authorization: `Bearer ${token ?? anon}`,
       "content-type": "application/json",
+      ...(init.prefer ? { prefer: init.prefer } : {}),
     },
     ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+  });
+}
+
+/** The profile id (`sub`) of a vetted synthetic session token. */
+export function subOf(token: string): string {
+  const sub = (claimsOf(token) as { sub?: string }).sub ?? "";
+  if (!/^[0-9a-f-]{36}$/i.test(sub)) throw new Error("prod-qa-api: the session carries no profile id");
+  return sub;
+}
+
+/** A Storage API call with a vetted token to the vetted origin (raw body). */
+export async function qaStorage(
+  path: `/storage/v1/${string}`,
+  token: string,
+  init: { method?: "GET" | "POST" | "DELETE"; body?: Buffer; contentType?: string } = {},
+): Promise<Response> {
+  const anon = process.env.PROD_QA_ANON_KEY ?? "";
+  if (!anon) throw new Error("prod-qa-api: PROD_QA_ANON_KEY is not set");
+  return fetch(`${qaApiOrigin()}${path}`, {
+    method: init.method ?? "GET",
+    redirect: "error",
+    headers: {
+      apikey: anon,
+      authorization: `Bearer ${token}`,
+      ...(init.contentType ? { "content-type": init.contentType } : {}),
+    },
+    ...(init.body ? { body: new Uint8Array(init.body) } : {}),
   });
 }
 
@@ -110,6 +143,17 @@ export function qaAppOrigin(): string {
     throw new Error("prod-qa-api: the MCP endpoint must be the production app over HTTPS");
   }
   return PRODUCTION_APP_ORIGIN;
+}
+
+/** One GET of the app's own API with a vetted token, on the vetted production
+ *  app origin only (the address is never an input), never following a
+ *  redirect. Used for doors that are not MCP, e.g. the chat attachment door. */
+export async function qaAppGet(path: `/api/${string}`, token: string): Promise<Response> {
+  return fetch(`${qaAppOrigin()}${path}`, {
+    method: "GET",
+    redirect: "error",
+    headers: { authorization: `Bearer ${token}` },
+  });
 }
 
 /** One JSON-RPC call to the app's own MCP endpoint with a vetted token (`null` = no token). */

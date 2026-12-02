@@ -61,7 +61,8 @@ export function MembershipInvitationsPanel({
   return (
     <Card compact>
       <div
-        className="flex flex-col gap-3"
+        id="membership-invitations"
+        className="flex scroll-mt-20 flex-col gap-3"
         data-testid="membership-invitations-panel"
       >
         <header className="flex flex-col gap-1">

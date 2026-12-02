@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { dashboardGoalHref, selectedDashboardGoal, selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
 import { PUBLIC_INTENT_IDS } from "@/lib/navigation/public-intents";
 import {
   SIGNED_IN_GOAL_FUNCTIONS,
@@ -31,11 +32,45 @@ const messageAt = (key: string): unknown =>
 
 const WORKER: GoalAdmission = { heldRoles: ["worker"], opensCompanySpace: false, education: false };
 const EMPLOYER: GoalAdmission = { heldRoles: ["company"], opensCompanySpace: true, education: false };
-const INSTITUTION: GoalAdmission = { heldRoles: [], opensCompanySpace: true, education: true };
+const INSTITUTION: GoalAdmission = { heldRoles: [], opensCompanySpace: true, education: true, canOpenEducation: true };
 const CUSTOMER: GoalAdmission = { heldRoles: ["customer"], opensCompanySpace: false, education: false };
 const NOBODY: GoalAdmission = { heldRoles: [], opensCompanySpace: false, education: false };
 const ids = (a: GoalAdmission, goal: string) =>
   signedInGoals(a).find((g) => g.id === goal)!.functions.map((f) => f.id);
+
+describe("addressed signed-in categories", () => {
+  it("resolves every real category and leaves existing query views in control", () => {
+    for (const id of [...PUBLIC_INTENT_IDS, "menu", "organization"] as const) {
+      expect(dashboardGoalHref(id)).toBe(`/dashboard?category=${id}`);
+      expect(selectedDashboardGoal({ category: id })).toBe(id);
+    }
+    for (const query of [
+      {}, { category: "admin" }, { category: ["work", "workers"] },
+      { category: "work", result: "experiences" }, { category: "workers", notice: "needs_company_role" },
+    ]) expect(selectedDashboardGoal(query)).toBeNull();
+  });
+
+  it("keeps an addressed group on the same signed-in goal screen in the page and chrome", () => {
+    for (const id of PUBLIC_INTENT_IDS) {
+      expect(selectedDashboardGoal({ category: id, group: "2" })).toBe(id);
+      expect(selectedDashboardGoalFromSearch(new URLSearchParams(`category=${id}&group=2`))).toBe(id);
+    }
+    const cases = [
+      ["category=work&group=2&group=3", "work"],
+      ["category=work&category=workers&group=2", null],
+      ["category=work&group=2&result=experiences", null],
+      ["category=menu&group=places", "menu"],
+      ["category=menu&group=company", "menu"],
+      ["category=menu&group=places&group=company", null],
+      ["category=menu&group=places&result=experiences", null],
+      ["category=menu&group=2", null],
+      ["category=organization&group=2", null],
+    ] as const;
+    for (const [query, expected] of cases) {
+      expect(selectedDashboardGoalFromSearch(new URLSearchParams(query))).toBe(expected);
+    }
+  });
+});
 
 describe("all six goals for every role", () => {
   it.each([["worker", WORKER], ["employer", EMPLOYER], ["institution", INSTITUTION], ["customer", CUSTOMER], ["nobody", NOBODY]] as const)(
@@ -56,6 +91,12 @@ describe("functions adapted to the role, never a page that turns the person away
     }
   });
 
+  it("puts the canonical job board first in the worker's Work category", () => {
+    const functions = signedInGoals(WORKER).find((goal) => goal.id === "work")!.functions;
+    expect(functions[0]).toMatchObject({ id: "jobs", href: "/jobs" });
+    expect(functions.filter((fn) => fn.id === "jobs")).toHaveLength(1);
+  });
+
   it("the opportunities station is the worker's (its route is worker-gated)", () => {
     expect(ids(EMPLOYER, "work")).not.toContain("area-world");
   });
@@ -71,12 +112,12 @@ describe("functions adapted to the role, never a page that turns the person away
     expect(ids(CUSTOMER, "contractors")[0]).toBe("area-buyer");
   });
 
-  it("no operator route, and each route once per goal", () => {
+  it("keeps operator routes private and offers each addressed function once per goal", () => {
     for (const a of [WORKER, EMPLOYER, INSTITUTION, CUSTOMER]) {
       for (const g of signedInGoals(a)) {
         expect(g.functions.some((f) => f.href.startsWith("/dashboard/admin"))).toBe(false);
-        const paths = g.functions.map((f) => (f.href.startsWith("/#") ? f.href : f.href.split(/[?#]/)[0]));
-        expect(new Set(paths).size, g.id).toBe(paths.length);
+        const destinations = g.functions.map((f) => f.href);
+        expect(new Set(destinations).size, g.id).toBe(destinations.length);
       }
     }
   });
@@ -97,8 +138,11 @@ describe("every card is a real, existing step with a real label", () => {
     const company = read("components/app/organization/company-model-screen.tsx");
     expect(screen).toMatch(/<SignedInGoalNavigation \/>/);
     expect(company).toMatch(/<SignedInGoalNavigation \/>/);
+    const dashboard = read("app/[locale]/dashboard/page.tsx");
+    expect(dashboard).toMatch(/openingNavigation=\{!workerToday && !companyModel[\s\S]*?<SignedInGoalNavigation \/>/);
     const wrapper = read("components/navigation/signed-in-goal-navigation.tsx");
-    expect(wrapper).toMatch(/<GoalNavigation ownFunctions=\{own\} \/>/);
+    expect(wrapper).toMatch(/<DashboardGoalRail \/>/);
+    expect(wrapper).toMatch(/<GoalNavigation ownFunctions=\{own\} selectedGoal=\{selectedGoal\} requestedGroup=\{requestedGroup\} \/>/);
     expect(read("lib/navigation/signed-in-goals.ts")).not.toMatch(/PUBLIC_INTENT_IDS = |const .*GOAL_IDS/);
   });
 });

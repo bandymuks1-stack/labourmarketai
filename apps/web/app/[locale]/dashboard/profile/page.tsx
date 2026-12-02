@@ -93,6 +93,8 @@ import { buildRequirementLedgerLabels } from "@/lib/player-card/requirement-ledg
 import { countryDisplayName } from "@/lib/location/country-model";
 import { WorkerPublicSummaryEditor } from "@/components/app/worker-public-summary-editor";
 import { listMyOrganizationEvidence } from "@/lib/organization-evidence/import-core";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { RosterHistoryNotice } from "./roster-history-notice";
 import { OrganizationHistorySkillSuggestionsSection } from "@/components/app/organization-history-skill-suggestions-section";
 import { listMyTeamLinks } from "@/lib/company/team-links";
 import { TeamLinkWithdrawals } from "@/components/app/roster-link-end";
@@ -120,6 +122,10 @@ import { endedUnnamedOrganizationContexts } from "@/lib/journal/engagement-label
 import { anyRecordedConfirmation, withStandingConfirmation } from "@/lib/evidence/skill-confirmation-standing";
 import { readOwnStandingConfirmedSkillIds } from "@/lib/evidence/skill-confirmation-standing-read";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { ReferralReviews } from "@/components/app/referral-reviews";
+import type { ReferralReviewLabels } from "@/components/app/referral-context-review";
+import { readMyReferralContext, type MyReferralContext } from "@/lib/invitations/my-referral-context";
+import { loadReferralReviewLabels } from "@/lib/invitations/referral-review-labels";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/profile", "skills.pageTitle");
@@ -181,7 +187,7 @@ export default async function ProfilePage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ tab?: string | string[] }>;
+  searchParams?: Promise<{ tab?: string | string[]; historyOffer?: string | string[] }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   const rawTab = query?.tab;
@@ -279,7 +285,16 @@ export default async function ProfilePage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/auth/login`);
+  const historyOffer = query?.historyOffer;
+  const offerId = isUuid(historyOffer) ? historyOffer : "";
+  const loginNext = historyOffer === undefined
+    ? ""
+    : `?next=${encodeURIComponent(`/${locale}/dashboard/profile?historyOffer=${offerId || "unavailable"}`)}`;
+  if (!user) redirect(`/${locale}/auth/login${loginNext}`);
+  if (historyOffer !== undefined) {
+    return <RosterHistoryNotice caller={{ supabase, userId: user.id, locale }} offerId={offerId}
+      offersTitle={tEvidenceMine("offersTitle")} linksTitle={tEvidenceMine("linksTitle")} />;
+  }
 
   /**
    * ── W7-S3 STAGE 4 — everything that needs only `user`, ONE stage ────────
@@ -463,6 +478,7 @@ export default async function ProfilePage({
   let certificateDocCount: number | null = 0;
   // Trust signals were awaited inside the JSX; resolved in stage 5 now.
   let trustSignals: Awaited<ReturnType<typeof getOwnTrustSignals>> | null = null;
+  let referralReviews: { read: readonly MyReferralContext[]; labels: ReferralReviewLabels } | null = null;
   if (workerId) {
     /**
      * ── W7-S3 STAGE 5 — everything that needs only `workerId` / `user.id` ──
@@ -500,6 +516,8 @@ export default async function ProfilePage({
       experienceRelationships,
       standingSkills,
       cohortJoinRes,
+      referralRead,
+      referralLabels,
     ] = await Promise.all([
       getOwnAvailabilityPrefs(),
       // Learning Compass (Track C): own records + the board's match results;
@@ -587,7 +605,12 @@ export default async function ProfilePage({
       // J-12: learning groups open for a learner's own join request, and the
       // learner's requests (migration 20261102160000; absent → renders nothing).
       readJoinableCohorts().catch((): CohortJoinRead | null => null),
+      // Nonstop referral P2: what a partner declared, still to answer — in
+      // this SAME parallel stage (no Suspense on this page, #1011).
+      readMyReferralContext(),
+      loadReferralReviewLabels(),
     ]);
+    referralReviews = referralRead.status === "ok" ? { read: referralRead.items, labels: referralLabels } : null;
 
     availabilityPrefs = prefsRes;
     playerCardResult = playerCardRes;
@@ -1121,6 +1144,13 @@ export default async function ProfilePage({
           </div>
         </div>
       </header>
+
+      {/* What a partner declared about me — every line still to decide,
+          reachable at every sign-in (Nonstop referral P2). A confirmed line
+          is written to the profile below; nothing shows when nothing waits. */}
+      {referralReviews ? (
+        <ReferralReviews items={referralReviews.read} labels={referralReviews.labels} />
+      ) : null}
 
       <nav aria-label={t("pageTitle")} data-testid="profile-tabs" className="flex flex-wrap gap-2">
         {PROFILE_TABS.map((id) => {

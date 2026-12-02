@@ -114,5 +114,8 @@ describe("anchors written before the split reach their tab", () => {
     expect(tabForHash("#", map, "overview")).toBeNull();
     expect(tabForHash("#learning-compass", map, "overview")).toBeNull();
     expect(tabForHash("#profile-edit", map, "edit")).toBeNull();
+    expect(tabForHash("#%", map, "overview")).toBeNull();
+    expect(tabForHash("#constructor", map, "overview")).toBeNull();
+    expect(tabForHash("#cv%2Davailability", map, "overview")).toBe("details");
   });
 });

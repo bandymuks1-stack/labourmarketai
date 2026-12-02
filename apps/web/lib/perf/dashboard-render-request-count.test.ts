@@ -502,13 +502,15 @@ const BOUNDS: Record<"layout" | PagePath, { calls: number; waves: number }> = {
   // approved on the first screen. It shares a wave, so the waves stay at 6.
   "/dashboard": { calls: 30, waves: 6 },
   "/dashboard/journal": { calls: 25, waves: 5 },
-  "/dashboard/communication": { calls: 25, waves: 6 },
+  // Instructions and the unread inbox share the caller's active participant rows.
+  "/dashboard/communication": { calls: 24, waves: 6 },
   // +1 on company routes: disbanded brigades remain readable with no active
   // brigade. The separate, bounded history read shares the active-list wave.
-  "/dashboard/company": { calls: 51, waves: 7 },
+  "/dashboard/company": { calls: 50, waves: 7 },
   // The prototype view (2026-11-07), measured with no reviewable entries in the fixture:
   // its queue, skills, links, metrics and exception reads run only when something waits.
   // It skips the default page's reads, so it costs less than the page it lives on.
-  "/dashboard/company?view=today": { calls: 40, waves: 5 },
-  "/dashboard/company/people": { calls: 48, waves: 7 },
+  "/dashboard/company?view=today": { calls: 39, waves: 5 },
+  // The default team view defers import readback and employment until selected.
+  "/dashboard/company/people": { calls: 41, waves: 6 },
 };

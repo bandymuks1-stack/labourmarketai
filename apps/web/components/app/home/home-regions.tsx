@@ -24,6 +24,7 @@ import type {
 import type { ActiveLocale } from "@/lib/i18n/config";
 import { Link } from "@/lib/i18n/navigation";
 import type { GrowthDirection } from "@/lib/journal/growth-reading";
+import { journalCheckRecordsHref } from "@/lib/journal/journal-record-selection";
 import { FIT_BAND_ORDER } from "@/lib/opportunities/fit-band";
 import { formatUtcDate } from "@/lib/time/display";
 import {
@@ -199,14 +200,16 @@ export async function HomeWaitingView({
   const fmtHours = (h: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(h);
   const unitName = (slug: string) => (tUnits.has(slug) ? tUnits(slug) : slug);
 
-  /** A door carries its own route; the journal's own items open the journal. */
-  const openItemHref = (item: TodayOpenItem): string => ("href" in item ? item.href : "/dashboard/journal");
+  const openItemHref = (item: TodayOpenItem): string =>
+    item.kind === "check" ? journalCheckRecordsHref(item.check) : item.href;
   const openItemText = (item: TodayOpenItem): string => {
     switch (item.kind) {
       case "offers":
         return t("open.offers", { n: item.count });
       case "invitations":
         return t("open.invitations", { n: item.count });
+      case "referral":
+        return t("open.referralReview", { n: item.count });
       case "unread":
         return t("open.unread", { n: item.count });
       case "untimed":

@@ -12,7 +12,7 @@ import { DEMAND_KIND_OR_FILTER } from "@/lib/demand/market-direction";
  * OPEN-NEEDS ENTITLEMENT SEAM (owner launch pricing 2026-09-05).
  *
  *   ORGANIZATION FREE  — 1 concurrent active position / open workforce need
- *   ORGANIZATION €99   — NO fixed limit (owner decision 2026-10-06: the former
+ *   START €95          — NO fixed limit (owner decision 2026-10-06: the former
  *                        ten-position ceiling is removed, replaced by no other
  *                        commercial cap). The plan's `company_create_needs`
  *                        entitlement is boolean `true`: included, unmetered.

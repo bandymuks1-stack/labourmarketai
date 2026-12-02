@@ -204,9 +204,9 @@ async function submitUntil(button: Locator, stored: () => Promise<boolean>, time
 /** The institution's recognition form with the learner chosen, so the evidence list is theirs. */
 async function recognitionForm(page: Page): Promise<Locator> {
   await page.goto(`${BASE}/en/dashboard/company/education`);
+  await page.locator('a[href$="?view=recognition"]').click();
   const form = page.getByTestId("record-recognition");
   await expect(form).toBeVisible({ timeout: 30_000 });
-  await form.locator("summary").click();
   const subject = form.locator('select[name="subjectProfileId"]');
   const options = await subject.locator("option").evaluateAll((os) =>
     (os as HTMLOptionElement[]).filter((o) => o.value).map((o) => ({ v: o.value, t: (o.textContent ?? "").trim() })),
@@ -313,10 +313,6 @@ test("I-2. the institution invites a person as a learner by link; they register 
 test("I-3. the institution switches review on for the learner through the audited manual door", async ({ browser }) => {
   const { page, close } = await as(browser, SCHOOL);
   await page.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  // The members panel sits in the page's "more tools" fold; open it as a person would.
-  const fold = page.getByTestId("people-more");
-  await expect(fold).toBeAttached({ timeout: 30_000 });
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
   // The row is the learning relationship itself (engagement_contexts.id from I-2).
   const row = page.getByTestId(`org-member-${s.engagementId}`);
   await expect(row, "the learner is listed among the institution's people").toBeVisible({ timeout: 30_000 });
@@ -438,6 +434,7 @@ test("I-7. the learner sees the recognition among their own", async ({ browser }
 test("I-8. the institution runs a programme, opens a cohort and places the learner in it", async ({ browser }) => {
   const { page, close } = await as(browser, SCHOOL);
   await page.goto(`${BASE}/en/dashboard/company/education`);
+  await page.locator('a[href$="?view=programs"]').click();
   await expect(page.getByTestId("institution-programs")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("institution-programs-unavailable")).toHaveCount(0);
   await page.waitForLoadState("networkidle").catch(() => undefined);
@@ -623,9 +620,6 @@ test("I-9. a separate employer signs up and invites the same person as an intern
 test("I-10. the employer switches review on for the intern through the audited manual door", async ({ browser }) => {
   const { page, close } = await as(browser, EMPLOYER);
   await page.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  const fold = page.getByTestId("people-more");
-  await expect(fold).toBeAttached({ timeout: 30_000 });
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
   const row = page.getByTestId(`org-member-${s.internEngagementId}`);
   await expect(row, "the intern is listed among the employer's people").toBeVisible({ timeout: 30_000 });
   await expect(row).toHaveAttribute("data-role", "intern");

@@ -9,7 +9,7 @@ import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/Card";
 
 import { createClient } from "@/lib/supabase/server";
-import { locales } from "@/lib/i18n/config";
+import { EVIDENCE_IMPORT_SOURCE_LANGUAGES } from "@/lib/organization-evidence/source-languages";
 import type { DomainCaller } from "@/lib/domain/caller";
 import { withSessionWorkspacePointer } from "@/lib/company/active-organization";
 import {
@@ -315,9 +315,9 @@ export async function EvidenceImportSection({
           sourceKinds={options(SOURCE_KINDS, "sourceKind")}
           // The source's own language, from THE canonical UI locale list — the
           // same set the column's CHECK carries.
-          languages={locales.map((l) => ({ value: l, label: l.toUpperCase() }))}
+          languages={EVIDENCE_IMPORT_SOURCE_LANGUAGES.map((l) => ({ value: l, label: l.toUpperCase() }))}
           defaultLanguage={
-            locales.includes(locale as (typeof locales)[number]) ? locale : "en"
+            (EVIDENCE_IMPORT_SOURCE_LANGUAGES as readonly string[]).includes(locale) ? locale : "en"
           }
         />
       </section>

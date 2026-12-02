@@ -6,7 +6,7 @@ import { AreaSwitcher } from "@/components/app/area-switcher";
 import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
 import { NeedDoorLink } from "@/components/app/need-door-link";
 import { Link } from "@/lib/i18n/navigation";
-import { learnerInviteHref, ORGANIZATION_WORK_AREAS } from "@/lib/navigation/work-areas";
+import { learnerInviteHref, ORGANIZATION_WORK_AREAS, PEOPLE_MENU_HREF } from "@/lib/navigation/work-areas";
 import { COMPANY_OFFER_INTAKE_HREF } from "@/lib/company/company-home-field-model";
 
 /**
@@ -115,7 +115,7 @@ export async function CompanyModelScreen({
         testId="company-model-areas"
         items={ORGANIZATION_WORK_AREAS.map((a) => ({
           id: a.id,
-          href: a.href,
+          href: a.id === "people" ? PEOPLE_MENU_HREF : a.href,
           iconKey: a.iconKey,
           label: tAll(a.labelKey),
           testId: `company-model-${a.id}`,

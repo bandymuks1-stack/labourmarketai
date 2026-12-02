@@ -23,6 +23,7 @@ import {
   type HistoryTimelineLabels,
 } from "@/components/app/player-card/work-history-timeline";
 import { deriveWorkHistoryTimeline } from "@/lib/player-card/evidence-visuals";
+import { shownWorkHistory } from "@/lib/player-card/work-history-model";
 import {
   deriveWorkerReadiness,
   missingReadinessPillars,
@@ -32,6 +33,7 @@ import { buildPlayerCardMinimum } from "@/lib/identity/player-card-minimum";
 import { ProvenanceEdge, ProvenanceLine } from "@/components/app/provenance/provenance-edge";
 import type { ProvenanceClass } from "@/lib/evidence/provenance";
 import { cn } from "@/lib/utils";
+import { INSTRUCTION_ATTENTION_HREF } from "@/lib/instructions/instruction-destinations";
 import { Link } from "@/lib/i18n/navigation";
 import { IdentityStage, type IdentityFact } from "@/components/app/player-card/identity-stage";
 import { PlayerCardModes } from "@/components/app/player-card/player-card-modes";
@@ -101,6 +103,7 @@ export interface PlayerCardLabels {
   attentionLabel: string;
   attentionHint: string;
   attentionZero: string;
+  attentionUnavailable: string;
   workCardLabel: string;
   workCardConfirmed: string;
   workCardPending: string;
@@ -314,7 +317,10 @@ export function WorkerPlayerCard({
    * name where the work happened carries no information, so it is dropped;
    * the section disappears entirely when none of them can.
    */
-  const namedHistory = card.workHistory.filter(
+  // The card's display bound, applied here at render time: the model holds
+  // the whole history (decision 0025), the card shows its newest rows.
+  const shownHistory = shownWorkHistory(card.workHistory);
+  const namedHistory = shownHistory.filter(
     (h) => (h.organizationName ?? h.title ?? "").trim().length > 0,
   );
   /**
@@ -322,7 +328,7 @@ export function WorkerPlayerCard({
    * SAME rows the text list uses, so the picture and the list can never
    * disagree; the deriver is pure and unit-tested.
    */
-  const historyTimeline = deriveWorkHistoryTimeline(card.workHistory, new Date());
+  const historyTimeline = deriveWorkHistoryTimeline(shownHistory, new Date());
   /**
    * Premium self-check (owner post-deploy review): the card used to print the
    * work history twice — once as a text list and, after this stage, once as a
@@ -504,10 +510,10 @@ export function WorkerPlayerCard({
           />
           <Stat
             testid="player-card-attention"
-            value={String(card.attentionInstructions)}
+            value={card.attentionInstructions === null ? "—" : String(card.attentionInstructions)}
             label={labels.attentionLabel}
-            hint={card.attentionInstructions === 0 ? labels.attentionZero : labels.attentionHint}
-            href="/dashboard/communication"
+            hint={card.attentionInstructions === null ? labels.attentionUnavailable : card.attentionInstructions === 0 ? labels.attentionZero : labels.attentionHint}
+            href={INSTRUCTION_ATTENTION_HREF}
             inert={sample}
           />
         </div>

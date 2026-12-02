@@ -20,6 +20,7 @@ import { bindWorkerIntakeDraft } from "@/lib/staffing/worker-intake-draft";
 import { isWorkerProfileDoorNext } from "@/lib/marketing/worker-profile-door";
 import { getSafeReturnPath } from "@/lib/auth/redirect";
 import { buildEmailConfirmRedirectTo } from "@/lib/auth/email-confirm";
+import { retryInvitationAcceptanceAtSignIn } from "@/lib/invitations/signup-accept-action";
 import {
   needsOnboardingCheck,
   postLoginDestination,
@@ -222,6 +223,15 @@ export function LoginForm({
           .eq("id", userId)
           .maybeSingle();
         if (!profErr && prof) onboardedAt = prof.onboarded_at ?? null;
+      }
+      // The retry of a still-pending partner invitation (P1): same server
+      // helper as the auth callback; best effort, never blocks the sign-in.
+      if (onboardedAt !== null) {
+        try {
+          await retryInvitationAcceptanceAtSignIn({ locale });
+        } catch {
+          // The next sign-in retries again.
+        }
       }
       // `next` already includes the locale prefix (or got one from
       // `getSafeReturnPath`), so use the raw `window.location` navigation

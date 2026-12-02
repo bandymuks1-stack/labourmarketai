@@ -21,6 +21,7 @@ import {
 } from "@/lib/invitations/model";
 import { resolveInvitedWorkerContext } from "@/lib/onboarding/invited-worker-context";
 import { readMyInvitationDecision } from "@/lib/invitations/my-decision";
+import { readDeclaredOnboardingProfessions } from "@/lib/invitations/my-referral-context";
 import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
 import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { EDUCATION_TYPE_SLUGS } from "@/lib/worker/worker-education-model";
@@ -119,6 +120,11 @@ export default async function OnboardingPage({
     const invited = await resolveInvitedWorkerContext(null);
     impliedWorker = invited.workerImplied;
   }
+
+  // The trades a partner declared about this invited worker, pre-filled for
+  // them to edit (Nonstop referral P2). Only for a worker the invitation
+  // already implies; never for anyone else.
+  const declaredProfessions = impliedWorker ? await readDeclaredOnboardingProfessions() : [];
 
   const supabase = await createClient();
   // ONE `profiles` read per request. This used to be its own SELECT; it is now
@@ -235,6 +241,7 @@ export default async function OnboardingPage({
           invitationToken={inviteToken}
           invitationReviewNotice={invitationReviewNotice}
           defaultProfessionSlug={handoff.professionSlug}
+          defaultProfessions={declaredProfessions}
           doorIntents={handoff.door}
           doorWords={doorWords}
           employerVisibility={employerVisibility}

@@ -909,6 +909,7 @@ export function ConversationChat({
   mobile = false,
   personalIntroPayload = null,
   openingContext = null,
+  openingNavigation,
   openingContextWide = false,
   accessNotice = null,
   countryLabels,
@@ -958,6 +959,8 @@ export function ConversationChat({
    *  home stays ONE conversation for every identity. When present it wins
    *  over the S2 payload — the page hands only one of the two. */
   openingContext?: ReactNode;
+  /** Role-aware action cards for homes whose own opening does not include them. */
+  openingNavigation?: ReactNode;
   /** The opening context is a full working home that uses the desktop width
    *  (the worker's four regions) rather than a chat-width block. */
   openingContextWide?: boolean;
@@ -5478,7 +5481,7 @@ export function ConversationChat({
             }
             if (res.kind !== "ok") {
               assistant(res.line, [
-                { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
               ]);
               return;
             }
@@ -5487,7 +5490,7 @@ export function ConversationChat({
           .catch(() => {
             setTyping(false);
             assistant(labels.eduUnavailable, [
-              { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+              { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
             ]);
           });
         return;
@@ -5528,7 +5531,7 @@ export function ConversationChat({
           }
           if (res.kind !== "ok") {
             assistant(labels.eduUnavailable, [
-              { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+              { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
             ]);
             return;
           }
@@ -5564,7 +5567,7 @@ export function ConversationChat({
             // membership — say so instead of "no learners yet".
             if (!res.membersVisible) {
               assistant(labels.eduMembersNotForRole, [
-                { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
               ]);
               return;
             }
@@ -5601,7 +5604,7 @@ export function ConversationChat({
         .catch(() => {
           setTyping(false);
           assistant(labels.eduUnavailable, [
-            { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+            { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
           ]);
         });
     },
@@ -7871,11 +7874,11 @@ export function ConversationChat({
             },
           ]),
         // "Parodyk mano tabelį" — the timesheet documents live under the
-        // planning page's #timesheets anchor; same one-canonical-surface rule.
+        // planning page's dedicated timesheets view.
         timesheets: () =>
           assistant(labels.adminRouteHint, [
             {
-              id: "link:/dashboard/planning#timesheets",
+              id: "link:/dashboard/planning?section=timesheets",
               label: labels.timesheetsChip,
             },
           ]),
@@ -8621,7 +8624,7 @@ export function ConversationChat({
             <ConversationThread
               items={items}
               typing={typing}
-              introWide={Boolean(openingContext) && openingContextWide && !script}
+              introWide={(Boolean(openingNavigation) || (Boolean(openingContext) && openingContextWide)) && !script}
               /* "Mano erdvė" (S2). It sits INSIDE the opening composition, so
                  the workspace still opens as a conversation: the block, the
                  greeting and the composer are one centred first screen, and
@@ -8631,19 +8634,18 @@ export function ConversationChat({
               intro={
                 openingContext && !script ? (
                   openingContext
-                ) : personalIntroPayload && !script ? (
-                  /* Own boundary (#1011): the intro's slow readiness reads
-                     stream in AFTER the shell — the opening composition
-                     renders immediately, exactly like the layout's
-                     SpineStream. The pending state RESERVES the block's
-                     space (home CLS P0): a payload only exists when the
-                     block can render, so nothing is reserved in vain. */
-                  <Suspense fallback={<PersonalWorkspaceIntroPending />}>
-                    <PersonalWorkspaceIntroStream
-                      payload={personalIntroPayload}
-                      onAction={handlePanelChip}
-                    />
-                  </Suspense>
+                ) : !script && (openingNavigation || personalIntroPayload) ? (
+                  <>
+                    {openingNavigation}
+                    {personalIntroPayload && (
+                      <Suspense fallback={<PersonalWorkspaceIntroPending />}>
+                        <PersonalWorkspaceIntroStream
+                          payload={personalIntroPayload}
+                          onAction={handlePanelChip}
+                        />
+                      </Suspense>
+                    )}
+                  </>
                 ) : undefined
               }
               handlers={{
@@ -8666,7 +8668,7 @@ export function ConversationChat({
               // sticky bar below takes over instead, so the composer is on
               // screen at every width from the first frame.
               composer={
-                openingContext ? undefined : (
+                openingContext || openingNavigation ? undefined : (
                   <Composer
                     variant="inline"
                     placeholder={labels.composerPlaceholder}
@@ -8685,7 +8687,7 @@ export function ConversationChat({
                 )
               }
             />
-            {opening && !openingContext ? null : (
+            {opening && !openingContext && !openingNavigation ? null : (
               <Composer
                 placeholder={labels.composerPlaceholder}
                 attachLabel={labels.attach}

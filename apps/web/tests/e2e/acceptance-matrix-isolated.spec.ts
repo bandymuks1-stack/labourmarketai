@@ -373,6 +373,8 @@ for (const device of DEVICES) {
 
       const { page, errors, done } = await as(browser, device, SCHOOL);
       const main = await surface(page, errors, { scenario: "6-education", device, path: "/dashboard/company/education", primary: (m) => m.getByTestId("institution-learners-invite"), what: "education home" });
+      await expect(main.getByTestId("create-program-form")).toHaveCount(0);
+      await page.locator('a[href$="?view=programs"]').click();
       const program = `Matrix hospitality programme ${tag}`;
       const create = main.getByTestId("create-program-form");
       const disclosure = main.locator("details").filter({ has: page.getByTestId("create-program-form") }).first();

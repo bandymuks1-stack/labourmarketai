@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { test, expect, type Browser, type Page } from "./prod-walk";
+import { contextPanel } from "./prod-context-panel";
 
 /**
  * PRODUCTION — A MANAGER RUNS THE DAY FROM THE CHAT (owner programme
@@ -221,5 +222,60 @@ test("C-10. (b) the switch action opens the person's CV, then the walk returns t
     const back = await open(browser);
     await expect(back.page.getByTestId("workspace-chip").first()).toContainText(ALFA, { timeout: 30_000 });
     await back.close();
+  }
+});
+
+test("C-11. publication phrases open the existing need form with the original words", async ({ browser }) => {
+  for (const phrase of ["post a need", "create a new job ad", "I want to post a job ad for 3 welders"]) {
+    const { page, close } = await open(browser);
+    try {
+      await page.getByTestId("composer-input").fill(phrase);
+      await page.getByTestId("composer-send").click();
+      const form = page.getByTestId("inline-action-form-company.create-demand").last();
+      await expect(form, `${phrase}: opens demand intake, not job search`).toBeVisible({ timeout: 45_000 });
+      await expect(form.locator("textarea").first(), "the form belongs to this request").toHaveValue(phrase);
+      await fits(page, "publication phrase");
+      // No submit or confirmation: the existing published-need journey is unchanged.
+    } finally {
+      await close();
+    }
+  }
+});
+
+test("C-12. Dutch and German job-search phrases reach the worker's opportunities", async ({ browser }) => {
+  const ctx = await browser.newContext({ storageState: state("worker2"), locale: "lt-LT" });
+  try {
+    const page = await ctx.newPage();
+    await page.goto("/lt/dashboard");
+    const chip = page.getByTestId("workspace-chip").first();
+    await expect(chip).toBeVisible({ timeout: 30_000 });
+    if (!(await chip.innerText()).includes("Asmeninė erdvė")) {
+      await chip.getByRole("button").first().click();
+      await page.getByTestId("workspace-chip-menu").locator('[data-testid^="workspace-option-"]', { hasText: "Asmeninė erdvė" }).first().click();
+      await expect(chip).toContainText("Asmeninė erdvė", { timeout: 30_000 });
+      await page.goto("/lt/dashboard");
+    }
+    for (const phrase of ["werk zoeken", "Arbeit finden"]) {
+      // Reset the existing result panel: the previous search cannot satisfy this request.
+      await page.goto("/lt/dashboard?result=calendar");
+      await expect(page.getByTestId("composer-input")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("opportunities-view")).toHaveCount(0);
+      // On a phone `?result=` opens the context sheet over the composer, so a
+      // person closes it before typing (prod-context-panel.ts). Runs 46308146748,
+      // 46309847996 and 46318110602 tapped send through the open sheet. The new
+      // result opens the sheet again by itself; a desktop is unchanged.
+      await contextPanel(page, "closed");
+      const replies = page.getByTestId("msg-assistant");
+      const before = await replies.count();
+      await page.getByTestId("composer-input").fill(phrase);
+      await page.getByTestId("composer-send").click();
+      await expect.poll(() => replies.count(), { timeout: 45_000 }).toBeGreaterThan(before);
+      await expect(page.getByTestId("opportunities-view").first()).toBeVisible({ timeout: 45_000 });
+      await expect(replies.last()).not.toContainText(/Nesupratau|Ką tiksliai norėtum|Galiu padėti su /);
+      await expect(page.getByTestId("inline-action-form-company.create-demand")).toHaveCount(0);
+      await fits(page, "worker job search");
+    }
+  } finally {
+    await ctx.close();
   }
 });

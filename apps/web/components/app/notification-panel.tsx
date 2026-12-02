@@ -4,7 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth/context";
 import { type Role } from "@/lib/auth/actions";
-import { Link, usePathname } from "@/lib/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/lib/i18n/navigation";
+import { routeRequirement } from "@/lib/auth/role-gated-routes";
+import { workspaceOpensCompanySpace } from "@/lib/company/organization-authority";
+import { isHistoryGrantPath } from "@/lib/organization-evidence/history-grant-paths";
+import { accessNoticeMessageKey } from "@/lib/auth/access-notice";
 import { MobileSheet } from "@/components/ui/MobileSheet";
 import { AnchoredOverlay } from "@/components/ui/anchored-overlay";
 import { cn } from "@/lib/utils";
@@ -23,8 +27,11 @@ import { RoleIcon } from "@/components/app/role-icon";
 export function NotificationPanel() {
   const t = useTranslations("auth.notifications");
   const tRole = useTranslations("auth.signup.role");
-  const { notifications, activeRole, switchRole, markAllRead, markAsRead } =
+  const { notifications, activeRole, roles, workspaces, activeWorkspaceId, switchRole, markAllRead, markAsRead } =
     useAuth();
+  const companyWorkspace = Boolean(activeWorkspaceId && workspaceOpensCompanySpace({
+    workspaces: workspaces ?? [], activeWorkspaceId,
+  }));
   const [open, setOpen] = useState(false);
   const unread = notifications.filter((n) => !n.read_at).length;
 
@@ -111,6 +118,9 @@ export function NotificationPanel() {
             switchRoleLabel={(role) => t("switchRoleCta", { role: tRole(role) })}
             notifications={notifications}
             activeRole={activeRole}
+            roles={roles}
+            companyWorkspace={companyWorkspace}
+            onOpenDestination={close}
             switchRole={switchRole}
             markAllRead={markAllRead}
             markAsRead={markAsRead}
@@ -132,6 +142,9 @@ export function NotificationPanel() {
           switchRoleLabel={(role) => t("switchRoleCta", { role: tRole(role) })}
           notifications={notifications}
           activeRole={activeRole}
+          roles={roles}
+          companyWorkspace={companyWorkspace}
+          onOpenDestination={close}
           switchRole={switchRole}
           markAllRead={markAllRead}
           markAsRead={markAsRead}
@@ -175,6 +188,9 @@ function NotificationsBody({
   switchRoleLabel,
   notifications,
   activeRole,
+  roles,
+  companyWorkspace,
+  onOpenDestination,
   switchRole,
   markAllRead,
   markAsRead,
@@ -187,7 +203,10 @@ function NotificationsBody({
   switchRoleLabel: (role: Role) => string;
   notifications: Notif[];
   activeRole: Role | null;
-  switchRole: (r: Role) => void;
+  roles: readonly Role[];
+  companyWorkspace: boolean;
+  onOpenDestination: () => void;
+  switchRole: (r: Role) => Promise<void>;
   markAllRead: () => void;
   markAsRead: (id: string) => void;
   chromeless?: boolean;
@@ -195,6 +214,27 @@ function NotificationsBody({
   // Localized notification-type labels (dead-UI repair: never the raw enum).
   const tTypes = useTranslations("auth.notifications.types");
   const tPanel = useTranslations("auth.notifications");
+  const tWorkspace = useTranslations("workspace");
+  const router = useRouter();
+  const [opening, setOpening] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  async function openWithRole(n: Notif, role: Role) {
+    if (opening !== null || !roles.includes(role)) return;
+    setOpening(n.id);
+    setFailed(null);
+    try {
+      await switchRole(role);
+      if (n.href) {
+        if (n.durable) markAsRead(n.id);
+        router.push(n.href as "/dashboard");
+        onOpenDestination();
+      }
+    } catch {
+      setFailed(n.id);
+    } finally {
+      setOpening(null);
+    }
+  }
   // Country NAMES, never the raw ISO code — the same catalogue every other
   // authenticated surface reads.
   const tLm = useTranslations("labourMarket");
@@ -255,7 +295,14 @@ function NotificationsBody({
       ) : (
         <ul className="flex flex-col">
           {notifications.map((n) => {
-            const crossRole = activeRole !== n.role;
+            const path = n.href?.split(/[?#]/, 1)[0];
+            const required = path ? routeRequirement(path) : null;
+            const targetRole = required?.kind === "role" ? required.role : null;
+            // The server also admits a governed company workspace or a scoped history grant.
+            // Only the destination can validate the latter, so always let it check.
+            const admittedWithoutRole = targetRole === "company" && (companyWorkspace || isHistoryGrantPath(path));
+            const missing = targetRole !== null && !roles.includes(targetRole) && !admittedWithoutRole;
+            const crossRole = targetRole !== null && activeRole !== targetRole && !admittedWithoutRole && roles.includes(targetRole);
             // WHEN + IN WHICH CONTEXT (owner window 11 §28). Production showed
             // two identical "Darbuotojas pareiškė susidomėjimą jūsų poreikiu"
             // rows; nothing on either said when it happened or which market it
@@ -327,7 +374,19 @@ function NotificationsBody({
                   !n.read_at && "bg-ink-800/40",
                 )}
               >
-                {n.href ? (
+                {missing && targetRole ? (
+                  <Link href="/dashboard/start" onNavigate={onOpenDestination} className="block min-h-11 px-3 py-3 hover:bg-ink-800/70">
+                    {rowBody}
+                    <span className="block text-sm text-text-secondary">{tWorkspace(accessNoticeMessageKey(targetRole))}</span>
+                    <span className="text-sm font-medium text-brand-blue">{tWorkspace("accessNotice.setupCta")} →</span>
+                  </Link>
+                ) : crossRole ? (
+                  <button type="button" onClick={() => void openWithRole(n, targetRole)} disabled={opening !== null}
+                    data-testid="notification-switch-role" className="block min-h-11 w-full px-3 py-3 text-left hover:bg-ink-800/70">
+                    {rowBody}
+                    <span className="text-sm font-medium text-brand-blue">{switchRoleLabel(targetRole)} →</span>
+                  </button>
+                ) : n.href ? (
                   // A derived signal IS a next action — the row navigates to
                   // the exact surface that clears it (audit PR5). A DURABLE
                   // row additionally persists its read marker on the click
@@ -337,7 +396,10 @@ function NotificationsBody({
                   <Link
                     href={n.href as "/dashboard"}
                     data-testid={`notification-signal-${n.id}`}
-                    onClick={n.durable ? () => markAsRead(n.id) : undefined}
+                    onNavigate={() => {
+                      if (n.durable) markAsRead(n.id);
+                      onOpenDestination();
+                    }}
                     className="block px-3 py-3 transition-colors hover:bg-ink-800/70"
                   >
                     {rowBody}
@@ -345,16 +407,7 @@ function NotificationsBody({
                 ) : (
                   <div className="px-3 py-3">{rowBody}</div>
                 )}
-                {crossRole && (
-                  <button
-                    type="button"
-                    onClick={() => switchRole(n.role)}
-                    data-testid="notification-switch-role"
-                    className="mx-3 mb-3 inline-flex min-h-11 items-center rounded-sm border border-brand-blue/40 px-3 font-mono text-meta uppercase tracking-label text-brand-blue hover:border-brand-blue"
-                  >
-                    {switchRoleLabel(n.role)}
-                  </button>
-                )}
+                {failed === n.id && <p role="alert" className="px-3 pb-3 text-sm">{tPanel("switchFailed")}</p>}
               </li>
             );
           })}
@@ -369,6 +422,7 @@ function NotificationsBody({
         <Link
           href={"/dashboard/activity" as "/dashboard"}
           data-testid="notification-panel-view-all"
+          onNavigate={onOpenDestination}
           className="rounded-sm font-mono text-meta uppercase tracking-label text-brand-blue hover:text-brand-champagne focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
         >
           {tPanel("viewAll")} →

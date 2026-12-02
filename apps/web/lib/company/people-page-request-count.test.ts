@@ -327,12 +327,12 @@ async function renderServerTree(node: unknown, depth = 0): Promise<void> {
 /** Every read of one `/lt/dashboard/company/people` render: the dashboard
  *  layout's bell, the company layout's doors and the page with its async
  *  server components. */
-async function renderPeoplePage(): Promise<void> {
+async function renderPeoplePage(view?: string): Promise<void> {
   const { default: Page } = await import("@/app/[locale]/dashboard/company/people/page");
   const { loadOrganizationDoors } = await import("@/lib/company/organization-doors");
   const { getSpineCounts } = await import("@/lib/notifications/spine");
   const layouts = Promise.all([loadOrganizationDoors(), getSpineCounts()]);
-  const tree = await Page({ params: Promise.resolve({ locale: "lt" }), searchParams: Promise.resolve({}) });
+  const tree = await Page({ params: Promise.resolve({ locale: "lt" }), searchParams: Promise.resolve({ view }) });
   await renderServerTree(tree);
   await layouts;
 }
@@ -406,6 +406,15 @@ describe("one /dashboard/company/people render, 1 vs 15 brigades", () => {
     expect(probes()).toBe(0);
     expect(rpcCount("get_team_capability_summary_v1")).toBe(15);
   });
+
+  it.each(["menu", "import", "members", "employment", "more"])(
+    "%s loads without reading any brigade capabilities",
+    async (view) => {
+      await beginRequest(15);
+      await renderPeoplePage(view);
+      expect(rpcCount("get_team_capability_summary_v1")).toBe(0);
+    },
+  );
 
   it("the shared session facts are read ONCE per render, and again on the next", async () => {
     for (let round = 0; round < 2; round++) {
