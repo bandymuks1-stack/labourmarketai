@@ -11259,7 +11259,7 @@
     "print": "Drucken / als PDF speichern",
     "back": "Profil",
     "notWorker": "Dieser Bericht wird aus dem Journal und den Fähigkeiten eines Arbeitskraft-Profils erstellt. Erstellen Sie Ihr Arbeitskraft-Profil, um ihn zu generieren.",
-    "unavailable": "Dieser Bericht konnte gerade nicht erstellt werden: Ihr Journal und Ihre Fähigkeiten konnten nicht gelesen werden. Versuchen Sie es gleich noch einmal.",
+    "unavailable": "Dieser Bericht konnte gerade nicht erstellt werden. Versuchen Sie es gleich noch einmal.",
     "ladderNote": "Die Nachweisleiter: wartet auf Prüfung → durch einen Arbeitseintrag gestützt → geprüft. Das ist keine Bewertung; die Prüfung ist eine menschliche Entscheidung.",
     "s": {
       "profileEvidence": "Profilnachweise",

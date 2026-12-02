@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
  * worker, profile, professions, skills or work history used to become an
  * empty section ("no work history", "no skills") or "not a worker", and an
  * unread self-confirmation printed as an independent confirmation. The
- * builder now answers `unavailable`, and every surface says so.
+ * builder now answers `unavailable`; the CV page, the evidence report, the
+ * chat's CV state and the capability say so.
  */
 const web = join(__dirname, "..", "..");
 const read = (...p: string[]) => readFileSync(join(web, ...p), "utf8");
@@ -18,7 +19,7 @@ describe("Living CV: a core read that did not answer is 'unavailable'", () => {
   it("the builder checks every core read's error", () => {
     expect(src).toContain('if (workerError) return { ok: false, code: "unavailable" };');
     expect(src).toMatch(/profileRes\.error && profileRes\.error\.code !== "PGRST116"\) \|\|\s*wpRes\.error \|\|\s*wsRes\.error \|\|\s*ecRes\.error/);
-    expect(src).toContain('if (selfError) return { ok: false, code: "unavailable" };');
+    expect(src).toContain('if (selfRows === null) return { ok: false, code: "unavailable" };');
   });
 
   it("the CV page and the evidence report say it could not be read, not 'not a worker'", () => {

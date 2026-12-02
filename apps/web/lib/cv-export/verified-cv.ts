@@ -876,15 +876,23 @@ export async function buildVerifiedCv(
     // rendered above. Marking by entry would label a manager-confirmed row as
     // self-confirmed whenever an older self-confirmation also existed.
     if (confirmedRows.length > 0) {
-      const { data: selfRows, error: selfError } = await supabase
-        .from("journal_entry_confirmations")
-        .select("entry_id, created_at")
-        .eq("confirmer_id", user.id)
-        .in("entry_id", confirmedRows.map((r) => r.entryId));
+      // In chunks, every chunk paged to the end (readByIdChunks): one `.in()`
+      // over a long journal passes the URL limit and the 1000-row answer.
+      const selfRows = await readByIdChunks<{ entry_id: string; created_at: string }>(
+        confirmedRows.map((r) => r.entryId),
+        (ids) =>
+          supabase
+            .from("journal_entry_confirmations")
+            .select("entry_id, created_at")
+            .eq("confirmer_id", user.id)
+            .in("entry_id", ids)
+            .order("entry_id", { ascending: true })
+            .order("created_at", { ascending: true }),
+      );
       // Unread, every own confirmation would print as an independent one.
-      if (selfError) return { ok: false, code: "unavailable" };
+      if (selfRows === null) return { ok: false, code: "unavailable" };
       const selfKeys = new Set(
-        (selfRows ?? []).map((r) => `${r.entry_id}|${r.created_at}`),
+        selfRows.map((r) => `${r.entry_id}|${r.created_at}`),
       );
       for (const row of confirmedRows) {
         row.selfConfirmed = selfKeys.has(`${row.entryId}|${row.confirmedAt}`);

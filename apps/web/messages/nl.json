@@ -11259,7 +11259,7 @@
     "print": "Afdrukken / opslaan als PDF",
     "back": "Profiel",
     "notWorker": "Dit rapport wordt opgebouwd uit het journaal en de vaardigheden van een werknemersprofiel. Maak uw werknemersprofiel aan om het te genereren.",
-    "unavailable": "Dit rapport kon nu niet worden opgesteld: uw logboek en vaardigheden konden niet worden gelezen. Probeer het zo opnieuw.",
+    "unavailable": "Dit rapport kon nu niet worden opgesteld. Probeer het zo opnieuw.",
     "ladderNote": "De registratieladder: wachtend op beoordeling → ondersteund door een werkvermelding → beoordeeld. Dit is geen score; beoordeling is een menselijke beslissing.",
     "s": {
       "profileEvidence": "Profielregistraties",

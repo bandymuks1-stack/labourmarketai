@@ -11259,7 +11259,7 @@
     "print": "Skriv ut / spara PDF",
     "back": "Profil",
     "notWorker": "Den här rapporten byggs från en arbetstagarprofils journal och färdigheter. Skapa din arbetstagarprofil för att ta fram den.",
-    "unavailable": "Rapporten kunde inte skapas just nu: din journal och dina färdigheter kunde inte läsas. Försök igen om en stund.",
+    "unavailable": "Rapporten kunde inte skapas just nu. Försök igen om en stund.",
     "ladderNote": "Underlagsstegen: väntar på granskning → stöds av en arbetspost → granskad. Detta är inte ett betyg; granskning är ett mänskligt beslut.",
     "s": {
       "profileEvidence": "Profilunderlag",

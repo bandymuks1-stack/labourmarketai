@@ -11259,7 +11259,7 @@
     "print": "Spausdinti / išsaugoti PDF",
     "back": "Profilis",
     "notWorker": "Ši ataskaita sudaroma iš darbuotojo profilio žurnalo ir įgūdžių. Susikurkite darbuotojo profilį, kad ją sugeneruotumėte.",
-    "unavailable": "Šios ataskaitos dabar nepavyko sudaryti: nepavyko perskaityti jūsų žurnalo ir įgūdžių. Bandykite dar kartą po akimirkos.",
+    "unavailable": "Šios ataskaitos dabar nepavyko sudaryti. Bandykite dar kartą po akimirkos.",
     "ladderNote": "CV pakopos: jūsų nurodyta → pagrįsta darbo įrašu → peržiūrėta.",
     "s": {
       "profileEvidence": "Profilio įrašai",

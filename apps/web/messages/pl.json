@@ -11259,7 +11259,7 @@
     "print": "Drukuj / zapisz PDF",
     "back": "Profil",
     "notWorker": "Ten raport jest budowany na podstawie dziennika i umiejętności profilu pracownika. Proszę utworzyć swój profil pracownika, aby go wygenerować.",
-    "unavailable": "Nie udało się teraz przygotować tego raportu: nie udało się odczytać Państwa dziennika i umiejętności. Proszę spróbować za chwilę.",
+    "unavailable": "Nie udało się teraz przygotować tego raportu. Proszę spróbować za chwilę.",
     "ladderNote": "Drabina zapisów: oczekuje na weryfikację → poparte wpisem pracy → zweryfikowane. To nie jest wynik punktowy; weryfikacja to decyzja człowieka.",
     "s": {
       "profileEvidence": "Zapisy profilu",

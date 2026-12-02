@@ -10798,7 +10798,7 @@
     "print": "Udskriv / gem PDF",
     "back": "Profil",
     "notWorker": "Denne rapport bygges ud fra en arbejdstagerprofils journal og færdigheder. Opret din arbejdstagerprofil for at generere den.",
-    "unavailable": "Rapporten kunne ikke laves lige nu: din journal og dine færdigheder kunne ikke læses. Prøv igen om et øjeblik.",
+    "unavailable": "Rapporten kunne ikke laves lige nu. Prøv igen om et øjeblik.",
     "ladderNote": "Registreringsstigen: afventer gennemgang → understøttet af en journalpost → gennemgået. Dette er ikke en score; gennemgang er en menneskelig beslutning.",
     "s": {
       "profileEvidence": "Profilregistreringer",
