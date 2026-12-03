@@ -21,12 +21,15 @@ function answerFor(table: string): Answer {
   return a ?? { data: null, error: null, count: 0 };
 }
 
+type RpcAnswer = { data: unknown; error: { code?: string; message?: string } | null };
+async function okRpc(name: string): Promise<RpcAnswer> {
+  rpcCalls.push(name);
+  return { data: "booking-1", error: null };
+}
+
 const supabase = {
   auth: { getUser: async () => ({ data: { user: { id: "owner-1" } } }) },
-  rpc: async (name: string) => {
-    rpcCalls.push(name);
-    return { data: "booking-1", error: null };
-  },
+  rpc: okRpc,
   from(table: string) {
     const chain: Record<string, unknown> = {};
     for (const m of ["select", "eq", "in", "gt", "or", "not", "order", "limit"]) chain[m] = () => chain;
@@ -172,6 +175,19 @@ describe("booking proposal (company.propose-booking, scouting button)", () => {
     answers.demand_interest_signals = { data: { status: "withdrawn" }, error: null };
     expect(await propose()).toEqual({ kind: "refused", reason: "already-answered" });
     expect(rpcCalls).toEqual([]);
+  });
+
+  it("the database's own refusal (20261203120000) reads as the same answer", async () => {
+    answers.demand_interest_signals = { data: null, error: null };
+    supabase.rpc = async (name: string) => {
+      rpcCalls.push(name);
+      return { data: null, error: { code: "P0001", message: "worker_withdrew" } };
+    };
+    try {
+      expect(await propose()).toEqual({ kind: "refused", reason: "worker-withdrew" });
+    } finally {
+      supabase.rpc = okRpc;
+    }
   });
 
   it("an unread hand is refused before the RPC", async () => {
