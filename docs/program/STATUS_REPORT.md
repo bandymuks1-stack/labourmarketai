@@ -1,8 +1,8 @@
 # LabourMarket.ai — 12 valandų būklės ataskaita
 
-<!-- generated-at: 2026-12-03T07:42:40.017Z -->
+<!-- generated-at: 2026-12-03T19:42:24.342Z -->
 
-Sugeneruota 2026-12-03 09:42 (Lietuvos laiku). Laikotarpis: nuo 2026-12-02 21:39.
+Sugeneruota 2026-12-03 21:42 (Lietuvos laiku). Laikotarpis: nuo 2026-12-03 09:39.
 
 **Ataskaitos būsena: COMPLETE** — visos užklausos pavyko, registras ir migracijų žurnalas perskaityti, prieštaravimų nėra.
 
@@ -10,13 +10,13 @@ Privalomos CI patikros: quality, migration-safety (šaltinis: repository policy 
 
 Kanoninis dokumentas (savininko nurodymas 2026-11-14, P0). Kiekviena ataskaita perrašo šį failą; ankstesnės ataskaitos — šio failo git istorijoje. Funkcijų būsenos imamos tik iš [`FUNCTION_REGISTER.md`](FUNCTION_REGISTER.md) eilučių: funkcija laikoma veikiančia tik tada, kai jos eilutė turi produkcijos įrodymą (`LIVE_VERIFIED`). Kodas ar žalias CI veikimo neįrodo. Generatorius: `.github/scripts/status-report.mjs`.
 
-**Produkcija:** versija `879e9e02`, sveikata gera, patikrinta 2026-12-03 09:42.
+**Produkcija:** versija `4995a52c`, sveikata gera, patikrinta 2026-12-03 21:42.
 
 **Funkcijos:** 294 privalomos apimties funkcijų; veikia produkcijoje (įrodyta) 208 (70.7 %).
 
 Ką matuoja šis skaičius: kiek registro funkcijų turi produkcijos įrodymą (`LIVE_VERIFIED` — paleidimo ar patikros ID produkcijoje). Tai nėra užbaigimo procentas ir nereiškia, kad likusios 86 neveikia. Jos skirstomos taip: TIK KODE 18, TIK CI PATIKRINTA 4, NEPATIKRINTA 0, NEVEIKIA 3, NEĮGYVENDINTA 28, BLOKUOTA 33. Neveikiančiomis laikomos tik NEVEIKIA eilutės; NEPATIKRINTA, TIK KODE ir TIK CI PATIKRINTA reiškia „neįrodyta produkcijoje“, ne „sugedę“.
 
-**Migracijos produkcijoje:** 511 pritaikyta, 7 repozitorijos failų nepritaikyta (gyvas žurnalo patikrinimas, quality run 47029970391, main 879e9e02).
+**Migracijos produkcijoje:** 511 pritaikyta, 7 repozitorijos failų nepritaikyta (gyvas žurnalo patikrinimas, quality run 47100561743, main 4995a52c).
 **Neatitikimai:** nerasta.
 
 ## Patvirtinta naujausia būsena
@@ -100,33 +100,32 @@ Paskutinis užbaigtas produkcijos bandymas kiekvienam scenarijui ir ekranui, nep
 
 ## Pokyčiai nuo ankstesnės ataskaitos
 
-Lyginama su ataskaita, sugeneruota 2026-12-02 21:42.
+Lyginama su ataskaita, sugeneruota 2026-12-03 09:42.
 
 - Veikia produkcijoje: 208 → 208.
-- Atvirų PR: 115 → 161; sujungta per laikotarpį 6.
-- Produkcijos diegimų per laikotarpį: 5 sėkmingi, 0 nepavykę.
+- Atvirų PR: 161 → 154; sujungta per laikotarpį 9.
+- Produkcijos diegimų per laikotarpį: 3 sėkmingi, 0 nepavykę.
 
 Funkcijų būsenų pokyčių registre nėra.
 
 ## B. Trumpa vadovo suvestinė
 
-**12 valandų ataskaita, 2026-12-03 09:38.** Ankstesnė ataskaita – 2026-12-02 21:42, nepraleista.
+**12 valandų ataskaita, 2026-12-03 21:38.** Ankstesnė ataskaita – 2026-12-03 09:42, nepraleista.
 
-- **Produkcija ir main:** produkcijoje `879e9e02` = `main` HEAD, sveikata gera. Quality Gates ir diegimas `879e9e02` sėkmingi. Per laikotarpį 5 sėkmingi diegimai, 0 nepavykusių. Neįdiegtų commit'ų ir įšaldymo nėra. Migracijų patikra sėkminga (`47029970391`): visi 511 failų produkcijos žurnale.
-- **Pokyčiai:** sujungti 6 PR:
-  - #3772 – Living CV ekranų bandymas fotografuoja tik sintetinį darbuotoją ir tikrina faktus (savininko sprendimas 2026-12-02: tik sintetinis arba anonimizuotas profilis, jokių realių asmens duomenų);
-  - #3981, #3982 – Living CV ekranų bandymo pataisos;
-  - #3943 – orders-bookings bandymo pataisa;
-  - #3178 – darbuotojų gidai rusų ir turkų kalbomis dešimčiai Europos šalių;
-  - #3942 – ankstesnė ataskaita.
-- **Užbaigta su produkcijos įrodymu:**
-  - orders-bookings telefonu – sėkmingas `47002862804` (`f71dda71`), po #3943; įrašyta registro 5.13 eilutėje;
-  - ux-metrics kompiuteriu – sėkmingas `47006249024` (`f71dda71`).
-- **Nepavyko:**
-  - living-cv-screens kompiuteriu – `47005435891`, `47020626872`, `47033624726` (paskutinis `879e9e02`), po #3772, #3981, #3982; priežastis nepatikrinta;
-  - invited-worker kompiuteriu – paskutinis `46889472482`, nepakartota;
-  - ux-metrics telefonu – paskutinis `46922586504`, nepakartota.
+- **Produkcija ir main:** produkcijoje `4995a52c` = `main` HEAD, sveikata gera. Quality Gates ir diegimas `4995a52c` sėkmingi. Per laikotarpį 3 sėkmingi diegimai, 0 nepavykusių. Neįdiegtų commit'ų ir įšaldymo nėra. Migracijų patikra sėkminga (`47100561743`): visi 511 failų produkcijos žurnale.
+- **Pokyčiai:** sujungti 9 PR:
+  - #3993 – užklausos siuntėjui parodoma, ką matys gavėjas;
+  - #3985, #3988, #3990 – nepavykęs duomenų nuskaitymas nebėra rodomas kaip „nieko nėra“ (projektai, išsaugoti skelbimai, neperskaitytos žinutės);
+  - #3986, #3989 – telefono programėlė: atnaujintas užsakymas rodo sutartas datas, sutrumpintas projektų sąrašas praneša apie nerodomus baigtus projektus;
+  - #3983, #3984 – projekto ir užduočių puslapiai skaito duomenis greičiau;
+  - #3994 – ankstesnė ataskaita.
+- **Užbaigta su produkcijos įrodymu:** per laikotarpį naujų produkcijos bandymų nebuvo.
+- **Nepavyko (paskutinis rezultatas, vėliau nekartota):**
+  - living-cv-screens kompiuteriu – `47033624726`;
+  - invited-worker kompiuteriu – `46889472482`;
+  - ux-metrics telefonu – `46922586504`.
 - **Nepatikrinta:**
+  - šio laikotarpio pataisos (#3983–#3993) produkcijoje;
   - partnerių kvietimų eiga produkcijoje (#3885, #3887);
   - plano bandymai naujausioje versijoje.
 - **Kiti neveikiantys dalykai:**
@@ -142,8 +141,8 @@ Funkcijų būsenų pokyčių registre nėra.
   - ištirti living-cv-screens kompiuteriu;
   - ištirti invited-worker kompiuteriu ir ux-metrics telefonu;
   - plano bandymai naujausioje versijoje.
-- **#3354:** naujų komentarų nėra. Living CV ekranų bandymas su sintetiniu profiliu (#3772) nepavyko tris kartus. Galutinio įrodymo su tikru profiliu dar nėra.
-- **#3345:** naujų komentarų nėra. Telefonu orders-bookings dabar sėkmingas.
+- **#3354:** naujų komentarų nėra. Per laikotarpį Living CV pakeitimų nebuvo; living-cv-screens vis dar nepavyksta.
+- **#3345:** naujų komentarų nėra. Naujausi telefono rezultatai nepasikeitė.
 
 ## A1. Būsenos pagal registro grupes
 
@@ -176,14 +175,9 @@ Pasirengimo plano bandymai, naujausias rezultatas:
 | Agentūra | agency-chain | sėkmingas `45507268730` (`9351c8f2`) | sėkmingas `45508473265` (`9351c8f2`) | sėkmingas `45509792010` (`9351c8f2`) |
 | Studentas / mokymo įstaiga | learning-practice | sėkmingas `45510927904` (`9351c8f2`) | sėkmingas `46188862722` (`7fe307e8`) | sėkmingas `45513709123` (`9351c8f2`) |
 
-Kiti šio laikotarpio bandymai:
-- orders-bookings telefonu – sėkmingas `47002862804`;
-- ux-metrics kompiuteriu – sėkmingas `47006249024`;
-- living-cv-screens kompiuteriu – nepavyko `47033624726`.
-
 Nepatikrinta:
 - plano bandymai naujausioje versijoje;
-- invited-worker ir ux-metrics telefonu po nesėkmių.
+- living-cv-screens, invited-worker kompiuteriu ir ux-metrics telefonu po nesėkmių.
 
 | Sritis | Iš viso | VEIKIA PRODUKCIJOJE | TIK KODE | TIK CI PATIKRINTA | NEPATIKRINTA | NEVEIKIA | NEĮGYVENDINTA | BLOKUOTA |
 |---|---|---|---|---|---|---|---|---|
@@ -229,9 +223,7 @@ Funkcija priskiriama grupei pagal registro stulpelį „Kam“; viena funkcija g
 
 #3354 (P0). Nuo 2026-11-15 11:13 naujų komentarų nėra.
 
-**Šio laikotarpio darbai:**
-- savininko sprendimas 2026-12-02: Living CV ekranų nuotraukoms naudojamas tik sintetinis arba anonimizuotas profilis; tikrinama, ar teisingai rodoma darbo istorija, valandos, kompetencijos ir patvirtinti įrodymai (#3772);
-- bandymo pataisos #3981, #3982.
+**Šio laikotarpio darbai:** Living CV pakeitimų nebuvo.
 
 **Laukia:**
 - sėkmingas living-cv-screens bandymas kompiuteriu;
@@ -293,11 +285,9 @@ Registro eilutės, kurios sudaro CV sistemą:
 
 | Versija | Rezultatas | Laikas | Įrašas |
 |---|---|---|---|
-| `879e9e02` | success | 2026-12-03 06:12 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47031339543) |
-| `50bd9c0b` | success | 2026-12-03 05:04 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47022624740) |
-| `f71dda71` | success | 2026-12-03 02:22 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46974516381) |
-| `f71dda71` | success | 2026-12-03 01:53 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46967197404) |
-| `0a69f496` | success | 2026-12-02 22:12 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46960679156) |
+| `4995a52c` | success | 2026-12-03 14:39 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47104498025) |
+| `4995a52c` | success | 2026-12-03 14:22 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47102312326) |
+| `e03e9dae` | success | 2026-12-03 10:10 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47064061764) |
 
 Nepavykę diegimai: nėra.
 
@@ -305,36 +295,34 @@ Nepavykę diegimai: nėra.
 
 | Bandymas | Ekranas | Versija | Rezultatas | Laikas |
 |---|---|---|---|---|
-| [prod-qa-walk living-cv-screens desktop](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47033624726) | kompiuteris | `879e9e02` | failure | 2026-12-03 06:46 |
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47029970398) | kompiuteris | `879e9e02` | cancelled | 2026-12-03 07:50 |
-| [prod-qa-walk living-cv-screens desktop](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47020626872) | kompiuteris | `50bd9c0b` | failure | 2026-12-03 04:37 |
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47020598483) | kompiuteris | `50bd9c0b` | cancelled | 2026-12-03 05:44 |
-| [prod-qa-walk ux-metrics desktop](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47006249024) | kompiuteris | `f71dda71` | success | 2026-12-03 03:04 |
-| [prod-qa-walk living-cv-screens desktop](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47005435891) | kompiuteris | `f71dda71` | failure | 2026-12-03 02:47 |
-| [prod-qa-walk orders-bookings phone](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47002862804) | telefonas 390 px | `f71dda71` | success | 2026-12-03 02:42 |
-| [prod-qa-walk living-cv-screens desktop](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46967209383) | kompiuteris | `f71dda71` | cancelled | 2026-12-03 01:45 |
-| [prod-qa-walk orders-bookings phone](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46967203586) | telefonas 390 px | `f71dda71` | cancelled | 2026-12-03 00:52 |
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46966752734) | kompiuteris | `f71dda71` | cancelled | 2026-12-03 02:02 |
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46966642971) | kompiuteris | `7745ad4c` | cancelled | 2026-12-02 22:44 |
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46964749557) | kompiuteris | `5d7fa6f5` | cancelled | 2026-12-02 22:44 |
-| [prod-qa-walk ux-metrics desktop](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46963928740) | kompiuteris | `0a69f496` | cancelled | 2026-12-02 23:57 |
+| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100561636) | kompiuteris | `4995a52c` | success | 2026-12-03 16:17 |
+| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100546672) | kompiuteris | `6f8a7e84` | cancelled | 2026-12-03 13:55 |
+| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100530958) | kompiuteris | `bf01464c` | cancelled | 2026-12-03 13:55 |
+| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100514941) | kompiuteris | `cf19140f` | cancelled | 2026-12-03 13:55 |
+| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100500721) | kompiuteris | `ca24c357` | cancelled | 2026-12-03 13:55 |
+| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100486906) | kompiuteris | `33fc2321` | cancelled | 2026-12-03 13:55 |
+| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100476138) | kompiuteris | `91eed33d` | cancelled | 2026-12-03 13:55 |
+| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100464267) | kompiuteris | `207c0741` | cancelled | 2026-12-03 13:54 |
 
-### Sujungti per laikotarpį (6)
+### Sujungti per laikotarpį (9)
 
-- #3982 fix(prod-qa): Living CV screens keep their manifest; skill fact reads the register
-- #3981 test(prod-qa): Living CV screens use the hero root on every tab
-- #3943 test(prod-qa): orders-bookings B-1 finds the customer role by API, not five page loads
-- #3942 docs(program): 12h status report 2026-12-02 21:45
-- #3772 fix(prod-qa): living CV screens photograph only the synthetic worker; facts checked (owner 2026-12-02)
-- #3178 feat(seo): RU and TR worker guides for ten European countries
+- #3994 docs(program): 12h status report 2026-12-03 09:45
+- #3993 feat(requests): tell the initiator what the recipient will see
+- #3990 fix(communication): a failed unread read is not "nothing new"
+- #3989 fix(mobile): a capped project list says when ended projects are left out
+- #3988 fix(opportunities): saved job ads that could not be read are not "none"
+- #3986 fix(mobile): a reopened booking says which dates were agreed
+- #3985 fix(projects): a failed own-projects read is not "no projects"
+- #3984 perf(tasks): the task page's independent reads start in one wave
+- #3983 perf(projects): a manager's project page reads in two waves, not six
 
-### Atviri PR (161)
+### Atviri PR (154)
 
-Kandidatai jungti 0 (prieš jungimą tikrinama iš naujo); konfliktuoja 46; CI nepraėjo 52; laukia peržiūros 58; RED (migracijos, RLS, saugumas) 67.
+Kandidatai jungti 0 (prieš jungimą tikrinama iš naujo); konfliktuoja 46; CI nepraėjo 48; laukia peržiūros 55; RED (migracijos, RLS, saugumas) 67.
 
 PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruošti, tada kiti. Blokatorius — pirmoji iš eilės priežastis (konfliktas, CI, peržiūra).
 
-#### 1. Paskyra, registracija ir organizacijos (18)
+#### 1. Paskyra, registracija ir organizacijos (19)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
@@ -356,8 +344,9 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3289](https://github.com/bandymuks1-stack/labourmarketai/pull/3289) | feat(teams): team structure views on the shared StructureTree; name search when inviting (Lane H, PR 3) | GREEN | failure | stale / none | CI nepraėjo: core-journeys, signup-isolated (shard 1/2) |
 | [#3916](https://github.com/bandymuks1-stack/labourmarketai/pull/3916) | docs(register): COM-7, E-5 and 4.30 notes match the code | GREEN | success | none / none | laukia peržiūros |
 | [#3931](https://github.com/bandymuks1-stack/labourmarketai/pull/3931) | perf(invitations): one invitation-inbox read per render | GREEN | success | none / none | laukia peržiūros |
+| [#3995](https://github.com/bandymuks1-stack/labourmarketai/pull/3995) | docs(program): record the 2026-12-03 merges in the register | GREEN | success | none / none | laukia peržiūros |
 
-#### 2. Darbuotojo profilis, darbo žurnalas ir gyvas CV (26)
+#### 2. Darbuotojo profilis, darbo žurnalas ir gyvas CV (25)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
@@ -386,9 +375,8 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3975](https://github.com/bandymuks1-stack/labourmarketai/pull/3975) | fix(player-card): an unread evidence count is unknown, never 0 or complete | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2) |
 | [#3976](https://github.com/bandymuks1-stack/labourmarketai/pull/3976) | fix(reports): log a thrown worker evidence read server-side, kind only | GREEN | success | none / none | laukia peržiūros |
 | [#3992](https://github.com/bandymuks1-stack/labourmarketai/pull/3992) | feat(communication): open the request initiator's profile from the thread | GREEN | failure | none / none | CI nepraėjo: quality |
-| [#3993](https://github.com/bandymuks1-stack/labourmarketai/pull/3993) | feat(requests): tell the initiator what the recipient will see | GREEN | failure | none / none | CI nepraėjo: quality |
 
-#### 3. Įmonės darbai ir projektai (17)
+#### 3. Įmonės darbai ir projektai (13)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
@@ -405,12 +393,8 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3952](https://github.com/bandymuks1-stack/labourmarketai/pull/3952) | perf(bookings): the responses badge reads only the caller's own proposals | GREEN | success | none / none | laukia peržiūros |
 | [#3963](https://github.com/bandymuks1-stack/labourmarketai/pull/3963) | fix(chat): a team-offer read that did not answer is not "nobody offered" | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2) |
 | [#3979](https://github.com/bandymuks1-stack/labourmarketai/pull/3979) | fix(scouting): contact and booking re-check the worker's raised hand | GREEN | success | none / none | laukia peržiūros |
-| [#3983](https://github.com/bandymuks1-stack/labourmarketai/pull/3983) | perf(projects): a manager's project page reads in two waves, not six | GREEN | success | none / none | laukia peržiūros |
-| [#3985](https://github.com/bandymuks1-stack/labourmarketai/pull/3985) | fix(projects): a failed own-projects read is not "no projects" | GREEN | success | none / none | laukia peržiūros |
-| [#3986](https://github.com/bandymuks1-stack/labourmarketai/pull/3986) | fix(mobile): a reopened booking says which dates were agreed | GREEN | failure | none / none | CI nepraėjo: need-isolated |
-| [#3989](https://github.com/bandymuks1-stack/labourmarketai/pull/3989) | fix(mobile): a capped project list says when ended projects are left out | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 1/2), signup-isolated (shard 2/2), e2e-smoke, quality |
 
-#### 4. Poreikiai, darbo skelbimai ir atranka (27)
+#### 4. Poreikiai, darbo skelbimai ir atranka (26)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
@@ -440,7 +424,6 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3969](https://github.com/bandymuks1-stack/labourmarketai/pull/3969) | fix(chat): a failed work-relationship or need read is not "none" | GREEN | success | none / none | laukia peržiūros |
 | [#3973](https://github.com/bandymuks1-stack/labourmarketai/pull/3973) | fix(scouting): a failed candidate-state read is unknown, never "none" | GREEN | success | none / none | laukia peržiūros |
 | [#3987](https://github.com/bandymuks1-stack/labourmarketai/pull/3987) | fix(jobs): a failed member read of a live ad is not "no longer open" | GREEN | failure | none / none | CI nepraėjo: quality |
-| [#3988](https://github.com/bandymuks1-stack/labourmarketai/pull/3988) | fix(opportunities): saved job ads that could not be read are not "none" | GREEN | failure | none / none | CI nepraėjo: quality |
 
 #### 5. Pokalbiai ir pranešimai (2)
 
@@ -494,7 +477,7 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3232](https://github.com/bandymuks1-stack/labourmarketai/pull/3232) | feat(privacy): Swedish consent texts with the RED hash re-pin (draft, not applied) (juodraštis) | RED | success | untrusted / no-block | konfliktas su main (reikia atnaujinti šaką) |
 | [#3248](https://github.com/bandymuks1-stack/labourmarketai/pull/3248) | feat(db): save_customer_request_v2, a buyer request records kind and language (RED) (juodraštis) | RED | success | untrusted / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3904](https://github.com/bandymuks1-stack/labourmarketai/pull/3904) | feat(db): worker spoken languages ISO 639-1 + save_worker_card partial stamp (RED) (juodraštis) | RED | failure | none / none | CI nepraėjo: quality |
-| [#3913](https://github.com/bandymuks1-stack/labourmarketai/pull/3913) | fix(mobile): a clashed offer accept is named and never re-sent; decline offered | GREEN | success | none / none | laukia peržiūros |
+| [#3913](https://github.com/bandymuks1-stack/labourmarketai/pull/3913) | fix(mobile): a clashed offer accept is named and never re-sent; decline offered | GREEN | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3915](https://github.com/bandymuks1-stack/labourmarketai/pull/3915) | fix(i18n): ICU arguments kept in uk/lv/et/no; English left in da translated | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2) |
 | [#3917](https://github.com/bandymuks1-stack/labourmarketai/pull/3917) | perf(nav): phone card-rail groups navigate in the app, not by page reload | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
 | [#3926](https://github.com/bandymuks1-stack/labourmarketai/pull/3926) | feat(mobile): My calendar on the phone, from calendar.agenda.get | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
@@ -505,7 +488,7 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
-| [#2747](https://github.com/bandymuks1-stack/labourmarketai/pull/2747) | feat(privacy): free workers discoverable by default — one ledger, notice first, one-tap objection [RED] (juodraštis) | RED | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
+| [#2747](https://github.com/bandymuks1-stack/labourmarketai/pull/2747) | feat(privacy): free workers discoverable by default — one ledger, notice first, one-tap objection [RED] (juodraštis) | RED | success | none / none | laukia peržiūros |
 
 #### 10. Pagalbininkai ir dirbtinis intelektas (1)
 
@@ -523,7 +506,7 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3928](https://github.com/bandymuks1-stack/labourmarketai/pull/3928) | feat(education): the institution's brief names waiting join requests (11.2) | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
 | [#3929](https://github.com/bandymuks1-stack/labourmarketai/pull/3929) | test(prod-qa): cohort-join-request reads the institution's brief line (11.2) | GREEN | success | none / none | laukia peržiūros |
 
-#### 13. Infrastruktūra ir veikimas (27)
+#### 13. Infrastruktūra ir veikimas (25)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
@@ -552,12 +535,10 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3966](https://github.com/bandymuks1-stack/labourmarketai/pull/3966) | perf(documents): inventory-only readers skip the work-proof counts | GREEN | success | none / none | laukia peržiūros |
 | [#3971](https://github.com/bandymuks1-stack/labourmarketai/pull/3971) | fix(ops): a failed readiness read is "not known", never 0 or "not ready" | GREEN | success | none / none | laukia peržiūros |
 | [#3978](https://github.com/bandymuks1-stack/labourmarketai/pull/3978) | fix(player-card): provenance, charts, prompt count and latest date honest | GREEN | success | none / none | laukia peržiūros |
-| [#3984](https://github.com/bandymuks1-stack/labourmarketai/pull/3984) | perf(tasks): the task page's independent reads start in one wave | GREEN | success | none / none | laukia peržiūros |
-| [#3990](https://github.com/bandymuks1-stack/labourmarketai/pull/3990) | fix(communication): a failed unread read is not "nothing new" | GREEN | success | none / none | laukia peržiūros |
 
 ## A5. Realus produkto veikimas pagal sritis
 
-Būsenos imamos tik iš registro. Funkcijų būsenos nepakeistos; 5.13 eilutėje įrašytas orders-bookings telefonu rezultatas `47002862804`.
+Būsenos imamos tik iš registro. Per laikotarpį registro funkcijų būsenos nepakeistos.
 
 | Sritis | Iš viso | VEIKIA PRODUKCIJOJE | TIK KODE | TIK CI PATIKRINTA | NEPATIKRINTA | NEVEIKIA | NEĮGYVENDINTA | BLOKUOTA |
 |---|---|---|---|---|---|---|---|---|
