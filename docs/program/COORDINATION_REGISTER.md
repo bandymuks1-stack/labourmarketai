@@ -119,6 +119,12 @@ Binding until the owner changes them. Full text, conditions and parameters: priv
 |---|---|---|
 | H | Whose CV the production walk photographs | Verbatim: "Ekrano nuotraukoms naudoti sintetinį profilį arba anonimizuotą „Darbuotojas Nr. 1“ profilį. Neatskleisti realių darbuotojų vardų, kontaktų, nuotraukų ar kitų identifikuojančių duomenų. Patikrinti, kad Living CV teisingai atvaizduoja faktinę darbo istoriją, valandas, kompetencijas ir patvirtintus darbo įrodymus." Realised in #3772 (carries #3766 and #3763): only the synthetic cast worker's own `/cv`, its own entry confirmed by the synthetic employer, facts checked; no read grant, no real organization. **Each dispatch adds one synthetic 6 h journal entry to `qa.worker+multiw` plus its confirmation by the synthetic owner; nothing is deleted. At 30 walk entries the walk writes nothing more and reports "cap reached — owner cleanup".** Walk dispatch after merge by the coordinator |
 
+### Merges, 2026-12-03 UTC
+
+- **Merged** (owner approval by PR number in chat, 2026-12-03; CI green; independent review of each head commit clean): #3983 manager project page reads in two waves `207c0741`; #3984 task page reads in one wave `91eed33d`; #3985 a failed own-projects read (also a failed auth call) is not "no projects" `33fc2321`; #3986 phone: a reopened booking names the agreed dates `ca24c357`; #3988 unread saved job ads are not "none", no "· 0" count `cf19140f`; #3989 phone: a capped project list says when ended projects are left out `bf01464c`; #3990 a failed unread read is not "nothing new" `6f8a7e84`; #3993 the request initiator is told everything the recipient will see `4995a52c`.
+- **Waiting:** #3991 (RED, SQL not applied; review clean after the documents and "now" fixes) needs the owner's SQL approval, then `apply_migration`, then merge. #3987 and #3992 need scoped owner product-gate waivers (`/jobs/[id]` and the new counterpart profile sheet). #3992 lands after #3991.
+- **Not walked:** these are CI-proven only; no function status changed.
+
 ### Production result, 2026-12-02 UTC (afternoon)
 
 - **Merged:** #3897 chat attachment purge reads with the caller's session `aaa519f1`; #3898 isolated referral to Living CV e2e `a52e6702`; #3899 weekly backed skills use the Living CV live-entry rule `1c62024d`; #3900 manager-chat walk closes the phone sheet before typing `f02177a6`.
