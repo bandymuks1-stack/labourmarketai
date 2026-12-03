@@ -7169,7 +7169,7 @@
       "buyerNote": "Zapisz dane klienta i trzymaj zapytania w jednym miejscu"
     },
     "loopReadFailed": "Nie udało się wczytać Państwa zapytań — lista może być niepełna. Proszę odświeżyć stronę.",
-    "requestProfileNote": "Usługodawca zobaczy Twój profil zawodowy (zawód, umiejętności, języki, kwalifikacje i doświadczenie), nigdy Twój telefon, e-mail ani adres."
+    "requestProfileNote": "Usługodawca zobaczy Państwa profil zawodowy (zawód, umiejętności, języki, kwalifikacje i doświadczenie), nigdy Państwa telefonu, e-maila ani adresu."
   },
   "learning": {
     "pageTitle": "Nauka i weryfikacja",
@@ -10503,7 +10503,7 @@
       "contacted": "Firma oznaczyła: skontaktowano się",
       "contactEmployer": "Napisz do pracodawcy",
       "contactError": "Nie udało się otworzyć rozmowy. Proszę spróbować ponownie.",
-      "identityConsent": "Gdy zgłosisz się, pracodawca tej oferty zobaczy Twoje imię, zdjęcie profilowe i profil zawodowy: zawód, umiejętności, języki, kwalifikacje, dokumenty i doświadczenie. Twój telefon, e-mail i adres nigdy nie są pokazywane."
+      "identityConsent": "Po wysłaniu zgłoszenia pracodawca tej oferty zobaczy Państwa imię, zdjęcie profilowe i profil zawodowy: zawód, umiejętności, języki, kwalifikacje, dokumenty i doświadczenie. Państwa telefon, e-mail i adres nigdy nie są pokazywane."
     },
     "companyVerified": "Zweryfikowana firma",
     "structured": {
@@ -20054,7 +20054,7 @@
     "threadContext": "Dotyczy oferty: {subject}",
     "messageAbout": "Dotyczy oferty: {subject}",
     "threadContextShared": "Wszystkie oferty między stronami są omawiane w tej jednej rozmowie; otwarto ją dla oferty powyżej.",
-    "profileDisclosure": "Właściciel zapotrzebowania zobaczy profil zawodowy Twojej organizacji i wielkość brygady. CV i dane kontaktowe członków nie są udostępniane."
+    "profileDisclosure": "Właściciel zapotrzebowania zobaczy profil zawodowy Państwa organizacji i wielkość brygady. CV i dane kontaktowe członków nie są udostępniane."
   },
   "teamAssignment": {
     "title": "Zespoły w tym projekcie",
