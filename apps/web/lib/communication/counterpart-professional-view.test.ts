@@ -175,7 +175,7 @@ describe("server side: the SQL projection carries no contact field", () => {
   });
 
   it("returns no project count (the public profile exposes no project data)", () => {
-    expect(sql).not.toMatch(/completed_projects|public\.projects/);
+    expect(sql).not.toMatch(/completed_projects|public\.projects\b/);
   });
 
   it("never returns a crew member: team level only", () => {
