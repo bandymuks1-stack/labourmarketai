@@ -137,6 +137,10 @@ function proposeRefusal(error: { message?: string }): ProposeRefusal | null {
   if (/\bworker_not_reachable\b/.test(m)) return "worker-not-reachable";
   if (/\bdemand_closed\b/.test(m)) return "need-closed";
   if (/\bbooking_not_reopenable\b/.test(m)) return "already-answered";
+  // 20261203120000 (RED, once applied): the database twin of the app
+  // re-check in proposeBookingAction — a race between that read and the RPC
+  // gets the same answer.
+  if (/\bworker_withdrew\b/.test(m)) return "worker-withdrew";
   return null;
 }
 
