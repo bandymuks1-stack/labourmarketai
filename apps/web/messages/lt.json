@@ -7379,7 +7379,8 @@
     },
     "sections": {
       "unread": "Neperskaitytos",
-      "earlier": "Ankstesnės"
+      "earlier": "Ankstesnės",
+      "unreadUnknown": "Šiuo metu nepavyko patikrinti, kuriuose pokalbiuose yra naujų žinučių."
     },
     "priority": {
       "awaitingYou": "Laukia jūsų atsakymo",

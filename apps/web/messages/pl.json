@@ -7379,7 +7379,8 @@
     },
     "sections": {
       "unread": "Nieprzeczytane",
-      "earlier": "Wcześniejsze"
+      "earlier": "Wcześniejsze",
+      "unreadUnknown": "Nie udało się teraz sprawdzić, w których rozmowach są nowe wiadomości."
     },
     "priority": {
       "awaitingYou": "Czeka na Państwa odpowiedź",

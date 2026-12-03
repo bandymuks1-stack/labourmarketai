@@ -7379,7 +7379,8 @@
     },
     "sections": {
       "unread": "Unread",
-      "earlier": "Earlier"
+      "earlier": "Earlier",
+      "unreadUnknown": "Which conversations have new messages could not be checked right now."
     },
     "priority": {
       "awaitingYou": "Awaiting your reply",
