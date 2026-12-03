@@ -550,10 +550,10 @@ const MEMBER_UNAVAILABLE_TITLE: L = {
 
 const MEMBER_UNAVAILABLE_BODY: L = {
   en: "The advertisement is still open. Reload the page to try again.",
-  lt: "Skelbimas vis dar galioja. Įkelk puslapį iš naujo ir bandyk dar kartą.",
+  lt: "Skelbimas vis dar galioja. Įkelkite puslapį iš naujo ir bandykite dar kartą.",
   ru: "Объявление по-прежнему открыто. Обновите страницу, чтобы попробовать ещё раз.",
-  nl: "De advertentie staat nog open. Laad de pagina opnieuw om het nog eens te proberen.",
-  de: "Die Anzeige ist weiterhin offen. Lade die Seite neu, um es erneut zu versuchen.",
+  nl: "De advertentie staat nog open. Laad de pagina opnieuw om het opnieuw te proberen.",
+  de: "Die Anzeige ist weiterhin offen. Laden Sie die Seite neu, um es erneut zu versuchen.",
   pl: "Ogłoszenie jest nadal otwarte. Odśwież stronę, aby spróbować ponownie.",
   sv: "Annonsen är fortfarande öppen. Ladda om sidan för att försöka igen.",
 };
