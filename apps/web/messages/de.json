@@ -7168,7 +7168,8 @@
       "buyer": "Meine Anfragen",
       "buyerNote": "Kundendaten speichern und Anfragen an einem Ort behalten"
     },
-    "loopReadFailed": "Ihre Anfragen konnten nicht geladen werden — die Liste ist möglicherweise unvollständig. Laden Sie die Seite neu."
+    "loopReadFailed": "Ihre Anfragen konnten nicht geladen werden — die Liste ist möglicherweise unvollständig. Laden Sie die Seite neu.",
+    "requestProfileNote": "Der Anbieter sieht Ihr Berufsprofil (Beruf, Fähigkeiten, Sprachen, Qualifikationen und Berufserfahrung), nie Ihre Telefonnummer, E-Mail oder Adresse."
   },
   "learning": {
     "pageTitle": "Lernen & Überprüfung",
@@ -10502,7 +10503,7 @@
       "contacted": "Vom Unternehmen markiert: kontaktiert",
       "contactEmployer": "Arbeitgeber anschreiben",
       "contactError": "Gespräch konnte nicht geöffnet werden. Bitte erneut versuchen.",
-      "identityConsent": "Wenn Sie sich bewerben, sieht der Arbeitgeber dieser Stelle Ihren Namen und Ihr Profilfoto."
+      "identityConsent": "Wenn Sie sich bewerben, sieht der Arbeitgeber dieser Stelle Ihren Namen, Ihr Profilfoto und Ihr Berufsprofil: Beruf, Fähigkeiten, Sprachen, Qualifikationen, Dokumente und Berufserfahrung. Telefon, E-Mail und Adresse werden nie angezeigt."
     },
     "companyVerified": "Verifiziertes Unternehmen",
     "structured": {
@@ -20052,7 +20053,8 @@
     },
     "threadContext": "Zum Angebot: {subject}",
     "messageAbout": "Betrifft Angebot: {subject}",
-    "threadContextShared": "Alle Angebote zwischen Ihnen werden in diesem einen Gespräch besprochen; es wurde für das obige geöffnet."
+    "threadContextShared": "Alle Angebote zwischen Ihnen werden in diesem einen Gespräch besprochen; es wurde für das obige geöffnet.",
+    "profileDisclosure": "Der Inhaber des Bedarfs sieht das Berufsprofil Ihrer Organisation und die Größe der Kolonne. Lebensläufe und Kontaktdaten der Mitglieder werden nicht geteilt."
   },
   "teamAssignment": {
     "title": "Teams in diesem Projekt",

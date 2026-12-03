@@ -7168,7 +7168,8 @@
       "buyer": "Mijn aanvragen",
       "buyerNote": "Bewaar uw klantgegevens en houd uw aanvragen op één plek"
     },
-    "loopReadFailed": "Uw aanvragen konden niet worden geladen — de lijst is mogelijk onvolledig. Vernieuw de pagina."
+    "loopReadFailed": "Uw aanvragen konden niet worden geladen — de lijst is mogelijk onvolledig. Vernieuw de pagina.",
+    "requestProfileNote": "De aanbieder ziet uw professionele profiel (beroep, vaardigheden, talen, kwalificaties en werkervaring), nooit uw telefoon, e-mail of adres."
   },
   "learning": {
     "pageTitle": "Leren en beoordelen",
@@ -10502,7 +10503,7 @@
       "contacted": "Bedrijf markeerde: contact opgenomen",
       "contactEmployer": "Werkgever een bericht sturen",
       "contactError": "Gesprek kon niet worden geopend. Probeer het opnieuw.",
-      "identityConsent": "Als u reageert, ziet de werkgever van deze baan uw naam en profielfoto."
+      "identityConsent": "Als u solliciteert, ziet de werkgever achter deze vacature uw naam, profielfoto en professionele profiel: beroep, vaardigheden, talen, kwalificaties, documenten en werkervaring. Uw telefoon, e-mail en adres worden nooit getoond."
     },
     "companyVerified": "Geverifieerd bedrijf",
     "structured": {
@@ -20052,7 +20053,8 @@
     },
     "threadContext": "Over het aanbod: {subject}",
     "messageAbout": "Betreft aanbod: {subject}",
-    "threadContextShared": "Alle aanbiedingen tussen u beiden worden in dit ene gesprek besproken; het is geopend voor het aanbod hierboven."
+    "threadContextShared": "Alle aanbiedingen tussen u beiden worden in dit ene gesprek besproken; het is geopend voor het aanbod hierboven.",
+    "profileDisclosure": "De eigenaar van de vraag ziet het professionele profiel van uw organisatie en de grootte van de ploeg. Cv's en contactgegevens van leden worden niet gedeeld."
   },
   "teamAssignment": {
     "title": "Teams in dit project",

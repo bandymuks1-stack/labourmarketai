@@ -7168,7 +7168,8 @@
       "buyer": "My requests",
       "buyerNote": "Save your customer details and keep your requests in one place"
     },
-    "loopReadFailed": "Your requests could not be loaded — the list may be incomplete. Refresh the page."
+    "loopReadFailed": "Your requests could not be loaded — the list may be incomplete. Refresh the page.",
+    "requestProfileNote": "The provider will see your professional profile (profession, skills, languages, qualifications and work history), never your phone, e-mail or address."
   },
   "learning": {
     "pageTitle": "Learning & review",
@@ -10502,7 +10503,7 @@
       "contacted": "Company marked: contacted",
       "contactEmployer": "Message the employer",
       "contactError": "Could not open the conversation. Please try again.",
-      "identityConsent": "When you apply, the employer behind this job will see your name and profile photo."
+      "identityConsent": "When you apply, the employer behind this job will see your name, profile photo and professional profile: profession, skills, languages, qualifications, documents and work history. Your phone, e-mail and address are never shown."
     },
     "companyVerified": "Verified company",
     "structured": {
@@ -20052,7 +20053,8 @@
     },
     "threadContext": "About the offer: {subject}",
     "messageAbout": "Re: {subject}",
-    "threadContextShared": "Every offer between you is discussed in this one conversation; it was opened for the one above."
+    "threadContextShared": "Every offer between you is discussed in this one conversation; it was opened for the one above.",
+    "profileDisclosure": "The need's owner will see your organization's professional profile and the crew size. Members' CVs and contact details are not shared."
   },
   "teamAssignment": {
     "title": "Teams on this project",
