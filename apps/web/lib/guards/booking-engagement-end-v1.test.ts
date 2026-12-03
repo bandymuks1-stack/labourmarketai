@@ -1881,6 +1881,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261201061500_external_referral_renewal_v1.sql",
       // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read. RED draft, needs-human-gate, NOT applied.
       "20261201090000_referral_declared_context_to_profile_v1.sql",
+      // 2026-12-03 propose v3 refuses a withdrawn worker (#3979 follow-up). RED draft, needs-human-gate, NOT applied.
+      "20261203120000_booking_propose_refuses_withdrawn_interest_v1.sql",
     ]);
   });
 
