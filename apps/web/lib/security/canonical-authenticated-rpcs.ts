@@ -56,6 +56,7 @@ export const CANONICAL_APP_RPCS = [
   "confirm_worker_card",
   "contact_demand_owner_v1",
   "conversation_counterpart_identities",
+  "conversation_counterpart_professional_view_v1",
   "conversation_source_context",
   "count_public_vacancies_by_profession_v1",
   "create_agency_client_connection_v1",
