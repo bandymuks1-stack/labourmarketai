@@ -29,17 +29,32 @@
 --     the caller (or an organization the caller manages) its RECIPIENT:
 --       demand_interest   worker's interest (not withdrawn) in the caller's need
 --                         → person
---       scouting          the need owner contacted the caller → organization
+--       scouting          the need owner contacted the caller: the caller's
+--                         worker record is on the owner's shortlist for THAT
+--                         need (demand_shortlist, not 'not_fit' — the same door
+--                         request-worker-conversation.ts opens the thread
+--                         through) → organization
 --       accepted_service_request  the counterpart is the BUYER, the caller the
---                         provider → person
+--                         provider, the request is sent or accepted → person
 --       accepted_booking  the counterpart (or its organization) booked the
---                         caller → organization
+--                         caller, the booking is proposed or accepted → organization
 --       team offer        a message in THIS thread carries an offer made by the
---                         counterpart's team to a need the caller manages
+--                         counterpart's team to a need the caller manages, the
+--                         offer is offered, accepted or assigned
 --                         → organization + crew
+--   An ENDED or REFUSED request opens nothing, at once (the precedent of
+--   applicant_identity_v1, 20261001163000: withdrawing removes visibility):
+--   interest withdrawn; service request declined / withdrawn; booking
+--   declined / withdrawn / expired; team offer declined / withdrawn. The live
+--   statuses are LISTED (closed CHECK sets in 20260627145318, 20260613100100,
+--   20261007150000), so a status added later stays closed until named here.
 --   Anything else → NULL. Decision 0033: only the direct counterparty; no other
 --   chain participant, no client of the counterpart, no organization name in
 --   the person's work history.
+--
+-- NO PROJECT COUNT: the organization's projects are not returned. The public
+-- business profile (20260719120000) exposes no project data ("no lawful PUBLIC
+-- visibility path exists for them yet"); this view follows the same rule.
 --
 -- CONTACT DATA IS NEVER SELECTED: no e-mail, phone, address, website,
 -- registration/VAT code, profile id, file path, bio or free-text notes. The
@@ -139,8 +154,16 @@ begin
       left join public.organizations o on o.id = cr.organization_id
      where cr.id = v_src_id
        and (cr.profile_id = v_other or o.owner_profile_id = v_other)
+       -- the counterpart really contacted the caller: the caller's worker
+       -- record is on the counterpart's shortlist for THIS need, not refused
        and exists (
-         select 1 from public.workers w where w.profile_id = v_caller
+         select 1
+           from public.demand_shortlist ds
+           join public.workers w on w.id = ds.worker_id
+          where ds.request_id = cr.id
+            and ds.owner_id = v_other
+            and ds.status <> 'not_fit'
+            and w.profile_id = v_caller
        );
 
   elsif v_src_type = 'accepted_service_request' and v_src_id is not null then
@@ -149,6 +172,7 @@ begin
        where sor.id = v_src_id
          and sor.buyer_id = v_other
          and sor.provider_id = v_caller
+         and sor.status in ('sent', 'accepted')
     ) then
       v_basis := 'service_request';
       v_person := true;
@@ -162,7 +186,8 @@ begin
       left join public.organizations o on o.id = br.organization_id
      where br.id = v_src_id
        and w.profile_id = v_caller
-       and (br.owner_id = v_other or o.owner_profile_id = v_other);
+       and (br.owner_id = v_other or o.owner_profile_id = v_other)
+       and br.status in ('proposed', 'accepted');
   end if;
 
   -- Team / brigade offer named by a message in THIS thread (one thread per
@@ -176,6 +201,7 @@ begin
       left join public.organizations t on t.id = o.team_org_id
      where m.conversation_id = p_conversation_id
        and m.team_offer_id is not null
+       and o.status in ('offered', 'accepted', 'assigned')
        and (o.offered_by = v_other or t.owner_profile_id = v_other)
        and (cr.profile_id = v_caller
             or (cr.organization_id is not null and public.manages_organization(cr.organization_id)))
@@ -268,10 +294,7 @@ begin
       'description', nullif(btrim(o.description), ''),
       'activity_areas', coalesce((
         select jsonb_agg(r.role_slug order by r.role_slug)
-          from public.organization_roles r where r.organization_id = o.id), '[]'::jsonb),
-      'completed_projects', (
-        select count(*) from public.projects p
-         where p.organization_id = o.id and p.status = 'completed')
+          from public.organization_roles r where r.organization_id = o.id), '[]'::jsonb)
     )
       into v_org_j
       from public.organizations o

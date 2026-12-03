@@ -156,6 +156,26 @@ describe("server side: the SQL projection carries no contact field", () => {
     // team offer: made by the counterpart's team to a need the caller manages, named in THIS thread
     expect(sql).toMatch(/m\.conversation_id = p_conversation_id/);
     expect(sql).toMatch(/o\.offered_by = v_other or t\.owner_profile_id = v_other/);
+    // scouting: the counterpart shortlisted the caller's worker record for THIS need
+    expect(sql).toMatch(
+      /from public\.demand_shortlist ds\s+join public\.workers w on w\.id = ds\.worker_id\s+where ds\.request_id = cr\.id\s+and ds\.owner_id = v_other\s+and ds\.status <> 'not_fit'\s+and w\.profile_id = v_caller/,
+    );
+    expect(sql).not.toMatch(/select 1 from public\.workers w where w\.profile_id = v_caller/);
+  });
+
+  it("an ended or refused request opens nothing (live statuses listed, fail closed)", () => {
+    // interest: withdrawn closes it (applicant_identity_v1 precedent)
+    expect(sql).toMatch(/s\.status <> 'withdrawn'/);
+    // service request: declined / withdrawn close it
+    expect(sql).toMatch(/sor\.provider_id = v_caller\s+and sor\.status in \('sent', 'accepted'\)/);
+    // booking: declined / withdrawn / expired close it
+    expect(sql).toMatch(/\(br\.owner_id = v_other or o\.owner_profile_id = v_other\)\s+and br\.status in \('proposed', 'accepted'\);/);
+    // team offer: declined / withdrawn close it
+    expect(sql).toMatch(/m\.team_offer_id is not null\s+and o\.status in \('offered', 'accepted', 'assigned'\)/);
+  });
+
+  it("returns no project count (the public profile exposes no project data)", () => {
+    expect(sql).not.toMatch(/completed_projects|public\.projects/);
   });
 
   it("never returns a crew member: team level only", () => {
@@ -221,7 +241,7 @@ describe("parser: allowlist only, honest emptiness", () => {
   it("crew members are never shared, whatever the answer says", () => {
     const view = parseCounterpartProfessionalView({
       basis: "team_offer",
-      organization: { name: "Brigade A", activity_areas: ["subcontractor"], completed_projects: 3 },
+      organization: { name: "Brigade A", activity_areas: ["subcontractor"] },
       crew: { team_name: "Brigade A", member_count_at_offer: 4, offer_status: "offered", members_shared: true, members: [{ name: "x" }] },
     });
     expect(view!.crew!.membersShared).toBe(false);
@@ -238,8 +258,9 @@ describe("parser: allowlist only, honest emptiness", () => {
     expect(counterpartViewCompleteness(rich!)).toBe("enough");
   });
 
-  it("UNKNOWN completed projects stay unknown, not zero", () => {
-    const view = parseCounterpartProfessionalView({ basis: "booking", organization: { name: "Co", completed_projects: null } });
-    expect(view!.organization!.completedProjects).toBeNull();
+  it("no project count reaches the view, whatever the answer says", () => {
+    const view = parseCounterpartProfessionalView({ basis: "booking", organization: { name: "Co", completed_projects: 7 } });
+    expect(view!.organization!.name).toBe("Co");
+    expect(JSON.stringify(view)).not.toMatch(/completed|project/i);
   });
 });

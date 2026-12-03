@@ -48,7 +48,6 @@ export const ORGANIZATION_KEYS = [
   "tagline",
   "description",
   "activity_areas",
-  "completed_projects",
 ] as const;
 export const CREW_KEYS = ["team_name", "member_count_at_offer", "offer_status", "members_shared"] as const;
 
@@ -93,8 +92,6 @@ export interface CounterpartOrganization {
   readonly tagline: string | null;
   readonly description: string | null;
   readonly activityAreas: readonly string[];
-  /** UNKNOWN (null) is not ZERO. */
-  readonly completedProjects: number | null;
 }
 
 export interface CounterpartCrew {
@@ -204,7 +201,6 @@ function parseOrganization(raw: unknown): CounterpartOrganization | null {
           return s ? [s] : [];
         })
       : [],
-    completedProjects: int(raw.completed_projects),
   };
 }
 
@@ -249,7 +245,7 @@ export function counterpartViewCompleteness(view: CounterpartProfessionalView): 
   }
   const o = view.organization;
   if (o) {
-    const facts = (o.description ? 1 : 0) + (o.tagline ? 1 : 0) + o.activityAreas.length + (o.completedProjects ? 1 : 0);
+    const facts = (o.description ? 1 : 0) + (o.tagline ? 1 : 0) + o.activityAreas.length;
     return facts >= 2 ? "enough" : "thin";
   }
   return "thin";
