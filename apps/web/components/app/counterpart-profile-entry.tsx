@@ -120,7 +120,7 @@ async function composeContent(
       "workHistory",
       t("workHistory"),
       p.workHistory.map((h) =>
-        [h.title ?? catalogue(asT(tRel), "", h.relationship), period(h.startedAt, h.endedAt, !h.endedAt)]
+        [h.title ?? catalogue(asT(tRel), "", h.relationship), period(h.startedAt, h.endedAt, h.isCurrent)]
           .filter(Boolean)
           .join(" · "),
       ),
