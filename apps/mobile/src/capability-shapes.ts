@@ -559,6 +559,10 @@ export type BookingOffer = {
   readonly note: string | null;
   readonly proposerName: string | null;
   readonly responseDeadlineDate: string | null;
+  /** The ACCEPTED dates this open proposal replaced: set only while the
+   *  worker is asked again after the company changed an accepted booking
+   *  (lib/booking BookingRow.changedFrom). Absent from an older server. */
+  readonly changedFrom?: { readonly startDate: string | null; readonly expectedEndDate: string | null } | null;
 };
 
 export type BookingListData = {
