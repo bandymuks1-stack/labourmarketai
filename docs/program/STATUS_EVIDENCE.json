@@ -268,10 +268,10 @@
   "orders-bookings|phone": {
    "spec": "orders-bookings",
    "device": "phone",
-   "run": 46928628418,
-   "result": "failure",
-   "build": "f2c94d16",
-   "at": "2026-12-02T17:13:56Z"
+   "run": 47002862804,
+   "result": "success",
+   "build": "f71dda71",
+   "at": "2026-12-03T00:42:05Z"
   },
   "orders-bookings|desktop": {
    "spec": "orders-bookings",
@@ -444,10 +444,10 @@
   "living-cv-screens|desktop": {
    "spec": "living-cv-screens",
    "device": "desktop",
-   "run": 45401396990,
+   "run": 47033624726,
    "result": "failure",
-   "build": "c5f9e3b1",
-   "at": "2026-11-24T13:26:54Z"
+   "build": "879e9e02",
+   "at": "2026-12-03T04:46:55Z"
   },
   "calendar-planning|phone": {
    "spec": "calendar-planning",
@@ -568,6 +568,14 @@
    "result": "failure",
    "build": "f2c94d16",
    "at": "2026-12-02T16:24:03Z"
+  },
+  "ux-metrics|desktop": {
+   "spec": "ux-metrics",
+   "device": "desktop",
+   "run": 47006249024,
+   "result": "success",
+   "build": "f71dda71",
+   "at": "2026-12-03T01:04:59Z"
   }
  }
 }
