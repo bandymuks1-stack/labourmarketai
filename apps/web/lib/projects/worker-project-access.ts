@@ -96,7 +96,11 @@ export const getOwnWorkerIdResult = cache(
     const supabase = await createClient();
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
+    // A failed auth call is UNKNOWN, not "no worker row": only a clean
+    // no-session answer means there is no own worker id (decision 0022).
+    if (authError && authError.name !== "AuthSessionMissingError") return { status: "unavailable" };
     if (!user) return { status: "ok", workerId: null };
     const { data, error } = await supabase
       .from("workers")
