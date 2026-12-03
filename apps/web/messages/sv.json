@@ -7169,7 +7169,8 @@
       "buyer": "Mina förfrågningar",
       "buyerNote": "Spara dina kunduppgifter och samla dina förfrågningar på ett ställe"
     },
-    "loopReadFailed": "Dina förfrågningar kunde inte laddas — listan kan vara ofullständig. Ladda om sidan."
+    "loopReadFailed": "Dina förfrågningar kunde inte laddas — listan kan vara ofullständig. Ladda om sidan.",
+    "requestProfileNote": "Leverantören ser ditt namn och din yrkesprofil (yrke, färdigheter, språk, kvalifikationer, certifikat, dokument, arbetslivserfarenhet och tillgänglighet), aldrig din telefon, e-post eller adress."
   },
   "learning": {
     "pageTitle": "Lärande och granskning",
@@ -10505,7 +10506,7 @@
       "contacted": "Företaget markerade: kontaktad",
       "contactEmployer": "Skicka meddelande till arbetsgivaren",
       "contactError": "Konversationen kunde inte öppnas. Försök igen.",
-      "identityConsent": "När du söker ser arbetsgivaren bakom det här jobbet ditt namn och ditt profilfoto."
+      "identityConsent": "När du söker ser arbetsgivaren bakom jobbet ditt namn, din profilbild och din yrkesprofil: yrke, färdigheter, språk, kvalifikationer, certifikat, dokument, arbetslivserfarenhet och tillgänglighet. Din telefon, e-post och adress visas aldrig."
     },
     "companyVerified": "Verifierat företag",
     "structured": {
@@ -20055,7 +20056,8 @@
     },
     "threadContext": "Om erbjudandet: {subject}",
     "messageAbout": "Sv: {subject}",
-    "threadContextShared": "Alla erbjudanden mellan er diskuteras i det här enda samtalet; det öppnades för erbjudandet ovan."
+    "threadContextShared": "Alla erbjudanden mellan er diskuteras i det här enda samtalet; det öppnades för erbjudandet ovan.",
+    "profileDisclosure": "Behovets ägare ser din organisations yrkesprofil och arbetslagets storlek. Medlemmarnas cv och kontaktuppgifter delas inte."
   },
   "teamAssignment": {
     "title": "Team i det här projektet",

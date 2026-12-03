@@ -6708,7 +6708,8 @@
       "buyer": "Mine anmodninger",
       "buyerNote": "Gem dine kundeoplysninger, og saml dine anmodninger ét sted"
     },
-    "loopReadFailed": "Dine forespørgsler kunne ikke indlæses — listen kan være ufuldstændig. Genindlæs siden."
+    "loopReadFailed": "Dine forespørgsler kunne ikke indlæses — listen kan være ufuldstændig. Genindlæs siden.",
+    "requestProfileNote": "Udbyderen ser dit navn og din faglige profil (fag, færdigheder, sprog, kvalifikationer, certifikater, dokumenter, erhvervserfaring og tilgængelighed), aldrig din telefon, e-mail eller adresse."
   },
   "learning": {
     "pageTitle": "Læring og gennemgang",
@@ -10044,7 +10045,7 @@
       "contacted": "Virksomheden markerede: kontaktet",
       "contactEmployer": "Send besked til arbejdsgiveren",
       "contactError": "Samtalen kunne ikke åbnes. Prøv igen.",
-      "identityConsent": "Når du søger, ser arbejdsgiveren bag dette job dit navn og dit profilbillede."
+      "identityConsent": "Når du søger, ser arbejdsgiveren bag jobbet dit navn, profilbillede og din faglige profil: fag, færdigheder, sprog, kvalifikationer, certifikater, dokumenter, erhvervserfaring og tilgængelighed. Din telefon, e-mail og adresse vises aldrig."
     },
     "companyVerified": "Verificeret virksomhed",
     "structured": {
@@ -19594,7 +19595,8 @@
     },
     "threadContext": "Om tilbuddet: {subject}",
     "messageAbout": "Sv: {subject}",
-    "threadContextShared": "Alle tilbud mellem jer drøftes i denne ene samtale; den blev åbnet for tilbuddet ovenfor."
+    "threadContextShared": "Alle tilbud mellem jer drøftes i denne ene samtale; den blev åbnet for tilbuddet ovenfor.",
+    "profileDisclosure": "Behovets ejer ser din organisations faglige profil og sjakkets størrelse. Medlemmernes CV'er og kontaktoplysninger deles ikke."
   },
   "teamAssignment": {
     "title": "Teams på dette projekt",
