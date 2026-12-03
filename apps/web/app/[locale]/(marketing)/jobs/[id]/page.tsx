@@ -554,7 +554,7 @@ const MEMBER_UNAVAILABLE_BODY: L = {
   ru: "Объявление по-прежнему открыто. Обновите страницу, чтобы попробовать ещё раз.",
   nl: "De advertentie staat nog open. Laad de pagina opnieuw om het opnieuw te proberen.",
   de: "Die Anzeige ist weiterhin offen. Laden Sie die Seite neu, um es erneut zu versuchen.",
-  pl: "Ogłoszenie jest nadal otwarte. Odśwież stronę, aby spróbować ponownie.",
+  pl: "Ogłoszenie jest nadal otwarte. Proszę odświeżyć stronę, aby spróbować ponownie.",
   sv: "Annonsen är fortfarande öppen. Ladda om sidan för att försöka igen.",
 };
 
