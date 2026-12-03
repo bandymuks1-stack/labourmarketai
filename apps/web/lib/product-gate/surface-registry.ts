@@ -1796,6 +1796,59 @@ export const PRODUCT_SURFACES: readonly SurfaceDeclaration[] = [
     worldStateCanControlIt: false,
   },
 
+  // PR #3992 (stacked on #3991): the request initiator's professional view,
+  // opened from the conversation thread by the recipient of that request.
+  // Recorded as honest NO answers below; the exception needs a scoped owner
+  // waiver, exactly like the journal photo viewer.
+  {
+    id: "components/app/counterpart-profile-sheet.tsx",
+    kind: "popup",
+    originAxiom: "A-09",
+    purpose:
+      "Lets the person who RECEIVED a request (interest in a need, a service request, a booking, a team offer) see the initiator's professional profile from the same conversation, so they can decide whether to answer without leaving the thread.",
+    whyNotChat:
+      "A professional profile is looked at, not asked about: professions, skills, languages, documents and work history in one view next to the thread. The conversation can say who wrote; it cannot lay out a profile beside the messages at the moment the recipient opens it.",
+    whyNotExistingComponent:
+      "The full person page (/dashboard/people/[workerId]) is gated by can_view_worker, which a request recipient usually does not hold; the sheet shows only the allowlisted professional view the one read (#3991) returns for that relationship. It reuses the shared dialog focus contract and links to the full Living CV when can_view_worker already allows it.",
+    owner: "Product owner — counterpart profile feature (#3991/#3992/#3993)",
+    ownsAction: null,
+
+    worldElement: "user_avatar",
+    whyNotExistingElement:
+      "It reads the existing person/organization element (the avatar's professional side); no new element.",
+    chatIntegration:
+      "One-way: opened from the conversation header of a direct thread whose request the caller received. Not an action the assistant performs.",
+    avatarEffect:
+      "None. It reads an allowlisted view and writes nothing; it never changes anyone's profile, skills or history.",
+    mapEffect: "None — recorded as reflectedOnMap: false rather than invented.",
+    journalRelation:
+      "Work history is read from engagement_contexts (decision 0025) for display only; the journal is untouched.",
+
+    pillar: "avatar",
+    objectType: "person",
+    registeredInObjectModel: true,
+    hasTimeline: true,
+    hasHistory: true,
+    addableWithoutMapChange: true,
+
+    changesWorldState: false,
+    reflectedOnMap: false,
+    aiControlled: false,
+    usableWithoutLeavingWorkspace: true,
+    needsNoNewPage: true,
+
+    usesEntity: true,
+    needsNewEntityType: false,
+    registrationIsEnough: true,
+    createsNewRole: false,
+    createsNewRelationship: false,
+    aiCanWorkWithIt: false,
+
+    newBehaviorIsEnough: true,
+    newRelationshipIsEnough: true,
+    worldStateCanControlIt: false,
+  },
+
   // EVID-2 slice 2 (PR #2143): the counterparty's own review surface. Declared
   // here, in the same PR, as the gate demands; the A-14 block records why it is
   // not the employer inbox.
