@@ -25,14 +25,14 @@ describe("the capped project list says when projects are left out", () => {
 
   it("ended projects left out count as capped", () => {
     const shown = [1, 2, 3, 4, 5].map((n) => project(`a${n}`, "active"));
-    expect(projectsCapped({ kind: "ok", projects: shown, activeCount: 5, totalCount: 7 })).toBe(true);
-    expect(projectsCapped({ kind: "ok", projects: shown, activeCount: 5, totalCount: 5 })).toBe(false);
+    expect(projectsCapped({ projects: shown, activeCount: 5, totalCount: 7 })).toBe(true);
+    expect(projectsCapped({ projects: shown, activeCount: 5, totalCount: 5 })).toBe(false);
   });
 
   it("an older server without a total falls back to the active count", () => {
     const shown = [project("a1", "active"), project("e1", "ended")];
-    expect(projectsCapped({ kind: "ok", projects: shown, activeCount: 2 })).toBe(true);
-    expect(projectsCapped({ kind: "ok", projects: shown, activeCount: 1 })).toBe(false);
+    expect(projectsCapped({ projects: shown, activeCount: 2 })).toBe(true);
+    expect(projectsCapped({ projects: shown, activeCount: 1 })).toBe(false);
   });
 
   it("the screen uses the rule", () => {
