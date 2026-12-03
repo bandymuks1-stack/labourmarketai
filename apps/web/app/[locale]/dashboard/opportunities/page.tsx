@@ -2115,8 +2115,11 @@ export default async function OpportunitiesPage({
                     aria-label={t("saved.sectionTitle")}
                   >
                     <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                      {t("saved.sectionTitle")} ·{" "}
-                      {savedLive.length + result.savedVacancies.length}
+                      {t("saved.sectionTitle")}
+                      {/* An unread ads list is an unknown count, never a number. */}
+                      {result.savedVacanciesReadable
+                        ? ` · ${savedLive.length + result.savedVacancies.length}`
+                        : null}
                     </span>
                     {savedLive.length > 0 ? (
                       <ul className="flex flex-wrap gap-1.5">
