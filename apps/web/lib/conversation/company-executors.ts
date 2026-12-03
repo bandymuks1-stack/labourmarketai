@@ -532,6 +532,7 @@ export const COMPANY_EXECUTORS: {
     if (r.status === "needs-migration") return { ok: false, code: "needs_migration" };
     if (r.status === "forbidden") return { ok: false, code: "not_authorized" };
     if (r.status === "not-found" || r.status === "invalid") return { ok: false, code: "invalid" };
+    if (r.status === "worker-withdrew") return { ok: false, code: "worker_withdrew" };
     return { ok: false, code: "error", message: r.status === "error" ? r.reason : undefined };
   },
 

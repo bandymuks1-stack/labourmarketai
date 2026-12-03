@@ -104,6 +104,9 @@ export type BridgeActionState =
   /** Too many offers: in a short burst, on one need, or in 24 h (owner
    *  decision 2026-11-22: protection against floods and fake offers). */
   | { status: "rate-limited" }
+  /** Accepting proposes a booking, and the worker withdrew from this need:
+   *  the database refuses (20261203120000, `worker_withdrew`). */
+  | { status: "worker-withdrew" }
   | { status: "error"; reason?: string };
 
 function mapErr(code: string | undefined, message: string | undefined): BridgeActionState {
@@ -422,6 +425,7 @@ export async function respondCandidateOfferAction(
   if (error) {
     const m = (error.message ?? "").toLowerCase();
     if (m.includes("offer_not_open") || m.includes("offer_not_found")) return { status: "not-found" };
+    if (/\bworker_withdrew\b/.test(m)) return { status: "worker-withdrew" };
     const limit = proposalLimitOf(error.code, error.message);
     if (limit) return { status: "proposal-limit", limit };
     return mapErr(error.code, error.message);
