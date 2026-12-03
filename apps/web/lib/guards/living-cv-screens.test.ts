@@ -144,7 +144,10 @@ describe("the walk writes only its own synthetic facts and prints no names", () 
 
   it("fails closed on unknown capitalised words, in texts and in alt, aria-label and title (privacy review)", () => {
     const shoot = spec.slice(spec.indexOf("async function shoot"), spec.indexOf("const SCREENS"));
-    expect(shoot).toMatch(/if \(unknown > 0\) return fail\(`unknown capitalised words: \$\{unknown\}; no image generated`\)/);
+    expect(shoot).toMatch(/if \(unknown > 0\) return fail\(`unknown capitalised words: \$\{unknown\}; no image generated; in \$\{where\.join\(", "\)\}`\)/);
+    // The reason says WHERE (nearest test id or tag, ids folded), never the words themselves.
+    expect(spec).toContain('closest("[data-testid]")?.getAttribute("data-testid")');
+    expect(spec).toContain("texts.map((t) => unknownCapitalisedCount(t, p, known, \"lt\"))");
     expect(shoot.indexOf("if (unknown > 0)")).toBeLessThan(shoot.indexOf("page.screenshot("));
     expect(spec).toContain('const TEXT_ATTRIBUTES = ["alt", "aria-label", "title", "placeholder"] as const;');
     expect(spec).toMatch(/exposeBinding\("__lcvUnknown"/);
@@ -201,6 +204,14 @@ describe("the walk writes only its own synthetic facts and prints no names", () 
     expect(facts).toContain("near(grew, ENTRY_HOURS) && near(notCountedGrew, 0)");
     expect(facts).toContain("before.employerRecorded !== recorded.employerRecorded");
     expect(facts).toContain("cv.entryBacksSkill");
+    // The overview map is bounded (six skills, six work examples), so the entry is also checked on
+    // the full register: one of ITS OWN linked skills (journal_entry_skills) in the journal or
+    // confirmed tier with recorded time. Never "any skill": the entry's own link must exist.
+    expect(spec).toContain("/rest/v1/journal_entry_skills?select=skills(slug)&journal_entry_id=eq.");
+    expect(spec).toContain('["confirmed", "evidence"].some(');
+    expect(spec).toContain("cv-skill-hours-${CSS.escape(slug)}");
+    expect(spec).toContain("const entryBacksSkill = entryOnMap || entrySkillsBacked >= 1;");
+    expect(facts).toContain("cv.evidencedSkills >= 1");
     expect(spec).toContain("connection:${encodeURIComponent(`entry:${entryId}`)}");
     const page = read("app/[locale]/cv/page.tsx");
     expect(page).toContain('formatDuration(roundHours(h), "hours", durationLocale(locale), { splitFractions: false })');
@@ -247,6 +258,10 @@ describe("the workflow publishes only ciphertext", () => {
     expect(enc).toMatch(/trap destroy EXIT/);
     expect(enc).toMatch(/shred -u/);
     expect(enc).toMatch(/no manifest/);
+    // The check is a single-quoted `node -e` script: an apostrophe inside ends the shell quote and
+    // turns the next word into the manifest directory (run 47020626872: ENOENT own/manifest.json).
+    const script = enc.slice(enc.indexOf("node -e '") + "node -e '".length);
+    expect(script.slice(script.indexOf("'"))).toMatch(/^' "\$LCV_DIR" >> "\$GITHUB_STEP_SUMMARY"/);
     expect(enc).toMatch(/s\.privacy === "PASS" && s\.file/);
     expect(enc).toMatch(/m\.expected === 9 && m\.screens\.length === m\.expected/);
     expect(enc).toMatch(/!ok \|\| stray\.length > 0/);
