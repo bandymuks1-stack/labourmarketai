@@ -2050,6 +2050,7 @@
     },
     "myProjectsTitle": "Mine prosjekter",
     "myProjectsEmpty": "Du er ennå ikke tildelt noe prosjekt. Når et selskap tildeler deg, vises prosjektet her.",
+    "myProjectsUnavailable": "Prosjektene dine kunne ikke leses akkurat nå.",
     "assignmentActive": "Aktiv",
     "assignmentEnded": "Avsluttet",
     "viaTeam": "via team {team}",

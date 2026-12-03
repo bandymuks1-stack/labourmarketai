@@ -6172,6 +6172,7 @@
     },
     "myProjectsTitle": "Mine projekter",
     "myProjectsEmpty": "Du er endnu ikke tildelt noget projekt. Når en virksomhed tildeler dig, vises projektet her.",
+    "myProjectsUnavailable": "Dine projekter kunne ikke læses lige nu.",
     "myProjectsHow": "Et projekt vises her, når en virksomhed tildeler dig det, eller når du accepterer en invitation til at deltage i det. Din egen arbejdshistorik er allerede din, med eller uden et projekt.",
     "myProjectsNext": "Hvad du kan gøre nu",
     "assignmentActive": "Aktiv",

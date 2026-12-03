@@ -2050,6 +2050,7 @@
     },
     "myProjectsTitle": "Minu projektid",
     "myProjectsEmpty": "Sa pole veel ühelegi projektile määratud. Kui ettevõte sind määrab, ilmub projekt siia.",
+    "myProjectsUnavailable": "Sinu projekte ei õnnestunud praegu lugeda.",
     "assignmentActive": "Aktiivne",
     "assignmentEnded": "Lõppenud",
     "viaTeam": "meeskonna {team} kaudu",

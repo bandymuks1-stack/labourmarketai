@@ -6633,6 +6633,7 @@
     },
     "myProjectsTitle": "Mijn projecten",
     "myProjectsEmpty": "U bent nog aan geen enkel project toegewezen. Zodra een bedrijf u toewijst, verschijnt het project hier.",
+    "myProjectsUnavailable": "Uw projecten konden nu niet worden gelezen.",
     "myProjectsHow": "Een project verschijnt hier wanneer een bedrijf u eraan toewijst of wanneer u een uitnodiging om mee te doen accepteert. Uw eigen werkgeschiedenis is al van u, met of zonder project.",
     "myProjectsNext": "Wat u nu kunt doen",
     "assignmentActive": "Actief",

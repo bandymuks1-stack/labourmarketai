@@ -2050,6 +2050,7 @@
     },
     "myProjectsTitle": "Mani projekti",
     "myProjectsEmpty": "Jūs vēl neesat piesaistīts nevienam projektam. Kad uzņēmums jūs piesaistīs, projekts parādīsies šeit.",
+    "myProjectsUnavailable": "Jūsu projektus pašlaik neizdevās nolasīt.",
     "assignmentActive": "Aktīvs",
     "assignmentEnded": "Pabeigts",
     "viaTeam": "caur komandu {team}",
