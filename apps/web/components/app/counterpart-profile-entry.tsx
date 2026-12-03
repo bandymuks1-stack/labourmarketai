@@ -84,7 +84,9 @@ async function composeContent(
   const period = (from: string | null, to: string | null, current = false) => {
     const a = date(from);
     const b = current ? t("current") : date(to);
-    return a || b ? `${a ?? "…"} – ${b ?? t("current")}` : null;
+    // No end date and not current is an unknown end, never "now".
+    if (!b) return a;
+    return `${a ?? "…"} – ${b}`;
   };
 
   const sections: { key: string; title: string; items: string[] }[] = [];
