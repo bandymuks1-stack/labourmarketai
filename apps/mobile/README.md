@@ -69,8 +69,9 @@ proposals (`booking.list`, incoming and still `proposed`) and invitations
 addressed to the person (`invitations.list`). The person answers through the
 web chat's own prepare → confirm pairs: `worker.respond-booking` (accept or
 decline) and `worker.respond-invitation` (accept; the platform has no in-app
-decline). A date clash is not overridden here; the screen sends the person to
-the website.
+decline). A date clash is not overridden here: the screen says so, points to
+the website (where the override lives) and offers declining in the app; it
+never re-sends the same accept (2026-12-02, the server's `conflict` code).
 
 Still NOT on the phone, by decision or not built: Google sign-in, onboarding,
 starting a new conversation, push, calendar, camera evidence, offline queue,
