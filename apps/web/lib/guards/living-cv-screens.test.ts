@@ -144,9 +144,16 @@ describe("the walk writes only its own synthetic facts and prints no names", () 
 
   it("fails closed on unknown capitalised words, in texts and in alt, aria-label and title (privacy review)", () => {
     const shoot = spec.slice(spec.indexOf("async function shoot"), spec.indexOf("const SCREENS"));
-    expect(shoot).toMatch(/if \(unknown > 0\) return fail\(`unknown capitalised words: \$\{unknown\}; no image generated; in \$\{where\.join\(", "\)\}`\)/);
-    // The reason says WHERE (nearest test id or tag, ids folded), never the words themselves.
+    expect(shoot).toMatch(/if \(unknown > 0\) return fail\(`unknown capitalised words: \$\{unknown\}; no image generated; in \$\{hints\(where\)\}`\)/);
+    expect(shoot).toContain("image discarded; in ${hints(late.where)}");
+    // The reason says WHERE, as a FIXED hint only: a test id the source spells out, the static
+    // prefix of a template id (`cv-skill-hours-${slug}` -> "cv-skill-hours-*"), a tag, or
+    // "unlisted-testid". Never a slug, a key or a word of the page.
     expect(spec).toContain('closest("[data-testid]")?.getAttribute("data-testid")');
+    const hint = fnBody("function hintOf");
+    expect(hint).toContain('TEST_IDS.exact.has(tid) ? tid : prefix ? `${prefix}*` : "unlisted-testid"');
+    expect(hint).toContain('/^[a-z][a-z0-9]*$/.test(where.slice(2)) ? where.slice(2) : "element"');
+    expect(spec).not.toMatch(/where\.join\(/);
     expect(spec).toContain("texts.map((t) => unknownCapitalisedCount(t, p, known, \"lt\"))");
     expect(shoot.indexOf("if (unknown > 0)")).toBeLessThan(shoot.indexOf("page.screenshot("));
     expect(spec).toContain('const TEXT_ATTRIBUTES = ["alt", "aria-label", "title", "placeholder"] as const;');
@@ -208,9 +215,20 @@ describe("the walk writes only its own synthetic facts and prints no names", () 
     // the full register: one of ITS OWN linked skills (journal_entry_skills) in the journal or
     // confirmed tier with recorded time. Never "any skill": the entry's own link must exist.
     expect(spec).toContain("/rest/v1/journal_entry_skills?select=skills(slug)&journal_entry_id=eq.");
-    expect(spec).toContain('["confirmed", "evidence"].some(');
-    expect(spec).toContain("cv-skill-hours-${CSS.escape(slug)}");
-    expect(spec).toContain("const entryBacksSkill = entryOnMap || entrySkillsBacked >= 1;");
+    // THIS entry, not earlier walks' links: the register is read BEFORE the entry is written and
+    // after its confirmation; the linked skill must have one more entry and (0, ENTRY_HOURS] h more.
+    const run = spec.slice(spec.indexOf('test("LCV.'));
+    expect(run.indexOf("skillRegister(page)")).toBeGreaterThan(-1);
+    expect(run.indexOf("skillRegister(page)")).toBeLessThan(run.indexOf("recordSyntheticWork(page)"));
+    const reading = fnBody("async function cvReading");
+    expect(reading).toContain("const after = await skillRegister(page);");
+    expect(reading).toContain('(a.tier === "confirmed" || a.tier === "evidence") && a.entries === b.entries + 1 && grew > 0.004 && grew <= ENTRY_HOURS + 0.01');
+    expect(reading).toContain("if (entrySlugs.length > 0) {");
+    expect(reading).toContain("const entryBacksSkill = entryOnMap || entrySkillsGrew >= 1;");
+    const cvPage = read("app/[locale]/cv/page.tsx");
+    for (const attr of ["data-skill-slug={slug ?? undefined}", "data-entries={facts?.entries ?? 0}", "data-hours={hours}", "data-shared-hours={involvedHours}"]) {
+      expect(cvPage, attr).toContain(attr);
+    }
     expect(facts).toContain("cv.evidencedSkills >= 1");
     expect(spec).toContain("connection:${encodeURIComponent(`entry:${entryId}`)}");
     const page = read("app/[locale]/cv/page.tsx");
@@ -260,8 +278,10 @@ describe("the workflow publishes only ciphertext", () => {
     expect(enc).toMatch(/no manifest/);
     // The check is a single-quoted `node -e` script: an apostrophe inside ends the shell quote and
     // turns the next word into the manifest directory (run 47020626872: ENOENT own/manifest.json).
-    const script = enc.slice(enc.indexOf("node -e '") + "node -e '".length);
-    expect(script.slice(script.indexOf("'"))).toMatch(/^' "\$LCV_DIR" >> "\$GITHUB_STEP_SUMMARY"/);
+    const scripts = enc.split("node -e '").slice(1);
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const script of scripts) expect(script.slice(script.indexOf("'"))).toMatch(/^' "\$LCV_DIR"/);
+    expect(scripts[0]!.slice(scripts[0]!.indexOf("'"))).toMatch(/^' "\$LCV_DIR" >> "\$GITHUB_STEP_SUMMARY"/);
     expect(enc).toMatch(/s\.privacy === "PASS" && s\.file/);
     expect(enc).toMatch(/m\.expected === 9 && m\.screens\.length === m\.expected/);
     expect(enc).toMatch(/!ok \|\| stray\.length > 0/);
