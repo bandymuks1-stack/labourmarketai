@@ -10263,6 +10263,7 @@
       "privateHint": "Saving is private to your account — the company never sees who saved its listing.",
       "sectionTitle": "Saved opportunities",
       "noLongerOpen": "Saved earlier but no longer open on the board: {count}",
+      "unreadable": "Your saved job ads could not be loaded right now.",
       "error": "Could not update your saved list. Please try again."
     },
     "recent": {

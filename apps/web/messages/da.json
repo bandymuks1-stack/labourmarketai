@@ -9802,6 +9802,7 @@
       "privateHint": "At gemme er privat på din konto — virksomheden ser aldrig, hvem der har gemt dens opslag.",
       "sectionTitle": "Gemte muligheder",
       "noLongerOpen": "Tidligere gemt, men ikke længere åben på tavlen: {count}",
+      "unreadable": "Dine gemte jobopslag kunne ikke indlæses lige nu.",
       "error": "Kunne ikke opdatere din gemte liste. Prøv igen."
     },
     "recent": {

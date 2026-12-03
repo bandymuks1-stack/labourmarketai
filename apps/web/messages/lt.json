@@ -10263,6 +10263,7 @@
       "privateHint": "Išsaugojimas privatus jūsų paskyroje — įmonė niekada nemato, kas išsaugojo jos skelbimą.",
       "sectionTitle": "Išsaugotos galimybės",
       "noLongerOpen": "Išsaugota anksčiau, bet lentoje nebeatvira: {count}",
+      "unreadable": "Šiuo metu nepavyko įkelti jūsų išsaugotų darbo skelbimų.",
       "error": "Nepavyko atnaujinti išsaugotų sąrašo. Bandykite dar kartą."
     },
     "recent": {
