@@ -235,13 +235,20 @@ begin
                    'type', d.document_type_slug, 'verification', d.verification,
                    'valid_until', d.valid_until)
                  order by d.document_type_slug)
+            -- only documents the person HAS: a readiness row defaults to
+            -- status 'missing', and a rejected one is not a document held
             from (select * from public.worker_documents x where x.worker_id = w.id
+                     and x.status = 'ready'
+                     and x.verification is distinct from 'rejected'
                    order by x.document_type_slug limit 30) d), '[]'::jsonb),
         'work_history', coalesce((
           select jsonb_agg(jsonb_build_object(
                    'title', h.title, 'relationship', h.relationship_slug,
-                   'started_at', h.started_at, 'ended_at', h.ended_at)
+                   'started_at', h.started_at, 'ended_at', h.ended_at,
+                   'is_current', (h.status = 'active' and h.started_at is not null and h.ended_at is null))
                  order by h.started_at desc nulls last)
+            -- is_current: "now" only for an active context with a start and no
+            -- end; an ended or paused one without ended_at is never "now"
             from (select * from public.engagement_contexts x where x.profile_id = v_other
                    order by x.started_at desc nulls last limit 20) h), '[]'::jsonb)
       )
