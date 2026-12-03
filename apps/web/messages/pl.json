@@ -21094,11 +21094,11 @@
     "crewMembersNotShared": "CV członków brygady nie są udostępniane.",
     "fullProfile": "Otwórz pełne Living CV",
     "basis": {
-      "demand_interest": "Zainteresowany Twoim zapotrzebowaniem",
+      "demand_interest": "Zainteresowany Państwa zapotrzebowaniem",
       "scouting": "Skontaktował się w sprawie swojego zapotrzebowania",
-      "service_request": "Zamówił Twoją usługę",
-      "booking": "Zarezerwował Cię",
-      "team_offer": "Zaoferował brygadę do Twojego zapotrzebowania"
+      "service_request": "Zamówił Państwa usługę",
+      "booking": "Zarezerwował Państwa",
+      "team_offer": "Zaoferował brygadę do Państwa zapotrzebowania"
     }
   }
 }

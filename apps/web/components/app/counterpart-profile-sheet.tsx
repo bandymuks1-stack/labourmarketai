@@ -134,7 +134,7 @@ export function CounterpartProfileSheet({
                     <a
                       href={content.fullProfile.href}
                       target="_blank"
-                      rel="noopener"
+                      rel="noopener noreferrer"
                       className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-3 text-xs font-medium text-brand-blue hover:border-brand-blue"
                       data-testid="counterpart-profile-full"
                     >
