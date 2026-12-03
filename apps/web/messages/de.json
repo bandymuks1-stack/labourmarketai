@@ -7378,7 +7378,8 @@
     },
     "sections": {
       "unread": "Ungelesen",
-      "earlier": "Früher"
+      "earlier": "Früher",
+      "unreadUnknown": "Welche Unterhaltungen neue Nachrichten haben, konnte gerade nicht geprüft werden."
     },
     "priority": {
       "awaitingYou": "Wartet auf Ihre Antwort",

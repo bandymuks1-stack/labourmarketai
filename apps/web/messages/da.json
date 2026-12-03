@@ -6917,7 +6917,8 @@
     },
     "sections": {
       "unread": "Ulæste",
-      "earlier": "Tidligere"
+      "earlier": "Tidligere",
+      "unreadUnknown": "Det kunne ikke kontrolleres lige nu, hvilke samtaler der har nye beskeder."
     },
     "priority": {
       "awaitingYou": "Afventer dit svar",

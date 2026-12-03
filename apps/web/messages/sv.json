@@ -7374,7 +7374,8 @@
     },
     "sections": {
       "unread": "Olästa",
-      "earlier": "Tidigare"
+      "earlier": "Tidigare",
+      "unreadUnknown": "Det gick inte att kontrollera vilka konversationer som har nya meddelanden just nu."
     },
     "priority": {
       "awaitingYou": "Väntar på ditt svar",

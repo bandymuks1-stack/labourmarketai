@@ -7378,7 +7378,8 @@
     },
     "sections": {
       "unread": "Ongelezen",
-      "earlier": "Eerder"
+      "earlier": "Eerder",
+      "unreadUnknown": "Op dit moment kon niet worden gecontroleerd welke gesprekken nieuwe berichten hebben."
     },
     "priority": {
       "awaitingYou": "Wacht op uw antwoord",
