@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { projectsCapped, type WorkerProjectsData } from "../../../mobile/src/capability-shapes";
+import { projectsCapped } from "../../../mobile/src/projects-capped";
 
 /**
  * `worker.projects.list` caps the projects it names (WORKER_PROJECTS_CHAT_LIMIT,
@@ -15,9 +15,8 @@ const REPO = join(__dirname, "..", "..", "..", "..");
 const loader = readFileSync(join(REPO, "apps/web/lib/conversation/worker-projects.ts"), "utf8");
 const screen = readFileSync(join(REPO, "apps/mobile/app/(shell)/projects.tsx"), "utf8");
 
-type Ok = Extract<WorkerProjectsData, { kind: "ok" }>;
 const project = (id: string, assignmentStatus: "active" | "ended") =>
-  ({ projectId: id, title: id, place: null, assignmentStatus, asks: [], instruction: null }) as Ok["projects"][number];
+  ({ projectId: id, title: id, place: null, assignmentStatus, asks: [], instruction: null });
 
 describe("the capped project list says when projects are left out", () => {
   it("the read sends every project's count, ended included", () => {
