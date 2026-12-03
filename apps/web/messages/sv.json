@@ -10262,6 +10262,7 @@
       "privateHint": "Det du sparar är privat för ditt konto – företaget ser aldrig vem som sparade annonsen.",
       "sectionTitle": "Sparade möjligheter",
       "noLongerOpen": "Sparade tidigare men inte längre öppna på tavlan: {count}",
+      "unreadable": "Dina sparade jobbannonser kunde inte läsas in just nu.",
       "error": "Din sparade lista kunde inte uppdateras. Försök igen."
     },
     "recent": {

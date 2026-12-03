@@ -10262,6 +10262,7 @@
       "privateHint": "Das Speichern ist privat in Ihrem Konto — das Unternehmen sieht nie, wer seine Anzeige gespeichert hat.",
       "sectionTitle": "Gespeicherte Chancen",
       "noLongerOpen": "Früher gespeichert, aber auf dem Board nicht mehr offen: {count}",
+      "unreadable": "Deine gespeicherten Stellenanzeigen konnten gerade nicht geladen werden.",
       "error": "Ihre gespeicherte Liste konnte nicht aktualisiert werden. Bitte erneut versuchen."
     },
     "recent": {

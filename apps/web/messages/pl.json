@@ -10262,6 +10262,7 @@
       "privateHint": "Zapisywanie jest prywatne dla Państwa konta — firma nigdy nie widzi, kto zapisał jej ogłoszenie.",
       "sectionTitle": "Zapisane możliwości",
       "noLongerOpen": "Zapisane wcześniej, ale już nieaktywne na tablicy: {count}",
+      "unreadable": "Nie udało się teraz wczytać zapisanych ogłoszeń o pracę.",
       "error": "Nie udało się zaktualizować listy zapisanych. Proszę spróbować ponownie."
     },
     "recent": {

@@ -2106,7 +2106,8 @@ export default async function OpportunitiesPage({
                 {result.capabilities.savedAvailable &&
                 (savedLive.length > 0 ||
                   savedStaleCount > 0 ||
-                  result.savedVacancies.length > 0) ? (
+                  result.savedVacancies.length > 0 ||
+                  !result.savedVacanciesReadable) ? (
                   <section
                     className="flex flex-col gap-2 rounded-lg border border-ink-600 bg-ink-800/30 p-4"
                     id="opportunities-saved"
@@ -2175,6 +2176,17 @@ export default async function OpportunitiesPage({
                           </li>
                         ))}
                       </ul>
+                    ) : null}
+                    {!result.savedVacanciesReadable ? (
+                      /* The saved ads could not be read: say so, never let
+                         the list read as "no saved ads" (decision 0022). */
+                      <p
+                        role="status"
+                        className="text-basis text-text-muted"
+                        data-testid="opportunities-saved-vacancies-unreadable"
+                      >
+                        {t("saved.unreadable")}
+                      </p>
                     ) : null}
                     {savedStaleCount > 0 ? (
                       /* One honest line — the demand behind these saves is
