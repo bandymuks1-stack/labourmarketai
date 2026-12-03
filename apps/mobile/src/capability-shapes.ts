@@ -541,8 +541,17 @@ export type WorkerProjectsData =
       readonly kind: "ok";
       readonly projects: readonly WorkerProject[];
       readonly activeCount: number;
+      /** Every project, active and ended. Absent from an older server. */
+      readonly totalCount?: number;
     }
   | { readonly kind: "empty" };
+
+/** Whether the capped list leaves projects out, ended ones included. An older
+ *  server sends no total: then only the active count can tell. */
+export function projectsCapped(data: Extract<WorkerProjectsData, { kind: "ok" }>): boolean {
+  if (typeof data.totalCount === "number") return data.totalCount > data.projects.length;
+  return data.activeCount > data.projects.filter((p) => p.assignmentStatus === "active").length;
+}
 
 // ── offers: proposals and invitations addressed to me ─────────────────────
 // booking.list and invitations.list are the web pages' own reads; the answer
