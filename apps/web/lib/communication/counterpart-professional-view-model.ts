@@ -82,6 +82,7 @@ export interface CounterpartPerson {
     relationship: string | null;
     startedAt: string | null;
     endedAt: string | null;
+    isCurrent: boolean;
   }[];
 }
 
@@ -184,6 +185,7 @@ function parsePerson(raw: unknown): CounterpartPerson | null {
       relationship: str(h.relationship, 80),
       startedAt: str(h.started_at, 32),
       endedAt: str(h.ended_at, 32),
+      isCurrent: h.is_current === true,
     })),
   };
 }

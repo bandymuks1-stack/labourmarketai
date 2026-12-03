@@ -124,6 +124,11 @@ describe("server side: the SQL projection carries no contact field", () => {
     }
   });
 
+  it("lists only documents the person holds, and 'now' only for an active context", () => {
+    expect(sql).toMatch(/x.worker_id = w.ids+and x.status = 'ready's+and x.verification is distinct from 'rejected'/);
+    expect(sql).toMatch(/'is_current', (h.status = 'active' and h.started_at is not null and h.ended_at is null)/);
+  });
+
   it("never returns the counterpart's profile id; the worker id only under can_view_worker", () => {
     for (const { key, expr } of pairs) {
       // a profile id may FILTER a list (`where x.profile_id = v_other`), never be a value
