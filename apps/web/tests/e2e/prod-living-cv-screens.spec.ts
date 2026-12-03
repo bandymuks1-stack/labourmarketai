@@ -322,8 +322,57 @@ async function confirmAsEmployer(entryId: string): Promise<void> {
   if (outcome !== "approved") throw new Error("confirmation refused");
 }
 
-/** What the CV's overview shows, read in the worker's own session (never printed). */
-async function cvReading(page: Page, entryId: string | null): Promise<{ evidenceTotal: string | null; evidencedSkills: number; entryBacksSkill: boolean }> {
+/** The skills THIS entry is linked to (journal_entry_skills), read through the worker's own session. */
+async function entrySkillSlugs(token: string, entryId: string): Promise<string[]> {
+  const r = await qaApi(`/rest/v1/journal_entry_skills?select=skills(slug)&journal_entry_id=eq.${encodeURIComponent(entryId)}`, token);
+  if (r.status !== 200) throw new Error("figures unreadable");
+  const rows = (await r.json()) as { skills: { slug: string | null } | null }[];
+  return [...new Set(rows.map((row) => row.skills?.slug).filter((slug): slug is string => !!slug))];
+}
+
+/** One skill on the Experience register: its tier and the figures the chip carries. */
+interface RegisterSkill {
+  readonly tier: string | null;
+  readonly entries: number;
+  /** Attributed plus shared hours (skillTimeReading): both grow when a linked entry is added. */
+  readonly hours: number;
+}
+
+/** The Experience block's skill register, by catalogue slug (`data-skill-slug`, page.tsx). */
+async function skillRegister(page: Page): Promise<Record<string, RegisterSkill>> {
+  await served(page, "/cv?tab=experience", "premium-living-cv");
+  return page.getByRole("main").evaluate((m) => {
+    const out: Record<string, { tier: string | null; entries: number; hours: number }> = {};
+    for (const el of m.querySelectorAll<HTMLElement>('[data-testid="cv-skills"] [data-skill-slug]')) {
+      const slug = el.getAttribute("data-skill-slug") ?? "";
+      const tier = el.closest('[data-testid^="cv-tier-"]')?.getAttribute("data-testid")?.slice("cv-tier-".length) ?? null;
+      out[slug] = {
+        tier,
+        entries: Number(el.getAttribute("data-entries") ?? "0"),
+        hours: Number(el.getAttribute("data-hours") ?? "0") + Number(el.getAttribute("data-shared-hours") ?? "0"),
+      };
+    }
+    return out;
+  });
+}
+
+interface CvReading {
+  readonly evidenceTotal: string | null;
+  readonly evidencedSkills: number;
+  readonly entryOnMap: boolean;
+  readonly entrySkills: number;
+  /** This entry's own linked skills that grew by exactly this entry: one more entry, (0, 6] h more. */
+  readonly entrySkillsGrew: number;
+  readonly entryBacksSkill: boolean;
+}
+
+/** What the CV's overview and skill register show, read in the worker's own session (never printed). */
+async function cvReading(
+  page: Page,
+  entryId: string | null,
+  entrySlugs: readonly string[],
+  registerBefore: Readonly<Record<string, RegisterSkill>>,
+): Promise<CvReading> {
   await served(page, "/cv?tab=overview", "premium-living-cv");
   const main = page.getByRole("main");
   const totalBox = main.getByTestId("cv-evidence-total").first();
@@ -334,10 +383,28 @@ async function cvReading(page: Page, entryId: string | null): Promise<{ evidence
   // A work node exists on the map only as a skill's evidence (cv-overview-analytics.tsx): this
   // run's own entry, by its id, is in the evidence-backed set.
   const entryNode = entryId ? `connection:${encodeURIComponent(`entry:${entryId}`)}` : null;
-  const entryBacksSkill = entryNode
+  const entryOnMap = entryNode
     ? (await main.locator('[data-testid="cv-work-map-node"]').evaluateAll((nodes, id) => nodes.some((n) => n.getAttribute("data-node-id") === id), entryNode))
     : false;
-  return { evidenceTotal, evidencedSkills, entryBacksSkill };
+  // The overview map is BOUNDED: at most six skills and six work examples, the newest sample of
+  // each skill first (cv-overview-analytics.tsx; SKILL_SAMPLE_LIMIT in work-intelligence.ts). A
+  // worker with many entries need not have THIS entry drawn there. So the full register (the
+  // Experience block's `cv-skills`) is read before the entry and after its confirmation: one of
+  // this entry's OWN linked skills must stand in the journal or confirmed tier and have grown by
+  // exactly this entry (one more entry, more than 0 and at most ENTRY_HOURS more hours). Earlier
+  // walks' links cannot pass it; an entry with no link (or an empty RLS read) fails it.
+  let entrySkillsGrew = 0;
+  if (entrySlugs.length > 0) {
+    const after = await skillRegister(page);
+    entrySkillsGrew = entrySlugs.filter((slug) => {
+      const a = after[slug];
+      const b = registerBefore[slug] ?? { tier: null, entries: 0, hours: 0 };
+      const grew = a ? a.hours - b.hours : 0;
+      return !!a && (a.tier === "confirmed" || a.tier === "evidence") && a.entries === b.entries + 1 && grew > 0.004 && grew <= ENTRY_HOURS + 0.01;
+    }).length;
+  }
+  const entryBacksSkill = entryOnMap || entrySkillsGrew >= 1;
+  return { evidenceTotal, evidencedSkills, entryOnMap, entrySkills: entrySlugs.length, entrySkillsGrew, entryBacksSkill };
 }
 
 interface Fact {
@@ -352,7 +419,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 0.01;
 /** The CV renders the reading's total exactly so (app/[locale]/cv/page.tsx, `premiumHours`). */
 const cvHours = (h: number) => formatDuration(roundHours(h), "hours", durationLocale(LOCALE), { splitFractions: false });
 
-function factsOf(before: Figures, recorded: Figures, after: Figures, storedHours: number, cv: Awaited<ReturnType<typeof cvReading>>): Fact[] {
+function factsOf(before: Figures, recorded: Figures, after: Figures, storedHours: number, cv: CvReading): Fact[] {
   const expectedTotal = cvHours(after.total);
   const grew = recorded.total - before.total;
   const notCountedGrew = recorded.notCounted - before.notCounted;
@@ -368,12 +435,12 @@ function factsOf(before: Figures, recorded: Figures, after: Figures, storedHours
       before.employerRecorded !== recorded.employerRecorded && recorded.employerRecorded !== null && after.employerStanding === "confirmed",
       `line ${recorded.employerRecorded === null ? "absent" : before.employerRecorded === recorded.employerRecorded ? "unchanged" : "changed"}; standing ${after.employerStanding ?? "absent"}`,
     ),
-    fact("competences: this entry backs an evidence-backed skill", cv.entryBacksSkill && cv.evidencedSkills >= 1, `entry on the skills map: ${cv.entryBacksSkill ? "yes" : "no"}; ${cv.evidencedSkills} evidence-backed skill(s)`),
+    fact("competences: this entry backs an evidence-backed skill", cv.entryBacksSkill && cv.evidencedSkills >= 1, `entry on the skills map: ${cv.entryOnMap ? "yes" : "no"}; its skills grown by this entry on the register: ${cv.entrySkillsGrew} of ${cv.entrySkills}; ${cv.evidencedSkills} evidence-backed skill(s) on the map`),
   ];
 }
 
 /** Cap reached: no write; the facts that hold without a new entry, and the cap itself as a FAIL. */
-function capFactsOf(existing: number, now: Figures, cv: Awaited<ReturnType<typeof cvReading>>): Fact[] {
+function capFactsOf(existing: number, now: Figures, cv: CvReading): Fact[] {
   const expectedTotal = cvHours(now.total);
   return [
     fact("cap reached — owner cleanup", false, `${existing} walk entries held, cap ${ENTRY_CAP}; nothing written`),
@@ -415,9 +482,9 @@ function nameWords(text: string, copy: ReadonlySet<string>): string[] {
 /** Rewrite every same-origin text body before the page sees it; load no stored images. */
 async function deidentify(ctx: BrowserContext, p: Pseudonyms, allow: ReadonlySet<string>, known: ReadonlySet<string>): Promise<void> {
   await ctx.exposeBinding("__lcvMask", (_source, texts: string[]) => texts.map((t) => maskFreeText(t, p, allow, "lt")));
-  // Fail closed: a count of unknown capitalised words, never the words.
+  // Fail closed: a count of unknown capitalised words per text, never the words.
   await ctx.exposeBinding("__lcvUnknown", (_source, texts: string[]) =>
-    texts.reduce((n, t) => n + unknownCapitalisedCount(t, p, known, "lt"), 0),
+    texts.map((t) => unknownCapitalisedCount(t, p, known, "lt")),
   );
   await ctx.route("**/*", async (route) => {
     const req = route.request();
@@ -439,6 +506,50 @@ async function deidentify(ctx: BrowserContext, p: Pseudonyms, allow: ReadonlySet
   });
 }
 
+/**
+ * The test ids the product's own source spells out (static literals and the static prefix of a
+ * template id), so a failure hint is code, never content: `cv-skill-hours-${slug}` reads
+ * "cv-skill-hours-*"; an id the source does not spell out reads "unlisted-testid".
+ */
+function staticTestIds(): { exact: Set<string>; prefixes: string[] } {
+  const web = resolve(__dirname, "..", "..");
+  const exact = new Set<string>();
+  const prefixes = new Set<string>();
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const f = join(dir, e.name);
+      if (e.isDirectory()) walk(f);
+      else if (e.name.endsWith(".tsx")) {
+        for (const line of readFileSync(f, "utf8").split("\n")) {
+          if (!/testid/i.test(line)) continue;
+          for (const m of line.matchAll(/"([a-z][a-z0-9]*(?:-[a-z0-9]+)+)"/g)) exact.add(m[1]!);
+          for (const m of line.matchAll(/`([a-z][a-z0-9-]*-)\$\{/g)) prefixes.add(m[1]!);
+        }
+      }
+    }
+  };
+  for (const d of ["app", "components"]) walk(join(web, d));
+  return { exact, prefixes: [...prefixes].sort((a, b) => b.length - a.length) };
+}
+
+const TEST_IDS = staticTestIds();
+
+/** A source from maskRendered ("t:<test id>" or "g:<tag>", then "|<attribute>") as a fixed hint. */
+function hintOf(source: string): string {
+  const [where = "", attr] = source.split("|");
+  let hint = "unlisted-testid";
+  if (where.startsWith("g:")) hint = /^[a-z][a-z0-9]*$/.test(where.slice(2)) ? where.slice(2) : "element";
+  else if (where.startsWith("t:")) {
+    const tid = where.slice(2);
+    const prefix = TEST_IDS.prefixes.find((p) => tid.startsWith(p));
+    hint = TEST_IDS.exact.has(tid) ? tid : prefix ? `${prefix}*` : "unlisted-testid";
+  } else if (where === "field" || where === "document.title") hint = where;
+  return attr && (TEXT_ATTRIBUTES as readonly string[]).includes(attr) ? `${hint}[${attr}]` : hint;
+}
+
+/** The fixed hints of maskRendered's sources: never a word of the page. */
+const hints = (sources: readonly string[]) => [...new Set(sources.map(hintOf))].slice(0, 10).join(", ");
+
 /** The attributes a screen or a screen reader shows as text. */
 const TEXT_ATTRIBUTES = ["alt", "aria-label", "title", "placeholder"] as const;
 
@@ -448,7 +559,7 @@ const TEXT_ATTRIBUTES = ["alt", "aria-label", "title", "placeholder"] as const;
  * "QA-SYNTHETIC", is the walk's own). Then masks all of them through the Node-side `maskFreeText`,
  * and the portrait's initials read "D1".
  */
-async function maskRendered(page: Page): Promise<{ unknown: number }> {
+async function maskRendered(page: Page): Promise<{ unknown: number; where: string[] }> {
   return page.evaluate(async (attrs) => {
     const skip = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"]);
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -462,8 +573,17 @@ async function maskRendered(page: Page): Promise<{ unknown: number }> {
     const attributed: Array<{ el: Element; name: string }> = [];
     for (const name of attrs) document.querySelectorAll(`[${name}]`).forEach((el) => attributed.push({ el, name }));
     const all = [...nodes.map((n) => n.data), ...fields.map((f) => f.value), document.title, ...attributed.map((a) => a.el.getAttribute(a.name) ?? "")];
-    const w = window as unknown as { __lcvMask: (t: string[]) => Promise<string[]>; __lcvUnknown: (t: string[]) => Promise<number> };
-    const unknown = await w.__lcvUnknown(all.filter((t) => !/^\s*QA-SYNTHETIC\b/.test(t)));
+    // Where each text sits: the nearest test id or the tag, mapped Node-side to a fixed hint (hintOf).
+    const place = (el: Element | null) => {
+      const tid = el?.closest("[data-testid]")?.getAttribute("data-testid");
+      return tid ? `t:${tid}` : `g:${el?.tagName.toLowerCase() ?? ""}`;
+    };
+    const sources = [...nodes.map((n) => place(n.parentElement)), ...fields.map(() => "field"), "document.title", ...attributed.map((a) => `${place(a.el)}|${a.name}`)];
+    const w = window as unknown as { __lcvMask: (t: string[]) => Promise<string[]>; __lcvUnknown: (t: string[]) => Promise<number[]> };
+    const checked = all.map((t, i) => ({ t, i })).filter(({ t }) => !/^\s*QA-SYNTHETIC\b/.test(t));
+    const counts = await w.__lcvUnknown(checked.map((c) => c.t));
+    const unknown = counts.reduce((s, n) => s + n, 0);
+    const where = [...new Set(checked.filter((_, k) => (counts[k] ?? 0) > 0).map((c) => sources[c.i]!))];
     const out = await w.__lcvMask(all);
     nodes.forEach((n, i) => {
       if (out[i] !== n.data) n.data = out[i]!;
@@ -478,7 +598,7 @@ async function maskRendered(page: Page): Promise<{ unknown: number }> {
     document.querySelectorAll('[data-testid$="-monogram"]').forEach((el) => {
       el.textContent = "D1";
     });
-    return { unknown };
+    return { unknown, where };
   }, [...TEXT_ATTRIBUTES]);
 }
 
@@ -546,8 +666,8 @@ interface ScreenResult {
 async function shoot(page: Page, p: Pseudonyms, screen: string, viewport: string, fullPage: boolean, fit: boolean): Promise<ScreenResult> {
   const file = `${screen}-${viewport}.png`;
   const fail = (reason: string): ScreenResult => ({ screen, viewport, file: null, privacy: "FAIL", layout: "n/a", status: "FAIL", reasons: [reason] });
-  const { unknown } = await maskRendered(page);
-  if (unknown > 0) return fail(`unknown capitalised words: ${unknown}; no image generated`);
+  const { unknown, where } = await maskRendered(page);
+  if (unknown > 0) return fail(`unknown capitalised words: ${unknown}; no image generated; in ${hints(where)}`);
   const gate = await isClean(page, p);
   if (!gate.clean) {
     return { screen, viewport, file: null, privacy: "FAIL", layout: "n/a", status: "FAIL", reasons: [`privacy gate: ${gate.leaks} original name tokens remain; no image generated`] };
@@ -557,7 +677,7 @@ async function shoot(page: Page, p: Pseudonyms, screen: string, viewport: string
   // The page as captured: masked again (anything rendered late) and re-scanned; not clean = discarded.
   const late = await maskRendered(page);
   const after = await isClean(page, p);
-  if (late.unknown > 0 || !after.clean) return fail(`privacy gate after capture: ${late.unknown} unknown words, ${after.leaks} name tokens; image discarded`);
+  if (late.unknown > 0 || !after.clean) return fail(`privacy gate after capture: ${late.unknown} unknown words, ${after.leaks} name tokens; image discarded; in ${hints(late.where)}`);
   writeFileSync(join(OUT, file), png, { mode: 0o600 });
   const layout = fit ? (problems.length ? "FAIL" : "PASS") : "n/a";
   return { screen, viewport, file, privacy: "PASS", layout, status: problems.length ? "FAIL" : "PASS", reasons: problems };
@@ -594,15 +714,17 @@ test("LCV. the synthetic worker's own Living CV: facts checked, then de-identifi
     const before = await at("read the figures before", () => figures(page));
     if (held >= ENTRY_CAP) {
       // Cap reached: nothing is written and nothing is deleted (owner cleanup).
-      const cv = await at("read what the Living CV shows", () => cvReading(page, null));
+      const cv = await at("read what the Living CV shows", () => cvReading(page, null, [], {}));
       facts = capFactsOf(held, before, cv);
     } else {
+      const registerBefore = await at("read the skill register before", () => skillRegister(page));
       await at("record the synthetic work", () => recordSyntheticWork(page));
       const entry = await at("read the stored entry back", () => storedEntry(workerToken));
       const recorded = await at("read the figures after recording", () => figures(page));
       await at("the synthetic employer confirms the entry", () => confirmAsEmployer(entry.id));
       const after = await at("read the figures after the confirmation", () => figures(page));
-      const cv = await at("read what the Living CV shows", () => cvReading(page, entry.id));
+      const slugs = await at("read the entry's own skills", () => entrySkillSlugs(workerToken, entry.id));
+      const cv = await at("read what the Living CV shows", () => cvReading(page, entry.id, slugs, registerBefore));
       facts = factsOf(before, recorded, after, entry.hours, cv);
     }
     // The names to de-identify, from EVERY block that is photographed.
