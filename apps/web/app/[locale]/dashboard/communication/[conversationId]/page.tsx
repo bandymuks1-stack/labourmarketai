@@ -9,6 +9,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { Lock } from "lucide-react";
 import { AdminJoinConversation } from "@/components/app/admin-join-conversation";
 import { ConversationParticipants } from "@/components/app/conversation-participants";
+import { CounterpartProfileEntry } from "@/components/app/counterpart-profile-entry";
 import { readConversationParticipants } from "@/lib/communication/conversation-participants";
 import { CommunicationComposer } from "@/components/app/communication-composer";
 import { MarkReadOnMount } from "@/components/app/mark-read-on-mount";
@@ -292,6 +293,15 @@ export default async function ConversationDetailPage({
             >
               {t(card.scopeKey)}
             </span>
+            {/* The request initiator's professional profile (owner request
+                2026-12-03) — a sheet over this thread, so the draft and the
+                messages stay as they are. Only a thread a request opened has
+                an entry; the database decides what, if anything, is shown. */}
+            {(card.sourceKey || offerContext || offerLabels.size > 0) && (
+              <Suspense fallback={null}>
+                <CounterpartProfileEntry conversationId={conversationId} locale={locale} />
+              </Suspense>
+            )}
             {card.originKey && (
               <>
                 <span aria-hidden className="text-text-muted">

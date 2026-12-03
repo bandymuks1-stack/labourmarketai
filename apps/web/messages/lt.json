@@ -21063,5 +21063,42 @@
     "notFound": "Paslauga nerasta",
     "notFoundHint": "Ši paslauga nebėra viešai prieinama.",
     "allCountries": "Visos šalys"
+  },
+  "counterpartProfile": {
+    "open": "Profesinis profilis",
+    "title": "Profesinis profilis",
+    "close": "Uždaryti",
+    "notAvailable": "Profesinis profilis dar neprieinamas.",
+    "unavailable": "Profesinio profilio nepavyko įkelti.",
+    "thin": "Profesinės informacijos užpildyta dar mažai.",
+    "professions": "Profesija",
+    "skills": "Įgūdžiai",
+    "confirmed": "patvirtinta",
+    "languages": "Kalbos",
+    "workHistory": "Darbo patirtis",
+    "current": "dabar",
+    "education": "Išsilavinimas ir kvalifikacijos",
+    "achievements": "Sertifikatai ir pasiekimai",
+    "documents": "Dokumentai",
+    "verified": "patikrintas",
+    "validUntil": "galioja iki {date}",
+    "availability": "Užimtumas",
+    "available": "Laisvas",
+    "availableFrom": "Laisvas nuo {date}",
+    "organization": "Įmonė",
+    "about": "Apie",
+    "activityAreas": "Veiklos sritys",
+    "completedProjects": "Užbaigti projektai",
+    "crew": "Pasiūlyta brigada",
+    "crewSize": "{count} žm. pasiūlymo metu",
+    "crewMembersNotShared": "Brigados narių CV nerodomi.",
+    "fullProfile": "Atidaryti visą Gyvąjį CV",
+    "basis": {
+      "demand_interest": "Domisi jūsų poreikiu",
+      "scouting": "Susisiekė dėl savo poreikio",
+      "service_request": "Užsakė jūsų paslaugą",
+      "booking": "Užsakė jus",
+      "team_offer": "Pasiūlė brigadą jūsų poreikiui"
+    }
   }
 }

@@ -20602,5 +20602,42 @@
     "notFound": "Ydelsen blev ikke fundet",
     "notFoundHint": "Denne ydelse er ikke længere offentligt tilgængelig.",
     "allCountries": "Alle lande"
+  },
+  "counterpartProfile": {
+    "open": "Faglig profil",
+    "title": "Faglig profil",
+    "close": "Luk",
+    "notAvailable": "Den faglige profil er ikke tilgængelig endnu.",
+    "unavailable": "Den faglige profil kunne ikke indlæses.",
+    "thin": "Der er endnu kun udfyldt lidt faglig information.",
+    "professions": "Fag",
+    "skills": "Færdigheder",
+    "confirmed": "bekræftet",
+    "languages": "Sprog",
+    "workHistory": "Erhvervserfaring",
+    "current": "nu",
+    "education": "Uddannelse og kvalifikationer",
+    "achievements": "Certifikater og resultater",
+    "documents": "Dokumenter",
+    "verified": "verificeret",
+    "validUntil": "gyldig til {date}",
+    "availability": "Tilgængelighed",
+    "available": "Ledig",
+    "availableFrom": "Ledig fra {date}",
+    "organization": "Virksomhed",
+    "about": "Om",
+    "activityAreas": "Aktivitetsområder",
+    "completedProjects": "Afsluttede projekter",
+    "crew": "Tilbudt sjak",
+    "crewSize": "{count} personer på tilbudstidspunktet",
+    "crewMembersNotShared": "Sjakmedlemmernes CV'er deles ikke.",
+    "fullProfile": "Åbn hele Living CV",
+    "basis": {
+      "demand_interest": "Interesseret i dit behov",
+      "scouting": "Kontaktede dig om sit behov",
+      "service_request": "Bestilte din ydelse",
+      "booking": "Bookede dig",
+      "team_offer": "Tilbød et sjak til dit behov"
+    }
   }
 }
