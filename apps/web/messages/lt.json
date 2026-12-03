@@ -6633,6 +6633,7 @@
     },
     "myProjectsTitle": "Mano projektai",
     "myProjectsEmpty": "Kol kas neturite priskirtų projektų. Kai įmonė jus priskirs, projektą matysite čia.",
+    "myProjectsUnavailable": "Šiuo metu nepavyko perskaityti jūsų projektų.",
     "myProjectsHow": "Projektas čia atsiranda, kai įmonė jus į jį priskiria arba kai priimate kvietimą prisijungti. Jūsų darbo istorija jau priklauso jums, nesvarbu, ar esate projekte.",
     "myProjectsNext": "Ką galite daryti dabar",
     "assignmentActive": "Aktyvus",

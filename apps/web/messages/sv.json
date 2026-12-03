@@ -6633,6 +6633,7 @@
     },
     "myProjectsTitle": "Mina projekt",
     "myProjectsEmpty": "Du är ännu inte tilldelad något projekt. När ett företag tilldelar dig visas projektet här.",
+    "myProjectsUnavailable": "Dina projekt kunde inte läsas just nu.",
     "myProjectsHow": "Ett projekt visas här när ett företag tilldelar dig det, eller när du tackar ja till en inbjudan att gå med i det. Din egen arbetshistorik är redan din, med eller utan projekt.",
     "myProjectsNext": "Det här kan du göra nu",
     "assignmentActive": "Aktiv",
