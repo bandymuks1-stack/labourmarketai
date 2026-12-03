@@ -7,9 +7,7 @@ import {
 } from "@/lib/timesheets/timesheets-model";
 import { getTimesheetForExport } from "@/lib/timesheets/timesheets";
 import { buildTimesheetXlsx } from "@/lib/timesheets/timesheet-xlsx";
-
-const XLSX_CONTENT_TYPE =
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+import { XLSX_CONTENT_TYPE } from "@/lib/reports/xlsx-table";
 
 /**
  * GET — download ONE timesheet as CSV with REAL hours per line (functional

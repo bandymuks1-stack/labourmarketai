@@ -1208,6 +1208,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# запис} few {# записи} many {# записів} other {# запису}}",
     "dayEmpty": "{day} — записів немає",
     "exportHours": "Завантажити години:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "тиждень",
       "2weeks": "2 тижні",
