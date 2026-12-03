@@ -239,7 +239,7 @@ async function figures(page: Page): Promise<Figures> {
     notCounted: hasTotal ? num(await total.getAttribute("data-not-counted-hours")) : 0,
     journalEntries: num(await journal.getAttribute("data-entries")),
   };
-  await served(page, "/cv?tab=experience", "cv-document-header");
+  await served(page, "/cv?tab=experience", "premium-living-cv");
   const confirmed = page.getByRole("main").getByTestId("cv-confirmed-work").filter({ visible: true });
   const confirmedEntries = (await confirmed.count()) ? num(await confirmed.first().getAttribute("data-entries")) : 0;
   const employer = await page.getByRole("main").evaluate((m, source) => {
@@ -324,7 +324,7 @@ async function confirmAsEmployer(entryId: string): Promise<void> {
 
 /** What the CV's overview shows, read in the worker's own session (never printed). */
 async function cvReading(page: Page, entryId: string | null): Promise<{ evidenceTotal: string | null; evidencedSkills: number; entryBacksSkill: boolean }> {
-  await served(page, "/cv?tab=overview", "cv-document-header");
+  await served(page, "/cv?tab=overview", "premium-living-cv");
   const main = page.getByRole("main");
   const totalBox = main.getByTestId("cv-evidence-total").first();
   const evidenceTotal = (await totalBox.count()) ? ((await totalBox.locator("span").last().textContent()) ?? "").trim() : null;
@@ -395,7 +395,7 @@ async function namesOnBlock(page: Page): Promise<{ own: string[]; organizations:
     const texts = (sel: string) =>
       [...document.querySelectorAll(sel)].map((h) => (h.textContent ?? "").trim()).filter(Boolean);
     return {
-      own: texts('[data-testid="cv-document-header"] h1'),
+      own: texts('[data-testid="cv-document-header"] h1, [data-testid="premium-cv-name"]'),
       organizations: [
         ...texts('[data-testid="cv-history-node"] > span.font-display'),
         ...texts('[data-testid="cv-organization-history-entry"], [data-testid="cv-organization-role"], [data-testid*="organization-name"], [data-testid*="org-name"]'),
@@ -608,7 +608,7 @@ test("LCV. the synthetic worker's own Living CV: facts checked, then de-identifi
     // The names to de-identify, from EVERY block that is photographed.
     for (const s of SCREENS) {
       await at(`discover the names on ${s.screen}`, async () => {
-        await served(page, s.path, "cv-document-header");
+        await served(page, s.path, "premium-living-cv");
         const w = await namesOnBlock(page);
         people.push(...w.own);
         for (const org of w.organizations) {
@@ -645,7 +645,7 @@ test("LCV. the synthetic worker's own Living CV: facts checked, then de-identifi
       for (const s of SCREENS) {
         await attempt(s.screen, vp.key, async () => {
           step = `${vp.key}: ${s.screen}`;
-          await served(view, s.path, "cv-document-header");
+          await served(view, s.path, "premium-living-cv");
           return shoot(view, p, s.screen, vp.key, s.fullPage, fit);
         });
       }

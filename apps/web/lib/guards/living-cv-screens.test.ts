@@ -125,7 +125,9 @@ describe("the walk writes only its own synthetic facts and prints no names", () 
     const screens = spec.slice(screensAt, spec.indexOf("] as const;", screensAt));
     const paths = [...screens.matchAll(/path: "([^"]+)"/g)].map((m) => m[1]);
     expect(paths).toEqual(["/cv?tab=overview", "/cv?tab=experience", "/cv?tab=reviews"]);
-    expect(spec).toMatch(/await served\(view, s\.path, "cv-document-header"\)/);
+    expect(spec).toMatch(/await served\(view, s\.path, "premium-living-cv"\)/);
+    // The hero renders on every tab; the document header sits inside the hidden experience panel.
+    expect(spec).not.toMatch(/served\([^)]*"cv-document-header"\)/);
     expect(spec).toMatch(/const expected = VIEWPORTS\.length \* SCREENS\.length/);
     // A page not served to the synthetic worker (redirect, hidden, unreadable) is a FAIL without an image.
     expect(spec).toMatch(/redirected: the page was not served to the synthetic worker/);
