@@ -7169,7 +7169,7 @@
       "buyerNote": "Spara dina kunduppgifter och samla dina förfrågningar på ett ställe"
     },
     "loopReadFailed": "Dina förfrågningar kunde inte laddas — listan kan vara ofullständig. Ladda om sidan.",
-    "requestProfileNote": "Leverantören ser din yrkesprofil (yrke, färdigheter, språk, kvalifikationer och arbetslivserfarenhet), aldrig din telefon, e-post eller adress."
+    "requestProfileNote": "Leverantören ser ditt namn och din yrkesprofil (yrke, färdigheter, språk, kvalifikationer, certifikat, dokument, arbetslivserfarenhet och tillgänglighet), aldrig din telefon, e-post eller adress."
   },
   "learning": {
     "pageTitle": "Lärande och granskning",
@@ -10503,7 +10503,7 @@
       "contacted": "Företaget markerade: kontaktad",
       "contactEmployer": "Skicka meddelande till arbetsgivaren",
       "contactError": "Konversationen kunde inte öppnas. Försök igen.",
-      "identityConsent": "När du söker ser arbetsgivaren bakom jobbet ditt namn, din profilbild och din yrkesprofil: yrke, färdigheter, språk, kvalifikationer, dokument och arbetslivserfarenhet. Din telefon, e-post och adress visas aldrig."
+      "identityConsent": "När du söker ser arbetsgivaren bakom jobbet ditt namn, din profilbild och din yrkesprofil: yrke, färdigheter, språk, kvalifikationer, certifikat, dokument, arbetslivserfarenhet och tillgänglighet. Din telefon, e-post och adress visas aldrig."
     },
     "companyVerified": "Verifierat företag",
     "structured": {

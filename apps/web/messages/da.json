@@ -6708,7 +6708,7 @@
       "buyerNote": "Gem dine kundeoplysninger, og saml dine anmodninger ét sted"
     },
     "loopReadFailed": "Dine forespørgsler kunne ikke indlæses — listen kan være ufuldstændig. Genindlæs siden.",
-    "requestProfileNote": "Udbyderen ser din faglige profil (fag, færdigheder, sprog, kvalifikationer og erhvervserfaring), aldrig din telefon, e-mail eller adresse."
+    "requestProfileNote": "Udbyderen ser dit navn og din faglige profil (fag, færdigheder, sprog, kvalifikationer, certifikater, dokumenter, erhvervserfaring og tilgængelighed), aldrig din telefon, e-mail eller adresse."
   },
   "learning": {
     "pageTitle": "Læring og gennemgang",
@@ -10042,7 +10042,7 @@
       "contacted": "Virksomheden markerede: kontaktet",
       "contactEmployer": "Send besked til arbejdsgiveren",
       "contactError": "Samtalen kunne ikke åbnes. Prøv igen.",
-      "identityConsent": "Når du søger, ser arbejdsgiveren bag jobbet dit navn, profilbillede og din faglige profil: fag, færdigheder, sprog, kvalifikationer, dokumenter og erhvervserfaring. Din telefon, e-mail og adresse vises aldrig."
+      "identityConsent": "Når du søger, ser arbejdsgiveren bag jobbet dit navn, profilbillede og din faglige profil: fag, færdigheder, sprog, kvalifikationer, certifikater, dokumenter, erhvervserfaring og tilgængelighed. Din telefon, e-mail og adresse vises aldrig."
     },
     "companyVerified": "Verificeret virksomhed",
     "structured": {

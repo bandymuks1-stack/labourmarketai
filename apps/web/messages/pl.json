@@ -7169,7 +7169,7 @@
       "buyerNote": "Zapisz dane klienta i trzymaj zapytania w jednym miejscu"
     },
     "loopReadFailed": "Nie udało się wczytać Państwa zapytań — lista może być niepełna. Proszę odświeżyć stronę.",
-    "requestProfileNote": "Usługodawca zobaczy Państwa profil zawodowy (zawód, umiejętności, języki, kwalifikacje i doświadczenie), nigdy Państwa telefonu, e-maila ani adresu."
+    "requestProfileNote": "Usługodawca zobaczy Państwa imię i profil zawodowy (zawód, umiejętności, języki, kwalifikacje, certyfikaty, dokumenty, doświadczenie i dostępność), nigdy Państwa telefonu, e-maila ani adresu."
   },
   "learning": {
     "pageTitle": "Nauka i weryfikacja",
@@ -10503,7 +10503,7 @@
       "contacted": "Firma oznaczyła: skontaktowano się",
       "contactEmployer": "Napisz do pracodawcy",
       "contactError": "Nie udało się otworzyć rozmowy. Proszę spróbować ponownie.",
-      "identityConsent": "Po wysłaniu zgłoszenia pracodawca tej oferty zobaczy Państwa imię, zdjęcie profilowe i profil zawodowy: zawód, umiejętności, języki, kwalifikacje, dokumenty i doświadczenie. Państwa telefon, e-mail i adres nigdy nie są pokazywane."
+      "identityConsent": "Po wysłaniu zgłoszenia pracodawca tej oferty zobaczy Państwa imię, zdjęcie profilowe i profil zawodowy: zawód, umiejętności, języki, kwalifikacje, certyfikaty, dokumenty, doświadczenie i dostępność. Państwa telefon, e-mail i adres nigdy nie są pokazywane."
     },
     "companyVerified": "Zweryfikowana firma",
     "structured": {

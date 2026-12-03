@@ -7169,7 +7169,7 @@
       "buyerNote": "Kundendaten speichern und Anfragen an einem Ort behalten"
     },
     "loopReadFailed": "Ihre Anfragen konnten nicht geladen werden — die Liste ist möglicherweise unvollständig. Laden Sie die Seite neu.",
-    "requestProfileNote": "Der Anbieter sieht Ihr Berufsprofil (Beruf, Fähigkeiten, Sprachen, Qualifikationen und Berufserfahrung), nie Ihre Telefonnummer, E-Mail oder Adresse."
+    "requestProfileNote": "Der Anbieter sieht Ihren Namen und Ihr Berufsprofil (Beruf, Fähigkeiten, Sprachen, Qualifikationen, Zertifikate, Dokumente, Berufserfahrung und Verfügbarkeit), nie Ihre Telefonnummer, E-Mail oder Adresse."
   },
   "learning": {
     "pageTitle": "Lernen & Überprüfung",
@@ -10503,7 +10503,7 @@
       "contacted": "Vom Unternehmen markiert: kontaktiert",
       "contactEmployer": "Arbeitgeber anschreiben",
       "contactError": "Gespräch konnte nicht geöffnet werden. Bitte erneut versuchen.",
-      "identityConsent": "Wenn Sie sich bewerben, sieht der Arbeitgeber dieser Stelle Ihren Namen, Ihr Profilfoto und Ihr Berufsprofil: Beruf, Fähigkeiten, Sprachen, Qualifikationen, Dokumente und Berufserfahrung. Telefon, E-Mail und Adresse werden nie angezeigt."
+      "identityConsent": "Wenn Sie sich bewerben, sieht der Arbeitgeber Ihren Namen, Ihr Profilfoto und Ihr Berufsprofil: Beruf, Fähigkeiten, Sprachen, Qualifikationen, Zertifikate, Dokumente, Berufserfahrung und Verfügbarkeit. Telefon, E-Mail und Adresse werden nie angezeigt."
     },
     "companyVerified": "Verifiziertes Unternehmen",
     "structured": {

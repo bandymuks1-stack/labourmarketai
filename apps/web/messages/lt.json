@@ -7169,7 +7169,7 @@
       "buyerNote": "Išsaugokite užsakovo duomenis ir laikykite užklausas vienoje vietoje"
     },
     "loopReadFailed": "Nepavyko įkelti jūsų užklausų — sąrašas gali būti nepilnas. Atnaujinkite puslapį.",
-    "requestProfileNote": "Paslaugos teikėjas matys jūsų profesinį profilį (profesiją, įgūdžius, kalbas, kvalifikacijas ir darbo patirtį), bet niekada jūsų telefono, el. pašto ar adreso."
+    "requestProfileNote": "Paslaugos teikėjas matys jūsų vardą ir profesinį profilį (profesiją, įgūdžius, kalbas, kvalifikacijas, sertifikatus, dokumentus, darbo patirtį ir užimtumą), bet niekada jūsų telefono, el. pašto ar adreso."
   },
   "learning": {
     "pageTitle": "Mokymasis ir peržiūra",
@@ -10503,7 +10503,7 @@
       "contacted": "Įmonė pažymėjo: susisiekta",
       "contactEmployer": "Parašyti darbdaviui",
       "contactError": "Nepavyko atidaryti pokalbio. Bandykite dar kartą.",
-      "identityConsent": "Pateikus paraišką, šio darbo darbdavys matys jūsų vardą, profilio nuotrauką ir profesinį profilį: profesiją, įgūdžius, kalbas, kvalifikacijas, dokumentus ir darbo patirtį. Jūsų telefonas, el. paštas ir adresas niekada nerodomi."
+      "identityConsent": "Pateikus paraišką, šio darbo darbdavys matys jūsų vardą, profilio nuotrauką ir profesinį profilį: profesiją, įgūdžius, kalbas, kvalifikacijas, sertifikatus, dokumentus, darbo patirtį ir užimtumą. Jūsų telefonas, el. paštas ir adresas niekada nerodomi."
     },
     "companyVerified": "Patikrinta įmonė",
     "structured": {

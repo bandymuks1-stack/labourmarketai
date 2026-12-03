@@ -7169,7 +7169,7 @@
       "buyerNote": "Save your customer details and keep your requests in one place"
     },
     "loopReadFailed": "Your requests could not be loaded — the list may be incomplete. Refresh the page.",
-    "requestProfileNote": "The provider will see your professional profile (profession, skills, languages, qualifications and work history), never your phone, e-mail or address."
+    "requestProfileNote": "The provider will see your name and professional profile (profession, skills, languages, qualifications, certificates, documents, work history and availability), never your phone, e-mail or address."
   },
   "learning": {
     "pageTitle": "Learning & review",
@@ -10503,7 +10503,7 @@
       "contacted": "Company marked: contacted",
       "contactEmployer": "Message the employer",
       "contactError": "Could not open the conversation. Please try again.",
-      "identityConsent": "When you apply, the employer behind this job will see your name, profile photo and professional profile: profession, skills, languages, qualifications, documents and work history. Your phone, e-mail and address are never shown."
+      "identityConsent": "When you apply, the employer behind this job will see your name, profile photo and professional profile: profession, skills, languages, qualifications, certificates, documents, work history and availability. Your phone, e-mail and address are never shown."
     },
     "companyVerified": "Verified company",
     "structured": {

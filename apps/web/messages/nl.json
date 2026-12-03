@@ -7169,7 +7169,7 @@
       "buyerNote": "Bewaar uw klantgegevens en houd uw aanvragen op één plek"
     },
     "loopReadFailed": "Uw aanvragen konden niet worden geladen — de lijst is mogelijk onvolledig. Vernieuw de pagina.",
-    "requestProfileNote": "De aanbieder ziet uw professionele profiel (beroep, vaardigheden, talen, kwalificaties en werkervaring), nooit uw telefoon, e-mail of adres."
+    "requestProfileNote": "De aanbieder ziet uw naam en professionele profiel (beroep, vaardigheden, talen, kwalificaties, certificaten, documenten, werkervaring en beschikbaarheid), nooit uw telefoon, e-mail of adres."
   },
   "learning": {
     "pageTitle": "Leren en beoordelen",
@@ -10503,7 +10503,7 @@
       "contacted": "Bedrijf markeerde: contact opgenomen",
       "contactEmployer": "Werkgever een bericht sturen",
       "contactError": "Gesprek kon niet worden geopend. Probeer het opnieuw.",
-      "identityConsent": "Als u solliciteert, ziet de werkgever achter deze vacature uw naam, profielfoto en professionele profiel: beroep, vaardigheden, talen, kwalificaties, documenten en werkervaring. Uw telefoon, e-mail en adres worden nooit getoond."
+      "identityConsent": "Als u solliciteert, ziet de werkgever uw naam, profielfoto en professionele profiel: beroep, vaardigheden, talen, kwalificaties, certificaten, documenten, werkervaring en beschikbaarheid. Uw telefoon, e-mail en adres worden nooit getoond."
     },
     "companyVerified": "Geverifieerd bedrijf",
     "structured": {
