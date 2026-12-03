@@ -541,8 +541,12 @@ export type WorkerProjectsData =
       readonly kind: "ok";
       readonly projects: readonly WorkerProject[];
       readonly activeCount: number;
+      /** Every project, active and ended. Absent from an older server. */
+      readonly totalCount?: number;
     }
   | { readonly kind: "empty" };
+
+export { projectsCapped } from "./projects-capped";
 
 // ── offers: proposals and invitations addressed to me ─────────────────────
 // booking.list and invitations.list are the web pages' own reads; the answer
