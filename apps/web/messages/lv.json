@@ -300,6 +300,7 @@
       "invalidCredentials": "[EN] Incorrect email or password.",
       "invalidEmail": "[EN] Invalid email format.",
       "passwordTooShort": "[EN] Password too short (at least {min} characters).",
+      "passwordRules": "[EN] Min. 8 characters, 1 uppercase, 1 number, 1 special (!@#$%).",
       "rateLimited": "[EN] Too many attempts. Please try again later.",
       "userAlreadyRegistered": "[EN] This email is already registered. Sign in instead.",
       "oauth": {
@@ -508,7 +509,7 @@
       "error_password_mismatch": "[EN] Passwords don't match.",
       "error_password_short": "[EN] Password must be at least {min} characters.",
       "headline": "[EN] New password",
-      "invalid_body": "[EN] This password reset link is invalid or has expired.",
+      "invalid_body": "[EN] This link is invalid or has expired, or it was opened in a different browser from the one that requested it. Open it in that browser, or request a new link here.",
       "invalid_title": "[EN] Link not valid",
       "password_label": "[EN] New password",
       "request_new": "[EN] Request a new link",

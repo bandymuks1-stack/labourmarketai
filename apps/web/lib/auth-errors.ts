@@ -14,12 +14,18 @@ export type AuthErrorInfo = {
   key:
     | "userAlreadyRegistered"
     | "passwordTooShort"
+    | "passwordRules"
     | "invalidCredentials"
     | "invalidEmail"
     | "emailNotConfirmed"
     | "rateLimited"
     | "generic";
   params?: Record<string, string | number>;
+  /** Only for `rateLimited` when the auth server named the wait itself: the
+   *  PER-ADDRESS throttle ("you can only request this after N seconds"), which
+   *  means a mail already went to this address less than a minute ago. Absent
+   *  for the project-wide e-mail limit, where nothing was sent. */
+  retryAfterSeconds?: number;
 };
 
 const DEFAULT_MIN_PASSWORD = 8;
@@ -45,10 +51,16 @@ export function mapAuthError(error: unknown): AuthErrorInfo {
     return { key: "userAlreadyRegistered" };
   }
 
-  if (code === "weak_password" || /password should be at least|password.*too short|at least \d+ characters/.test(msg)) {
-    const m = msg.match(/at least (\d+) characters/);
-    const min = m ? Number(m[1]) : DEFAULT_MIN_PASSWORD;
+  // Length is one refusal; a missing character class is another. GoTrue sends
+  // both as `weak_password`, and reading every one as "too short" told a
+  // person with a 12-character password to make it at least 8 characters.
+  const lengthMatch = msg.match(/at least (\d+) characters/);
+  if (lengthMatch || /password.*too short/.test(msg)) {
+    const min = lengthMatch ? Number(lengthMatch[1]) : DEFAULT_MIN_PASSWORD;
     return { key: "passwordTooShort", params: { min } };
+  }
+  if (code === "weak_password" || /should contain at least one character/.test(msg)) {
+    return { key: "passwordRules" };
   }
 
   if (code === "invalid_credentials" || /invalid login credentials|invalid credentials/.test(msg)) {
@@ -70,8 +82,14 @@ export function mapAuthError(error: unknown): AuthErrorInfo {
     return { key: "invalidEmail" };
   }
 
-  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit" || status === 429 || /rate limit/.test(msg)) {
-    return { key: "rateLimited" };
+  if (
+    code === "over_email_send_rate_limit" ||
+    code === "over_request_rate_limit" ||
+    status === 429 ||
+    /rate limit|only request this after/.test(msg)
+  ) {
+    const wait = msg.match(/only request this after (\d+) seconds?/);
+    return wait ? { key: "rateLimited", retryAfterSeconds: Number(wait[1]) } : { key: "rateLimited" };
   }
 
   return { key: "generic" };

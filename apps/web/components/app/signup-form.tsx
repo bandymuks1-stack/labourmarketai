@@ -38,11 +38,11 @@ import {
 } from "@/lib/telemetry/attribution";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 
+import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
+
 function isValidEmail(v: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 }
-
-const MIN_PASSWORD = 8;
 
 /** Signup form. Social OAuth (shared same-tab buttons) + email/password/
  *  confirm (`signUp`). Role is no longer picked here — it moves to
@@ -199,34 +199,37 @@ export function SignupForm({
     } catch (e) {
       console.error("[signup] resend confirmation failed:", e);
       const info = mapAuthError(e);
+      if (info.key === "rateLimited" && info.retryAfterSeconds) {
+        // The per-address throttle: a mail went to this address moments ago.
+        // That is the wait, not a failure.
+        setResendState("idle");
+        setCooldown(info.retryAfterSeconds);
+        return;
+      }
       setResendError(tErr(info.key, info.params));
       setResendState("error");
       if (info.key === "rateLimited") setCooldown(RESEND_COOLDOWN_SECONDS);
     }
   }
 
+  // ONE submission at a time. `disabled` follows a re-render, so a double tap
+  // or a double Enter could start a second signUp before it applied; the
+  // second came back "too many attempts" and replaced the check-your-email
+  // screen of the first, which had worked.
+  const submittingRef = useRef(false);
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submittingRef.current) return;
     setError(null);
     setErrorField(null);
     if (!invitation && !isValidEmail(email)) {
       fieldError("email", t("error_email"));
       return;
     }
-    if (password.length < MIN_PASSWORD) {
-      fieldError("password", t("error_password_short", { min: MIN_PASSWORD }));
-      return;
-    }
-    if (!/[A-Z]/.test(password)) {
-      fieldError("password", t("error_password_uppercase"));
-      return;
-    }
-    if (!/[0-9]/.test(password)) {
-      fieldError("password", t("error_password_number"));
-      return;
-    }
-    if (!/[^A-Za-z0-9]/.test(password)) {
-      fieldError("password", t("error_password_special"));
+    const passwordProblem = passwordRuleProblem(password);
+    if (passwordProblem) {
+      fieldError("password", t(PASSWORD_PROBLEM_KEY[passwordProblem], { min: MIN_PASSWORD }));
       return;
     }
     if (!invitation && password !== confirm) {
@@ -236,6 +239,7 @@ export function SignupForm({
     // The intake draft, if this tab has one, is bound to this email only
     // (decision 0024; lib/staffing/worker-intake-draft.ts).
     if (!invitation && nextParam && isWorkerProfileDoorNext(nextPath)) bindWorkerIntakeDraft(email);
+    submittingRef.current = true;
     setStatus("signing");
     // Registration-started conversion signal (Pre-Advertising Launch
     // Readiness v1) with first-touch campaign attribution. Fires only after
@@ -333,21 +337,28 @@ export function SignupForm({
       router.replace(onboardingPath);
     } catch (e) {
       console.error("[signup] signUp failed:", e);
-      setStatus("error");
       const info = mapAuthError(e);
+      if (info.key === "rateLimited" && info.retryAfterSeconds) {
+        // The auth server throttles PER ADDRESS only after it mailed this
+        // address under a minute ago (a second tap, a retry after a slow
+        // answer, the same person in a second tab). The link is in the inbox:
+        // say so, with the wait, instead of "too many attempts".
+        setStatus("check_email");
+        setCooldown(info.retryAfterSeconds);
+        return;
+      }
+      setStatus("error");
       setError(tErr(info.key, info.params));
       setErrorKind(
         info.key === "userAlreadyRegistered" ? "alreadyRegistered" : "generic",
       );
+    } finally {
+      submittingRef.current = false;
     }
   }
 
   const disabled = status === "signing";
-  const passwordOk =
-    password.length >= MIN_PASSWORD &&
-    /[A-Z]/.test(password) &&
-    /[0-9]/.test(password) &&
-    /[^A-Za-z0-9]/.test(password);
+  const passwordOk = passwordRuleProblem(password) === null;
 
   // Confirm-email state: signUp returned no session (Supabase "Confirm email"
   // is ON). Tell the user to verify instead of silently bouncing to login.

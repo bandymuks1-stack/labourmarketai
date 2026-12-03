@@ -187,7 +187,15 @@ async function expectNoSidewaysScroll(page: Page, where: string): Promise<void> 
 test("I-0. API: before the mailbox proof the invitation is hidden, and an anonymous caller is refused", async () => {
   const before = await invitationsForMe();
   console.info(`[invited] before the proof: unverified=${before.unverified} visible=${before.items.length}`);
-  expect(before.unverified, "a new account starts unverified (fail-closed boundary)").toBe(true);
+  // A verified account here is first a FIXTURE question: an earlier run that
+  // proved the mailbox and failed before its erasure leaves the account behind
+  // (walk 46889472482). The provision script now refuses a used account; this
+  // message names that cause before anyone reads it as a broken boundary.
+  expect(
+    before.unverified,
+    "a new account starts unverified (fail-closed boundary). If this fails, first check the account is fresh: " +
+      "an account left by an earlier run has already proved its mailbox (revoke + purge, then provision again)",
+  ).toBe(true);
   expect(before.items, "no invitation is shown to an unproved address").toHaveLength(0);
   const anon = await qaApi("/rest/v1/rpc/list_invitations_for_me_v1", null, { method: "POST", body: {} });
   console.info(`[invited] anonymous call answered ${anon.status}`);

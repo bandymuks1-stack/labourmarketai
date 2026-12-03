@@ -69,6 +69,29 @@ function defaultFilter(
   return options.filter((o) => fold(o.label).includes(q));
 }
 
+/**
+ * What a filter the person TYPED and then left (a tap outside the open panel)
+ * unambiguously names: the one row it matched, or the row whose label is
+ * exactly the typed words. Anything else is no answer — a guess is never made
+ * on the person's behalf.
+ *
+ * Why: production onboarding recorded `country_missing` as its top refusal
+ * (2026-11-22..12-03). On a phone a person typed "Lithuania" into the search
+ * field and tapped Finish; that tap closed the panel, cleared the words and
+ * sent an empty country, so Finish refused — one person pressed it seven times.
+ */
+export function typedChoice(
+  options: readonly DarkListboxOption[],
+  query: string,
+  filter: (options: readonly DarkListboxOption[], query: string) => readonly DarkListboxOption[] = defaultFilter,
+): DarkListboxOption | null {
+  const q = query.trim();
+  if (!q) return null;
+  const hits = filter(options, q).filter((o) => !o.disabled);
+  if (hits.length === 1) return hits[0];
+  return hits.find((o) => fold(o.label) === fold(q)) ?? null;
+}
+
 export function DarkListbox({
   value,
   onChange,
@@ -165,6 +188,10 @@ export function DarkListbox({
     if (!open) return;
     function onDoc(e: MouseEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        // Words typed into the filter and left are kept when they name exactly
+        // one row (see `typedChoice`); the choice is shown on the field.
+        const typed = searchable ? typedChoice(options, query, filter) : null;
+        if (typed && typed.value !== value) onChange(typed.value);
         setOpen(false);
       }
     }
@@ -177,7 +204,7 @@ export function DarkListbox({
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, searchable, options, query, filter, value, onChange]);
 
   // A fresh open starts from the whole list, and the filter is reachable
   // without a second click: the person types straight away (the owner's

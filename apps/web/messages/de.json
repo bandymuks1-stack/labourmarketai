@@ -4287,6 +4287,7 @@
     "errors": {
       "userAlreadyRegistered": "Diese E-Mail-Adresse ist bereits registriert. Melden Sie sich stattdessen an.",
       "passwordTooShort": "Passwort zu kurz (mindestens {min} Zeichen).",
+      "passwordRules": "Min. 8 Zeichen, 1 Großbuchstabe, 1 Zahl, 1 Sonderzeichen (!@#$%).",
       "invalidCredentials": "Falsche E-Mail-Adresse oder falsches Passwort.",
       "invalidEmail": "Ungültiges E-Mail-Format.",
       "rateLimited": "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
@@ -4395,7 +4396,7 @@
       "submit_label": "Passwort speichern",
       "saving": "Wird gespeichert...",
       "invalid_title": "Link ungültig",
-      "invalid_body": "Dieser Link zum Zurücksetzen des Passworts ist ungültig oder abgelaufen.",
+      "invalid_body": "Dieser Link ist ungültig oder abgelaufen, oder er wurde in einem anderen Browser geöffnet als dem, in dem Sie ihn angefordert haben. Öffnen Sie ihn in diesem Browser oder fordern Sie hier einen neuen Link an.",
       "request_new": "Neuen Link anfordern",
       "error_password_short": "Das Passwort muss mindestens {min} Zeichen lang sein.",
       "error_password_mismatch": "Die Passwörter stimmen nicht überein.",

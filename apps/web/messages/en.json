@@ -4287,6 +4287,7 @@
     "errors": {
       "userAlreadyRegistered": "This email is already registered. Sign in instead.",
       "passwordTooShort": "Password too short (at least {min} characters).",
+      "passwordRules": "Min. 8 characters, 1 uppercase, 1 number, 1 special (!@#$%).",
       "invalidCredentials": "Incorrect email or password.",
       "invalidEmail": "Invalid email format.",
       "rateLimited": "Too many attempts. Please try again later.",
@@ -4395,7 +4396,7 @@
       "submit_label": "Save password",
       "saving": "Saving...",
       "invalid_title": "Link not valid",
-      "invalid_body": "This password reset link is invalid or has expired.",
+      "invalid_body": "This link is invalid or has expired, or it was opened in a different browser from the one that requested it. Open it in that browser, or request a new link here.",
       "request_new": "Request a new link",
       "error_password_short": "Password must be at least {min} characters.",
       "error_password_mismatch": "Passwords don't match.",

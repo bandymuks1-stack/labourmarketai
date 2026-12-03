@@ -4287,6 +4287,7 @@
     "errors": {
       "userAlreadyRegistered": "Ten e-mail jest już zarejestrowany. Proszę się zalogować.",
       "passwordTooShort": "Hasło jest za krótkie (co najmniej {min} znaków).",
+      "passwordRules": "Min. 8 znaków, 1 wielka litera, 1 cyfra, 1 znak specjalny (!@#$%).",
       "invalidCredentials": "Nieprawidłowy e-mail lub hasło.",
       "invalidEmail": "Nieprawidłowy format adresu e-mail.",
       "rateLimited": "Zbyt wiele prób. Proszę spróbować ponownie później.",
@@ -4395,7 +4396,7 @@
       "submit_label": "Zapisz hasło",
       "saving": "Zapisywanie...",
       "invalid_title": "Link nieprawidłowy",
-      "invalid_body": "Ten link do resetu hasła jest nieprawidłowy lub wygasł.",
+      "invalid_body": "Ten link jest nieprawidłowy lub wygasł albo został otwarty w innej przeglądarce niż ta, w której Państwo o niego poprosili. Proszę otworzyć go w tamtej przeglądarce lub poprosić tutaj o nowy link.",
       "request_new": "Poproś o nowy link",
       "error_password_short": "Hasło musi mieć co najmniej {min} znaków.",
       "error_password_mismatch": "Hasła nie są takie same.",

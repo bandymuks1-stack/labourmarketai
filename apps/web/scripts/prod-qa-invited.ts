@@ -108,7 +108,20 @@ async function main(): Promise<void> {
 
   // 2. The account, like the fresh pair: no role, no locale, no link.
   if (existing) {
-    return console.info(`[prod-qa-invited] account already provisioned (id=${existing.id.slice(0, 8)}…). Nothing modified.`);
+    // A USED account is not a fixture (walk 46889472482, 2026-12-02): the run
+    // before it had already onboarded and proved the mailbox, then failed
+    // before its erasure, and the next walk read "unverified=false visible=1"
+    // — which looks like a broken fail-closed boundary but was the old
+    // account. Any sign-in at all means a walk already used it.
+    const { data: current, error: readError } = await admin.auth.admin.getUserById(existing.id);
+    if (readError || !current?.user) return fail(`account not readable: ${readError?.message ?? "no user"}`);
+    if (current.user.last_sign_in_at) {
+      return fail(
+        `the account (id=${existing.id.slice(0, 8)}…) was already used by an earlier walk, so it is no longer a new, ` +
+          "unverified person. Run --revoke, delete it with docs/qa/invited-worker-purge.sql, then provision again.",
+      );
+    }
+    return console.info(`[prod-qa-invited] account already provisioned and unused (id=${existing.id.slice(0, 8)}…). Nothing modified.`);
   }
   const created = await admin.auth.admin.createUser({
     email: target.email,

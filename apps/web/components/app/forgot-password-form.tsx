@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { mapAuthError } from "@/lib/auth-errors";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 
 function isValidEmail(v: string): boolean {
@@ -16,6 +17,7 @@ function isValidEmail(v: string): boolean {
  *  (even if the email isn't registered) so we don't leak account existence. */
 export function ForgotPasswordForm() {
   const t = useTranslations("auth.forgotPassword");
+  const tErr = useTranslations("auth.errors");
   const locale = useLocale();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
@@ -41,8 +43,20 @@ export function ForgotPasswordForm() {
       setStatus("sent");
     } catch (e) {
       console.error("[forgot-password] resetPasswordForEmail failed:", e);
+      const info = mapAuthError(e);
+      // The per-address throttle answers a second request within the minute:
+      // the first link is already on its way. Same screen as a send, so the
+      // answer still says nothing about whether the address has an account.
+      if (info.key === "rateLimited" && info.retryAfterSeconds) {
+        setStatus("sent");
+        return;
+      }
       setStatus("idle");
-      setError(t("error_generic"));
+      setError(
+        info.key === "rateLimited" || info.key === "invalidEmail"
+          ? tErr(info.key)
+          : t("error_generic"),
+      );
     }
   }
 

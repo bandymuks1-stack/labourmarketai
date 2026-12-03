@@ -4287,6 +4287,7 @@
     "errors": {
       "userAlreadyRegistered": "Dit e-mailadres is al geregistreerd. Log in plaats daarvan in.",
       "passwordTooShort": "Wachtwoord te kort (minimaal {min} tekens).",
+      "passwordRules": "Min. 8 tekens, 1 hoofdletter, 1 cijfer, 1 speciaal teken (!@#$%).",
       "invalidCredentials": "Onjuist e-mailadres of wachtwoord.",
       "invalidEmail": "Ongeldig e-mailformaat.",
       "rateLimited": "Te veel pogingen. Probeer het later opnieuw.",
@@ -4395,7 +4396,7 @@
       "submit_label": "Wachtwoord opslaan",
       "saving": "Opslaan...",
       "invalid_title": "Link niet geldig",
-      "invalid_body": "Deze link om uw wachtwoord te resetten is ongeldig of verlopen.",
+      "invalid_body": "Deze link is ongeldig of verlopen, of hij is geopend in een andere browser dan de browser waarin u hem hebt aangevraagd. Open hem in die browser of vraag hier een nieuwe link aan.",
       "request_new": "Nieuwe link aanvragen",
       "error_password_short": "Wachtwoord moet minimaal {min} tekens lang zijn.",
       "error_password_mismatch": "Wachtwoorden komen niet overeen.",

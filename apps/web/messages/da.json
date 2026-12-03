@@ -4282,6 +4282,7 @@
     "errors": {
       "userAlreadyRegistered": "Denne e-mail er allerede registreret. Log ind i stedet.",
       "passwordTooShort": "Adgangskoden er for kort (mindst {min} tegn).",
+      "passwordRules": "Mindst 8 tegn, 1 stort bogstav, 1 tal, 1 specialtegn (!@#$%).",
       "invalidCredentials": "Forkert e-mail eller adgangskode.",
       "invalidEmail": "Ugyldigt e-mailformat.",
       "rateLimited": "For mange forsøg. Prøv igen senere.",
@@ -4390,7 +4391,7 @@
       "submit_label": "Gem adgangskode",
       "saving": "Gemmer...",
       "invalid_title": "Linket er ikke gyldigt",
-      "invalid_body": "Dette link til nulstilling af adgangskode er ugyldigt eller udløbet.",
+      "invalid_body": "Dette link er ugyldigt eller udløbet, eller det blev åbnet i en anden browser end den, hvor du bad om det. Åbn det i den browser, eller bed om et nyt link her.",
       "request_new": "Anmod om et nyt link",
       "error_password_short": "Adgangskoden skal være på mindst {min} tegn.",
       "error_password_mismatch": "Adgangskoderne stemmer ikke overens.",

@@ -4287,6 +4287,7 @@
     "errors": {
       "userAlreadyRegistered": "Šis el. paštas jau registruotas. Prisijunkite vietoj registracijos.",
       "passwordTooShort": "Slaptažodis per trumpas (bent {min} simboliai).",
+      "passwordRules": "Bent 8 simboliai, 1 didžioji raidė, 1 skaičius, 1 specialusis (!@#$%).",
       "invalidCredentials": "Neteisingas el. paštas arba slaptažodis.",
       "invalidEmail": "Netaisyklingas el. pašto formatas.",
       "rateLimited": "Per daug bandymų. Pabandykite vėliau.",
@@ -4395,7 +4396,7 @@
       "submit_label": "Išsaugoti slaptažodį",
       "saving": "Saugoma...",
       "invalid_title": "Nuoroda negalioja",
-      "invalid_body": "Ši slaptažodžio atkūrimo nuoroda negalioja arba baigėsi jos galiojimas.",
+      "invalid_body": "Ši nuoroda negalioja arba baigėsi jos galiojimas, arba ji atidaryta kitoje naršyklėje nei ta, kurioje jos paprašėte. Atidarykite ją toje naršyklėje arba paprašykite naujos nuorodos čia.",
       "request_new": "Prašyti naujos nuorodos",
       "error_password_short": "Slaptažodį turi sudaryti bent {min} simboliai.",
       "error_password_mismatch": "Slaptažodžiai nesutampa.",

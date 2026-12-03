@@ -17,8 +17,33 @@ describe("mapAuthError", () => {
     });
     expect(info.key).toBe("passwordTooShort");
     expect(info.params).toEqual({ min: 8 });
-    // code path without a number falls back to the default minimum
-    expect(mapAuthError({ code: "weak_password" }).params).toEqual({ min: 8 });
+    expect(
+      mapAuthError({ code: "weak_password", message: "Password should be at least 10 characters." }).params,
+    ).toEqual({ min: 10 });
+  });
+
+  it("a missing character class is not called 'too short'", () => {
+    // A 12-character password refused for its character classes was told to be
+    // "at least 8 characters".
+    const info = mapAuthError({
+      code: "weak_password",
+      message:
+        "Password should contain at least one character of each: abcdefghijklmnopqrstuvwxyz, ABCDEFGHIJKLMNOPQRSTUVWXYZ, 0123456789.",
+    });
+    expect(info.key).toBe("passwordRules");
+    expect(mapAuthError({ code: "weak_password" }).key).toBe("passwordRules");
+  });
+
+  it("names the wait of the per-address throttle, and only of that one", () => {
+    const perAddress = mapAuthError({
+      code: "over_email_send_rate_limit",
+      status: 429,
+      message: "For security purposes, you can only request this after 37 seconds.",
+    });
+    expect(perAddress).toEqual({ key: "rateLimited", retryAfterSeconds: 37 });
+    // The project-wide e-mail limit: nothing was sent, no wait is promised.
+    const global = mapAuthError({ code: "over_email_send_rate_limit", status: 429, message: "email rate limit exceeded" });
+    expect(global).toEqual({ key: "rateLimited" });
   });
 
   it("maps invalid credentials and invalid email", () => {

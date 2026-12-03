@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { mapAuthError } from "@/lib/auth-errors";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 
-const MIN_PASSWORD = 8;
+import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
 
 /** Reset-password screen reached from the recovery email link. The link
  *  carries a PKCE `?code=` which we exchange for a (recovery) session, then
@@ -20,6 +20,8 @@ const MIN_PASSWORD = 8;
 export function ResetPasswordForm() {
   const t = useTranslations("auth.resetPassword");
   const tErr = useTranslations("auth.errors");
+  // The rule and its words are the sign-up form's own (lib/auth/password-rules).
+  const tRules = useTranslations("auth.signup");
   const router = useRouter();
   const [ready, setReady] = useState<"checking" | "ok" | "invalid">(
     "checking",
@@ -53,8 +55,9 @@ export function ResetPasswordForm() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-    if (password.length < MIN_PASSWORD) {
-      setError(t("error_password_short", { min: MIN_PASSWORD }));
+    const problem = passwordRuleProblem(password);
+    if (problem) {
+      setError(tRules(PASSWORD_PROBLEM_KEY[problem], { min: MIN_PASSWORD }));
       return;
     }
     if (password !== confirm) {
@@ -126,8 +129,12 @@ export function ResetPasswordForm() {
           minLength={MIN_PASSWORD}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          aria-describedby="reset-password-help"
           className={AUTH_INPUT_CLASS}
         />
+        <span id="reset-password-help" className="text-text-muted">
+          {tRules("password_help")}
+        </span>
       </label>
 
       <label className="flex flex-col gap-1.5 text-xs text-text-secondary">

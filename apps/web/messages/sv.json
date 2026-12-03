@@ -4287,6 +4287,7 @@
     "errors": {
       "userAlreadyRegistered": "Den här e-postadressen är redan registrerad. Logga in i stället.",
       "passwordTooShort": "Lösenordet är för kort (minst {min} tecken).",
+      "passwordRules": "Minst 8 tecken, 1 versal, 1 siffra, 1 specialtecken (!@#$%).",
       "invalidCredentials": "Fel e-postadress eller lösenord.",
       "invalidEmail": "Ogiltigt e-postformat.",
       "rateLimited": "För många försök. Försök igen senare.",
@@ -4395,7 +4396,7 @@
       "submit_label": "Spara lösenord",
       "saving": "Sparar...",
       "invalid_title": "Länken är inte giltig",
-      "invalid_body": "Den här länken för lösenordsåterställning är ogiltig eller har gått ut.",
+      "invalid_body": "Länken är ogiltig eller har gått ut, eller så öppnades den i en annan webbläsare än den där du begärde den. Öppna den i den webbläsaren eller begär en ny länk här.",
       "request_new": "Begär en ny länk",
       "error_password_short": "Lösenordet måste ha minst {min} tecken.",
       "error_password_mismatch": "Lösenorden stämmer inte överens.",
