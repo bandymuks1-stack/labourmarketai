@@ -30,6 +30,7 @@ import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { wouldBillForOrganization } from "@/lib/company/would-bill-for-organization";
 import { readOpenNeedsUsage } from "@/lib/billing/open-needs-usage-read";
 import { accountPlanHref } from "@/lib/navigation/account-plan-href";
+import { accountPlanNotice } from "@/lib/navigation/account-plan-view";
 import {
   NotificationPreferencesSection,
   type NotificationPreferenceRowView,
@@ -196,23 +197,32 @@ export default async function AccountPage({
   const planElsewhere =
     !!org && !(billingWorkspace?.type === "organization" && billingWorkspace.id === org);
   const planWorkspace = planElsewhere ? await getWorkspaceContext() : null;
+  const planNamedActive = !!planWorkspace && org === planWorkspace.activeWorkspaceId;
   const planCandidate =
     planWorkspace && org !== planWorkspace.activeWorkspaceId
       ? planWorkspace.workspaces.find((w) => w.kind === "organization" && w.id === org) ?? null
       : null;
   // The switch is offered only where it SHOWS that plan: the same role
   // predicate the billing subject uses. Membership alone (an engagement kept
-  // after the employer role ended) would switch into "unavailable".
-  const planVerdict = planCandidate ? await wouldBillForOrganization(planCandidate.id) : null;
-  const planTarget = planVerdict === "yes" ? planCandidate : null;
-  // A read that FAILED is not a denial (decision 0022): the role check could
-  // not be made, or the membership list came back incomplete without the
-  // named organization. Said as a read failure with "try again", never as
-  // "this workspace is unavailable to your account".
-  const planReadFailed =
-    planVerdict === "unknown" ||
-    (!!planWorkspace && !planCandidate && org !== planWorkspace.activeWorkspaceId &&
-      planWorkspace.membershipsComplete === false);
+  // after the employer role ended) would switch into "unavailable". When the
+  // named organization is already ACTIVE yet billing fell back to personal,
+  // the same check tells a real "no" from a governance read that failed.
+  const planVerdict = planCandidate
+    ? await wouldBillForOrganization(planCandidate.id)
+    : planNamedActive && org ? await wouldBillForOrganization(org) : null;
+  // A read that FAILED is not a denial (decision 0022): "try again", never
+  // "this workspace is unavailable to your account" and never the personal
+  // plan in place of the organization's (lib/navigation/account-plan-view.ts).
+  const planNotice = planWorkspace
+    ? accountPlanNotice({
+        namedIsActive: planNamedActive,
+        namedInList: !!planCandidate,
+        verdict: planVerdict,
+        membershipsComplete: planWorkspace.membershipsComplete,
+      })
+    : null;
+  const planTarget = planNotice === "switch" ? planCandidate : null;
+  const planReadFailed = planNotice === "read-failed";
   const tReview = planElsewhere ? await getTranslations("companyModel.today") : null;
   const tOpenWorkspace = planTarget ? await getTranslations("companyWorkHistory.business.workspace") : null;
   const tBillingRead = planReadFailed ? await getTranslations("accountBilling.refresh") : null;

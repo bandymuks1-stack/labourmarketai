@@ -124,11 +124,20 @@ describe("employerGateRefusal — a failed read is not 'no access'", () => {
     expect(proposeOutcomeState(res)).toBe("error");
   });
 
+  it.each(["company-missing", "ambiguous-binding"])(
+    "an infrastructure failure (%s) is the retryable error, never missing employer access",
+    (reason) => {
+      const res = employerGateRefusal(unavailable(reason));
+      expect(res?.kind).toBe("error");
+      expect(proposeOutcomeState(res)).toBe("error");
+    },
+  );
+
   it("an environment without the schema → the existing unavailable state", () => {
     expect(proposeOutcomeState(employerGateRefusal(unavailable("needs-migration")))).toBe("unavailable");
   });
 
-  it.each(["personal-workspace", "no-organization", "no-company-binding", "company-missing", "company-not-owned", "not-a-member", "ambiguous-binding", "unauthenticated"])(
+  it.each(["personal-workspace", "no-organization", "no-company-binding", "company-not-owned", "not-a-member", "unauthenticated"])(
     "a genuine absence of employer access (%s) → no_employer_access, no plan link",
     (reason) => {
       const res = employerGateRefusal(unavailable(reason));

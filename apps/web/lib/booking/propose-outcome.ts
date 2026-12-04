@@ -82,13 +82,18 @@ export function proposeOutcomeState(
  * GENUINE absence of employer access (personal space, no organization, no
  * governance role, not a member, …) is `no-employer-access`. A failed read is
  * not an answer about access (decision 0022 — a fault is never rendered as a
- * fact): `error` → the existing retryable "could not load, try again" state;
- * `needs-migration` → the existing "unavailable" state. `null` = the gate
- * passed. Labelling only — what passes the gate is unchanged.
+ * fact): the infrastructure reasons of `isEmployerContextFailure`
+ * (lib/company/employer-company-context.ts, server-only so named here) —
+ * `error`, a dangling company binding (`company-missing`), an
+ * `ambiguous-binding` — → the existing retryable "could not load, try again"
+ * state; `needs-migration` → the existing "unavailable" state. `null` = the
+ * gate passed. Labelling only — what passes the gate is unchanged.
  */
 export function employerGateRefusal(ctx: EmployerCompanyContext): BookingActionResult | null {
   if (ctx.kind === "ok") return null;
-  if (ctx.reason === "error") return { kind: "error", message: "employer context unreadable" };
+  if (ctx.reason === "error" || ctx.reason === "company-missing" || ctx.reason === "ambiguous-binding") {
+    return { kind: "error", message: "employer context unreadable" };
+  }
   if (ctx.reason === "needs-migration") return { kind: "needs-migration" };
   return { kind: "not-entitled", reason: "no-employer-access" };
 }

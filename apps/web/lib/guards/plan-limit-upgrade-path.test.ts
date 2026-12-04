@@ -118,8 +118,8 @@ describe("plan limits link to the plan of the organization that refused", () => 
     // Membership alone is not enough: an engagement kept after the employer
     // role ended would switch into "unavailable". The candidate must also pass
     // wouldBillForOrganization, the SAME gate chain resolveBillingSubject uses.
-    expect(page).toContain("planCandidate ? await wouldBillForOrganization(planCandidate.id) : null");
-    expect(page).toContain('const planTarget = planVerdict === "yes" ? planCandidate : null;');
+    expect(page).toContain("? await wouldBillForOrganization(planCandidate.id)");
+    expect(page).toContain('const planTarget = planNotice === "switch" ? planCandidate : null;');
     expect(read("lib/company/would-bill-for-organization.ts")).toMatch(
       /resolveEmployerCompanyCore\(\s*\{ supabase, userId: user\.id \},\s*\{ \.\.\.workspace, activeWorkspaceId: organizationId \},?\s*\)/,
     );
@@ -145,7 +145,7 @@ describe("plan limits link to the plan of the organization that refused", () => 
     expect(actions).toContain("employerGateRefusal(await resolveEmployerCompanyContext())");
     // Only a genuine absence is "no access"; a failed read is the retryable error.
     const gate = read("lib/booking/propose-outcome.ts");
-    expect(gate).toContain('if (ctx.reason === "error") return { kind: "error"');
+    expect(gate).toContain('if (ctx.reason === "error" || ctx.reason === "company-missing" || ctx.reason === "ambiguous-binding") {');
     expect(gate).toContain('return { kind: "not-entitled", reason: "no-employer-access" };');
     expect(actions).toContain('if (!(await hasFeature("booking_requests"))) return { kind: "not-entitled", reason: "plan" };');
     const src = read("components/app/propose-booking-button.tsx");
@@ -214,8 +214,11 @@ describe("plan limits link to the plan of the organization that refused", () => 
 
   it("a failed role / membership read on the switch check says try again, never 'unavailable' (decision 0022)", () => {
     const page = read("app/[locale]/dashboard/account/page.tsx");
-    expect(page).toContain('planVerdict === "unknown" ||');
-    expect(page).toContain("planWorkspace.membershipsComplete === false");
+    // The named organization ACTIVE but billing fell back, or another one: the
+    // SAME check decides, and the notice comes from the one pure mapping.
+    expect(page).toContain("planNamedActive && org ? await wouldBillForOrganization(org) : null");
+    expect(page).toContain('const planReadFailed = planNotice === "read-failed";');
+    expect(page).toContain("membershipsComplete: planWorkspace.membershipsComplete,");
     const fold = page.slice(page.indexOf('<Fold id="account-plan"'), page.indexOf("</Fold>"));
     const failed = fold.indexOf('testId="account-plan-workspace-read-failed"');
     expect(failed).toBeGreaterThan(-1);

@@ -24,6 +24,7 @@ import {
 import { Card } from "@/components/ui/Card";
 import { AccountBillingTaxLine } from "@/components/app/account-billing-tax-line";
 import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
+import { openNeedsUsageReading } from "@/lib/navigation/account-plan-view";
 
 /**
  * Account → billing/subscription state (commercial safe-prep v1; harvested
@@ -163,7 +164,10 @@ export async function AccountBillingSection({
       ? tPlans(ent.effectivePlanKey as never)
       : ent.effectivePlanKey
     : null;
-  const tUsage = showEffectivePlan && openNeedsUsage?.visible
+  // A count that could not be read is shown as nothing, never as "0 of 1".
+  const usageReading = openNeedsUsage ? openNeedsUsageReading(openNeedsUsage) : null;
+  const usage = usageReading?.kind === "ok" && usageReading.view.visible ? usageReading.view : null;
+  const tUsage = showEffectivePlan && usage
     ? await getTranslations("auth.dashboard.wow.demand")
     : null;
 
@@ -241,12 +245,12 @@ export async function AccountBillingSection({
                     data-plan-key={ent.effectivePlanKey}>
                     {t("planLabel")}: {effectivePlanName}
                   </p>
-                  {tUsage && openNeedsUsage?.visible ? (
+                  {tUsage && usage ? (
                     <p className="text-sm text-text-secondary" data-testid="account-billing-open-needs-usage">
                       {tUsage("openNeedUsage", {
-                        used: openNeedsUsage.used,
-                        limit: openNeedsUsage.limit,
-                        remaining: openNeedsUsage.remaining,
+                        used: usage.used,
+                        limit: usage.limit,
+                        remaining: usage.remaining,
                       })}
                     </p>
                   ) : null}

@@ -117,6 +117,13 @@ describe("the org-scoped plan view of a free organization", () => {
     expect(html).not.toContain('data-testid="account-billing-open-needs-usage"');
   });
 
+  it("a count the gate could not read (fail-closed: 0 of 1, at limit) shows no usage line, never '0 of 1 used'", async () => {
+    const html = await render(true, { visible: true, used: 0, limit: 1, remaining: 0, atLimit: true, next: "upgrade" });
+    expect(html).toContain("Plan: Organization Free");
+    expect(html).not.toContain('data-testid="account-billing-open-needs-usage"');
+    expect(html).not.toContain("0 of 1 used");
+  });
+
   it("the plain account view is unchanged: 'No subscription' and the order control", async () => {
     const html = await render(false, AT_LIMIT);
     expect(html).not.toContain('data-testid="account-billing-effective-plan"');
