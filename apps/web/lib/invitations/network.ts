@@ -279,6 +279,26 @@ export const listInvitationsForMe = cache(async function listInvitationsForMe():
   return { status: "ok", items };
 });
 
+/**
+ * ANSWERED BY THE SAME PARTNER, FOR ONE INVITATION (review round 11): the
+ * caller already accepted ANOTHER referral from this invitation's partner.
+ * Asked for THIS id (`invitation_same_source_accepted_v1`, the one definition
+ * behind the list's `same_source_accepted`), never looked up in the capped
+ * inbox. False on any failure or before the migration: the accept doors still
+ * answer `same_partner_already_accepted` themselves.
+ */
+export async function readSameSourceAccepted(invitationId: string): Promise<boolean> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await asAny(supabase).rpc("invitation_same_source_accepted_v1", {
+      p_invitation_id: invitationId,
+    });
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
 export type NetworkPerson = {
   workerId: string;
   /** Profile id — used ONLY by the permission-gated message flow (the

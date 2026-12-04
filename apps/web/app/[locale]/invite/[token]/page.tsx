@@ -22,9 +22,8 @@ import {
   isAgencyClientInvitation,
   maskEmail,
   tokenInvitationLapsed,
-  answeredBySamePartner,
 } from "@/lib/invitations/model";
-import { listInvitationsForMe } from "@/lib/invitations/network";
+import { readSameSourceAccepted } from "@/lib/invitations/network";
 import { invitationRegisteredInTime } from "@/lib/onboarding/invited-worker-context";
 import { ReferralContextReview } from "@/components/app/referral-context-review";
 import { loadReferralReviewLabels } from "@/lib/invitations/referral-review-labels";
@@ -485,17 +484,16 @@ export default async function InvitePage({
           : status === "accepted" && maxUses > 1
             ? "exhausted"
             : status;
-  // ANSWERED BY THE SAME PARTNER (review round 10): a live referral from a
-  // partner whose OTHER referral this person already accepted can only answer
-  // same_partner_already_accepted. The page says so, as the incoming list
-  // does (answeredBySamePartner over the same read, list_invitations_for_me_v1
-  // `same_source_accepted`), and offers no Accept.
-  let answeredByPartner = false;
-  if (!closed && preview.invitation_id && preview.external_source_slug) {
-    const mine = await listInvitationsForMe();
-    const row = mine.status === "ok" ? mine.items.find((i) => i.id === preview.invitation_id) : undefined;
-    answeredByPartner = row ? answeredBySamePartner(row) : false;
-  }
+  // ANSWERED BY THE SAME PARTNER (review rounds 10-11): a live referral from
+  // a partner whose OTHER referral this person already accepted can only
+  // answer same_partner_already_accepted. The page says so, as the incoming
+  // list does, and offers no Accept. Asked for THIS invitation only
+  // (readSameSourceAccepted - the same database definition as the list's
+  // `same_source_accepted`), never looked up in the capped inbox.
+  const answeredByPartner =
+    !closed && preview.invitation_id && preview.external_source_slug
+      ? await readSameSourceAccepted(preview.invitation_id)
+      : false;
   const relationshipSlug = preview.relationship_slug ?? null;
   const showReviewNotice =
     !closed &&

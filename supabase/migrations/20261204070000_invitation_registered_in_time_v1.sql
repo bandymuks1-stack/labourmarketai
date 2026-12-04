@@ -4,7 +4,7 @@
 -- needs-human-gate; the owner approves and applies.
 -- 20261204070000_invitation_registered_in_time_v1
 --
--- RED tier (needs-human-gate): adds one SECURITY DEFINER predicate, one
+-- RED tier (needs-human-gate): adds two SECURITY DEFINER predicates, one
 -- internal revival step (no client grant), re-creates five SECURITY DEFINER
 -- functions (same signatures, same grants;
 -- each guarded by its production md5 before it is replaced)
@@ -42,9 +42,11 @@
 --     external_source_slug set, no organization, max_uses = 1; status
 --     pending or expired; never accepted, revoked (every security
 --     cancellation is a revocation) or declined; its one use unspent;
---   * it is addressed to the caller's session e-mail AND that address is
---     VERIFIED now (session_email_verified_v1 - the existing mailbox-proof
---     boundary; an unverified account sees nothing);
+--   * it is addressed to the caller's session e-mail AND to the account's
+--     CURRENT e-mail (auth.users.email, lower/trim; review round 11 - a
+--     session issued before an e-mail change keeps the old claim), AND that
+--     address is VERIFIED now (session_email_verified_v1 - the existing
+--     mailbox-proof boundary; an unverified account sees nothing);
 --   * the caller's account was created BEFORE the referral's expires_at
 --     (registered while it was live), AND - for EVERY account, whenever it
 --     was opened - the account holds a PROOF OF THIS ADDRESS older than the
@@ -60,9 +62,8 @@
 --         the creation of the account's FIRST identity, a Google identity
 --         carrying exactly that address, verified (review round 5) - and ONLY
 --         when the account was created on/after the invitation was created
---         (review round 7: a MISTYPED Gmail address that did not exist at
---         send time can later be adopted by an older Google account; an
---         account that existed before the invitation needs the mailbox proof).
+--         (review round 7; an account that existed before the invitation
+--         needs the mailbox proof).
 --     The signup (e-mail) identity is NOT a proof (review round 4): it is
 --     created at registration, before the address is confirmed, so a person
 --     who registered before the lapse and first proved the address after it
@@ -77,22 +78,13 @@
 --     existing or previously used address"; an old one "will remain as your
 --     alternate email and no one else can use it. Even if you delete your
 --     Google Account, no one can use your old Google Account email").
---     A RENAME of a Google account to a NEW gmail.com address (review rounds
---     6 and 7): the new address never existed before, yet a partner may have
---     MISTYPED it into an invitation. An account that already existed when
---     the invitation was created could adopt that address later and revive a
---     referral meant for someone else, so the Google proof counts only for an
---     account created on/after the invitation (u.created_at >= i.created_at);
---     an older account needs the mailbox proof. An account opened after the
---     invitation under a Gmail address that existed then is that address's
---     one lifetime holder. Residual case: see OWNER DECISION PENDING
---     above. A Google Workspace domain (whose admin can rename or reissue
---     a mailbox) and every LinkedIn identity need the mailbox proof instead.
+--     The Google proof counts only for an account created on/after the
+--     invitation (u.created_at >= i.created_at; review rounds 6 and 7); an
+--     older account needs the mailbox proof. Google branch: owner decision
+--     pending (see above). A Google Workspace domain and every LinkedIn
+--     identity need the mailbox proof instead.
 --     TRADE-OFF: a person on such a domain who signed up with the provider
 --     and never completed the e-mail proof before the lapse is not revived.
---     Owner-operational risks, outside this rule: an admin changing an account's e-mail, an
---     auto-confirm setting, and a re-run of a verification backfill (which
---     would write verified_at later, never earlier - it can only refuse).
 --     Why: an address can change hands. An account opened while the referral
 --     was live under ANOTHER address, which proves the invited (reassigned)
 --     mailbox only after the lapse, never revives the referral and never
@@ -181,7 +173,12 @@
 --     revoke never overwrites an acceptance that committed first. Same
 --     callers as before (inviter, admin, organization authority).
 --
--- PRIVILEGES: authenticated EXECUTE on the new predicate; anon/public none.
+--   * invitation_same_source_accepted_v1(uuid) (new, read-only, review round
+--     11): the `same_source_accepted` answer for ONE invitation addressed to
+--     the caller; the list's field calls it (one definition).
+--
+-- PRIVILEGES: authenticated EXECUTE on the two new read-only predicates;
+-- anon/public none.
 -- The trigger function and the revival step are not callable by
 -- anon/authenticated. The five
 -- re-created functions keep exactly their production grants.
@@ -248,6 +245,12 @@ as $$
        and i.use_count < i.max_uses
        and i.expires_at is not null
        and lower(i.invited_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+       -- THE ACCOUNT'S CURRENT ADDRESS TOO (review round 11): a session issued
+       -- before an e-mail change still carries the old address in its JWT;
+       -- the invitation must be addressed to BOTH the session e-mail and the
+       -- account's current auth.users e-mail.
+       and lower(trim(i.invited_email)) = lower(trim(coalesce(auth.jwt() ->> 'email', '')))
+       and lower(trim(i.invited_email)) = lower(trim(coalesce(u.email, '')))
        and public.session_email_verified_v1()
        and u.created_at < i.expires_at
        -- PROOF OF THE INVITED ADDRESS BEFORE THE LAPSE (every account; see
@@ -277,12 +280,8 @@ as $$
              -- Google Workspace domain, any LinkedIn identity - needs the
              -- mailbox proof (email_verifications_v1) from before the lapse.
              -- ONLY AN ACCOUNT OPENED ON/AFTER THE INVITATION WAS CREATED
-             -- (review round 7): a partner may MISTYPE a Gmail address that
-             -- did not exist when it was sent; a Google account that existed
-             -- before the invitation may adopt that new address later, and
-             -- its identity created_at (older than the lapse) would revive a
-             -- referral meant for someone else. An account that predates the
-             -- invitation needs the mailbox proof above instead.
+             -- (review round 7); an account that predates the invitation
+             -- needs the mailbox proof above instead.
              (select min(ai.created_at)
                 from auth.identities ai
                where ai.user_id = u.id
@@ -334,6 +333,41 @@ $$;
 
 revoke all on function public.invitation_registered_in_time_v1(uuid) from public, anon;
 grant execute on function public.invitation_registered_in_time_v1(uuid) to authenticated;
+
+-- ANSWERED BY THE SAME PARTNER, FOR ONE ROW (review round 11): the caller
+-- already accepted ANOTHER referral from the partner of this invitation. The
+-- one definition behind list_invitations_for_me_v1 `same_source_accepted`,
+-- and asked for ONE id by the invitation page (a row past the list's 50-row
+-- cap is never assumed unanswered). Read-only; false unless the invitation
+-- is a partner row addressed to the caller's verified session e-mail.
+create or replace function public.invitation_same_source_accepted_v1(p_invitation_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce((
+    select true
+      from public.invitations i
+     where i.id = p_invitation_id
+       and i.external_source_slug is not null
+       and lower(i.invited_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+       and public.session_email_verified_v1()
+       and exists (
+             select 1
+               from public.invitation_acceptances a
+               join public.invitations s on s.id = a.invitation_id
+              where a.profile_id = auth.uid()
+                and a.decision = 'accepted'
+                and s.id <> i.id
+                and s.external_source_slug = i.external_source_slug)
+     limit 1
+  ), false);
+$$;
+
+revoke all on function public.invitation_same_source_accepted_v1(uuid) from public, anon;
+grant execute on function public.invitation_same_source_accepted_v1(uuid) to authenticated;
 
 -- onboarded_at is written only by the completion path: the signed-in user
 -- cannot set, change or clear it on their own row (insert or update).
@@ -402,15 +436,9 @@ begin
         'inviter_name', (select pr.full_name from public.profiles pr
                           where pr.id = i.inviter_profile_id),
         -- The caller already accepted ANOTHER referral from this partner:
-        -- the app never auto-accepts this one (20261204070000).
-        'same_source_accepted', (i.external_source_slug is not null and exists (
-                                   select 1
-                                     from public.invitation_acceptances a
-                                     join public.invitations s on s.id = a.invitation_id
-                                    where a.profile_id = uid
-                                      and a.decision = 'accepted'
-                                      and s.id <> i.id
-                                      and s.external_source_slug = i.external_source_slug)),
+        -- the app never auto-accepts this one (20261204070000). One
+        -- definition: invitation_same_source_accepted_v1.
+        'same_source_accepted', public.invitation_same_source_accepted_v1(i.id),
         -- The LAST day it can be accepted, decided HERE, by the database
         -- clock (review round 6): a live row's own date; a row listed only
         -- because it is registered in time (it is past its date), the end of

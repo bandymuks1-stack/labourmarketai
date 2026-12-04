@@ -600,6 +600,10 @@ export function addressedReferralImpliesWorker(item: {
  * (`invitationImpliesWorkerContext`), and that needs the source slug — a
  * missing inviter name proves nothing (an inviter may simply have no name).
  */
+/** The most rows `list_invitations_for_me_v1` returns (its `limit 50`). A
+ *  read that holds this many may have left rows out. */
+export const INCOMING_INVITATIONS_LIMIT = 50;
+
 export function pickAddressedJoinPlatform<
   T extends {
     id: string;
@@ -609,7 +613,16 @@ export function pickAddressedJoinPlatform<
     expiresAt?: string | null;
     sameSourceAccepted?: boolean | null;
   },
->(items: readonly T[], now: number = Date.now()): T | null {
+>(
+  items: readonly T[],
+  now: number = Date.now(),
+  listCapped: boolean = items.length >= INCOMING_INVITATIONS_LIMIT,
+): T | null {
+  // A CAPPED READ IS NOT THE WHOLE SET (review round 11): the inbox read stops
+  // at 50 rows, so a full read may have left out a live row or a sibling that
+  // makes the choice ambiguous. Nothing is taken on the person's behalf then;
+  // each invitation stays on its own page, as for any unresolved choice.
+  if (listCapped) return null;
   const all = items.filter((i) => i.invitationType === "join_platform");
   // LIVE BEFORE REVIVED (2026-12-04): a referral past its date is listed only
   // when the person registered for it in time (invitation_registered_in_time_v1).

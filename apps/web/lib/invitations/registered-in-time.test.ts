@@ -10,6 +10,7 @@ import {
 
 import {
   answeredBySamePartner,
+  INCOMING_INVITATIONS_LIMIT,
   inviteTokenFromNextPath,
   nextNamesInviteLink,
   pickAddressedJoinPlatform,
@@ -239,8 +240,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     // Google never reassigns (review round 5); LinkedIn and every other
     // domain need the mailbox proof.
     // Review round 7: the Google proof counts only for an account created
-    // on/after the invitation (a mistyped Gmail address adopted later by an
-    // older account); it is a condition of the Google branch only.
+    // on/after the invitation; it is a condition of the Google branch only.
     expect(helper).toMatch(/where ai\.user_id = u\.id\s+and u\.created_at >= i\.created_at\s+and ai\.provider = 'google'/);
     expect(helper.match(/u\.created_at >= i\.created_at/g)).toHaveLength(1);
     expect(helper).toMatch(/and ai\.provider = 'google'\s+and split_part\(lower\(i\.invited_email\), '@', 2\) in \('gmail\.com', 'googlemail\.com'\)/);
@@ -261,7 +261,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(helper).toMatch(/and i\.max_uses = 1/);
     expect(helper).toMatch(/and s\.external_source_slug = i\.external_source_slug\)/);
     const list = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.list_invitations_for_me_v1"));
-    expect(list).toMatch(/'same_source_accepted', \(i\.external_source_slug is not null and exists \(/);
+    expect(list).toMatch(/'same_source_accepted', public\.invitation_same_source_accepted_v1\(i\.id\),/);
   });
 
   it("anon and public get nothing; the re-created functions keep authenticated only", () => {
@@ -679,13 +679,33 @@ describe("the Google branch residual is an owner decision (review rounds 8 and 1
   });
 });
 
-describe("a live referral answered by the same partner on the invite page (review round 10)", () => {
+describe("a live referral answered by the same partner on the invite page (review rounds 10-11)", () => {
   const page = read("app/[locale]/invite/[token]/page.tsx");
 
-  it("the page decides it with the list's helper over the list's read, for this invitation only", () => {
-    expect(page).toMatch(/import \{ listInvitationsForMe \} from "@\/lib\/invitations\/network"/);
-    expect(page).toMatch(/mine\.items\.find\(\(i\) => i\.id === preview\.invitation_id\)/);
-    expect(page).toMatch(/answeredByPartner = row \? answeredBySamePartner\(row\) : false/);
+  it("the page asks the database for THIS invitation, never the capped inbox (round 11)", () => {
+    expect(page).toMatch(/import \{ readSameSourceAccepted \} from "@\/lib\/invitations\/network"/);
+    expect(page).toMatch(/\? await readSameSourceAccepted\(preview\.invitation_id\)/);
+    expect(page).not.toMatch(/listInvitationsForMe/);
+    expect(page).not.toMatch(/mine\.items\.find/);
+    const network = read("lib/invitations/network.ts");
+    expect(network).toMatch(/rpc\("invitation_same_source_accepted_v1", \{\s+p_invitation_id: invitationId,/);
+    expect(read("lib/security/canonical-authenticated-rpcs.ts")).toContain('"invitation_same_source_accepted_v1"');
+  });
+
+  it("one definition: the list's field and the one-row read are the same function (round 11)", () => {
+    const fn = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.invitation_same_source_accepted_v1"),
+      MIGRATION.indexOf("grant execute on function public.invitation_same_source_accepted_v1"),
+    );
+    expect(fn).toMatch(/lower\(i\.invited_email\) = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\)/);
+    expect(fn).toMatch(/and public\.session_email_verified_v1\(\)/);
+    expect(fn).toMatch(/where a\.profile_id = auth\.uid\(\)\s+and a\.decision = 'accepted'\s+and s\.id <> i\.id/);
+    expect(MIGRATION).toMatch(/revoke all on function public\.invitation_same_source_accepted_v1\(uuid\) from public, anon;/);
+    expect(ROLLBACK).toContain("drop function if exists public.invitation_same_source_accepted_v1(uuid);");
+    // The list is restored before the helper it calls is dropped.
+    expect(ROLLBACK.indexOf("drop function if exists public.invitation_same_source_accepted_v1(uuid);")).toBeGreaterThan(
+      ROLLBACK.indexOf("create or replace function public.list_invitations_for_me_v1"),
+    );
   });
 
   it("it renders the same_partner_already_accepted notice and no Accept", () => {
@@ -700,5 +720,58 @@ describe("a live referral answered by the same partner on the invite page (revie
     // It comes before the open-invitation branch that holds the Accept form.
     expect(start).toBeLessThan(page.indexOf('data-testid="invite-accept"'));
     expect(page).toMatch(/\{!closed && !answeredByPartner && \(/);
+  });
+});
+
+describe("a capped inbox is not the whole candidate set (review round 11)", () => {
+  const many = (n: number) =>
+    Array.from({ length: n }, (_, k) => ({
+      ...row({ id: `t-${k}`, invitationType: "join_team" }),
+    }));
+
+  it("the limit is the database's limit 50", () => {
+    expect(INCOMING_INVITATIONS_LIMIT).toBe(50);
+    const list = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.list_invitations_for_me_v1"));
+    expect(list).toMatch(/limit 50\b/);
+  });
+
+  it("a full (capped) read never auto-picks, even with exactly one join_platform row", () => {
+    const items = [...many(INCOMING_INVITATIONS_LIMIT - 1), row({ id: "only" })];
+    expect(items).toHaveLength(INCOMING_INVITATIONS_LIMIT);
+    expect(pickAddressedJoinPlatform(items)).toBeNull();
+  });
+
+  it("below the cap the same single row is still picked", () => {
+    const items = [...many(INCOMING_INVITATIONS_LIMIT - 2), row({ id: "only" })];
+    expect(pickAddressedJoinPlatform(items)?.id).toBe("only");
+  });
+
+  it("an explicit capped flag wins over the row count", () => {
+    expect(pickAddressedJoinPlatform([row({ id: "only" })], Date.now(), true)).toBeNull();
+  });
+});
+
+describe("the revival matches the account's CURRENT e-mail too (review round 11)", () => {
+  const helper = MIGRATION.slice(
+    MIGRATION.indexOf("create or replace function public.invitation_registered_in_time_v1"),
+    MIGRATION.indexOf("revoke all on function public.invitation_registered_in_time_v1"),
+  );
+
+  it("the invited address equals BOTH the session claim and auth.users.email (lower/trim)", () => {
+    expect(helper).toMatch(
+      /and lower\(trim\(i\.invited_email\)\) = lower\(trim\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\)\)/,
+    );
+    expect(helper).toMatch(/and lower\(trim\(i\.invited_email\)\) = lower\(trim\(coalesce\(u\.email, ''\)\)\)/);
+    expect(helper).toMatch(/join auth\.users u on u\.id = auth\.uid\(\)/);
+  });
+});
+
+describe("the public header keeps only the neutral owner-decision line (review round 11)", () => {
+  it("no failure-scenario walkthrough for the Google branch", () => {
+    expect(MIGRATION).not.toMatch(/MISTYP|mistyp/);
+    expect(MIGRATION).not.toMatch(/meant for someone else/);
+    expect(MIGRATION).not.toMatch(/lifetime holder/);
+    expect(MIGRATION).not.toMatch(/Owner-operational risks/);
+    expect(MIGRATION).toMatch(/Google branch: owner decision\s+(--\s+)?pending/);
   });
 });
