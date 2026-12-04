@@ -257,9 +257,14 @@ describe("P5 — DB uniqueness + status-guarded writes protect against concurren
 // ─── P6 amount authority ────────────────────────────────────────────────────
 
 describe("P6 — amount authority: the server resolves the price; the browser never supplies one", () => {
-  it("the checkout body is strict and carries only planKey", () => {
+  it("the checkout body is strict and carries only planKey (+ the displayed workspace, which can only refuse)", () => {
     const route = read("app/api/billing/test-checkout/route.ts");
-    expect(route).toMatch(/z\.object\(\{ planKey: z\.string\(\)\.min\(1\)\.max\(40\) \}\)\.strict\(\)/);
+    // `expectedWorkspaceId` is the stale-screen binding (isStaleDisplayedWorkspace):
+    // never a price, subject or organization.
+    expect(route).toMatch(
+      /z\.object\(\{ planKey: z\.string\(\)\.min\(1\)\.max\(40\), expectedWorkspaceId: z\.string\(\)\.min\(1\)\.max\(64\)\.optional\(\) \}\)\.strict\(\)/,
+    );
+    expect(route).toContain("await isStaleDisplayedWorkspace(parsed.data.expectedWorkspaceId)");
     expect(route).not.toMatch(/priceId\s*:\s*z\./);
     expect(route).not.toMatch(/amount/i);
     expect(route).toMatch(/const priceId = testPriceIdFor\(planKey\)/);

@@ -50,9 +50,7 @@ export const dynamic = "force-dynamic";
 // client's only input is the plan key. `expectedWorkspaceId` is the workspace
 // the screen DISPLAYED: never authority, it can only refuse a stale screen
 // (`isStaleDisplayedWorkspace`) before anything runs.
-const Schema = z
-  .object({ planKey: z.string().min(1).max(40), expectedWorkspaceId: z.string().min(1).max(64).optional() })
-  .strict();
+const Schema = z.object({ planKey: z.string().min(1).max(40), expectedWorkspaceId: z.string().min(1).max(64).optional() }).strict();
 
 export async function POST(req: Request) {
   let raw: unknown;
