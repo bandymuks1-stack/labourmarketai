@@ -243,7 +243,13 @@ export function ReservationNotice({
       <p className="text-xs font-semibold text-state-warning">{labels.reservationCollidesTitle}</p>
       <ul className="flex flex-col gap-0.5">
         {verdict.collisions.map((c) => (
-          <li key={`${c.source}:${c.sourceId}`} className="text-xs text-text-secondary">
+          <li
+            key={`${c.source}:${c.sourceId}`}
+            className="text-xs text-text-secondary"
+            data-collision-kind={c.source}
+            data-overlap-start={c.overlapStart}
+            data-overlap-end={c.overlapEnd}
+          >
             <span className="font-mono uppercase tracking-label text-text-muted">
               {labels.reservationSource[c.source]}
             </span>{" "}
@@ -267,6 +273,7 @@ export function ReservationNotice({
                   disabled={busy}
                   onClick={() => onSwap(a.profileId)}
                   data-testid="assign-reservation-swap"
+                  data-profile-id={a.profileId}
                   variant="secondary"
                   size="sm"
                   className="min-h-11"

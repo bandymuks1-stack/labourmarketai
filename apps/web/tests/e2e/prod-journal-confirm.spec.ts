@@ -361,9 +361,38 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     await expect(rows.first()).toBeVisible({ timeout: 30_000 });
     const n = await rows.count();
     test.info().annotations.push({ type: "evidence", description: `pending learning review rows: ${n}` });
-    // Each row says WHAT is suggested and ABOUT WHAT, and links the journal
+    // The SEEDED suggestion, not whichever row comes first: the pending
+    // `confirm_skill` items about the QA worker (Vytas), by id, read with the
+    // owner's own token; the row is the one whose decision controls carry
+    // that id (`learning-item-actions-<id>`).
+    const workerToken = bearerOf("worker");
+    const workerSub = JSON.parse(Buffer.from(workerToken.split(".")[1]!, "base64url").toString("utf8")).sub as string;
+    const own = await qaApi(`/rest/v1/workers?select=id&profile_id=eq.${encodeURIComponent(workerSub)}`, workerToken);
+    expect(own.status, "the worker's own row answered").toBe(200);
+    const ownRows = (await own.json()) as { id: string }[];
+    expect(ownRows.length, "exactly one own worker row").toBe(1);
+    const seededRes = await qaApi(
+      `/rest/v1/learning_review_queue?select=id&status=eq.pending&suggestion_kind=eq.confirm_skill&subject_worker_id=eq.${ownRows[0]!.id}&limit=50`,
+      bearerOf("owner"),
+    );
+    expect(seededRes.status, "seeded suggestions answered").toBe(200);
+    const seededIds = ((await seededRes.json()) as { id: string }[]).map((r) => r.id);
+    if (seededIds.length === 0) {
+      learningVerdict = {
+        kind: "not-proven",
+        why: "11.9 NOT PROVEN by this run: the door led to pending rows, but none is the seeded confirm_skill suggestion about the QA worker (see 2b SEEDING)",
+      };
+      return;
+    }
+    const seededRow = rows.filter({
+      has: page.locator(seededIds.map((id) => `[data-testid="learning-item-actions-${id}"]`).join(", ")),
+    });
+    await expect(seededRow.first(), "the seeded pending suggestion is listed with its decision controls").toBeVisible({
+      timeout: 30_000,
+    });
+    // The row says WHAT is suggested and ABOUT WHAT, and links the journal
     // context before any decision (never a blind approve).
-    const first = rows.first();
+    const first = seededRow.first();
     await expect(first.getByTestId("learning-item-kind")).not.toHaveText("");
     await expect(first.getByTestId("learning-item-subject")).not.toHaveText("");
     // The context link is the review inbox itself: the product links no
