@@ -14,7 +14,12 @@ function isValidEmail(v: string): boolean {
 /** Forgot-password request. Sends a Supabase recovery email whose link lands
  *  on /[locale]/auth/reset-password. We always show the same confirmation
  *  (even if the email isn't registered) so we don't leak account existence. */
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({
+  expiredNotice = null,
+}: {
+  /** Shown when an expired reset link brought the person here. */
+  expiredNotice?: string | null;
+} = {}) {
   const t = useTranslations("auth.forgotPassword");
   const locale = useLocale();
   const [email, setEmail] = useState("");
@@ -81,6 +86,11 @@ export function ForgotPasswordForm() {
         <p className="mt-3 text-sm leading-relaxed text-text-secondary">
           {t("subcopy")}
         </p>
+        {expiredNotice && (
+          <p className="mt-3 text-sm text-state-danger" role="status">
+            {expiredNotice}
+          </p>
+        )}
       </header>
 
       <label className="flex flex-col gap-1.5 text-xs text-text-secondary">

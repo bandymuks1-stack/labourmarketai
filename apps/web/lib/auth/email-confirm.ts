@@ -135,7 +135,7 @@ const REDIRECT_TO_FLOWS: ReadonlySet<string> = new Set([EMAIL_CONFIRM_FLOW, "ver
 
 /**
  * The `flow` marker carried INSIDE a `token_hash` template's `rt` value. The
- * template link is `{{ .SiteURL }}/…/auth/callback?token_hash=…&type=…&rt=…`,
+ * template link is `{{ .SiteURL }}/…/auth/confirm?token_hash=…&type=…&rt=…` (POSTed on to the callback),
  * so the marker the app put on `emailRedirectTo` is no longer a top-level
  * param: without this the callback would not know a magic link was the
  * mailbox proof (`flow=verify_email`). Same-origin only, closed list; a
@@ -239,3 +239,32 @@ export function classifyMissingCode(emailConfirmFlow: boolean): MissingCodeOutco
  *  mirrors GoTrue's default per-address e-mail rate limit so the UI never
  *  offers an action the server would refuse. */
 export const RESEND_COOLDOWN_SECONDS = 60;
+
+/** Upper bounds for what the confirm page carries into its form. A mailed
+ *  link holds token_hash, type, rt and (when the template inserts rt raw) a
+ *  few split-off params; nothing legitimate comes near these. */
+const CONFIRM_FORM_MAX_FIELDS = 12;
+const CONFIRM_FORM_MAX_VALUE = 2048;
+
+/**
+ * The hidden fields of `/[locale]/auth/confirm`: the mailed link's query,
+ * carried unchanged into the POST that verifies it (the callback re-validates
+ * every value, exactly as it would on the query). `null` when the query is not
+ * a well-formed token_hash link — the page then renders no form at all.
+ * The confirm page exists so that a GET (a mail scanner's prefetch) never
+ * spends the one-time token: only the person's button press does.
+ */
+export function confirmFormFields(
+  query: Record<string, string | string[] | undefined>,
+): Array<[string, string]> | null {
+  const fields: Array<[string, string]> = [];
+  for (const [key, raw] of Object.entries(query)) {
+    for (const value of Array.isArray(raw) ? raw : raw === undefined ? [] : [raw]) {
+      if (value.length > CONFIRM_FORM_MAX_VALUE) return null;
+      fields.push([key, value]);
+    }
+  }
+  if (fields.length > CONFIRM_FORM_MAX_FIELDS) return null;
+  if (!parseEmailVerification(new URLSearchParams(fields))) return null;
+  return fields;
+}

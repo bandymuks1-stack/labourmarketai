@@ -32,12 +32,19 @@ import { retryInvitedAcceptanceAtSignIn } from "@/lib/onboarding/invited-worker-
 /**
  * E-mail confirmation / OAuth callback. Supabase redirects here after the
  * user clicks the email link or finishes Google OAuth, with `?code=…` (PKCE
- * flow), OR — with the `token_hash` e-mail template — with
- * `?token_hash=…&type=signup`, which we verify ourselves (`verifyOtp`) so the
- * link works on ANY device, not only the browser that started the signup.
+ * flow), OR — with the `token_hash` e-mail template — the person arrives via
+ * `/[locale]/auth/confirm?token_hash=…&type=…`, whose single button POSTs the
+ * same params here; we verify them ourselves (`verifyOtp`) so the link works
+ * on ANY device, not only the browser that started the signup.
+ *
+ * GET NEVER CONSUMES A token_hash (review 2026-12-04): mail scanners and link
+ * previewers prefetch GET links, and a one-time token spent by a scanner is a
+ * dead link for the person. A GET carrying `token_hash` is sent (303) to the
+ * confirm page; only the POST from that page calls `verifyOtp`.
  * Either way a session cookie is established, then the user is routed:
  *
- *   • a password-reset link (`type=recovery`) to `/[locale]/auth/reset-password`,
+ *   • a password-reset link (`type=recovery`) to `/[locale]/auth/reset-password`
+ *     (an expired one to `/[locale]/auth/forgot-password?error=link_expired`),
  *   • back to `?next=…` when the middleware attached one and it is safe,
  *   • else `/[locale]/onboarding` for users who haven't onboarded yet,
  *   • else `/[locale]/dashboard`.
@@ -53,6 +60,69 @@ export async function GET(
 ) {
   const { locale: urlLocale } = await params;
   const url = new URL(request.url);
+  if (parseEmailVerification(url.searchParams)) {
+    // A prefetching scanner stops here: the confirm page renders a button and
+    // spends nothing. The query is carried over unchanged (rt, next, flow).
+    const confirm = new URL(`/${urlLocale}/auth/confirm`, requestPublicOrigin(request));
+    confirm.search = url.search;
+    return NextResponse.redirect(confirm, 303);
+  }
+  return handleCallback(request, urlLocale, url);
+}
+
+/** Params a confirm-page POST may never carry: it is the token_hash door only. */
+const POST_REFUSED_PARAMS = ["code", "error", "error_code", "error_description"] as const;
+
+/** The confirm page's POST. Same-origin only (a cross-site form could
+ *  otherwise sign a victim into an account whose token the attacker holds);
+ *  every redirect is a 303 so the browser follows with GET. */
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ locale: string }> },
+) {
+  const { locale: urlLocale } = await params;
+  const origin = requestPublicOrigin(request);
+  const loginUrl = new URL(`/${urlLocale}/auth/login`, origin);
+  if (!isSameOriginPost(request, origin)) {
+    const traceId = readOauthTraceId(new URL(request.url));
+    console.warn("[auth/callback] cross-origin POST refused", { locale: urlLocale, trace: traceId });
+    loginUrl.searchParams.set("error", "callback");
+    return NextResponse.redirect(loginUrl, 303);
+  }
+  const form = await request.formData().catch(() => null);
+  const fields = new URLSearchParams();
+  if (form) {
+    for (const [key, value] of form.entries()) {
+      if (typeof value === "string") fields.append(key, value);
+    }
+  }
+  for (const key of POST_REFUSED_PARAMS) fields.delete(key);
+  if (!parseEmailVerification(fields)) {
+    loginUrl.searchParams.set("error", "missing_code");
+    return NextResponse.redirect(loginUrl, 303);
+  }
+  const url = new URL(request.url);
+  url.search = fields.toString();
+  return asSeeOther(await handleCallback(request, urlLocale, url));
+}
+
+/** A browser form POST carries `Origin`; `Sec-Fetch-Site` is the fallback for
+ *  a privacy setting that sends `Origin: null`. Anything else is refused. */
+function isSameOriginPost(request: Request, origin: string): boolean {
+  const o = request.headers.get("origin");
+  if (o && o !== "null") return o === origin;
+  return request.headers.get("sec-fetch-site") === "same-origin";
+}
+
+/** handleCallback answers with 307s (right for GET); after a POST the browser
+ *  must GET the target, so the status becomes 303. Headers (Location and every
+ *  Set-Cookie) are kept as they are. */
+function asSeeOther(res: NextResponse): NextResponse {
+  if (res.status < 300 || res.status >= 400) return res;
+  return new NextResponse(null, { status: 303, headers: res.headers });
+}
+
+async function handleCallback(request: Request, urlLocale: string, url: URL): Promise<NextResponse> {
   // THE PUBLIC ORIGIN, never the request URL's own origin (2026-10-18
   // incident): behind the VPS proxy `request.url` carries the BIND host
   // (`0.0.0.0:3000`), so every redirect built from it sent a person who had
@@ -168,6 +238,13 @@ export async function GET(
           status: verifyError.status,
           name: verifyError.name,
         });
+        // A dead PASSWORD-RESET link goes where a new one is asked for, with
+        // the expired notice — never the signup "resend confirmation" flow.
+        if (verification.type === "recovery") {
+          const forgot = new URL(`/${locale}/auth/forgot-password`, origin);
+          forgot.searchParams.set("error", "link_expired");
+          return NextResponse.redirect(forgot);
+        }
         // Expired, already used, or never valid — the login page offers a
         // fresh link; a person who already confirmed simply signs in.
         loginUrl.searchParams.set("error", "link_expired");

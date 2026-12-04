@@ -4401,6 +4401,10 @@
       "error_password_mismatch": "Hasła nie są takie same.",
       "error_generic": "Coś poszło nie tak. Proszę spróbować ponownie za chwilę."
     },
+    "confirm": {
+      "headline": "Proszę potwierdzić tożsamość",
+      "submit_label": "Dalej"
+    },
     "callback": {
       "verifying": "Weryfikowanie Państwa linku logowania...",
       "error_title": "Logowanie nie powiodło się",

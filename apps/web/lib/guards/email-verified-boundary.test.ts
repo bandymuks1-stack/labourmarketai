@@ -468,6 +468,17 @@ describe("token_hash confirmation proof (20261204100000, PR #4007)", () => {
     expect(body).toMatch(/v_signup_at >= now\(\) - interval '1 hour'/);
   });
 
+  it("the otp shape refuses a phone factor: amr 'otp' cannot tell an SMS code from an e-mail token", () => {
+    expect(body).toMatch(/v_jwt_phone text := nullif\(trim\(coalesce\(auth\.jwt\(\) ->> 'phone', ''\)\), ''\)/);
+    expect(body).toMatch(/nullif\(trim\(coalesce\(u\.phone, ''\)\), ''\), u\.phone_confirmed_at/);
+    expect(body).toMatch(
+      /v_confirmed_at <= v_otp_at \+ interval '1 minute'\s+and v_phone is null\s+and v_jwt_phone is null\s+and \(v_phone_confirmed_at is null\s+or v_phone_confirmed_at < v_otp_at - interval '1 minute'\s+or v_phone_confirmed_at > v_otp_at \+ interval '1 minute'\) then/,
+    );
+    // the PKCE 'email/signup' shape and the pending-request branch are not narrowed
+    expect(body).toMatch(/\(e ->> 'method'\) = 'email\/signup'/);
+    expect(body).toMatch(/\(e ->> 'method'\) in \('otp', 'magiclink'\)/);
+  });
+
   it("keeps every pre-existing guard: live = JWT address, already-verified short cut, pending-request branch", () => {
     expect(body).toMatch(/v_live <> v_jwt_email then\s+return jsonb_build_object\('outcome', 'email_changed'\)/);
     expect(body).toMatch(/public\.email_is_verified_v1\(v_uid, v_live\)/);

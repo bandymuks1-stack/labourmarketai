@@ -19,10 +19,19 @@
 -- through a token_hash link was signed in but never recorded as verified.
 --
 -- CHANGE: the signup-confirmation branch also accepts an 'otp' amr entry, but
--- ONLY when that same verification is what confirmed the address:
+-- ONLY when that same verification is what confirmed the ADDRESS:
 --   |otp timestamp - auth.users.email_confirmed_at| <= 1 minute, the otp
---   timestamp within the last hour, and the live address equals the JWT
---   address (checked above, unchanged).
+--   timestamp within the last hour, the live address equals the JWT `email`
+--   claim (checked above, unchanged), AND phone is not the factor.
+-- PHONE (review 2026-12-04): GoTrue's verifyPost mints 'otp' for EVERY type,
+-- sms and phone_change included, and an amr entry carries only
+-- {method, timestamp} (provider is set for SSO only), so a phone OTP is
+-- indistinguishable from an e-mail OTP in the token. If phone sign-in were
+-- ever enabled, an account whose e-mail was auto-confirmed in the same minute
+-- as a phone OTP would otherwise pass. The otp shape therefore also requires:
+-- no phone on the auth.users row, an empty JWT `phone` claim, and
+-- phone_confirmed_at NOT within one minute of the otp. An account with a
+-- phone simply uses the pending-request branch (unchanged).
 -- GoTrue sets email_confirmed_at inside the verification that mints the otp
 -- session (signupVerify / recoverVerify -> user.Confirm), so the tie means
 -- "this mailed one-time token confirmed this address just now". An address
@@ -64,6 +73,9 @@ declare
   v_jwt_email text := lower(nullif(trim(coalesce(auth.jwt() ->> 'email', '')), ''));
   v_live text;
   v_confirmed_at timestamptz;
+  v_phone text;
+  v_phone_confirmed_at timestamptz;
+  v_jwt_phone text := nullif(trim(coalesce(auth.jwt() ->> 'phone', '')), '');
   v_req public.email_verification_requests_v1%rowtype;
   v_amr jsonb := auth.jwt() -> 'amr';
   v_proof_at timestamptz;
@@ -74,8 +86,9 @@ begin
   if v_uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
   end if;
-  select lower(nullif(trim(u.email), '')), u.email_confirmed_at
-    into v_live, v_confirmed_at
+  select lower(nullif(trim(u.email), '')), u.email_confirmed_at,
+         nullif(trim(coalesce(u.phone, '')), ''), u.phone_confirmed_at
+    into v_live, v_confirmed_at, v_phone, v_phone_confirmed_at
     from auth.users u where u.id = v_uid;
   if v_live is null or v_jwt_email is null or v_live <> v_jwt_email then
     return jsonb_build_object('outcome', 'email_changed');
@@ -86,7 +99,9 @@ begin
   -- OWNER DECISION 2026-12-01: the session was minted by verifying the mailed
   -- SIGNUP CONFIRMATION link: 'email/signup' in the signed amr claim (PKCE
   -- return), or 'otp' (token_hash link, verifyOtp) when that same verification
-  -- confirmed the address (email_confirmed_at within one minute of it).
+  -- confirmed the address (email_confirmed_at within one minute of it) and
+  -- phone is not the factor (no phone on the account or in the JWT, phone not
+  -- confirmed in that minute): amr 'otp' alone cannot tell e-mail from SMS.
   if v_amr is not null and jsonb_typeof(v_amr) = 'array' and v_confirmed_at is not null then
     select max(to_timestamp((e ->> 'timestamp')::double precision)) into v_signup_at
       from jsonb_array_elements(v_amr) e
@@ -101,7 +116,12 @@ begin
          and (e ->> 'timestamp') ~ '^[0-9]+$';
       if v_otp_at is not null
          and v_confirmed_at >= v_otp_at - interval '1 minute'
-         and v_confirmed_at <= v_otp_at + interval '1 minute' then
+         and v_confirmed_at <= v_otp_at + interval '1 minute'
+         and v_phone is null
+         and v_jwt_phone is null
+         and (v_phone_confirmed_at is null
+              or v_phone_confirmed_at < v_otp_at - interval '1 minute'
+              or v_phone_confirmed_at > v_otp_at + interval '1 minute') then
         v_signup_at := v_otp_at;
         v_signup_amr := 'otp';
       end if;

@@ -98,16 +98,30 @@ Then **Authentication → Rate Limits → Emails per hour**: raise from the buil
 works (default 3600 s).
 
 ### Step 3 — templates (Authentication → Emails → Templates)
-*Confirm signup* body link (recommended; the callback verifies the token on any device):
+*Confirm signup* body link (recommended; the token is verified on any device):
 
 ```html
-<a href="{{ .SiteURL }}/lt/auth/callback?token_hash={{ .TokenHash }}&type=signup&rt={{ .RedirectTo }}">Patvirtinti el. paštą / Confirm your email</a>
+<a href="{{ .SiteURL }}/lt/auth/confirm?token_hash={{ .TokenHash }}&type=signup&rt={{ .RedirectTo }}">Patvirtinti el. paštą / Confirm your email</a>
 ```
 
-*Magic Link*: same shape with `type=magiclink`; *Reset password*: `type=recovery` (the callback sends a
-verified recovery link to `/[locale]/auth/reset-password`); *Invite user*: `type=invite`. Keep
-`rt={{ .RedirectTo }}` LAST: it carries the locale, `next` and the `flow` marker (`email_confirm` /
-`verify_email`), each validated by the callback (same origin, closed list, `getSafeReturnPath`).
+The link goes to **`/[locale]/auth/confirm`, never straight to `/auth/callback`**. Mail scanners and link
+previewers (Outlook Safe Links, corporate gateways, chat unfurls) prefetch GET links; a one-time token spent
+by a prefetch is a dead link for the person (Supabase's own guidance for this case). The confirm page spends
+nothing: it renders one button that POSTs the mailed params to `/[locale]/auth/callback`, and only that POST
+calls `verifyOtp`. A GET to `/auth/callback` carrying a `token_hash` is sent (303) to the confirm page, so an
+older link shape also stays scanner-safe. The POST is same-origin only (`Origin`, or `Sec-Fetch-Site:
+same-origin`), so another site cannot submit a token on a visitor's behalf.
+
+*Magic Link*: same shape with `type=magiclink`; *Reset password*: `type=recovery` (a verified recovery link
+lands on `/[locale]/auth/reset-password`; an expired or used one on `/[locale]/auth/forgot-password` with the
+"link invalid or expired" notice, never the signup resend flow). Keep `rt={{ .RedirectTo }}` LAST: it
+carries the locale, `next` and the `flow` marker (`email_confirm` / `verify_email`), each validated by the
+callback (same origin, closed list, `getSafeReturnPath`).
+*Invite user*: leave the default. The app never sends Supabase invitations (no
+`auth.admin.inviteUserByEmail` anywhere; people are invited through the product's own invitation links), so
+this mail goes out only from a manual "Invite user" in the dashboard. A token_hash version would land the
+invitee signed in on onboarding with no password set, so the default stays until the app sends invitations
+itself and routes them through a password step.
 *Change email address*: leave the default. The app never changes an address through Supabase (no
 `updateUser({ email })` anywhere), so this mail is never sent; a token_hash version would also land a
 person who opens the first of the two "secure email change" links without a session on a misleading
@@ -118,7 +132,10 @@ login error. *Reauthentication* stays a `{{ .Token }}` code (no link). Leaving e
 deployed AND its migration `20261204100000_confirm_my_email_token_hash_proof_v1` is applied. A token_hash
 link is verified with `verifyOtp` (GoTrue `POST /verify`), which signs the session with amr `otp` for every
 type, never `email/signup`; without that migration the signup confirmation signs the person in but does
-not record the mailbox proof.
+not record the mailbox proof. The migration accepts `otp` only when that same verification confirmed the
+address (`email_confirmed_at` within a minute of the otp) and phone is not the factor (no phone on the
+account or in the JWT, phone not confirmed in that minute): an amr `otp` entry cannot tell an SMS code from
+an e-mail token.
 
 ### Step 4 — product mail (Vercel → Project → Settings → Environment Variables, Production)
 `INVITE_EMAIL_PROVIDER=resend` · `INVITE_EMAIL_API_KEY=<the same API key>` ·

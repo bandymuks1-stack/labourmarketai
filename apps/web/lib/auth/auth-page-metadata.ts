@@ -8,7 +8,7 @@ import { getTranslations } from "next-intl/server";
  * page's own visible headline is reused — no new copy. Robots stay noindex
  * from the auth layout.
  */
-export type AuthPageKey = "signup" | "login" | "forgotPassword" | "resetPassword";
+export type AuthPageKey = "signup" | "login" | "forgotPassword" | "resetPassword" | "confirm";
 
 export async function authPageMetadata(
   params: Promise<{ locale: string }>,

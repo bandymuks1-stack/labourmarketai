@@ -38,12 +38,20 @@ vi.mock("@/lib/onboarding/invited-worker-context", () => ({
   retryInvitedAcceptanceAtSignIn: (...args: unknown[]) => retryMock(...args),
 }));
 
-import { GET } from "@/app/[locale]/auth/callback/route";
+import { GET, POST } from "@/app/[locale]/auth/callback/route";
 
 const ORIGIN = "https://labourmarket.ai";
 
 function buildRequest(qs: string): Request {
   return new Request(`${ORIGIN}/lt/auth/callback?${qs}`);
+}
+
+/** The confirm page's form POST: the mailed query as the urlencoded body,
+ *  sent by the browser from the same origin. */
+function buildPost(qs: string, origin: string | null = ORIGIN): Request {
+  const headers: Record<string, string> = { "content-type": "application/x-www-form-urlencoded" };
+  if (origin) headers.origin = origin;
+  return new Request(`${ORIGIN}/lt/auth/callback`, { method: "POST", headers, body: qs });
 }
 
 beforeEach(() => {
@@ -85,8 +93,8 @@ describe("auth/callback route — e-mail confirmation", () => {
     profile(null);
 
     const next = "/lt/oauth/consent?authorization_id=abc123";
-    const res = await GET(
-      buildRequest(`token_hash=${HASH}&type=signup&next=${encodeURIComponent(next)}`),
+    const res = await POST(
+      buildPost(`token_hash=${HASH}&type=signup&next=${encodeURIComponent(next)}`),
       { params: Promise.resolve({ locale: "lt" }) },
     );
 
@@ -104,8 +112,8 @@ describe("auth/callback route — e-mail confirmation", () => {
     });
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const res = await GET(
-      buildRequest(`token_hash=${HASH}&type=signup&next=%2Flt%2Fdashboard`),
+    const res = await POST(
+      buildPost(`token_hash=${HASH}&type=signup&next=%2Flt%2Fdashboard`),
       { params: Promise.resolve({ locale: "lt" }) },
     );
     const loc = res.headers.get("location") ?? "";
@@ -121,7 +129,7 @@ describe("auth/callback route — e-mail confirmation", () => {
 
   it("an unknown otp type is not a verification: falls through to missing_code", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await GET(buildRequest(`token_hash=${HASH}&type=sms`), {
+    const res = await POST(buildPost(`token_hash=${HASH}&type=sms`), {
       params: Promise.resolve({ locale: "lt" }),
     });
     expect(verifyOtpMock).not.toHaveBeenCalled();
@@ -177,15 +185,15 @@ describe("auth/callback route — e-mail confirmation", () => {
     profile("2025-01-01T00:00:00Z");
 
     const rt = `${ORIGIN}/en/auth/callback?flow=email_confirm&next=%2Fen%2Fdashboard%2Fjournal`;
-    const res = await GET(
-      buildRequest(`token_hash=${HASH}&type=signup&rt=${encodeURIComponent(rt)}`),
+    const res = await POST(
+      buildPost(`token_hash=${HASH}&type=signup&rt=${encodeURIComponent(rt)}`),
       { params: Promise.resolve({ locale: "lt" }) },
     );
     expect(res.headers.get("location")).toBe(`${ORIGIN}/en/dashboard/journal`);
 
     const foreign = `https://evil.example/en/auth/callback?next=%2Fen%2Fdashboard%2Fjournal`;
-    const res2 = await GET(
-      buildRequest(`token_hash=${HASH}&type=signup&rt=${encodeURIComponent(foreign)}`),
+    const res2 = await POST(
+      buildPost(`token_hash=${HASH}&type=signup&rt=${encodeURIComponent(foreign)}`),
       { params: Promise.resolve({ locale: "lt" }) },
     );
     expect(res2.headers.get("location")).toBe(`${ORIGIN}/lt/dashboard`);
@@ -654,9 +662,27 @@ describe("auth/callback route — behind the VPS proxy (bind host in request.url
     getUserMock.mockResolvedValue({ data: { user: { id: "u1" } } });
     profile("2025-01-01T00:00:00Z");
     const rt = `${ORIGIN}/en/auth/callback?flow=email_confirm&next=%2Fen%2Finvite%2Ftok123`;
-    const res = await GET(proxied(`/lt/auth/callback?token_hash=${HASH}&type=signup&rt=${encodeURIComponent(rt)}`), {
-      params: Promise.resolve({ locale: "lt" }),
-    });
+    const qs = `token_hash=${HASH}&type=signup&rt=${encodeURIComponent(rt)}`;
+    // The mailed GET only hands over to the confirm page, on the PUBLIC origin.
+    const hop = await GET(proxied(`/lt/auth/callback?${qs}`), { params: Promise.resolve({ locale: "lt" }) });
+    expect(hop.status).toBe(303);
+    expect(hop.headers.get("location")).toBe(`${ORIGIN}/lt/auth/confirm?${qs}`);
+    expect(verifyOtpMock).not.toHaveBeenCalled();
+    const res = await POST(
+      new Request(`${BIND}/lt/auth/callback`, {
+        method: "POST",
+        headers: {
+          host: "labourmarket.ai",
+          "x-forwarded-host": "labourmarket.ai",
+          "x-forwarded-proto": "https",
+          origin: ORIGIN,
+          "content-type": "application/x-www-form-urlencoded",
+        },
+        body: qs,
+      }),
+      { params: Promise.resolve({ locale: "lt" }) },
+    );
+    expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(`${ORIGIN}/en/invite/tok123`);
   });
 
@@ -680,8 +706,8 @@ describe("auth/callback route — invitation acceptance retry at sign-in", () =>
     verifyOtpMock.mockResolvedValue({ error: null });
     getUserMock.mockResolvedValue({ data: { user: { id: "u-new" } } });
     profile(null);
-    const res = await GET(
-      buildRequest(`token_hash=${HASH}&type=signup&flow=email_confirm&next=${encodeURIComponent(invite)}`),
+    const res = await POST(
+      buildPost(`token_hash=${HASH}&type=signup&flow=email_confirm&next=${encodeURIComponent(invite)}`),
       { params: Promise.resolve({ locale: "en" }) },
     );
     const loc = new URL(res.headers.get("location")!);
@@ -719,7 +745,7 @@ describe("auth/callback route — invitation acceptance retry at sign-in", () =>
     verifyOtpMock.mockResolvedValue({ error: null });
     getUserMock.mockResolvedValue({ data: { user: { id: "u-back", created_at: "2026-11-10T10:30:00Z" } } });
     profile("2025-01-01T00:00:00Z");
-    await GET(buildRequest(`token_hash=${HASH}&type=magiclink`), {
+    await POST(buildPost(`token_hash=${HASH}&type=magiclink`), {
       params: Promise.resolve({ locale: "en" }),
     });
     expect(retryMock).toHaveBeenCalledTimes(1);
@@ -746,7 +772,7 @@ describe("auth/callback route — signup confirmation records the mailbox proof"
     getUserMock.mockResolvedValue({ data: { user: { id: "u-new" } } });
     profile(null);
     rpcMock.mockResolvedValue({ data: { outcome: "verified" }, error: null });
-    const res = await GET(buildRequest(`token_hash=${HASH}&type=signup`), {
+    const res = await POST(buildPost(`token_hash=${HASH}&type=signup`), {
       params: Promise.resolve({ locale: "en" }),
     });
     expect(rpcMock).toHaveBeenCalledWith("confirm_my_email_v1");
@@ -767,7 +793,7 @@ describe("auth/callback route — signup confirmation records the mailbox proof"
     profile(null);
     await GET(buildRequest("code=OAUTHCODE"), { params: Promise.resolve({ locale: "en" }) });
     verifyOtpMock.mockResolvedValue({ error: null });
-    await GET(buildRequest(`token_hash=${HASH}&type=magiclink`), { params: Promise.resolve({ locale: "en" }) });
+    await POST(buildPost(`token_hash=${HASH}&type=magiclink`), { params: Promise.resolve({ locale: "en" }) });
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
@@ -776,7 +802,7 @@ describe("auth/callback route — signup confirmation records the mailbox proof"
     getUserMock.mockResolvedValue({ data: { user: { id: "u-new" } } });
     profile(null);
     rpcMock.mockResolvedValue({ data: { outcome: "verified" }, error: null });
-    await GET(buildRequest(`token_hash=${HASH}&type=email`), { params: Promise.resolve({ locale: "en" }) });
+    await POST(buildPost(`token_hash=${HASH}&type=email`), { params: Promise.resolve({ locale: "en" }) });
     expect(rpcMock).toHaveBeenCalledTimes(1);
     expect(rpcMock).toHaveBeenCalledWith("confirm_my_email_v1");
   });
@@ -787,7 +813,7 @@ describe("auth/callback route — signup confirmation records the mailbox proof"
     profile(null);
     rpcMock.mockResolvedValue({ data: { outcome: "verified" }, error: null });
     const rt = `${ORIGIN}/en/auth/callback?flow=email_confirm`;
-    await GET(buildRequest(`token_hash=${HASH}&type=signup&rt=${encodeURIComponent(rt)}`), {
+    await POST(buildPost(`token_hash=${HASH}&type=signup&rt=${encodeURIComponent(rt)}`), {
       params: Promise.resolve({ locale: "lt" }),
     });
     expect(rpcMock).toHaveBeenCalledTimes(1);
@@ -800,7 +826,7 @@ describe("auth/callback route — signup confirmation records the mailbox proof"
       verifyOtpMock.mockResolvedValue({ error: null });
       getUserMock.mockResolvedValue({ data: { user: { id: "u-x" } } });
       profile("2025-01-01T00:00:00Z");
-      await GET(buildRequest(`token_hash=${HASH}&type=${type}`), { params: Promise.resolve({ locale: "en" }) });
+      await POST(buildPost(`token_hash=${HASH}&type=${type}`), { params: Promise.resolve({ locale: "en" }) });
       expect(rpcMock).not.toHaveBeenCalled();
     },
   );
@@ -810,7 +836,7 @@ describe("auth/callback route — signup confirmation records the mailbox proof"
     getUserMock.mockResolvedValue({ data: { user: { id: "u-new" } } });
     profile(null);
     rpcMock.mockRejectedValue(new Error("down"));
-    const res = await GET(buildRequest(`token_hash=${HASH}&type=signup`), {
+    const res = await POST(buildPost(`token_hash=${HASH}&type=signup`), {
       params: Promise.resolve({ locale: "en" }),
     });
     expect(new URL(res.headers.get("location")!).pathname).toBe("/en/onboarding");
@@ -832,7 +858,7 @@ describe("auth/callback route — token_hash links for every auth mail type", ()
     "type=%s is verified with exactly that type and never touches the PKCE exchange",
     async (type) => {
       signedIn();
-      const res = await GET(buildRequest(`token_hash=${HASH}&type=${type}`), L);
+      const res = await POST(buildPost(`token_hash=${HASH}&type=${type}`), L);
       expect(verifyOtpMock).toHaveBeenCalledWith({ token_hash: HASH, type });
       expect(exchangeMock).not.toHaveBeenCalled();
       expect(res.headers.get("location")).toBe(`${ORIGIN}/lt/dashboard`);
@@ -841,15 +867,15 @@ describe("auth/callback route — token_hash links for every auth mail type", ()
 
   it("invite of a new person lands on onboarding (no password yet, no profile)", async () => {
     signedIn(null);
-    const res = await GET(buildRequest(`token_hash=${HASH}&type=invite`), L);
+    const res = await POST(buildPost(`token_hash=${HASH}&type=invite`), L);
     expect(new URL(res.headers.get("location")!).pathname).toBe("/lt/onboarding");
   });
 
   it("type=recovery verifies, then lands on the reset form in the rt locale — never onboarding, dashboard or next", async () => {
     signedIn(null);
     const rt = `${ORIGIN}/en/auth/reset-password`;
-    const res = await GET(
-      buildRequest(`token_hash=${HASH}&type=recovery&next=%2Fen%2Fdashboard&rt=${encodeURIComponent(rt)}`),
+    const res = await POST(
+      buildPost(`token_hash=${HASH}&type=recovery&next=%2Fen%2Fdashboard&rt=${encodeURIComponent(rt)}`),
       L,
     );
     expect(verifyOtpMock).toHaveBeenCalledWith({ token_hash: HASH, type: "recovery" });
@@ -862,21 +888,25 @@ describe("auth/callback route — token_hash links for every auth mail type", ()
 
   it("recovery with no / a foreign rt falls back to the URL locale", async () => {
     signedIn();
-    const res = await GET(
-      buildRequest(`token_hash=${HASH}&type=recovery&rt=${encodeURIComponent("https://evil.example/en/auth/reset-password")}`),
+    const res = await POST(
+      buildPost(`token_hash=${HASH}&type=recovery&rt=${encodeURIComponent("https://evil.example/en/auth/reset-password")}`),
       L,
     );
     expect(res.headers.get("location")).toBe(`${ORIGIN}/lt/auth/reset-password`);
   });
 
-  it("an expired / used recovery link → login?error=link_expired, no reset form", async () => {
+  it("an expired / used recovery link → forgot-password with the expired notice, never the signup resend flow", async () => {
     verifyOtpMock.mockResolvedValue({ error: { name: "AuthApiError", code: "otp_expired", status: 403 } });
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await GET(buildRequest(`token_hash=${HASH}&type=recovery`), L);
-    const loc = res.headers.get("location") ?? "";
-    expect(loc).toContain("/lt/auth/login");
-    expect(loc).toContain("error=link_expired");
-    expect(loc).not.toContain("reset-password");
+    const rt = `${ORIGIN}/en/auth/reset-password`;
+    const res = await POST(buildPost(`token_hash=${HASH}&type=recovery&rt=${encodeURIComponent(rt)}`), L);
+    const loc = new URL(res.headers.get("location") ?? "");
+    expect(loc.origin).toBe(ORIGIN);
+    expect(loc.pathname).toBe("/en/auth/forgot-password");
+    expect(loc.searchParams.get("error")).toBe("link_expired");
+    expect(loc.toString()).not.toContain("/auth/login");
+    expect(loc.toString()).not.toContain(HASH);
+    expect(getUserMock).not.toHaveBeenCalled();
     errorSpy.mockRestore();
   });
 
@@ -885,7 +915,7 @@ describe("auth/callback route — token_hash links for every auth mail type", ()
     async (type) => {
       verifyOtpMock.mockResolvedValue({ error: { name: "AuthApiError", code: "otp_expired", status: 403 } });
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const res = await GET(buildRequest(`token_hash=${HASH}&type=${type}`), L);
+      const res = await POST(buildPost(`token_hash=${HASH}&type=${type}`), L);
       expect(res.headers.get("location") ?? "").toContain("error=link_expired");
       expect(getUserMock).not.toHaveBeenCalled();
       errorSpy.mockRestore();
@@ -905,7 +935,7 @@ describe("auth/callback route — token_hash links for every auth mail type", ()
   it("open redirect: a hostile next never leaves the origin and never reaches an auth page", async () => {
     for (const next of ["https://evil.example/x", "//evil.example/x", "/\\evil.example", "/lt/auth/login?next=%2F%2Fevil.example", "javascript:alert(1)"]) {
       signedIn();
-      const res = await GET(buildRequest(`token_hash=${HASH}&type=magiclink&next=${encodeURIComponent(next)}`), L);
+      const res = await POST(buildPost(`token_hash=${HASH}&type=magiclink&next=${encodeURIComponent(next)}`), L);
       const loc = new URL(res.headers.get("location")!);
       expect(loc.origin).toBe(ORIGIN);
       expect(loc.pathname).toBe("/lt/dashboard");
@@ -916,7 +946,7 @@ describe("auth/callback route — token_hash links for every auth mail type", ()
     signedIn();
     rpcMock.mockResolvedValue({ data: { outcome: "verified" }, error: null });
     const rt = `${ORIGIN}/en/auth/callback?flow=verify_email&next=%2Fen%2Finvite%2Ftok`;
-    const res = await GET(buildRequest(`token_hash=${HASH}&type=magiclink&rt=${encodeURIComponent(rt)}`), L);
+    const res = await POST(buildPost(`token_hash=${HASH}&type=magiclink&rt=${encodeURIComponent(rt)}`), L);
     expect(rpcMock).toHaveBeenCalledWith("confirm_my_email_v1");
     const loc = new URL(res.headers.get("location")!);
     expect(loc.pathname).toBe("/en/invite/tok");
@@ -927,7 +957,7 @@ describe("auth/callback route — token_hash links for every auth mail type", ()
     signedIn();
     rpcMock.mockResolvedValue({ data: { outcome: "verified" }, error: null });
     const raw = `token_hash=${HASH}&type=magiclink&rt=${ORIGIN}/en/auth/callback?flow=verify_email&next=%2Fen%2Finvite%2Ftok`;
-    const res = await GET(buildRequest(raw), L);
+    const res = await POST(buildPost(raw), L);
     expect(rpcMock).toHaveBeenCalledWith("confirm_my_email_v1");
     const loc = new URL(res.headers.get("location")!);
     expect(loc.pathname).toBe("/en/invite/tok");
@@ -937,7 +967,91 @@ describe("auth/callback route — token_hash links for every auth mail type", ()
   it("a foreign rt cannot switch on a flow", async () => {
     signedIn();
     const rt = "https://evil.example/en/auth/callback?flow=verify_email";
-    await GET(buildRequest(`token_hash=${HASH}&type=magiclink&rt=${encodeURIComponent(rt)}`), L);
+    await POST(buildPost(`token_hash=${HASH}&type=magiclink&rt=${encodeURIComponent(rt)}`), L);
     expect(rpcMock).not.toHaveBeenCalled();
+  });
+});
+/** Review 2026-12-04 (Codex P2): mail scanners and link previewers PREFETCH a
+ *  mailed GET link. A one-time token must never be spent by a GET: the GET
+ *  only hands over to /auth/confirm, whose button POSTs the params back. */
+describe("auth/callback route — GET never consumes a token_hash (scanner prefetch)", () => {
+  const L = { params: Promise.resolve({ locale: "lt" }) };
+
+  it.each(["signup", "recovery", "magiclink", "email", "invite", "email_change"] as const)(
+    "GET with type=%s → 303 to the confirm page with the query unchanged; verifyOtp is never called",
+    async (type) => {
+      const rt = `${ORIGIN}/en/auth/callback?flow=email_confirm&next=%2Fen%2Finvite%2Ftok`;
+      const qs = `token_hash=${HASH}&type=${type}&rt=${encodeURIComponent(rt)}`;
+      const res = await GET(buildRequest(qs), L);
+      expect(res.status).toBe(303);
+      expect(res.headers.get("location")).toBe(`${ORIGIN}/lt/auth/confirm?${qs}`);
+      expect(verifyOtpMock).not.toHaveBeenCalled();
+      expect(exchangeMock).not.toHaveBeenCalled();
+      expect(getUserMock).not.toHaveBeenCalled();
+      expect(rpcMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("POST from the confirm page verifies the token and answers 303 (the browser follows with GET)", async () => {
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u1" } } });
+    profile("2025-01-01T00:00:00Z");
+    const res = await POST(buildPost(`token_hash=${HASH}&type=magiclink`), L);
+    expect(verifyOtpMock).toHaveBeenCalledTimes(1);
+    expect(verifyOtpMock).toHaveBeenCalledWith({ token_hash: HASH, type: "magiclink" });
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/lt/dashboard`);
+  });
+
+  it("an error outcome of the POST is a 303 too", async () => {
+    verifyOtpMock.mockResolvedValue({ error: { name: "AuthApiError", code: "otp_expired", status: 403 } });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await POST(buildPost(`token_hash=${HASH}&type=signup`), L);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location") ?? "").toContain("error=link_expired");
+    errorSpy.mockRestore();
+  });
+
+  it("a cross-origin POST (login CSRF) is refused before any verification", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const foreign = await POST(buildPost(`token_hash=${HASH}&type=signup`, "https://evil.example"), L);
+    expect(foreign.status).toBe(303);
+    expect(foreign.headers.get("location") ?? "").toContain("/lt/auth/login?error=callback");
+    const noOrigin = await POST(buildPost(`token_hash=${HASH}&type=signup`, null), L);
+    expect(noOrigin.headers.get("location") ?? "").toContain("error=callback");
+    expect(verifyOtpMock).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  it("Origin: null with Sec-Fetch-Site same-origin is accepted", async () => {
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u1" } } });
+    profile("2025-01-01T00:00:00Z");
+    const req = new Request(`${ORIGIN}/lt/auth/callback`, {
+      method: "POST",
+      headers: {
+        origin: "null",
+        "sec-fetch-site": "same-origin",
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: `token_hash=${HASH}&type=signup`,
+    });
+    await POST(req, L);
+    expect(verifyOtpMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("the POST is the token_hash door only: a code, a provider error or a malformed hash never runs", async () => {
+    const res = await POST(buildPost("code=OAUTHCODE"), L);
+    expect(res.headers.get("location") ?? "").toContain("error=missing_code");
+    const res2 = await POST(buildPost(`token_hash=short&type=signup&code=X`), L);
+    expect(res2.headers.get("location") ?? "").toContain("error=missing_code");
+    expect(exchangeMock).not.toHaveBeenCalled();
+    expect(verifyOtpMock).not.toHaveBeenCalled();
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u1" } } });
+    profile("2025-01-01T00:00:00Z");
+    await POST(buildPost(`token_hash=${HASH}&type=signup&code=X&error=access_denied`), L);
+    expect(exchangeMock).not.toHaveBeenCalled();
+    expect(verifyOtpMock).toHaveBeenCalledTimes(1);
   });
 });

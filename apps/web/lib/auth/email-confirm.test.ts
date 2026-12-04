@@ -10,6 +10,7 @@ import {
   parseRedirectToHint,
   parseRedirectToFlow,
   isMailboxConfirmationType,
+  confirmFormFields,
 } from "./email-confirm";
 
 const ORIGIN = "https://labourmarket.ai";
@@ -179,5 +180,35 @@ describe("isMailboxConfirmationType — which verified links confirm an address"
     }
     expect(isMailboxConfirmationType(null)).toBe(false);
     expect(isMailboxConfirmationType(undefined)).toBe(false);
+  });
+});
+
+describe("confirmFormFields (the /auth/confirm page: GET spends nothing, the button POSTs)", () => {
+  const H = "8ce3b52e51545a2706f2a2d2dd344797ddb53112f9caa9fd418f404d";
+
+  it("carries the mailed query unchanged, repeated keys included", () => {
+    const rt = `${ORIGIN}/en/auth/callback?flow=verify_email`;
+    expect(confirmFormFields({ token_hash: H, type: "magiclink", rt, next: ["/en/a", "/en/b"] })).toEqual([
+      ["token_hash", H],
+      ["type", "magiclink"],
+      ["rt", rt],
+      ["next", "/en/a"],
+      ["next", "/en/b"],
+    ]);
+  });
+
+  it("no form for a query that is not a well-formed token_hash link", () => {
+    expect(confirmFormFields({})).toBeNull();
+    expect(confirmFormFields({ token_hash: H })).toBeNull();
+    expect(confirmFormFields({ token_hash: "short", type: "signup" })).toBeNull();
+    expect(confirmFormFields({ token_hash: H, type: "sms" })).toBeNull();
+    expect(confirmFormFields({ code: "x" })).toBeNull();
+  });
+
+  it("bounded: an oversized value or too many fields renders no form", () => {
+    expect(confirmFormFields({ token_hash: H, type: "signup", rt: "x".repeat(2049) })).toBeNull();
+    const many: Record<string, string> = { token_hash: H, type: "signup" };
+    for (let i = 0; i < 11; i++) many[`k${i}`] = "v";
+    expect(confirmFormFields(many)).toBeNull();
   });
 });
