@@ -77,12 +77,16 @@ function defaultFilter(
 /**
  * What a filter the person TYPED and then left (a tap outside the open panel)
  * unambiguously names: the row whose LABEL is exactly the typed words (any
- * case), or the one row left whose label contains them when at least
- * TYPED_MATCH_MIN_CHARS characters were typed. Codes and aliases ("DE", "UK",
- * "QA", "Holland") are kept only by a deliberate Enter, never by a tap away
+ * case), or, when at least TYPED_MATCH_MIN_CHARS characters were typed, the
+ * ONE row the search shows. That is the same filter that produced the visible
+ * rows, aliases and other-language names included: in Lithuanian, "Germany"
+ * shows the single row "Vokietija", and that row is what the person saw and
+ * meant, though its label does not contain the typed words. Two-letter codes
+ * ("DE", "UK", "QA") are kept only by a deliberate Enter, never by a tap away
  * (two letters are a code, even when they also begin one label: "QA" is not
- * Qatar unless Enter says so), and a prefix that several rows share is no answer: a guess is never
- * made on the person's behalf, and the form's own validation asks instead.
+ * Qatar unless Enter says so), and words that several rows share are no
+ * answer: a guess is never made on the person's behalf, and the form's own
+ * validation asks instead.
  *
  * Why: on a phone a person typed the country into the search field and tapped
  * Finish; that tap closed the panel, cleared the words and sent no country.
@@ -101,7 +105,7 @@ export function typedChoice(
   const exact = hits.find((o) => foldLabel(o.label) === key);
   if (exact) return exact;
   if (key.length < TYPED_MATCH_MIN_CHARS) return null;
-  return hits.length === 1 && foldLabel(hits[0].label).includes(key) ? hits[0] : null;
+  return hits.length === 1 ? hits[0] : null;
 }
 
 /**

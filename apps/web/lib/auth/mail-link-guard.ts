@@ -252,6 +252,27 @@ export async function awaitRecentSend(
   }
 }
 
+/**
+ * What "send again" does on the check-your-email screen when it repeats the
+ * signUp itself (the earlier request never reported back). It goes through
+ * the same guard as a submit:
+ * - `stop`: the form went away while waiting;
+ * - `show_wait`: a link was mailed moments ago (another tab, or the earlier
+ *   request finally answered): show the remaining wait, send nothing, and keep
+ *   "send again" repeating the signUp once the wait is over;
+ * - `send`: nothing was mailed (`proceed`), or the earlier request is still
+ *   unresolved. Unresolved alone never sends on the person's behalf (a submit
+ *   stops on it), but here the person pressed "send again" for exactly that
+ *   case: the press is their explicit choice.
+ */
+export type RetryBySignUpStep = "stop" | "show_wait" | "send";
+
+export function retryBySignUpStep(recent: RecentSendWait): RetryBySignUpStep {
+  if (recent.kind === "aborted") return "stop";
+  if (recent.kind === "sent") return "show_wait";
+  return "send";
+}
+
 /** Remember a completed send. `secondsLeft` (a throttle that named its wait:
  *  the earlier mail is in the inbox) dates the record so exactly that wait is
  *  left of the window. */

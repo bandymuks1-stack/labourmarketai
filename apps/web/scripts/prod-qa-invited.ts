@@ -79,6 +79,22 @@ async function main(): Promise<void> {
     return;
   }
 
+  // 0. A used account is refused BEFORE anything is written: an account that
+  //    has signed in before is not a new person, so it is not a valid fixture
+  //    (an earlier run may have completed onboarding with it), and no referral
+  //    is stored for a run that cannot go ahead.
+  if (existing) {
+    // Any sign-in at all means a walk already used it.
+    const { data: current, error: readError } = await admin.auth.admin.getUserById(existing.id);
+    if (readError || !current?.user) return fail(`account not readable: ${readError?.message ?? "no user"}`);
+    if (current.user.last_sign_in_at) {
+      return fail(
+        `the account (id=${existing.id.slice(0, 8)}…) was already used by an earlier walk, so it is no longer a new, ` +
+          "unverified person. Run --revoke, delete it with docs/qa/invited-worker-purge.sql, then provision again.",
+      );
+    }
+  }
+
   // 1. The synthetic partner referral FIRST — a real referred person is invited
   //    before they register. Replays answer `duplicate` (idempotent).
   const source = findExternalReferralSource("nonstop");
@@ -108,17 +124,6 @@ async function main(): Promise<void> {
 
   // 2. The account, like the fresh pair: no role, no locale, no link.
   if (existing) {
-    // An account that has signed in before is not a new person, so it is not
-    // a valid fixture: an earlier run may have completed onboarding with it.
-    // Any sign-in at all means a walk already used it.
-    const { data: current, error: readError } = await admin.auth.admin.getUserById(existing.id);
-    if (readError || !current?.user) return fail(`account not readable: ${readError?.message ?? "no user"}`);
-    if (current.user.last_sign_in_at) {
-      return fail(
-        `the account (id=${existing.id.slice(0, 8)}…) was already used by an earlier walk, so it is no longer a new, ` +
-          "unverified person. Run --revoke, delete it with docs/qa/invited-worker-purge.sql, then provision again.",
-      );
-    }
     return console.info(`[prod-qa-invited] account already provisioned and unused (id=${existing.id.slice(0, 8)}…). Nothing modified.`);
   }
   const created = await admin.auth.admin.createUser({

@@ -45,6 +45,7 @@ import {
   clearPendingSend,
   markPendingSend,
   rememberSend,
+  retryBySignUpStep,
   shouldRememberSend,
   signUpOutcome,
 } from "@/lib/auth/mail-link-guard";
@@ -197,16 +198,44 @@ export function SignupForm({
     return invitation ? `invite:${invitation.token}` : email;
   }
 
+  // ONE signUp at a time, on every path (the form's submit and "send again").
+  // `disabled` follows a re-render, so a double tap or a double Enter could
+  // start a second signUp before it applied; the second came back "too many
+  // attempts" and replaced the check-your-email screen of the first, which had
+  // worked. `sendSignUp` holds it for its own request; a caller holds it while
+  // it waits on the sent-link guard before that.
+  const submittingRef = useRef(false);
+
   async function resendConfirmation() {
     if (cooldown > 0 || resendState === "sending") return;
-    setResendState("sending");
-    setResendError(null);
     if (retryBySignUp) {
-      setRetryBySignUp(false);
+      // "Send again" repeats the signUp: the same guard as a submit first, so
+      // a link another tab (or the earlier request) mailed meanwhile is not
+      // replaced. See `retryBySignUpStep` for why `unresolved` sends here.
+      if (submittingRef.current) return;
+      submittingRef.current = true;
+      setResendState("sending");
+      setResendError(null);
+      const recent = await awaitRecentSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS, {
+        signal: lifeRef.current?.signal,
+      });
+      const step = retryBySignUpStep(recent);
+      // Released and taken again by `sendSignUp` with no await in between.
+      submittingRef.current = false;
+      if (step === "stop") return;
       setResendState("idle");
+      if (step === "show_wait" && recent.kind === "sent") {
+        // Keep `retryBySignUp`: once the wait is over, "send again" still
+        // repeats the signUp.
+        setCooldown(recent.secondsLeft);
+        return;
+      }
+      setRetryBySignUp(false);
       await sendSignUp();
       return;
     }
+    setResendState("sending");
+    setResendError(null);
     // Another tab mailed this address moments ago: show its wait instead of
     // replacing the verifier its link needs. Anything else is the person's
     // explicit choice to send again.
@@ -267,12 +296,6 @@ export function SignupForm({
     }
   }
 
-  // ONE submission at a time. `disabled` follows a re-render, so a double tap
-  // or a double Enter could start a second signUp before it applied; the
-  // second came back "too many attempts" and replaced the check-your-email
-  // screen of the first, which had worked.
-  const submittingRef = useRef(false);
-
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (submittingRef.current) return;
@@ -319,17 +342,25 @@ export function SignupForm({
       setCooldown(recent.kind === "sent" ? recent.secondsLeft : 0);
       return;
     }
-    try {
-      await sendSignUp();
-    } finally {
-      submittingRef.current = false;
-    }
+    // Released and taken again by `sendSignUp` with no await in between.
+    submittingRef.current = false;
+    await sendSignUp();
   }
 
   /** The signUp request itself (an addressed invitation through its server
    *  action), after the sent-link guard let it through or the person chose
    *  "send again" for a request that never reported back. */
   async function sendSignUp() {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    try {
+      await sendSignUpRequest();
+    } finally {
+      submittingRef.current = false;
+    }
+  }
+
+  async function sendSignUpRequest() {
     setStatus("signing");
     // Pending BEFORE the call, so a submit in another tab meanwhile waits for
     // this outcome; removed below when no link was mailed.
@@ -489,7 +520,6 @@ export function SignupForm({
           <ResendWaitAnnouncer
             cooldown={cooldown}
             waitText={(seconds) => t("resend_wait", { seconds })}
-            readyText={t("resend_label")}
           />
           {cooldown > 0 ? (
             <p aria-hidden="true" className="text-text-muted" data-testid="signup-resend-wait">

@@ -155,7 +155,6 @@ export function ForgotPasswordForm() {
         <ResendWaitAnnouncer
           cooldown={cooldown}
           waitText={(seconds) => tSignup("resend_wait", { seconds })}
-          readyText={tSignup("resend_label")}
         />
         {cooldown > 0 ? (
           <p className="mt-2 text-xs text-text-muted" aria-hidden="true">

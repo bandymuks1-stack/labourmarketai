@@ -148,6 +148,28 @@ describe("two letters are a code: only Enter turns them into a country", () => {
   });
 });
 
+describe("a tap away keeps the one row the search shows, whatever its label says", () => {
+  const lt = countryOptionsForLocale("lt");
+
+  it("lt: \"Germany\" shows only Vokietija, and a tap away keeps it", () => {
+    const visible = filterCountryOptions(lt, "Germany");
+    expect(visible.map((o) => o.value)).toEqual(["DE"]);
+    expect(foldLabel(visible[0].label)).not.toContain("germany");
+    expect(typedChoice(lt, "Germany", filterCountryOptions)?.value).toBe("DE");
+    expect(valueAfterTypedFilter(lt, "Germany", "", filterCountryOptions)).toBe("DE");
+  });
+
+  it("lt: \"Vok\" keeps Vokietija", () => {
+    expect(typedChoice(lt, "Vok", filterCountryOptions)?.value).toBe("DE");
+    expect(valueAfterTypedFilter(lt, "Vok", "", filterCountryOptions)).toBe("DE");
+  });
+
+  it("lt: \"Ne\" is two letters, so a tap away leaves the field empty", () => {
+    expect(typedChoice(lt, "Ne", filterCountryOptions)).toBeNull();
+    expect(valueAfterTypedFilter(lt, "Ne", "", filterCountryOptions)).toBeNull();
+  });
+});
+
 describe("focusLeftList — Tab out of the open list applies the typed words", () => {
   const inside = { id: "inside" } as unknown as EventTarget;
   const outside = { id: "finish" } as unknown as EventTarget;

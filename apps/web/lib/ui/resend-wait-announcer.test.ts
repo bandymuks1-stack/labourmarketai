@@ -4,11 +4,15 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { ResendWaitAnnouncer, announcedWaitSeconds } from "@/components/app/resend-wait-announcer";
+import {
+  ResendWaitAnnouncer,
+  announcedWaitSeconds,
+  announcerText,
+} from "@/components/app/resend-wait-announcer";
 
-/** A screen reader hears the resend wait twice: when it starts and when
- *  another link can be requested, never once a second. */
-describe("ResendWaitAnnouncer — the live text changes only twice", () => {
+/** A screen reader hears the resend wait once, as it starts, never once a
+ *  second, and never the "send again" label a second time. */
+describe("ResendWaitAnnouncer — the live text is the wait as it started", () => {
   it("keeps the starting wait while the countdown runs, and resets once it is over", () => {
     let start = announcedWaitSeconds(0, 60);
     expect(start).toBe(60);
@@ -22,16 +26,22 @@ describe("ResendWaitAnnouncer — the live text changes only twice", () => {
     expect(announcedWaitSeconds(start, 30)).toBe(30);
   });
 
-  it("renders a polite live region with the wait, or the ready text", () => {
-    const waiting = renderToStaticMarkup(
-      createElement(ResendWaitAnnouncer, { cooldown: 45, waitText: (s: number) => `wait ${s}`, readyText: "ready" }),
+  it("mounts an empty polite live region; its text arrives after it is in the page", () => {
+    const first = renderToStaticMarkup(
+      createElement(ResendWaitAnnouncer, { cooldown: 45, waitText: (s: number) => `wait ${s}` }),
     );
-    expect(waiting).toContain('aria-live="polite"');
-    expect(waiting).toContain("wait 45");
-    const ready = renderToStaticMarkup(
-      createElement(ResendWaitAnnouncer, { cooldown: 0, waitText: (s: number) => `wait ${s}`, readyText: "ready" }),
-    );
-    expect(ready).toContain(">ready<");
+    expect(first).toContain('aria-live="polite"');
+    expect(first).not.toContain("wait 45");
+    expect(announcerText(false, 45, (s) => `wait ${s}`)).toBe("");
+    expect(announcerText(true, 45, (s) => `wait ${s}`)).toBe("wait 45");
+  });
+
+  it("with no wait the region is empty, never the button label again", () => {
+    expect(announcerText(true, 0, (s) => `wait ${s}`)).toBe("");
+    for (const rel of ["components/app/forgot-password-form.tsx", "components/app/signup-form.tsx"]) {
+      const src = readFileSync(resolve(__dirname, "../..", rel), "utf8");
+      expect(src).not.toMatch(/readyText=/);
+    }
   });
 
   it.each(["components/app/forgot-password-form.tsx", "components/app/signup-form.tsx"])(

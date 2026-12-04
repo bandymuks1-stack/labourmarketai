@@ -12,6 +12,7 @@ import {
   markPendingSend,
   readRecentSend,
   rememberSend,
+  retryBySignUpStep,
   sentAtFor,
   isStaleRecord,
   pendingRecord,
@@ -389,11 +390,27 @@ describe("the forms on an unresolved or aborted wait", () => {
     expect(signup).toMatch(
       /if \(recent\.kind === "aborted"\) \{\s*submittingRef\.current = false;\s*return;\s*\}\s*if \(recent\.kind === "sent" \|\| recent\.kind === "unresolved"\) \{[\s\S]{0,300}setRetryBySignUp\(recent\.kind === "unresolved"\);\s*setStatus\("check_email"\);\s*setCooldown\(recent\.kind === "sent" \? recent\.secondsLeft : 0\);\s*return;/,
     );
-    // "Send again" after an unresolved request repeats the signUp itself.
-    expect(signup).toMatch(/if \(retryBySignUp\) \{\s*setRetryBySignUp\(false\);\s*setResendState\("idle"\);\s*await sendSignUp\(\);/);
+    // "Send again" after an unresolved request repeats the signUp itself,
+    // through the same guard first: a recent send shows its wait and keeps
+    // the retry, anything else sends.
+    expect(signup).toMatch(
+      /if \(retryBySignUp\) \{[\s\S]{0,400}if \(submittingRef\.current\) return;\s*submittingRef\.current = true;[\s\S]{0,200}const recent = await awaitRecentSend\("signup", mailAddress\(\), RESEND_COOLDOWN_SECONDS, \{\s*signal: lifeRef\.current\?\.signal,\s*\}\);\s*const step = retryBySignUpStep\(recent\);/,
+    );
+    expect(signup).toMatch(
+      /if \(step === "stop"\) return;\s*setResendState\("idle"\);\s*if \(step === "show_wait" && recent\.kind === "sent"\) \{[\s\S]{0,200}setCooldown\(recent\.secondsLeft\);\s*return;\s*\}\s*setRetryBySignUp\(false\);\s*await sendSignUp\(\);/,
+    );
     // The wait stops when the form unmounts.
     expect(signup).toMatch(/return \(\) => life\.abort\(\);/);
-    expect(signup.match(/signal: lifeRef\.current\?\.signal/g)?.length).toBe(2);
+    expect(signup.match(/signal: lifeRef\.current\?\.signal/g)?.length).toBe(3);
+  });
+
+  it("signup holds one signUp at a time on every path", () => {
+    const signup = read("components/app/signup-form.tsx");
+    expect(signup).toMatch(
+      /async function sendSignUp\(\) \{\s*if \(submittingRef\.current\) return;\s*submittingRef\.current = true;\s*try \{\s*await sendSignUpRequest\(\);\s*\} finally \{\s*submittingRef\.current = false;\s*\}/,
+    );
+    // Every signUp goes through sendSignUp: the request body is defined once and called only there.
+    expect(signup.match(/sendSignUpRequest\(\)/g)?.length).toBe(2);
   });
 
   it("forgot password shows the sent screen with send again, and makes no request", () => {
@@ -402,5 +419,39 @@ describe("the forms on an unresolved or aborted wait", () => {
       /if \(recent\.kind === "aborted"\) return;\s*if \(recent\.kind === "sent" \|\| recent\.kind === "unresolved"\) \{\s*setCooldown\(recent\.kind === "sent" \? recent\.secondsLeft : 0\);\s*setStatus\("sent"\);\s*return;/,
     );
     expect(forgot).toMatch(/return \(\) => life\.abort\(\);/);
+  });
+});
+
+describe("retryBySignUpStep — \"send again\" when it repeats the signUp", () => {
+  it("a link mailed meanwhile shows its wait and sends nothing", () => {
+    expect(retryBySignUpStep({ kind: "sent", secondsLeft: 42 })).toBe("show_wait");
+  });
+
+  it("nothing in flight, or the earlier request still unresolved: the press sends", () => {
+    expect(retryBySignUpStep({ kind: "proceed" })).toBe("send");
+    expect(retryBySignUpStep({ kind: "unresolved" })).toBe("send");
+  });
+
+  it("a form that went away does nothing", () => {
+    expect(retryBySignUpStep({ kind: "aborted" })).toBe("stop");
+  });
+
+  it("waits on another tab's in-flight send before deciding", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+    try {
+      installStorage();
+      markPendingSend("signup", "a@b.co", 60);
+      const result = awaitRecentSend("signup", "a@b.co", 60);
+      await vi.advanceTimersByTimeAsync(PENDING_POLL_MS);
+      rememberSend("signup", "a@b.co", 60);
+      await vi.advanceTimersByTimeAsync(PENDING_POLL_MS);
+      const recent = await result;
+      expect(recent.kind).toBe("sent");
+      expect(retryBySignUpStep(recent)).toBe("show_wait");
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 });
