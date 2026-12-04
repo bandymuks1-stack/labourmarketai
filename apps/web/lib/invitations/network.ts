@@ -207,8 +207,10 @@ export type IncomingInvitationRow = {
    *  from a person or a company, and until the database read returns it. */
   externalSourceSlug: string | null;
   /** The caller already accepted ANOTHER referral from this partner
-   *  (`same_source_accepted`, 20261204070000): the row is answered. */
-  sameSourceAccepted: boolean;
+   *  (`same_source_accepted`, 20261204070000): the row is answered. NULL when
+   *  the read did not report it (the database before that migration): the
+   *  answer is UNKNOWN, never "not accepted" (review round 16). */
+  sameSourceAccepted: boolean | null;
 };
 
 export type IncomingInvitationsRead =
@@ -274,7 +276,7 @@ export const listInvitationsForMe = cache(async function listInvitationsForMe():
     inviterName: i.inviter_name,
     relationshipSlug: i.relationship_slug ?? null,
     externalSourceSlug: i.external_source_slug ?? null,
-    sameSourceAccepted: i.same_source_accepted === true,
+    sameSourceAccepted: typeof i.same_source_accepted === "boolean" ? i.same_source_accepted : null,
   }));
   return { status: "ok", items };
 });

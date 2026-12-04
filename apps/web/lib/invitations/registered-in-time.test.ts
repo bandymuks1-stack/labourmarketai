@@ -57,8 +57,8 @@ const row = (
 describe("one partner, sent twice", () => {
   it("picks the newest row when every join_platform row names the same partner", () => {
     const picked = pickAddressedJoinPlatform([
-      row({ id: "old", createdAt: "2026-10-23T10:00:00Z" }),
-      row({ id: "new", createdAt: "2026-11-03T10:00:00Z" }),
+      { ...row({ id: "old", createdAt: "2026-10-23T10:00:00Z" }), sameSourceAccepted: false },
+      { ...row({ id: "new", createdAt: "2026-11-03T10:00:00Z" }), sameSourceAccepted: false },
     ]);
     expect(picked?.id).toBe("new");
   });
@@ -102,8 +102,8 @@ describe("live before revived (review P2)", () => {
   it("with nothing live, the revived rows are judged by the same rule (one partner → newest)", () => {
     const picked = pickAddressedJoinPlatform(
       [
-        row({ id: "r-old", expiresAt: LAPSED, createdAt: "2026-09-01T00:00:00Z" }),
-        row({ id: "r-new", expiresAt: "2026-11-25T00:00:00Z", createdAt: "2026-10-26T00:00:00Z" }),
+        { ...row({ id: "r-old", expiresAt: LAPSED, createdAt: "2026-09-01T00:00:00Z" }), sameSourceAccepted: false },
+        { ...row({ id: "r-new", expiresAt: "2026-11-25T00:00:00Z", createdAt: "2026-10-26T00:00:00Z" }), sameSourceAccepted: false },
       ],
       now,
     );
@@ -376,7 +376,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(tokenDoor).toMatch(
       /perform pg_advisory_xact_lock\(\s+hashtextextended\('invitation_partner_accept:' \|\| uid::text \|\| ':' \|\| v_slug, 0\)\);/,
     );
-    expect(tokenDoor).toMatch(/and v_invited = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\), false\);\s+if v_addressee then/);
+    expect(tokenDoor).toMatch(/or v_invited = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\)\), false\);\s+if v_addressee then/);
     expect(tokenDoor.indexOf("pg_advisory_xact_lock")).toBeLessThan(
       tokenDoor.indexOf("return public.accept_invitation_apply_v2(v_id, uid);"),
     );
@@ -516,7 +516,9 @@ describe("one acceptance per partner (review P2)", () => {
   });
 
   it("the list maps the database's mark", () => {
-    expect(read("lib/invitations/network.ts")).toMatch(/sameSourceAccepted: i\.same_source_accepted === true,/);
+    expect(read("lib/invitations/network.ts")).toMatch(
+      /sameSourceAccepted: typeof i\.same_source_accepted === "boolean" \? i\.same_source_accepted : null,/,
+    );
   });
 });
 
@@ -576,7 +578,7 @@ describe("a signed-in eligible person on an expired link can accept it (review r
     expect(page).toMatch(
       /lapsed && preview\.invitation_id \? await invitationRegisteredInTime\(preview\.invitation_id\) : false;/,
     );
-    expect(page).toMatch(/\) : revivable \? \(\s*<form action=\{acceptRegisteredInTimeFormAction\}>/);
+    expect(page).toMatch(/\) : revivable \? \([\s\S]*?<form action=\{acceptRegisteredInTimeFormAction\}>[\s\S]*?\) : closed \? \(/);
     expect(page.indexOf(") : revivable ? (")).toBeLessThan(page.indexOf(") : closed ? ("));
     expect(page).toMatch(/: lapsed\s+\? "expired"/);
   });
@@ -907,5 +909,90 @@ describe("review round 15: every wizard mount sweeps expired drafts of any accou
     expect(wizard).toMatch(/expiredOnboardingDraftKeys\(prefix, entries, Date\.now\(\), current\)\) ls\.removeItem\(k\)/);
     expect(wizard).toMatch(/const prefix = `\$\{ONBOARDING_DRAFT_KEY\}:`;/);
     expect(wizard).toMatch(/const current = accountKey \? `\$\{prefix\}\$\{accountKey\}` : null;/);
+  });
+});
+
+describe("review round 16", () => {
+  const PAGE = read("app/[locale]/invite/[token]/page.tsx");
+  const fn = (name: string, src: string = MIGRATION) => {
+    const at = src.indexOf(`create or replace function public.${name}(`);
+    expect(at, name).toBeGreaterThan(-1);
+    return src.slice(at, src.indexOf("end $function$;", at));
+  };
+
+  it("app before migration: an unknown partner answer never picks the newest of a partner's referrals", () => {
+    const older = { ...row({ id: "old", createdAt: "2026-10-23T10:00:00Z" }) };
+    const newer = { ...row({ id: "new", createdAt: "2026-11-03T10:00:00Z" }) };
+    // Absent (the list before 20261204070000 has no field) and null alike.
+    expect(pickAddressedJoinPlatform([older, newer])).toBeNull();
+    expect(
+      pickAddressedJoinPlatform([
+        { ...older, sameSourceAccepted: null },
+        { ...newer, sameSourceAccepted: null },
+      ]),
+    ).toBeNull();
+    // One unknown among known rows is still unknown.
+    expect(
+      pickAddressedJoinPlatform([
+        { ...older, sameSourceAccepted: false },
+        { ...newer, sameSourceAccepted: null },
+      ]),
+    ).toBeNull();
+    // The database answered: the newest is picked, the older is then marked.
+    expect(
+      pickAddressedJoinPlatform([
+        { ...older, sameSourceAccepted: false },
+        { ...newer, sameSourceAccepted: false },
+      ])?.id,
+    ).toBe("new");
+    expect(pickAddressedJoinPlatform([{ ...older, sameSourceAccepted: true }])).toBeNull();
+  });
+
+  it("the token door applies the partner rule to an ADDRESSLESS partner link too", () => {
+    const door = fn("accept_invitation_v2");
+    expect(door).toMatch(
+      /v_addressee := coalesce\(v_type = 'join_platform' and v_slug is not null\s+and \(nullif\(trim\(coalesce\(v_invited, ''\)\), ''\) is null\s+or v_invited = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\)\), false\);/,
+    );
+    // The lock and the sibling answer still hang on the same flag.
+    expect(door).toMatch(/if v_addressee then\s+perform pg_advisory_xact_lock\(/);
+    expect(door).toMatch(/if v_addressee\s+and exists \(/);
+    // The by-id door's sibling check reads ANY accepted row of the partner,
+    // addressed or not (symmetric).
+    const byId = fn("accept_invitation_by_id_v2");
+    const sibling = byId.slice(byId.indexOf("if exists ("), byId.indexOf("same_partner_already_accepted"));
+    expect(sibling).not.toMatch(/invited_email/);
+  });
+
+  it("a revived referral can be declined, under the same rule, and is recorded", () => {
+    const decline = fn("decline_invitation_v2");
+    const branch = decline.slice(decline.indexOf("REGISTERED IN TIME"), decline.indexOf("if v_row.status <> 'pending' then"));
+    expect(branch).toMatch(/v_row\.expires_at <= now\(\)\s+and v_row\.status in \('pending', 'expired'\)\s+and public\.invitation_registered_in_time_v1\(v_row\.id\)/);
+    expect(branch).toMatch(/values \(v_row\.id, uid, 'declined'\)/);
+    expect(branch).toMatch(/set status = 'declined', declined_at = now\(\)/);
+    expect(branch).toMatch(/'registered_in_time', true, 'previous_status', v_row\.status/);
+    // The branch sits after the identity checks and before the old 'expired' answer.
+    expect(decline.indexOf("email_mismatch")).toBeLessThan(decline.indexOf("REGISTERED IN TIME"));
+    expect(decline.indexOf("'already_accepted'")).toBeLessThan(decline.indexOf("REGISTERED IN TIME"));
+    // A declined row is never revivable again.
+    expect(fn("invitation_registered_in_time_v1").replace("end $function$;", "")).toMatch(/and i\.declined_at is null/);
+  });
+
+  it("the decline door is guarded by its production body, and the rollback restores it exactly", () => {
+    expect(MIGRATION).toMatch(
+      /\('public\.decline_invitation_v2\(text\)',\s+array\['ff419d8d931e4e1f03905e6aba11a31a', 'c152e246a2a0dbe0769693f180e8b935'\]\)/,
+    );
+    const restored = fn("decline_invitation_v2", ROLLBACK);
+    expect(restored).not.toMatch(/registered_in_time/);
+    expect(restored).toMatch(/if v_row\.expires_at <= now\(\) then\s+update public\.invitations set status = 'expired'/);
+    expect(ROLLBACK).toMatch(/grant execute on function public\.decline_invitation_v2\(text\) to authenticated;/);
+    expect(MIGRATION).toMatch(/grant execute on function public\.decline_invitation_v2\(text\) to authenticated;/);
+  });
+
+  it("the revived invite page offers Decline next to Accept", () => {
+    const revived = PAGE.slice(PAGE.indexOf(") : revivable ? ("), PAGE.indexOf(") : closed ? ("));
+    expect(revived).toMatch(/<form action=\{acceptRegisteredInTimeFormAction\}>/);
+    expect(revived).toMatch(/<form action=\{declineInviteFormAction\}>/);
+    expect(revived).toMatch(/data-testid="invite-decline-registered-in-time"/);
+    expect(revived).toMatch(/\{t\("decline"\)\}/);
   });
 });

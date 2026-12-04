@@ -674,17 +674,35 @@ export default async function InvitePage({
           </Link>
         </div>
       ) : revivable ? (
-        <form action={acceptRegisteredInTimeFormAction}>
-          <input type="hidden" name="token" value={token} />
-          <input type="hidden" name="locale" value={locale} />
-          <button
-            type="submit"
-            data-testid="invite-accept-registered-in-time"
-            className="inline-flex min-h-11 items-center rounded-md bg-gradient-cta px-5 py-2 text-sm font-semibold text-text-on-brand transition-opacity hover:opacity-90"
-          >
-            {t("accept")}
-          </button>
-        </form>
+        // A REVIVED REFERRAL is answered like a live one (review round 16):
+        // Accept, or Decline through the same token door, which records the
+        // decline under the same database rule (decline_invitation_v2 +
+        // invitation_registered_in_time_v1). A declined row is never revived
+        // or accepted afterwards.
+        <div className="flex flex-wrap items-center gap-2">
+          <form action={acceptRegisteredInTimeFormAction}>
+            <input type="hidden" name="token" value={token} />
+            <input type="hidden" name="locale" value={locale} />
+            <button
+              type="submit"
+              data-testid="invite-accept-registered-in-time"
+              className="inline-flex min-h-11 items-center rounded-md bg-gradient-cta px-5 py-2 text-sm font-semibold text-text-on-brand transition-opacity hover:opacity-90"
+            >
+              {t("accept")}
+            </button>
+          </form>
+          <form action={declineInviteFormAction}>
+            <input type="hidden" name="token" value={token} />
+            <input type="hidden" name="locale" value={locale} />
+            <button
+              type="submit"
+              data-testid="invite-decline-registered-in-time"
+              className="inline-flex min-h-11 items-center rounded-md border border-ink-500 px-5 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
+            >
+              {t("decline")}
+            </button>
+          </form>
+        </div>
       ) : closed ? (
         <div className="flex flex-col gap-3">
           <p

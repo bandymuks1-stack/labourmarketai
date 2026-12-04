@@ -5,7 +5,7 @@
 -- 20261204070000_invitation_registered_in_time_v1
 --
 -- RED tier (needs-human-gate): adds two SECURITY DEFINER predicates, one
--- internal revival step (no client grant), re-creates five SECURITY DEFINER
+-- internal revival step (no client grant), re-creates six SECURITY DEFINER
 -- functions (same signatures, same grants;
 -- each guarded by its production md5 before it is replaced)
 -- and adds one BEFORE INSERT/UPDATE trigger on profiles (onboarded_at is
@@ -166,6 +166,21 @@
 --     (review round 12: a retired link answers not_found, never the partner
 --     notice), and it runs the same revival step, so a lapsed link the person registered for
 --     in time is accepted BY ITS TOKEN (review round 6); else the shared core.
+--     AN ADDRESSLESS PARTNER LINK (review round 16): a join_platform row
+--     with a partner slug and NO address takes the same lock and gets the
+--     same sibling answer - one acceptance per partner, whether the row
+--     the caller already accepted, or this one, carries an address or not.
+--     An ADDRESSED row opened by someone else is still answered by the
+--     core exactly as before (email_mismatch).
+--   * decline_invitation_v2(text) (the token door's decline): the
+--     production body plus one branch (review round 16): a lapsed row the
+--     caller may still accept under the SAME rule
+--     (invitation_registered_in_time_v1) may also be declined - the
+--     decline is recorded (acceptance row 'declined', status 'declined',
+--     declined_at, audit with "registered_in_time": true and
+--     "previous_status") instead of answering 'expired'. A declined row is
+--     never revivable again (the rule requires declined_at null). Every
+--     other case: the production body, unchanged.
 --   * revoke_invitation_v1(uuid): an EXPIRED personal partner referral
 --     (join_platform, partner slug, max_uses = 1, its one use unspent, never
 --     accepted) may be revoked WITHIN its 90-day revival window (now() <
@@ -212,7 +227,11 @@ begin
       ('public.accept_invitation_v2(text)',
          array['92f6a26a658627ed7cfd4ad78ee714d1']),
       ('public.revoke_invitation_v1(uuid)',
-         array['1d3957b55e2ae3dbf2d1b64653f3cd1c'])
+         array['1d3957b55e2ae3dbf2d1b64653f3cd1c']),
+      -- production's body; the second is the repository's 20261003151100
+      -- body, which differs from it only by a comment (from-scratch replay).
+      ('public.decline_invitation_v2(text)',
+         array['ff419d8d931e4e1f03905e6aba11a31a', 'c152e246a2a0dbe0769693f180e8b935'])
     ) as v(sig, ok)
   loop
     if not exists (
@@ -755,9 +774,13 @@ begin
   if not found then
     return jsonb_build_object('outcome', 'not_found');
   end if;
+  -- THE PARTNER RULE APPLIES (review round 16): a partner join_platform row
+  -- addressed to this session, OR one with no address at all (a partner link
+  -- anyone may open). Only an ADDRESSED row opened by somebody else is left
+  -- to the core's own answer (email_mismatch), as before.
   v_addressee := coalesce(v_type = 'join_platform' and v_slug is not null
-     and v_invited is not null and v_invited <> ''
-     and v_invited = lower(coalesce(auth.jwt() ->> 'email', '')), false);
+     and (nullif(trim(coalesce(v_invited, '')), '') is null
+          or v_invited = lower(coalesce(auth.jwt() ->> 'email', ''))), false);
   if v_addressee then
     perform pg_advisory_xact_lock(
       hashtextextended('invitation_partner_accept:' || uid::text || ':' || v_slug, 0));
@@ -886,6 +909,94 @@ begin
   return 'revoked';
 end $function$;
 
+-- DECLINING A REVIVED REFERRAL (review round 16): a lapsed partner referral
+-- the caller may still ACCEPT (invitation_registered_in_time_v1, the same
+-- rule as both accept doors) may also be DECLINED. Before, the decline door
+-- answered 'expired' and recorded nothing, so the person could only accept.
+-- The row is locked first (FOR UPDATE, as before); the rule is read under
+-- that lock, so a concurrent acceptance that committed first makes this
+-- answer already_accepted (or the rule false), never a second answer. The
+-- writes are the production decline's own (acceptance row 'declined',
+-- status 'declined', declined_at, audit 'decline_invitation_v2') plus
+-- "registered_in_time": true and "previous_status" in the audit. A declined
+-- row is never revivable again (the rule requires declined_at null). Lock
+-- order: the row only - the accept doors take the advisory lock, then the
+-- same row lock, so no cycle. Otherwise the production body, unchanged.
+create or replace function public.decline_invitation_v2(p_token text)
+ returns jsonb
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  uid uuid := auth.uid();
+  v_row public.invitations%rowtype;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select * into v_row from public.invitations
+   where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex')
+   for update;
+  if not found then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+  if not public.invitation_session_email_matches_v1(v_row.invited_email) then
+    return jsonb_build_object('outcome', 'email_mismatch');
+  end if;
+  if exists (select 1 from public.invitation_acceptances
+              where invitation_id = v_row.id and profile_id = uid
+                and decision = 'accepted') then
+    return jsonb_build_object('outcome', 'already_accepted');
+  end if;
+  -- REGISTERED IN TIME: the lapsed row the caller may still accept may be
+  -- declined too (20261204070000, review round 16).
+  if v_row.expires_at <= now()
+     and v_row.status in ('pending', 'expired')
+     and public.invitation_registered_in_time_v1(v_row.id) then
+    insert into public.invitation_acceptances (invitation_id, profile_id, decision)
+    values (v_row.id, uid, 'declined')
+    on conflict (invitation_id, profile_id) do update
+      set decision = 'declined', decided_at = now();
+    update public.invitations
+       set status = 'declined', declined_at = now()
+     where id = v_row.id;
+    insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+    values (uid, 'decline_invitation_v2', 'invitations', v_row.id,
+      jsonb_build_object('invitation_type', v_row.invitation_type,
+        'max_uses', v_row.max_uses,
+        'registered_in_time', true, 'previous_status', v_row.status));
+    return jsonb_build_object('outcome', 'declined',
+      'invitation_type', v_row.invitation_type);
+  end if;
+  if v_row.status <> 'pending' then
+    return jsonb_build_object('outcome', v_row.status);
+  end if;
+  if v_row.expires_at <= now() then
+    update public.invitations set status = 'expired' where id = v_row.id;
+    return jsonb_build_object('outcome', 'expired');
+  end if;
+
+  insert into public.invitation_acceptances (invitation_id, profile_id, decision)
+  values (v_row.id, uid, 'declined')
+  on conflict (invitation_id, profile_id) do update
+    set decision = 'declined', decided_at = now();
+
+  if v_row.max_uses = 1 then
+    update public.invitations
+       set status = 'declined', declined_at = now()
+     where id = v_row.id;
+  end if;
+
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'decline_invitation_v2', 'invitations', v_row.id,
+    jsonb_build_object('invitation_type', v_row.invitation_type,
+      'max_uses', v_row.max_uses));
+
+  return jsonb_build_object('outcome', 'declined',
+    'invitation_type', v_row.invitation_type);
+end $function$;
+
 revoke all on function public.accept_invitation_by_id_v2(uuid) from public, anon;
 grant execute on function public.accept_invitation_by_id_v2(uuid) to authenticated;
 revoke all on function public.accept_invitation_v2(text) from public, anon;
@@ -896,5 +1007,7 @@ revoke all on function public.list_invitations_for_me_v1() from public, anon;
 grant execute on function public.list_invitations_for_me_v1() to authenticated;
 revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) from public, anon;
 grant execute on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) to authenticated;
+revoke all on function public.decline_invitation_v2(text) from public, anon;
+grant execute on function public.decline_invitation_v2(text) to authenticated;
 
 commit;

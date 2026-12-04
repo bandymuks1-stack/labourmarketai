@@ -1,5 +1,5 @@
 -- ROLLBACK for 20261204070000_invitation_registered_in_time_v1
--- Restores the five functions exactly as production has them before the
+-- Restores the six functions exactly as production has them before the
 -- forward migration (bodies copied from 20261027231000, 20261201090000,
 -- 20260917120000, 20260817121000 and production; md5(prosrc) of each body
 -- checked against production on 2026-12-04: list_invitations_for_me_v1
@@ -7,7 +7,8 @@
 -- 97be23ed68132171a233ad653c08df77, accept_invitation_by_id_v2
 -- 60ddcd117be7c627a05a0d5b8ec8603d, accept_invitation_v2
 -- 92f6a26a658627ed7cfd4ad78ee714d1, revoke_invitation_v1
--- 1d3957b55e2ae3dbf2d1b64653f3cd1c; same
+-- 1d3957b55e2ae3dbf2d1b64653f3cd1c, decline_invitation_v2
+-- ff419d8d931e4e1f03905e6aba11a31a (pg_get_functiondef, 2026-12-05); same
 -- signatures, volatility, SECURITY DEFINER, search_path and grants), then
 -- drops the onboarded_at trigger and its function (onboarded_at is then
 -- writable on the own row again, as before), the internal revival step and
@@ -244,6 +245,63 @@ begin
   return 'revoked';
 end $$;
 
+-- decline_invitation_v2: the production body (pg_get_functiondef read on
+-- 2026-12-05; md5(prosrc) ff419d8d931e4e1f03905e6aba11a31a).
+create or replace function public.decline_invitation_v2(p_token text)
+ returns jsonb
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  uid uuid := auth.uid();
+  v_row public.invitations%rowtype;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select * into v_row from public.invitations
+   where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex')
+   for update;
+  if not found then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+  if not public.invitation_session_email_matches_v1(v_row.invited_email) then
+    return jsonb_build_object('outcome', 'email_mismatch');
+  end if;
+  if exists (select 1 from public.invitation_acceptances
+              where invitation_id = v_row.id and profile_id = uid
+                and decision = 'accepted') then
+    return jsonb_build_object('outcome', 'already_accepted');
+  end if;
+  if v_row.status <> 'pending' then
+    return jsonb_build_object('outcome', v_row.status);
+  end if;
+  if v_row.expires_at <= now() then
+    update public.invitations set status = 'expired' where id = v_row.id;
+    return jsonb_build_object('outcome', 'expired');
+  end if;
+
+  insert into public.invitation_acceptances (invitation_id, profile_id, decision)
+  values (v_row.id, uid, 'declined')
+  on conflict (invitation_id, profile_id) do update
+    set decision = 'declined', decided_at = now();
+
+  if v_row.max_uses = 1 then
+    update public.invitations
+       set status = 'declined', declined_at = now()
+     where id = v_row.id;
+  end if;
+
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'decline_invitation_v2', 'invitations', v_row.id,
+    jsonb_build_object('invitation_type', v_row.invitation_type,
+      'max_uses', v_row.max_uses));
+
+  return jsonb_build_object('outcome', 'declined',
+    'invitation_type', v_row.invitation_type);
+end $function$;
+
 revoke all on function public.accept_invitation_by_id_v2(uuid) from public, anon;
 grant execute on function public.accept_invitation_by_id_v2(uuid) to authenticated;
 revoke all on function public.list_invitations_for_me_v1() from public, anon;
@@ -254,6 +312,8 @@ revoke all on function public.accept_invitation_v2(text) from public, anon;
 grant execute on function public.accept_invitation_v2(text) to authenticated;
 revoke all on function public.revoke_invitation_v1(uuid) from public, anon;
 grant execute on function public.revoke_invitation_v1(uuid) to authenticated;
+revoke all on function public.decline_invitation_v2(text) from public, anon;
+grant execute on function public.decline_invitation_v2(text) to authenticated;
 
 drop trigger if exists trg_profiles_onboarded_at_keep on public.profiles;
 drop function if exists public.profiles_onboarded_at_keep_v1();

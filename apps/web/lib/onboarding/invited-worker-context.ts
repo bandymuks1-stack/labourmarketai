@@ -67,6 +67,10 @@ export async function resolveInvitedWorkerContext(
       readMyInvitationRecord(inviteToken),
     ]);
     const myDecision = record?.decision ?? null;
+    // A LINK THE PERSON DECLINED (review round 16): their answer stands.
+    // Nothing is resolved from it - no role is settled by it and nothing is
+    // accepted in its name, live or revived.
+    if (myDecision === "declined") return NO_INVITATION;
     // A LAPSED LINK (2026-12-04): the token door would only mark it expired.
     // ONLY THAT invitation may still be accepted, by id, when it is one the
     // person registered for in time (invitation_registered_in_time_v1).

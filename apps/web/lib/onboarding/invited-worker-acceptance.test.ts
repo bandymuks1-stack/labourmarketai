@@ -603,3 +603,51 @@ describe("review round 14: the sign-in from the renewal result page accepts noth
     expect(r.kind).toBe("accepted");
   });
 });
+
+describe("review round 16", () => {
+  it("a link the person DECLINED resolves nothing: no role settled, nothing accepted in its name", async () => {
+    partnerPreview();
+    record.mockResolvedValue({ invitationId: "inv-d", decision: "declined", status: "declined", invitationType: "join_platform" });
+    const invited = await resolveInvitedWorkerContext(NEXT);
+    expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: null, workerImplied: false });
+    expect(await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" })).toEqual({ kind: "none" });
+    expect(acceptByToken).not.toHaveBeenCalled();
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+
+  it("app deployed before the migration: two referrals of one partner are not split over onboarding and the next sign-in", async () => {
+    // The list carries no `same_source_accepted` (the database before
+    // 20261204070000): onboarding takes neither row...
+    mine([
+      { id: "old", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z" },
+      { id: "new", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-05T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z" },
+    ]);
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    const invited = await resolveInvitedWorkerContext(null);
+    expect(invited.addressedInvitationId).toBeNull();
+    expect(await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" })).toEqual({ kind: "none" });
+    // ...and the next sign-in neither.
+    expect(await retryInvitedAcceptanceAtSignIn("en", "2026-10-10T00:00:00Z")).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+
+  it("with the database's answer, the newest is taken once and the older one is then left alone", async () => {
+    listMine.mockResolvedValue({
+      status: "ok",
+      items: [
+        { id: "old", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z", sameSourceAccepted: false },
+        { id: "new", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-05T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z", sameSourceAccepted: false },
+      ],
+    });
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    expect((await resolveInvitedWorkerContext(null)).addressedInvitationId).toBe("new");
+    listMine.mockResolvedValue({
+      status: "ok",
+      items: [
+        { id: "old", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z", sameSourceAccepted: true },
+      ],
+    });
+    expect(await retryInvitedAcceptanceAtSignIn("en", "2026-10-10T00:00:00Z")).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+});

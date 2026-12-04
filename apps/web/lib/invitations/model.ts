@@ -674,8 +674,21 @@ export function pickAddressedJoinPlatform<
   // inviters — every row names the same partner and no person. The newest is
   // picked; the older stays on its own page. Any mix of sources, or any
   // person-to-person row, is still ambiguous.
+  // ONLY WHEN THE DATABASE ANSWERED (review round 16): the pick relies on the
+  // database marking the older row answered once the newest is accepted
+  // (`same_source_accepted`) and refusing a second acceptance from the same
+  // partner. A read without that answer (null / absent: the database before
+  // migration 20261204070000) cannot tell, so the rows stay ambiguous and
+  // nothing is taken — otherwise the next sign-in would accept the older one
+  // as "the one left".
   const source = candidates[0]?.externalSourceSlug ?? null;
-  if (candidates.length > 1 && source && candidates.every((c) => c.externalSourceSlug === source)) {
+  const partnerAnswerKnown = candidates.every((c) => c.sameSourceAccepted === false);
+  if (
+    candidates.length > 1 &&
+    source &&
+    partnerAnswerKnown &&
+    candidates.every((c) => c.externalSourceSlug === source)
+  ) {
     return [...candidates].sort((a, b) => Date.parse(b.createdAt ?? "") - Date.parse(a.createdAt ?? ""))[0] ?? null;
   }
   return null;
