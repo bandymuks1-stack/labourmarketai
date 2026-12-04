@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -210,8 +211,18 @@ export type IncomingInvitationsRead =
   | { status: "needs-migration" }
   | { status: "error" };
 
-/** Pending invitations addressed to the caller's own VERIFIED email. */
-export async function listInvitationsForMe(): Promise<IncomingInvitationsRead> {
+/**
+ * Pending invitations addressed to the caller's own VERIFIED email.
+ *
+ * REQUEST-SCOPED (DB load, 2026-12-02): the spine's badge (`attention.ts`) and
+ * the page that also lists the inbox (home brief, `/dashboard/network`,
+ * planning) each called `list_invitations_for_me_v1` in the same render
+ * (measured in production; evidence in the private record).
+ * React `cache()` answers both from one read. It deduplicates within ONE
+ * render only: every navigation reads again, and a server action (no render)
+ * reads itself, so an invitation just accepted is never answered from here.
+ */
+export const listInvitationsForMe = cache(async function listInvitationsForMe(): Promise<IncomingInvitationsRead> {
   const supabase = await createClient();
   const { data, error } = await asAny(supabase).rpc("list_invitations_for_me_v1");
   if (error) {
@@ -254,7 +265,7 @@ export async function listInvitationsForMe(): Promise<IncomingInvitationsRead> {
     sameSourceAccepted: i.same_source_accepted === true,
   }));
   return { status: "ok", items };
-}
+});
 
 export type NetworkPerson = {
   workerId: string;
