@@ -19026,7 +19026,6 @@
       "stepSource": "Source:",
       "stepLegalCheck": "needs a legal check",
       "legalCheck": "Part of this is national rather than EU-wide and has not been verified for this country. Confirm it with the national authority before you rely on it.",
-      "limitationsTitle": "What this reading cannot tell you",
       "reviewNote": "Check this reading against the requirements above before you act on it.",
       "off": {
         "not_authenticated": "Sign in to ask for a plain-language reading. The requirements above are complete without it.",
@@ -19034,7 +19033,7 @@
         "no_research": "There are no researched requirements for this situation here, so there is nothing to explain.",
         "ai_off": "AI is switched off on this service right now, so there is no plain-language reading. The requirements above are complete without it.",
         "ai_unavailable": "The reading could not be produced just now. The requirements above are unaffected.",
-        "unsourced": "The reading cited a requirement that is not in the list above, so it was discarded rather than shown. The requirements above are unaffected."
+        "unsourced": "The reading did not match the requirements above closely enough, so it was discarded rather than shown. The requirements above are unaffected."
       }
     }
   },

@@ -128,7 +128,6 @@ export async function CountryReadinessRequirements({
           stepSource: t("reading.stepSource"),
           stepLegalCheck: t("reading.stepLegalCheck"),
           legalCheck: t("reading.legalCheck"),
-          limitationsTitle: t("reading.limitationsTitle"),
           reviewNote: t("reading.reviewNote"),
           off: {
             not_authenticated: t("reading.off.not_authenticated"),

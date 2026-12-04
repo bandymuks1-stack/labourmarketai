@@ -16,22 +16,30 @@
  *      human typed. A country without researched content produces NO payload
  *      — the honest absence the page already shows, never a neighbour's rows.
  *
- *   2. WHAT IS SHOWN (`acceptCountryReading`). Every step and every evidence
- *      ref must name a row that was actually sent. One invented ref voids the
- *      whole reading: a paragraph that cites a requirement the matrix does not
- *      hold is exactly the unsourced country answer doctrine §7 forbids, and
- *      showing "most of it" would hide which part was made up. The source a
- *      step displays is resolved FROM THE MATRIX, never from model text, and
- *      the "needs a legal check" flag is the matrix's own (the model may add
- *      it, never remove it). A cited row is not enough on its own: a step may
- *      not bring a number (a date, a deadline, a count of days, an amount)
- *      that its cited row's statement or source title does not hold, nor
- *      the summary or a limitation one that no sent row holds
- *      (`introducesNumbers`). Nor may a step drift from its row's meaning: it
- *      must share the row's key content terms and may add no obligation,
- *      deadline or sanction word the row does not use (`stepMatchesRow`).
- *      Any violation voids the reading like an invented ref, and the matrix
- *      is shown alone.
+ *   2. WHAT IS SHOWN (`acceptCountryReading`) — STRICT MODE (decision 0035).
+ *      Only per-row steps are shown; the model's free-text summary and
+ *      limitations are never shown (free-form AI interpretation is not
+ *      shown at all). Every step and every evidence ref must name a row that
+ *      was actually sent, and every step must be a close restatement of
+ *      exactly that one row (`stepMatchesRow`):
+ *        - content overlap both ways: at least STEP_ROW_COVERAGE of the row's
+ *          content stems are in the step, and at least STEP_ROW_PRECISION of
+ *          the step's content stems are in the row;
+ *        - identical polarity and order markers: the negation, temporal-order
+ *          and modality markers in the step equal those in the row (none
+ *          added, none dropped), so "after" for "before", "without filing",
+ *          or "may" for "must" fail;
+ *        - no obligation, deadline or sanction word the row does not use;
+ *        - no number the row does not hold (`introducesNumbers`).
+ *      The source a step displays is resolved FROM THE MATRIX, never from
+ *      model text, and the "needs a legal check" flag is the matrix's own
+ *      (the model may add it, never remove it). Any violation voids the WHOLE
+ *      reading, and the matrix is shown alone: showing "most of it" would
+ *      hide which part was wrong.
+ *
+ *      Known limit: a paraphrase that keeps the row's words and markers but
+ *      still changes its meaning is possible, if unlikely; the AI label, the
+ *      attribution and each step's source link stay on screen for that.
  *
  * Pure. No IO, no env, no AI import — the server action owns the call.
  */
@@ -99,12 +107,12 @@ export interface CountryReadingStep {
   readonly needsLegalCheck: boolean;
 }
 
+/** What the surface may show: per-row steps only. The model's summary and
+ *  limitations are free-form interpretation and never leave this module. */
 export interface CountryReading {
-  readonly summary: string;
   readonly steps: readonly CountryReadingStep[];
   /** True when the model says so OR any row sent is graded needs_legal_review. */
   readonly needsLegalCheck: boolean;
-  readonly limitations: readonly string[];
 }
 
 export type CountryReadingVerdict =
@@ -114,10 +122,8 @@ export type CountryReadingVerdict =
 interface ReadingEnvelope {
   readonly evidence_refs?: readonly { readonly ref?: unknown }[];
   readonly data?: {
-    readonly summary?: unknown;
     readonly steps?: readonly { readonly ref?: unknown; readonly step?: unknown }[];
     readonly needs_legal_review?: unknown;
-    readonly limitations?: readonly unknown[];
   };
 }
 
@@ -138,53 +144,37 @@ export function numberTokens(text: string): string[] {
 }
 
 /**
- * Removes list markers at line start: a 1–2 digit number followed by ") " or
- * ". ". A ". " marker counts only when it is the expected list number (the
- * item's position, then +1 per numbered line), so an ordinal date such as
- * "5. Mai" stays a number to check; a 4-digit year ("2026. gada") is never a
- * marker.
+ * Removes list markers at line start: ONLY a 1–2 digit number followed by
+ * ") ". "N. " is never a marker: it is an ordinal date in several languages
+ * ("1. Mai", "5. janvārī") and stays a number to check.
  */
-function stripListMarkers(text: string, position: number): string {
-  let expected = position;
+function stripListMarkers(text: string): string {
   return text
     .split(/\r?\n/)
-    .map((line) => {
-      const m = /^(\s*)(\d{1,2})([.)]) +/.exec(line);
-      if (!m) return line;
-      const n = Number(m[2]);
-      if (m[3] === ")" || n === expected) {
-        expected = n + 1;
-        return m[1] + line.slice(m[0].length);
-      }
-      return line;
-    })
+    .map((line) => line.replace(/^(\s*)\d{1,2}\) +/, "$1"))
     .join("\n");
 }
 
 /**
  * True when `text` carries a number that `grounding` does not. Grounding is
- * the human-readable text of the cited rows (statement and source title, never
+ * the human-readable text of the cited row (statement and source title, never
  * a row key). "183 days", "2026-01-01" and "€1,500" must each appear there as
- * the same whole tokens. A leading list marker is not a claim (`position` is
- * the item's 1-based place in its list). Numbers written out as words are not
- * seen by this check.
+ * the same whole tokens. A leading "N) " list marker is not a claim; "N. " is
+ * (an ordinal date). Numbers written out as words are not seen by this check.
  */
-export function introducesNumbers(
-  text: string,
-  grounding: readonly string[],
-  position = 1,
-): boolean {
+export function introducesNumbers(text: string, grounding: readonly string[]): boolean {
   const known = new Set(grounding.flatMap(numberTokens));
-  return numberTokens(stripListMarkers(text, position)).some((d) => !known.has(d));
+  return numberTokens(stripListMarkers(text)).some((d) => !known.has(d));
 }
 
-// ── Meaning check (owner 2026-12-04, doctrine §7.2 waiver for this reading) ──
-// A step shown without a manager's review must say what its cited row says.
-// Two deterministic tests, across all 12 UI languages at once (the payload
-// carries no locale; the statement and the step are in the same language):
-//   1. the step shares the row's key content terms (stems after stopwords);
-//   2. the step introduces no obligation, deadline or sanction word that the
-//      row's statement and source title do not already use.
+// ── Meaning check, strict (owner 2026-12-04; decision 0035) ──
+// A step shown without a manager's review must restate its cited row. Four
+// deterministic tests, across all 12 UI languages at once (the payload carries
+// no locale; the statement and the step are in the same language):
+//   1. content overlap both ways (coverage of the row, precision of the step);
+//   2. identical negation, temporal-order and modality markers;
+//   3. no obligation, deadline or sanction word the row does not use;
+//   4. no number the row does not hold (`introducesNumbers`, in the caller).
 
 /** Folded with the one shared `foldText` (lower case, diacritics removed) and
  *  apostrophes dropped, so "Frist"/"frist", "privalomas"/"privalomąs" and
@@ -277,28 +267,233 @@ function obligationTermsOf(words: readonly string[]): Set<string> {
   return out;
 }
 
-/** Share of the smaller content-stem set that the step and its row must have
- *  in common (at least one stem in any case). */
-export const STEP_ROW_OVERLAP = 0.3;
+/**
+ * Polarity and order markers. Each folded word maps to one or more concepts;
+ * a step's concept set must EQUAL its row's. Concepts, not raw words, so an
+ * inflection or a synonym of the same language ("must"/"shall",
+ * "privalo"/"privaloma") does not void a faithful step, while "before" →
+ * "after", an added or dropped "not"/"without", or "must" → "may" does.
+ * `word*` matches any word starting with `word`.
+ */
+const MARKERS: Readonly<Record<string, readonly string[]>> = {
+  // ── negation ──
+  NEG: [
+    // en
+    "not", "no", "without", "never", "none", "nor", "neither", "cannot", "cant", "dont", "doesnt", "didnt",
+    "isnt", "arent", "wasnt", "werent", "wont", "mustnt", "shouldnt", "neednt", "unless",
+    // lt
+    "ne", "nėra", "nereik*", "negal*", "neprival*", "neturi*", "nebūtin*", "neleid*", "niekada", "be",
+    // lv
+    "nav", "nevar*", "nedrīkst*", "nevaja*", "neviens", "nekad", "bez",
+    // et
+    "ei", "ära", "mitte", "pole", "ilma", "kunagi",
+    // de
+    "nicht", "kein*", "ohne", "nie", "niemals",
+    // nl
+    "niet", "geen", "zonder", "nooit",
+    // da / no / sv
+    "ikke", "ingen", "inget", "uden", "uten", "utan", "aldrig", "aldri", "inte",
+    // pl
+    "nie", "bez", "nigdy", "żaden", "żadne*",
+    // ru
+    "не", "нет", "без", "никогда", "ни",
+    // uk
+    "не", "немає", "без", "ніколи", "ні",
+  ],
+  // ── temporal order ──
+  BEFORE: [
+    "before", "prior", "beforehand", "ahead", "advance",
+    "prieš", "anksčiau", "iš anksto",
+    "pirms", "iepriekš",
+    "enne", "eelnevalt",
+    "vor", "bevor", "vorher", "vorab",
+    "voor", "voordat", "vooraf",
+    // da/no "før" folds to "for" (the English word), so it is not listed;
+    // "inden"/"innan"/"före" carry the Scandinavian "before".
+    "inden", "innan", "före", "forud", "forhånd", "förhand",
+    "przed", "wcześniej",
+    "перед", "прежде", "заранее", "предварительн*",
+    "перед", "заздалегідь", "попередньо",
+  ],
+  AFTER: [
+    "after", "afterwards", "following", "later", "once",
+    "po", "vėliau", "paskui",
+    "pēc", "vēlāk",
+    "pärast", "hiljem", "järel",
+    "nach", "nachdem", "danach", "später",
+    "na", "nadat", "daarna", "later",
+    "efter", "etter", "senere", "senare",
+    "później",
+    "после", "позже", "потом",
+    "після", "пізніше", "потім",
+  ],
+  UNTIL: [
+    "until", "till", "by",
+    "iki",
+    "līdz",
+    "kuni",
+    "bis",
+    "tot", "totdat",
+    "indtil", "inntil", "tills", "tilldess",
+    "dopóki", "aż",
+    "до", "пока",
+    "до", "поки",
+  ],
+  FROM: [
+    "from", "since", "starting",
+    "nuo",
+    "no", "kopš", "sākot",
+    "alates", "saadik",
+    "ab", "seit", "von",
+    "vanaf", "sinds", "van",
+    "fra", "siden", "från", "sedan",
+    "od", "począwszy",
+    "от", "с", "со", "начиная",
+    "від", "з", "зі", "починаючи",
+  ],
+  // ── modality ──
+  MUST: [
+    "must", "shall", "required", "requires", "require", "need", "needs", "needed", "necessary", "have to", "has to",
+    "privalo", "privalai", "privalot*", "privalom*", "turi", "turite", "reikia", "reikės", "būtina", "būtinas", "būtini",
+    "jā*", "obligāt*", "nepieciešam*", "vajag", "vajadzēs",
+    "peab", "peate", "peavad", "tuleb", "vaja", "kohustuslik*",
+    "muss", "müssen", "musst", "müsst", "pflicht*", "erforderlich", "notwendig", "nötig",
+    "moet", "moeten", "verplicht*", "nodig", "vereist",
+    "skal", "skall", "ska", "måste", "påkrævet", "påkrevd", "nødvendig*", "nödvändig*", "kræver", "krever", "kräver",
+    "musi", "muszą", "musisz", "musicie", "należy", "trzeba", "wymagan*", "konieczn*", "obowiązkow*",
+    "должен", "должна", "должны", "обязан*", "обязательн*", "нужно", "необходимо", "требуется",
+    "повинен", "повинна", "повинні", "мусить", "зобовязан*", "обовязков*", "потрібно", "необхідно", "треба",
+  ],
+  MAY: [
+    "may", "might", "allowed", "permitted", "optional",
+    "leidžiama", "leista", "galima",
+    "drīkst", "atļaut*",
+    "võib", "võite", "tohib", "lubatud",
+    "darf", "dürfen", "dürft", "erlaubt", "zulässig",
+    "mag", "mogen", "toegestaan",
+    "må", "får", "tilladt", "tillatt", "tillåt*",
+    "wolno", "dozwolon*",
+    "разрешен*", "разрешается", "вправе",
+    "дозволен*", "дозволяється", "вправі",
+  ],
+  CAN: [
+    "can", "could", "able", "cannot", "cant",
+    "gali", "galite", "galės", "galima",
+    "var", "varat", "varēs",
+    "saab", "saate", "suudab",
+    "kann", "können", "könnt",
+    "kan", "kunnen", "kunt", "kunne", "kunna",
+    "może", "mogą", "możesz", "można",
+    "может", "могут", "можете", "можно",
+    "може", "можуть", "можете", "можна",
+  ],
+};
+
+type MarkerMatcher = { readonly norm: string; readonly prefix: boolean; readonly concept: string };
+
+const MARKER_MATCHERS: readonly MarkerMatcher[] = Object.entries(MARKERS).flatMap(([concept, words]) =>
+  words.flatMap((t) => {
+    const prefix = t.endsWith("*");
+    const parts = normalizeWords(prefix ? t.slice(0, -1) : t);
+    // A two-word marker ("have to") is matched on its own as a phrase below.
+    if (parts.length !== 1) return [];
+    return [{ norm: parts[0], prefix, concept }];
+  }),
+);
+
+const MARKER_PHRASES: readonly { readonly words: readonly string[]; readonly concept: string }[] =
+  Object.entries(MARKERS).flatMap(([concept, words]) =>
+    words
+      .map((t) => normalizeWords(t))
+      .filter((parts) => parts.length > 1)
+      .map((parts) => ({ words: parts, concept })),
+  );
+
+/** The marker concepts `words` carry. The Lithuanian / Latvian `jā-` / `ne-`
+ *  fused forms are listed explicitly (a bare prefix would catch ordinary
+ *  words), and a word fused with "ne" that the other text uses without it is
+ *  caught by `fusedNegationFlip`. */
+function markerConcepts(words: readonly string[]): Set<string> {
+  const out = new Set<string>();
+  for (const w of words) {
+    for (const m of MARKER_MATCHERS) {
+      // A two-letter prefix ("jā-") needs a word of 4+ letters, so "ja" (et
+      // "and") is not the Latvian debitive.
+      const hit = m.prefix
+        ? w.startsWith(m.norm) && (m.norm.length > 2 || w.length >= 4)
+        : w === m.norm;
+      if (hit) out.add(m.concept);
+    }
+  }
+  for (const ph of MARKER_PHRASES) {
+    for (let i = 0; i + ph.words.length <= words.length; i++) {
+      if (ph.words.every((pw, j) => words[i + j] === pw)) out.add(ph.concept);
+    }
+  }
+  return out;
+}
+
+/** A word negated by a fused "ne" prefix in one text and plain in the other
+ *  ("reikia" / "nereikia", "var" / "nevar", "galima" / "negalima"). */
+function fusedNegationFlip(a: readonly string[], b: readonly string[]): boolean {
+  const as = new Set(a);
+  const bs = new Set(b);
+  const flips = (x: Set<string>, y: Set<string>) => {
+    for (const w of x) {
+      if (w.length > 4 && w.startsWith("ne") && !y.has(w) && y.has(w.slice(2))) return true;
+    }
+    return false;
+  };
+  return flips(as, bs) || flips(bs, as);
+}
+
+function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const x of a) if (!b.has(x)) return false;
+  return true;
+}
+
+/** Share of the ROW's content stems that the step must contain. */
+export const STEP_ROW_COVERAGE = 0.7;
+/** Share of the STEP's content stems that must be in the row. */
+export const STEP_ROW_PRECISION = 0.6;
 
 /**
- * True when `step` reads as a restatement of its cited row: it shares the
- * row's key content terms, and every obligation, deadline or sanction word it
- * uses is already in the row's own text (`grounding`: statement and source
- * title). A step that fails either says something the row does not.
+ * True when `step` is a close restatement of its ONE cited row. `statement`
+ * is the row's statement (what the step restates); `sourceTitle` is the row's
+ * source title, which a step may also name. The step must:
+ *   - contain at least STEP_ROW_COVERAGE of the statement's content stems;
+ *   - have at least STEP_ROW_PRECISION of its own content stems in the row
+ *     (statement or source title);
+ *   - carry exactly the statement's negation, temporal-order and modality
+ *     markers (as concepts), with no fused "ne-" negation flipped;
+ *   - use no obligation, deadline or sanction word the row does not use.
  */
-export function stepMatchesRow(step: string, grounding: readonly string[]): boolean {
-  const rowWords = grounding.flatMap(normalizeWords);
+export function stepMatchesRow(step: string, statement: string, sourceTitle = ""): boolean {
+  const stepWords = normalizeWords(step);
+  const statementWords = normalizeWords(statement);
+  const rowWords = [...statementWords, ...normalizeWords(sourceTitle)];
+
   const rowObligations = obligationTermsOf(rowWords);
-  for (const t of obligationTermsOf(normalizeWords(step))) {
+  for (const t of obligationTermsOf(stepWords)) {
     if (!rowObligations.has(t)) return false;
   }
+
+  if (!sameSet(markerConcepts(stepWords), markerConcepts(statementWords))) return false;
+  if (fusedNegationFlip(stepWords, statementWords)) return false;
+
   const stepStems = contentStems(step);
-  const rowStems = contentStems(grounding.join(" "));
-  let shared = 0;
-  for (const s of stepStems) if (rowStems.has(s)) shared++;
-  const needed = Math.max(1, Math.ceil(STEP_ROW_OVERLAP * Math.min(stepStems.size, rowStems.size)));
-  return shared >= needed;
+  const statementStems = contentStems(statement);
+  const rowStems = contentStems(`${statement} ${sourceTitle}`);
+  if (stepStems.size === 0 || statementStems.size === 0) return false;
+  let covered = 0;
+  for (const st of statementStems) if (stepStems.has(st)) covered++;
+  let precise = 0;
+  for (const st of stepStems) if (rowStems.has(st)) precise++;
+  return (
+    covered / statementStems.size >= STEP_ROW_COVERAGE &&
+    precise / stepStems.size >= STEP_ROW_PRECISION
+  );
 }
 
 /**
@@ -313,15 +508,9 @@ export function acceptCountryReading(
 ): CountryReadingVerdict {
   const env = (envelope ?? {}) as ReadingEnvelope;
   const data = env.data;
-  if (
-    !data ||
-    typeof data.summary !== "string" ||
-    data.summary.trim() === "" ||
-    !Array.isArray(data.steps) ||
-    data.steps.length === 0 ||
-    !Array.isArray(data.limitations) ||
-    data.limitations.length === 0
-  ) {
+  // The summary and limitations the schema asks for are free-form
+  // interpretation: never read, never shown (strict mode, decision 0035).
+  if (!data || !Array.isArray(data.steps) || data.steps.length === 0) {
     return { ok: false, reason: "malformed" };
   }
 
@@ -342,28 +531,17 @@ export function acceptCountryReading(
 
   // What a row says in words: its source title and statement. The row KEY is
   // not evidence: "a1_certificate" holds no "1".
-  const rowText = new Map(
-    payload.sourceRecords.map((r) => [r.ref, [r.source, r.statement]] as const),
-  );
-  const allRowText = [...rowText.values()].flat();
-  const limitations = data.limitations.filter(
-    (l): l is string => typeof l === "string" && l.trim() !== "",
-  );
-  if (
-    introducesNumbers(data.summary, allRowText) ||
-    limitations.some((l, i) => introducesNumbers(l, allRowText, i + 1))
-  ) {
-    return { ok: false, reason: "unsourced" };
-  }
+  const sentRows = new Map(payload.sourceRecords.map((r) => [r.ref, r] as const));
 
   const steps: CountryReadingStep[] = [];
-  for (const [i, s] of data.steps.entries()) {
+  for (const s of data.steps) {
     if (!known(s?.ref) || typeof s.step !== "string" || s.step.trim() === "") {
       return { ok: false, reason: "unsourced" };
     }
+    const sentRow = sentRows.get(s.ref)!;
     if (
-      introducesNumbers(s.step, rowText.get(s.ref) ?? [], i + 1) ||
-      !stepMatchesRow(s.step, rowText.get(s.ref) ?? [])
+      introducesNumbers(s.step, [sentRow.source, sentRow.statement]) ||
+      !stepMatchesRow(s.step, sentRow.statement, sentRow.source)
     ) {
       return { ok: false, reason: "unsourced" };
     }
@@ -383,10 +561,8 @@ export function acceptCountryReading(
   return {
     ok: true,
     reading: {
-      summary: data.summary,
       steps,
       needsLegalCheck: matrixSaysCheck || data.needs_legal_review === true,
-      limitations,
     },
   };
 }

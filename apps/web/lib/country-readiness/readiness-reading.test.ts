@@ -27,6 +27,8 @@ function payload(): CountryReadingPayload {
 
 function envelopeFor(p: CountryReadingPayload, override: Record<string, unknown> = {}) {
   const refs = p.sourceRecords.map((r) => r.ref);
+  // Strict mode: a step closely restates its one row — here, word for word.
+  const statements = new Map(p.sourceRecords.map((r) => [r.ref, r.statement] as const));
   return {
     suggestion: true,
     agent: "country_readiness",
@@ -37,7 +39,7 @@ function envelopeFor(p: CountryReadingPayload, override: Record<string, unknown>
     blocked_claims: [],
     data: {
       summary: "Posted to the Netherlands: the A1 and the notification come first.",
-      steps: refs.map((ref) => ({ ref, step: `do ${ref}` })),
+      steps: refs.map((ref) => ({ ref, step: statements.get(ref)! })),
       needs_legal_review: false,
       limitations: ["Not legal advice."],
       ...override,
@@ -137,14 +139,35 @@ describe("what is shown: every citation names a row that was sent", () => {
   it("an empty or shapeless envelope is malformed, never shown", () => {
     const p = payload();
     expect(acceptCountryReading(null, p)).toEqual({ ok: false, reason: "malformed" });
-    expect(acceptCountryReading(envelopeFor(p, { summary: "  " }), p)).toEqual({
+    expect(acceptCountryReading(envelopeFor(p, { steps: [] }), p)).toEqual({
       ok: false,
       reason: "malformed",
     });
-    expect(acceptCountryReading(envelopeFor(p, { limitations: [] }), p)).toEqual({
-      ok: false,
-      reason: "malformed",
-    });
+  });
+});
+
+describe("strict mode: the model's free-text summary and limitations are never shown", () => {
+  it("an accepted reading carries per-row steps and the matrix's flag only", () => {
+    const p = payload();
+    const v = acceptCountryReading(envelopeFor(p), p);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(Object.keys(v.reading).sort()).toEqual(["needsLegalCheck", "steps"]);
+    expect(JSON.stringify(v.reading)).not.toContain("Posted to the Netherlands");
+    expect(JSON.stringify(v.reading)).not.toContain("Not legal advice.");
+  });
+
+  it("a wrong summary or limitation cannot reach the reader: it is dropped, not shown", () => {
+    const p = payload();
+    const v = acceptCountryReading(
+      envelopeFor(p, {
+        summary: "You can start work without filing the notification, from 1 May.",
+        limitations: ["Rules changed in 2025."],
+      }),
+      p,
+    );
+    expect(v.ok).toBe(true);
+    expect(JSON.stringify(v)).not.toMatch(/without filing|2025|1 May/);
   });
 });
 
@@ -160,12 +183,15 @@ describe("what is shown: no number the cited rows do not hold", () => {
     };
   }
 
-  it("a step may repeat its own row's numbers, in another format, and keep a list number", () => {
+  it("a step may repeat its own row's numbers, in another format, behind a \"1) \" list marker", () => {
     const p = numbered();
-    const first = p.sourceRecords[0].ref;
+    const first = p.sourceRecords[0];
     const env = envelopeFor(p);
-    env.data.steps = [{ ref: first, step: "1. Keep the records for 2 years; a missing one can cost 1 500 €." }];
+    env.data.steps = [{ ref: first.ref, step: `1) ${first.statement.replace("€1,500", "1 500 €")}` }];
     expect(acceptCountryReading(env, p).ok).toBe(true);
+    // "1. " is not a list marker: the "1" is a number the row does not hold.
+    env.data.steps = [{ ref: first.ref, step: `1. ${first.statement}` }];
+    expect(acceptCountryReading(env, p)).toEqual({ ok: false, reason: "unsourced" });
   });
 
   it("a step that adds a date, a deadline or an amount its row does not hold voids the reading", () => {
@@ -191,17 +217,6 @@ describe("what is shown: no number the cited rows do not hold", () => {
     expect(acceptCountryReading(env, p)).toEqual({ ok: false, reason: "unsourced" });
   });
 
-  it("the summary and a limitation may use any sent row's numbers, and no other", () => {
-    const p = numbered();
-    expect(acceptCountryReading(envelopeFor(p, { summary: "Records stay for 2 years." }), p).ok).toBe(true);
-    expect(acceptCountryReading(envelopeFor(p, { summary: "Allow 14 days." }), p)).toEqual({
-      ok: false,
-      reason: "unsourced",
-    });
-    expect(
-      acceptCountryReading(envelopeFor(p, { limitations: ["Rules changed in 2025."] }), p),
-    ).toEqual({ ok: false, reason: "unsourced" });
-  });
 });
 
 describe("what is shown: a number's evidence is the row's words, never its key", () => {
@@ -209,12 +224,18 @@ describe("what is shown: a number's evidence is the row's words, never its key",
     const p = payload();
     const a1 = p.sourceRecords.find((r) => r.ref === "a1_certificate");
     expect(a1, "fixture: NL worker_posted carries the A1 row").toBeDefined();
-    const env = envelopeFor(p);
-    env.data.steps = [{ ref: "a1_certificate", step: "Apply for the A1 at least 1 day before travel." }];
-    expect(acceptCountryReading(env, p)).toEqual({ ok: false, reason: "unsourced" });
+    const withA1 = {
+      ...p,
+      sourceRecords: p.sourceRecords.map((r) =>
+        r.ref === "a1_certificate" ? { ...r, statement: "Apply for the A1 certificate before travel." } : r,
+      ),
+    };
+    const env = envelopeFor(withA1);
+    env.data.steps = [{ ref: "a1_certificate", step: "Apply for the A1 certificate at least 1 day before travel." }];
+    expect(acceptCountryReading(env, withA1)).toEqual({ ok: false, reason: "unsourced" });
     // Naming the A1 itself carries no number.
-    env.data.steps = [{ ref: "a1_certificate", step: "Apply for the A1 certificate before travel." }];
-    expect(acceptCountryReading(env, p).ok).toBe(true);
+    env.data.steps = [{ ref: "a1_certificate", step: "Before travel, apply for the A1 certificate." }];
+    expect(acceptCountryReading(env, withA1).ok).toBe(true);
   });
 
   it("a thousands-grouped amount is ONE number: €1,500 in the row does not ground €500", () => {
@@ -229,7 +250,7 @@ describe("what is shown: a number's evidence is the row's words, never its key",
       env.data.steps = [{ ref: first.ref, step }];
       expect(acceptCountryReading(env, withFine), step).toEqual({ ok: false, reason: "unsourced" });
     }
-    for (const step of ["The fine is €1,500.", "The fine is 1 500 €.", "The fine: 1.500 €.", "Fine: 1500 EUR."]) {
+    for (const step of ["The fine is up to €1,500.", "The fine is up to 1 500 €.", "The fine is up to 1.500 €.", "The fine is up to 1500."]) {
       const env = envelopeFor(withFine);
       env.data.steps = [{ ref: first.ref, step }];
       expect(acceptCountryReading(env, withFine).ok, step).toBe(true);
@@ -253,14 +274,17 @@ describe("introducesNumbers", () => {
     expect(introducesNumbers("2026-01-01", ["from 1 January 2026"])).toBe(false);
   });
 
-  it("only a 1-2 digit list marker at line start is stripped, never a year or an ordinal date", () => {
+  it("only a 1-2 digit \"N) \" marker at line start is stripped; \"N. \" is always a number to check", () => {
     expect(introducesNumbers("2026. gada", [])).toBe(true);
     expect(introducesNumbers("5. Mai ist die Frist", [])).toBe(true);
     expect(introducesNumbers("5. Mai ist die Frist", ["bis zum 5. Mai"])).toBe(false);
-    expect(introducesNumbers("1. Keep the records", [])).toBe(false);
-    expect(introducesNumbers("3. Keep the records", [], 3)).toBe(false);
-    expect(introducesNumbers("1. First\n2. Second", [])).toBe(false);
+    // German "1. Mai" at the start of a step is a date, not a list marker.
+    expect(introducesNumbers("1. Mai ist die Frist", ["bis zum 5. Mai"])).toBe(true);
+    expect(introducesNumbers("1. Mai ist die Frist", ["bis zum 1. Mai"])).toBe(false);
+    expect(introducesNumbers("1. Keep the records", [])).toBe(true);
+    expect(introducesNumbers("1. First\n2. Second", [])).toBe(true);
     expect(introducesNumbers("12) Notify", [])).toBe(false);
+    expect(introducesNumbers("1) First\n2) Second", [])).toBe(false);
     expect(introducesNumbers("123) Notify", [])).toBe(true);
   });
 
@@ -293,11 +317,25 @@ describe("what is shown: each step says what its cited row says (doctrine §7.2 
     return acceptCountryReading(env, p);
   }
 
-  it("a legitimate paraphrase is accepted (en and lt)", () => {
+  it("a close restatement is accepted (en and lt)", () => {
     expect(
-      stepVerdict(withStatement(A1), "Get the A1 portable document so your home country's social security stays applicable.").ok,
+      stepVerdict(
+        withStatement(A1),
+        "Posted workers staying insured in their home country: the A1 portable document proves the applicable social-security legislation.",
+      ).ok,
     ).toBe(true);
-    expect(stepVerdict(withStatement(LT_A1), "Gaukite A1 pažymą: ji įrodo, kad liekate apdraustas savo šalies socialiniu draudimu.").ok).toBe(true);
+    expect(
+      stepVerdict(
+        withStatement(LT_A1),
+        "A1 pažyma įrodo taikomus socialinio draudimo teisės aktus komandiruotiems darbuotojams, kurie lieka apdrausti savo šalyje.",
+      ).ok,
+    ).toBe(true);
+  });
+
+  it("a loose paraphrase that drops most of the row is not shown (strict mode)", () => {
+    expect(
+      stepVerdict(withStatement(A1), "Get the A1 portable document so your home country's social security stays applicable."),
+    ).toEqual({ ok: false, reason: "unsourced" });
   });
 
   it("an invented obligation voids the reading", () => {
@@ -331,8 +369,75 @@ describe("what is shown: each step says what its cited row says (doctrine §7.2 
   });
 
   it("an obligation word the row itself uses may be repeated", () => {
-    const row = ["The employer must notify the labour inspectorate before the posting starts."];
-    expect(stepMatchesRow("Notify the labour inspectorate before the posting: the employer must do it.", row)).toBe(true);
+    const row = "The employer must notify the labour inspectorate before the posting starts.";
+    expect(stepMatchesRow("Before the posting starts, the employer must notify the labour inspectorate.", row)).toBe(true);
     expect(stepMatchesRow("Notify the labour inspectorate within a week.", row)).toBe(false);
+  });
+});
+
+describe("strict mode: polarity, order and modality markers must equal the row's", () => {
+  const NOTIFY = "File the prior notification before the work starts.";
+
+  it("a reversed order (\"after\" for \"before\") voids it", () => {
+    expect(stepMatchesRow("Before the work starts, file the prior notification.", NOTIFY)).toBe(true);
+    expect(stepMatchesRow("File the prior notification after the work starts.", NOTIFY)).toBe(false);
+    expect(stepMatchesRow("File the notification after the work starts.", NOTIFY)).toBe(false);
+    expect(
+      stepMatchesRow("Reichen Sie die Meldung nach Arbeitsbeginn ein.", "Reichen Sie die Meldung vor Arbeitsbeginn ein."),
+    ).toBe(false);
+  });
+
+  it("an added negation (\"without filing\") voids it, and so does a dropped one", () => {
+    const row = "You can start the work only after filing the notification.";
+    expect(stepMatchesRow("You can start the work without filing the notification.", row)).toBe(false);
+    expect(stepMatchesRow("Only after filing the notification can you start the work.", row)).toBe(true);
+    expect(stepMatchesRow("You can not start the work after filing the notification.", row)).toBe(false);
+    const neg = "Posted workers do not need a work permit in the host country.";
+    expect(stepMatchesRow("Posted workers need a work permit in the host country.", neg)).toBe(false);
+    // Lithuanian fused negation: "nereikia" -> "reikia".
+    expect(stepMatchesRow("Darbo leidimo reikia ES piliečiams.", "Darbo leidimo nereikia ES piliečiams.")).toBe(false);
+    expect(stepMatchesRow("ES piliečiams darbo leidimo nereikia.", "Darbo leidimo nereikia ES piliečiams.")).toBe(true);
+  });
+
+  it("a changed modality (\"may\" or \"can\" for \"must\", or none) voids it", () => {
+    const row = "The employer must register the posting with the national portal.";
+    expect(stepMatchesRow("The employer must register the posting with the national portal.", row)).toBe(true);
+    expect(stepMatchesRow("The employer may register the posting with the national portal.", row)).toBe(false);
+    expect(stepMatchesRow("The employer can register the posting with the national portal.", row)).toBe(false);
+    expect(stepMatchesRow("The employer registers the posting with the national portal.", row)).toBe(false);
+  });
+
+  it("the whole reading is dropped when one step reverses its row", () => {
+    const p = payload();
+    const withNotify = {
+      ...p,
+      sourceRecords: p.sourceRecords.map((r) =>
+        r.ref === "prior_posting_notification" ? { ...r, statement: NOTIFY } : r,
+      ),
+    };
+    const env = envelopeFor(withNotify);
+    expect(acceptCountryReading(env, withNotify).ok).toBe(true);
+    env.data.steps = env.data.steps.map((st) =>
+      st.ref === "prior_posting_notification"
+        ? { ...st, step: "You can start the work without filing the prior notification." }
+        : st,
+    );
+    expect(acceptCountryReading(env, withNotify)).toEqual({ ok: false, reason: "unsourced" });
+  });
+
+  it("a German ordinal date at the start of a step is checked as a number", () => {
+    const p = payload();
+    const withDate = {
+      ...p,
+      sourceRecords: p.sourceRecords.map((r, i) =>
+        i === 0 ? { ...r, statement: "Die Meldung ist bis zum 5. Mai einzureichen." } : r,
+      ),
+    };
+    const ref = withDate.sourceRecords[0].ref;
+    const env = envelopeFor(withDate);
+    env.data.steps = [{ ref, step: "1. Mai: bis dahin ist die Meldung einzureichen." }];
+    expect(acceptCountryReading(env, withDate)).toEqual({ ok: false, reason: "unsourced" });
+    env.data.steps = [{ ref, step: "Bis zum 5. Mai ist die Meldung einzureichen." }];
+    expect(acceptCountryReading(env, withDate).ok).toBe(true);
   });
 });

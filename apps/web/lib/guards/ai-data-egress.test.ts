@@ -17,6 +17,7 @@ import {
 } from "@/lib/ai/runtime/data-sensitivity";
 import { AI_TASK_TYPES } from "@/lib/ai/runtime/task-routing";
 import { AI_PROVIDER_PROFILES } from "@/lib/ai/runtime/provider-chain";
+import { failClosedFlagSchema } from "@/lib/env";
 
 /**
  * AI DATA BOUNDARY (owner decision 2026-08-19), as executable rules.
@@ -532,9 +533,15 @@ describe("owner decision 2026-12-04: Cloudflare AI for the country requirements 
     }
   });
 
-  it("the env schema defaults the switch off", () => {
+  it("the env schema fails CLOSED and never throws at boot: only exactly \"true\" is on", () => {
+    for (const value of ["1", "TRUE", "", " true", "yes", "false", undefined]) {
+      const parsed = failClosedFlagSchema.safeParse(value);
+      expect(parsed.success, String(value)).toBe(true);
+      expect(parsed.success && parsed.data, String(value)).toBe("false");
+    }
+    expect(failClosedFlagSchema.safeParse("true")).toEqual({ success: true, data: "true" });
     const src = readFileSync(join(__dirname, "..", "env.ts"), "utf8");
-    expect(src).toMatch(/AI_COUNTRY_READING_ENABLED: z\.enum\(\["true", "false"\]\)\.default\("false"\)/);
+    expect(src).toMatch(/AI_COUNTRY_READING_ENABLED: failClosedFlagSchema,/);
     const action = readFileSync(join(__dirname, "..", "country-readiness", "readiness-reading-actions.ts"), "utf8");
     expect(action).toMatch(/if \(!grantEnvFlagOn\(COUNTRY_READING_FLAG\)\) return \{ status: "off", reason: "ai_off" \}/);
   });

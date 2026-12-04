@@ -36,6 +36,18 @@ export function blankAsAbsent(value: unknown): unknown {
   return trimmed === "" ? undefined : trimmed;
 }
 
+/**
+ * A switch that fails CLOSED (decision 0035): exactly "true" is on; any other
+ * value — "1", "TRUE", "yes", "", a typo, absent — is off, and never fails
+ * the boot. Used where an unclear value must mean "do not send data out",
+ * never "crash the app".
+ */
+export function failClosedFlag(value: unknown): "true" | "false" {
+  return value === "true" ? "true" : "false";
+}
+
+export const failClosedFlagSchema = z.preprocess(failClosedFlag, z.enum(["true", "false"]));
+
 const schema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z
     .string()
@@ -165,8 +177,9 @@ const schema = z.object({
   LIBRETRANSLATE_API_KEY: z.string().optional(),
   AI_CLOUDFLARE_ENABLED: z.enum(["true", "false"]).default("false"),
   // Country requirements reading on Cloudflare (decision 0035). Off until the
-  // owner confirms the Cloudflare DPA / transfer mechanism.
-  AI_COUNTRY_READING_ENABLED: z.enum(["true", "false"]).default("false"),
+  // owner confirms the Cloudflare DPA / transfer mechanism. Fails closed:
+  // only exactly "true" turns it on; anything else is off, never a boot error.
+  AI_COUNTRY_READING_ENABLED: failClosedFlagSchema,
   CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
   CLOUDFLARE_API_TOKEN: z.string().optional(),
   // ── Free API tiers (2026-10-25; ALL OFF by default) ─────────────────────────

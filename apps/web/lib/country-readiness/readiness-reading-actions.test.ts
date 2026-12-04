@@ -32,6 +32,8 @@ import { buildCountryReadingPayload } from "./readiness-reading";
 function validEnvelope() {
   const p = buildCountryReadingPayload("NL", "worker_posted", (k) => `t:explanation.${k}`)!;
   const refs = p.sourceRecords.map((r) => r.ref);
+  // Strict mode: each step closely restates its one row.
+  const statements = new Map(p.sourceRecords.map((r) => [r.ref, r.statement] as const));
   return {
     suggestion: true,
     agent: "country_readiness",
@@ -42,7 +44,7 @@ function validEnvelope() {
     blocked_claims: [],
     data: {
       summary: "Posted to the Netherlands: the A1 comes first.",
-      steps: refs.map((ref) => ({ ref, step: `do ${ref}` })),
+      steps: refs.map((ref) => ({ ref, step: statements.get(ref)! })),
       needs_legal_review: false,
       limitations: ["Not legal advice."],
     },
@@ -125,6 +127,8 @@ describe("the runtime outcome → what the reader sees", () => {
     expect(out.provider).toBe("local");
     expect(out.model).toBe("qwen");
     expect(out.reading.steps.length).toBeGreaterThan(0);
+    // Strict mode: no free-form AI text reaches the surface.
+    expect(Object.keys(out.reading).sort()).toEqual(["needsLegalCheck", "steps"]);
     // The matrix flags national detail for NL; the reading carries it.
     expect(out.reading.needsLegalCheck).toBe(true);
   });

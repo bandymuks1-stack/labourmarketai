@@ -19026,7 +19026,6 @@
       "stepSource": "Źródło:",
       "stepLegalCheck": "wymaga sprawdzenia prawnego",
       "legalCheck": "Część z tego to przepis krajowy, a nie ogólnounijny, i nie został sprawdzony dla tego kraju. Zanim będą Państwo na nim polegać, proszę go potwierdzić w organie krajowym.",
-      "limitationsTitle": "Czego to odczytanie nie powie",
       "reviewNote": "Zanim Państwo coś zrobią, proszę porównać to odczytanie z wymaganiami powyżej.",
       "off": {
         "not_authenticated": "Proszę się zalogować, aby poprosić o wyjaśnienie prostymi słowami. Wymagania powyżej są kompletne i bez niego.",
@@ -19034,7 +19033,7 @@
         "no_research": "Dla tej sytuacji nie ma tu zbadanych wymagań, więc nie ma czego wyjaśniać.",
         "ai_off": "AI jest obecnie wyłączone w tej usłudze, więc nie ma wyjaśnienia prostymi słowami. Wymagania powyżej są kompletne i bez niego.",
         "ai_unavailable": "Nie udało się teraz przygotować wyjaśnienia. Wymagania powyżej pozostają bez zmian.",
-        "unsourced": "Wyjaśnienie powołało się na wymaganie, którego nie ma na liście powyżej, więc zostało odrzucone zamiast pokazane. Wymagania powyżej pozostają bez zmian."
+        "unsourced": "Wyjaśnienie nie odpowiadało wystarczająco dokładnie wymaganiom powyżej, więc zostało odrzucone zamiast pokazane. Wymagania powyżej pozostają bez zmian."
       }
     }
   },

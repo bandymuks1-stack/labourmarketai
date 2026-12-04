@@ -19026,7 +19026,6 @@
       "stepSource": "Bron:",
       "stepLegalCheck": "juridische check nodig",
       "legalCheck": "Een deel hiervan is nationaal en niet EU-breed, en is voor dit land niet gecontroleerd. Controleer het bij de nationale instantie voordat u erop vertrouwt.",
-      "limitationsTitle": "Wat deze lezing u niet kan vertellen",
       "reviewNote": "Vergelijk deze lezing met de eisen hierboven voordat u iets doet.",
       "off": {
         "not_authenticated": "Log in om een uitleg in gewone taal te vragen. De eisen hierboven zijn ook zonder die uitleg volledig.",
@@ -19034,7 +19033,7 @@
         "no_research": "Voor deze situatie zijn hier geen onderzochte eisen, dus er valt niets uit te leggen.",
         "ai_off": "AI staat op deze dienst op dit moment uit, dus er is geen uitleg in gewone taal. De eisen hierboven zijn ook zonder die uitleg volledig.",
         "ai_unavailable": "De uitleg kon nu niet worden gemaakt. De eisen hierboven blijven ongewijzigd.",
-        "unsourced": "De uitleg noemde een eis die niet in de lijst hierboven staat, dus is hij weggegooid in plaats van getoond. De eisen hierboven blijven ongewijzigd."
+        "unsourced": "De uitleg kwam niet nauwkeurig genoeg overeen met de eisen hierboven, dus is hij weggegooid in plaats van getoond. De eisen hierboven blijven ongewijzigd."
       }
     }
   },
