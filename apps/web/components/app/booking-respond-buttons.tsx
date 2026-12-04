@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/lib/i18n/navigation";
+import { bookingClashCalendarHref } from "@/lib/booking/clash-calendar-href";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -27,10 +28,13 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 export function BookingRespondButtons({
   locale,
   bookingId,
+  startDate = null,
   labels,
 }: {
   locale: string;
   bookingId: string;
+  /** The offered booking's start date: "View in calendar" opens its month. */
+  startDate?: string | null;
   labels: {
     accept: string;
     decline: string;
@@ -109,6 +113,9 @@ export function BookingRespondButtons({
         // way. What CHANGED with RED #5 is that this is no longer the end of
         // the road: the person may say they know, and accept anyway. That is
         // a separate, explicit action rendered below, never an auto-retry.
+        // The accept confirmation that led here is done: a later failed
+        // decline must not bring it back beside the decline form.
+        setAcceptOpen(false);
         setState({ kind: "conflict" });
         router.refresh();
       } else if (res.kind === "overlap-not-recordable") {
@@ -314,7 +321,7 @@ export function BookingRespondButtons({
             chosen for the person. */}
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
           <Link
-            href="/dashboard/planning"
+            href={bookingClashCalendarHref(startDate)}
             data-testid="booking-conflict-calendar"
             className="inline-flex min-h-11 items-center justify-center rounded-md border border-ink-500 px-3 text-xs font-medium text-text-secondary hover:bg-ink-700"
           >

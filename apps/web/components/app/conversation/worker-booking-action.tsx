@@ -7,6 +7,7 @@ import { prepareConfirmationAction, dispatchWorkerAction } from "@/lib/conversat
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
+import { bookingClashCalendarHref } from "@/lib/booking/clash-calendar-href";
 
 /** A worker's incoming booking offer, executed inline in the conversation.
  *  Declared beside the component that consumes it (it previously lived in the
@@ -19,6 +20,8 @@ export type BookingOffer = {
   proposerLine?: string | null;
   /** Set when the company changed an accepted booking: what was agreed before. */
   changedLine?: string | null;
+  /** The offered start date: "View in calendar" on a clash opens its month. */
+  startDate?: string | null;
 };
 
 export type BookingActionLabels = {
@@ -87,6 +90,7 @@ export function WorkerBookingAction({
   subtitle,
   proposerLine = null,
   changedLine = null,
+  startDate = null,
   labels,
 }: {
   bookingId: string;
@@ -95,6 +99,7 @@ export function WorkerBookingAction({
   subtitle: string | null; // period line
   proposerLine?: string | null;
   changedLine?: string | null;
+  startDate?: string | null;
   labels: BookingActionLabels;
 }) {
   const router = useRouter();
@@ -248,7 +253,7 @@ export function WorkerBookingAction({
             tone="secondary"
             disabled={pending}
             testId="conversation-booking-conflict-calendar"
-            onClick={() => router.push("/dashboard/planning")}
+            onClick={() => router.push(bookingClashCalendarHref(startDate))}
           >
             {tBookingActions("planning")}
           </ChatAction>
