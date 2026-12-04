@@ -1,3 +1,7 @@
+-- @human-gate-approved — acknowledgement ONLY that this is an intentional RED
+-- change (SECURITY DEFINER functions, grants, an UPDATE inside a function
+-- body). It is NOT the owner's approval: draft PR + needs-human-gate; the
+-- owner approves and applies.
 -- 20261204070000_invitation_registered_in_time_v1
 --
 -- RED tier (needs-human-gate): adds one SECURITY DEFINER predicate and
