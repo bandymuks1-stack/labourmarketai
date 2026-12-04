@@ -481,7 +481,8 @@ export default async function AdminTelemetryPage({
                               key={i}
                               className="px-2 py-1 text-right font-mono text-text-primary"
                             >
-                              {funnel.countsAreLowerBound ? `≥ ${n}` : n}
+                              {/* null = unknown (a signup lookup failed): no number, never a 0. */}
+                              {n === null ? "—" : funnel.countsAreLowerBound ? `≥ ${n}` : n}
                             </td>
                           ))}
                         </tr>

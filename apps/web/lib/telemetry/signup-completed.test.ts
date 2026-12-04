@@ -267,6 +267,21 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     code.indexOf("create or replace function public.pilot_events_signup_completed_guard"),
     code.indexOf("comment on function public.pilot_events_signup_completed_guard"),
   );
+  it("refuses to apply unless PR #4003's onboarded_at write guard exists (Codex P2: apply order)", () => {
+    const p = code.indexOf("do $precondition$");
+    expect(p).toBeGreaterThan(0);
+    const block = code.slice(p, code.indexOf("$precondition$;", p));
+    expect(block).toMatch(/t\.tgrelid = 'public\.profiles'::regclass/);
+    expect(block).toMatch(/t\.tgname = 'trg_profiles_onboarded_at_keep'/);
+    expect(block).toMatch(/t\.tgenabled in \('O', 'A'\)/);
+    expect(block).toMatch(/to_regprocedure\('public\.profiles_onboarded_at_keep_v1\(\)'\)/);
+    expect(block).toMatch(/raise exception/);
+    // Before every change, the md5 guard included.
+    expect(p).toBeLessThan(code.indexOf("do $guard$"));
+    expect(p).toBeLessThan(code.indexOf("create or replace function"));
+    expect(p).toBeLessThan(code.indexOf("update public.pilot_events"));
+    expect(sql).toMatch(/THIS MIGRATION REFUSES TO APPLY WITHOUT THAT TRIGGER/);
+  });
   it("stops before any change unless the reader it replaces is production's body (md5 guard)", () => {
     const g = code.indexOf("1c73da29de1863deefc64c1677afe098");
     expect(g).toBeGreaterThan(0);
@@ -294,7 +309,8 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(guard).toMatch(/security invoker/);
     expect(guard).toMatch(/current_user in \('anon', 'authenticated'\)/);
     expect(guard).toMatch(/current_setting\('lm\.signup_completed_recorder', true\), ''\) <> 'on'/);
-    expect(guard).toMatch(/new\.created_at := now\(\);/);
+    // The recorder dates the row; the guard keeps it inside [now() - 7 days, now()].
+    expect(guard).toMatch(/new\.created_at := least\(greatest\(coalesce\(new\.created_at, now\(\)\), now\(\) - interval '7 days'\), now\(\)\);/);
     expect(guard).not.toMatch(/\bfrom\b/i);
     expect(sql).toMatch(/when \(new\.event_name = 'signup_completed'\)/);
   });
@@ -306,7 +322,8 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(consent).toBeGreaterThan(0);
     expect(consent).toBeLessThan(recorder.indexOf("from public.profiles"));
     expect(recorder).toMatch(/v_onboarded_at < now\(\) - interval '7 days'/);
-    expect(recorder).toMatch(/\(v_uid, now\(\), 'server:signup',/);
+    // Dated at the completion, also for the later-visit repair (Codex P2).
+    expect(recorder).toMatch(/\(v_uid, least\(v_onboarded_at, now\(\)\), 'server:signup',/);
     expect(recorder).toMatch(/exception when unique_violation then/);
     expect(recorder).toMatch(/length\(p_attribution ->> v_key\) between 1 and 120/);
     expect(recorder).toMatch(/if not \(v_meta \?\| v_campaign_keys\) then\s+v_meta := v_meta \|\| v_attr;/);
@@ -314,6 +331,38 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(recorder).toMatch(/and not \(e\.metadata \?\| v_campaign_keys\);/);
     expect(recorder).toMatch(/v_provider in \('email', 'google', 'linkedin_oidc', 'facebook'\)/);
     expect(recorder).not.toMatch(/\bexecute\s+(format|'|\w+\s*;)/i);
+  });
+  it("a legacy browser row (arrival) never answers 'exists' (Codex P2: only the canonical row does)", () => {
+    const lookups = recorder.match(/from public\.pilot_events e[\s\S]*?;/g) ?? [];
+    expect(lookups.length).toBeGreaterThan(0);
+    for (const l of lookups) expect(l).toMatch(/e\.session_id = 'server:signup'/);
+  });
+  it("rebuilds the caller's metadata from the app's own allowlist (Codex P2: a direct RPC caller)", () => {
+    const m = /v_allowed_keys constant text\[\] := array\[([\s\S]*?)\];/.exec(recorder);
+    expect(m).not.toBeNull();
+    const sqlKeys = [...m![1]!.matchAll(/'([a-z_]+)'/g)].map((k) => k[1]).sort();
+    const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
+    const block = actionsSrc.slice(
+      actionsSrc.indexOf("const ALLOWED_METADATA_KEYS = new Set<string>(["),
+      actionsSrc.indexOf("]);", actionsSrc.indexOf("const ALLOWED_METADATA_KEYS = new Set<string>([")),
+    );
+    const appKeys = [...block.matchAll(/^\s*"([a-z_]+)",/gm)].map((k) => k[1]);
+    // The server decides these three itself; every other app key is the SQL list.
+    const decided = ["surface", "preview_host", "deploy_env"];
+    expect(sqlKeys).toEqual(appKeys.filter((k) => !decided.includes(k!)).sort());
+    expect(recorder).toMatch(/left\(v_val #>> '\{\}', 200\)/);
+    expect(recorder).toMatch(/jsonb_typeof\(v_val\) in \('number', 'boolean'\)/);
+    expect(recorder).toMatch(/in \('deterministic', 'goal', 'llm'\)/);
+    expect(recorder).toMatch(/octet_length\(v_meta::text\) > 2048/);
+    // The caller's metadata is never stored as sent.
+    expect(recorder).not.toMatch(/v_meta := case when jsonb_typeof\(p_metadata\)/);
+  });
+  it("environment is one-way: a server-only setting, else only a non-production caller marker", () => {
+    expect(recorder).toMatch(/v_server_env\s+text := nullif\(current_setting\('lm\.deploy_env', true\), ''\);/);
+    expect(recorder).toMatch(/p_metadata ->> 'deploy_env' in \('preview', 'local'\)/);
+    expect(recorder).not.toMatch(/p_metadata ->> 'deploy_env' in \([^)]*'production'/);
+    expect(recorder).toMatch(/jsonb_build_object\('deploy_env', v_env_word\)/);
+    expect(sql).toMatch(/CONSENT\. `p_consent` is the person's own statement about their own row/);
   });
   it("grants: recorder to authenticated only; guard and helper to no client role", () => {
     for (const role of ["public", "anon"]) {
@@ -331,9 +380,9 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(code).not.toMatch(/\b(create|alter|drop)\s+policy\b/i);
     expect(code).not.toMatch(/\bon\s+(table\s+)?public\.pilot_events\s+(to|from)\b/i);
   });
-  it("the SQL reader counts ACCOUNTS (first production row), not rows (Codex P2)", () => {
+  it("the SQL reader counts ACCOUNTS (first COUNTABLE production row), not rows (Codex P2)", () => {
     expect(code).toMatch(
-      /'signup_completed_7d',\s+\(select count\(\*\) from \(select sc\.profile_id, min\(sc\.created_at\) as first_at from public\.pilot_events sc where sc\.event_name = 'signup_completed' and sc\.profile_id is not null and public\.pilot_event_environment_v1\(sc\.metadata\) = 'production' group by sc\.profile_id\) sc1 where sc1\.first_at > now\(\) - interval '7 days'\)/,
+      /'signup_completed_7d',\s+\(select count\(\*\) from \(select sc\.profile_id, min\(sc\.created_at\) as first_at from public\.pilot_events sc where sc\.event_name = 'signup_completed' and sc\.profile_id is not null and public\.pilot_event_environment_v1\(sc\.metadata\) = 'production' and \(sc\.session_id = 'server:signup' or \(sc\.session_id not like 'server:signup%' and exists \(select 1 from public\.profiles op where op\.id = sc\.profile_id and op\.onboarded_at is not null\)\)\) group by sc\.profile_id\) sc1 where sc1\.first_at > now\(\) - interval '7 days'\)/,
     );
     expect(code).not.toMatch(/count\(\*\) from events where event_name = 'signup_completed'/);
   });
@@ -358,6 +407,9 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(regression).toMatch(/C8\. A CLIENT INSERT never becomes canonical/);
     expect(regression).toMatch(/C15\. Environment/);
     expect(regression).toMatch(/C16\. THE READERS count one per account/);
+    expect(regression).toMatch(/C17\. METADATA IS REBUILT BY THE RECORDER/);
+    expect(regression).toMatch(/C18\. ENVIRONMENT is one-way/);
+    expect(regression).toMatch(/C19\. Apply order/);
     expect(read(DEDUPE_BEFORE)).toMatch(/^begin;$/m);
     expect(read(DEDUPE_AFTER).trimEnd()).toMatch(/rollback;$/);
     expect(read(DEDUPE_AFTER)).toMatch(/D3\. The readers/);

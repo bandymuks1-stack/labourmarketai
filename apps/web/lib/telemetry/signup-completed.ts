@@ -34,10 +34,13 @@
  *     any direct insert of the event, by any role, is refused, so a client
  *     insert can never become the canonical row;
  *   - the recorder takes the caller's own account, requires the exact
- *     consent word "granted", onboarding within the window, sets the time
- *     itself, and writes ONE row per (account, environment) (unique index;
- *     a preview row never blocks the production one);
- *   - every reader counts ONE completion per account.
+ *     consent word "granted", onboarding within the window, dates the row
+ *     at the completion (`profiles.onboarded_at`), rebuilds the metadata
+ *     from the app's allowlist, decides the environment one-way, and writes
+ *     ONE row per (account, environment) (unique index; a preview row never
+ *     blocks the production one; an old browser row never blocks it);
+ *   - every reader counts ONE completion per account
+ *     (lib/telemetry/signup-completed-canonical.ts).
  * So the retry below and the later-visit repair are safe: a second attempt
  * answers "exists".
  *

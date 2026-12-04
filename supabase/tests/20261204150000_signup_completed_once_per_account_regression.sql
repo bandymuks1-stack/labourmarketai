@@ -24,6 +24,9 @@ begin;
 --   …a8 e-mail, onboarded now                   (account campaign wins)
 --   …a9 e-mail, onboarded now                   (preview, then production)
 --   …b9 e-mail, onboarded 30 days ago, THREE legacy browser rows (readers)
+--   …c1 e-mail, NEVER onboarded, one legacy browser row (arrival only)
+--   …c2 e-mail, onboarded now                   (metadata allowlist)
+--   …c3 e-mail, onboarded now                   (server-only environment setting)
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
    email_confirmed_at, created_at, updated_at,
@@ -37,12 +40,12 @@ select '00000000-0000-0000-0000-000000000000',
        'authenticated', 'authenticated', 'signup-once.' || n || '@local.test', '',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9']) as n;
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3']) as n;
 
 -- The sign-up trigger creates the profile shells; make sure they exist.
 insert into public.profiles (id, email)
 select ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid, 'signup-once.' || n || '@local.test'
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9']) as n
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3']) as n
 on conflict (id) do nothing;
 
 -- First identities: the oldest one decides the surface label.
@@ -50,7 +53,7 @@ insert into auth.identities (id, user_id, provider_id, provider, identity_data, 
 select gen_random_uuid(), ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
        '5c0e0000-0000-4000-8000-0000000000' || n, 'email',
        jsonb_build_object('sub', '5c0e0000-0000-4000-8000-0000000000' || n), now(), now(), now()
-  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9']) as n;
+  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3']) as n;
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at, last_sign_in_at)
 values
   (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a1', 'g-1', 'google',
@@ -64,7 +67,8 @@ values
 update public.profiles set onboarded_at = now()
  where id in ('5c0e0000-0000-4000-8000-0000000000a1', '5c0e0000-0000-4000-8000-0000000000a4',
               '5c0e0000-0000-4000-8000-0000000000a5', '5c0e0000-0000-4000-8000-0000000000a7',
-              '5c0e0000-0000-4000-8000-0000000000a8', '5c0e0000-0000-4000-8000-0000000000a9');
+              '5c0e0000-0000-4000-8000-0000000000a8', '5c0e0000-0000-4000-8000-0000000000a9',
+              '5c0e0000-0000-4000-8000-0000000000c2', '5c0e0000-0000-4000-8000-0000000000c3');
 update public.profiles set onboarded_at = now() - interval '8 days'
  where id = '5c0e0000-0000-4000-8000-0000000000a3';
 update public.profiles set onboarded_at = now() - interval '2 days'
@@ -72,7 +76,7 @@ update public.profiles set onboarded_at = now() - interval '2 days'
 update public.profiles set onboarded_at = now() - interval '30 days'
  where id = '5c0e0000-0000-4000-8000-0000000000b9';
 update public.profiles set onboarded_at = null
- where id = '5c0e0000-0000-4000-8000-0000000000a2';
+ where id in ('5c0e0000-0000-4000-8000-0000000000a2', '5c0e0000-0000-4000-8000-0000000000c1');
 
 -- Rows the old browser path wrote before this migration (no trigger then).
 set local session_replication_role = replica;
@@ -86,7 +90,13 @@ values
   ('5c0e0000-0000-4000-8000-0000000000b9', 'legacy-tab-2', '/onboarding', 'en',
    'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '2 days'),
   ('5c0e0000-0000-4000-8000-0000000000b9', 'legacy-tab-2', '/onboarding', 'en',
-   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '1 day');
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '1 day'),
+  -- …c1: arrived at onboarding (the old browser event fired) and never finished.
+  ('5c0e0000-0000-4000-8000-0000000000c1', 'legacy-arrival', '/onboarding', 'en',
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '2 days'),
+  -- …b9: a relabelled duplicate never counts either.
+  ('5c0e0000-0000-4000-8000-0000000000b9', 'server:signup:dup', '/onboarding', 'en',
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '20 days');
 set local session_replication_role = origin;
 
 -- ── Helpers: the person's own session (RLS applies) ───────────────────
@@ -133,6 +143,20 @@ create or replace function pg_temp.rows_of(p_uid uuid) returns int language sql 
   select count(*)::int from public.pilot_events
    where profile_id = p_uid and event_name = 'signup_completed' $$;
 
+-- THE READING (the migration's header and ops_product_metrics_v1): one per
+-- account, the earliest COUNTABLE production row = the canonical row, or a
+-- legacy row of an account whose onboarded_at is set.
+create or replace function pg_temp.first_counted() returns table (profile_id uuid, first_at timestamptz)
+language sql as $$
+  select sc.profile_id, min(sc.created_at)
+    from public.pilot_events sc
+   where sc.event_name = 'signup_completed' and sc.profile_id is not null
+     and public.pilot_event_environment_v1(sc.metadata) = 'production'
+     and (sc.session_id = 'server:signup'
+          or (sc.session_id not like 'server:signup%'
+              and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null)))
+   group by sc.profile_id $$;
+
 -- ── C1. Onboarded now: recorded once; server label, server time, surface ─
 do $$
 declare v_res text; v_row record;
@@ -144,12 +168,14 @@ begin
   select * into v_row from public.pilot_events
    where profile_id = '5c0e0000-0000-4000-8000-0000000000a1' and event_name = 'signup_completed';
   if v_row.session_id <> 'server:signup' then raise exception 'FAIL C1: session_id %', v_row.session_id; end if;
-  if v_row.created_at <> now() then raise exception 'FAIL C1: created_at is not server time'; end if;
+  if v_row.created_at <> (select onboarded_at from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000a1') then
+    raise exception 'FAIL C1: created_at is not the completion (onboarded_at)';
+  end if;
   if v_row.metadata ->> 'surface' is distinct from 'google' then
     raise exception 'FAIL C1: surface % (first identity is google)', v_row.metadata ->> 'surface';
   end if;
   if v_row.metadata ->> 'utm_source' is distinct from 'newsletter' then raise exception 'FAIL C1: metadata dropped'; end if;
-  raise notice 'PASS C1 recorded once: server:signup, server time, surface from the first identity';
+  raise notice 'PASS C1 recorded once: server:signup, dated at onboarded_at, surface from the first identity';
 end $$;
 
 -- ── C2. The same account again (reload, other browser, consent again) ─
@@ -170,13 +196,22 @@ begin
   if v_res <> 'not_onboarded' then raise exception 'FAIL C3: %', v_res; end if;
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a3', 'granted', '{}'::jsonb);
   if v_res <> 'refused' then raise exception 'FAIL C4: %', v_res; end if;
-  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a4', 'granted', '{}'::jsonb);
-  if v_res <> 'exists' then raise exception 'FAIL C5: %', v_res; end if;
-  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a2') + pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a3') <> 0
-     or pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a4') <> 1 then
-    raise exception 'FAIL C3-C5: a row was written';
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a2') + pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a3') <> 0 then
+    raise exception 'FAIL C3-C4: a row was written';
   end if;
-  raise notice 'PASS C3 not onboarded, C4 old onboarding, C5 legacy row: nothing written';
+  -- C5 (Codex P2 #3): a legacy browser row (arrival) is NOT canonical and
+  -- never blocks the completion; the account still counts once.
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a4', 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C5: legacy row blocked the completion: %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a4') <> 2
+     or (select count(*) from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000a4'
+           and session_id = 'server:signup') <> 1 then
+    raise exception 'FAIL C5: rows';
+  end if;
+  if (select count(*) from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000a4') <> 1 then
+    raise exception 'FAIL C5: the account does not count exactly once';
+  end if;
+  raise notice 'PASS C3 not onboarded, C4 old onboarding: nothing written; C5 legacy row does not block, counted once';
 end $$;
 
 -- ── C6. Unknown provider: recorded, no surface label (caller's dropped) ─
@@ -290,7 +325,13 @@ begin
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a6', 'granted', '{}'::jsonb);
   if v_res <> 'exists' then raise exception 'FAIL C12: second repair answered %', v_res; end if;
   if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a6') <> 1 then raise exception 'FAIL C12: row count'; end if;
-  raise notice 'PASS C12 repair inside the 7-day window: exactly one row';
+  -- Codex P2 #4: the repair is dated at the completion, not at the repair.
+  if (select created_at from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000a6'
+        and event_name = 'signup_completed')
+     <> (select onboarded_at from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000a6') then
+    raise exception 'FAIL C12: the repaired row is not dated at onboarded_at';
+  end if;
+  raise notice 'PASS C12 repair inside the 7-day window: exactly one row, dated at onboarded_at (2 days ago)';
 end $$;
 
 -- ── C13. Attribution (Codex P2 #6): browser fallback; fill only an empty row ─
@@ -356,58 +397,122 @@ begin
   raise notice 'PASS C15 one canonical row per (account, environment)';
 end $$;
 
--- ── C16. THE READERS count one per account (Codex P2 #2) ──────────────
---   Canonical reader: accounts whose FIRST production signup_completed row is
---   in the window. Fixture: a1 a4 a5 a6 a7 a8 a9 (production rows) and b9
---   (three legacy rows, the first 3 days ago) = 8 accounts in 7 days.
+-- ── C17. METADATA IS REBUILT BY THE RECORDER (Codex P2 #2) ────────────
+--   A direct RPC caller sends junk: only the app's allowlisted keys survive,
+--   scalars only, strings ≤ 200, `resolution` a closed set; `surface`,
+--   `deploy_env` and `preview_host` are decided by the server.
+do $$
+declare v_res text; v_meta jsonb;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000c2', 'granted',
+    jsonb_build_object(
+      'utm_campaign', repeat('c', 250),            -- trimmed to 200
+      'step', 'profile',                            -- allowlisted, kept
+      'candidate_count', 3,                         -- number, kept
+      'success', true,                              -- boolean, kept
+      'email', 'person@example.org',                -- not allowlisted
+      'full_name', 'Somebody',                      -- not allowlisted
+      'intent', jsonb_build_object('nested', 1),    -- nested: dropped
+      'trace', jsonb_build_array(1, 2),             -- array: dropped
+      'resolution', 'made-up',                      -- outside the closed set
+      'surface', 'facebook',                        -- server decides
+      'deploy_env', 'production'));
+  if v_res <> 'recorded' then raise exception 'FAIL C17: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000c2' and event_name = 'signup_completed';
+  if length(v_meta ->> 'utm_campaign') <> 200 or v_meta ->> 'step' <> 'profile'
+     or (v_meta ->> 'candidate_count')::int <> 3 or (v_meta ->> 'success')::boolean is not true then
+    raise exception 'FAIL C17: allowlisted values lost: %', v_meta;
+  end if;
+  if v_meta ?| array['email', 'full_name', 'intent', 'trace', 'resolution', 'preview_host'] then
+    raise exception 'FAIL C17: a key outside the allowlist survived: %', v_meta;
+  end if;
+  if v_meta ->> 'surface' is distinct from 'email' or v_meta ->> 'deploy_env' <> 'production' then
+    raise exception 'FAIL C17: server keys not decided by the server: %', v_meta;
+  end if;
+  raise notice 'PASS C17 metadata rebuilt from the allowlist; junk, nested and server keys stripped';
+end $$;
+
+-- ── C18. ENVIRONMENT is one-way; the server-only setting wins ─────────
+--   With `lm.deploy_env = preview` (a database / role setting a client
+--   cannot set through the API) a caller claiming production still lands
+--   outside production, and the stored deploy_env is the decided word.
+do $$
+declare v_res text; v_meta jsonb;
+begin
+  perform set_config('lm.deploy_env', 'preview', true);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000c3', 'granted', '{"deploy_env":"production"}'::jsonb);
+  perform set_config('lm.deploy_env', '', true);
+  if v_res <> 'recorded' then raise exception 'FAIL C18: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000c3' and event_name = 'signup_completed';
+  if public.pilot_event_environment_v1(v_meta) <> 'non_production' or v_meta ->> 'deploy_env' <> 'preview' then
+    raise exception 'FAIL C18: the caller marked production over the server setting: %', v_meta;
+  end if;
+  -- An unknown caller word is not a marker; a closed-set one is stored as is.
+  if exists (select 1 from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000a9'
+               and session_id = 'server:signup' and metadata ->> 'deploy_env' not in ('production', 'preview', 'local')) then
+    raise exception 'FAIL C18: a stored deploy_env outside the closed set';
+  end if;
+  raise notice 'PASS C18 environment one-way: the server-only setting keeps a production claim out of production';
+end $$;
+
+-- ── C16. THE READERS count one per account (Codex P2 #2, #3) ──────────
+--   Countable = the canonical row, or a legacy row of an account that DID
+--   finish onboarding; a relabelled duplicate never. Fixture (production):
+--   a1 a4 a5 a6 a7 a8 a9 c2 (canonical) and b9 (three legacy rows, the
+--   first 3 days ago, onboarded) = 9 accounts in 7 days; c1 (legacy row,
+--   never onboarded) and c3 (non-production) do not count.
 do $$
 declare v_7d int; v_b9 int; v_36h int; v_ops jsonb; v_ref int;
 begin
-  select count(*) into v_7d from (
-    select sc.profile_id, min(sc.created_at) as first_at
-      from public.pilot_events sc
-     where sc.event_name = 'signup_completed' and sc.profile_id is not null
-       and public.pilot_event_environment_v1(sc.metadata) = 'production'
-       and sc.profile_id::text like '5c0e0000-0000-4000-8000-0000000000%'
-     group by sc.profile_id) f
-   where f.first_at > now() - interval '7 days';
-  if v_7d <> 8 then raise exception 'FAIL C16: 7-day accounts % (want 8)', v_7d; end if;
-  select count(*) into v_b9 from (
-    select min(sc.created_at) as first_at from public.pilot_events sc
-     where sc.event_name = 'signup_completed' and sc.profile_id = '5c0e0000-0000-4000-8000-0000000000b9'
-       and public.pilot_event_environment_v1(sc.metadata) = 'production'
-    having count(*) > 0) f
-   where f.first_at > now() - interval '7 days';
+  select count(*) into v_7d from pg_temp.first_counted() f
+   where f.profile_id::text like '5c0e0000-0000-4000-8000-0000000000%'
+     and f.first_at > now() - interval '7 days';
+  if v_7d <> 9 then raise exception 'FAIL C16: 7-day accounts % (want 9)', v_7d; end if;
+  if exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000c1') then
+    raise exception 'FAIL C16: a person who never finished onboarding counts';
+  end if;
+  select count(*) into v_b9 from pg_temp.first_counted() f
+   where f.profile_id = '5c0e0000-0000-4000-8000-0000000000b9' and f.first_at > now() - interval '7 days';
   if v_b9 <> 1 then raise exception 'FAIL C16: the 3-row duplicate account counts %', v_b9; end if;
+  -- The relabelled duplicate (20 days ago) does not move b9's first row.
+  if (select first_at from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000b9')
+     < now() - interval '4 days' then
+    raise exception 'FAIL C16: a server:signup:dup row was counted';
+  end if;
   -- Its later duplicates never make it count again in a later window.
-  select count(*) into v_36h from (
-    select min(sc.created_at) as first_at from public.pilot_events sc
-     where sc.event_name = 'signup_completed' and sc.profile_id = '5c0e0000-0000-4000-8000-0000000000b9'
-       and public.pilot_event_environment_v1(sc.metadata) = 'production'
-    having count(*) > 0) f
-   where f.first_at > now() - interval '36 hours';
+  select count(*) into v_36h from pg_temp.first_counted() f
+   where f.profile_id = '5c0e0000-0000-4000-8000-0000000000b9' and f.first_at > now() - interval '36 hours';
   if v_36h <> 0 then raise exception 'FAIL C16: a duplicate counted in a later window'; end if;
   -- ops_product_metrics_v1 carries the same definition…
   if (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
-       not like '%group by sc.profile_id) sc1 where sc1.first_at > now() - interval ''7 days''%' then
-    raise exception 'FAIL C16: ops_product_metrics_v1 does not count accounts';
+       not like '%sc.session_id = ''server:signup'' or (sc.session_id not like ''server:signup%%'' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) group by sc.profile_id) sc1 where sc1.first_at > now() - interval ''7 days''%' then
+    raise exception 'FAIL C16: ops_product_metrics_v1 does not count countable accounts';
   end if;
   -- …and, where its sources exist (the full local stack), returns it.
   if to_regclass('public.team_demand_offers') is not null then
     v_ops := public.ops_product_metrics_v1();
-    select count(*) into v_ref from (
-      select sc.profile_id, min(sc.created_at) as first_at from public.pilot_events sc
-       where sc.event_name = 'signup_completed' and sc.profile_id is not null
-         and public.pilot_event_environment_v1(sc.metadata) = 'production'
-       group by sc.profile_id) f
-     where f.first_at > now() - interval '7 days';
+    select count(*) into v_ref from pg_temp.first_counted() f where f.first_at > now() - interval '7 days';
     if (v_ops ->> 'signup_completed_7d')::int <> v_ref then
       raise exception 'FAIL C16: ops signup_completed_7d % <> accounts %', v_ops ->> 'signup_completed_7d', v_ref;
     end if;
   else
     raise notice 'C16: ops_product_metrics_v1 sources absent here; body checked, call skipped';
   end if;
-  raise notice 'PASS C16 readers: one per account; the 3-row duplicate account reports 1';
+  raise notice 'PASS C16 readers: one per countable account; a non-finisher and a dup never count';
+end $$;
+
+-- ── C19. Apply order (Codex P2 #1): the precondition is in the file ───
+--   (the refusal itself is exercised on a scratch database without PR
+--   #4003's trigger; here: the trigger this migration requires exists).
+do $$
+begin
+  if not exists (select 1 from pg_trigger where tgrelid = 'public.profiles'::regclass
+                   and tgname = 'trg_profiles_onboarded_at_keep') then
+    raise exception 'FAIL C19: trg_profiles_onboarded_at_keep missing, yet the migration applied';
+  end if;
+  raise notice 'PASS C19 the onboarded_at write guard is in place';
 end $$;
 
 rollback;

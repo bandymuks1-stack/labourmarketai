@@ -11,7 +11,12 @@ import {
   isBusinessFunnelCountable,
   HISTORICAL_CONTAMINATION_UNKNOWN,
 } from "@/lib/analytics/population";
-import { canonicalSignupCompletedRows } from "@/lib/telemetry/signup-completed-canonical";
+import {
+  EMPTY_SIGNUP_CONTEXT,
+  canonicalSignupCompletedRows,
+  isCountableSignupCompletedRow,
+  type SignupCompletedReadContext,
+} from "@/lib/telemetry/signup-completed-canonical";
 
 /**
  * Acquisition-funnel summary for the owner (Pre-Advertising Launch Readiness
@@ -286,7 +291,10 @@ export type CampaignReadout = {
   jobOpened: number;
   ctaClicked: number;
   registrationStarted: number;
-  signupCompleted: number;
+  /** Completed registrations, ONE per account. NULL = UNKNOWN: the reads
+   *  that decide which rows count failed (see `signupCompletedKnown`), so no
+   *  number is stated rather than an over-count (decision 0022). */
+  signupCompleted: number | null;
   returnedToJob: number;
   compared: number;
   interest: number;
@@ -402,6 +410,11 @@ export type AcquisitionFunnel = {
   truncated: boolean;
   /** Implied by `truncated` — every count is "at least N", not "N". */
   countsAreLowerBound: boolean;
+  /** False when the reads that decide which `signup_completed` rows count
+   *  (accounts counted before the window, accounts that finished onboarding)
+   *  failed or were cut short: every campaign's `signupCompleted` is then
+   *  NULL (unknown), never a silently over-counted number. */
+  signupCompletedKnown: boolean;
 };
 
 type FunnelRow = {
@@ -411,6 +424,9 @@ type FunnelRow = {
   profile_id?: string | null;
   /** Read so `signup_completed` counts the account's EARLIEST row only. */
   created_at?: string | null;
+  /** Read so only COUNTABLE `signup_completed` rows count (canonical, or
+   *  legacy of a finished onboarding; lib/telemetry/signup-completed-canonical.ts). */
+  session_id?: string | null;
   id?: string | null;
 };
 
@@ -451,7 +467,7 @@ export async function getAcquisitionFunnel(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (supabase as any)
         .from("pilot_events")
-        .select("id, event_name, metadata, created_at, profile_id")
+        .select("id, event_name, metadata, created_at, profile_id, session_id")
         .in("event_name", names)
         .gte("created_at", funnelWindowStart(now))
         .lte("created_at", snapshotAt),
@@ -478,6 +494,7 @@ export async function getAcquisitionFunnel(
       windowDays: FUNNEL_WINDOW_DAYS,
       truncated: false,
       countsAreLowerBound: false,
+      signupCompletedKnown: false,
     };
   }
 
@@ -486,25 +503,35 @@ export async function getAcquisitionFunnel(
   return summariseFunnel(
     rows,
     adminIds,
-    await readSignupCountedBefore(supabase, rows, funnelWindowStart(now), adminIds),
+    await readSignupContext(supabase, rows, funnelWindowStart(now), adminIds),
   );
 }
 
+/** Accounts per read page, and the row cap of one page. */
+const SIGNUP_LOOKUP_PAGE = 100;
+const SIGNUP_LOOKUP_ROW_CAP = 1000;
+
 /**
- * ONE COMPLETED REGISTRATION PER ACCOUNT (owner requirement 2026-12-04): an
- * account whose earliest `signup_completed` row lies BEFORE the window was
- * counted then; its rows inside the window are duplicates of the old browser
- * path (lib/telemetry/signup-completed-canonical.ts). Read in pages of 100
- * accounts, the same population rule applied. A failed read yields an empty
- * set (the pre-existing behaviour: in-window rows still count once per
- * account), never a failed funnel.
+ * ONE COMPLETED REGISTRATION PER ACCOUNT (owner requirement 2026-12-04;
+ * lib/telemetry/signup-completed-canonical.ts). Two facts the window's rows
+ * cannot carry, read for the accounts that have a `signup_completed` row:
+ *   - `onboarded`: accounts whose onboarding is complete — only their legacy
+ *     (browser-path) rows count;
+ *   - `countedBefore`: accounts with a COUNTABLE row BEFORE the window — they
+ *     were counted then, so their rows inside it do not count again.
+ * Read in pages of 100 accounts, the same population rule applied.
+ *
+ * Any failed or capped read returns NULL: the report then states the
+ * completed registrations as UNKNOWN (decision 0022, the honest-state
+ * pattern of `available` / `truncated`), never a number that silently
+ * counts an account twice or a person who never finished.
  */
-async function readSignupCountedBefore(
+async function readSignupContext(
   supabase: SupabaseClient,
   rows: readonly FunnelRow[],
   windowStart: string,
   adminProfileIds: ReadonlySet<string>,
-): Promise<Set<string>> {
+): Promise<SignupCompletedReadContext | null> {
   const accounts = [
     ...new Set(
       rows
@@ -512,28 +539,46 @@ async function readSignupCountedBefore(
         .map((r) => r.profile_id as string),
     ),
   ];
-  const before = new Set<string>();
+  const onboarded = new Set<string>();
+  const countedBefore = new Set<string>();
   try {
-    for (let i = 0; i < accounts.length; i += 100) {
+    for (let i = 0; i < accounts.length; i += SIGNUP_LOOKUP_PAGE) {
+      const page = accounts.slice(i, i + SIGNUP_LOOKUP_PAGE);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const done = await (supabase as any)
+        .from("profiles")
+        .select("id")
+        .in("id", page)
+        .not("onboarded_at", "is", null);
+      if (done.error) return null;
+      for (const p of (done.data ?? []) as { id?: string | null }[]) {
+        if (p.id) onboarded.add(p.id);
+      }
+    }
+    for (let i = 0; i < accounts.length; i += SIGNUP_LOOKUP_PAGE) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase as any)
         .from("pilot_events")
-        .select("profile_id, metadata")
+        .select("profile_id, metadata, session_id")
         .eq("event_name", FUNNEL_EVENTS.signupCompleted)
-        .in("profile_id", accounts.slice(i, i + 100))
+        .in("profile_id", accounts.slice(i, i + SIGNUP_LOOKUP_PAGE))
         .lt("created_at", windowStart)
-        .limit(1000);
-      if (error) return new Set<string>();
-      for (const r of (data ?? []) as FunnelRow[]) {
+        .limit(SIGNUP_LOOKUP_ROW_CAP);
+      if (error) return null;
+      const got = (data ?? []) as FunnelRow[];
+      // At the cap, accounts may be missing from what came back: unknown.
+      if (got.length >= SIGNUP_LOOKUP_ROW_CAP) return null;
+      for (const r of got) {
         if (!r.profile_id) continue;
+        if (!isCountableSignupCompletedRow({ ...r, event_name: FUNNEL_EVENTS.signupCompleted }, onboarded)) continue;
         const kind = classifyEvent({ profileId: r.profile_id, metadata: r.metadata }, adminProfileIds);
-        if (isBusinessFunnelCountable(kind)) before.add(r.profile_id);
+        if (isBusinessFunnelCountable(kind)) countedBefore.add(r.profile_id);
       }
     }
   } catch {
-    return new Set<string>();
+    return null;
   }
-  return before;
+  return { countedBefore, onboarded };
 }
 
 /**
@@ -578,7 +623,9 @@ async function readAdminIds(supabase: SupabaseClient): Promise<Set<string>> {
 export function summariseFunnel(
   allRows: readonly FunnelRow[],
   adminProfileIds: ReadonlySet<string> = new Set<string>(),
-  signupCountedBefore: ReadonlySet<string> = new Set<string>(),
+  /** NULL = the reads that decide which signup_completed rows count failed:
+   *  the completed registrations are UNKNOWN. */
+  signup: SignupCompletedReadContext | null = EMPTY_SIGNUP_CONTEXT,
 ): AcquisitionFunnel {
   // TRUNCATION IS JUDGED ON ROWS READ, BEFORE ANY FILTERING. Preview rows are
   // dropped below, which shrinks the array; deciding completeness afterwards
@@ -606,7 +653,10 @@ export function summariseFunnel(
   // signup_completed: ONE per account, its earliest row (owner requirement
   // 2026-12-04). Every other row of that event is a duplicate and counts
   // nowhere — neither the tile nor the campaign column.
-  const countedSignups = canonicalSignupCompletedRows(rows, signupCountedBefore);
+  // Unknown (a lookup failed): no signup_completed row is counted anywhere,
+  // and every campaign's signupCompleted is NULL, never an over-count.
+  const signupKnown = signup !== null;
+  const countedSignups = signupKnown ? canonicalSignupCompletedRows(rows, signup) : new Set<FunnelRow>();
   for (const r of rows) {
     if (r.event_name === FUNNEL_EVENTS.signupCompleted && !countedSignups.has(r)) continue;
     countByEvent.set(r.event_name, (countByEvent.get(r.event_name) ?? 0) + 1);
@@ -633,7 +683,7 @@ export function summariseFunnel(
             jobOpened: 0,
             ctaClicked: 0,
             registrationStarted: 0,
-            signupCompleted: 0,
+            signupCompleted: signupKnown ? 0 : null,
             returnedToJob: 0,
             compared: 0,
             interest: 0,
@@ -780,5 +830,6 @@ export function summariseFunnel(
     windowDays: FUNNEL_WINDOW_DAYS,
     truncated,
     countsAreLowerBound: truncated,
+    signupCompletedKnown: signupKnown,
   };
 }

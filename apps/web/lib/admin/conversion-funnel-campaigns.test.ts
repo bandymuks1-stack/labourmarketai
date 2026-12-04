@@ -4,6 +4,7 @@ import {
   CAMPAIGN_MAX_ROWS,
   FUNNEL_MAX_ROWS,
   FUNNEL_READ_EVENTS,
+  getAcquisitionFunnel,
   summariseFunnel,
 } from "@/lib/admin/conversion-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -28,6 +29,7 @@ type Row = {
   event_name: string;
   metadata: Record<string, unknown> | null;
   profile_id?: string | null;
+  session_id?: string | null;
 };
 
 const row = (
@@ -76,7 +78,7 @@ describe("one campaign variant reads as one row of the real handoff", () => {
     ...many(3, () => row(FUNNEL_EVENTS.jobOpened, campaign("welder-w1", "pl"))),
     row(FUNNEL_EVENTS.ctaClicked, campaign("welder-w1", "pl")),
     row(FUNNEL_EVENTS.registrationStarted, campaign("welder-w1", "pl")),
-    row(FUNNEL_EVENTS.signupCompleted, campaign("welder-w1", "pl"), "acct-1"),
+    { ...row(FUNNEL_EVENTS.signupCompleted, campaign("welder-w1", "pl"), "acct-1"), session_id: "server:signup" },
     row(FUNNEL_EVENTS.jobReturnedAfterAuth, campaign("welder-w1", "pl")),
     ...many(2, () => row(FUNNEL_EVENTS.jobCompared, campaign("welder-w1", "pl"))),
     row(FUNNEL_EVENTS.vacancyInterestExpressed, campaign("welder-w1", "pl")),
@@ -232,33 +234,140 @@ describe("the table stays bounded and deterministic", () => {
 });
 
 describe("signup_completed: one completed registration counts once (owner 2026-12-04)", () => {
-  const signup = (profile: string | null, at: string, id: string) => ({
+  // Legacy rows: the old browser path (arrival at onboarding), several per
+  // registration. Countable only for an account that finished onboarding.
+  const signup = (profile: string | null, at: string, id: string, session = "legacy-tab") => ({
     ...row(FUNNEL_EVENTS.signupCompleted, campaign("welder-w1", "pl"), profile),
     created_at: at,
     id,
+    session_id: session,
   });
   const dup = [
     signup("acct-1", "2026-12-01T10:00:00Z", "a"),
     signup("acct-1", "2026-12-01T10:05:00Z", "b"),
     signup("acct-1", "2026-12-02T08:00:00Z", "c"),
   ];
+  const finished = (...ids: string[]) => ({ countedBefore: new Set<string>(), onboarded: new Set(ids) });
   const tile = (out: ReturnType<typeof summariseFunnel>) =>
     out.campaigns.find((c) => c.campaign === "welder-w1")?.signupCompleted ?? 0;
 
   it("the 3-row duplicate account reports 1, in the campaign table", () => {
-    expect(tile(summariseFunnel(dup))).toBe(1);
+    expect(tile(summariseFunnel(dup, new Set(), finished("acct-1")))).toBe(1);
   });
   it("two accounts report 2; a row without an account is not a registration", () => {
-    expect(tile(summariseFunnel([...dup, signup("acct-2", "2026-12-03T00:00:00Z", "d"), signup(null, "2026-12-03T00:00:00Z", "e")]))).toBe(2);
+    expect(
+      tile(
+        summariseFunnel(
+          [...dup, signup("acct-2", "2026-12-03T00:00:00Z", "d"), signup(null, "2026-12-03T00:00:00Z", "e")],
+          new Set(),
+          finished("acct-1", "acct-2"),
+        ),
+      ),
+    ).toBe(2);
   });
   it("an account counted before the window does not count again inside it", () => {
-    expect(tile(summariseFunnel(dup, new Set(), new Set(["acct-1"])))).toBe(0);
+    expect(
+      tile(summariseFunnel(dup, new Set(), { countedBefore: new Set(["acct-1"]), onboarded: new Set(["acct-1"]) })),
+    ).toBe(0);
   });
   it("only the earliest row counts, so its campaign is the one credited", () => {
     const later = { ...signup("acct-3", "2026-12-02T00:00:00Z", "f"), metadata: campaign("other", "x") };
     const first = signup("acct-3", "2026-12-01T00:00:00Z", "g");
-    const out = summariseFunnel([later, first]);
+    const out = summariseFunnel([later, first], new Set(), finished("acct-3"));
     expect(out.campaigns.find((c) => c.campaign === "other")).toBeUndefined();
     expect(tile(out)).toBe(1);
+  });
+  it("a legacy row of a person who never finished onboarding does not count (Codex P2)", () => {
+    expect(tile(summariseFunnel(dup, new Set(), finished()))).toBe(0);
+  });
+  it("the canonical server row counts without the onboarding lookup; a relabelled duplicate never", () => {
+    const rows = [
+      signup("acct-4", "2026-12-02T00:00:00Z", "h", "server:signup"),
+      signup("acct-5", "2026-12-02T00:00:00Z", "i", "server:signup:dup"),
+    ];
+    expect(tile(summariseFunnel(rows, new Set(), finished("acct-5")))).toBe(1);
+  });
+  it("a legacy arrival row and the later canonical completion of one account count once", () => {
+    const rows = [
+      signup("acct-6", "2026-12-01T00:00:00Z", "j"),
+      signup("acct-6", "2026-12-01T00:20:00Z", "k", "server:signup"),
+    ];
+    expect(tile(summariseFunnel(rows, new Set(), finished("acct-6")))).toBe(1);
+    expect(tile(summariseFunnel(rows, new Set(), finished()))).toBe(1);
+  });
+  it("a failed signup lookup makes the number UNKNOWN, never a silent over-count (Codex P2)", () => {
+    const out = summariseFunnel(
+      [...dup, signup("acct-4", "2026-12-02T00:00:00Z", "h", "server:signup"), row(FUNNEL_EVENTS.landingViewed, campaign("welder-w1", "pl"))],
+      new Set(),
+      null,
+    );
+    expect(out.signupCompletedKnown).toBe(false);
+    const c = out.campaigns.find((x) => x.campaign === "welder-w1");
+    expect(c).toBeDefined();
+    expect(c!.signupCompleted).toBeNull();
+    // Every other column of the same rows is still stated.
+    expect(summariseFunnel(dup, new Set(), finished("acct-1")).signupCompletedKnown).toBe(true);
+  });
+});
+
+describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (Codex P2)", () => {
+  // A minimal stand-in for the Supabase query builder: every filter returns
+  // the builder; awaiting it answers per table. `failBefore` makes the
+  // before-the-window read (the one with `.lt`) fail.
+  const fakeClient = (opts: { failBefore?: boolean; failOnboarded?: boolean }) => {
+    const windowRows = [
+      { id: "1", created_at: "2026-12-03T10:00:00Z", event_name: FUNNEL_EVENTS.landingViewed, metadata: campaign("welder-w1", "pl"), profile_id: null, session_id: "s" },
+      { id: "2", created_at: "2026-12-03T11:00:00Z", event_name: FUNNEL_EVENTS.signupCompleted, metadata: campaign("welder-w1", "pl"), profile_id: "acct-1", session_id: "server:signup" },
+    ];
+    return {
+      from(table: string) {
+        const calls: string[] = [];
+        const b: Record<string, unknown> = {};
+        for (const m of ["select", "in", "eq", "gte", "lte", "lt", "not", "or", "order", "limit"]) {
+          b[m] = (...args: unknown[]) => {
+            calls.push(m === "not" ? `not:${String(args[0])}` : m);
+            return b;
+          };
+        }
+        b.then = (resolve: (v: unknown) => unknown) => {
+          let res: { data: unknown; error: unknown };
+          if (table === "pilot_events" && calls.includes("lt")) {
+            res = opts.failBefore ? { data: null, error: { message: "boom" } } : { data: [], error: null };
+          } else if (table === "pilot_events") {
+            res = { data: windowRows, error: null };
+          } else if (table === "profiles" && calls.includes("not:onboarded_at")) {
+            res = opts.failOnboarded ? { data: null, error: { message: "boom" } } : { data: [{ id: "acct-1" }], error: null };
+          } else {
+            res = { data: [], error: null };
+          }
+          return Promise.resolve(res).then(resolve);
+        };
+        return b;
+      },
+    };
+  };
+  const now = new Date("2026-12-04T00:00:00Z");
+  const cell = (f: Awaited<ReturnType<typeof getAcquisitionFunnel>>) =>
+    f.campaigns.find((c) => c.campaign === "welder-w1")?.signupCompleted;
+
+  it("both lookups answer: the completion is stated", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const f = await getAcquisitionFunnel(fakeClient({}) as any, now);
+    expect(f.signupCompletedKnown).toBe(true);
+    expect(cell(f)).toBe(1);
+  });
+  it("the before-the-window lookup fails: UNKNOWN (null), not the in-window count", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const f = await getAcquisitionFunnel(fakeClient({ failBefore: true }) as any, now);
+    expect(f.available).toBe(true);
+    expect(f.signupCompletedKnown).toBe(false);
+    expect(cell(f)).toBeNull();
+    expect(f.campaigns.find((c) => c.campaign === "welder-w1")?.landing).toBe(1);
+  });
+  it("the onboarding lookup fails: UNKNOWN as well", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const f = await getAcquisitionFunnel(fakeClient({ failOnboarded: true }) as any, now);
+    expect(f.signupCompletedKnown).toBe(false);
+    expect(cell(f)).toBeNull();
   });
 });

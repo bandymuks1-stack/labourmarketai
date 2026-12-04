@@ -11,16 +11,35 @@
 -- onboarding: `complete_onboarding` sets `profiles.onboarded_at` once per
 -- account. THE CANONICAL ROW of a completed registration is the ONE
 -- `signup_completed` row per (account, environment) written by the recorder
--- below (`session_id = 'server:signup'`). Every reader counts completions as
--- ONE PER ACCOUNT: the account's earliest production `signup_completed` row
--- (which, from this migration on, is the canonical row; before it, the first
--- row the old browser path wrote).
+-- below (`session_id = 'server:signup'`), dated at the completion
+-- (`created_at = profiles.onboarded_at`).
 --
--- APPLY ORDER (see the PR body):
+-- LEGACY ROWS ARE NOT CANONICAL. Before this migration the browser wrote
+-- `signup_completed` when the person ARRIVED at onboarding, not when they
+-- finished it; a person could have such a row and never finish. Those rows
+-- (`session_id` not starting with 'server:signup') stay as history, untouched,
+-- but: they never block the recorder (a person who arrived before the cutover
+-- and finishes now still gets the canonical row), and a reader counts one
+-- ONLY for an account whose `profiles.onboarded_at` is set. A relabelled
+-- duplicate ('server:signup:dup') never counts.
+-- THE READING (SQL here and lib/telemetry/signup-completed-canonical.ts):
+-- ONE completion per account, at the earliest of its COUNTABLE production
+-- rows = the canonical row, or a legacy row of an account that did finish
+-- onboarding. Why the legacy rows of finished accounts still count: no
+-- canonical row can be written for a past completion (the consent of that
+-- moment is not known on the server), so dropping them would empty every
+-- past week; keeping them, at their own date, keeps past weeks exactly as
+-- they were for everyone who really finished, and removes only the people
+-- who never did. After the cutover no legacy row can be written (step 5), so
+-- the shape alone separates them; no date constant is needed.
+--
+-- APPLY ORDER (enforced by step P below, see the PR body):
 --   1. PR #4003's migration 20261204070000 first: it makes
---      `profiles.onboarded_at` server-controlled (set once by onboarding; the
---      signed-in user can neither set, change nor clear it). The recorder
---      trusts onboarded_at as "the moment onboarding completed".
+--      `profiles.onboarded_at` server-controlled (trigger
+--      trg_profiles_onboarded_at_keep: set once by onboarding; the signed-in
+--      user can neither set, change nor clear it). The recorder trusts
+--      onboarded_at as "the moment onboarding completed" and dates the row by
+--      it, so THIS MIGRATION REFUSES TO APPLY WITHOUT THAT TRIGGER.
 --   2. This migration.
 --   3. Then the app deploy (merge). Until the migration is applied the app's
 --      recorder call answers PGRST202 and records nothing (no row is better
@@ -29,13 +48,17 @@
 --
 -- WHAT THIS MIGRATION DOES (no table, column, policy or grant on
 -- pilot_events changes; no row is removed):
+--   P. PRECONDITION: trigger `trg_profiles_onboarded_at_keep` (PR #4003)
+--      must exist, enabled, on public.profiles, calling
+--      profiles_onboarded_at_keep_v1(); otherwise the whole migration stops
+--      before changing anything.
 --   0. GUARD: `ops_product_metrics_v1` must still be the body production runs
 --      (md5 1c73da29de1863deefc64c1677afe098 =
 --      20261013140000_ops_product_metrics_staff_acceptance_v2.sql, or this
---      migration's own body md5 8af23b328565d6104c60746389c214ce on a re-run); otherwise
+--      migration's own body md5 58d3d99ae11652af7ec4a11b8b41a24f on a re-run); otherwise
 --      the whole migration stops before changing anything.
 --   1. `pilot_event_environment_v1(metadata)` — IMMUTABLE, pure: 'production'
---      unless the server stamped the row `deploy_env` <> 'production' or
+--      unless the row carries `deploy_env` <> 'production' or
 --      `preview_host = true` ('non_production'). The one environment rule of
 --      the canonical row, its unique index and the SQL reader.
 --   2. DEDUPE (non-destructive, normally nothing): server-path rows written
@@ -50,39 +73,71 @@
 --      ONLY way a `signup_completed` row can be written. For the CALLER'S OWN
 --      account (auth.uid(); there is no account parameter, so no oracle):
 --        - consent: anything but the exact word 'granted' → 'skipped', and
---          nothing is read or written;
+--          nothing is read or written (see CONSENT below);
 --        - onboarding completed within the last 7 days → else 'refused' /
 --          'not_onboarded';
+--        - METADATA IS REBUILT HERE, never taken as sent: the app's metadata
+--          allowlist (lib/telemetry/actions.ts ALLOWED_METADATA_KEYS, the
+--          same keys, pinned by a guard test), scalar values only, strings
+--          ≤ 200 chars, `resolution` a closed set, the whole object ≤ 2048
+--          bytes (else only the environment keys are kept); every other key
+--          is stripped. `surface` and the environment keys are never taken
+--          from the caller (see ENVIRONMENT below);
 --        - an existing canonical row in the same environment → 'exists'; if
 --          that row carries NO campaign key at all, the campaign keys of this
 --          call fill it ('attribution_filled'). A row that has attribution is
 --          never changed;
---        - an earlier (legacy, browser-path) row in the same environment →
---          'exists' (counted once already);
---        - otherwise ONE row: created_at = now() (server time),
---          session_id = 'server:signup', route/locale bounded, metadata = the
---          app's sanitized metadata minus `surface`; when it carries no
---          campaign key, the browser's first-touch campaign (p_attribution,
---          six allowlisted keys, strings ≤ 120) is the fallback; `surface`
---          from the account's FIRST auth identity (closed set).
+--        - a LEGACY row never answers 'exists' (it is not canonical);
+--        - otherwise ONE row: created_at = profiles.onboarded_at (the
+--          completion, also for the later-visit repair; never later than
+--          now()), session_id = 'server:signup', route/locale bounded;
+--          when the metadata carries no campaign key, the browser's
+--          first-touch campaign (p_attribution, six allowlisted keys,
+--          strings ≤ 120) is the fallback; `surface` from the account's
+--          FIRST auth identity (closed set).
 --      A concurrent second call loses on the unique index → 'exists'.
 --   5. A BEFORE INSERT trigger on `signup_completed` rows (SECURITY INVOKER):
 --      ANY insert that does not come from the recorder is refused with one
 --      generic error (P0001 'signup_completed_refused'): a client insert, an
 --      anonymous insert, a service_role or direct insert. So a client insert
 --      can never become canonical, whatever session_id or created_at it sends.
+--      For the recorder's own insert it keeps created_at inside
+--      [now() - 7 days, now()].
 --   6. READER: `ops_product_metrics_v1.signup_completed_7d` counts ACCOUNTS
---      whose first production signup_completed row is in the last 7 days
---      (was: every row). Every other metric is byte-identical.
+--      whose first COUNTABLE production signup_completed row (see LEGACY
+--      ROWS) is in the last 7 days (was: every row). Every other metric is
+--      byte-identical.
+--
+-- ENVIRONMENT. All deployments share this one project and one API, and
+-- nothing a caller sends through it can prove which deployment called, so
+-- SQL cannot know the environment by itself. The rule is ONE-WAY: the row is
+-- 'non_production' when the server-only setting `lm.deploy_env` (a database /
+-- role setting; a client cannot set it through the API) says so, or when the
+-- caller marks it non-production (`deploy_env` 'preview' | 'local', or
+-- `preview_host` true — the app's server stamps these from VERCEL_ENV and the
+-- request host, lib/telemetry/actions.ts). A caller can therefore only move
+-- its own row OUT of production, never INTO it over the setting: a preview
+-- build always lands outside production. The stored `deploy_env` is the
+-- decided word ('production' | 'preview' | 'local'), not the caller's
+-- string. Limit, stated: an account holder who calls the API directly from
+-- outside any deployment is indistinguishable from the production app; the
+-- most that call can do is count the caller's own, really onboarded
+-- account once in production — exactly what the production app does.
+--
+-- CONSENT. `p_consent` is the person's own statement about their own row:
+-- the analytics choice lives in the person's device storage, so the server
+-- cannot verify it. It is the SAME trust as the app path (the app forwards
+-- the browser's word, lib/telemetry/signup-completed.ts). It can only
+-- REMOVE a count; a forged 'granted' counts the caller's own, really
+-- onboarded account once, nothing more.
 --
 -- SECURITY. The recorder is SECURITY DEFINER because it must read
--- pilot_events (SELECT is admin-only, 0020) and auth.identities. It reads ONLY
--- the caller's own account, pins search_path, runs no dynamic SQL, returns one
--- closed-set word, and is executable by `authenticated` only (revoked from
--- public / anon). Its inputs that a browser could forge (consent, metadata,
--- attribution) can only change the caller's OWN single row: a forged yes
--- counts the caller's own, really onboarded account once; forged metadata
--- moves it out of production. The trigger function reads nothing.
+-- pilot_events (SELECT is admin-only, 0020), profiles.onboarded_at and
+-- auth.identities. It reads ONLY the caller's own account, pins search_path,
+-- runs no dynamic SQL, returns one closed-set word, and is executable by
+-- `authenticated` only (revoked from public / anon). Every caller input is
+-- bounded here and can only change the caller's OWN single row. The trigger
+-- function reads nothing.
 --
 -- DATA SCOPE. Rows written: at most one per (account, environment), with the
 -- columns 0020 allows (pseudonymous profile_id, bounded columns, allowlisted
@@ -104,6 +159,23 @@
 --   stay, relabelled duplicates keep their 'server:signup:dup' label).
 -- ════════════════════════════════════════════════════════════════════════
 
+-- P. PR #4003's onboarded_at write guard must be in place (apply order).
+do $precondition$
+begin
+  if not exists (
+    select 1
+      from pg_trigger t
+     where t.tgrelid = 'public.profiles'::regclass
+       and t.tgname = 'trg_profiles_onboarded_at_keep'
+       and not t.tgisinternal
+       and t.tgenabled in ('O', 'A')
+       and t.tgfoid = coalesce(to_regprocedure('public.profiles_onboarded_at_keep_v1()')::oid, 0)
+  ) then
+    raise exception 'trigger trg_profiles_onboarded_at_keep (PR #4003, 20261204070000) is missing on public.profiles; apply it first. Migration stopped';
+  end if;
+end
+$precondition$;
+
 -- 0. The reader this migration replaces must be the body production runs.
 do $guard$
 declare v_md5 text;
@@ -111,9 +183,9 @@ begin
   select md5(p.prosrc) into v_md5
     from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname = 'ops_product_metrics_v1';
-  -- 1c73…: the 20261013140000 body (production 2026-12-04); 8af2…: this
+  -- 1c73…: the 20261013140000 body (production 2026-12-04); 58d3…: this
   -- migration's own body (a re-run, e.g. the isolated dedupe case).
-  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '8af23b328565d6104c60746389c214ce') then
+  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '58d3d99ae11652af7ec4a11b8b41a24f') then
     raise exception 'ops_product_metrics_v1 drifted (md5 %), expected 1c73da29de1863deefc64c1677afe098; migration stopped', v_md5;
   end if;
 end
@@ -183,7 +255,9 @@ begin
     raise exception 'signup_completed_refused' using errcode = 'P0001';
   end if;
   new.session_id := 'server:signup';
-  new.created_at := now();
+  -- The recorder dates the row at the completion (profiles.onboarded_at);
+  -- whatever it sends stays inside the 7-day window and never in the future.
+  new.created_at := least(greatest(coalesce(new.created_at, now()), now() - interval '7 days'), now());
   return new;
 end
 $$;
@@ -219,17 +293,35 @@ as $$
 declare
   v_uid          uuid := auth.uid();
   v_onboarded_at timestamptz;
-  v_meta         jsonb;
+  v_meta         jsonb := '{}'::jsonb;
   v_attr         jsonb := '{}'::jsonb;
   v_env          text;
+  v_env_word     text;
+  v_server_env   text := nullif(current_setting('lm.deploy_env', true), '');
+  v_caller_env   text;
   v_row_id       uuid;
   v_row_meta     jsonb;
   v_provider     text;
   v_key          text;
+  v_val          jsonb;
   v_campaign_keys constant text[] :=
     array['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer_host', 'landing_path'];
+  -- THE APP'S METADATA ALLOWLIST (lib/telemetry/actions.ts
+  -- ALLOWED_METADATA_KEYS), minus the keys the server decides here:
+  -- `surface` (first auth identity) and `deploy_env` / `preview_host`
+  -- (ENVIRONMENT). Pinned equal by lib/telemetry/signup-completed.test.ts.
+  v_allowed_keys constant text[] := array[
+    'trace', 'provider', 'origin', 'draft_type', 'fragment_count',
+    'unresolved_unknown_count', 'skill_count', 'cls', 'fcp_ms', 'ttfb_ms',
+    'had_selection', 'comment_length', 'result_kind', 'step', 'role_context',
+    'intent', 'entity_type', 'success', 'audience', 'cta_id', 'utm_source',
+    'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'referrer_host',
+    'landing_path', 'mode', 'candidate_count', 'workspace_type',
+    'organization_id', 'org_role', 'billing_subject', 'ref_type', 'ref_id',
+    'status', 'resolution'];
 begin
-  -- No explicit yes: nothing is read, nothing is written.
+  -- No explicit yes: nothing is read, nothing is written. The word is the
+  -- person's own statement about their own row (see CONSENT in the header).
   if p_consent is distinct from 'granted' then
     return 'skipped';
   end if;
@@ -238,6 +330,7 @@ begin
     return 'refused';
   end if;
 
+  -- Server-controlled since PR #4003 (step P checked its write guard).
   select p.onboarded_at into v_onboarded_at
     from public.profiles p
    where p.id = v_uid;
@@ -249,9 +342,38 @@ begin
     return 'refused';
   end if;
 
-  -- The app's sanitized metadata (an object), without any caller surface.
-  v_meta := case when jsonb_typeof(p_metadata) = 'object' then p_metadata else '{}'::jsonb end - 'surface';
-  v_env := public.pilot_event_environment_v1(v_meta);
+  -- The caller's metadata, rebuilt: allowlisted keys, scalars, bounded.
+  if jsonb_typeof(p_metadata) = 'object' then
+    foreach v_key in array v_allowed_keys loop
+      v_val := p_metadata -> v_key;
+      continue when v_val is null;
+      if v_key = 'resolution' then
+        if v_val #>> '{}' in ('deterministic', 'goal', 'llm') and jsonb_typeof(v_val) = 'string' then
+          v_meta := v_meta || jsonb_build_object(v_key, v_val);
+        end if;
+      elsif jsonb_typeof(v_val) = 'string' then
+        v_meta := v_meta || jsonb_build_object(v_key, left(v_val #>> '{}', 200));
+      elsif jsonb_typeof(v_val) in ('number', 'boolean') then
+        v_meta := v_meta || jsonb_build_object(v_key, v_val);
+      end if;
+    end loop;
+    -- One-way environment marker from the caller (non-production only).
+    if jsonb_typeof(p_metadata -> 'deploy_env') = 'string'
+       and p_metadata ->> 'deploy_env' in ('preview', 'local') then
+      v_caller_env := p_metadata ->> 'deploy_env';
+    elsif p_metadata -> 'preview_host' = 'true'::jsonb then
+      v_caller_env := 'preview';
+    end if;
+  end if;
+
+  -- ENVIRONMENT (one-way; see the header): the server-only setting first,
+  -- then a caller's non-production marker; production otherwise.
+  v_env_word := case
+    when v_server_env is not null and v_server_env <> 'production'
+      then case when v_server_env in ('preview', 'local') then v_server_env else 'preview' end
+    when v_caller_env is not null then v_caller_env
+    else 'production'
+  end;
 
   -- The browser's first-touch campaign: six keys, strings, ≤ 120 chars.
   if jsonb_typeof(p_attribution) = 'object' then
@@ -266,8 +388,17 @@ begin
   if not (v_meta ?| v_campaign_keys) then
     v_meta := v_meta || v_attr;
   end if;
+  -- The app's byte cap; over it, only the decided keys are kept.
+  if octet_length(v_meta::text) > 2048 then
+    v_meta := '{}'::jsonb;
+  end if;
+  v_meta := v_meta || jsonb_build_object('deploy_env', v_env_word)
+            || case when v_env_word = 'production' then '{}'::jsonb
+                    else jsonb_build_object('preview_host', true) end;
+  v_env := public.pilot_event_environment_v1(v_meta);
 
-  -- Already counted in this environment?
+  -- Already counted in this environment? Only the CANONICAL row answers;
+  -- a legacy browser row (arrival, not completion) never does.
   select e.id, e.metadata into v_row_id, v_row_meta
     from public.pilot_events e
    where e.profile_id = v_uid
@@ -295,14 +426,6 @@ begin
     end if;
     return 'exists';
   end if;
-  if exists (
-    select 1 from public.pilot_events e
-     where e.profile_id = v_uid
-       and e.event_name = 'signup_completed'
-       and public.pilot_event_environment_v1(e.metadata) = v_env
-  ) then
-    return 'exists';
-  end if;
 
   select i.provider into v_provider
     from auth.identities i
@@ -318,7 +441,9 @@ begin
     insert into public.pilot_events
       (profile_id, created_at, session_id, route, locale, event_name, result, metadata, app_version)
     values
-      (v_uid, now(), 'server:signup',
+      -- Dated at the completion, not at this call (the later-visit repair
+      -- runs up to 7 days after it).
+      (v_uid, least(v_onboarded_at, now()), 'server:signup',
        left(coalesce(nullif(p_route, ''), '/onboarding'), 240),
        left(coalesce(nullif(p_locale, ''), 'unknown'), 16),
        'signup_completed', 'info', v_meta,
@@ -333,7 +458,7 @@ end
 $$;
 
 comment on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) is
-  'The one writer of signup_completed: the caller''s own account, explicit consent, within 7 days of onboarding, once per environment; server time; attribution fill only into a row without any. 20261204150000.';
+  'The one writer of signup_completed: the caller''s own account, explicit consent, within 7 days of onboarding, once per environment; dated at onboarded_at; metadata rebuilt from the app allowlist; one-way environment; attribution fill only into a row without any. 20261204150000.';
 
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from public;
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from anon;
@@ -438,7 +563,7 @@ select jsonb_build_object(
   'active_wau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active where last_event > now() - interval '7 days'),
   'active_mau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active),
   'registration_started_7d', (select count(*) from events where event_name = 'registration_started' and created_at > now() - interval '7 days'),
-  'signup_completed_7d',     (select count(*) from (select sc.profile_id, min(sc.created_at) as first_at from public.pilot_events sc where sc.event_name = 'signup_completed' and sc.profile_id is not null and public.pilot_event_environment_v1(sc.metadata) = 'production' group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),
+  'signup_completed_7d',     (select count(*) from (select sc.profile_id, min(sc.created_at) as first_at from public.pilot_events sc where sc.event_name = 'signup_completed' and sc.profile_id is not null and public.pilot_event_environment_v1(sc.metadata) = 'production' and (sc.session_id = 'server:signup' or (sc.session_id not like 'server:signup%' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),
   'first_real_action_30d',   (select count(*) from events where event_name = 'first_real_action'),
   'organizations_by_type_company', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'company'),
   'organizations_by_type_agency',  (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'agency'),

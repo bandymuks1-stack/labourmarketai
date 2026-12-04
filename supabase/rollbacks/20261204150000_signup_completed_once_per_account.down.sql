@@ -9,6 +9,10 @@
 -- (record_signup_completed_v1) answers PGRST202 and records nothing; roll the
 -- app back together with this rollback if signup_completed must be recorded
 -- by the old browser path again.
+-- PR #4003's onboarded_at write guard (trg_profiles_onboarded_at_keep), the
+-- precondition of the migration, is NOT touched: it belongs to 20261204070000.
+-- Rows the recorder wrote keep their completion date (onboarded_at) and their
+-- rebuilt metadata.
 
 begin;
 
