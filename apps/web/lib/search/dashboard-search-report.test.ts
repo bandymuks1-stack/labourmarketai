@@ -20,8 +20,11 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const projects = vi.fn(async () => five("p").map((r) => ({ id: r.id, title: r.title, city: null })));
-vi.mock("@/lib/projects/projects", () => ({ listManagedProjects: () => projects() }));
+const projects = vi.fn(async (): Promise<unknown> => ({
+  status: "ok",
+  rows: five("p").map((r) => ({ id: r.id, title: r.title, city: null })),
+}));
+vi.mock("@/lib/projects/projects", () => ({ listManagedProjectsResult: () => projects() }));
 const tasks = vi.fn(async () => ({ status: "ok", tasks: five("t") }));
 vi.mock("@/lib/tasks/tasks", () => ({ listMyTasks: () => tasks() }));
 const finance = vi.fn(async () => ({ status: "ok", records: five("f").map((r) => ({ ...r, counterpartyName: null })) }));
@@ -67,5 +70,19 @@ describe("the dashboard search report", () => {
     const report = await getDashboardSearchReport("tile", ["documents"]);
     expect(report.groups).toEqual([]);
     expect(report.notRead).toEqual(["documents"]);
+  });
+
+  it("a projects read that FAILED is named as not read, never a searched source with no match (Codex P2 on #3254)", async () => {
+    projects.mockResolvedValueOnce({ status: "unavailable" });
+    const report = await getDashboardSearchReport("tile", ["projects"]);
+    expect(report.groups).toEqual([]);
+    expect(report.notRead).toEqual(["projects"]);
+  });
+
+  it("a projects read that succeeded with no projects is a real no-match, not a failure", async () => {
+    projects.mockResolvedValueOnce({ status: "ok", rows: [] });
+    const report = await getDashboardSearchReport("tile", ["projects"]);
+    expect(report.notRead).toEqual([]);
+    expect(report.groups.flatMap((g) => g.results)).toEqual([]);
   });
 });

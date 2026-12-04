@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { listMyBookings } from "@/lib/booking/booking-actions";
 import { listMyDocuments } from "@/lib/documents/readiness";
 import { listMyFinanceRecords } from "@/lib/finance/finance";
-import { listManagedProjects } from "@/lib/projects/projects";
+import { listManagedProjectsResult } from "@/lib/projects/projects";
 import { listMyTasks } from "@/lib/tasks/tasks";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -24,7 +24,7 @@ import {
  * RLS-scoped read helpers their pages use (no second read path, no new
  * privilege, NO admin client anywhere in this layer):
  *
- *  - projects       → listManagedProjects()      (owns_company RLS)
+ *  - projects       → listManagedProjectsResult() (owns_company RLS)
  *  - tasks          → listMyTasks()              (assignee/creator; degrades
  *                                                 until the D2 migration)
  *  - finance        → listMyFinanceRecords()     (creator/company owner;
@@ -101,8 +101,12 @@ async function searchOwnProjects(
   nq: string,
 ): Promise<DashboardSearchGroup | null> {
   try {
-    const projects = await listManagedProjects();
-    const candidates: DashboardSearchCandidate[] = projects.map((p) => ({
+    // A failed read is NOT READ (null → `notRead`), never an empty group:
+    // "could not read your projects" is not "no project matches" (Codex P2
+    // on #3254).
+    const result = await listManagedProjectsResult();
+    if (result.status !== "ok") return null;
+    const candidates: DashboardSearchCandidate[] = result.rows.map((p) => ({
       id: p.id,
       label: p.title?.trim() ? p.title : fallbackLabel(p.id),
       href: `/dashboard/projects/${p.id}`,

@@ -179,12 +179,33 @@ export async function countManagedProjects(): Promise<{
 export async function listManagedProjects(
   opts: { readonly finishedPage?: number } = {},
 ): Promise<ManagedProject[]> {
+  const result = await listManagedProjectsResult(opts);
+  return result.status === "ok" ? result.rows : [];
+}
+
+/**
+ * THE managed-projects read with its outcome kept apart: `unavailable` when
+ * the working list could not be read, `ok` with the rows otherwise (an empty
+ * list is a real "no projects"). `listManagedProjects` keeps its page
+ * contract (unreadable → nothing shown); a consumer that must tell "could not
+ * read" from "none" — the search report's `notRead` — reads this one
+ * (UNKNOWN ≠ 0, Codex P2 on #3254).
+ */
+export type ManagedProjectsResult =
+  | { readonly status: "ok"; readonly rows: ManagedProject[] }
+  | { readonly status: "unavailable" };
+
+export async function listManagedProjectsResult(
+  opts: { readonly finishedPage?: number } = {},
+): Promise<ManagedProjectsResult> {
   const finishedPage = Math.max(0, Math.floor(opts.finishedPage ?? 0));
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
-  if (!user) return [];
+  if (authError && authError.name !== "AuthSessionMissingError") return { status: "unavailable" };
+  if (!user) return { status: "ok", rows: [] };
 
   // Train D: responsible_profile_id ships in a LEAD-gated migration
   // (20260817152000). Until applied the column is missing (42703) and the
@@ -216,7 +237,7 @@ export async function listManagedProjects(
   const [activeRes, finishedRes] = await Promise.all([bucket(false), bucket(true)]);
   // The working list is the contract: if it cannot be read, nothing is shown
   // (as before). An unreadable finished bucket degrades to working-only.
-  if (activeRes.error) return [];
+  if (activeRes.error) return { status: "unavailable" };
   const res = {
     data: [
       ...((activeRes.data ?? []) as unknown[]),
@@ -240,7 +261,7 @@ export async function listManagedProjects(
     organization_id: string | null;
     organizations: { display_name: string | null; legal_name: string | null } | null;
   };
-  return ((res.data ?? []) as Row[]).filter((p) => !duplicateIds.has(p.id)).map((p) => ({
+  const rows = ((res.data ?? []) as Row[]).filter((p) => !duplicateIds.has(p.id)).map((p) => ({
     id: p.id,
     title: p.title ?? null,
     city: p.city ?? null,
@@ -253,6 +274,7 @@ export async function listManagedProjects(
     status: p.status ?? null,
     responsibleProfileId: p.responsible_profile_id ?? null,
   }));
+  return { status: "ok", rows };
 }
 
 /**
