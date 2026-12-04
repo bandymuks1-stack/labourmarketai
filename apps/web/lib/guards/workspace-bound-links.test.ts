@@ -189,7 +189,7 @@ describe("producers bind the workspace their count was read in", () => {
     const src = read("lib/conversation/opening-brief.ts");
     const employer = src.slice(src.indexOf("export async function loadEmployerOpeningBrief"));
     expect(employer).not.toMatch(/addChip\("link:/);
-    expect(employer).toContain("addChip(`link:${workspaceLinkHref(path, linkWorkspaceId)}`, label)");
+    expect(employer).toContain("addChip(`link:${workspaceLinkHref(chipId.slice(5), linkWorkspaceId)}`, label)");
     expect(employer).toContain("addChip(`link:${learnerInviteHref(ws.organizationId)}`");
   });
 
@@ -236,7 +236,7 @@ describe("producers bind the workspace their count was read in", () => {
     expect(workspaceLinkHref("/dashboard/absences", "personal")).toBe("/dashboard/absences");
     // The opening brief uses the SAME binding, and every door it binds is the organization's.
     const brief = read("lib/conversation/opening-brief.ts");
-    const doors = [...brief.matchAll(/addLink\("([^"]+)"/g)].map((m) => m[1]!);
+    const doors = [...brief.matchAll(/addLink\("link:([^"]+)"/g)].map((m) => m[1]!);
     expect(doors.length).toBeGreaterThan(0);
     for (const door of doors) expect(isOrganizationScopedDestination(door), door).toBe(true);
   });

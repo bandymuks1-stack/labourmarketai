@@ -399,7 +399,9 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
   } catch {
     /* unbound links — the destination reads the active workspace, as before */
   }
-  const addLink = (path: string, label: string) => addChip(`link:${workspaceLinkHref(path, linkWorkspaceId)}`, label);
+  // Takes the chip id (`link:<path>`, the shape every chip has) and binds its path.
+  const addLink = (chipId: `link:${string}`, label: string) =>
+    addChip(`link:${workspaceLinkHref(chipId.slice(5), linkWorkspaceId)}`, label);
 
   // 0 ── ATTENTION for the workspace's OTHER capabilities (owner contract
   // 2026-09-04 §4D: "client has not confirmed", "offer awaiting decision",
@@ -498,7 +500,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const answered = await getBookingResponsesNewCount({ fallbackDays: 14 });
       if (answered > 0) {
         lines.push(t("briefEmployerBookingResponses", { count: answered }));
-        addLink("/dashboard/bookings", t("chipEmployerBookings"));
+        addLink("link:/dashboard/bookings", t("chipEmployerBookings"));
       }
     }
   } catch {
@@ -511,7 +513,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     const queue = await fetchQuickReviewQueue();
     if (queue.length > 0) {
       lines.push(t("briefEmployerJournalReviews", { count: queue.length }));
-      addLink("/dashboard/inbox", t("chipEmployerInbox"));
+      addLink("link:/dashboard/inbox", t("chipEmployerInbox"));
     }
   } catch {
     /* no line — a failed read never invents a queue */
@@ -536,7 +538,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
         lines.push(t("briefEmployerLearningReview", { count: waiting }));
         // The door exists ONLY in this N>0 state, so it is never empty
         // navigation: the review page then has real items to show.
-        addLink("/dashboard/learning", t("chipEmployerLearningReview"));
+        addLink("link:/dashboard/learning", t("chipEmployerLearningReview"));
       }
     }
   } catch {
@@ -549,7 +551,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     const pending = await getManagerPendingAbsences();
     if (pending.applied && pending.pending.length > 0 && lines.length < MAX_LINES) {
       lines.push(t("briefEmployerPendingAbsences", { count: pending.pending.length }));
-      addLink("/dashboard/absences", t("chipEmployerAbsences"));
+      addLink("link:/dashboard/absences", t("chipEmployerAbsences"));
     }
   } catch {
     /* no line */
@@ -566,7 +568,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const absent = absentOn(todayIso, availability.unavailability);
       if (absent.length > 0) {
         lines.push(t("briefEmployerAbsentToday", { count: absent.length }));
-        addLink("/dashboard/absences", t("chipEmployerAbsences"));
+        addLink("link:/dashboard/absences", t("chipEmployerAbsences"));
       }
     }
   } catch {
@@ -587,7 +589,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
           : 0;
       if (unread > 0) {
         lines.push(t("briefUnreadMessages", { count: unread }));
-        addLink("/dashboard/communication", t("navMessages"));
+        addLink("link:/dashboard/communication", t("navMessages"));
       }
     }
   } catch {
