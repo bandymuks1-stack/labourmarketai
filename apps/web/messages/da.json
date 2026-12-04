@@ -4343,6 +4343,7 @@
       "error_password_mismatch": "Adgangskoderne stemmer ikke overens.",
       "check_email_title": "Bekræft din e-mail",
       "check_email_body": "Vi har sendt et bekræftelseslink til {email}. Åbn det for at færdiggøre oprettelsen af din konto. Hvis du ikke kan se det, så tjek din spammappe — du kan bede om et nyt link her.",
+      "check_email_body_unresolved": "Hvis et link blev sendt, ligger det i din indbakke. Du kan sende et nyt.",
       "resend_label": "Send linket igen",
       "resend_sent": "Sendt igen. Tjek din indbakke og spammappe.",
       "resend_wait": "Du kan bede om et nyt link om {seconds} s.",

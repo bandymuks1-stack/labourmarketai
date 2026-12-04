@@ -4348,6 +4348,7 @@
       "error_password_mismatch": "Lösenorden stämmer inte överens.",
       "check_email_title": "Bekräfta din e-postadress",
       "check_email_body": "Vi har skickat en bekräftelselänk till {email}. Öppna den för att slutföra ditt konto. Om du inte ser den, kontrollera skräpposten – du kan be om en ny länk här.",
+      "check_email_body_unresolved": "Om en länk skickades finns den i din inkorg. Du kan skicka en till.",
       "resend_label": "Skicka länken igen",
       "resend_sent": "Skickat igen. Kontrollera inkorgen och skräppostmappen.",
       "resend_wait": "Du kan begära en ny länk om {seconds} s.",

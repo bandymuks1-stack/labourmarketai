@@ -5,9 +5,12 @@ import { resolve } from "node:path";
 
 import { forgotPasswordOutcome, mapAuthError } from "@/lib/auth-errors";
 import {
+  MAX_RECORDS,
   PENDING_POLL_MS,
   PENDING_WAIT_MS,
   awaitRecentSend,
+  clearPendingSend,
+  forgetSend,
   isOwnPendingRecord,
   markPendingSend,
   readRecentSend,
@@ -17,10 +20,12 @@ import {
   isStaleRecord,
   pendingRecord,
   mailAddressKey,
+  prunedRecords,
   recentSendDecision,
   recordExpiryDelayMs,
   secondsLeftForRecentSend,
   sentRecord,
+  withRecord,
   shouldRememberRecovery,
   shouldRememberSend,
   signUpOutcome,
@@ -190,11 +195,11 @@ describe("two tabs racing: the pending record is written before the auth call", 
     const signup = read("components/app/signup-form.tsx");
     // Both submit paths (an addressed invitation and the plain signUp) and
     // both resend paths sit behind the one pending mark.
-    expect(signup).toMatch(/await awaitRecentSend\("signup", mailAddress\(\),/);
-    expect(signup).toMatch(/const pendingAt = markPendingSend\("signup", mailAddress\(\)[\s\S]{0,900}signUpAddressedInviteAction\([\s\S]{0,2500}auth\.signUp\(/);
-    expect(signup).toMatch(/const resendPendingAt = markPendingSend\("signup", mailAddress\(\)[\s\S]{0,300}resendAddressedInviteConfirmationAction\([\s\S]{0,800}auth\.resend\(/);
-    expect(signup).toMatch(/clearPendingSend\("signup", mailAddress\(\), pendingAt\);\s*setStatus\("error"\)/);
-    expect(signup).toMatch(/clearPendingSend\("signup", mailAddress\(\), resendPendingAt\);/);
+    expect(signup).toMatch(/await awaitRecentSend\("signup", mailAddress\(address\),/);
+    expect(signup).toMatch(/const pendingAt = markPendingSend\("signup", mailAddress\(address\)[\s\S]{0,900}signUpAddressedInviteAction\([\s\S]{0,2500}auth\.signUp\(/);
+    expect(signup).toMatch(/const resendPendingAt = markPendingSend\("signup", mailAddress\(address\)[\s\S]{0,300}resendAddressedInviteConfirmationAction\([\s\S]{0,800}auth\.resend\(/);
+    expect(signup).toMatch(/clearPendingSend\("signup", mailAddress\(address\), pendingAt\);\s*setStatus\("error"\)/);
+    expect(signup).toMatch(/clearPendingSend\("signup", mailAddress\(address\), resendPendingAt\);/);
   });
 });
 
@@ -207,7 +212,7 @@ describe("the record is removed on a timer once the window is over", () => {
 
   it("rememberSend schedules the removal", () => {
     const src = readFileSync(resolve(__dirname, "mail-link-guard.ts"), "utf8");
-    expect(src).toMatch(/window\.setTimeout\([\s\S]{0,300}isStaleRecord[\s\S]{0,200}removeItem[\s\S]{0,120}recordExpiryDelayMs\(windowSeconds\)/);
+    expect(src).toMatch(/window\.setTimeout\([\s\S]{0,300}pruneStored\(store, flow, Date\.now\(\), windowSeconds\)[\s\S]{0,120}recordExpiryDelayMs\(windowSeconds\)/);
   });
 });
 
@@ -262,9 +267,12 @@ describe("a recovery link used up on another device: the requesting browser can 
     expect(forgot).toMatch(/resetPasswordForEmail\(address,/);
   });
 
-  it("a reset link that did not work here clears this browser's record for the flow", () => {
+  it("a reset link that did not work here (or a visit without a link) clears no record", () => {
     const reset = read("components/app/reset-password-form.tsx");
-    expect(reset).toMatch(/if \(!session\) forgetSend\("recovery"\);\s*setReady\(session \? "ok" : "invalid"\)/);
+    expect(reset).not.toMatch(/if \(!session\)[^\n]*forgetSend/);
+    // Only a finished recovery forgets, and only its own account's address.
+    expect(reset.match(/forgetSend\(/g)).toHaveLength(1);
+    expect(reset).toMatch(/if \(err\) throw err;[\s\S]{0,200}if \(data\.user\?\.email\) forgetSend\("recovery", data\.user\.email\);/);
   });
 });
 
@@ -374,10 +382,10 @@ describe("a throttled answer turns the pending record into a sent one", () => {
   it("both signup throttle branches remember the send with the named wait", () => {
     const signup = readFileSync(resolve(__dirname, "../../components/app/signup-form.tsx"), "utf8");
     expect(signup).toMatch(
-      /rememberSend\("signup", mailAddress\(\), RESEND_COOLDOWN_SECONDS, info\.retryAfterSeconds\);\s*setResendState\("idle"\);\s*setCooldown\(info\.retryAfterSeconds\)/,
+      /rememberSend\("signup", mailAddress\(address\), RESEND_COOLDOWN_SECONDS, info\.retryAfterSeconds\);\s*setResendState\("idle"\);\s*setCooldown\(info\.retryAfterSeconds\)/,
     );
     expect(signup).toMatch(
-      /if \(throttled\) \{[\s\S]{0,250}rememberSend\("signup", mailAddress\(\), RESEND_COOLDOWN_SECONDS, throttled\.cooldownSeconds\);\s*setStatus\(throttled\.kind\)/,
+      /if \(throttled\) \{[\s\S]{0,250}rememberSend\("signup", mailAddress\(address\), RESEND_COOLDOWN_SECONDS, throttled\.cooldownSeconds\);\s*setStatus\(throttled\.kind\)/,
     );
   });
 });
@@ -394,10 +402,10 @@ describe("the forms on an unresolved or aborted wait", () => {
     // through the same guard first: a recent send shows its wait and keeps
     // the retry, anything else sends.
     expect(signup).toMatch(
-      /if \(retryBySignUp\) \{[\s\S]{0,400}if \(submittingRef\.current\) return;\s*submittingRef\.current = true;[\s\S]{0,200}const recent = await awaitRecentSend\("signup", mailAddress\(\), RESEND_COOLDOWN_SECONDS, \{\s*signal: lifeRef\.current\?\.signal,\s*\}\);\s*const step = retryBySignUpStep\(recent\);/,
+      /if \(retryBySignUp\) \{[\s\S]{0,400}if \(submittingRef\.current\) return;\s*submittingRef\.current = true;[\s\S]{0,200}const recent = await awaitRecentSend\("signup", mailAddress\(address\), RESEND_COOLDOWN_SECONDS, \{\s*signal: lifeRef\.current\?\.signal,\s*\}\);\s*const step = retryBySignUpStep\(recent\);/,
     );
     expect(signup).toMatch(
-      /if \(step === "stop"\) return;\s*setResendState\("idle"\);\s*if \(step === "show_wait" && recent\.kind === "sent"\) \{[\s\S]{0,200}setCooldown\(recent\.secondsLeft\);\s*return;\s*\}\s*setRetryBySignUp\(false\);\s*await sendSignUp\(\);/,
+      /if \(step === "stop"\) return;\s*setResendState\("idle"\);\s*if \(step === "show_wait" && recent\.kind === "sent"\) \{[\s\S]{0,200}setCooldown\(recent\.secondsLeft\);\s*return;\s*\}\s*setRetryBySignUp\(false\);\s*await sendSignUp\(address\);/,
     );
     // The wait stops when the form unmounts.
     expect(signup).toMatch(/return \(\) => life\.abort\(\);/);
@@ -407,10 +415,10 @@ describe("the forms on an unresolved or aborted wait", () => {
   it("signup holds one signUp at a time on every path", () => {
     const signup = read("components/app/signup-form.tsx");
     expect(signup).toMatch(
-      /async function sendSignUp\(\) \{\s*if \(submittingRef\.current\) return;\s*submittingRef\.current = true;\s*try \{\s*await sendSignUpRequest\(\);\s*\} finally \{\s*submittingRef\.current = false;\s*\}/,
+      /async function sendSignUp\(address: string\) \{\s*if \(submittingRef\.current\) return;\s*submittingRef\.current = true;\s*try \{\s*await sendSignUpRequest\(address\);\s*\} finally \{\s*submittingRef\.current = false;\s*\}/,
     );
     // Every signUp goes through sendSignUp: the request body is defined once and called only there.
-    expect(signup.match(/sendSignUpRequest\(\)/g)?.length).toBe(2);
+    expect(signup.match(/sendSignUpRequest\(address/g)?.length).toBe(2);
   });
 
   it("forgot password shows the sent screen with send again, and makes no request", () => {
@@ -452,6 +460,93 @@ describe("retryBySignUpStep — \"send again\" when it repeats the signUp", () =
     } finally {
       vi.useRealTimers();
       vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("one record per address: a send to one address never touches another's", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("A sent, then B failed: A's record is intact", () => {
+    installStorage();
+    rememberSend("signup", "a@b.co", 60);
+    vi.setSystemTime(T0 + 5_000);
+    const pendingB = markPendingSend("signup", "b@b.co", 60);
+    expect(readRecentSend("signup", "a@b.co", 60)).toBe(55);
+    clearPendingSend("signup", "b@b.co", pendingB);
+    expect(readRecentSend("signup", "a@b.co", 60)).toBe(55);
+    expect(readRecentSend("signup", "b@b.co", 60)).toBe(0);
+  });
+
+  it("A sent, B sent: each keeps its own wait and expires by its own window", () => {
+    installStorage();
+    rememberSend("recovery", "a@b.co", 60);
+    vi.setSystemTime(T0 + 30_000);
+    rememberSend("recovery", "b@b.co", 60);
+    expect(readRecentSend("recovery", "a@b.co", 60)).toBe(30);
+    expect(readRecentSend("recovery", "b@b.co", 60)).toBe(60);
+    vi.setSystemTime(T0 + 61_000);
+    expect(readRecentSend("recovery", "a@b.co", 60)).toBe(0);
+    expect(readRecentSend("recovery", "b@b.co", 60)).toBe(29);
+  });
+
+  it("forgetting one address keeps the others", () => {
+    installStorage();
+    rememberSend("recovery", "a@b.co", 60);
+    rememberSend("recovery", "b@b.co", 60);
+    forgetSend("recovery", "A@B.co ");
+    expect(readRecentSend("recovery", "a@b.co", 60)).toBe(0);
+    expect(readRecentSend("recovery", "b@b.co", 60)).toBe(60);
+  });
+
+  it("a new send for the same address replaces only its own record", () => {
+    const one = withRecord(null, sentRecord("signup", "a@b.co", T0), T0, 60);
+    const two = withRecord(one, pendingRecord("signup", "b@b.co", T0 + 1_000), T0 + 1_000, 60);
+    const three = withRecord(two, sentRecord("signup", "b@b.co", T0 + 2_000), T0 + 2_000, 60);
+    expect(JSON.parse(three)).toHaveLength(2);
+    expect(recentSendDecision(three, "signup", "b@b.co", T0 + 3_000, 60)).toEqual({ kind: "sent", secondsLeft: 59 });
+    expect(recentSendDecision(three, "signup", "a@b.co", T0 + 3_000, 60)).toEqual({ kind: "sent", secondsLeft: 57 });
+  });
+
+  it(`keeps at most ${MAX_RECORDS} addresses, the most recent ones`, () => {
+    let raw: string | null = null;
+    for (let i = 0; i <= MAX_RECORDS; i++) raw = withRecord(raw, sentRecord("signup", `p${i}@b.co`, T0 + i), T0 + i, 60);
+    expect(JSON.parse(raw!)).toHaveLength(MAX_RECORDS);
+    expect(secondsLeftForRecentSend(raw, "signup", "p0@b.co", T0 + 10, 60)).toBe(0);
+    expect(secondsLeftForRecentSend(raw, "signup", `p${MAX_RECORDS}@b.co`, T0 + 10, 60)).toBe(60);
+  });
+
+  it("pruning drops only expired records, and removes the key when none is left", () => {
+    const raw = withRecord(withRecord(null, sentRecord("signup", "a@b.co", T0), T0, 60), sentRecord("signup", "b@b.co", T0 + 30_000), T0 + 30_000, 60);
+    expect(JSON.parse(prunedRecords(raw, T0 + 61_000, 60)!)).toHaveLength(1);
+    expect(prunedRecords(raw, T0 + 91_000, 60)).toBeNull();
+  });
+});
+
+describe("signup: the check-email screen speaks of the submitted address, honestly", () => {
+  const signup = readFileSync(resolve(__dirname, "../../components/app/signup-form.tsx"), "utf8");
+
+  it("the address is captured at submit; the screen, the guard and send again use it", () => {
+    expect(signup).toMatch(/const address = email\.trim\(\);\s*setSentTo\(address\);/);
+    expect(signup).toMatch(/async function resendConfirmation\(\) \{[\s\S]{0,120}const address = sentTo;/);
+    expect(signup).toMatch(/check_email_body", \{ email: sentTo \}/);
+    expect(signup).toMatch(/auth\.signUp\(\{\s*email: address,/);
+    expect(signup).toMatch(/auth\.resend\(\{\s*type: "signup",\s*email: address,/);
+    expect(signup).not.toMatch(/email: email\.trim\(\)/);
+  });
+
+  it("an unresolved earlier request never claims a link was sent", () => {
+    expect(signup).toMatch(/\{retryBySignUp\s*\? t\("check_email_body_unresolved"\)\s*: t\("check_email_body", \{ email: sentTo \}\)\}/);
+    for (const loc of ["da", "de", "en", "et", "lt", "lv", "nl", "no", "pl", "ru", "sv", "uk"]) {
+      const m = JSON.parse(readFileSync(resolve(__dirname, `../../messages/${loc}.json`), "utf8"));
+      expect(typeof m.auth.signup.check_email_body_unresolved, loc).toBe("string");
     }
   });
 });

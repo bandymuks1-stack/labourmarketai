@@ -564,6 +564,7 @@
       "inviteTo": "Teid kutsutakse liituma organisatsiooniga {organization}.",
       "inviteNext": "Registreerudes liitute organisatsiooniga {organization}.",
       "submit_label": "[EN] Sign up",
+      "check_email_body_unresolved": "Kui link saadeti, on see teie postkastis. Võite saata uue.",
       "resend_label": "Saada link uuesti",
       "resend_sent": "Uuesti saadetud. Kontrolli postkasti ja rämpsposti kausta.",
       "resend_wait": "Uut linki saad küsida {seconds} s pärast."

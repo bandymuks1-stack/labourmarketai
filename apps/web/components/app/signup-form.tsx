@@ -115,6 +115,10 @@ export function SignupForm({
   const nextParam = searchParams.get("next");
   const nextPath = getSafeReturnPath(nextParam, locale);
   const [email, setEmail] = useState(invitation?.maskedEmail ?? "");
+  // The address the request went to, captured at submit: the check-your-email
+  // screen, the sent-link guard and "send again" use it, never the field's
+  // later value.
+  const [sentTo, setSentTo] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -192,10 +196,10 @@ export function SignupForm({
     );
   }
 
-  /** Which address the sent-link guard keys on: the typed one, or for an
+  /** Which address the sent-link guard keys on: the submitted one, or for an
    *  addressed invitation (whose address the browser never holds) its token. */
-  function mailAddress(): string {
-    return invitation ? `invite:${invitation.token}` : email;
+  function mailAddress(address: string): string {
+    return invitation ? `invite:${invitation.token}` : address;
   }
 
   // ONE signUp at a time, on every path (the form's submit and "send again").
@@ -208,6 +212,7 @@ export function SignupForm({
 
   async function resendConfirmation() {
     if (cooldown > 0 || resendState === "sending") return;
+    const address = sentTo;
     if (retryBySignUp) {
       // "Send again" repeats the signUp: the same guard as a submit first, so
       // a link another tab (or the earlier request) mailed meanwhile is not
@@ -216,7 +221,7 @@ export function SignupForm({
       submittingRef.current = true;
       setResendState("sending");
       setResendError(null);
-      const recent = await awaitRecentSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS, {
+      const recent = await awaitRecentSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, {
         signal: lifeRef.current?.signal,
       });
       const step = retryBySignUpStep(recent);
@@ -231,7 +236,7 @@ export function SignupForm({
         return;
       }
       setRetryBySignUp(false);
-      await sendSignUp();
+      await sendSignUp(address);
       return;
     }
     setResendState("sending");
@@ -239,7 +244,7 @@ export function SignupForm({
     // Another tab mailed this address moments ago: show its wait instead of
     // replacing the verifier its link needs. Anything else is the person's
     // explicit choice to send again.
-    const recent = await awaitRecentSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS, {
+    const recent = await awaitRecentSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, {
       signal: lifeRef.current?.signal,
     });
     if (recent.kind === "aborted") return;
@@ -250,7 +255,7 @@ export function SignupForm({
     }
     // Pending BEFORE the call (another tab waits for its outcome); removed on
     // failure. An addressed invitation is keyed by its token.
-    const resendPendingAt = markPendingSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
+    const resendPendingAt = markPendingSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS);
     try {
       if (invitation) {
         // The form holds only the masked address; the server resolves the
@@ -261,7 +266,7 @@ export function SignupForm({
         });
         if (res.status === "error") throw { code: res.code, message: res.message, status: res.httpStatus };
         if (res.status === "unavailable") {
-          clearPendingSend("signup", mailAddress(), resendPendingAt);
+          clearPendingSend("signup", mailAddress(address), resendPendingAt);
           window.location.assign(`/${locale}/auth/signup`);
           return;
         }
@@ -269,12 +274,12 @@ export function SignupForm({
         const supabase = createClient();
         const { error: err } = await supabase.auth.resend({
           type: "signup",
-          email: email.trim(),
+          email: address,
           options: { emailRedirectTo: emailRedirectTo() },
         });
         if (err) throw err;
       }
-      rememberSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
+      rememberSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS);
       setResendState("sent");
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (e) {
@@ -284,12 +289,12 @@ export function SignupForm({
         // The per-address throttle: a mail went to this address moments ago.
         // That is the wait, not a failure: the pending record becomes a sent
         // one with exactly that wait, so a reload does not ask again.
-        rememberSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS, info.retryAfterSeconds);
+        rememberSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, info.retryAfterSeconds);
         setResendState("idle");
         setCooldown(info.retryAfterSeconds);
         return;
       }
-      clearPendingSend("signup", mailAddress(), resendPendingAt);
+      clearPendingSend("signup", mailAddress(address), resendPendingAt);
       setResendError(authErrorMessage(tErr, info));
       setResendState("error");
       if (info.key === "rateLimited") setCooldown(RESEND_COOLDOWN_SECONDS);
@@ -318,6 +323,8 @@ export function SignupForm({
     // (decision 0024; lib/staffing/worker-intake-draft.ts).
     if (!invitation && nextParam && isWorkerProfileDoorNext(nextPath)) bindWorkerIntakeDraft(email);
     submittingRef.current = true;
+    const address = email.trim();
+    setSentTo(address);
     // This browser was mailed a link for this address moments ago (a reload,
     // the back button, a second tab): a new request would replace the
     // verifier that link needs here (lib/auth/mail-link-guard.ts). Show the
@@ -325,7 +332,7 @@ export function SignupForm({
     // a send: this one shows "sending" and waits for its outcome, then sends
     // its own request if that one failed. The same for an addressed
     // invitation, keyed by its token.
-    const recent = await awaitRecentSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS, {
+    const recent = await awaitRecentSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, {
       onWaiting: () => setStatus("signing"),
       signal: lifeRef.current?.signal,
     });
@@ -344,27 +351,27 @@ export function SignupForm({
     }
     // Released and taken again by `sendSignUp` with no await in between.
     submittingRef.current = false;
-    await sendSignUp();
+    await sendSignUp(address);
   }
 
   /** The signUp request itself (an addressed invitation through its server
    *  action), after the sent-link guard let it through or the person chose
    *  "send again" for a request that never reported back. */
-  async function sendSignUp() {
+  async function sendSignUp(address: string) {
     if (submittingRef.current) return;
     submittingRef.current = true;
     try {
-      await sendSignUpRequest();
+      await sendSignUpRequest(address);
     } finally {
       submittingRef.current = false;
     }
   }
 
-  async function sendSignUpRequest() {
+  async function sendSignUpRequest(address: string) {
     setStatus("signing");
     // Pending BEFORE the call, so a submit in another tab meanwhile waits for
     // this outcome; removed below when no link was mailed.
-    const pendingAt = markPendingSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
+    const pendingAt = markPendingSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS);
     // Registration-started conversion signal (Pre-Advertising Launch
     // Readiness v1) with first-touch campaign attribution. Fires only after
     // client validation passes, so it maps to a genuine signup attempt.
@@ -395,17 +402,17 @@ export function SignupForm({
         if (res.status === "unavailable") {
           // Used / expired / revoked since the page rendered: reload as an
           // ordinary signup (nothing is prefilled for an unusable invitation).
-          clearPendingSend("signup", mailAddress(), pendingAt);
+          clearPendingSend("signup", mailAddress(address), pendingAt);
           window.location.assign(`/${locale}/auth/signup`);
           return;
         }
         if (res.status === "check_email") {
-          rememberSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
+          rememberSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS);
           setStatus("check_email");
           setCooldown(RESEND_COOLDOWN_SECONDS);
           return;
         }
-        clearPendingSend("signup", mailAddress(), pendingAt);
+        clearPendingSend("signup", mailAddress(address), pendingAt);
         markSignupPending("email");
         // One full navigation lands the person on the profile step (the
         // acceptance revalidates; a soft router.replace would be superseded).
@@ -416,7 +423,7 @@ export function SignupForm({
       }
       const supabase = createClient();
       const { data, error: err } = await supabase.auth.signUp({
-        email: email.trim(),
+        email: address,
         password,
         options: {
           // Production requires e-mail confirmation: the link returns to our
@@ -450,13 +457,13 @@ export function SignupForm({
       // unauthenticated user back to /login with no message.
       if (!data.session) {
         // Remembered only when a link was mailed (lib/auth/mail-link-guard.ts).
-        if (shouldRememberSend(outcome)) rememberSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
-        else clearPendingSend("signup", mailAddress(), pendingAt);
+        if (shouldRememberSend(outcome)) rememberSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS);
+        else clearPendingSend("signup", mailAddress(address), pendingAt);
         setStatus("check_email");
         setCooldown(RESEND_COOLDOWN_SECONDS);
         return;
       }
-      clearPendingSend("signup", mailAddress(), pendingAt);
+      clearPendingSend("signup", mailAddress(address), pendingAt);
       // Confirm email OFF (local stack) → session is live. Mark this session
       // as a fresh signup so the first authed surface emits
       // `signup_completed`, then land on the unified onboarding, propagating
@@ -478,12 +485,12 @@ export function SignupForm({
       if (throttled) {
         // The earlier mail is in the inbox: the pending record becomes a sent
         // one with the server's wait, so a reload shows it instead of asking.
-        rememberSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS, throttled.cooldownSeconds);
+        rememberSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, throttled.cooldownSeconds);
         setStatus(throttled.kind);
         setCooldown(throttled.cooldownSeconds);
         return;
       }
-      clearPendingSend("signup", mailAddress(), pendingAt);
+      clearPendingSend("signup", mailAddress(address), pendingAt);
       setStatus("error");
       setError(authErrorMessage(tErr, info));
       setErrorKind(
@@ -504,7 +511,9 @@ export function SignupForm({
           {t("check_email_title")}
         </h1>
         <p className="text-sm leading-relaxed text-text-secondary">
-          {t("check_email_body", { email: email.trim() })}
+          {retryBySignUp
+            ? t("check_email_body_unresolved")
+            : t("check_email_body", { email: sentTo })}
         </p>
         <div className="flex flex-col gap-2 text-xs text-text-secondary">
           {resendState === "sent" && (

@@ -10,13 +10,17 @@
  * So within the resend window a repeat submit for an address this browser was
  * just mailed does not call Supabase again; the form shows its sent screen
  * with the remaining wait. The app never reads or writes the auth library's
- * own stored state: this module keeps only its own record (a hash of the
- * address and the send time), removed once it has expired.
+ * own stored state: this module keeps only its own records, one per address
+ * (a hash of the address and the send time), each removed once its own window
+ * is over. One key per flow holds at most MAX_RECORDS of them, so a send to
+ * one address never replaces or clears another address's record.
  */
 
 export type MailFlow = "signup" | "recovery";
 
 const SENT_KEY_PREFIX = "lm.auth.mail-sent.v1.";
+/** The most recent addresses whose records one flow keeps. */
+export const MAX_RECORDS = 5;
 
 /** FNV-1a, 32 bit. Only so the address itself is not kept in the browser's
  *  storage; this is not a security boundary. */
@@ -33,7 +37,7 @@ export function mailAddressKey(flow: MailFlow, address: string): string {
   return hashKey(`${flow}:${address.trim().toLowerCase()}`);
 }
 
-/** The stored record of the last successful send of `flow`. */
+/** The stored form of one successful send of `flow` to `address`. */
 export function sentRecord(flow: MailFlow, address: string, nowMs: number): string {
   return JSON.stringify({ k: mailAddressKey(flow, address), at: nowMs });
 }
@@ -48,18 +52,42 @@ export function secondsLeftForRecentSend(
   windowSeconds: number,
 ): number {
   if (!address.trim()) return 0;
-  const rec = parseRecord(raw);
-  if (!rec || rec.pending || rec.k !== mailAddressKey(flow, address)) return 0;
+  const rec = findRecord(raw, flow, address);
+  if (!rec || rec.pending) return 0;
   return secondsLeft(rec.at, nowMs, windowSeconds);
 }
 
-/** Whether the stored record should be removed: unreadable, expired, or from
- *  a clock that went backwards. A live record for ANOTHER address is kept (it
- *  still protects that address's link). */
+/** Whether the whole stored value can be removed: unreadable, or no record in
+ *  it is still inside its window (each expires by its own send time; a clock
+ *  that went backwards counts as expired). A live record for ANY address keeps
+ *  the value (it still protects that address's link). */
 export function isStaleRecord(raw: string | null, nowMs: number, windowSeconds: number): boolean {
   if (raw === null) return false;
-  const rec = parseRecord(raw);
-  return !rec || secondsLeft(rec.at, nowMs, windowSeconds) === 0;
+  return liveRecords(raw, nowMs, windowSeconds).length === 0;
+}
+
+/** The stored value with only the records still inside their window; null
+ *  when none is left (the key is then removed). */
+export function prunedRecords(raw: string | null, nowMs: number, windowSeconds: number): string | null {
+  const live = liveRecords(raw, nowMs, windowSeconds);
+  return live.length ? serializeRecords(live) : null;
+}
+
+/** The stored value after `rec` replaced the record for its own address:
+ *  expired records dropped, the most recent MAX_RECORDS kept. */
+export function withRecord(raw: string | null, rec: string, nowMs: number, windowSeconds: number): string {
+  const next = parseRecords(rec)?.[0];
+  const live = liveRecords(raw, nowMs, windowSeconds).filter((r) => !next || r.k !== next.k);
+  if (next) live.push(next);
+  return serializeRecords(live.slice(-MAX_RECORDS));
+}
+
+/** The stored value without the record for `address` (other addresses kept);
+ *  null when nothing is left. */
+export function withoutRecord(raw: string | null, flow: MailFlow, address: string): string | null {
+  const key = mailAddressKey(flow, address);
+  const rest = (parseRecords(raw) ?? []).filter((r) => r.k !== key);
+  return rest.length ? serializeRecords(rest) : null;
 }
 
 /** What a send attempt ended as, and whether it counts as a send to remember. */
@@ -136,8 +164,8 @@ export function recentSendDecision(
   windowSeconds: number,
 ): RecentSendDecision {
   if (!address.trim()) return { kind: "proceed" };
-  const rec = parseRecord(raw);
-  if (!rec || rec.k !== mailAddressKey(flow, address)) return { kind: "proceed" };
+  const rec = findRecord(raw, flow, address);
+  if (!rec) return { kind: "proceed" };
   if (rec.pending) {
     const age = nowMs - rec.at;
     if (age < 0) return { kind: "proceed" };
@@ -149,18 +177,52 @@ export function recentSendDecision(
 
 type StoredRecord = { k: string; at: number; pending: boolean };
 
-function parseRecord(raw: string | null): StoredRecord | null {
-  if (!raw) return null;
-  let rec: unknown;
-  try {
-    rec = JSON.parse(raw);
-  } catch {
-    return null;
-  }
+function parseOne(rec: unknown): StoredRecord | null {
   if (!rec || typeof rec !== "object") return null;
   const { k, at, p } = rec as { k?: unknown; at?: unknown; p?: unknown };
   if (typeof k !== "string" || typeof at !== "number") return null;
   return { k, at, pending: p === 1 };
+}
+
+/** The records in a stored value (a list, or one record); null when the value
+ *  is unreadable. Unreadable entries are dropped. */
+function parseRecords(raw: string | null): StoredRecord[] | null {
+  if (!raw) return [];
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const list = Array.isArray(value) ? value : [value];
+  return list.map(parseOne).filter((r): r is StoredRecord => r !== null);
+}
+
+function findRecord(raw: string | null, flow: MailFlow, address: string): StoredRecord | null {
+  const key = mailAddressKey(flow, address);
+  return parseRecords(raw)?.find((r) => r.k === key) ?? null;
+}
+
+function liveRecords(raw: string | null, nowMs: number, windowSeconds: number): StoredRecord[] {
+  return (parseRecords(raw) ?? []).filter((r) => secondsLeft(r.at, nowMs, windowSeconds) > 0);
+}
+
+function serializeRecords(recs: StoredRecord[]): string {
+  return JSON.stringify(recs.map((r) => (r.pending ? { k: r.k, at: r.at, p: 1 } : { k: r.k, at: r.at })));
+}
+
+/** Writes `value` under the flow's key, or removes the key for null. */
+function putRecords(store: Storage, flow: MailFlow, value: string | null): void {
+  if (value === null) store.removeItem(SENT_KEY_PREFIX + flow);
+  else store.setItem(SENT_KEY_PREFIX + flow, value);
+}
+
+/** Drops this flow's expired records from storage; returns what is left. */
+function pruneStored(store: Storage, flow: MailFlow, nowMs: number, windowSeconds: number): string | null {
+  const raw = store.getItem(SENT_KEY_PREFIX + flow);
+  const next = prunedRecords(raw, nowMs, windowSeconds);
+  if (next !== raw) putRecords(store, flow, next);
+  return next;
 }
 
 function secondsLeft(at: number, nowMs: number, windowSeconds: number): number {
@@ -178,19 +240,14 @@ function storage(): Storage | null {
   }
 }
 
-/** Seconds left for `address`; removes the record once it has expired so no
- *  hash lingers in the browser. */
+/** Seconds left for `address`; removes expired records so no hash lingers in
+ *  the browser. */
 export function readRecentSend(flow: MailFlow, address: string, windowSeconds: number): number {
   try {
     const store = storage();
     if (!store) return 0;
-    const raw = store.getItem(SENT_KEY_PREFIX + flow);
     const now = Date.now();
-    if (isStaleRecord(raw, now, windowSeconds)) {
-      store.removeItem(SENT_KEY_PREFIX + flow);
-      return 0;
-    }
-    return secondsLeftForRecentSend(raw, flow, address, now, windowSeconds);
+    return secondsLeftForRecentSend(pruneStored(store, flow, now, windowSeconds), flow, address, now, windowSeconds);
   } catch {
     return 0;
   }
@@ -233,11 +290,7 @@ export async function awaitRecentSend(
     try {
       const store = storage();
       if (!store) return { kind: "proceed" };
-      raw = store.getItem(SENT_KEY_PREFIX + flow);
-      if (isStaleRecord(raw, Date.now(), windowSeconds)) {
-        store.removeItem(SENT_KEY_PREFIX + flow);
-        return { kind: "proceed" };
-      }
+      raw = pruneStored(store, flow, Date.now(), windowSeconds);
     } catch {
       return { kind: "proceed" };
     }
@@ -283,7 +336,8 @@ export function rememberSend(
   secondsLeft?: number,
 ): void {
   try {
-    storage()?.setItem(SENT_KEY_PREFIX + flow, sentRecord(flow, address, sentAtFor(Date.now(), windowSeconds, secondsLeft)));
+    const now = Date.now();
+    writeRecord(flow, sentRecord(flow, address, sentAtFor(now, windowSeconds, secondsLeft)), now, windowSeconds);
   } catch {
     // Private mode or blocked storage: the guard is a convenience only.
     return;
@@ -298,17 +352,23 @@ export function sentAtFor(nowMs: number, windowSeconds: number, secondsLeft?: nu
   return nowMs - (windowSeconds - secondsLeft) * 1000;
 }
 
-/** Remove the record once the window is over, even if nothing reads it again
- *  (an open tab). Only an expired record is removed: a newer send keeps its own. */
+/** Replaces the record for its own address in the flow's stored list. */
+function writeRecord(flow: MailFlow, rec: string, nowMs: number, windowSeconds: number): void {
+  const store = storage();
+  if (!store) throw new Error("no storage");
+  store.setItem(SENT_KEY_PREFIX + flow, withRecord(store.getItem(SENT_KEY_PREFIX + flow), rec, nowMs, windowSeconds));
+}
+
+/** Remove expired records once the window is over, even if nothing reads them
+ *  again (an open tab). Only expired records are removed: a newer send, or
+ *  another address's, keeps its own. */
 function scheduleExpiry(flow: MailFlow, windowSeconds: number): void {
   try {
     if (typeof window !== "undefined") {
       window.setTimeout(() => {
         try {
           const store = storage();
-          if (store && isStaleRecord(store.getItem(SENT_KEY_PREFIX + flow), Date.now(), windowSeconds)) {
-            store.removeItem(SENT_KEY_PREFIX + flow);
-          }
+          if (store) pruneStored(store, flow, Date.now(), windowSeconds);
         } catch {
           // Nothing to do.
         }
@@ -329,9 +389,7 @@ function scheduleExpiry(flow: MailFlow, windowSeconds: number): void {
 export function markPendingSend(flow: MailFlow, address: string, windowSeconds: number): number | null {
   const at = Date.now();
   try {
-    const store = storage();
-    if (!store) return null;
-    store.setItem(SENT_KEY_PREFIX + flow, pendingRecord(flow, address, at));
+    writeRecord(flow, pendingRecord(flow, address, at), at, windowSeconds);
   } catch {
     return null;
   }
@@ -344,33 +402,35 @@ export function pendingRecord(flow: MailFlow, address: string, at: number): stri
   return JSON.stringify({ k: mailAddressKey(flow, address), at, p: 1 });
 }
 
-/** Whether `raw` is still exactly the pending record this tab wrote (same
- *  address, same time): only then may a failed call remove it. A record a
- *  later send (this or another tab) wrote is kept. */
+/** Whether the record for `address` in `raw` is still exactly the pending
+ *  record this tab wrote (same time): only then may a failed call remove it.
+ *  A record a later send (this or another tab) wrote is kept. */
 export function isOwnPendingRecord(raw: string | null, flow: MailFlow, address: string, at: number): boolean {
-  const rec = parseRecord(raw);
-  return !!rec && rec.k === mailAddressKey(flow, address) && rec.at === at;
+  const rec = findRecord(raw, flow, address);
+  return !!rec && rec.at === at;
 }
 
-/** The auth call that was marked pending did not mail a link: remove the
- *  pending record so the person can retry at once. */
+/** The auth call that was marked pending did not mail a link: remove its
+ *  pending record (only that address's) so the person can retry at once. */
 export function clearPendingSend(flow: MailFlow, address: string, at: number | null): void {
   if (at === null) return;
   try {
     const store = storage();
-    if (store && isOwnPendingRecord(store.getItem(SENT_KEY_PREFIX + flow), flow, address, at)) {
-      store.removeItem(SENT_KEY_PREFIX + flow);
+    const raw = store?.getItem(SENT_KEY_PREFIX + flow) ?? null;
+    if (store && isOwnPendingRecord(raw, flow, address, at)) {
+      putRecords(store, flow, withoutRecord(raw, flow, address));
     }
   } catch {
     // Nothing to do.
   }
 }
 
-/** Removes the record once the flow is finished (for example the new password
- *  was saved). */
-export function forgetSend(flow: MailFlow): void {
+/** Removes the record for `address` once its flow is finished (for example
+ *  the new password was saved); other addresses' records are kept. */
+export function forgetSend(flow: MailFlow, address: string): void {
   try {
-    storage()?.removeItem(SENT_KEY_PREFIX + flow);
+    const store = storage();
+    if (store) putRecords(store, flow, withoutRecord(store.getItem(SENT_KEY_PREFIX + flow), flow, address));
   } catch {
     // Nothing to do.
   }

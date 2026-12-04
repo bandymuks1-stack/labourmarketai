@@ -4348,6 +4348,7 @@
       "error_password_mismatch": "Wachtwoorden komen niet overeen.",
       "check_email_title": "Bevestig uw e-mail",
       "check_email_body": "We hebben een bevestigingslink naar {email} gestuurd. Open deze om uw account te voltooien. Ziet u de e-mail niet? Kijk in uw spammap — hier kunt u een nieuwe link aanvragen.",
+      "check_email_body_unresolved": "Als er een link is verstuurd, staat die in uw inbox. U kunt er nog een sturen.",
       "resend_label": "Link opnieuw sturen",
       "resend_sent": "Opnieuw verstuurd. Controleer uw inbox en spammap.",
       "resend_wait": "U kunt over {seconds} s een nieuwe link aanvragen.",

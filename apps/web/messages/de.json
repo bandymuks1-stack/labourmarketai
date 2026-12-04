@@ -4348,6 +4348,7 @@
       "error_password_mismatch": "Die Passwörter stimmen nicht überein.",
       "check_email_title": "E-Mail bestätigen",
       "check_email_body": "Wir haben einen Bestätigungslink an {email} gesendet. Öffnen Sie ihn, um die Registrierung abzuschließen. Keine E-Mail? Prüfen Sie den Spam-Ordner — einen neuen Link können Sie hier anfordern.",
+      "check_email_body_unresolved": "Falls ein Link gesendet wurde, ist er in Ihrem Postfach. Sie können einen weiteren anfordern.",
       "resend_label": "Link erneut senden",
       "resend_sent": "Erneut gesendet. Prüfen Sie Posteingang und Spam-Ordner.",
       "resend_wait": "In {seconds} s können Sie einen neuen Link anfordern.",

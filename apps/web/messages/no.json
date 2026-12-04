@@ -564,6 +564,7 @@
       "inviteTo": "Du er invitert til å bli med i {organization}.",
       "inviteNext": "Når du registrerer deg, blir du med i {organization}.",
       "submit_label": "[EN] Sign up",
+      "check_email_body_unresolved": "Hvis en lenke ble sendt, ligger den i innboksen din. Du kan sende en ny.",
       "resend_label": "Send lenken på nytt",
       "resend_sent": "Sendt på nytt. Sjekk innboksen og søppelpostmappen.",
       "resend_wait": "Du kan be om en ny lenke om {seconds} s."

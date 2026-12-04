@@ -46,10 +46,10 @@ export function ResetPasswordForm() {
         data: { session },
       } = await supabase.auth.getSession();
       if (!active) return;
-      // A link that did not work here (expired, already used on another
-      // device, or another browser's): the person will ask for a new one, so
-      // this browser's sent-link record must not hold that request back.
-      if (!session) forgetSend("recovery");
+      // A link that did not work here leaves this browser's sent-link records
+      // alone: the page does not know which address it was for, and another
+      // address's live link may still need its record. An explicit "send
+      // again" on the forgot-password screen already handles a retry.
       setReady(session ? "ok" : "invalid");
     })();
     return () => {
@@ -72,10 +72,11 @@ export function ResetPasswordForm() {
     setStatus("saving");
     try {
       const supabase = createClient();
-      const { error: err } = await supabase.auth.updateUser({ password });
+      const { data, error: err } = await supabase.auth.updateUser({ password });
       if (err) throw err;
-      // The recovery is finished: drop this browser's sent-link record.
-      forgetSend("recovery");
+      // The recovery is finished: drop this browser's sent-link record for
+      // this account's address only.
+      if (data.user?.email) forgetSend("recovery", data.user.email);
       router.replace("/auth/login?reset=1");
     } catch (e) {
       console.error("[reset-password] updateUser failed:", e);

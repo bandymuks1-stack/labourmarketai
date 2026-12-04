@@ -4348,6 +4348,7 @@
       "error_password_mismatch": "Passwords don't match.",
       "check_email_title": "Confirm your email",
       "check_email_body": "We sent a confirmation link to {email}. Open it to finish creating your account. If you don't see it, check your spam folder — you can ask for a new link here.",
+      "check_email_body_unresolved": "If a link was sent, it's in your inbox. You can send another.",
       "resend_label": "Send the link again",
       "resend_sent": "Sent again. Check your inbox and spam folder.",
       "resend_wait": "You can request another link in {seconds} s.",

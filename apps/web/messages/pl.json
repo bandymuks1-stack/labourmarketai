@@ -4348,6 +4348,7 @@
       "error_password_mismatch": "Hasła nie są takie same.",
       "check_email_title": "Proszę potwierdzić swój e-mail",
       "check_email_body": "Wysłaliśmy link potwierdzający na adres {email}. Proszę go otworzyć, aby dokończyć tworzenie konta. Jeśli go Państwo nie widzą, proszę sprawdzić folder spam — można też poprosić tutaj o nowy link.",
+      "check_email_body_unresolved": "Jeśli link został wysłany, jest w skrzynce odbiorczej. Można wysłać kolejny.",
       "resend_label": "Wyślij link ponownie",
       "resend_sent": "Wysłano ponownie. Proszę sprawdzić skrzynkę odbiorczą i folder spam.",
       "resend_wait": "O nowy link można poprosić za {seconds} s.",

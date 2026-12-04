@@ -4348,6 +4348,7 @@
       "error_password_mismatch": "Slaptažodžiai nesutampa.",
       "check_email_title": "Patvirtinkite el. paštą",
       "check_email_body": "Išsiuntėme patvirtinimo nuorodą adresu {email}. Atidarykite ją, kad užbaigtumėte registraciją. Jei laiško nematote — patikrinkite šlamšto aplanką; naujos nuorodos galėsite paprašyti čia.",
+      "check_email_body_unresolved": "Jei nuoroda buvo išsiųsta, ji jūsų pašto dėžutėje. Galite išsiųsti dar vieną.",
       "resend_label": "Siųsti nuorodą dar kartą",
       "resend_sent": "Išsiųsta dar kartą. Patikrinkite pašto dėžutę ir šlamšto aplanką.",
       "resend_wait": "Naujos nuorodos galėsite paprašyti po {seconds} s.",
