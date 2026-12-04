@@ -199,7 +199,7 @@
 -- PRIVILEGES: authenticated EXECUTE on the two new read-only predicates;
 -- anon/public none.
 -- The trigger function and the revival step are not callable by
--- anon/authenticated. The five
+-- anon/authenticated. The six
 -- re-created functions keep exactly their production grants.
 --
 -- ROLLBACK: supabase/rollbacks/20261204070000_invitation_registered_in_time_v1.down.sql
