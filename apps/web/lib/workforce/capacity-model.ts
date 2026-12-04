@@ -32,11 +32,13 @@
  *   busy-fit   fit + available but COMMITTED in the window — surfaced
  *              separately (transfer candidates), never counted as capacity.
  *              Unknown availability is never a transfer candidate.
- *   one slot   a worker fills at most one slot among requirements whose
- *              windows overlap: a MAXIMUM bipartite matching per group of
- *              concurrent requirements (`matchConcurrentSlots`), proven
- *              workers first, then workers whose fit or availability is
- *              unknown; confirmed lines before suggested ones.
+ *   one slot   a worker fills at most one slot at a time: the planning
+ *              horizon is cut into ELEMENTARY segments (boundaries = every
+ *              window start and end), and in each segment a MAXIMUM
+ *              bipartite matching gives the active slots their workers
+ *              (`matchConcurrentSlots`), confirmed lines before suggested
+ *              ones. Only the HEADCOUNT reads this matching; skill,
+ *              certificate, language and supervisor gaps stay per line.
  *
  * Eight gap types are computed per requirement — headcount, hours, skill,
  * certificate, language, supervisor, location, brigade — each with the
@@ -46,7 +48,7 @@
  * Pure module: no server-only import, no DB client, no IO.
  */
 import { languageLevelSatisfies } from "@/lib/market/match-criteria-v2";
-import { rangesOverlapInclusive } from "@/lib/planning/planning-model";
+import { addDays, rangesOverlapInclusive } from "@/lib/planning/planning-model";
 import type {
   FutureWorkEntry,
   WorkforceRequirement,
@@ -169,11 +171,11 @@ export interface CapacityGap {
    */
   readonly unknownWorkerIds: readonly string[];
   /**
-   * Headcount and supervisor gaps only: how many of the open slots the
-   * unknown workers could fill AT MOST once every worker is counted once
-   * across concurrent requirements (potential − proven matching). Lower
+   * Headcount gap only: how many of the open slots the unknown workers could
+   * fill AT MOST once every worker is counted once at a time (the segment
+   * matching with unknown workers added, minus the one without them). Lower
    * than `unknownWorkerIds.length` when several unknown workers compete for
-   * fewer slots, or the same worker is wanted by an overlapping line.
+   * fewer slots, or the same worker is wanted by a concurrent line.
    * Absent = `unknownWorkerIds.length`.
    */
   readonly unknownCoverable?: number;
@@ -703,32 +705,40 @@ export interface SlotDemand {
   readonly headcount: number;
   readonly start: string | null;
   readonly end: string | null;
-  /** Workers who PROVABLY fill one slot (qualify, available, free). */
+  /** Workers who PROVABLY fill one slot (qualify, available, free for the
+   *  line's whole window — so for every segment of it). */
   readonly proven: readonly string[];
   /** Workers who might fill one: qualification or availability unknown. */
   readonly unknown: readonly string[];
 }
 
-export interface SlotMatching {
-  /** Requirement → workers matched to its slots on proven edges only. */
-  readonly proven: ReadonlyMap<string, readonly string[]>;
-  /** Requirement → workers matched once unknown edges are added too. Per
-   *  requirement never fewer than `proven` (augmenting keeps every slot). */
-  readonly potential: ReadonlyMap<string, readonly string[]>;
-  /** Requirement → every requirement of its concurrency group (itself too). */
-  readonly groupOf: ReadonlyMap<string, readonly string[]>;
+/** One requirement's headcount coverage over the segment matching. */
+export interface LineCoverage {
+  /** Max over the line's segments of the slots left open by the matching on
+   *  PROVEN workers only. */
+  readonly provenRunShortfall: number;
+  /** Max over the line's segments of the slots left open even when the
+   *  unknown workers are matched too — the shortfall no unknown can close. */
+  readonly potentialShortfall: number;
+  /** The proven-only matching's workers for this line in its worst segment
+   *  (the one that sets `provenRunShortfall`; the earliest on a tie). */
+  readonly provenMatched: readonly string[];
 }
 
-/** Two needs compete for the same people when their windows overlap. A need
- *  without a window competes with everything (the cautious reading). */
-function windowsOverlap(a: SlotDemand, b: SlotDemand): boolean {
-  if (a.start === null || b.start === null) return true;
-  return rangesOverlapInclusive(
-    a.start,
-    a.end && a.end >= a.start ? a.end : a.start,
-    b.start,
-    b.end && b.end >= b.start ? b.end : b.start,
-  );
+export interface SlotSegment {
+  /** Inclusive day bounds; null/null = the segment of the undated lines. */
+  readonly start: string | null;
+  readonly end: string | null;
+  readonly requirementIds: readonly string[];
+}
+
+export interface SlotMatching {
+  readonly lines: ReadonlyMap<string, LineCoverage>;
+  readonly segments: readonly SlotSegment[];
+}
+
+function demandEnd(d: SlotDemand): string {
+  return d.end && d.end >= d.start! ? d.end : d.start!;
 }
 
 /** Confirmed (any non-suggested) lines first, then a supervisor line before a
@@ -742,109 +752,164 @@ function slotPriority(a: SlotDemand, z: SlotDemand): number {
 }
 
 /**
- * ONE WORKER, ONE SLOT, AT ONCE. A maximum bipartite matching (augmenting
- * paths, Kuhn) per group of time-overlapping requirements: left = each
- * requirement's slots (its headcount; supervisor lines included), right =
- * workers, an edge only where `slotQualification` says "yes" and the worker
- * is available and free in the window (`proven`), or the answer is unknown
- * (`unknown`). Being MAXIMUM, it never reports a gap that a different
- * assignment would close (A={1,3}, B={2,3}, C={1,2} is fully covered), unlike
- * the greedy allocator it replaces.
+ * ELEMENTARY SEGMENTS of the planning horizon: the boundaries are every dated
+ * window's start and the day after its end, so inside one segment the set of
+ * active lines never changes. Segments no dated line covers are dropped. A
+ * line without a window has no time to place it on, so it is active in EVERY
+ * segment (the cautious reading) and in one segment of its own with the other
+ * undated lines.
+ */
+function elementarySegments(
+  demands: readonly SlotDemand[],
+): { readonly segment: SlotSegment; readonly active: readonly SlotDemand[] }[] {
+  const dated = demands.filter((d) => d.start !== null);
+  const undated = demands.filter((d) => d.start === null);
+  const out: { segment: SlotSegment; active: SlotDemand[] }[] = [];
+  const bounds = new Set<string>();
+  for (const d of dated) {
+    bounds.add(d.start!);
+    bounds.add(addDays(demandEnd(d), 1));
+  }
+  const points = [...bounds].sort();
+  for (let i = 0; i + 1 < points.length; i++) {
+    const start = points[i];
+    const end = addDays(points[i + 1], -1);
+    // Every window starts and ends on a boundary, so a dated line either
+    // covers the whole segment or none of it.
+    const active = dated.filter((d) => d.start! <= start && demandEnd(d) >= end);
+    if (active.length === 0) continue;
+    const all = [...active, ...undated];
+    out.push({ segment: { start, end, requirementIds: all.map((d) => d.requirementId) }, active: all });
+  }
+  if (undated.length > 0) {
+    out.push({
+      segment: { start: null, end: null, requirementIds: undated.map((d) => d.requirementId) },
+      active: undated,
+    });
+  }
+  return out;
+}
+
+/**
+ * A MAXIMUM bipartite matching (augmenting paths, Kuhn) of one segment's
+ * slots to workers, in two stages: first the confirmed lines on their own,
+ * then the suggested lines. An augmenting path re-routes workers but never
+ * unmatches a slot, so the suggested stage only ADDS suggested slots and can
+ * never take a confirmed line's worker away from it.
+ */
+function matchSegment(
+  active: readonly SlotDemand[],
+  edges: (d: SlotDemand) => readonly string[],
+): Map<string, string[]> {
+  const ordered = [...active].sort(slotPriority);
+  const owner = new Map<string, SlotDemand>(); // worker → requirement
+  const augment = (d: SlotDemand, seen: Set<string>): boolean => {
+    for (const w of edges(d)) {
+      if (seen.has(w)) continue;
+      seen.add(w);
+      const current = owner.get(w);
+      // The current holder keeps its slot count: it re-routes to another
+      // worker, or the path fails here.
+      if (current === undefined || augment(current, seen)) {
+        owner.set(w, d);
+        return true;
+      }
+    }
+    return false;
+  };
+  for (const suggested of [false, true]) {
+    for (const d of ordered) {
+      if ((d.status === "suggested") !== suggested) continue;
+      for (let filled = 0; filled < d.headcount; filled++) {
+        // No augmenting path from d now means none later in this stage.
+        if (!augment(d, new Set())) break;
+      }
+    }
+  }
+  const out = new Map<string, string[]>();
+  for (const d of active) {
+    const all = edges(d);
+    out.set(
+      d.requirementId,
+      all.filter((w, i) => all.indexOf(w) === i && owner.get(w) === d),
+    );
+  }
+  return out;
+}
+
+/**
+ * ONE WORKER, ONE SLOT AT A TIME — the headcount of every line, counted over
+ * ELEMENTARY time segments. In each segment the active lines' slots are
+ * matched to workers by a maximum bipartite matching (`matchSegment`): an
+ * edge where `slotQualification` says "yes" (mandatory certificates
+ * included) and the worker is available and free for the line's window.
+ * Being MAXIMUM, it never reports a gap a different assignment would close
+ * (A={1,3}, B={2,3}, C={1,2} is fully covered), and being per SEGMENT it
+ * never invents one from grouping: lines Aug 1–5, 4–10 and 9–15 compete only
+ * where they actually overlap, so one specialist can serve the first and the
+ * last.
  *
- * Two phases over the same matching, each worker counted once across the
- * group in both: PROVEN coverage on proven edges only; then POTENTIAL
- * coverage, augmenting the proven matching with unknown edges. An augmenting
- * path never unmatches a slot, so per requirement potential >= proven, and
- * one unknown worker can offset at most one shortage across concurrent
- * lines. In each phase confirmed lines are matched before suggested ones, so
- * a suggested line can never take a confirmed line's only worker.
+ * Run twice: on PROVEN workers only, and on proven + unknown workers. A
+ * line's shortfall is the worst segment of each run; what the unknown
+ * workers could add is the difference. Confirmed lines are matched first in
+ * both runs, so a suggested line never takes a confirmed line's only
+ * (proven or potential) worker.
  *
- * Groups are the connected components of "windows overlap": a worker is
- * counted once across a chain of overlapping needs, even when the two ends
- * of the chain do not overlap each other (the cautious reading — exact
- * interval assignment with eligibility constraints is not polynomial).
+ * KNOWN LIMITATION (honest): a worker matched in every segment of a line's
+ * window is not required to be the SAME line in every segment, so the method
+ * may count a worker who would really have to switch lines mid-window. It can
+ * therefore UNDER-report a shortfall in such cases; it never over-reports one
+ * from grouping. Exact interval assignment with eligibility constraints is a
+ * hard combinatorial problem; this is the standard sound relaxation.
  */
 export function matchConcurrentSlots(
   demands: readonly SlotDemand[],
 ): SlotMatching {
-  // Union-find over overlapping windows → concurrency groups.
-  const parent = demands.map((_, i) => i);
-  const find = (i: number): number => {
-    while (parent[i] !== i) {
-      parent[i] = parent[parent[i]];
-      i = parent[i];
-    }
-    return i;
-  };
-  for (let i = 0; i < demands.length; i++) {
-    for (let j = i + 1; j < demands.length; j++) {
-      if (windowsOverlap(demands[i], demands[j])) parent[find(i)] = find(j);
+  const segments = elementarySegments(demands);
+  const provenEdges = (d: SlotDemand) => d.proven;
+  const potentialEdges = (d: SlotDemand) => [...d.proven, ...d.unknown];
+  const lines = new Map<string, LineCoverage>();
+  const worst = new Map<
+    string,
+    { provenRunShortfall: number; potentialShortfall: number; provenMatched: string[] }
+  >();
+  for (const { active } of segments) {
+    const proven = matchSegment(active, provenEdges);
+    const potential = matchSegment(active, potentialEdges);
+    for (const d of active) {
+      const provenHere = proven.get(d.requirementId) ?? [];
+      const provenOpen = Math.max(0, d.headcount - provenHere.length);
+      const potentialOpen = Math.max(
+        0,
+        d.headcount - (potential.get(d.requirementId) ?? []).length,
+      );
+      const prev = worst.get(d.requirementId);
+      if (!prev) {
+        worst.set(d.requirementId, {
+          provenRunShortfall: provenOpen,
+          potentialShortfall: potentialOpen,
+          provenMatched: provenHere,
+        });
+        continue;
+      }
+      if (provenOpen > prev.provenRunShortfall) {
+        prev.provenRunShortfall = provenOpen;
+        prev.provenMatched = provenHere;
+      }
+      prev.potentialShortfall = Math.max(prev.potentialShortfall, potentialOpen);
     }
   }
-  const groups = new Map<number, SlotDemand[]>();
-  demands.forEach((d, i) => {
-    const root = find(i);
-    groups.set(root, [...(groups.get(root) ?? []), d]);
-  });
-
-  const proven = new Map<string, readonly string[]>();
-  const potential = new Map<string, readonly string[]>();
-  const groupOf = new Map<string, readonly string[]>();
-
-  for (const group of groups.values()) {
-    const ids = group.map((d) => d.requirementId);
-    for (const id of ids) groupOf.set(id, ids);
-    const ordered = [...group].sort(slotPriority);
-    const owner = new Map<string, SlotDemand>(); // worker → requirement
-    const filled = new Map<SlotDemand, number>();
-
-    const augment = (
-      d: SlotDemand,
-      edges: (x: SlotDemand) => readonly string[],
-      seen: Set<string>,
-    ): boolean => {
-      for (const w of edges(d)) {
-        if (seen.has(w)) continue;
-        seen.add(w);
-        const current = owner.get(w);
-        // The current holder keeps its slot count: it re-routes to another
-        // worker, or the path fails here.
-        if (current === undefined || augment(current, edges, seen)) {
-          owner.set(w, d);
-          return true;
-        }
-      }
-      return false;
-    };
-    const phase = (edges: (x: SlotDemand) => readonly string[]) => {
-      for (const suggested of [false, true]) {
-        for (const d of ordered) {
-          if ((d.status === "suggested") !== suggested) continue;
-          while ((filled.get(d) ?? 0) < d.headcount) {
-            // No augmenting path from d now means none later either.
-            if (!augment(d, edges, new Set())) break;
-            filled.set(d, (filled.get(d) ?? 0) + 1);
-          }
-        }
-      }
-    };
-    const snapshot = (into: Map<string, readonly string[]>) => {
-      for (const d of group) {
-        const edges = [...d.proven, ...d.unknown];
-        into.set(
-          d.requirementId,
-          edges.filter((w, i) => edges.indexOf(w) === i && owner.get(w) === d),
-        );
-      }
-    };
-
-    phase((d) => d.proven);
-    snapshot(proven);
-    phase((d) => [...d.proven, ...d.unknown]);
-    snapshot(potential);
+  for (const d of demands) {
+    lines.set(
+      d.requirementId,
+      worst.get(d.requirementId) ?? {
+        provenRunShortfall: Math.max(0, d.headcount),
+        potentialShortfall: Math.max(0, d.headcount),
+        provenMatched: [],
+      },
+    );
   }
-
-  return { proven, potential, groupOf };
+  return { lines, segments: segments.map((s) => s.segment) };
 }
 
 /**
@@ -878,28 +943,28 @@ export function assessCapacity(
   }
 
   const active = requirements.filter((r) => r.status !== "rejected");
-  const assessOne = (
-    r: WorkforceRequirement,
-    workers: readonly WorkerCapacityInput[],
-  ) =>
+
+  // PER LINE: every gap except the headcount is an eligibility count over the
+  // workers free for that line's window (skill, certificate, language,
+  // supervisor, location, brigade) — independent of where the matching puts
+  // anyone, so matching order can never manufacture a certificate or skill
+  // shortage.
+  const perLine = active.map((r) =>
     assessRequirement(
       r,
-      workers,
+      supply.workers,
       commitmentsByWorker,
       supply.brigades,
       entriesById.get(r.entryId),
-    );
+    ),
+  );
 
-  // ONE WORKER, ONE SLOT PER WINDOW. Each requirement on its own would count
-  // the same free worker (a project's own assignee is free for every line of
-  // that project): crew AND supervisor covered by one person. A first pass
-  // finds each requirement's proven and unknown candidates; a maximum
-  // matching per concurrency group hands each worker to at most one slot;
-  // the second pass assesses each requirement without the workers the
-  // matching gave to another requirement of its group.
-  const firstPass = active.map((r) => assessOne(r, supply.workers));
+  // HEADCOUNT: one worker, one slot at a time, over elementary segments. Each
+  // requirement on its own would count the same free worker for every
+  // concurrent line (a project's own assignee is free for every line of that
+  // project): crew AND supervisor covered by one person.
   const matching = matchConcurrentSlots(
-    firstPass.map((rc) => ({
+    perLine.map((rc) => ({
       requirementId: rc.requirementId,
       kind: rc.requirementKind,
       status: rc.requirementStatus,
@@ -910,44 +975,41 @@ export function assessCapacity(
       unknown: rc.headcountGap.unknownWorkerIds,
     })),
   );
-  const assessed = active.map((r, i) => {
-    const first = firstPass[i];
-    const provenHere = matching.proven.get(r.id) ?? [];
-    const potentialHere = matching.potential.get(r.id) ?? [];
-    // Held by another requirement of the group in either phase. A worker the
-    // proven phase gave to THIS requirement always stays here; one the
-    // potential phase re-routed here from another line's proven slot is
-    // that line's proven capacity, so it never counts as proven here too.
-    const keptHere = new Set([
-      ...provenHere,
-      // An unknown-edge worker the potential phase gave to this line.
-      ...potentialHere.filter((id) => !first.matchedWorkerIds.includes(id)),
-    ]);
-    const heldElsewhere = new Set<string>();
-    for (const other of matching.groupOf.get(r.id) ?? []) {
-      if (other === r.id) continue;
-      for (const id of [
-        ...(matching.proven.get(other) ?? []),
-        ...(matching.potential.get(other) ?? []),
-      ]) {
-        if (!keptHere.has(id)) heldElsewhere.add(id);
-      }
-    }
-    const rc =
-      heldElsewhere.size === 0
-        ? first
-        : assessOne(r, supply.workers.filter((w) => !heldElsewhere.has(w.workerId)));
-
-    // Unknown capacity = what the potential matching adds over the proven
-    // one for THIS requirement — never every unknown worker on the roster,
-    // so one unknown worker offsets at most one shortage across the group.
-    const unknownCoverable = Math.max(0, potentialHere.length - provenHere.length);
+  const assessed = perLine.map((rc) => {
+    const cov = matching.lines.get(rc.requirementId)!;
+    // Cautious shortfall: the slots not PROVEN covered. When the proven-only
+    // run fills a suggested line with a worker a confirmed line may need (an
+    // unknown edge there), the run with unknown workers gives that worker to
+    // the confirmed line, so the suggested line's shortfall is the larger of
+    // the two.
+    const shortfall = Math.min(
+      rc.headcountRequired,
+      Math.max(cov.provenRunShortfall, cov.potentialShortfall),
+    );
+    const matched = cov.provenMatched.slice(0, Math.max(0, rc.headcountRequired - shortfall));
+    const unknownCoverable = Math.max(0, shortfall - cov.potentialShortfall);
+    const requiredHours = rc.hoursGap.requiredHours;
+    const coverableHours =
+      requiredHours !== null && rc.headcountRequired > 0
+        ? Math.round((requiredHours * matched.length) / rc.headcountRequired)
+        : null;
     return {
       ...rc,
-      headcountGap: { ...rc.headcountGap, unknownCoverable },
-      supervisorGap: rc.supervisorGap
-        ? { ...rc.supervisorGap, unknownCoverable }
-        : null,
+      matchedWorkerIds: matched,
+      headcountGap: {
+        ...rc.headcountGap,
+        matchedWorkerIds: matched,
+        shortfall,
+        unknownCoverable,
+      },
+      hoursGap: {
+        ...rc.hoursGap,
+        coverableHours,
+        shortfallHours:
+          requiredHours !== null && coverableHours !== null
+            ? Math.max(0, requiredHours - coverableHours)
+            : null,
+      },
     };
   });
 

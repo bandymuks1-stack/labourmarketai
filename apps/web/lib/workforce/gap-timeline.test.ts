@@ -857,14 +857,185 @@ describe("review round 6: a maximum matching per concurrency group", () => {
     expect(recommendActions(assessment).some((x) => x.type === "create_position")).toBe(false);
   });
 
-  it("matchConcurrentSlots: potential never drops below proven per requirement", () => {
+  it("matchConcurrentSlots: confirmed first in both runs; unknown capacity is never negative", () => {
     const m = matchConcurrentSlots([
       { requirementId: "r1", kind: "crew", status: "confirmed", headcount: 2, start: null, end: null, proven: ["a"], unknown: ["b", "c"] },
       { requirementId: "r2", kind: "crew", status: "suggested", headcount: 1, start: null, end: null, proven: ["b"], unknown: ["a"] },
     ]);
-    expect(m.proven.get("r1")).toEqual(["a"]);
-    expect(m.proven.get("r2")).toEqual(["b"]);
-    expect(m.potential.get("r1")!.length).toBe(2);
-    expect(m.potential.get("r2")!.length).toBe(1);
+    const r1 = m.lines.get("r1")!;
+    const r2 = m.lines.get("r2")!;
+    expect(r1.provenMatched).toEqual(["a"]);
+    expect(r1.provenRunShortfall).toBe(1);
+    // With the unknown workers, r1 takes a and c, and r2 keeps b.
+    expect(r1.potentialShortfall).toBe(0);
+    expect(r2.provenMatched).toEqual(["b"]);
+    expect(r2.provenRunShortfall).toBe(0);
+    expect(r2.potentialShortfall).toBe(0);
+    // One segment of undated lines.
+    expect(m.segments).toEqual([{ start: null, end: null, requirementIds: ["r1", "r2"] }]);
+  });
+});
+
+describe("review round 7: headcount over elementary time segments", () => {
+  const dated = (id: string, startDate: string, endDate: string) =>
+    entry({ id: `demand:${id}`, sourceId: id, startDate, endDate });
+  const line = (id: string, over?: Partial<WorkforceRequirement>) =>
+    requirement({
+      id,
+      entryId: `demand:${id}`,
+      headcount: 1,
+      certificates: [],
+      languages: [],
+      skills: [],
+      ...over,
+    });
+
+  it("a chain Aug 1–5 / 4–10 / 9–15 with one specialist and one other worker has no false gap", () => {
+    const entries = [
+      dated("a", "2026-08-01", "2026-08-05"),
+      dated("b", "2026-08-04", "2026-08-10"),
+      dated("c", "2026-08-09", "2026-08-15"),
+    ];
+    const assessment = assessCapacity(
+      [
+        line("a", { professionSlug: "rigger", status: "confirmed" }),
+        line("b", { professionSlug: "helper", status: "confirmed" }),
+        line("c", { professionSlug: "rigger", status: "confirmed" }),
+      ],
+      supply({
+        workers: [
+          worker({ workerId: "specialist", professions: ["rigger", "helper"], skills: [] }),
+          worker({ workerId: "other", professions: ["helper"], skills: [] }),
+        ],
+      }),
+      { entries },
+    );
+    // A and C never overlap, so the specialist serves both; B overlaps each
+    // of them only where the other worker is free to take it.
+    expect(assessment.totalHeadcountShortfall).toBe(0);
+    expect(assessment.requirements.every((r) => requirementProvenShortfall(r) === 0)).toBe(true);
+    expect(buildGapTimeline(entries, assessment).riskDate).toBeNull();
+    expect(recommendActions(assessment).some((x) => x.type === "create_position")).toBe(false);
+  });
+
+  it("the segments are elementary: boundaries at every start and the day after every end", () => {
+    const m = matchConcurrentSlots([
+      { requirementId: "a", kind: "crew", status: "confirmed", headcount: 1, start: "2026-08-01", end: "2026-08-05", proven: ["s"], unknown: [] },
+      { requirementId: "b", kind: "crew", status: "confirmed", headcount: 1, start: "2026-08-04", end: "2026-08-10", proven: ["s", "o"], unknown: [] },
+      { requirementId: "c", kind: "crew", status: "confirmed", headcount: 1, start: "2026-08-09", end: "2026-08-15", proven: ["s"], unknown: [] },
+    ]);
+    expect(m.segments.map((x) => [x.start, x.end, x.requirementIds.join("+")])).toEqual([
+      ["2026-08-01", "2026-08-03", "a"],
+      ["2026-08-04", "2026-08-05", "a+b"],
+      ["2026-08-06", "2026-08-08", "b"],
+      ["2026-08-09", "2026-08-10", "b+c"],
+      ["2026-08-11", "2026-08-15", "c"],
+    ]);
+    for (const id of ["a", "b", "c"]) expect(m.lines.get(id)!.provenRunShortfall).toBe(0);
+  });
+
+  it("a real overlap is still one worker, one slot", () => {
+    const m = matchConcurrentSlots([
+      { requirementId: "a", kind: "crew", status: "confirmed", headcount: 1, start: "2026-08-01", end: "2026-08-05", proven: ["s"], unknown: [] },
+      { requirementId: "b", kind: "crew", status: "confirmed", headcount: 1, start: "2026-08-05", end: "2026-08-07", proven: ["s"], unknown: [] },
+    ]);
+    // Aug 5 is shared: one of the two lines is short there.
+    expect(m.lines.get("a")!.provenRunShortfall + m.lines.get("b")!.provenRunShortfall).toBe(1);
+  });
+
+  it("a suggested line cannot take a confirmed line's only potential worker", () => {
+    const e = dated("x", "2026-08-03", "2026-08-07");
+    const assessment = assessCapacity(
+      [
+        // Confirmed: the worker's certificate source did not answer → unknown.
+        line("confirmed-cert", { entryId: "demand:x", certificates: ["SCC certificate"], status: "confirmed" }),
+        // Suggested: no certificate needed → the same worker is proven here.
+        line("suggested-plain", { entryId: "demand:x", status: "suggested" }),
+      ],
+      supply({ workers: [worker({ workerId: "only", certificates: [], certificatesKnown: false })] }),
+      { entries: [e] },
+    );
+    const byId = new Map(assessment.requirements.map((r) => [r.requirementId, r]));
+    const confirmed = byId.get("confirmed-cert")!;
+    const suggested = byId.get("suggested-plain")!;
+    // The confirmed line keeps the worker as its potential capacity: no proven gap.
+    expect(confirmed.headcountGap.shortfall).toBe(1);
+    expect(confirmed.headcountGap.unknownCoverable).toBe(1);
+    expect(requirementProvenShortfall(confirmed)).toBe(0);
+    // The suggested line does not count that worker as covering it.
+    expect(suggested.matchedWorkerIds).toEqual([]);
+    expect(suggested.headcountGap.shortfall).toBe(1);
+    expect(suggested.headcountGap.unknownCoverable).toBe(0);
+  });
+
+  it("placing the certified worker on another line does not create a certificate warning", () => {
+    const entries = [
+      dated("a", "2026-08-01", "2026-08-05"),
+      dated("b", "2026-08-04", "2026-08-10"),
+      dated("c", "2026-08-09", "2026-08-15"),
+    ];
+    const assessment = assessCapacity(
+      [
+        line("a", { certificates: ["SCC certificate"], status: "confirmed" }),
+        line("b", { status: "confirmed" }),
+        line("c", { certificates: ["SCC certificate"], status: "confirmed" }),
+      ],
+      supply({
+        workers: [
+          worker({ workerId: "certified", certificates: ["SCC certificate"] }),
+          worker({ workerId: "plain", certificates: [] }),
+        ],
+      }),
+      { entries },
+    );
+    // The certified worker serves A, then C (they never overlap); placing
+    // them on A must not leave C "without the certificate".
+    expect(assessment.totalHeadcountShortfall).toBe(0);
+    for (const r of assessment.requirements) {
+      for (const g of r.certificateGaps) {
+        expect(g.shortfall).toBe(0);
+        expect(g.matchedWorkerIds).toEqual(["certified"]);
+      }
+      expect(requirementProvenShortfall(r)).toBe(0);
+    }
+    const timeline = buildGapTimeline(entries, assessment);
+    expect(timeline.riskDate).toBeNull();
+    expect(timeline.buckets.every((x) => x.riskLevel === "ok")).toBe(true);
+  });
+
+  it("a rigging skill shortage is not manufactured by where the matching puts the rigger", () => {
+    const e = dated("x", "2026-08-03", "2026-08-07");
+    const assessment = assessCapacity(
+      [
+        // Only the rigger can do the helper line, so the matching gives them
+        // to it; the rigging line is staffed by the second rigger.
+        line("g-helper", { entryId: "demand:x", professionSlug: "helper" }),
+        line("r-rigging", { entryId: "demand:x", professionSlug: "rigger", skills: ["rigging", "welding"] }),
+      ],
+      supply({
+        workers: [
+          worker({ workerId: "rigger", professions: ["rigger", "helper"], skills: ["rigging"] }),
+          worker({ workerId: "welder", professions: ["rigger"], skills: ["welding"] }),
+        ],
+      }),
+      { entries: [e] },
+    );
+    const byId = new Map(assessment.requirements.map((r) => [r.requirementId, r]));
+    expect(byId.get("g-helper")!.matchedWorkerIds).toEqual(["rigger"]);
+    expect(byId.get("r-rigging")!.matchedWorkerIds).toEqual(["welder"]);
+    const rigging = byId.get("r-rigging")!.skillGaps.find((g) => g.subject === "rigging")!;
+    expect(rigging.shortfall).toBe(0);
+    expect(assessment.totalHeadcountShortfall).toBe(0);
+    expect(buildGapTimeline([e], assessment).buckets.flatMap((b) => b.missingSkills)).toEqual([]);
+  });
+
+  it("an undated line competes with every dated segment and with the other undated lines", () => {
+    const m = matchConcurrentSlots([
+      { requirementId: "dated", kind: "crew", status: "confirmed", headcount: 1, start: "2026-08-01", end: "2026-08-02", proven: ["w"], unknown: [] },
+      { requirementId: "undated", kind: "crew", status: "suggested", headcount: 1, start: null, end: null, proven: ["w"], unknown: [] },
+    ]);
+    expect(m.lines.get("dated")!.provenRunShortfall).toBe(0);
+    // Short where the dated line holds the worker.
+    expect(m.lines.get("undated")!.provenRunShortfall).toBe(1);
   });
 });
