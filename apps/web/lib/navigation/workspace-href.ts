@@ -176,14 +176,16 @@ export function linkedWorkspaceState(
  *    active one has not answered → a neutral skeleton, nothing actionable.
  *  - `replace`: the link names ANOTHER of the person's organizations → the
  *    notice and its switch INSTEAD of the page.
- *  - `notice`: the link names an organization that is not theirs → the
- *    notice above the page (their active workspace is still theirs to use).
+ *  - `unavailable`: the link names an organization that is not (or no longer)
+ *    theirs → the "unavailable" notice and the way home INSTEAD of the page
+ *    (round 3: the active workspace's actionable page under a link made for
+ *    another organization is the same confusion as `replace`).
  */
 export type WorkspaceGuardView =
   | { readonly kind: "page" }
   | { readonly kind: "pending" }
   | { readonly kind: "replace"; readonly organizationId: string }
-  | { readonly kind: "notice" };
+  | { readonly kind: "unavailable" };
 
 export function workspaceGuardView(input: {
   /** The navigation that needs a comparison (`workspaceGuardNavigation`), or null. */
@@ -197,20 +199,22 @@ export function workspaceGuardView(input: {
   if (input.current?.navigation !== input.navigation) return { kind: "pending" };
   const state = linkedWorkspaceState(input.linked, input.workspaces, input.current.active);
   if (state.kind === "changed") return { kind: "replace", organizationId: state.organizationId };
-  if (state.kind === "unavailable") return { kind: "notice" };
+  if (state.kind === "unavailable") return { kind: "unavailable" };
   return { kind: "page" };
 }
 
 /**
- * The navigation the guard checks: the dashboard path and the workspace the
- * link names, or null when there is nothing to check (no `org`, outside the
- * dashboard, or a page that answers the param itself). Keyed WITHOUT the rest
- * of the query, so a filter change on a page already checked for that
- * workspace does not blank and remount it.
+ * The navigation the guard checks: the dashboard path and its WHOLE query, or
+ * null when there is nothing to check (no `org`, outside the dashboard, or a
+ * page that answers the param itself). Keyed by the full URL (PR #4014 round
+ * 3): the active workspace can move between two navigations of the same page
+ * (a switch in another tab, a phone, MCP), so every navigation that carries a
+ * workspace — a filter change included — reads it again, with the skeleton
+ * until that read answers.
  */
-export function workspaceGuardNavigation(pathname: string, params: ParamReader): string | null {
+export function workspaceGuardNavigation(pathname: string, params: ParamReader & { toString(): string }): string | null {
   const path = dashboardPathOf(pathname);
   const linked = linkedWorkspaceOf(params);
   if (!path || !bindable(linked) || pageHandlesWorkspaceParam(path, params)) return null;
-  return `${path}|${linked.toLowerCase()}`;
+  return `${path}?${params.toString()}`;
 }

@@ -6,6 +6,7 @@ import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { companyLinkAwaitsWorkspaceSwitch } from "@/lib/auth/org-link-recovery-request";
 import { actsAsAgency, resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import {
@@ -76,6 +77,7 @@ export default async function CompanyDashboardPage({
 }: { params: Promise<{ locale: string }>; searchParams?: Promise<{ view?: string | string[] }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  if (await companyLinkAwaitsWorkspaceSwitch()) return null; // the guard shows "open <org>" instead
   await requireRoleOrRedirect(locale, "company");
 
   const t = await getTranslations("roleDashboards.company");

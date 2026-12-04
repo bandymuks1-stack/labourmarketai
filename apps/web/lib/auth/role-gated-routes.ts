@@ -46,6 +46,15 @@ import { type Role } from "@/lib/auth/actions";
 export const DASHBOARD_PATHNAME_HEADER = "x-lm-dashboard-path";
 
 /**
+ * The requested query string (`?a=b`, or empty), carried the same way and for
+ * the same reason: a layout is not given `searchParams`, and the company gate's
+ * workspace recovery (`lib/auth/org-link-recovery.ts`) must see whether the
+ * link names an organization (`?org=`). Copied verbatim, decided nowhere in the
+ * middleware; set on every dashboard GET, so an inbound value never survives.
+ */
+export const DASHBOARD_SEARCH_HEADER = "x-lm-dashboard-search";
+
+/**
  * ADMIN IS NOT A WORKSPACE ROLE. `requireSuperadmin` recognises it from a DUAL
  * signal (`profiles.active_role === 'admin'` OR a `profile_roles` admin row —
  * see `lib/auth/admin-signal.ts`), which is why it cannot be expressed as one
@@ -73,14 +82,11 @@ export const ROLE_GATED_PREFIXES: readonly GatedPrefix[] = [
 ] as const;
 
 /**
- * Company pages whose `?org=` link (a notice or brief door made while that
- * organization was active) may reach the page's own workspace recovery for a
- * person who governs the named organization while another workspace is active
- * and no `profile_roles.company` is held (an invited manager). The layout lets
- * them through for someone who governs SOME organization; the page answers
- * with the switch notice only when `?org=` names one they govern
- * (`workspaceGovernsOrganization`) and otherwise meets the unchanged role
- * gate. Every other company route keeps the active-workspace rule.
+ * Company pages that answer a `?org=` link naming a governed organization
+ * THEMSELVES, before their own role gate and in every mode (scouting: its
+ * offer and interest notices too). Every other company page is covered by the
+ * destination guard instead; both are admitted only through the one rule in
+ * `lib/auth/org-link-recovery.ts`.
  */
 export const ORG_LINK_RECOVERY_PATHS: readonly string[] = ["/dashboard/company/scouting"];
 

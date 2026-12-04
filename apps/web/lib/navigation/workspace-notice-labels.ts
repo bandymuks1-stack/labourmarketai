@@ -6,9 +6,10 @@ import type { WorkspaceNoticeLabels } from "@/components/app/organization/worksp
 
 /** The words of `WorkspaceChangedNotice`, from the existing catalog keys. */
 export async function workspaceNoticeLabels(): Promise<WorkspaceNoticeLabels> {
-  const [review, open] = await Promise.all([
+  const [review, open, common] = await Promise.all([
     getTranslations("companyModel.today"),
     getTranslations("companyWorkHistory.business.workspace"),
+    getTranslations("common"),
   ]);
   return {
     changed: review("workspaceChanged"),
@@ -16,5 +17,6 @@ export async function workspaceNoticeLabels(): Promise<WorkspaceNoticeLabels> {
     open: review("openWorkspace"),
     opening: open("opening"),
     error: open("error"),
+    home: common("backHome"),
   };
 }

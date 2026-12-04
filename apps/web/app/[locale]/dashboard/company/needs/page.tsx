@@ -4,6 +4,7 @@ import { UserSearch } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { companyLinkAwaitsWorkspaceSwitch } from "@/lib/auth/org-link-recovery-request";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
@@ -64,6 +65,9 @@ export default async function CompanyNeedsPage({
       ? repeatRaw
       : null;
   setRequestLocale(locale);
+  // A `?org=` link naming another organization the person governs: the
+  // destination guard shows "open <org>" instead, so nothing here renders.
+  if (await companyLinkAwaitsWorkspaceSwitch()) return null;
   await requireRoleOrRedirect(locale, "company");
 
   const tNeeds = await getTranslations("organizationDoors.pages.needs");

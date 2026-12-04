@@ -255,8 +255,10 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // (same shape as pending-bookings). A person waiting on you, so it ranks
     // above passive news; no featureKey because absences is a module card,
     // not a primary-nav tab, so the badge stays card-level.
+    // NOT orgScoped (PR #4014 round 3): the count is the account-wide queue
+    // (`getManagerPendingAbsences`, every request the person may decide), so
+    // naming the active organization would claim a scope it was not read in.
     href: "/dashboard/absences?view=pending#pending-absence-reviews",
-    orgScoped: true,
     count: (c) => c.pendingAbsenceReviews ?? 0,
   },
   {

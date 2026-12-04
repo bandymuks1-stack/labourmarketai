@@ -22,17 +22,15 @@ import { deriveIsAdmin } from "@/lib/auth/admin-signal";
 import { readActiveRoleRows } from "@/lib/auth/profile-roles";
 import {
   DASHBOARD_PATHNAME_HEADER,
-  ORG_LINK_RECOVERY_PATHS,
+  DASHBOARD_SEARCH_HEADER,
   refusalDestination,
   routeRequirement,
 } from "@/lib/auth/role-gated-routes";
 import { readAdminUiHidden } from "@/lib/auth/admin-ui-pref";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
-import {
-  anyWorkspaceOpensCompanySpace,
-  workspaceOpensCompanySpace,
-} from "@/lib/company/organization-authority";
+import { workspaceOpensCompanySpace } from "@/lib/company/organization-authority";
+import { orgLinkRecoveryOrganization } from "@/lib/auth/org-link-recovery";
 import { isHistoryGrantPath } from "@/lib/organization-evidence/history-grant-paths";
 import { hasLiveHistoryReadGrant } from "@/lib/organization-evidence/history-read-access";
 import type { SwitchableOrganization } from "@/lib/company/organization-switch";
@@ -173,7 +171,8 @@ export default async function DashboardLayout({
   // (React reuses this layout, so it does not re-run) and on any request where
   // the middleware header never arrived. Nothing here can grant access that
   // they would refuse: this gate only ever refuses EARLIER.
-  const gatedPath = (await headers()).get(DASHBOARD_PATHNAME_HEADER);
+  const gateHeaders = await headers();
+  const gatedPath = gateHeaders.get(DASHBOARD_PATHNAME_HEADER);
   const requirement = gatedPath ? routeRequirement(gatedPath) : null;
   // MEMBERSHIP IS THE COMPANY GATE TOO (capability matrix P1, 2026-09-23):
   // a governance membership in the ACTIVE workspace opens the employer
@@ -227,16 +226,15 @@ export default async function DashboardLayout({
   // grant, or any other path: the refusal below is unchanged.
   const historyGrantPage =
     companyMembershipArm && isHistoryGrantPath(gatedPath) && (await hasLiveHistoryReadGrant());
-  // A `?org=` LINK TO A COMPANY PAGE THAT RECOVERS THE WORKSPACE ITSELF
-  // (ORG_LINK_RECOVERY_PATHS, PR #4014): a manager whose access is a
-  // governance membership in A, standing in B, must reach the page's
-  // "open A" notice, not a role refusal. This frame cannot see the query, so
-  // it lets the path through for a person who governs SOME organization; the
-  // page admits only when `?org=` names one they govern and otherwise refuses
-  // exactly as before.
+  // A `?org=` LINK TO A COMPANY PAGE NAMING AN ORGANIZATION THE PERSON
+  // GOVERNS (PR #4014 round 3): a manager whose access is a governance
+  // membership in A, standing in B, must reach the "open A" switch that
+  // replaces the page, not a role refusal. The ONE rule
+  // (`orgLinkRecoveryOrganization`) admits only that case; without `?org=`, or
+  // naming an organization they do not govern, the refusal is unchanged.
   const orgLinkRecoveryPage =
-    companyMembershipArm && gatedPath !== null && ORG_LINK_RECOVERY_PATHS.includes(gatedPath)
-    && anyWorkspaceOpensCompanySpace(workspace);
+    companyMembershipArm
+    && orgLinkRecoveryOrganization({ path: gatedPath, search: gateHeaders.get(DASHBOARD_SEARCH_HEADER), workspace }) !== null;
   if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage && !orgLinkRecoveryPage) {
     redirect(refusalDestination(locale, requirement));
   }

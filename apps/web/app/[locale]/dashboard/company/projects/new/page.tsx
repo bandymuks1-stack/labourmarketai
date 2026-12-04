@@ -1,6 +1,7 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { PageBack } from "@/components/app/premium/page-back";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { companyLinkAwaitsWorkspaceSwitch } from "@/lib/auth/org-link-recovery-request";
 import { ProjectContextCreateForm } from "@/components/app/project-context-create-form";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -23,6 +24,9 @@ export default async function NewProjectContextPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A `?org=` link naming another organization the person governs: the
+  // destination guard shows "open <org>" instead, so nothing here renders.
+  if (await companyLinkAwaitsWorkspaceSwitch()) return null;
   await requireRoleOrRedirect(locale, "company");
 
   const t = await getTranslations("companyOps.createProject");

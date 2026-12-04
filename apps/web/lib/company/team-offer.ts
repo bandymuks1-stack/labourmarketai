@@ -84,24 +84,6 @@ async function authed(): Promise<{ supabase: SupabaseClient; userId: string } | 
  */
 const teamOfferCounterpart = resolveTeamOfferCounterpart;
 
-/** The organization a notification is FOR, read under the caller's own
- *  session (a link target only). Null on any failure: the link is then
- *  unbound, as before — never a reason to fail the write. */
-async function offerNotificationOrganization(
-  supabase: SupabaseClient,
-  table: "team_demand_offers",
-  column: "team_org_id",
-  id: string,
-): Promise<string | null> {
-  try {
-    const { data } = await asAny(supabase).from(table).select(column).eq("id", id).maybeSingle();
-    const value = (data as Record<string, unknown> | null)?.[column];
-    return typeof value === "string" ? value : null;
-  } catch {
-    return null;
-  }
-}
-
 async function readRows<T>(
   rpc: string,
   args: Record<string, unknown>,
@@ -320,8 +302,10 @@ export async function respondToTeamOffer(input: {
         recipientProfileId: await teamOfferCounterpart(input.offerId, ctx.userId, data),
         actorProfileId: ctx.userId,
         decision: data,
-        // The offering team's workspace: its bell names it.
-        organizationId: await offerNotificationOrganization(ctx.supabase, "team_demand_offers", "team_org_id", input.offerId),
+        // No organizationId: the responding buyer cannot SELECT the offer row
+        // (RLS) and `respond_team_demand_offer_v2` does not return the offering
+        // team's organization, so the team's bell stays unbound (SQL
+        // follow-up: return `team_org_id` from the RPC).
       });
     }
     return { status: "ok", outcome: data };

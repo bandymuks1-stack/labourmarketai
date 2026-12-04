@@ -6,6 +6,7 @@ import { readOrganizationCapabilities } from "@/lib/organizations/capability-rea
 import { readActsAsAgency } from "@/lib/company/agency-capability-read";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { companyLinkAwaitsWorkspaceSwitch } from "@/lib/auth/org-link-recovery-request";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
@@ -77,6 +78,9 @@ export default async function CompanyPartnersPage({
   const awaitingOfferOnly = view === "awaiting-offer";
   const safeNotice = notice && NOTICES.has(notice) ? notice : null;
   setRequestLocale(locale);
+  // A `?org=` link naming another organization the person governs: the
+  // destination guard shows "open <org>" instead, so nothing here renders.
+  if (await companyLinkAwaitsWorkspaceSwitch()) return null;
   await requireRoleOrRedirect(locale, "company");
 
   const t = await getTranslations("organizationDoors.pages.partners");

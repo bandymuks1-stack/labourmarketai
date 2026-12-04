@@ -15,6 +15,8 @@ export type WorkspaceNoticeLabels = {
   readonly opening: string;
   /** companyWorkHistory.business.workspace.error */
   readonly error: string;
+  /** common.backHome — the way out of a link naming an unavailable workspace. */
+  readonly home: string;
 };
 
 /**

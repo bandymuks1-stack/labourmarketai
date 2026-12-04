@@ -517,7 +517,11 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     const queue = await fetchQuickReviewQueue();
     if (queue.length > 0) {
       lines.push(t("briefEmployerJournalReviews", { count: queue.length }));
-      addLink("link:/dashboard/inbox", t("chipEmployerInbox"));
+      // UNBOUND on purpose (PR #4014 round 3): the queue counts every entry
+      // the person may review, across organizations, and the inbox's default
+      // view lists exactly that set (`inboxKeepsEntry` with nothing named).
+      // `org=` would narrow the list below the number this line states.
+      addChip("link:/dashboard/inbox", t("chipEmployerInbox"));
     }
   } catch {
     /* no line — a failed read never invents a queue */
@@ -555,7 +559,10 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     const pending = await getManagerPendingAbsences();
     if (pending.applied && pending.pending.length > 0 && lines.length < MAX_LINES) {
       lines.push(t("briefEmployerPendingAbsences", { count: pending.pending.length }));
-      addLink("link:/dashboard/absences", t("chipEmployerAbsences"));
+      // UNBOUND, like the inbox door above: `getManagerPendingAbsences` reads
+      // every request the person may decide (RLS), not the active
+      // organization's, so the chip names no workspace it was not counted in.
+      addChip("link:/dashboard/absences", t("chipEmployerAbsences"));
     }
   } catch {
     /* no line */
@@ -572,7 +579,8 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const absent = absentOn(todayIso, availability.unavailability);
       if (absent.length > 0) {
         lines.push(t("briefEmployerAbsentToday", { count: absent.length }));
-        addLink("link:/dashboard/absences", t("chipEmployerAbsences"));
+        // One absences door: the unbound one above already opens the page.
+        if (!seenChip.has("link:/dashboard/absences")) addLink("link:/dashboard/absences", t("chipEmployerAbsences"));
       }
     }
   } catch {
