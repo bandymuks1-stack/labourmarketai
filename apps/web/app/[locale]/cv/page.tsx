@@ -1734,6 +1734,10 @@ export default async function VerifiedCvPage({
                           matched ? "ring-2 ring-brand-blue" : ""
                         }`}
                         data-testid={matched ? "cv-skill-matched" : undefined}
+                        data-skill-slug={slug ?? undefined}
+                        data-entries={facts?.entries ?? 0}
+                        data-hours={hours}
+                        data-shared-hours={involvedHours}
                         data-magnitude={item.magnitude}
                         data-variants={item.variants.length}
                         title={matched ? t("tailored.matchedTag") : undefined}

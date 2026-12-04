@@ -325,6 +325,17 @@ signed URLs, invitation / magic / password-reset links, one-shot security codes,
 anti-replay windows, payment / billing items and value grants, or anything user-facing security.
 When unsure whether something is internal authority or security / fact freshness: leave it.
 
+## Public content is final content (binding, owner rule 2026-11-09)
+
+Public LabourMarket.ai content is normal, professional, end-user content. Never mark it,
+on any public page or in any language, as a draft, an example or awaiting further
+approval: no `AI_DRAFT`, `PENDING_NATIVE_REVIEW`, `HUMAN_APPROVED`, "AI-generated",
+"pending review", "awaiting approval" or equivalent labels — unless the owner explicitly
+orders it. Keep factual accuracy, legal terms and information users need (sources,
+disclaimers, the automatic-translation note on ads). Internal workflow fields that are
+not rendered (e.g. the answer engine's `reviewStatus` index gate) and functional states
+of a user's own objects stay. Guarded by `apps/web/lib/guards/public-content-status-labels.test.ts`.
+
 ## Policy overrides
 
 DI's explicit prompt instruction always wins. If a prompt says "do not commit" 

@@ -141,6 +141,7 @@ export default async function ServiceRequestsPage({
     partnershipBadge: t("partnershipBadge"),
     partnershipRequest: t("partnershipRequest"),
     requestMessagePlaceholder: t("requestMessagePlaceholder"),
+    requestProfileNote: t("requestProfileNote"),
     remoteBadge: t("remoteBadge"),
     outgoingHeading: responsesOnly && tNotice ? tNotice("service_request_responses") : t("outgoingHeading"),
     outgoingEmpty: responsesOnly ? "0" : t("outgoingEmpty"),
