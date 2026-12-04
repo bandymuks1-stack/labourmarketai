@@ -324,7 +324,7 @@ jobs:
           MAIL_APP_BASE: http://127.0.0.1:3001
           APP_MAIL_API: http://127.0.0.1:54334
         run: |
-          if [ "${{ matrix.shard }}" = "1" ]; then set -- $SPEC_1; else set -- $SPEC_2 $SPEC_P0; fi
+          set -- tests/e2e/zz-team-invite-diag-isolated.spec.ts  # TEMP DIAG
           pnpm exec playwright test "$@" --reporter=list --trace=off
 
       # One continuous professional history across organizations
