@@ -44,6 +44,7 @@ import {
   parseDocumentNoticeTarget,
 } from "@/lib/documents/document-notice-target";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { activeRoleOpensOrgRegister } from "@/lib/company/role-capabilities";
 import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
 import { Notice } from "@/components/ui/Notice";
 import { recordRecoveryNotice } from "@/components/app/access-refusal-notice";
@@ -127,8 +128,6 @@ const CHIP_BASE =
   "inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 font-mono text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 const CHIP_ACTIVE = "border-brand-blue text-brand-blue";
 const CHIP_IDLE = "border-ink-500 text-text-secondary hover:border-brand-blue";
-
-const ORG_ROLES = new Set<Role>(["company", "agency"]);
 
 /** The honest `?docNotice=` vocabulary the document-file actions redirect
  *  with — an unknown value renders nothing (never an error surface). */
@@ -249,7 +248,7 @@ export default async function WorkerDocumentsPage({
       : target.kind === "org_document"
         ? (await getTranslations("orgDocuments"))("title")
         : t("list.title");
-    const organizationRole = activeRole !== null && ORG_ROLES.has(activeRole);
+    const organizationRole = activeRoleOpensOrgRegister(activeRole);
     const id = user ? target.id : null;
     let panel;
     // A register entry opened from a notice that names its organization
@@ -319,7 +318,7 @@ export default async function WorkerDocumentsPage({
   // explanationKey, in every locale that has the matrix.
   const tcr = await getTranslations("countryReadiness");
 
-  if (activeRole && ORG_ROLES.has(activeRole)) {
+  if (activeRoleOpensOrgRegister(activeRole)) {
     const org = await getOrgDocumentCentre();
     return (
       <div className="flex flex-col gap-6" data-testid="documents-page">

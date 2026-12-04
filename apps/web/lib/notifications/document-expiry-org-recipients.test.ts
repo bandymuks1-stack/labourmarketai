@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * ORGANIZATION EXPIRY BELL — RECIPIENTS AND RENEWALS, end to end over a fake
  * admin client. The bell reaches only someone who can OPEN the entry in the
- * app: an ACTIVE membership whose role opens the register (not `member`) AND
- * read access under the entry's read rule (can_read_org_document_v1). A
+ * app: an ACTIVE membership whose role opens the register (not `member`), a
+ * session ACTING as an organization (the Documents page's own gate) AND read
+ * access under the entry's read rule (can_read_org_document_v1). A
  * responsible person without a membership reads under RLS but has no
  * workspace to open it in, so gets no bell. Access is re-checked right before
- * the insert and once more after it (a reminder no longer eligible is
- * withdrawn by id). A legacy
+ * the insert; nothing is withdrawn after it (notification_events is
+ * append-only for service_role — the residual TOCTOU is documented). A legacy
  * (per-document key) reminder suppresses the new one only when the document
  * has not changed since — a renewal is reminded again.
  */
@@ -19,6 +20,8 @@ type Query = {
   table: string;
   eq: Record<string, unknown>;
   in: Record<string, unknown[]>;
+  order?: string;
+  limit?: number;
   delete?: boolean;
 };
 type TableSpec = Result | ((q: Query) => Result);
@@ -39,16 +42,23 @@ function fakeAdmin() {
       const query: Query = { table, eq: {}, in: {} };
       queries.push(query);
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "not", "limit", "order"]) q[m] = () => q;
+      for (const m of ["select", "not"]) q[m] = () => q;
+      q.order = (k: string) => ((query.order = k), q);
+      q.limit = (n: number) => ((query.limit = n), q);
       q.delete = () => ((query.delete = true), q);
       q.eq = (k: string, v: unknown) => ((query.eq[k] = v), q);
       q.in = (k: string, v: unknown[]) => ((query.in[k] = v), q);
       q.then = (resolve: (v: unknown) => unknown) => {
         const spec = tables[table] ?? { data: [], error: null };
         const result = typeof spec === "function" ? spec(query) : spec;
-        return resolve(
-          result.error ? result : { data: applyFilters(result.data ?? [], query), error: null },
-        );
+        if (result.error) return resolve(result);
+        let rows = applyFilters(result.data ?? [], query);
+        if (query.order) {
+          const k = query.order;
+          rows = [...rows].sort((a, z) => String(a[k] ?? "").localeCompare(String(z[k] ?? "")));
+        }
+        if (query.limit !== undefined) rows = rows.slice(0, query.limit);
+        return resolve({ data: rows, error: null });
       };
       return q;
     },
@@ -72,11 +82,6 @@ vi.mock("./events", async (importOriginal) => {
     ...actual,
     emitNotificationEventInBackground: (_admin: unknown, input: never) => {
       emitted.push(input);
-    },
-    // The org emitter awaits its inserts (it needs the row id to withdraw).
-    emitNotificationEvent: async (_admin: unknown, input: never) => {
-      emitted.push(input);
-      return { kind: "written", id: `ev-${emitted.length}` };
     },
   };
 });
@@ -124,10 +129,19 @@ async function run() {
   for (let i = 0; i < 60; i++) await new Promise((r) => setTimeout(r, 0));
 }
 
+/** Every profile acts as an organization unless a test says otherwise. */
+const actingAs = (overrides: Record<string, string | null> = {}): TableSpec => (q) => ({
+  data: ((q.in.id ?? []) as string[]).map((id) => ({
+    id,
+    active_role: id in overrides ? overrides[id] : "company",
+  })),
+  error: null,
+});
+
 beforeEach(() => {
   emitted.length = 0;
   queries = [];
-  tables = {};
+  tables = { profiles: actingAs() };
 });
 
 describe("organization expiry bell", () => {
@@ -283,25 +297,57 @@ describe("access is re-checked at insert time", () => {
     expect(expiryRecheckAllowsInsert("ineligible")).toBe(false);
   });
 
-  it("TOCTOU: a reminder whose recipient lost access right after the insert is withdrawn by its id", async () => {
-    tables.org_documents = { data: [doc({ id: "d1", created_by: "m" })], error: null };
-    // Snapshot and pre-insert re-check see the manager; the post-insert
-    // re-check (third membership read) no longer does.
-    let reads = 0;
-    tables.company_memberships = () =>
-      ++reads <= 2 ? { data: [member("m", "manager")], error: null } : { data: [], error: null };
-    await run();
-    expect(emitted.map((e) => e.recipientProfileId)).toEqual(["m"]);
-    const deletes = queries.filter((q) => q.table === "notification_events" && q.delete);
-    expect(deletes.map((q) => q.in.id)).toEqual([["ev-1"]]);
-  });
-
-  it("a reminder still eligible after the insert is kept (no withdrawal)", async () => {
+  it("nothing is withdrawn after the insert: notification_events is append-only (no DELETE)", async () => {
     tables.org_documents = { data: [doc({ id: "d1", created_by: "m" })], error: null };
     tables.company_memberships = { data: [member("m", "manager")], error: null };
     await run();
     expect(emitted.map((e) => e.recipientProfileId)).toEqual(["m"]);
     expect(queries.filter((q) => q.delete)).toEqual([]);
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const src = readFileSync(resolve(__dirname, "event-emitters.ts"), "utf8");
+    const org = src.slice(
+      src.indexOf("/** Durable expiry facts for an org register"),
+      src.indexOf("export function maybeEmitWeeklyDigestInBackground"),
+    );
+    expect(org.length).toBeGreaterThan(0);
+    expect(org).not.toContain(".delete(");
+    expect(org).toContain("RESIDUAL TOCTOU");
+  });
+
+  it("a manager now ACTING as a worker is not reminded (the page keeps the worker view); an owner acting as the organization is", async () => {
+    tables.org_documents = {
+      data: [doc({ id: "d1", responsible_profile_id: "promoted", created_by: "promoted" })],
+      error: null,
+    };
+    tables.company_memberships = {
+      data: [member("promoted", "manager"), member("boss", "owner")],
+      error: null,
+    };
+    tables.profiles = actingAs({ promoted: "worker" });
+    await run();
+    expect(emitted.map((e) => e.recipientProfileId)).toEqual(["boss"]);
+  });
+
+  it("an owner acting as a worker is left out of the fallback; an admin acting as the organization hears it", async () => {
+    tables.org_documents = { data: [doc({ id: "d1", created_by: "gone" })], error: null };
+    tables.company_memberships = {
+      data: [member("boss", "owner"), member("admin", "admin")],
+      error: null,
+    };
+    tables.profiles = actingAs({ boss: "worker" });
+    await run();
+    expect(emitted.map((e) => e.recipientProfileId)).toEqual(["admin"]);
+  });
+
+  it("an unreadable acting role fails closed at the insert-time re-check", async () => {
+    tables.org_documents = { data: [doc({ id: "d1", created_by: "m" })], error: null };
+    tables.company_memberships = { data: [member("m", "manager")], error: null };
+    let reads = 0;
+    tables.profiles = (q) =>
+      ++reads === 1 ? (actingAs() as (q: Query) => Result)(q) : { data: null, error: { message: "timeout" } };
+    await run();
+    expect(emitted).toEqual([]);
   });
 
   it("the owner/admin fallback reminder carries the organization, so its link names the workspace", async () => {
@@ -370,9 +416,9 @@ describe("bounded membership lookups", () => {
     };
     await run();
     const lookups = queries.filter((q) => q.table === "company_memberships" && q.in.profile_id);
-    // Snapshot: 2 chunks of creators; pre- and post-insert re-checks: one
-    // chunk each (21 recipients) — never one read per reminder.
-    expect(lookups.length).toBe(4);
+    // Snapshot: 2 chunks of creators; the pre-insert re-check: one chunk
+    // (21 recipients) — never one read per reminder.
+    expect(lookups.length).toBe(3);
     expect(lookups.every((q) => q.in.profile_id.length <= RECIPIENT_LOOKUP_CHUNK)).toBe(true);
     const byDoc = new Map<string, string[]>();
     for (const e of emitted) byDoc.set(e.entityId, [...(byDoc.get(e.entityId) ?? []), e.recipientProfileId]);
@@ -401,11 +447,34 @@ describe("the owner/admin fallback is capped and its re-checks are batched", () 
       expect(new Set(recipients).size).toBe(recipients.length);
       expect(recipients[0]).toBe("boss");
     }
-    // Re-checks: entry reads per chunk of 40 ids, membership reads per chunk
-    // of recipients — twice (before and after the insert), not 2,000 pairs.
+    // Re-check: entry reads per chunk of 40 ids, membership reads per chunk
+    // of recipients — once, before the insert, not 2,000 pairs.
     const entryReads = queries.filter((q) => q.table === "org_documents" && q.in.id);
-    expect(entryReads.length).toBe(2 * Math.ceil(200 / RECIPIENT_LOOKUP_CHUNK));
+    expect(entryReads.length).toBe(Math.ceil(200 / RECIPIENT_LOOKUP_CHUNK));
     const memberReads = queries.filter((q) => q.table === "company_memberships");
     expect(memberReads.length).toBeLessThanOrEqual(5);
+  });
+});
+
+describe("the owner/admin fallback reads owners and admins ordered in the query", () => {
+  it("1 owner + 50 admins: the owner is included and first (a limited read can never drop the owners)", async () => {
+    tables.org_documents = { data: [doc({ id: "d1", created_by: "gone" })], error: null };
+    // The admins come FIRST in storage order and fill a 50-row limit.
+    const admins = Array.from({ length: 50 }, (_, i) =>
+      ({ ...member(`a${String(i).padStart(2, "0")}`, "admin"), created_at: `2026-01-${String((i % 28) + 1).padStart(2, "0")}` }),
+    );
+    tables.company_memberships = {
+      data: [...admins, { ...member("boss", "owner"), created_at: "2026-06-01" }],
+      error: null,
+    };
+    await run();
+    const recipients = emitted.map((e) => e.recipientProfileId);
+    expect(recipients[0]).toBe("boss");
+    expect(recipients.length).toBe(FALLBACK_RECIPIENT_CAP);
+    const fallbackReads = queries.filter((q) => q.table === "company_memberships" && q.eq.role);
+    expect(fallbackReads.map((q) => [q.eq.role, q.order, q.limit])).toEqual([
+      ["owner", "created_at", 50],
+      ["admin", "created_at", 50],
+    ]);
   });
 });
