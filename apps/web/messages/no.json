@@ -2976,6 +2976,8 @@
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
       "againModeNote": "[EN] This re-opens the same proposal to the same worker with new dates — the worker decides again. Nothing is booked until the worker accepts.",
       "afterSent": "[EN] The worker received your proposal and will accept or decline it. You'll see the answer under Bookings, and you can withdraw the proposal until then.",
+      "seePlan": "Din plan",
+      "opensInNewTab": "(åpnes i en ny fane)",
       "alreadyAccepted": "Arbeidstakeren har allerede akseptert dette forslaget — avtalte vilkår overskrives ikke her. Avtal endringer i samtalen.",
       "refusedNotReachable": "Denne personen kan ikke få et bookingforslag herfra — profilen er ikke synlig for arbeidsgivere, og det finnes ingen arbeidsrelasjon med deg.",
       "refusedNeedClosed": "Dette behovet er lukket — åpne det igjen før du foreslår en booking.",
@@ -4705,6 +4707,7 @@
       "sent": "[EN] Reply sent."
     },
     "results": {
+      "actionPlanLimit": "Booking er ikke inkludert i planen din. Se planen din i kontoinnstillingene.",
       "openFull": "Åpne fullskjerm",
       "station": {
         "profile": "Åpne profil",
@@ -8493,6 +8496,13 @@
     "createProject": {
       "countryLabel": "Land",
       "errorCountry": "Velg landet der prosjektets sted ligger."
+    }
+  },
+  "companyModel": {
+    "today": {
+      "workspaceChanged": "Det aktive arbeidsområdet ditt er endret. Velg organisasjonen der du åpnet dette varselet.",
+      "openWorkspace": "Åpne dette arbeidsområdet",
+      "workspaceUnavailable": "Dette arbeidsområdet er ikke tilgjengelig for kontoen din."
     }
   },
   "planning": {
