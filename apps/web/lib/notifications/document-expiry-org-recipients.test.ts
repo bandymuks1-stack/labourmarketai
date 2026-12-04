@@ -80,12 +80,19 @@ const emitted: {
   dedupePeriod?: string;
   dedupeSalt?: string;
 }[] = [];
+/** The size of each batch insert, in order. */
+const batches: number[] = [];
 vi.mock("./events", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./events")>();
   return {
     ...actual,
     emitNotificationEventInBackground: (_admin: unknown, input: never) => {
       emitted.push(input);
+    },
+    emitNotificationEvents: async (_admin: unknown, inputs: never[]) => {
+      batches.push(inputs.length);
+      emitted.push(...inputs);
+      return { kind: "written" };
     },
   };
 });
@@ -109,6 +116,7 @@ import {
   expiryRecheckAllowsInsert,
   FALLBACK_PAGE_SIZE,
   FALLBACK_RECIPIENT_CAP,
+  ORG_EXPIRY_REMINDERS_PER_VISIT,
   RECIPIENT_LOOKUP_CHUNK,
 } from "./event-emitters";
 import { notificationDedupeKey } from "./events";
@@ -131,8 +139,16 @@ function doc(over: Row): Row {
     ...over,
   };
 }
-function member(profile_id: string, role: string): Row {
-  return { organization_id: ORG, status: "active", profile_id, role };
+/** An active membership, with the person's HELD profile roles embedded the
+ *  way the membership read asks for them (default: holds `company`). */
+function member(profile_id: string, role: string, held: readonly string[] = ["company"]): Row {
+  return {
+    organization_id: ORG,
+    status: "active",
+    profile_id,
+    role,
+    profiles: { profile_roles: held.map((r) => ({ role: r, is_active: true })) },
+  };
 }
 
 async function run() {
@@ -141,13 +157,15 @@ async function run() {
   for (let i = 0; i < 60; i++) await new Promise((r) => setTimeout(r, 0));
 }
 
-/** The insert-time re-check reads one entry / one membership by `eq`. */
-const isRecheck = (q: Query) =>
-  (q.table === "org_documents" && "id" in q.eq) ||
-  (q.table === "company_memberships" && "profile_id" in q.eq);
+/** The insert-time re-check: one membership by `eq` per recipient, and that
+ *  recipient's entries by `in("id", …)`. */
+const isEntryRecheck = (q: Query) => q.table === "org_documents" && !!q.in.id;
+const isMemberRecheck = (q: Query) => q.table === "company_memberships" && "profile_id" in q.eq;
+const isRecheck = (q: Query) => isEntryRecheck(q) || isMemberRecheck(q);
 
 beforeEach(() => {
   emitted.length = 0;
+  batches.length = 0;
   queries = [];
   inAppOff.clear();
   tables = {};
@@ -289,7 +307,7 @@ describe("access is re-checked at insert time", () => {
 
   it("a classified entry, creator demoted, re-check unreadable (timeout): no reminder (fails closed)", async () => {
     tables.org_documents = (q) =>
-      "id" in q.eq
+      q.in.id
         ? { data: null, error: { message: "timeout" } }
         : { data: [doc({ id: "d1", created_by: "creator", classification: "classified" })], error: null };
     // The snapshot still saw the creator as an admin; the insert-time read fails.
@@ -350,10 +368,9 @@ describe("access is re-checked at insert time", () => {
     expect(emitted.map((e) => e.recipientProfileId)).toEqual(["boss", "admin"]);
   });
 
-  it("DEMOTION between reminders: each reminder re-reads membership + entry right before its own insert", async () => {
-    // Two classified entries for the same manager. The manager is demoted to
-    // `member` right after the first reminder's insert: the second reminder's
-    // own pre-insert read sees the demotion and is skipped.
+  it("DEMOTION since the snapshot: the recipient's own pre-insert read (membership + entries together) catches it", async () => {
+    // Two classified entries for the same manager. The snapshot saw a
+    // manager; by the pre-insert read they are a `member`: neither is sent.
     tables.org_documents = {
       data: [
         doc({ id: "d1", responsible_profile_id: "mgr", classification: "classified" }),
@@ -361,25 +378,43 @@ describe("access is re-checked at insert time", () => {
       ],
       error: null,
     };
-    let rechecks = 0;
-    tables.company_memberships = (q) => {
-      if ("profile_id" in q.eq) {
-        rechecks += 1;
-        return { data: [member("mgr", rechecks === 1 ? "manager" : "member")], error: null };
-      }
-      return { data: [member("mgr", "manager")], error: null };
-    };
+    tables.company_memberships = (q) =>
+      "profile_id" in q.eq
+        ? { data: [member("mgr", "member")], error: null }
+        : { data: [member("mgr", "manager")], error: null };
     await run();
-    expect(emitted.map((e) => e.entityId)).toEqual(["d1"]);
-    // One membership read and one entry read per reminder, issued together.
-    expect(queries.filter((q) => q.table === "company_memberships" && "profile_id" in q.eq)).toHaveLength(2);
-    expect(queries.filter((q) => q.table === "org_documents" && "id" in q.eq)).toHaveLength(2);
+    expect(emitted).toEqual([]);
+    // ONE membership read and ONE batched entry read for the recipient.
+    expect(queries.filter(isMemberRecheck)).toHaveLength(1);
+    expect(queries.filter(isEntryRecheck).map((q) => q.in.id)).toEqual([["d1", "d2"]]);
+  });
+
+  it("one recipient's reminders go out in ONE batch insert after ONE re-check", async () => {
+    tables.org_documents = {
+      data: [
+        doc({ id: "d1", responsible_profile_id: "mgr" }),
+        doc({ id: "d2", responsible_profile_id: "mgr" }),
+        doc({ id: "d3", responsible_profile_id: "mgr" }),
+      ],
+      error: null,
+    };
+    tables.company_memberships = { data: [member("mgr", "manager")], error: null };
+    await run();
+    expect(emitted.map((e) => e.entityId)).toEqual(["d1", "d2", "d3"]);
+    expect(batches).toEqual([3]);
+    expect(queries.filter(isMemberRecheck)).toHaveLength(1);
+    expect(queries.filter(isEntryRecheck)).toHaveLength(1);
   });
 
   it("RECLASSIFICATION between reminders is caught by the same pre-insert read", async () => {
     tables.org_documents = (q) =>
-      "id" in q.eq
-        ? { data: [doc({ id: q.eq.id, classification: q.eq.id === "d2" ? "classified" : "standard" })], error: null }
+      q.in.id
+        ? {
+            data: (q.in.id as string[]).map((id) =>
+              doc({ id, created_by: "mgr", classification: id === "d2" ? "classified" : "standard" }),
+            ),
+            error: null,
+          }
         : { data: [doc({ id: "d1", created_by: "mgr" }), doc({ id: "d2", created_by: "mgr" })], error: null };
     tables.company_memberships = { data: [member("mgr", "manager")], error: null };
     await run();
@@ -420,10 +455,12 @@ describe("access is re-checked at insert time", () => {
 });
 
 describe("bounded membership lookups", () => {
-  it("one chunk of recipient ids plus one chunk of period keys stays under 6 KB of URL", () => {
+  it("one chunk of recipient ids (entries' own + the fallback audience) plus one chunk of period keys stays under 6 KB of URL", () => {
     const uuid = (i: number) => `${String(i).padStart(8, "0")}-aaaa-4bbb-8ccc-dddddddddddd`;
-    const ids = Array.from({ length: RECIPIENT_LOOKUP_CHUNK }, (_, i) => uuid(i));
-    const keys = ids.map((id) => notificationDedupeKey("document_expiring", id, inDays(10), CREATED));
+    const ids = Array.from({ length: RECIPIENT_LOOKUP_CHUNK + FALLBACK_RECIPIENT_CAP }, (_, i) => uuid(i));
+    const keys = ids
+      .slice(0, RECIPIENT_LOOKUP_CHUNK)
+      .map((id) => notificationDedupeKey("document_expiring", id, inDays(10), CREATED));
     // PostgREST's `in.(a,b,…)` filter, URL-encoded as postgrest-js sends it.
     const query = new URLSearchParams({
       select: "recipient_profile_id,dedupe_key",
@@ -453,10 +490,10 @@ describe("bounded membership lookups", () => {
     await run();
     const lookups = queries.filter((q) => q.table === "company_memberships" && q.in.profile_id);
     // Snapshot: 2 chunks of creators. The pre-insert re-check reads one
-    // recipient at a time (by `eq`), once per reminder written.
+    // recipient at a time (by `eq`), once per distinct recipient.
     expect(lookups.length).toBe(2);
-    expect(queries.filter((q) => q.table === "company_memberships" && "profile_id" in q.eq)).toHaveLength(
-      emitted.length,
+    expect(queries.filter(isMemberRecheck)).toHaveLength(
+      new Set(emitted.map((e) => e.recipientProfileId)).size,
     );
     expect(lookups.every((q) => q.in.profile_id.length <= RECIPIENT_LOOKUP_CHUNK)).toBe(true);
     const byDoc = new Map<string, string[]>();
@@ -472,7 +509,7 @@ describe("bounded membership lookups", () => {
 });
 
 describe("the owner/admin fallback is capped", () => {
-  it("20 entries nobody else can open, 15 owners/admins: owners first, capped, one re-check per reminder", async () => {
+  it("20 entries nobody else can open, 15 owners/admins: owners first, capped, one re-check per recipient", async () => {
     const docs = Array.from({ length: 20 }, (_, i) => doc({ id: `d${i}`, created_by: "gone" }));
     tables.org_documents = { data: docs, error: null };
     const admins = Array.from({ length: 14 }, (_, i) => member(`a${String(i).padStart(2, "0")}`, "admin"));
@@ -488,7 +525,10 @@ describe("the owner/admin fallback is capped", () => {
     }
     // The fallback audience is read once for the whole register.
     expect(queries.filter((q) => q.table === "company_memberships" && q.eq.role)).toHaveLength(2);
-    expect(queries.filter((q) => q.table === "org_documents" && "id" in q.eq)).toHaveLength(emitted.length);
+    // One batched entry read and one membership read per RECIPIENT (10),
+    // not per (entry, recipient) pair (200).
+    expect(queries.filter(isEntryRecheck)).toHaveLength(FALLBACK_RECIPIENT_CAP);
+    expect(queries.filter(isMemberRecheck)).toHaveLength(FALLBACK_RECIPIENT_CAP);
   });
 
   it("the cap applies AFTER eligibility: owners who switched the reminder off are skipped and paging continues", async () => {
@@ -549,5 +589,139 @@ describe("the owner/admin fallback reads owners and admins ordered in the query"
       ["owner", "created_at", [0, FALLBACK_PAGE_SIZE - 1]],
       ["admin", "created_at", [0, FALLBACK_PAGE_SIZE - 1]],
     ]);
+  });
+});
+
+describe("a worker-only person promoted to an organization role gets no bell (P2)", () => {
+  it("a manager membership without a company/agency profile role: the reminder falls to the owner", async () => {
+    tables.org_documents = {
+      data: [doc({ id: "d1", responsible_profile_id: "promoted", created_by: "boss" })],
+      error: null,
+    };
+    tables.company_memberships = {
+      data: [member("promoted", "manager", ["worker"]), member("boss", "owner")],
+      error: null,
+    };
+    await run();
+    expect(emitted.map((e) => e.recipientProfileId)).toEqual(["boss"]);
+  });
+
+  it("an agency profile role opens the register as well", async () => {
+    tables.org_documents = { data: [doc({ id: "d1", responsible_profile_id: "agent" })], error: null };
+    tables.company_memberships = { data: [member("agent", "manager", ["worker", "agency"])], error: null };
+    await run();
+    expect(emitted.map((e) => e.recipientProfileId)).toEqual(["agent"]);
+  });
+
+  it("an INACTIVE company profile role does not count", async () => {
+    tables.org_documents = { data: [doc({ id: "d1", created_by: "c" })], error: null };
+    tables.company_memberships = {
+      data: [
+        {
+          ...member("c", "manager"),
+          profiles: { profile_roles: [{ role: "company", is_active: false }] },
+        },
+        member("boss", "owner"),
+      ],
+      error: null,
+    };
+    await run();
+    expect(emitted.map((e) => e.recipientProfileId)).toEqual(["boss"]);
+  });
+
+  it("owners and admins without a register-opening profile role are skipped in the fallback", async () => {
+    tables.org_documents = { data: [doc({ id: "d1", created_by: "gone" })], error: null };
+    tables.company_memberships = {
+      data: [member("workerOwner", "owner", ["worker"]), member("admin", "admin")],
+      error: null,
+    };
+    await run();
+    expect(emitted.map((e) => e.recipientProfileId)).toEqual(["admin"]);
+  });
+
+  it("a profile role LOST since the snapshot is caught by the pre-insert read", async () => {
+    tables.org_documents = { data: [doc({ id: "d1", created_by: "m" })], error: null };
+    tables.company_memberships = (q) =>
+      "profile_id" in q.eq
+        ? { data: [member("m", "manager", ["worker"])], error: null }
+        : { data: [member("m", "manager")], error: null };
+    await run();
+    expect(emitted).toEqual([]);
+  });
+
+  it("the membership, its role and the held profile roles are ONE read (embedded)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const src = readFileSync(resolve(__dirname, "event-emitters.ts"), "utf8");
+    expect(src).toContain(
+      '"profile_id, role, profiles!company_memberships_profile_id_fkey(profile_roles(role, is_active))"',
+    );
+    expect(src).not.toContain('.from("profile_roles")');
+  });
+});
+
+describe("one register visit does bounded work (P2)", () => {
+  it("200 entries x 10 fallback owners: reads grow with recipients, inserts are capped and batched", async () => {
+    const docs = Array.from({ length: 200 }, (_, i) => doc({ id: `d${String(i).padStart(3, "0")}`, created_by: "gone" }));
+    tables.org_documents = (q) =>
+      q.in.id
+        ? { data: docs.filter((d) => (q.in.id as string[]).includes(d.id as string)), error: null }
+        : { data: docs, error: null };
+    const owners = Array.from({ length: 10 }, (_, i) => member(`o${i}`, "owner"));
+    tables.company_memberships = { data: owners, error: null };
+    await run();
+    // 2000 (entry, owner) pairs; at most ORG_EXPIRY_REMINDERS_PER_VISIT written.
+    expect(emitted).toHaveLength(ORG_EXPIRY_REMINDERS_PER_VISIT);
+    const recipients = new Set(emitted.map((e) => e.recipientProfileId));
+    expect(recipients.size).toBe(10);
+    // ONE batch per recipient.
+    expect(batches).toHaveLength(recipients.size);
+    // Re-check reads ≈ recipients x 2 (each recipient's 20 entries fit one
+    // chunk), never pairs x 2.
+    expect(queries.filter(isRecheck).length).toBe(recipients.size * 2);
+    // Every read of the visit stays small: the dedupe reads chunk by DISTINCT
+    // document (200 / 40 = 5 each), not by pair (2000 / 40 = 50).
+    expect(queries.filter((q) => q.table === "notification_events")).toHaveLength(10);
+    expect(queries.length).toBeLessThan(40);
+  });
+
+  it("the next visit writes the next slice (already stored reminders drop out, nothing repeats)", async () => {
+    const docs = Array.from({ length: 30 }, (_, i) => doc({ id: `d${String(i).padStart(3, "0")}`, created_by: "gone" }));
+    tables.org_documents = (q) =>
+      q.in.id
+        ? { data: docs.filter((d) => (q.in.id as string[]).includes(d.id as string)), error: null }
+        : { data: docs, error: null };
+    const owners = Array.from({ length: 10 }, (_, i) => member(`o${i}`, "owner"));
+    tables.company_memberships = { data: owners, error: null };
+    const stored: Row[] = [];
+    tables.notification_events = () => ({ data: stored, error: null });
+    await run();
+    const first = emitted.map((e) => `${e.recipientProfileId}:${e.entityId}`);
+    expect(first).toHaveLength(ORG_EXPIRY_REMINDERS_PER_VISIT);
+    for (const e of emitted) {
+      stored.push({
+        recipient_profile_id: e.recipientProfileId,
+        dedupe_key: notificationDedupeKey("document_expiring", e.entityId, e.dedupePeriod, e.dedupeSalt),
+        created_at: ago(0),
+      });
+    }
+    emitted.length = 0;
+    await run();
+    const second = emitted.map((e) => `${e.recipientProfileId}:${e.entityId}`);
+    expect(second).toHaveLength(300 - ORG_EXPIRY_REMINDERS_PER_VISIT);
+    expect(second.filter((k) => first.includes(k))).toEqual([]);
+  });
+
+  it("a recipient whose re-check read fails gets nothing; the others still do", async () => {
+    tables.org_documents = {
+      data: [doc({ id: "d1", responsible_profile_id: "a" }), doc({ id: "d2", responsible_profile_id: "b" })],
+      error: null,
+    };
+    tables.company_memberships = (q) =>
+      q.eq.profile_id === "a"
+        ? { data: null, error: { message: "timeout" } }
+        : { data: [member("a", "manager"), member("b", "manager")], error: null };
+    await run();
+    expect(emitted.map((e) => e.recipientProfileId)).toEqual(["b"]);
   });
 });

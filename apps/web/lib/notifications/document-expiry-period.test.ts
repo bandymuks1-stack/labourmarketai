@@ -13,10 +13,11 @@ import {
   earlierKeyCoversCurrentEnd,
   expiryWindowOpens,
   canOpenOrgDocumentInApp,
+  memberAccessFromRow,
   memberCanReadOrgDocument,
   orgDocumentRecheckVerdict,
 } from "./event-emitters";
-import { activeRoleOpensOrgRegister } from "@/lib/company/role-capabilities";
+import { activeRoleOpensOrgRegister, heldRolesOpenOrgRegister } from "@/lib/company/role-capabilities";
 
 /**
  * A RENEWED DOCUMENT IS REMINDED AGAIN (rows 2.18 / 3.29).
@@ -261,38 +262,38 @@ describe("insert-time re-check of an organization reminder", () => {
     classification: "classified",
   };
   it("a member removed since the snapshot is skipped", () => {
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: undefined })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, holdsRegisterRole: true, memberRole: undefined })).toBe("ineligible");
   });
   it("an owner still active is eligible", () => {
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: "owner" })).toBe("eligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, holdsRegisterRole: true, memberRole: "owner" })).toBe("eligible");
   });
   it("demoted to member on a classified entry is skipped", () => {
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: "member" })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, holdsRegisterRole: true, memberRole: "member" })).toBe("ineligible");
   });
   it("an entry renewed, archived or gone since the snapshot is skipped", () => {
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, expires_on: "2028-03-31" }, memberRole: "owner" })).toBe("ineligible");
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, status: "archived" }, memberRole: "owner" })).toBe("ineligible");
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: null, memberRole: "owner" })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, expires_on: "2028-03-31" }, holdsRegisterRole: true, memberRole: "owner" })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, status: "archived" }, holdsRegisterRole: true, memberRole: "owner" })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: null, holdsRegisterRole: true, memberRole: "owner" })).toBe("ineligible");
   });
   it("the responsible person WITHOUT a membership reads under RLS but cannot open it in the app: no bell", () => {
     expect(
-      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p" }, memberRole: undefined }),
+      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p" }, holdsRegisterRole: true, memberRole: undefined }),
     ).toBe("ineligible");
   });
   it("the responsible person with a register-opening role is eligible on a classified entry", () => {
     expect(
-      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p" }, memberRole: "manager" }),
+      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p" }, holdsRegisterRole: true, memberRole: "manager" }),
     ).toBe("eligible");
   });
   it("a `member` is blocked by the register's role gate even as the responsible person", () => {
     expect(
-      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p", classification: "standard" }, memberRole: "member" }),
+      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p", classification: "standard" }, holdsRegisterRole: true, memberRole: "member" }),
     ).toBe("ineligible");
   });
 });
 
-describe("canOpenOrgDocumentInApp: membership + register role gate + read access", () => {
-  const base = { recipient: "p", responsibleProfileId: null, classification: "standard" } as const;
+describe("canOpenOrgDocumentInApp: membership + register role gate + held role + read access", () => {
+  const base = { recipient: "p", holdsRegisterRole: true, responsibleProfileId: null, classification: "standard" } as const;
   it("follows the employer-surface gate the register uses", () => {
     expect(canOpenOrgDocumentInApp({ ...base, role: undefined })).toBe(false);
     expect(canOpenOrgDocumentInApp({ ...base, role: "member" })).toBe(false);
@@ -320,6 +321,29 @@ describe("canOpenOrgDocumentInApp: membership + register role gate + read access
     expect(activeRoleOpensOrgRegister("agency")).toBe(true);
     expect(activeRoleOpensOrgRegister("worker")).toBe(false);
     expect(activeRoleOpensOrgRegister(null)).toBe(false);
+  });
+  it("needs a HELD company/agency profile role: a worker-only manager would stay a worker after switching", () => {
+    expect(canOpenOrgDocumentInApp({ ...base, role: "manager", holdsRegisterRole: false })).toBe(false);
+    expect(canOpenOrgDocumentInApp({ ...base, role: "owner", holdsRegisterRole: false })).toBe(false);
+    expect(heldRolesOpenOrgRegister(["worker"])).toBe(false);
+    expect(heldRolesOpenOrgRegister(["worker", "company"])).toBe(true);
+    expect(heldRolesOpenOrgRegister(["agency"])).toBe(true);
+    expect(heldRolesOpenOrgRegister([])).toBe(false);
+  });
+  it("reads the held roles from the embedded membership row; inactive or missing = none", () => {
+    const held = (roles: unknown) => memberAccessFromRow({ profile_id: "p", role: "manager", profiles: roles });
+    expect(held({ profile_roles: [{ role: "company", is_active: true }] })).toEqual({ role: "manager", holdsRegisterRole: true });
+    expect(held([{ profile_roles: [{ role: "agency", is_active: true }] }]).holdsRegisterRole).toBe(true);
+    expect(held({ profile_roles: [{ role: "company", is_active: false }] }).holdsRegisterRole).toBe(false);
+    expect(held({ profile_roles: [{ role: "worker", is_active: true }] }).holdsRegisterRole).toBe(false);
+    expect(held(null).holdsRegisterRole).toBe(false);
+    expect(held(undefined).holdsRegisterRole).toBe(false);
+  });
+  it("the re-check verdict is ineligible without a held register role", () => {
+    const row = { organization_id: "org", status: "active", expires_on: "2027-03-31", responsible_profile_id: null, classification: "standard" };
+    expect(
+      orgDocumentRecheckVerdict({ organizationId: "org", doc: { recipient: "p", until: "2027-03-31" }, row, memberRole: "owner", holdsRegisterRole: false }),
+    ).toBe("ineligible");
   });
   it("still needs read access: a manager cannot open a classified entry unless responsible", () => {
     expect(canOpenOrgDocumentInApp({ ...base, role: "manager", classification: "classified" })).toBe(false);

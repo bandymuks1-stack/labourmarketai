@@ -141,10 +141,27 @@ export function membershipOpensEmployerSurface(role: string | null | undefined):
  * organization view of the Documents page — the org register — rather than
  * the worker's own documents? Only `company` and `agency`. The ONE predicate
  * for that gate, applied by the Documents page before it shows the register.
- * It describes the CURRENT session only: the org expiry bell does not use it
- * (a member using another workspace still gets the reminder, whose `?org=`
- * link offers the switch).
+ * It describes the CURRENT session only: the org expiry bell asks
+ * `heldRolesOpenOrgRegister` instead (a member using another workspace still
+ * gets the reminder, whose `?org=` link offers the switch).
  */
 export function activeRoleOpensOrgRegister(activeRole: string | null | undefined): boolean {
   return activeRole === "company" || activeRole === "agency";
+}
+
+/**
+ * Could this person ACT in a role that opens the org register after a
+ * switch? True when one of their ACTIVE held `profile_roles` is a role
+ * `activeRoleOpensOrgRegister` admits. A switch only ever activates a held
+ * role, so someone holding only `worker` stays a worker after switching and
+ * the Documents page shows their own documents, never the register: the same
+ * predicate, applied to the held roles instead of the current one.
+ */
+export function heldRolesOpenOrgRegister(
+  heldRoles: Iterable<string | null | undefined>,
+): boolean {
+  for (const role of heldRoles) {
+    if (activeRoleOpensOrgRegister(role)) return true;
+  }
+  return false;
 }

@@ -678,12 +678,6 @@ export async function emitNotificationEvent(
   if (isNotificationStoreWriteBlocked()) {
     return { kind: "write_blocked", code: INSUFFICIENT_PRIVILEGE };
   }
-  const dedupeKey = notificationDedupeKey(
-    input.eventType,
-    input.entityId,
-    input.dedupePeriod,
-    input.dedupeSalt,
-  );
   try {
     // ON CONFLICT DO NOTHING on the dedupe key: a repeated emit of the same fact is the
     // expected no-op, not an error. A plain insert answered it with 23505 / HTTP 409 and an
@@ -691,17 +685,10 @@ export async function emitNotificationEvent(
     // one row = written, no row = it already existed.
     const { data, error } = await admin
       .from("notification_events")
-      .upsert(
-        {
-          recipient_profile_id: input.recipientProfileId,
-          event_type: input.eventType,
-          entity_type: input.entityType,
-          entity_id: input.entityId,
-          dedupe_key: dedupeKey,
-          metadata: sanitizeMetadata(input.metadata),
-        } as never,
-        { onConflict: NOTIFICATION_DEDUPE_CONFLICT, ignoreDuplicates: true },
-      )
+      .upsert(notificationEventRow(input) as never, {
+        onConflict: NOTIFICATION_DEDUPE_CONFLICT,
+        ignoreDuplicates: true,
+      })
       .select("id");
     if (!error) {
       return Array.isArray(data) && data.length === 0 ? { kind: "duplicate" } : { kind: "written" };
@@ -716,6 +703,64 @@ export async function emitNotificationEvent(
       console.error(
         `[notifications] store refuses writes (42501 insufficient_privilege) — emits skipped for ${STORE_WRITE_BLOCKED_TTL_MS / 60000} min; the INSERT grant is owner-gated (#1566)`,
       );
+      return { kind: "write_blocked", code: INSUFFICIENT_PRIVILEGE };
+    }
+    return { kind: "unexpected_error", code: error.code ?? "unknown" };
+  } catch {
+    return { kind: "unexpected_error", code: "thrown" };
+  }
+}
+
+/** The stored row for one event (the same for a single and a batched emit). */
+function notificationEventRow(input: NotificationEventInput) {
+  return {
+    recipient_profile_id: input.recipientProfileId,
+    event_type: input.eventType,
+    entity_type: input.entityType,
+    entity_id: input.entityId,
+    dedupe_key: notificationDedupeKey(
+      input.eventType,
+      input.entityId,
+      input.dedupePeriod,
+      input.dedupeSalt,
+    ),
+    metadata: sanitizeMetadata(input.metadata),
+  };
+}
+
+/**
+ * Emit SEVERAL durable events in ONE insert (same ON CONFLICT DO NOTHING on
+ * the dedupe key as `emitNotificationEvent`, so a repeat is a no-op, never an
+ * error). For read-time emitters that would otherwise send one request per
+ * reminder. Call with the ADMIN client. Never throws; an empty list writes
+ * nothing. The outcome covers the whole batch: "written" when at least one
+ * row was new, "duplicate" when every row already existed.
+ */
+export async function emitNotificationEvents(
+  admin: DbClient,
+  inputs: readonly NotificationEventInput[],
+): Promise<NotificationWriteOutcome> {
+  if (inputs.length === 0) return { kind: "duplicate" };
+  if (isNotificationStoreWriteBlocked()) {
+    return { kind: "write_blocked", code: INSUFFICIENT_PRIVILEGE };
+  }
+  try {
+    const { data, error } = await admin
+      .from("notification_events")
+      .upsert(inputs.map(notificationEventRow) as never, {
+        onConflict: NOTIFICATION_DEDUPE_CONFLICT,
+        ignoreDuplicates: true,
+      })
+      .select("id");
+    if (!error) {
+      return Array.isArray(data) && data.length === 0 ? { kind: "duplicate" } : { kind: "written" };
+    }
+    if (error.code === UNIQUE_VIOLATION) return { kind: "duplicate" };
+    if (error.code && FEATURE_ABSENT_CODES.has(error.code)) {
+      return { kind: "feature_unavailable" };
+    }
+    if (error.code === INSUFFICIENT_PRIVILEGE) {
+      storeWriteBlockedUntil = Date.now() + STORE_WRITE_BLOCKED_TTL_MS;
       return { kind: "write_blocked", code: INSUFFICIENT_PRIVILEGE };
     }
     return { kind: "unexpected_error", code: error.code ?? "unknown" };
