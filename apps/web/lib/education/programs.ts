@@ -194,16 +194,30 @@ async function readCohorts(supabase: SupabaseClient, programIds: readonly string
   return query(`${COHORT_COLUMNS}, education_cohort_members(profile_id, status)`);
 }
 
-export async function readInstitutionPrograms(organizationId: string): Promise<InstitutionProgramsRead> {
-  const supabase = await createClient();
-
-  const programsRes = await asAny(supabase)
+/**
+ * The institution's live programmes, oldest first, at most 100 — ONE query
+ * shape for the programmes section and for the brief's request count, so the
+ * count never covers programmes the page does not show (or the reverse).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function readActivePrograms(supabase: SupabaseClient, organizationId: string, columns: string): Promise<any> {
+  return asAny(supabase)
     .from("education_programs")
-    .select("id, name, target_profession_slug, education_type_slug, description, archived_at")
+    .select(columns)
     .eq("organization_id", organizationId)
     .is("archived_at", null)
     .order("created_at", { ascending: true })
     .limit(100);
+}
+
+export async function readInstitutionPrograms(organizationId: string): Promise<InstitutionProgramsRead> {
+  const supabase = await createClient();
+
+  const programsRes = await readActivePrograms(
+    supabase,
+    organizationId,
+    "id, name, target_profession_slug, education_type_slug, description, archived_at",
+  );
   if (programsRes.error) {
     return { status: "unavailable" };
   }
@@ -313,23 +327,14 @@ export async function countOpenCohortJoinRequests(organizationId: string): Promi
   try {
     const supabase = await createClient();
     const [programsRes, deciderRes] = await Promise.all([
-      asAny(supabase)
-        .from("education_programs")
-        .select("id")
-        .eq("organization_id", organizationId)
-        .is("archived_at", null)
-        .limit(100),
+      readActivePrograms(supabase, organizationId, "id"),
       asAny(supabase).rpc("is_education_cohort_internal_decider_v1", { p_org: organizationId }),
     ]);
     if (programsRes.error || deciderRes.error || deciderRes.data !== true) return null;
     const programIds = ((programsRes.data ?? []) as Array<{ id: string }>).map((p) => String(p.id));
     if (programIds.length === 0) return 0;
-    const cohortsRes = await asAny(supabase)
-      .from("education_cohorts")
-      .select("id, education_cohort_members(status)")
-      .in("program_id", programIds)
-      .is("archived_at", null)
-      .limit(300);
+    // The page's own cohort read: same order, same 300 limit, same fallback.
+    const cohortsRes = await readCohorts(supabase, programIds);
     if (cohortsRes.error) return null;
     return countRequestedMembers((cohortsRes.data ?? []) as Array<Record<string, unknown>>);
   } catch {

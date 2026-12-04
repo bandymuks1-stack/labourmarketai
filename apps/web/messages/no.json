@@ -4529,6 +4529,7 @@
       "moveFailed": "Flyttingen mislyktes — ingenting endret.",
       "chipMovePrefix": "Flytt til",
       "briefInvitations": "{who} {count, plural, one {har invitert deg (# invitasjon)} other {har invitert deg (# invitasjoner)}}.",
+      "briefEduJoinRequests": "{count, plural, one {# forespørsel om å bli med i en gruppe venter} other {# forespørsler om å bli med i en gruppe venter}} på svaret ditt.",
       "chipInvitations": "Invitasjoner",
       "invitationSomeone": "Noen",
       "invitationsIntro": "Invitasjoner til deg: {count}.",

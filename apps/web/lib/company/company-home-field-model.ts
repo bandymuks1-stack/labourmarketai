@@ -267,6 +267,18 @@ export function deriveHomeOffers(input: {
  * with no page equivalent yields `null` and the chip is not shown — the
  * line stays, because the fact is real; only the shortcut is missing.
  */
+/**
+ * The bare `#anchor` when a chip's href points at a section of the company
+ * home itself (`/dashboard/company#id`), else null. Only then may the chip be
+ * a plain in-page `<a>`; a hash on ANOTHER page (`/dashboard/company/education
+ * ?view=programs#...`, `/dashboard/company/partners#...`) must keep its whole
+ * path, otherwise stripping the prefix sends the reader to a non-existent page.
+ */
+export function attentionChipInPageAnchor(href: string): string | null {
+  const home = "/dashboard/company";
+  return href.startsWith(`${home}#`) ? href.slice(home.length) : null;
+}
+
 export function attentionChipHref(chipId: string): string | null {
   if (chipId.startsWith("link:")) {
     const path = chipId.slice("link:".length);

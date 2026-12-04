@@ -4529,6 +4529,7 @@
       "moveFailed": "Liigutamine ebaõnnestus — midagi ei muutunud.",
       "chipMovePrefix": "Liiguta projekti",
       "briefInvitations": "{who} {count, plural, one {kutsus teid (# kutse)} other {kutsus teid (# kutset)}}.",
+      "briefEduJoinRequests": "{count, plural, one {# taotlus rühmaga liitumiseks ootab} other {# taotlust rühmaga liitumiseks ootavad}} teie vastust.",
       "chipInvitations": "Kutsed",
       "invitationSomeone": "Keegi",
       "invitationsIntro": "Sulle adresseeritud kutsed: {count}.",

@@ -4529,6 +4529,7 @@
       "moveFailed": "Pārcelt neizdevās — nekas nemainījās.",
       "chipMovePrefix": "Pārcelt uz",
       "briefInvitations": "{who} {count, plural, one {aicina jūs (# ielūgums)} other {aicina jūs (# ielūgumi)}}.",
+      "briefEduJoinRequests": "{count, plural, zero {# pieteikumi pievienoties grupai gaida} one {# pieteikums pievienoties grupai gaida} other {# pieteikumi pievienoties grupai gaida}} jūsu atbildi.",
       "chipInvitations": "Ielūgumi",
       "invitationSomeone": "Kāds",
       "invitationsIntro": "Jums adresētie ielūgumi: {count}.",
