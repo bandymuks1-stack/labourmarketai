@@ -1,9 +1,11 @@
 -- ROLLBACK: restore the exact 20261127120000 search_public_vacancy_previews_v1 body.
--- No row, column or grant changes. Refuses to overwrite a revision other than 20261204120000.
+-- No row, column or grant changes. Refuses to overwrite any revision other than 20261204120000:
+-- md5(pg_get_functiondef(...)) of the live function must equal the md5 of the definition the
+-- forward migration installs (faf612bdb41bcd5ca3f8555f7a3d5f5f), the same expression the forward
+-- migration's own guard uses. After this rollback the md5 is f43b4c015df6b16adaa4b71edc39b20c again.
 DO $guard$
 BEGIN
-  IF position('Page on the index, then join (2026-12-04)' in
-      (select p.prosrc from pg_proc p where p.oid = 'public.search_public_vacancy_previews_v1(text,text,integer,integer)'::regprocedure)) = 0 THEN
+  IF md5(pg_get_functiondef('public.search_public_vacancy_previews_v1(text,text,integer,integer)'::regprocedure)) <> 'faf612bdb41bcd5ca3f8555f7a3d5f5f' THEN
     RAISE EXCEPTION 'search_public_vacancy_previews_v1 is not the 20261204120000 revision; review required';
   END IF;
 END
