@@ -9,8 +9,10 @@ import { readHeldProfileRoles } from "@/lib/auth/profile-roles";
 import { toActiveLocale } from "@/lib/i18n/config";
 import {
   acceptInvitationAction,
+  acceptInvitationByIdAction,
   declineInvitationAction,
 } from "@/lib/invitations/actions";
+import { readMyInvitationRecord } from "@/lib/invitations/my-decision";
 import {
   renewExpiredReferral,
   renewalDeps,
@@ -114,6 +116,50 @@ export async function acceptInviteFormAction(formData: FormData): Promise<void> 
       proposedRole,
     });
     redirect(`/${locale}${destination}?notice=invitation_accepted`);
+  }
+  redirect(
+    `${invitePath(locale, token)}?notice=${encodeURIComponent(
+      result.status === "ok" ? result.outcome : "error",
+    )}`,
+  );
+}
+
+/**
+ * ACCEPT A LAPSED LINK THE PERSON REGISTERED FOR IN TIME (review round 3,
+ * 2026-12-04). The page offers it only when `invitation_registered_in_time_v1`
+ * is true for the signed-in caller and THIS link's invitation. The form
+ * carries the TOKEN only: the invitation id is read again here from the
+ * signed-in preview of that token (which carries it only for the link's own
+ * addressee), so a forged form can never point the accept at another
+ * invitation. The accept is the SAME by-id door the Network list uses
+ * (`acceptInvitationByIdAction` -> accept_invitation_by_id_v2), which
+ * re-checks the rule under its locks.
+ */
+export async function acceptRegisteredInTimeFormAction(formData: FormData): Promise<void> {
+  const token = String(formData.get("token") ?? "");
+  const locale = toActiveLocale(String(formData.get("locale") ?? ""));
+  if (!token) redirect(`/${locale}/dashboard`);
+  const record = await readMyInvitationRecord(token);
+  const invitationId = record?.invitationId ?? null;
+  if (!invitationId) {
+    redirect(`${invitePath(locale, token)}?notice=expired`);
+  }
+  const result = await acceptInvitationByIdAction({
+    invitationId,
+    locale,
+    noticeSurface: "invite_page",
+  });
+  if (result.status === "not-authed") {
+    redirect(loginNext(locale, token));
+  }
+  if (result.status === "needs-migration") {
+    redirect(`${invitePath(locale, token)}?notice=not_enabled`);
+  }
+  if (result.status === "ok" && result.outcome === "accepted") {
+    if (record?.hasDeclaredContext) {
+      redirect(`${invitePath(locale, token)}?notice=referral_accepted`);
+    }
+    redirect(`/${locale}${acceptedDestination({ invitationType: "join_platform" })}?notice=invitation_accepted`);
   }
   redirect(
     `${invitePath(locale, token)}?notice=${encodeURIComponent(

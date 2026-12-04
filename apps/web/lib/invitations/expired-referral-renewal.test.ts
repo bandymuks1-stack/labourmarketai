@@ -199,7 +199,9 @@ describe("P3.1 renewal — the page action answers the same for every outcome", 
       vi.resetModules();
     }
     expect(new Set(urls)).toEqual(new Set([`/lt/invite/${OLD_TOKEN}?notice=renew_requested`]));
-  });
+    // Three cold imports of the page-action module graph (resetModules between
+    // them): ~4.5 s locally already before 2026-12-04, at the 5 s default.
+  }, 20_000);
 
   it("the response does not wait for the renewal (no timing signal)", async () => {
     vi.resetModules();

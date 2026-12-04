@@ -34,6 +34,7 @@ import {
   INTENT_IDENTITY,
   asksForCurrentEducation,
   identitiesForIntents,
+  adoptableLegacyTabDraft,
   nextPathForIntents,
   restoredOnboardingDraft,
   type FirstRunIntent,
@@ -65,21 +66,27 @@ function onboardingDraftStore(accountKey: string | null): { store: Storage; key:
     ? { store: window.localStorage, key: `${ONBOARDING_DRAFT_KEY}:${accountKey}` }
     : { store: window.sessionStorage, key: ONBOARDING_DRAFT_KEY };
 }
-/** THE TAB DRAFT FROM BEFORE THE PER-ACCOUNT KEY, moved once: a person who
- *  was mid-onboarding when this shipped keeps their place. Read from this
- *  tab's sessionStorage only when the account has no draft of its own yet,
- *  written under the account key, then removed from the tab. */
-function adoptLegacyTabDraft(store: Storage, key: string): string | null {
+/** THE TAB DRAFT FROM BEFORE THE PER-ACCOUNT KEY (review round 3). Read
+ *  from this tab's sessionStorage only when the account has no draft of its
+ *  own yet, and always removed from the tab. It is moved under the account
+ *  key ONLY when it names this account as its owner
+ *  (`adoptableLegacyTabDraft`): a tab draft without an owner may have been
+ *  written by another person signed in on this tab, and the tab stores no
+ *  earlier session user to compare with, so it is discarded - one account's
+ *  roles, country and professions never seed another account's onboarding. */
+function adoptLegacyTabDraft(store: Storage, key: string, accountKey: string): string | null {
   const legacy = window.sessionStorage.getItem(ONBOARDING_DRAFT_KEY);
   if (!legacy) return null;
-  store.setItem(key, legacy);
   window.sessionStorage.removeItem(ONBOARDING_DRAFT_KEY);
-  return legacy;
+  const owned = adoptableLegacyTabDraft(legacy, accountKey);
+  if (!owned) return null;
+  store.setItem(key, owned);
+  return owned;
 }
 function readOnboardingDraft(accountKey: string | null): OnboardingDraft | null {
   try {
     const { store, key } = onboardingDraftStore(accountKey);
-    const raw = store.getItem(key) ?? (accountKey ? adoptLegacyTabDraft(store, key) : null);
+    const raw = store.getItem(key) ?? (accountKey ? adoptLegacyTabDraft(store, key, accountKey) : null);
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<OnboardingDraft>;
     if (!Array.isArray(d.intents) || (d.step !== 1 && d.step !== 2)) return null;

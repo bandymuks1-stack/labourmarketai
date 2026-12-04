@@ -491,6 +491,19 @@ export function inviteTokenFromNextPath(next: string | null | undefined): string
 }
 
 /**
+ * Does `next` point at an invitation LINK at all (2026-12-04, review round 3)?
+ * Looser than `inviteTokenFromNextPath` on purpose: a sign-in that came from a
+ * specific link must never fall back to "the invitation addressed to me",
+ * even when the token in it cannot be read (a query string, a malformed
+ * token). Pure.
+ */
+export function nextNamesInviteLink(next: string | null | undefined): boolean {
+  if (!next) return false;
+  const path = next.trim().split(/[?#]/)[0] ?? "";
+  return /(^|\/)invite\//.test(path);
+}
+
+/**
  * Whether an addressed invitation CANONICALLY implies worker (person)
  * onboarding, so the first-run role picker is redundant. Deliberately narrow:
  * only an external-source referral of a person (the source's own consent notice

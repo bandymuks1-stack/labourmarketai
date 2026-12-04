@@ -37,18 +37,24 @@
 --     VERIFIED now (session_email_verified_v1 - the existing mailbox-proof
 --     boundary; an unverified account sees nothing);
 --   * the caller's account was created BEFORE the referral's expires_at
---     (registered while it was live), AND either
---       - the account was created AFTER the referral was issued (the
---         account was opened for it), or
---       - the account already existed, and its proof of THIS address is
---         older than the referral's expires_at: the earliest
---         email_verifications_v1.verified_at for the address (insert-once:
---         every writer does `on conflict do nothing`), or the creation of
---         the Google / LinkedIn identity that carries it verified.
---     Why: an address can change hands. Who held the mailbox when the
---     referral was issued is not knowable; a proof made only after the
---     referral lapsed, on an account that predates it, is exactly the case
---     where the holder may have changed, so it does not revive the row;
+--     (registered while it was live), AND - for EVERY account, whenever it
+--     was opened - the account holds a PROOF OF THIS ADDRESS older than the
+--     referral's expires_at. The earliest of:
+--       - email_verifications_v1.verified_at for the address (insert-once:
+--         every writer does `on conflict do nothing`; the mailbox proof);
+--       - the creation of the Google / LinkedIn identity that carries the
+--         address verified;
+--       - the creation of the account's e-mail identity (the signup) that
+--         carries the address, only when the account never requested an
+--         e-mail change (auth.users.email_change_sent_at is null): a
+--         completed change rewrites that identity's address and keeps its
+--         creation time, so after any change the e-mail identity proves
+--         nothing and only the mailbox proof counts.
+--     Why: an address can change hands. An account opened while the referral
+--     was live under ANOTHER address, which proves the invited (reassigned)
+--     mailbox only after the lapse, never revives the referral and never
+--     sees the declared context (review round 3: the former "account opened
+--     after the referral was issued" shortcut admitted exactly that case);
 --   * the caller had not finished onboarding while it was live (onboarded_at
 --     null, or on/after expires_at) - a person who finished in time had their
 --     acceptance moment, and is not offered a lapsed row again;
@@ -86,7 +92,21 @@
 --     accept_invitation_apply_v2 makes for join_platform (acceptance row
 --     'none', use_count/status/accepted_at, audit 'accept_invitation_v2'
 --     with "registered_in_time": true and "previous_status"). Two concurrent
---     requests serialize on the lock; the second sees the first's acceptance.
+--     requests for the same row serialize on the row lock; the second sees
+--     the first's acceptance.
+--     ONE PARTNER, ONE ACCEPTANCE AT A TIME: before either path, an
+--     acceptance of a partner join_platform row takes a transaction advisory
+--     lock per (addressee address, partner slug). Two concurrent revivals of
+--     two lapsed referrals from the same partner (different rows) therefore
+--     run one after the other, and the second one's sibling check sees the
+--     first one's committed acceptance and refuses. A live acceptance of the
+--     same partner takes the same lock, so a revival never races past it
+--     either. The live path gets the lock ONLY (no new refusal): a sibling
+--     refusal there would make this by-id door answer differently from the
+--     token door (accept_invitation_v2 -> the same shared core) for the very
+--     same live row; one acceptance rule, one owner (accept_invitation_apply_v2).
+--     The app never auto-accepts a live row the database marks
+--     same_source_accepted.
 --     Every other case goes to accept_invitation_apply_v2 unchanged.
 --
 -- PRIVILEGES: authenticated EXECUTE on the new predicate; anon/public none.
@@ -123,21 +143,26 @@ as $$
        and lower(i.invited_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
        and public.session_email_verified_v1()
        and u.created_at < i.expires_at
-       and (
-             u.created_at > i.created_at
-             or least(
-                  (select min(v.verified_at)
-                     from public.email_verifications_v1 v
-                    where v.profile_id = u.id
-                      and v.email = lower(i.invited_email)),
-                  (select min(ai.created_at)
-                     from auth.identities ai
-                    where ai.user_id = u.id
-                      and ai.provider in ('google', 'linkedin_oidc')
-                      and lower(coalesce(ai.identity_data ->> 'email', '')) = lower(i.invited_email)
-                      and (ai.identity_data ->> 'email_verified') = 'true')
-                ) < i.expires_at
-           )
+       -- PROOF OF THE INVITED ADDRESS BEFORE THE LAPSE (every account; see
+       -- the header). least() skips nulls; no proof at all -> null -> false.
+       and least(
+             (select min(v.verified_at)
+                from public.email_verifications_v1 v
+               where v.profile_id = u.id
+                 and v.email = lower(i.invited_email)),
+             (select min(ai.created_at)
+                from auth.identities ai
+               where ai.user_id = u.id
+                 and ai.provider in ('google', 'linkedin_oidc')
+                 and lower(coalesce(ai.identity_data ->> 'email', '')) = lower(i.invited_email)
+                 and (ai.identity_data ->> 'email_verified') = 'true'),
+             (select min(ai.created_at)
+                from auth.identities ai
+               where ai.user_id = u.id
+                 and ai.provider = 'email'
+                 and lower(coalesce(ai.identity_data ->> 'email', '')) = lower(i.invited_email)
+                 and u.email_change_sent_at is null)
+           ) < i.expires_at
        and (p.onboarded_at is null or p.onboarded_at >= i.expires_at)
        and not exists (
              select 1
@@ -343,6 +368,8 @@ declare
   uid uuid := auth.uid();
   v_email text := lower(coalesce(auth.jwt() ->> 'email', ''));
   v_invited text;
+  v_type text;
+  v_slug text;
   v_row public.invitations%rowtype;
   v_prior public.invitation_acceptances%rowtype;
   v_locked boolean := false;
@@ -354,10 +381,25 @@ begin
   if not public.session_email_verified_v1() then
     return jsonb_build_object('outcome', 'email_unverified');
   end if;
-  select lower(invited_email) into v_invited from public.invitations
+  select lower(invited_email), invitation_type, external_source_slug
+    into v_invited, v_type, v_slug
+    from public.invitations
    where id = p_invitation_id;
   if not found or v_invited is null or v_email = '' or v_invited <> v_email then
     return jsonb_build_object('outcome', 'not_found');
+  end if;
+  -- ONE PARTNER, ONE ACCEPTANCE AT A TIME (20261204070000, review round 3):
+  -- every acceptance of a partner join_platform referral by this addressee
+  -- (revived below, or live through the shared core) serializes on one
+  -- transaction lock per (address, partner). Two referrals from the same
+  -- partner lock DIFFERENT rows, so the row lock alone let two concurrent
+  -- revivals both pass the sibling check and both commit. The rule below
+  -- runs AFTER this lock, in a new statement snapshot (READ COMMITTED), so it
+  -- sees a sibling acceptance the other transaction committed. The live path
+  -- only waits on the lock: its outcome stays exactly the shared core's.
+  if v_type = 'join_platform' and v_slug is not null then
+    perform pg_advisory_xact_lock(
+      hashtextextended('invitation_partner_accept:' || v_email || ':' || v_slug, 0));
   end if;
   -- REGISTERED IN TIME (20261204070000): a partner join_platform referral
   -- past its date whose verified addressee created the account while it was

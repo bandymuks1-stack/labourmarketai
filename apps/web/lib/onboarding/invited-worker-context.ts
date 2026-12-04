@@ -5,6 +5,7 @@ import {
   invitationImpliesWorkerContext,
   invitationJoinsExistingOrganization,
   inviteTokenFromNextPath,
+  nextNamesInviteLink,
   pickAddressedJoinPlatform,
   tokenInvitationLapsed,
 } from "@/lib/invitations/model";
@@ -128,7 +129,7 @@ async function resolveLapsedTokenInvitation(
   ownId: string | null,
   preview: { readonly invitationType: string; readonly externalSourceSlug: string | null },
 ): Promise<InvitedWorkerContext> {
-  if (ownId && (await registeredInTime(ownId))) {
+  if (ownId && (await invitationRegisteredInTime(ownId))) {
     return addressedContext({
       id: ownId,
       invitationType: preview.invitationType,
@@ -148,7 +149,7 @@ async function resolveLapsedTokenInvitation(
 
 /** The database's rule for ONE invitation and the signed-in caller (migration
  *  20261204070000). False on any failure: an unread answer revives nothing. */
-async function registeredInTime(invitationId: string): Promise<boolean> {
+export async function invitationRegisteredInTime(invitationId: string): Promise<boolean> {
   try {
     const supabase = await createClient();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- RPC not in the generated types yet
@@ -206,14 +207,21 @@ function reasonCode(value: string): string {
   return v.length > 0 ? v : "unknown";
 }
 
-/** May a SIGN-IN accept this invitation (review M1)? Pure; see above. */
+/** May a SIGN-IN accept this invitation (review M1)? Pure; see above.
+ *  `ownLapsedLink`: the invitation is the sign-in link's OWN lapsed partner
+ *  referral, which the database already found registered in time
+ *  (`invitation_registered_in_time_v1`: account and proof of the address
+ *  before its date) - a stricter test than the account-age comparison below,
+ *  which needs the creation time a token preview does not carry. */
 export function signInMayAccept(
   invited: InvitedWorkerContext,
   accountCreatedAt: string | null | undefined,
+  opts: { readonly ownLapsedLink?: boolean } = {},
 ): boolean {
   if (invited.inviteToken !== null || !invited.addressedInvitationId) return false;
   if (invited.invitationType !== "join_platform") return false;
   if (!invited.externalSourceSlug) return false;
+  if (opts.ownLapsedLink === true) return true;
   const invitedAt = Date.parse(invited.invitationCreatedAt ?? "");
   const accountAt = Date.parse(accountCreatedAt ?? "");
   if (!Number.isFinite(invitedAt) || !Number.isFinite(accountAt)) return false;
@@ -227,11 +235,16 @@ export async function acceptInvitedInvitation(
     readonly surface: InvitedAcceptanceSurface;
     /** `login` only: the account's creation time (auth.users.created_at). */
     readonly accountCreatedAt?: string | null;
+    /** `login` only: the sign-in link's own lapsed referral (signInMayAccept). */
+    readonly ownLapsedLink?: boolean;
   },
 ): Promise<InvitedAcceptance> {
   const byToken = invited.inviteToken !== null;
   if (!byToken && !invited.addressedInvitationId) return { kind: "none" };
-  if (opts.surface === "login" && !signInMayAccept(invited, opts.accountCreatedAt)) {
+  if (
+    opts.surface === "login" &&
+    !signInMayAccept(invited, opts.accountCreatedAt, { ownLapsedLink: opts.ownLapsedLink === true })
+  ) {
     return { kind: "none" };
   }
   let result: InvitedAcceptance;
@@ -280,13 +293,35 @@ export async function acceptInvitedInvitation(
  * onboarding). Never through the token in `?next=` (that page keeps its own
  * accept button): only the one partner `join_platform` invitation addressed
  * to the verified address and created before the account (`signInMayAccept`).
+ *
+ * A SIGN-IN FROM A SPECIFIC LINK (`nextPath` names an invitation link; review
+ * round 3, 2026-12-04): only THAT link's invitation is ever considered. A live
+ * link is answered on its own page (nothing is accepted here); a lapsed one
+ * is accepted only when it is the caller's own partner referral the database
+ * finds registered in time (`resolveInvitedWorkerContext` asks for that id
+ * only). Another invitation addressed to the person is never accepted in its
+ * place - before, the retry ignored the link and could accept referral B for
+ * a person who signed in from expired referral A.
  * Never throws.
  */
 export async function retryInvitedAcceptanceAtSignIn(
   locale: string,
   accountCreatedAt: string | null | undefined,
+  nextPath: string | null = null,
 ): Promise<InvitedAcceptance> {
   try {
+    if (nextNamesInviteLink(nextPath)) {
+      if (!inviteTokenFromNextPath(nextPath)) return { kind: "none" };
+      const invited = await resolveInvitedWorkerContext(nextPath);
+      // Set only for the link's OWN lapsed, registered-in-time referral.
+      if (invited.inviteToken !== null || !invited.addressedInvitationId) return { kind: "none" };
+      return await acceptInvitedInvitation(invited, {
+        locale,
+        surface: "login",
+        accountCreatedAt,
+        ownLapsedLink: true,
+      });
+    }
     const invited = await resolveInvitedWorkerContext(null);
     return await acceptInvitedInvitation(invited, { locale, surface: "login", accountCreatedAt });
   } catch {

@@ -345,8 +345,9 @@ export async function GET(
     // onboarding finish, or an address proved only now (the mailbox-proof
     // return lands here) — gets it accepted through the same server helper.
     // Only a partner join_platform referral addressed to the verified address
-    // and older than the account; never throws, never blocks sign-in.
-    await retryInvitedAcceptanceAtSignIn(landingLocale, user.created_at ?? null);
+    // and older than the account; never throws, never blocks sign-in. A
+    // sign-in from an invitation LINK considers only that link's invitation.
+    await retryInvitedAcceptanceAtSignIn(landingLocale, user.created_at ?? null, nextParam ?? null);
 
     // A `next` value carrying its OWN locale prefix is an explicit deep link
     // and keeps it; a bare path gets the landing locale prefixed.

@@ -183,3 +183,23 @@ export function restoredOnboardingDraft(
     professions: draft.professions,
   };
 }
+
+/**
+ * MAY THIS TAB'S OLD ONBOARDING DRAFT BECOME THIS ACCOUNT'S (review round 3,
+ * 2026-12-04)? PURE. Only a draft that names this account's opaque key as its
+ * `owner` is adopted (returned unchanged); a draft with no owner, another
+ * owner, or that does not parse is not (null) - the caller discards it. A
+ * tab draft carries no owner unless it says so, and the tab keeps no earlier
+ * session user to compare with: another person's draft on a shared device
+ * must never fill this account's onboarding.
+ */
+export function adoptableLegacyTabDraft(raw: string | null, accountKey: string): string | null {
+  if (!raw || !accountKey) return null;
+  try {
+    const d = JSON.parse(raw) as unknown;
+    if (!d || typeof d !== "object") return null;
+    return (d as { owner?: unknown }).owner === accountKey ? raw : null;
+  } catch {
+    return null;
+  }
+}

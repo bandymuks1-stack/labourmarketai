@@ -41,6 +41,8 @@ import {
   acceptInvitedInvitation,
   resolveInvitedWorkerContext,
   retryInvitedAcceptanceAtSignIn,
+  signInMayAccept,
+  type InvitedWorkerContext,
 } from "./invited-worker-context";
 
 const TOKEN = "AbCdEfGhIjKlMnOpQrStUv0123456789_-xyzXYZab";
@@ -300,5 +302,85 @@ describe("a LAPSED link accepts only its OWN invitation, never another one (revi
     // (which could create a second company) is skipped.
     expect(invited).toMatchObject({ inviteToken: TOKEN, workerImplied: true });
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("a SIGN-IN from a specific link considers only that link (review round 3, 2026-12-04)", () => {
+  const ACCOUNT = "2026-10-20T00:00:00Z";
+  function lapsedPreview() {
+    preview.mockResolvedValue({
+      kind: "ok",
+      preview: {
+        invitationType: "join_platform",
+        externalSourceSlug: "nonstop",
+        organizationName: null,
+        status: "expired",
+        expiresAt: "2026-11-01T00:00:00Z",
+      },
+    });
+  }
+
+  it("expired link A, not registered in time, with referral B on my list: NOTHING is accepted", async () => {
+    lapsedPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "own-a" });
+    rpc.mockResolvedValue({ data: false, error: null });
+    mine([{ id: "b", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z" }]);
+    expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+    expect(acceptByToken).not.toHaveBeenCalled();
+    expect(listMine).not.toHaveBeenCalled();
+  });
+
+  it("expired link A, registered in time: only A is accepted, by id", async () => {
+    lapsedPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "own-a" });
+    rpc.mockResolvedValue({ data: true, error: null });
+    mine([{ id: "b", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z" }]);
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT);
+    expect(r.kind).toBe("accepted");
+    expect(acceptById).toHaveBeenCalledTimes(1);
+    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "own-a" }));
+    expect(listMine).not.toHaveBeenCalled();
+  });
+
+  it("a LIVE link accepts nothing at sign-in (its page has the button), and B is not taken either", async () => {
+    partnerPreview();
+    mine([{ id: "b", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z" }]);
+    expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+    expect(acceptByToken).not.toHaveBeenCalled();
+  });
+
+  it("a link whose token cannot be read accepts nothing (no fallback to my list)", async () => {
+    mine([{ id: "b", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z" }]);
+    expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, "/en/invite/short")).toEqual({ kind: "none" });
+    expect(listMine).not.toHaveBeenCalled();
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+
+  it("without a link the addressed retry is unchanged", async () => {
+    mine([{ id: "b", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z" }]);
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    expect((await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, "/en/dashboard")).kind).toBe("accepted");
+    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "b" }));
+  });
+
+  const ctx = (over: Partial<InvitedWorkerContext> = {}): InvitedWorkerContext => ({
+    inviteToken: null,
+    addressedInvitationId: "inv-a",
+    invitationType: "join_platform",
+    externalSourceSlug: "nonstop",
+    invitationCreatedAt: null,
+    workerImplied: true,
+    ...over,
+  });
+  it("signInMayAccept: the own-lapsed-link flag skips only the account-age comparison", () => {
+    expect(signInMayAccept(ctx(), ACCOUNT)).toBe(false);
+    expect(signInMayAccept(ctx(), ACCOUNT, { ownLapsedLink: true })).toBe(true);
+    expect(signInMayAccept(ctx({ inviteToken: "tok" }), null, { ownLapsedLink: true })).toBe(false);
+    expect(signInMayAccept(ctx({ externalSourceSlug: null }), null, { ownLapsedLink: true })).toBe(false);
+    expect(signInMayAccept(ctx({ invitationType: "join_team" }), null, { ownLapsedLink: true })).toBe(false);
+    expect(signInMayAccept(ctx({ addressedInvitationId: null }), null, { ownLapsedLink: true })).toBe(false);
   });
 });

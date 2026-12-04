@@ -711,7 +711,8 @@ describe("auth/callback route — invitation acceptance retry at sign-in", () =>
       params: Promise.resolve({ locale: "en" }),
     });
     expect(retryMock).toHaveBeenCalledTimes(1);
-    expect(retryMock.mock.calls[0]).toEqual(["en", "2026-11-10T10:30:00Z"]);
+    // The link travels too: a sign-in from a link considers only that link (review round 3).
+    expect(retryMock.mock.calls[0]).toEqual(["en", "2026-11-10T10:30:00Z", invite]);
     expect(new URL(res.headers.get("location")!).pathname).toBe(invite);
   });
 

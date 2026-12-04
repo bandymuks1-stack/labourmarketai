@@ -6,6 +6,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
   acceptInviteFormAction,
+  acceptRegisteredInTimeFormAction,
   declineInviteFormAction,
   renewInviteFormAction,
   startInviteFormAction,
@@ -20,7 +21,9 @@ import {
   splitWrittenProfessions,
   isAgencyClientInvitation,
   maskEmail,
+  tokenInvitationLapsed,
 } from "@/lib/invitations/model";
+import { invitationRegisteredInTime } from "@/lib/onboarding/invited-worker-context";
 import { ReferralContextReview } from "@/components/app/referral-context-review";
 import { loadReferralReviewLabels } from "@/lib/invitations/referral-review-labels";
 import {
@@ -452,18 +455,31 @@ export default async function InvitePage({
   const status = preview.status ?? "pending";
   const myDecision = preview.my_decision ?? null;
   const maxUses = preview.max_uses ?? 1;
+  // PAST ITS DATE (review round 3, 2026-12-04): expired, or still pending
+  // past expires_at. The token door would only mark it expired, so it is
+  // closed - unless the database finds it the caller's own partner referral
+  // they registered for in time (invitation_registered_in_time_v1, asked for
+  // THIS id only): then the same by-id accept the Network list offers.
+  const lapsed =
+    myDecision !== "accepted" &&
+    myDecision !== "declined" &&
+    tokenInvitationLapsed({ status, expiresAt: preview.expires_at ?? null });
+  const revivable =
+    lapsed && preview.invitation_id ? await invitationRegisteredInTime(preview.invitation_id) : false;
   // A campaign link stays open for others after MY answer; my own answer is
   // what closes it for me.
   const closed =
-    status !== "pending" || myDecision === "accepted" || myDecision === "declined";
+    status !== "pending" || lapsed || myDecision === "accepted" || myDecision === "declined";
   const closedKey =
     myDecision === "accepted"
       ? "accepted"
       : myDecision === "declined"
         ? "declined"
-        : status === "accepted" && maxUses > 1
-          ? "exhausted"
-          : status;
+        : lapsed
+          ? "expired"
+          : status === "accepted" && maxUses > 1
+            ? "exhausted"
+            : status;
   const relationshipSlug = preview.relationship_slug ?? null;
   const showReviewNotice =
     !closed &&
@@ -632,6 +648,18 @@ export default async function InvitePage({
             {t("acceptedByYou.continue")}
           </Link>
         </div>
+      ) : revivable ? (
+        <form action={acceptRegisteredInTimeFormAction}>
+          <input type="hidden" name="token" value={token} />
+          <input type="hidden" name="locale" value={locale} />
+          <button
+            type="submit"
+            data-testid="invite-accept-registered-in-time"
+            className="inline-flex min-h-11 items-center rounded-md bg-gradient-cta px-5 py-2 text-sm font-semibold text-text-on-brand transition-opacity hover:opacity-90"
+          >
+            {t("accept")}
+          </button>
+        </form>
       ) : closed ? (
         <div className="flex flex-col gap-3">
           <p

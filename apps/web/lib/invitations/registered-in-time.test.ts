@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { restoredOnboardingDraft } from "@/lib/onboarding/first-run-intent";
+import { adoptableLegacyTabDraft, restoredOnboardingDraft } from "@/lib/onboarding/first-run-intent";
 
-import { pickAddressedJoinPlatform, tokenInvitationLapsed } from "./model";
+import { nextNamesInviteLink, pickAddressedJoinPlatform, tokenInvitationLapsed } from "./model";
 
 /**
  * REGISTERED IN TIME (registration continuity, 2026-12-04).
@@ -189,11 +189,17 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(helper).toMatch(/join auth\.users u on u\.id = auth\.uid\(\)/);
   });
 
-  it("a mailbox proof made only after the referral lapsed, on an older account, revives nothing", () => {
-    expect(helper).toMatch(/u\.created_at > i\.created_at\s+or least\(/);
+  it("EVERY account needs a proof of the invited address older than the lapse (review round 3)", () => {
+    // The former shortcut (account opened after the referral was issued) let
+    // an account opened under ANOTHER address, which proved the reassigned
+    // invited mailbox only after the lapse, revive the row.
+    expect(helper).not.toMatch(/u\.created_at > i\.created_at/);
+    expect(helper).toMatch(/and u\.created_at < i\.expires_at\s+(--[^\n]*\n\s*)*and least\(/);
     expect(helper).toMatch(/select min\(v\.verified_at\)\s+from public\.email_verifications_v1 v/);
     expect(helper).toMatch(/ai\.provider in \('google', 'linkedin_oidc'\)/);
-    expect(helper).toMatch(/\) < i\.expires_at\s+\)/);
+    // The signup identity counts only while the account never changed its address.
+    expect(helper).toMatch(/ai\.provider = 'email'\s+and lower\(coalesce\(ai\.identity_data ->> 'email', ''\)\) = lower\(i\.invited_email\)\s+and u\.email_change_sent_at is null\)/);
+    expect(helper).toMatch(/\) < i\.expires_at\s+and \(p\.onboarded_at is null/);
   });
 
   it("only a personal referral, and never behind another accepted referral of the same partner", () => {
@@ -236,6 +242,19 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(accept).toMatch(/return public\.accept_invitation_apply_v2\(p_invitation_id, uid\);/);
   });
 
+  it("one partner, one acceptance at a time: a per-(address, partner) lock before the rule (review round 3)", () => {
+    const accept = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.accept_invitation_by_id_v2"));
+    expect(accept).toMatch(
+      /if v_type = 'join_platform' and v_slug is not null then\s+perform pg_advisory_xact_lock\(\s+hashtextextended\('invitation_partner_accept:' \|\| v_email \|\| ':' \|\| v_slug, 0\)\);/,
+    );
+    // Taken before the revival rule AND before the live path delegates.
+    const lock = accept.indexOf("pg_advisory_xact_lock");
+    expect(lock).toBeLessThan(accept.indexOf("if public.invitation_registered_in_time_v1(p_invitation_id) then"));
+    expect(lock).toBeLessThan(accept.indexOf("return public.accept_invitation_apply_v2"));
+    // ...and after the addressee check: a stranger never waits on another person's lock.
+    expect(accept.indexOf("'not_found'")).toBeLessThan(lock);
+  });
+
   it("ships a rollback that restores the three functions and drops the rule", () => {
     expect(ROLLBACK).toMatch(/drop function if exists public\.invitation_registered_in_time_v1\(uuid\);/);
     expect(ROLLBACK).toMatch(/drop trigger if exists trg_profiles_onboarded_at_keep on public\.profiles;/);
@@ -275,7 +294,54 @@ describe("an expired link keeps its own invitation through sign-in (review P1)",
     const resolver = read("lib/onboarding/invited-worker-context.ts");
     expect(resolver).toMatch(/rpc\("invitation_registered_in_time_v1", \{\s*p_invitation_id: invitationId,/);
     const lapsed = resolver.slice(resolver.indexOf("async function resolveLapsedTokenInvitation"));
-    expect(lapsed.slice(0, lapsed.indexOf("async function registeredInTime"))).not.toMatch(/listInvitationsForMe/);
+    expect(lapsed.slice(0, lapsed.indexOf("export async function invitationRegisteredInTime"))).not.toMatch(/listInvitationsForMe/);
+  });
+});
+
+describe("a sign-in from a specific link never accepts another invitation (review round 3)", () => {
+  it("recognises an invitation link in next, with or without a readable token", () => {
+    expect(nextNamesInviteLink("/lt/invite/abcdefghijklmnop1234")).toBe(true);
+    expect(nextNamesInviteLink("/invite/abcdefghijklmnop1234?x=1")).toBe(true);
+    expect(nextNamesInviteLink("/en/invite/short")).toBe(true);
+    expect(nextNamesInviteLink("/en/dashboard")).toBe(false);
+    expect(nextNamesInviteLink("/en/dashboard?from=/invite/x")).toBe(false);
+    expect(nextNamesInviteLink(null)).toBe(false);
+  });
+
+  it("both sign-in doors pass the link; the retry never falls back to my list with a link", () => {
+    const resolver = read("lib/onboarding/invited-worker-context.ts");
+    const retry = resolver.slice(resolver.indexOf("export async function retryInvitedAcceptanceAtSignIn"));
+    expect(retry).toMatch(
+      /if \(nextNamesInviteLink\(nextPath\)\) \{\s*if \(!inviteTokenFromNextPath\(nextPath\)\) return \{ kind: "none" \};\s*const invited = await resolveInvitedWorkerContext\(nextPath\);/,
+    );
+    expect(retry.indexOf("resolveInvitedWorkerContext(null)")).toBeGreaterThan(retry.indexOf("nextNamesInviteLink(nextPath)"));
+    expect(read("app/[locale]/auth/callback/route.ts")).toMatch(
+      /retryInvitedAcceptanceAtSignIn\(landingLocale, user\.created_at \?\? null, nextParam \?\? null\)/,
+    );
+    expect(read("lib/invitations/signup-accept-action.ts")).toMatch(/typeof input\.next === "string" \? input\.next : null/);
+    expect(read("components/app/login-form.tsx")).toMatch(
+      /retryInvitationAcceptanceAtSignIn\(\{ locale, next: nextParam \? nextPath : null \}\)/,
+    );
+  });
+});
+
+describe("a signed-in eligible person on an expired link can accept it (review round 3)", () => {
+  const page = read("app/[locale]/invite/[token]/page.tsx");
+  it("asks the database for THIS invitation and offers the by-id accept, else the closed page", () => {
+    expect(page).toMatch(
+      /lapsed && preview\.invitation_id \? await invitationRegisteredInTime\(preview\.invitation_id\) : false;/,
+    );
+    expect(page).toMatch(/\) : revivable \? \(\s*<form action=\{acceptRegisteredInTimeFormAction\}>/);
+    expect(page.indexOf(") : revivable ? (")).toBeLessThan(page.indexOf(") : closed ? ("));
+    expect(page).toMatch(/: lapsed\s+\? "expired"/);
+  });
+  it("the action re-reads the id from the token: a forged form cannot name another invitation", () => {
+    const actions = read("lib/invitations/invite-page-actions.ts");
+    const fn = actions.slice(actions.indexOf("export async function acceptRegisteredInTimeFormAction"));
+    const body = fn.slice(0, fn.indexOf("export async function declineInviteFormAction"));
+    expect(body).toMatch(/const record = await readMyInvitationRecord\(token\);/);
+    expect(body).toMatch(/acceptInvitationByIdAction\(\{\s*invitationId,/);
+    expect(body).not.toMatch(/formData\.get\("invitationId"\)/);
   });
 });
 
@@ -292,9 +358,23 @@ describe("the trades come from the invitation the person came through (review P2
 
 describe("the saved draft at rollout (review P3)", () => {
   const wizard = read("components/app/onboarding-wizard.tsx");
-  it("the old tab draft is adopted once under the account key", () => {
-    expect(wizard).toMatch(/store\.getItem\(key\) \?\? \(accountKey \? adoptLegacyTabDraft\(store, key\) : null\)/);
-    expect(wizard).toMatch(/window\.sessionStorage\.removeItem\(ONBOARDING_DRAFT_KEY\);/);
+  it("the old tab draft is adopted under the account key ONLY when it names this account (review round 3)", () => {
+    expect(wizard).toMatch(/store\.getItem\(key\) \?\? \(accountKey \? adoptLegacyTabDraft\(store, key, accountKey\) : null\)/);
+    // Always removed from the tab, before the owner check decides.
+    const adopt = wizard.slice(wizard.indexOf("function adoptLegacyTabDraft"));
+    expect(adopt).toMatch(
+      /window\.sessionStorage\.removeItem\(ONBOARDING_DRAFT_KEY\);\s*const owned = adoptableLegacyTabDraft\(legacy, accountKey\);\s*if \(!owned\) return null;\s*store\.setItem\(key, owned\);/,
+    );
+  });
+  it("an unowned or another account's tab draft is discarded", () => {
+    const draft = (over: Record<string, unknown> = {}) => JSON.stringify({ step: 2, intents: ["hire"], country: "LT", ...over });
+    expect(adoptableLegacyTabDraft(draft(), "acct-1")).toBeNull();
+    expect(adoptableLegacyTabDraft(draft({ owner: "acct-2" }), "acct-1")).toBeNull();
+    expect(adoptableLegacyTabDraft(draft({ owner: "acct-1" }), "acct-1")).toBe(draft({ owner: "acct-1" }));
+    expect(adoptableLegacyTabDraft("not json", "acct-1")).toBeNull();
+    expect(adoptableLegacyTabDraft("null", "acct-1")).toBeNull();
+    expect(adoptableLegacyTabDraft(null, "acct-1")).toBeNull();
+    expect(adoptableLegacyTabDraft(draft({ owner: "" }), "")).toBeNull();
   });
   it("every valid catalogue profession is restored (no cap of 12)", () => {
     const restore = wizard.slice(wizard.indexOf("professions: Array.isArray(d.professions)"));

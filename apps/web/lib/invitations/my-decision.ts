@@ -13,7 +13,12 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function readMyInvitationRecord(
   token: string | null,
-): Promise<{ readonly decision: string | null; readonly invitationId: string | null } | null> {
+): Promise<{
+  readonly decision: string | null;
+  readonly invitationId: string | null;
+  /** The partner declared context about the person (preview v2 only). */
+  readonly hasDeclaredContext?: boolean;
+} | null> {
   if (!token) return null;
   try {
     const supabase = await createClient();
@@ -24,10 +29,16 @@ export async function readMyInvitationRecord(
       ({ data, error } = await db.rpc("get_invitation_preview_v1", { p_token: token }));
     }
     if (error || !data || typeof data !== "object") return null;
-    const d = data as { outcome?: unknown; my_decision?: unknown; invitation_id?: unknown };
+    const d = data as {
+      outcome?: unknown;
+      my_decision?: unknown;
+      invitation_id?: unknown;
+      has_declared_context?: unknown;
+    };
     return {
       decision: typeof d.my_decision === "string" ? d.my_decision : null,
       invitationId: d.outcome === "ok" && typeof d.invitation_id === "string" ? d.invitation_id : null,
+      hasDeclaredContext: d.has_declared_context === true,
     };
   } catch {
     return null;
