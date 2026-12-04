@@ -140,9 +140,10 @@ export function membershipOpensEmployerSurface(role: string | null | undefined):
  * Does a session ACTING in this role (`profiles.active_role`) see the
  * organization view of the Documents page — the org register — rather than
  * the worker's own documents? Only `company` and `agency`. The ONE predicate
- * for that gate: the Documents page applies it before it shows the register,
- * and the org expiry bell applies it before it picks a recipient, so a bell
- * never points someone at a register their page will not show them.
+ * for that gate, applied by the Documents page before it shows the register.
+ * It describes the CURRENT session only: the org expiry bell does not use it
+ * (a member using another workspace still gets the reminder, whose `?org=`
+ * link offers the switch).
  */
 export function activeRoleOpensOrgRegister(activeRole: string | null | undefined): boolean {
   return activeRole === "company" || activeRole === "agency";

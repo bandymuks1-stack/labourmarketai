@@ -111,10 +111,7 @@ import {
   messageReceivedEntityId,
 } from "./message-coalescing";
 import { savedSearchMatchEntityId } from "@/lib/opportunities/saved-search-alert-id";
-import {
-  activeRoleOpensOrgRegister,
-  membershipOpensEmployerSurface,
-} from "@/lib/company/role-capabilities";
+import { membershipOpensEmployerSurface } from "@/lib/company/role-capabilities";
 import { getWorkerCoreRow } from "../data/worker-core";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { buildOwnWorkerContext } from "@/lib/opportunities/worker-subject";
@@ -1613,7 +1610,6 @@ async function activeOrganizationMemberRoles(
   profileIds: readonly (string | null)[],
 ): Promise<{
   roles: Map<string, string>;
-  acting: Map<string, string | null>;
   unknown: Set<string>;
 }> {
   const ids = [...new Set(profileIds.filter((p): p is string => !!p))];
@@ -1639,48 +1635,7 @@ async function activeOrganizationMemberRoles(
       for (const id of chunk) unknown.add(id);
     }
   }
-  // The acting role is read only for profiles that hold an active membership
-  // (nobody else can open the register anyway).
-  const acting = await profileActingRoles(admin, [...roles.keys()]);
-  for (const id of acting.unknown) unknown.add(id);
-  return { roles, acting: acting.acting, unknown };
-}
-
-/**
- * The role each profile is ACTING in right now (`profiles.active_role`;
- * null = none set; absent = no profile row). The Documents page shows the
- * org register only to a session acting as `company` or `agency`
- * (`activeRoleOpensOrgRegister`), so a member acting as a worker would land
- * on the worker's own documents. Chunked like the membership read; an
- * unreadable chunk puts its ids in `unknown`. service_role holds a COLUMN
- * grant on profiles (id, active_role) — migration 20260702200000.
- */
-async function profileActingRoles(
-  admin: AdminClient,
-  profileIds: readonly string[],
-): Promise<{ acting: Map<string, string | null>; unknown: Set<string> }> {
-  const ids = [...new Set(profileIds)];
-  const acting = new Map<string, string | null>();
-  const unknown = new Set<string>();
-  for (let i = 0; i < ids.length; i += RECIPIENT_LOOKUP_CHUNK) {
-    const chunk = ids.slice(i, i + RECIPIENT_LOOKUP_CHUNK);
-    try {
-      const { data, error } = await admin
-        .from("profiles")
-        .select("id, active_role")
-        .in("id", chunk);
-      if (error) {
-        for (const id of chunk) unknown.add(id);
-        continue;
-      }
-      for (const row of (data ?? []) as { id: string | null; active_role: string | null }[]) {
-        if (row.id) acting.set(row.id, row.active_role ?? null);
-      }
-    } catch {
-      for (const id of chunk) unknown.add(id);
-    }
-  }
-  return { acting, unknown };
+  return { roles, unknown };
 }
 
 /** At most this many owners and admins hear a fallback reminder (owners
@@ -1688,50 +1643,69 @@ async function profileActingRoles(
  *  never fan out into thousands of reminders and re-checks. */
 export const FALLBACK_RECIPIENT_CAP = 10;
 
-/** How many owners, and separately how many admins, the fallback reads
- *  (oldest membership first) before the acting-role filter and the cap. */
-const FALLBACK_READ_LIMIT = 50;
+/** The page size of the fallback's owner and admin reads (oldest membership
+ *  first). Pages are read until `FALLBACK_RECIPIENT_CAP` eligible people are
+ *  found or the role is exhausted. */
+export const FALLBACK_PAGE_SIZE = 50;
 
 /** The organization's ACTIVE owners and admins — the fallback audience when
- *  neither the responsible person nor the creator can open the entry. They
- *  always read it (`manages_org_document_v1` via `org_owner_admin_v1`) and
- *  their role opens the register; the page must also show it to them, so
- *  only those ACTING as an organization (`activeRoleOpensOrgRegister`) are
- *  kept. Owners and admins are read SEPARATELY, each ordered and limited in
- *  the query, so a large admin list can never push the owners out of a
- *  limited read. Owners first, capped at `FALLBACK_RECIPIENT_CAP`,
- *  deduplicated. An unreadable owner read = none (an unreadable admin read
- *  keeps the owners); an unreadable acting role is left out. */
+ *  neither the responsible person nor the creator can open the entry. Their
+ *  membership role opens the register and reads every entry
+ *  (`manages_org_document_v1` via `org_owner_admin_v1`), whichever workspace
+ *  they are using right now: the reminder names the organization, so its link
+ *  offers the switch. Owners first, then admins, each by `created_at`, read
+ *  SEPARATELY in pages of `FALLBACK_PAGE_SIZE` so a large admin list can
+ *  never push the owners out. `isEligible` (the caller's preference gate) is
+ *  applied while paging, so the cap counts only people who will actually be
+ *  reminded: reading stops at `FALLBACK_RECIPIENT_CAP` eligible people or
+ *  when both roles are exhausted. Deduplicated. An unreadable page keeps
+ *  those already found and stops reading. */
 async function activeOrganizationOwnersAndAdmins(
   admin: AdminClient,
   organizationId: string,
+  isEligible: (profileId: string) => Promise<boolean>,
 ): Promise<string[]> {
-  const readRole = async (role: "owner" | "admin"): Promise<string[] | null> => {
+  const picked: string[] = [];
+  const seen = new Set<string>();
+  const readPage = async (
+    role: "owner" | "admin",
+    offset: number,
+  ): Promise<{ id: string | null; role: string | null }[] | null> => {
     try {
       const { data, error } = await admin
         .from("company_memberships")
-        .select("profile_id")
+        .select("profile_id, role")
         .eq("organization_id", organizationId)
         .eq("status", "active")
         .eq("role", role)
         .order("created_at", { ascending: true })
-        .limit(FALLBACK_READ_LIMIT);
+        .range(offset, offset + FALLBACK_PAGE_SIZE - 1);
       if (error) return null;
-      return ((data ?? []) as { profile_id: string | null }[])
-        .map((r) => r.profile_id)
-        .filter((p): p is string => !!p);
+      return ((data ?? []) as { profile_id: string | null; role: string | null }[]).map((r) => ({
+        id: r.profile_id,
+        role: r.role,
+      }));
     } catch {
       return null;
     }
   };
-  const owners = await readRole("owner");
-  if (owners === null) return [];
-  const admins = (await readRole("admin")) ?? [];
-  const candidates = [...new Set([...owners, ...admins])];
-  const { acting } = await profileActingRoles(admin, candidates);
-  return candidates
-    .filter((p) => activeRoleOpensOrgRegister(acting.get(p)))
-    .slice(0, FALLBACK_RECIPIENT_CAP);
+  for (const role of ["owner", "admin"] as const) {
+    for (let offset = 0; picked.length < FALLBACK_RECIPIENT_CAP; offset += FALLBACK_PAGE_SIZE) {
+      const page = await readPage(role, offset);
+      // Unreadable: keep who was found and stop (an unreadable owner page
+      // never lets the admins jump ahead of owners not yet read).
+      if (page === null) return picked;
+      for (const row of page) {
+        if (picked.length >= FALLBACK_RECIPIENT_CAP) break;
+        if (!row.id || seen.has(row.id)) continue;
+        seen.add(row.id);
+        if (!membershipOpensEmployerSurface(row.role ?? role)) continue;
+        if (await isEligible(row.id)) picked.push(row.id);
+      }
+      if (page.length < FALLBACK_PAGE_SIZE) break;
+    }
+  }
+  return picked;
 }
 
 /**
@@ -1752,90 +1726,65 @@ export function expiryRecheckAllowsInsert(verdict: OrgDocumentRecheck): boolean 
   return verdict === "eligible";
 }
 
-const recheckKey = (doc: Pick<ExpiringDocumentCandidate, "recipient" | "id">) =>
-  `${doc.recipient}:${doc.id}`;
-
 /**
- * The insert-time re-check for MANY reminders at once: one entry read per
- * chunk of document ids and one membership read per chunk of recipients
- * (`RECIPIENT_LOOKUP_CHUNK`), however many reminders there are — never one
- * pair of reads per reminder. Keyed `<recipient>:<document id>`. A chunk
- * that cannot be read makes its reminders "unknown".
+ * The insert-time re-check for ONE reminder, read IMMEDIATELY before that
+ * reminder's insert: the recipient's active membership and role AND the
+ * entry's current state (organization, status, validity end, responsible
+ * person, classification) in the same pass — both reads issued together, so
+ * a demotion or a reclassification between two separate batches can no
+ * longer slip through. One small pair of reads per reminder actually
+ * written (the already-announced and already-stored ones were filtered out
+ * before). A read that fails makes the reminder "unknown" (fails closed).
  */
-async function recheckOrgDocumentRecipients(
+async function recheckOrgDocumentRecipient(
   admin: AdminClient,
   organizationId: string,
-  docs: readonly ExpiringDocumentCandidate[],
-): Promise<Map<string, OrgDocumentRecheck>> {
-  const out = new Map<string, OrgDocumentRecheck>();
-  if (docs.length === 0) return out;
-  type EntryRow = {
-    id: string;
-    organization_id: string;
-    status: string;
-    expires_on: string | null;
-    responsible_profile_id: string | null;
-    classification: string | null;
-  };
-  const entries = new Map<string, EntryRow>();
-  const unreadEntries = new Set<string>();
-  const ids = [...new Set(docs.map((d) => d.id))];
-  for (let i = 0; i < ids.length; i += RECIPIENT_LOOKUP_CHUNK) {
-    const chunk = ids.slice(i, i + RECIPIENT_LOOKUP_CHUNK);
-    try {
-      const { data, error } = await asAnyClient(admin)
+  doc: ExpiringDocumentCandidate,
+): Promise<OrgDocumentRecheck> {
+  try {
+    const [entry, membership] = await Promise.all([
+      asAnyClient(admin)
         .from("org_documents")
         .select("id, organization_id, status, expires_on, responsible_profile_id, classification")
-        .in("id", chunk)
-        .limit(chunk.length);
-      if (error) {
-        for (const id of chunk) unreadEntries.add(id);
-        continue;
-      }
-      for (const row of (data ?? []) as EntryRow[]) entries.set(row.id, row);
-    } catch {
-      for (const id of chunk) unreadEntries.add(id);
-    }
+        .eq("id", doc.id)
+        .limit(1),
+      admin
+        .from("company_memberships")
+        .select("profile_id, role")
+        .eq("organization_id", organizationId)
+        .eq("status", "active")
+        .eq("profile_id", doc.recipient)
+        .limit(1),
+    ]);
+    if (entry.error || membership.error) return "unknown";
+    const row = ((entry.data ?? []) as OrgDocumentRecheckRow[])[0] ?? null;
+    const member = ((membership.data ?? []) as { role: string | null }[])[0];
+    return orgDocumentRecheckVerdict({
+      organizationId,
+      doc,
+      row,
+      memberRole: member === undefined ? undefined : member.role,
+    });
+  } catch {
+    return "unknown";
   }
-  const { roles, acting, unknown } = await activeOrganizationMemberRoles(
-    admin,
-    organizationId,
-    docs.map((d) => d.recipient),
-  );
-  for (const doc of docs) {
-    if (unreadEntries.has(doc.id) || unknown.has(doc.recipient)) {
-      out.set(recheckKey(doc), "unknown");
-      continue;
-    }
-    out.set(
-      recheckKey(doc),
-      orgDocumentRecheckVerdict({
-        organizationId,
-        doc,
-        row: entries.get(doc.id) ?? null,
-        memberRole: roles.get(doc.recipient),
-        actingRole: acting.get(doc.recipient),
-      }),
-    );
-  }
-  return out;
 }
 
-/** The pure decision behind `recheckOrgDocumentRecipients`. */
+type OrgDocumentRecheckRow = {
+  readonly organization_id: string;
+  readonly status: string;
+  readonly expires_on: string | null;
+  readonly responsible_profile_id: string | null;
+  readonly classification: string | null;
+};
+
+/** The pure decision behind `recheckOrgDocumentRecipient`. */
 export function orgDocumentRecheckVerdict(input: {
   readonly organizationId: string;
   readonly doc: Pick<ExpiringDocumentCandidate, "recipient" | "until">;
-  readonly row: {
-    readonly organization_id: string;
-    readonly status: string;
-    readonly expires_on: string | null;
-    readonly responsible_profile_id: string | null;
-    readonly classification: string | null;
-  } | null;
+  readonly row: OrgDocumentRecheckRow | null;
   /** The recipient's active role; undefined = no active membership. */
   readonly memberRole: string | null | undefined;
-  /** The role the recipient is ACTING in (`profiles.active_role`). */
-  readonly actingRole: string | null | undefined;
 }): OrgDocumentRecheck {
   const { row } = input;
   if (
@@ -1849,7 +1798,6 @@ export function orgDocumentRecheckVerdict(input: {
   return canOpenOrgDocumentInApp({
     recipient: input.doc.recipient,
     role: input.memberRole === undefined ? undefined : (input.memberRole ?? ""),
-    actingRole: input.actingRole,
     responsibleProfileId: row.responsible_profile_id,
     classification: row.classification,
   })
@@ -1887,11 +1835,14 @@ export function memberCanReadOrgDocument(input: {
  * ACTIVE membership whose role opens the employer surfaces
  * (`membershipOpensEmployerSurface` — the employer-company resolver's own
  * gate: a governance role, not `member`), and then shows only what the
- * entry's read rule admits. And the Documents page shows the register only
- * to a session ACTING as an organization (`activeRoleOpensOrgRegister`, the
- * page's own gate): someone acting as a worker sees their own documents
- * there. So the recipient needs all four: an active membership, a
- * register-opening role, an organization acting role, and read access.
+ * entry's read rule admits. So the recipient needs three: an active
+ * membership, a register-opening role, and read access.
+ *
+ * The workspace the person is using RIGHT NOW does not matter: a responsible
+ * manager in their personal workspace can open the entry after switching, and
+ * the reminder names the organization (`?org=`), so its page offers that
+ * switch (OpenWorkspaceButton) instead of the worker view. Eligibility is
+ * HAVING the membership and role, not the currently active role.
  *
  * Not reminded in-app, by design: a responsible person WITHOUT an active
  * membership (left the organization) can still read the entry under RLS but
@@ -1904,14 +1855,11 @@ export function memberCanReadOrgDocument(input: {
 export function canOpenOrgDocumentInApp(input: {
   readonly recipient: string;
   readonly role: string | undefined;
-  /** `profiles.active_role`; undefined = unknown or no profile. */
-  readonly actingRole: string | null | undefined;
   readonly responsibleProfileId: string | null;
   readonly classification: string | null;
 }): boolean {
   if (input.role === undefined) return false;
   if (!membershipOpensEmployerSurface(input.role)) return false;
-  if (!activeRoleOpensOrgRegister(input.actingRole)) return false;
   return memberCanReadOrgDocument(input);
 }
 
@@ -1924,7 +1872,6 @@ export function pickOrgDocumentExpiryRecipient(
     readonly classification: string | null;
   },
   roles: ReadonlyMap<string, string>,
-  acting: ReadonlyMap<string, string | null>,
 ): string | null {
   for (const candidate of [row.responsible_profile_id, row.created_by]) {
     if (
@@ -1932,7 +1879,6 @@ export function pickOrgDocumentExpiryRecipient(
       canOpenOrgDocumentInApp({
         recipient: candidate,
         role: roles.get(candidate),
-        actingRole: acting.get(candidate),
         responsibleProfileId: row.responsible_profile_id,
         classification: row.classification,
       })
@@ -2062,6 +2008,18 @@ export function emitOrgDocumentExpiringNotifications(
       // Preference gate per DISTINCT recipient (completion v1), cached so a
       // register with one responsible person costs one read. Fail-open.
       const allowedByRecipient = new Map<string, boolean>();
+      const inAppAllowed = async (recipient: string): Promise<boolean> => {
+        let allowed = allowedByRecipient.get(recipient);
+        if (allowed === undefined) {
+          allowed = resolveChannelEnabled(
+            await readPrefRowsFailOpen(admin, recipient),
+            "document_expiring",
+            "in_app",
+          );
+          allowedByRecipient.set(recipient, allowed);
+        }
+        return allowed;
+      };
       const expiring: ExpiringDocumentCandidate[] = [];
       const rows = ((data ?? []) as {
         id: string;
@@ -2074,37 +2032,33 @@ export function emitOrgDocumentExpiringNotifications(
       }[]).filter((row) => isInsideExpiryWindow(row.expires_on, now));
       // Only someone who can OPEN the entry in the app hears about it
       // (canOpenOrgDocumentInApp: active membership, a role that opens the
-      // register, read access): its responsible person, else its creator,
-      // else the organization's active owners and admins (capped, deduped).
+      // register, read access) — whichever workspace they use right now: its
+      // responsible person, else its creator, else the organization's active
+      // owners and admins (capped after the preference gate, deduped).
       // A departure or demotion therefore never silences the reminder for
       // everyone. Memberships are read in bounded chunks; an unreadable chunk
       // makes those roles unknown, never members.
-      const { roles, acting } = await activeOrganizationMemberRoles(
+      const { roles } = await activeOrganizationMemberRoles(
         admin,
         organizationId,
         rows.flatMap((row) => [row.responsible_profile_id, row.created_by]),
       );
       let ownersAndAdmins: string[] | null = null;
       for (const row of rows) {
-        const picked = pickOrgDocumentExpiryRecipient(row, roles, acting);
+        const picked = pickOrgDocumentExpiryRecipient(row, roles);
         let recipients: string[];
         if (picked) {
           recipients = [picked];
         } else {
-          ownersAndAdmins ??= await activeOrganizationOwnersAndAdmins(admin, organizationId);
+          ownersAndAdmins ??= await activeOrganizationOwnersAndAdmins(
+            admin,
+            organizationId,
+            inAppAllowed,
+          );
           recipients = ownersAndAdmins;
         }
         for (const recipient of recipients) {
-          let allowed = allowedByRecipient.get(recipient);
-          if (allowed === undefined) {
-            allowed = resolveChannelEnabled(
-              await readPrefRowsFailOpen(admin, recipient),
-              "document_expiring",
-              "in_app",
-            );
-            allowedByRecipient.set(recipient, allowed);
-          }
-          if (!allowed) continue;
+          if (!(await inAppAllowed(recipient))) continue;
           expiring.push({
             id: row.id,
             recipient,
@@ -2122,11 +2076,13 @@ export function emitOrgDocumentExpiringNotifications(
         (doc) => !stored.has(`${doc.recipient}:${expiryDedupeKey(doc)}`),
       );
       // The privileged insert re-checks access at insert time, not on the
-      // snapshot above: someone removed in between hears nothing. One batched
-      // re-check (chunked reads) for every reminder about to be written.
-      const before = await recheckOrgDocumentRecipients(admin, organizationId, toWrite);
+      // snapshot above: per reminder, right before ITS insert, membership and
+      // role AND the entry's classification are read in the same pass, so a
+      // demotion or reclassification since the snapshot is caught. Only the
+      // reminders actually written are re-checked (deduped above).
       for (const doc of toWrite) {
-        if (!expiryRecheckAllowsInsert(before.get(recheckKey(doc)) ?? "unknown")) continue;
+        const verdict = await recheckOrgDocumentRecipient(admin, organizationId, doc);
+        if (!expiryRecheckAllowsInsert(verdict)) continue;
         emitNotificationEventInBackground(admin, {
           recipientProfileId: doc.recipient,
           eventType: "document_expiring",

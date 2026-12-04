@@ -119,8 +119,8 @@ describe("both expiry emitters use the period and respect the earlier key", () =
   });
   it("the organization emitter reaches only ACTIVE members (a creator who left hears nothing)", () => {
     const org = src.slice(src.indexOf("export function emitOrgDocumentExpiringNotifications"));
-    expect(org).toContain("const { roles, acting } = await activeOrganizationMemberRoles(");
-    expect(org).toContain("pickOrgDocumentExpiryRecipient(row, roles, acting)");
+    expect(org).toContain("const { roles } = await activeOrganizationMemberRoles(");
+    expect(org).toContain("pickOrgDocumentExpiryRecipient(row, roles)");
     const helper = src.slice(src.indexOf("async function activeOrganizationMemberRoles"));
     expect(helper).toContain('.from("company_memberships")');
     expect(helper).toContain('.eq("status", "active")');
@@ -261,41 +261,38 @@ describe("insert-time re-check of an organization reminder", () => {
     classification: "classified",
   };
   it("a member removed since the snapshot is skipped", () => {
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: undefined , actingRole: "company" })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: undefined })).toBe("ineligible");
   });
   it("an owner still active is eligible", () => {
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: "owner" , actingRole: "company" })).toBe("eligible");
-  });
-  it("a recipient now acting as a worker is skipped (the page would show the worker view)", () => {
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: "owner", actingRole: "worker" })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: "owner" })).toBe("eligible");
   });
   it("demoted to member on a classified entry is skipped", () => {
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: "member" , actingRole: "company" })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: "member" })).toBe("ineligible");
   });
   it("an entry renewed, archived or gone since the snapshot is skipped", () => {
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, expires_on: "2028-03-31" }, memberRole: "owner" , actingRole: "company" })).toBe("ineligible");
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, status: "archived" }, memberRole: "owner" , actingRole: "company" })).toBe("ineligible");
-    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: null, memberRole: "owner" , actingRole: "company" })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, expires_on: "2028-03-31" }, memberRole: "owner" })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, status: "archived" }, memberRole: "owner" })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: null, memberRole: "owner" })).toBe("ineligible");
   });
   it("the responsible person WITHOUT a membership reads under RLS but cannot open it in the app: no bell", () => {
     expect(
-      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p" }, memberRole: undefined , actingRole: "company" }),
+      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p" }, memberRole: undefined }),
     ).toBe("ineligible");
   });
   it("the responsible person with a register-opening role is eligible on a classified entry", () => {
     expect(
-      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p" }, memberRole: "manager" , actingRole: "company" }),
+      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p" }, memberRole: "manager" }),
     ).toBe("eligible");
   });
   it("a `member` is blocked by the register's role gate even as the responsible person", () => {
     expect(
-      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p", classification: "standard" }, memberRole: "member" , actingRole: "company" }),
+      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p", classification: "standard" }, memberRole: "member" }),
     ).toBe("ineligible");
   });
 });
 
 describe("canOpenOrgDocumentInApp: membership + register role gate + read access", () => {
-  const base = { recipient: "p", responsibleProfileId: null, classification: "standard", actingRole: "company" } as const;
+  const base = { recipient: "p", responsibleProfileId: null, classification: "standard" } as const;
   it("follows the employer-surface gate the register uses", () => {
     expect(canOpenOrgDocumentInApp({ ...base, role: undefined })).toBe(false);
     expect(canOpenOrgDocumentInApp({ ...base, role: "member" })).toBe(false);
@@ -303,16 +300,19 @@ describe("canOpenOrgDocumentInApp: membership + register role gate + read access
     expect(canOpenOrgDocumentInApp({ ...base, role: "external_manager" })).toBe(true);
     expect(canOpenOrgDocumentInApp({ ...base, role: "not-a-role" })).toBe(false);
   });
-  it("follows the Documents page acting-role gate: only a session acting as company or agency sees the register", () => {
-    expect(canOpenOrgDocumentInApp({ ...base, role: "manager", actingRole: "agency" })).toBe(true);
-    // A worker-only account promoted to manager still acts as a worker: the
-    // page keeps the worker view, so no bell.
-    expect(canOpenOrgDocumentInApp({ ...base, role: "manager", actingRole: "worker" })).toBe(false);
-    expect(canOpenOrgDocumentInApp({ ...base, role: "owner", actingRole: "customer" })).toBe(false);
-    expect(canOpenOrgDocumentInApp({ ...base, role: "owner", actingRole: null })).toBe(false);
-    expect(canOpenOrgDocumentInApp({ ...base, role: "owner", actingRole: undefined })).toBe(false);
+  it("does not depend on the workspace in use right now: the membership and role decide (the ?org= link offers the switch)", () => {
+    // A manager currently in their personal workspace can open the entry
+    // after switching, so the predicate takes no acting role at all.
+    const src = readFileSync(resolve(__dirname, "event-emitters.ts"), "utf8");
+    const fn = src.slice(
+      src.indexOf("export function canOpenOrgDocumentInApp"),
+      src.indexOf("export function pickOrgDocumentExpiryRecipient"),
+    );
+    expect(fn).not.toContain("actingRole");
+    expect(fn).not.toContain("activeRoleOpensOrgRegister");
+    expect(src).not.toContain('.select("id, active_role")');
   });
-  it("uses the same predicate as the Documents page (one function)", () => {
+  it("the Documents page keeps its own acting-role gate (one function)", () => {
     const page = readFileSync(resolve(__dirname, "..", "..", "app", "[locale]", "dashboard", "documents", "page.tsx"), "utf8");
     expect(page).toContain("activeRoleOpensOrgRegister(activeRole)");
     expect(page).not.toMatch(/new Set<Role>\(\["company", "agency"\]\)/);
