@@ -8,12 +8,13 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { randomUUID } from "node:crypto";
 import { signUploadToken } from "../upload-auth.mjs";
+import { allowedLiveBase } from "./live-url.mjs";
 
-const base = (process.env.TRANSCRIBE_URL ?? "").replace(/\/$/, "");
+const base = allowedLiveBase(process.env.TRANSCRIBE_URL);
 const secret = process.env.TRANSCRIBE_TOKEN ?? "";
 const origin = process.env.PROOF_ORIGIN ?? "https://labourmarket.ai";
-if (!(base.startsWith("https://") || base.startsWith("http://127.0.0.1")) || secret.length < 32) {
-  console.error("set TRANSCRIBE_URL (https) and TRANSCRIBE_TOKEN (32+ chars)");
+if (!base || secret.length < 32) {
+  console.error("set TRANSCRIBE_URL (https, or http only to 127.0.0.1 / ::1 / localhost) and TRANSCRIBE_TOKEN (32+ chars)");
   process.exit(2);
 }
 // The real-audio transcript is the proof that matters; without it the run is not a pass.

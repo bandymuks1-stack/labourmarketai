@@ -30,7 +30,12 @@
 //   - at most MAX_CONCURRENT_JOBS (default 1) engine jobs; the rest get 503 busy. A job
 //     slot is taken only AFTER the body was fully received (a slow uploader never blocks
 //     others) and frees only after its subprocesses exited; a closed client kills them (job.mjs)
-//   - at most MAX_CONCURRENT_UPLOADS bodies buffered at once (RAM bound), the rest 503 busy
+//   - at most MAX_CONCURRENT_UPLOADS bodies buffered at once (RAM bound), the rest 503 busy.
+//     An upload slot is held until its buffer is handed to a job (or dropped), never just
+//     until the last byte arrived
+//   - at most ONE upload in flight per token subject (the rest 429 + Retry-After), so one
+//     signed-in user can never occupy the whole upload pool
+//   - the job slot frees only after the work dir (tmpfs) is removed; the answer is sent after it
 
 import { createServer } from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -47,7 +52,7 @@ import {
   parseAllowedOrigins,
   verifyUploadToken,
 } from "./upload-auth.mjs";
-import { createJob, createSlots, runInJob } from "./job.mjs";
+import { createJob, createKeyedSlots, createSlots, createUploadPhase, runInJob } from "./job.mjs";
 
 const PORT = Number(process.env.PORT || 8085);
 const TOKEN = process.env.TRANSCRIBE_TOKEN || "";
@@ -73,6 +78,9 @@ const MAX_CONCURRENT_UPLOADS = Math.max(1, Number(process.env.MAX_CONCURRENT_UPL
 const BUSY_RETRY_AFTER_S = 30;
 const jobSlots = createSlots(MAX_CONCURRENT_JOBS);
 const uploadSlots = createSlots(MAX_CONCURRENT_UPLOADS);
+// One upload in flight per token subject: 10 tokens a minute, each allowed to take up to
+// UPLOAD_RECEIVE_TIMEOUT_MS, would otherwise let ONE user hold every upload slot.
+const subjectUploads = createKeyedSlots();
 // /tmp one job needs: the upload plus its decoded 16 kHz mono 16-bit PCM (capped at MAX + 1 s).
 const TMP_BYTES_PER_JOB = MAX_BODY_BYTES + (MAX_DURATION_S + 1) * 32_000;
 // Node's requestTimeout bounds RECEIVING the request (headers + body), not the work after
@@ -190,7 +198,7 @@ async function cachePrune() {
 
 async function handleTranscribe(req, res) {
   const cors = corsFor(req.headers.origin, ALLOWED_ORIGINS);
-  const reply = (code, body) => json(res, code, body, cors.headers);
+  const reply = (code, body, extra = {}) => json(res, code, body, { ...cors.headers, ...extra });
 
   const auth = authenticate(req);
   if (!auth.ok) return reply(auth.status, { error: auth.code, code: auth.code });
@@ -211,9 +219,10 @@ async function handleTranscribe(req, res) {
   };
   if (jobSlots.full()) return busy();
   // The slot is freed only once no subprocess (ffmpeg, ffprobe, whisper) of this
-  // job is alive: when the answer is flushed (every `run` settles only after its
-  // child EXITED, and the answer comes after them) or when the handler ends. A
-  // client that closes the tab does NOT free it: the close kills the running
+  // job is alive AND its work dir is removed: every `run` settles only after its
+  // child EXITED, the work dir is removed after them, and only then is the slot
+  // released and the answer sent (or, on any other path, when the handler ends).
+  // A client that closes the tab does NOT free it: the close kills the running
   // subprocesses and the handler's end frees the slot after they exited.
   const job = createJob();
   let release = () => {};
@@ -222,18 +231,34 @@ async function handleTranscribe(req, res) {
     if (r) release = r;
     return Boolean(r);
   };
-  res.once("finish", () => { if (job.children.size === 0) release(); });
   res.once("close", () => { if (!res.writableFinished) job.abort(); });
   try {
-    return await transcribeAuthenticated(req, auth, reply, busy, takeJobSlot, (cmd, args, ms) => runInJob(job, cmd, args, ms));
+    return await transcribeAuthenticated(req, auth, reply, busy, takeJobSlot, () => release(), (cmd, args, ms) => runInJob(job, cmd, args, ms));
   } finally {
     release();
   }
 }
 
-async function transcribeAuthenticated(req, auth, reply, busy, takeJobSlot, run) {
+async function transcribeAuthenticated(req, auth, reply, busy, takeJobSlot, releaseJobSlot, run) {
+  const phase = createUploadPhase();
+  try {
+    return await receiveAndTranscribe(req, auth, reply, busy, takeJobSlot, releaseJobSlot, run, phase);
+  } finally {
+    phase.end();
+  }
+}
+
+async function receiveAndTranscribe(req, auth, reply, busy, takeJobSlot, releaseJobSlot, run, phase) {
   if (auth.kind === "token") {
     if (subjectLimiter.hit(auth.claims.sub)) return reply(429, { error: "rate limited", code: "rate_limited" });
+    // One upload in flight per subject, refused BEFORE the token is consumed (a retry
+    // with the same token still works) and before any byte is buffered.
+    const r = subjectUploads.take(auth.claims.sub);
+    if (!r) {
+      drainBounded(req, MAX_BODY_BYTES); // a readable answer, not a reset mid-upload
+      return reply(429, { error: "another upload is in progress", code: "upload_in_progress" }, { "retry-after": String(BUSY_RETRY_AFTER_S) });
+    }
+    phase.hold(r);
     if (!replayGuard.consume(auth.claims)) return reply(401, { error: "token already used", code: "token_used" });
   } else if (masterRateLimited()) {
     return reply(429, { error: "rate limited", code: "rate_limited" });
@@ -261,16 +286,17 @@ async function transcribeAuthenticated(req, auth, reply, busy, takeJobSlot, run)
     return reply(413, { error: "body too large", code: "too_large" });
   }
 
-  // Receiving the body holds an UPLOAD slot (a RAM bound), never the job slot.
-  const releaseUpload = uploadSlots.take();
-  if (!releaseUpload) return busy();
+  // Receiving the body holds an UPLOAD slot (a RAM bound), never the job slot. The slot
+  // stays held while the buffer is in memory: through the idempotency lookup below until
+  // the job slot is taken (the buffer is then the job's), or until this handler drops it.
+  const upload = uploadSlots.take();
+  if (!upload) return busy();
+  phase.hold(upload);
   let body;
   try {
     body = await readBody(req, cap);
   } catch (e) {
     return reply(413, { error: "body too large", code: "too_large" });
-  } finally {
-    releaseUpload();
   }
   if (body.length < 128) return reply(400, { error: "empty audio", code: "empty" });
 
@@ -304,69 +330,84 @@ async function transcribeAuthenticated(req, auth, reply, busy, takeJobSlot, run)
 
   // The body is fully in: only now take the engine job slot (a cache hit above needs none).
   if (!takeJobSlot()) return busy();
+  // The buffered body now belongs to the job (bounded by the job slots): the upload phase ends.
+  phase.end();
 
   const started = Date.now();
   // mkdtemp creates a fresh, unpredictable directory owned by this process
   // with mode 0700, so no other local user can pre-create or read the audio
   // (CodeQL js/insecure-temporary-file #11). The upload is written exclusively.
   const work = await mkdtemp(join(tmpdir(), "tr-"));
-  const src = join(work, "src");
-  const wav = join(work, "audio.wav");
+  let outcome;
   try {
-    await writeFile(src, body, { mode: 0o600, flag: "wx" });
-    try {
-      // `-t` caps the decoded PCM at just over the duration limit, so a long, highly
-      // compressed upload can never fill the RAM-backed /tmp before the check below.
-      await run("ffmpeg", ["-y", "-i", src, "-t", String(MAX_DURATION_S + 1), "-ac", "1", "-ar", "16000", "-f", "wav", wav], 60_000);
-    } catch {
-      return reply(400, { error: "audio could not be decoded", code: "undecodable" });
-    }
-    const duration = await probeDurationSeconds(wav, run).catch(() => null);
-    if (duration == null) return reply(400, { error: "audio could not be read", code: "unreadable" });
-    if (duration > MAX_DURATION_S) return reply(413, { error: "audio too long", code: "too_long" });
-
-    const args = [
-      "-m", MODEL_PATH, "-f", wav, "-t", String(THREADS),
-      "--output-txt", "--output-file", join(work, "out"),
-      "--no-prints",
-    ];
-    if (lang !== "auto") args.push("-l", lang);
-    else args.push("-l", "auto");
-
-    try {
-      await run(WHISPER_BIN, args, WHISPER_TIMEOUT_MS);
-    } catch (e) {
-      console.error(`[transcribe] whisper failed code=${e.code ?? "?"} signal=${e.signal ?? "?"}`);
-      return reply(502, { error: "transcription failed", code: "engine_failed" });
-    }
-
-    const transcript = (await readFile(join(work, "out.txt"), "utf8").catch(() => "")).trim();
-    const result = {
-      transcript,
-      language: lang,
-      durationSeconds: Math.round(duration * 10) / 10,
-      model: MODEL_PATH.split("/").pop(),
-      processingMs: Date.now() - started,
-    };
-    if (cacheKey) {
-      // The cache is an optimisation: an unwritable directory (e.g. a read-only
-      // root filesystem without IDEMPOTENCY_CACHE_DIR on tmpfs) must never turn a
-      // finished transcript into a 500. Log once per failure, without the path's contents.
-      try {
-        await mkdir(CACHE_DIR, { recursive: true, mode: 0o700 });
-        await writeFile(join(CACHE_DIR, cacheKey), JSON.stringify(result));
-        cachePrune();
-      } catch (e) {
-        console.error(
-          `[transcribe] idempotency cache unavailable (code=${e?.code ?? "?"}); set IDEMPOTENCY_CACHE_DIR to a writable private directory. Transcript returned uncached.`,
-        );
-      }
-    }
-    console.log(`[transcribe] ok kind=${auth.kind} bytes=${body.length} durS=${result.durationSeconds} ms=${result.processingMs}`);
-    return reply(200, result);
+    outcome = await transcribeInWorkDir(work, body, lang, cacheKey, started, run);
   } finally {
+    // Remove the audio BEFORE the slot frees and the answer goes out: a finished job never
+    // leaves its upload or PCM on the RAM-backed /tmp beside the next job.
     await rm(work, { recursive: true, force: true });
   }
+  releaseJobSlot();
+  if (outcome.ok) {
+    console.log(`[transcribe] ok kind=${auth.kind} bytes=${body.length} durS=${outcome.body.durationSeconds} ms=${outcome.body.processingMs}`);
+  }
+  return reply(outcome.status, outcome.body);
+}
+
+/** One job inside its private work dir. Returns { ok, status, body }; never replies itself. */
+async function transcribeInWorkDir(work, body, lang, cacheKey, started, run) {
+  const done = (status, payload) => ({ ok: status === 200, status, body: payload });
+  const src = join(work, "src");
+  const wav = join(work, "audio.wav");
+  await writeFile(src, body, { mode: 0o600, flag: "wx" });
+  try {
+    // `-t` caps the decoded PCM at just over the duration limit, so a long, highly
+    // compressed upload can never fill the RAM-backed /tmp before the check below.
+    await run("ffmpeg", ["-y", "-i", src, "-t", String(MAX_DURATION_S + 1), "-ac", "1", "-ar", "16000", "-f", "wav", wav], 60_000);
+  } catch {
+    return done(400, { error: "audio could not be decoded", code: "undecodable" });
+  }
+  const duration = await probeDurationSeconds(wav, run).catch(() => null);
+  if (duration == null) return done(400, { error: "audio could not be read", code: "unreadable" });
+  if (duration > MAX_DURATION_S) return done(413, { error: "audio too long", code: "too_long" });
+
+  const args = [
+    "-m", MODEL_PATH, "-f", wav, "-t", String(THREADS),
+    "--output-txt", "--output-file", join(work, "out"),
+    "--no-prints",
+  ];
+  if (lang !== "auto") args.push("-l", lang);
+  else args.push("-l", "auto");
+
+  try {
+    await run(WHISPER_BIN, args, WHISPER_TIMEOUT_MS);
+  } catch (e) {
+    console.error(`[transcribe] whisper failed code=${e.code ?? "?"} signal=${e.signal ?? "?"}`);
+    return done(502, { error: "transcription failed", code: "engine_failed" });
+  }
+
+  const transcript = (await readFile(join(work, "out.txt"), "utf8").catch(() => "")).trim();
+  const result = {
+    transcript,
+    language: lang,
+    durationSeconds: Math.round(duration * 10) / 10,
+    model: MODEL_PATH.split("/").pop(),
+    processingMs: Date.now() - started,
+  };
+  if (cacheKey) {
+    // The cache is an optimisation: an unwritable directory (e.g. a read-only
+    // root filesystem without IDEMPOTENCY_CACHE_DIR on tmpfs) must never turn a
+    // finished transcript into a 500. Log once per failure, without the path's contents.
+    try {
+      await mkdir(CACHE_DIR, { recursive: true, mode: 0o700 });
+      await writeFile(join(CACHE_DIR, cacheKey), JSON.stringify(result));
+      cachePrune();
+    } catch (e) {
+      console.error(
+        `[transcribe] idempotency cache unavailable (code=${e?.code ?? "?"}); set IDEMPOTENCY_CACHE_DIR to a writable private directory. Transcript returned uncached.`,
+      );
+    }
+  }
+  return done(200, result);
 }
 
 function handlePreflight(req, res) {

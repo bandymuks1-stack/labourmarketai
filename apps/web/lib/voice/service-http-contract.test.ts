@@ -222,20 +222,49 @@ describe("transcription service HTTP contract (real server, decided before the e
     expect(typeof body.code).toBe("string");
   });
 
-  it("no raw-audio persistence: no work directory is left in the temp dir after requests", async () => {
-    await post(token(), ORIGIN);
-    await post(token(), ORIGIN);
-    // The reply is sent from inside the handler's try block and the work dir is removed in its
-    // `finally`, so the client can legitimately see the response a few ms BEFORE the removal
-    // completes. Persistence would mean it never goes away: poll for up to 5 s.
-    let leftovers: string[] = [];
-    for (let i = 0; i < 50; i += 1) {
-      leftovers = readdirSync(SERVICE_TMP).filter((n) => n.startsWith("tr-"));
-      if (leftovers.length === 0) break;
-      await new Promise((r) => setTimeout(r, 100));
+  it("no raw-audio persistence: the work directory is gone BEFORE the answer is sent", async () => {
+    // The work dir is removed before the job slot frees and the reply goes out, so a finished
+    // job never leaves audio on the RAM-backed /tmp beside the next one: no polling here.
+    for (let i = 0; i < 3; i += 1) {
+      const r = await post(token(), ORIGIN);
+      expect(["undecodable", "unreadable", "engine_failed"]).toContain((await r.json()).code);
+      expect(readdirSync(SERVICE_TMP).filter((n) => n.startsWith("tr-"))).toEqual([]);
     }
-    expect(leftovers).toEqual([]);
   });
+
+  it("one upload in flight per subject: a second concurrent upload is 429 + Retry-After, other subjects are unaffected", async () => {
+    const subject = "concurrent-subject";
+    const mint = () => mintUploadToken({ secret: SECRET, profileId: subject, maxBytes: SERVICE_CAP }).token;
+    const held = httpRequest(`${BASE}/v1/transcribe?language=lt`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${mint()}`, "content-type": "audio/webm", origin: ORIGIN, "content-length": "4096" },
+    });
+    const heldDone = new Promise<number>((resolve, reject) => {
+      held.on("response", (res) => {
+        res.resume();
+        res.on("end", () => resolve(res.statusCode ?? 0));
+      });
+      held.on("error", reject);
+    });
+    held.write(Buffer.alloc(1024));
+    await new Promise((r) => setTimeout(r, 300));
+
+    const second = mint();
+    const refused = await post(second, ORIGIN);
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("retry-after")).toBe("30");
+    expect(refused.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+    expect((await refused.json()).code).toBe("upload_in_progress");
+    // another signed-in user still gets an upload slot
+    expect((await post(token(), ORIGIN)).status).not.toBe(429);
+
+    held.end(Buffer.alloc(3072));
+    expect(await heldDone).not.toBe(429);
+    // the refusal did not burn the token: once the first upload is done, the same token works
+    const retried = await post(second, ORIGIN);
+    expect(retried.status).not.toBe(429);
+    expect((await retried.json()).code).not.toBe("token_used");
+  }, 30_000);
 
   it.skipIf(!hasFfmpeg)("10-minute boundary: 601 s of audio is 413 too_long, 600 s passes to the engine", async () => {
     const wav = (seconds: number) => {

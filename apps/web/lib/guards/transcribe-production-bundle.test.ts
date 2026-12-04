@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { allowedLiveBase } from "../../../../services/transcribe/deploy/live-url.mjs";
 import { VOICE_UPLOAD_SEND_TIMEOUT_MS, VOICE_UPLOAD_TIMEOUT_MS } from "../voice/upload-client";
 
 /**
@@ -79,8 +80,47 @@ describe("transcribe production bundle", () => {
     // a close (tab closed) never releases; it kills the subprocesses instead
     expect(server).not.toMatch(/res\.once\("close", release\)/);
     expect(server).toContain('res.once("close", () => { if (!res.writableFinished) job.abort(); });');
-    expect(server).toContain('res.once("finish", () => { if (job.children.size === 0) release(); });');
+    // a flushed answer never frees the slot by itself (the work dir may still be on /tmp)
+    expect(server).not.toMatch(/res\.once\("finish"/);
     expect(server.replace(/\r/g, "")).toMatch(/finally \{\n\s*release\(\);/);
+  });
+
+  it("frees the job slot and answers only after the work dir is removed", () => {
+    const server = readFileSync(join(DEPLOY, "..", "server.mjs"), "utf8").replace(/\r/g, "");
+    const rmAt = server.indexOf("await rm(work, { recursive: true, force: true });");
+    const releaseAt = server.indexOf("releaseJobSlot();");
+    const replyAt = server.indexOf("return reply(outcome.status, outcome.body);");
+    expect(rmAt).toBeGreaterThan(0);
+    expect(releaseAt).toBeGreaterThan(rmAt);
+    expect(replyAt).toBeGreaterThan(releaseAt);
+    // the work itself never replies: it returns an outcome the caller sends after cleanup
+    const work = server.slice(server.indexOf("async function transcribeInWorkDir("));
+    expect(work).not.toMatch(/\breply\(/);
+  });
+
+  it("holds the upload slot while the body is buffered, until the job slot takes it over", () => {
+    const server = readFileSync(join(DEPLOY, "..", "server.mjs"), "utf8").replace(/\r/g, "");
+    const readAt = server.indexOf("body = await readBody(req, cap);");
+    const cacheAt = server.indexOf('handle = await open(file, "r");');
+    const takeAt = server.indexOf("if (!takeJobSlot()) return busy();");
+    const endAt = server.indexOf("phase.end();", takeAt);
+    expect(readAt).toBeGreaterThan(0);
+    expect(cacheAt).toBeGreaterThan(readAt);
+    expect(endAt).toBeGreaterThan(takeAt);
+    // nothing between receiving the body and the job slot ends the upload phase
+    expect(server.slice(readAt, takeAt)).not.toMatch(/phase\.end\(\)|releaseUpload\(\)/);
+    expect(server).toContain("phase.hold(upload);");
+  });
+
+  it("limits token uploads to one in flight per subject, before the token is consumed", () => {
+    const server = readFileSync(join(DEPLOY, "..", "server.mjs"), "utf8").replace(/\r/g, "");
+    const takeAt = server.indexOf("subjectUploads.take(auth.claims.sub)");
+    const consumeAt = server.indexOf("replayGuard.consume(auth.claims)");
+    expect(takeAt).toBeGreaterThan(0);
+    expect(consumeAt).toBeGreaterThan(takeAt);
+    expect(server).toContain('code: "upload_in_progress" }, { "retry-after": String(BUSY_RETRY_AFTER_S) }');
+    // the global upload pool stays
+    expect(server).toContain("const upload = uploadSlots.take();");
   });
 
   it("keeps the container read-only with tmpfs and a memory cap", () => {
@@ -102,6 +142,29 @@ describe("transcribe production bundle", () => {
     expect(sh).toContain("openssl rand -hex 32");
     expect(sh).toContain("umask 077");
     expect(sh).toContain("not shown");
+  });
+
+  it("verify-live sends plaintext only to an exact loopback hostname, decided on the parsed URL", () => {
+    expect(allowedLiveBase("https://transcribe.labourmarket.ai/")).toBe("https://transcribe.labourmarket.ai");
+    expect(allowedLiveBase("http://127.0.0.1:8085")).toBe("http://127.0.0.1:8085");
+    expect(allowedLiveBase("http://[::1]:8085/")).toBe("http://[::1]:8085");
+    expect(allowedLiveBase("http://localhost:8085")).toBe("http://localhost:8085");
+    for (const bad of [
+      "http://127.0.0.1.evil.com",
+      "http://127.0.0.1.evil.com:8085",
+      "http://localhost.evil.com",
+      "http://transcribe.labourmarket.ai",
+      "http://user:pass@127.0.0.1",
+      "https://transcribe.labourmarket.ai/?x=1",
+      "ftp://127.0.0.1",
+      "",
+      "not a url",
+    ]) {
+      expect(allowedLiveBase(bad), bad).toBeNull();
+    }
+    const js = read("verify-live.mjs");
+    expect(js).toContain("const base = allowedLiveBase(process.env.TRANSCRIBE_URL);");
+    expect(js).not.toMatch(/startsWith\("http:\/\/127/);
   });
 
   it("verify-live never logs the token", () => {
@@ -167,6 +230,17 @@ describe("transcribe production bundle", () => {
     // ffmpeg 60 s + ffprobe 20 s + whisper 300 s
     expect(ms).toBeGreaterThan(380_000);
     expect(js).toContain("await postLong(");
+  });
+
+  it("the runbook keeps TLS on our origin: DNS-only record, never a Cloudflare-proxied one", () => {
+    const rb = readFileSync(join(DEPLOY, "..", "..", "..", "docs", "VOICE_TRANSCRIBE_PRODUCTION_RUNBOOK_V1.md"), "utf8");
+    // no proxied option, no Origin CA certificate for the transcription host, no 100 s edge budget
+    expect(rb).not.toMatch(/\*\*Proxied record\*\*/);
+    expect(rb).not.toMatch(/Origin CA certificate that covers\s+`?transcribe/);
+    expect(rb).not.toMatch(/within 100 s/);
+    expect(rb).toContain("**DNS-only (grey-cloud) record with TLS terminated by our own");
+    expect(rb).toMatch(/never proxied/);
+    expect(read("transcribe.labourmarket.ai.nginx.conf")).toContain("never Cloudflare-proxied");
   });
 
   it("the runbook never asks the operator to type the signing secret", () => {

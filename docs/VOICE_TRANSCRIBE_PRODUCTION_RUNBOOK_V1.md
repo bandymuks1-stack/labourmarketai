@@ -32,7 +32,8 @@ fit beside them. The service runs one transcription at a time (`MAX_CONCURRENT_J
 default 1); a second upload while one is running gets `503 busy` with `Retry-After: 30`
 and the app shows "try again shortly". The slot is taken only once an upload has fully
 arrived, so a slow uploader never blocks others (at most `MAX_CONCURRENT_UPLOADS`, default 4,
-bodies are received at once). Raise `MAX_CONCURRENT_JOBS` only together with
+bodies are received at once, and one signed-in user has at most one upload in flight: a
+second concurrent one gets `429` with `Retry-After: 30`). Raise `MAX_CONCURRENT_JOBS` only together with
 `TRANSCRIBE_MEMORY` (about one model working set per job) and `TRANSCRIBE_TMPFS_SIZE`
 (64m per job; the service refuses to start when /tmp is too small). Measure the real-time factor before relying on
 10 minutes (below).
@@ -48,8 +49,8 @@ hostname and proxies only `/healthz` and `/v1/transcribe` to it.
 1. Check the loopback port is free: `ss -ltn | grep ':8085 '` (empty). Otherwise pick
    another port, export `TRANSCRIBE_HOST_PORT=<port>` before `bootstrap.sh`, and change
    the two `proxy_pass` lines in the nginx file.
-2. DNS: an `A` record `transcribe.labourmarket.ai` pointing at the VPS IP (see TLS below
-   for proxied versus DNS-only).
+2. DNS: an `A` record `transcribe.labourmarket.ai` pointing at the VPS IP, **DNS-only**
+   (Cloudflare grey cloud, never proxied; see TLS below).
 3. On the VPS (Docker + compose plugin installed):
    ```sh
    git clone https://github.com/bandymuks1-stack/labourmarketai.git && cd labourmarketai/services/transcribe/deploy
@@ -70,45 +71,50 @@ hostname and proxies only `/healthz` and `/v1/transcribe` to it.
    The token is read on the VPS from `deploy/.env`; it never goes through chat, argv
    or a commit. `--from-file` shreds the copy after reading it.
 
-### TLS and the Cloudflare edge timeout
+### TLS: DNS-only record, TLS ends on our origin
 
 The main site sits behind a proxied Cloudflare record with an Origin CA certificate.
-For the transcription host either:
+The transcription host must NOT: a proxied (orange-cloud) record terminates TLS at
+Cloudflare, so every raw recording would be decrypted on a third party's edge. That
+breaks the promise that audio stays on LabourMarket.ai infrastructure. The only
+supported setup is a **DNS-only (grey-cloud) record with TLS terminated by our own
+nginx** (or, on Option B, our own Caddy). Requests then go straight to nginx, so the
+400 s `proxy_read_timeout` holds for the full `MAX_DURATION_SECONDS` recording and no
+edge timeout shortens it. The certificate comes from Let's Encrypt over HTTP-01, in
+two steps, because the full vhost's 443 block needs the certificate before nginx will
+load it:
 
-- **DNS-only record (recommended)**: the request goes straight to nginx, so the
-  400 s `proxy_read_timeout` holds for long recordings. The certificate comes from
-  Let's Encrypt over HTTP-01, in two steps, because the full vhost's 443 block needs
-  the certificate before nginx will load it:
-  1. Install only an HTTP block first, as `/etc/nginx/conf.d/domains/transcribe.conf`:
-     ```nginx
-     server {
-         listen 80;
-         server_name transcribe.labourmarket.ai;
-         location /.well-known/acme-challenge/ { root /var/www/letsencrypt; }
-         location / { return 404; }
-     }
-     ```
-     then `mkdir -p /var/www/letsencrypt && nginx -t && systemctl reload nginx`.
-  2. Obtain the certificate through that webroot, copy it to the paths the full vhost
-     names, then replace the file with the full vhost and reload:
-     ```sh
-     certbot certonly --webroot -w /var/www/letsencrypt -d transcribe.labourmarket.ai
-     install -m 644 /etc/letsencrypt/live/transcribe.labourmarket.ai/fullchain.pem /etc/ssl/labourmarket/transcribe.pem
-     install -m 600 /etc/letsencrypt/live/transcribe.labourmarket.ai/privkey.pem /etc/ssl/labourmarket/transcribe.key
-     cp services/transcribe/deploy/transcribe.labourmarket.ai.nginx.conf /etc/nginx/conf.d/domains/transcribe.conf
-     nginx -t && systemctl reload nginx
-     ```
-     Renewals keep working: the full vhost still serves the same webroot on port 80.
-     A renewal must copy the new files again (a certbot `--deploy-hook` running the two
-     `install` lines and `systemctl reload nginx`).
-- **Proxied record**: reuse an Origin CA certificate that covers
-  `transcribe.labourmarket.ai`, but Cloudflare closes a request that gets no response
-  within 100 s. Then lower `MAX_DURATION_SECONDS` (service env) and `VOICE_MAX_SECONDS`
-  (`apps/web/lib/voice/constants.ts`, a code change) until the measured processing time stays well under 100 s.
+1. Install only an HTTP block first, as `/etc/nginx/conf.d/domains/transcribe.conf`:
+   ```nginx
+   server {
+       listen 80;
+       server_name transcribe.labourmarket.ai;
+       location /.well-known/acme-challenge/ { root /var/www/letsencrypt; }
+       location / { return 404; }
+   }
+   ```
+   then `mkdir -p /var/www/letsencrypt && nginx -t && systemctl reload nginx`.
+2. Obtain the certificate through that webroot, copy it to the paths the full vhost
+   names, then replace the file with the full vhost and reload:
+   ```sh
+   certbot certonly --webroot -w /var/www/letsencrypt -d transcribe.labourmarket.ai
+   install -m 644 /etc/letsencrypt/live/transcribe.labourmarket.ai/fullchain.pem /etc/ssl/labourmarket/transcribe.pem
+   install -m 600 /etc/letsencrypt/live/transcribe.labourmarket.ai/privkey.pem /etc/ssl/labourmarket/transcribe.key
+   cp services/transcribe/deploy/transcribe.labourmarket.ai.nginx.conf /etc/nginx/conf.d/domains/transcribe.conf
+   nginx -t && systemctl reload nginx
+   ```
+   Renewals keep working: the full vhost still serves the same webroot on port 80.
+   A renewal must copy the new files again (a certbot `--deploy-hook` running the two
+   `install` lines and `systemctl reload nginx`).
+
+Check after the DNS change: `dig +short transcribe.labourmarket.ai` must return the
+VPS IP itself, never a Cloudflare address. If the record is ever switched to proxied,
+unset `VOICE_TRANSCRIBE_URL` (Rollback below) until it is DNS-only again.
 
 ## Option B: a separate dedicated host
 
-Only on a host where nothing else uses 80/443. Same steps 2-3 and 5 as Option A, but
+Only on a host where nothing else uses 80/443. Same steps 2-3 and 5 as Option A (the
+record is DNS-only there too; Caddy terminates TLS on that host), but
 start the stack with the Caddy TLS front (automatic Let's Encrypt certificate):
 ```sh
 docker compose -f docker-compose.prod.yml --profile standalone-tls up -d --build

@@ -81,3 +81,40 @@ export function createSlots(max) {
     },
   };
 }
+
+/**
+ * At most ONE slot per key (e.g. one concurrent upload per token subject).
+ * `take(key)` returns that key's release function (safe to call more than once)
+ * or null while the key already holds its slot.
+ */
+export function createKeyedSlots() {
+  const held = new Set();
+  return {
+    holds: (key) => held.has(key),
+    size: () => held.size,
+    take(key) {
+      if (held.has(key)) return null;
+      held.add(key);
+      let mine = true;
+      return () => {
+        if (mine) {
+          mine = false;
+          held.delete(key);
+        }
+      };
+    },
+  };
+}
+
+/**
+ * The upload phase of one request: the slots it holds (the subject slot and the upload
+ * slot, both bounding the RAM of buffered bodies) until the body is handed to a job or
+ * dropped. `end` releases them all, is idempotent, and also runs when the handler ends.
+ */
+export function createUploadPhase() {
+  const held = [];
+  return {
+    hold(release) { held.push(release); },
+    end() { while (held.length) held.pop()(); },
+  };
+}

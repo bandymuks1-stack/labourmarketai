@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { createJob, createSlots, runInJob } from "../../../../services/transcribe/job.mjs";
+import {
+  createJob,
+  createKeyedSlots,
+  createSlots,
+  createUploadPhase,
+  runInJob,
+} from "../../../../services/transcribe/job.mjs";
 
 /**
  * services/transcribe/job.mjs: the service frees its single job slot only after
@@ -59,5 +65,37 @@ describe("transcription slot pool", () => {
     const a = pool.take();
     expect(a).not.toBeNull();
     expect(pool.take()).toBeNull();
+  });
+});
+
+describe("per-subject upload slots", () => {
+  it("one slot per key: a second take for the same key is refused, another key is not", () => {
+    const keyed = createKeyedSlots();
+    const a = keyed.take("subject-a");
+    expect(a).not.toBeNull();
+    expect(keyed.take("subject-a")).toBeNull();
+    const b = keyed.take("subject-b");
+    expect(b).not.toBeNull();
+    a?.();
+    a?.(); // a double release never frees another holder's slot
+    expect(keyed.holds("subject-a")).toBe(false);
+    expect(keyed.holds("subject-b")).toBe(true);
+    expect(keyed.take("subject-a")).not.toBeNull();
+  });
+});
+
+describe("upload phase", () => {
+  it("holds every slot until it ends, then releases each exactly once", () => {
+    const uploads = createSlots(1);
+    const subjects = createKeyedSlots();
+    const phase = createUploadPhase();
+    phase.hold(subjects.take("s")!);
+    phase.hold(uploads.take()!);
+    expect(uploads.full()).toBe(true);
+    expect(subjects.holds("s")).toBe(true);
+    phase.end();
+    phase.end();
+    expect(uploads.inUse()).toBe(0);
+    expect(subjects.size()).toBe(0);
   });
 });
