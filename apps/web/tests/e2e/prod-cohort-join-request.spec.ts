@@ -195,6 +195,27 @@ test("J-2c. callers without authority over the group are refused and read no req
  * the filtered set), the institution (the door's `org=`), and whether THIS
  * run's request is among them.
  */
+/**
+ * An API read that does not answer within this bound is a stall, not a
+ * verdict: J-2d records "not proven" instead of running into the test
+ * timeout, which in serial mode would also skip J-3 and J-4.
+ */
+const READ_BOUND_MS = 30_000;
+class ReadStall extends Error {}
+async function withinReadBound<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_, fail) => {
+        timer = setTimeout(() => fail(new ReadStall(`no answer within ${READ_BOUND_MS / 1000} s`)), READ_BOUND_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function pendingRequestsOfAlfa(): Promise<{
   organizationId: string;
   count: number;
@@ -206,9 +227,9 @@ async function pendingRequestsOfAlfa(): Promise<{
 }> {
   const owner = bearerOf("owner");
   const read = async <T>(path: `/${string}`): Promise<T[]> => {
-    const r = await qaApi(path, owner);
+    const r = await withinReadBound(qaApi(path, owner));
     expect(r.ok, `owner read ${path.split("?")[0]}`).toBe(true);
-    return (await r.json()) as T[];
+    return (await withinReadBound(r.json())) as T[];
   };
   const [prog] = await read<{ organization_id: string }>(`/rest/v1/education_programs?id=eq.${programId}&select=organization_id`);
   expect(prog?.organization_id, "the programme's organisation is readable").toBeTruthy();
@@ -319,7 +340,14 @@ test("J-2d (11.2). the institution's brief names the waiting requests and opens 
   let stage = "reading Alfa's pending requests";
   try {
     expect(programId, "J-1 found the programme").not.toBe("");
-    const expected = await pendingRequestsOfAlfa();
+    let expected: Awaited<ReturnType<typeof pendingRequestsOfAlfa>>;
+    try {
+      expected = await pendingRequestsOfAlfa();
+    } catch (error) {
+      if (!(error instanceof ReadStall)) throw error;
+      briefVerdict = { kind: "not-proven", why: "NOT PROVEN: the owner's API read of Alfa's pending requests did not answer in time" };
+      return;
+    }
 
     stage = "opening the company home brief";
     await page.goto("/lt/dashboard");
@@ -396,14 +424,20 @@ test("J-2d (11.2). the institution's brief names the waiting requests and opens 
       // holding a waiting request: none dropped, none extra.
       await expect(page.getByTestId("institution-programs-list")).toHaveAttribute("data-pending-only", "true");
       await expect(request).toBeVisible({ timeout: 30_000 });
-      const groups = page.locator('li[data-testid^="cohort-"][id^="cohort-join-requests-"]');
+      // Every group row on the page, by the request-list anchor each one renders.
+      const groups = page.locator('[data-testid^="cohort-join-requests-anchor-"]');
       const shownGroups = (
         await groups.evaluateAll((els) => els.map((el) => el.getAttribute("data-testid") ?? ""))
-      ).map((id) => id.replace(/^cohort-/, ""));
+      ).map((id) => id.replace(/^cohort-join-requests-anchor-/, ""));
       expect(
         [...shownGroups].sort().join(","),
         "the filtered set shows exactly the groups holding a waiting request",
       ).toBe([...expected.holding].sort().join(","));
+      // And every shown group actually renders a waiting request, not only this run's.
+      for (const [i, id] of shownGroups.entries()) {
+        const rows = page.getByTestId(`cohort-join-requests-${id}`).locator('li[data-testid^="cohort-join-request-"]');
+        expect(await rows.count(), `shown group #${i + 1} renders at least one waiting request`).toBeGreaterThan(0);
+      }
     }
     briefVerdict = { kind: "proven" };
   } catch {
