@@ -4286,7 +4286,16 @@
     },
     "errors": {
       "userAlreadyRegistered": "Šis el. paštas jau registruotas. Prisijunkite vietoj registracijos.",
-      "passwordTooShort": "Slaptažodis per trumpas (bent {min} simboliai).",
+      "passwordTooShort": "Slaptažodis per trumpas (bent {min, plural, one {# simbolis} few {# simboliai} many {# simbolio} other {# simbolių}}).",
+      "passwordRules": "Slaptažodyje turi būti bent po vieną: {classes}.",
+      "passwordRulesWithLength": "Slaptažodį turi sudaryti bent {min, plural, one {# simbolis} few {# simboliai} many {# simbolio} other {# simbolių}}, ir jame turi būti bent po vieną: {classes}.",
+      "passwordPwned": "Šis slaptažodis yra patekęs į duomenų nutekėjimą. Pasirinkite kitą.",
+      "passwordWeak": "Slaptažodis per silpnas. Pasirinkite ilgesnį arba sunkiau atspėjamą.",
+      "passwordClassLower": "mažoji raidė",
+      "passwordClassUpper": "didžioji raidė",
+      "passwordClassLetter": "raidė",
+      "passwordClassDigit": "skaičius",
+      "passwordClassSymbol": "specialusis simbolis (!@#$%)",
       "invalidCredentials": "Neteisingas el. paštas arba slaptažodis.",
       "invalidEmail": "Netaisyklingas el. pašto formatas.",
       "rateLimited": "Per daug bandymų. Pabandykite vėliau.",
@@ -4327,7 +4336,7 @@
       "email_label": "El. paštas",
       "email_placeholder": "vardas@example.com",
       "password_label": "Slaptažodis",
-      "password_help": "Bent 8 simboliai, 1 didžioji raidė, 1 skaičius, 1 specialusis (!@#$%).",
+      "password_help": "Bent 8 simboliai.",
       "confirm_password_label": "Pakartokite slaptažodį",
       "submit_label": "Registruotis",
       "signing": "Kuriama...",
@@ -4337,14 +4346,13 @@
       "error_email": "Įveskite teisingą el. pašto adresą.",
       "error_password_short": "Slaptažodį turi sudaryti bent {min} simboliai.",
       "error_password_mismatch": "Slaptažodžiai nesutampa.",
-      "error_password_uppercase": "Slaptažodyje turi būti bent viena didžioji raidė.",
-      "error_password_number": "Slaptažodyje turi būti bent vienas skaičius.",
-      "error_password_special": "Slaptažodyje turi būti bent vienas specialusis simbolis.",
       "check_email_title": "Patvirtinkite el. paštą",
       "check_email_body": "Išsiuntėme patvirtinimo nuorodą adresu {email}. Atidarykite ją, kad užbaigtumėte registraciją. Jei laiško nematote — patikrinkite šlamšto aplanką; naujos nuorodos galėsite paprašyti čia.",
+      "check_email_body_unresolved": "Jei nuoroda buvo išsiųsta, ji jūsų pašto dėžutėje. Galite išsiųsti dar vieną.",
       "resend_label": "Siųsti nuorodą dar kartą",
       "resend_sent": "Išsiųsta dar kartą. Patikrinkite pašto dėžutę ir šlamšto aplanką.",
       "resend_wait": "Naujos nuorodos galėsite paprašyti po {seconds} s.",
+      "throttled_body": "Į šį adresą ką tik jau išsiųsta nuoroda, galbūt kitam tolesniam žingsniui. Patikrinkite pašto dėžutę.",
       "invited_email_note": "Tai adresas, kuriuo gavote kvietimą.",
       "show_password": "Rodyti slaptažodį"
     },
@@ -4395,9 +4403,8 @@
       "submit_label": "Išsaugoti slaptažodį",
       "saving": "Saugoma...",
       "invalid_title": "Nuoroda negalioja",
-      "invalid_body": "Ši slaptažodžio atkūrimo nuoroda negalioja arba baigėsi jos galiojimas.",
+      "invalid_body": "Ši nuoroda negalioja arba baigėsi jos galiojimas, arba ji atidaryta kitoje naršyklėje nei ta, kurioje jos paprašėte. Atidarykite ją toje naršyklėje arba paprašykite naujos nuorodos čia.",
       "request_new": "Prašyti naujos nuorodos",
-      "error_password_short": "Slaptažodį turi sudaryti bent {min} simboliai.",
       "error_password_mismatch": "Slaptažodžiai nesutampa.",
       "error_generic": "Įvyko klaida. Pabandykite dar kartą vėliau."
     },
@@ -9799,6 +9806,7 @@
     },
     "clash": {
       "acceptAnyway": "Žinau, kad persidengia — vis tiek priimti",
+      "opensInNewTab": "(atsidaro naujame skirtuke)",
       "stillStands": "Priėmimas persidengimo nepanaikins. Abi rezervacijos išlaiko savo datas, konfliktas lieka matomas kalendoriuje, o jūsų sprendimas užfiksuojamas.",
       "acknowledged": "Priimta žinant apie persidengimą. Vis dar persidengia esamų rezervacijų: {count}. Niekas neatšaukta ir nepaslėpta, o jūsų sprendimas užfiksuotas.",
       "notRecordable": "Šios datos persidengia su rezervacija, kurią jau priėmėte, o tokio persidengimo kol kas įrašyti negalima, todėl galite šį pasiūlymą atmesti arba palikti atvirą, kad įmonė galėtų pakeisti datas."
@@ -11905,7 +11913,9 @@
       }
     },
     "day": {
-      "empty": "Šią dieną įrašų nėra."
+      "empty": "Šią dieną įrašų nėra.",
+      "focusMissing": "Atidaryta rezervacija šios dienos nebeužima.",
+      "focusUnread": "Šiuo metu nepavyko įkelti rezervacijų, todėl atidarytos rezervacijos parodyti negalima."
     },
     "year": {
       "hint": "Skaičius rodo, kiek įrašų patenka į tą mėnesį: rezervacijos, projektai, užduotys, darbo įrašai, atostogos ir kiti. Keliems mėnesiams skirtas įrašas skaičiuojamas kiekviename iš jų.",

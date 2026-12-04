@@ -14,6 +14,7 @@ import { DarkListbox } from "@/components/ui/DarkListbox";
 import {
   countryOptionsForLocale,
   type CountryOption,
+  exactCountryOption,
   filterCountryOptions,
 } from "@/lib/location/country-options";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
@@ -867,6 +868,7 @@ export function OnboardingWizard({
           ariaLabel={t("country_label")}
           searchable
           filter={filterCountryOptions}
+          exactMatch={exactCountryOption}
           searchPlaceholder={t("country_search_placeholder")}
           searchEmptyLabel={t("country_search_empty")}
           testId="onboarding-country"

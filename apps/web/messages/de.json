@@ -4287,6 +4287,15 @@
     "errors": {
       "userAlreadyRegistered": "Diese E-Mail-Adresse ist bereits registriert. Melden Sie sich stattdessen an.",
       "passwordTooShort": "Passwort zu kurz (mindestens {min} Zeichen).",
+      "passwordRules": "Das Passwort muss mindestens je eines enthalten: {classes}.",
+      "passwordRulesWithLength": "Das Passwort muss mindestens {min} Zeichen lang sein und mindestens je eines enthalten: {classes}.",
+      "passwordPwned": "Dieses Passwort ist aus einem Datenleck bekannt. Bitte wählen Sie ein anderes.",
+      "passwordWeak": "Dieses Passwort ist zu schwach. Bitte wählen Sie ein längeres oder weniger vorhersehbares.",
+      "passwordClassLower": "Kleinbuchstabe",
+      "passwordClassUpper": "Großbuchstabe",
+      "passwordClassLetter": "Buchstabe",
+      "passwordClassDigit": "Zahl",
+      "passwordClassSymbol": "Sonderzeichen (!@#$%)",
       "invalidCredentials": "Falsche E-Mail-Adresse oder falsches Passwort.",
       "invalidEmail": "Ungültiges E-Mail-Format.",
       "rateLimited": "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
@@ -4327,7 +4336,7 @@
       "email_label": "E-Mail-Adresse",
       "email_placeholder": "ihr.name@example.com",
       "password_label": "Passwort",
-      "password_help": "Min. 8 Zeichen, 1 Großbuchstabe, 1 Zahl, 1 Sonderzeichen (!@#$%).",
+      "password_help": "Min. 8 Zeichen.",
       "confirm_password_label": "Passwort bestätigen",
       "submit_label": "Registrieren",
       "signing": "Wird erstellt...",
@@ -4337,14 +4346,13 @@
       "error_email": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
       "error_password_short": "Das Passwort muss mindestens {min} Zeichen lang sein.",
       "error_password_mismatch": "Die Passwörter stimmen nicht überein.",
-      "error_password_uppercase": "Das Passwort muss einen Großbuchstaben enthalten.",
-      "error_password_number": "Das Passwort muss eine Zahl enthalten.",
-      "error_password_special": "Das Passwort muss ein Sonderzeichen enthalten.",
       "check_email_title": "E-Mail bestätigen",
       "check_email_body": "Wir haben einen Bestätigungslink an {email} gesendet. Öffnen Sie ihn, um die Registrierung abzuschließen. Keine E-Mail? Prüfen Sie den Spam-Ordner — einen neuen Link können Sie hier anfordern.",
+      "check_email_body_unresolved": "Falls ein Link gesendet wurde, ist er in Ihrem Postfach. Sie können einen weiteren anfordern.",
       "resend_label": "Link erneut senden",
       "resend_sent": "Erneut gesendet. Prüfen Sie Posteingang und Spam-Ordner.",
       "resend_wait": "In {seconds} s können Sie einen neuen Link anfordern.",
+      "throttled_body": "An diese Adresse wurde gerade bereits ein Link gesendet, möglicherweise für einen anderen nächsten Schritt. Prüfen Sie Ihr Postfach.",
       "invited_email_note": "Das ist die Adresse, an die Ihre Einladung gesendet wurde.",
       "show_password": "Passwort anzeigen"
     },
@@ -4395,9 +4403,8 @@
       "submit_label": "Passwort speichern",
       "saving": "Wird gespeichert...",
       "invalid_title": "Link ungültig",
-      "invalid_body": "Dieser Link zum Zurücksetzen des Passworts ist ungültig oder abgelaufen.",
+      "invalid_body": "Dieser Link ist ungültig oder abgelaufen, oder er wurde in einem anderen Browser geöffnet als dem, in dem Sie ihn angefordert haben. Öffnen Sie ihn in diesem Browser oder fordern Sie hier einen neuen Link an.",
       "request_new": "Neuen Link anfordern",
-      "error_password_short": "Das Passwort muss mindestens {min} Zeichen lang sein.",
       "error_password_mismatch": "Die Passwörter stimmen nicht überein.",
       "error_generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es gleich erneut."
     },
@@ -9799,6 +9806,7 @@
     },
     "clash": {
       "acceptAnyway": "Ich weiß, dass es sich überschneidet — trotzdem annehmen",
+      "opensInNewTab": "(öffnet in einem neuen Tab)",
       "stillStands": "Die Annahme beseitigt die Überschneidung nicht. Beide Buchungen behalten ihre Termine, der Konflikt bleibt im Kalender sichtbar, und Ihre Entscheidung wird festgehalten.",
       "acknowledged": "Mit bekannter Überschneidung angenommen. {count} bestehende Buchung(en) überschneiden sich weiterhin — nichts wurde storniert oder ausgeblendet, Ihre Entscheidung ist dokumentiert.",
       "notRecordable": "Diese Termine überschneiden sich mit einer Buchung, die Sie bereits angenommen haben, und diese Überschneidung kann noch nicht erfasst werden – Sie können dieses Angebot ablehnen oder es offen lassen, damit das Unternehmen die Termine ändern kann."
@@ -11905,7 +11913,9 @@
       }
     },
     "day": {
-      "empty": "An diesem Tag gibt es keine Einträge."
+      "empty": "An diesem Tag gibt es keine Einträge.",
+      "focusMissing": "Die geöffnete Buchung belegt diesen Tag nicht mehr.",
+      "focusUnread": "Die Buchungen konnten gerade nicht geladen werden, daher kann die geöffnete Buchung nicht angezeigt werden."
     },
     "year": {
       "hint": "Die Zahl zeigt, wie viele Einträge in diesen Monat fallen: Buchungen, Projekte, Aufgaben, Arbeitseinträge, Abwesenheiten und andere. Ein Eintrag über mehrere Monate zählt in jedem davon.",
