@@ -113,6 +113,13 @@ Binding until the owner changes them. Full text, conditions and parameters: priv
 | 32 | GitHub and Supabase settings | A | not started: least-privilege setup instruction |
 | 33 | Second Codex project entry | B, later C | in progress: the Codex project opens the canonical repository; old-entry removal waits for the unique-work list |
 
+### Owner decision, 2026-12-04 — Cloudflare AI for the country requirements reading
+
+- **Decision (verbatim):** „Leidžiu Cloudflare AI naudoti šalies reikalavimų paaiškinimui, jeigu perduodami tik tam reikalingi neasmeniniai reikalavimų duomenys. Neleidžiu šio leidimo automatiškai išplėsti kitoms AI užduotims. CV nuskaitymui, asmens duomenų perdavimui ir darbų apimties normalizavimui reikalingas atskiras duomenų apimties bei saugumo įvertinimas."
+- **Implemented as:** one task-scoped row in `AI_EGRESS_GRANTS` (`apps/web/lib/ai/runtime/data-egress.ts`): Cloudflare, task `derive_workforce_requirements` (reached only by the `country_readiness` agent, row 10.11), ceiling `LOW_RISK_PROJECT_DATA`. Payload: country code, scope and the matrix rows (key, level, risk, grade, source title, displayed statement); no profile id, user id, name or typed text.
+- **Not extended:** every other task stays refused for Cloudflare (`extract_cv`, `normalize_work_scope` and the rest pinned in `lib/guards/ai-data-egress.test.ts`). A second agent on the same task fails `lib/guards/ai-wired-surface-sensitivity.test.ts`.
+- **Row 10.11:** the production walk C-5 now requires a cited reading; the register row is updated after the walk passes on production.
+
 ### Owner decision, 2026-12-02 — Living CV screens
 
 | # | Topic | Decision |

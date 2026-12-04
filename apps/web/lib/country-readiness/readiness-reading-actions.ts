@@ -24,13 +24,15 @@ import "server-only";
  * asking: `profileId` is deliberately not passed, because the run is about a
  * country's published rules and recording a subject would invent one.
  *
- * EGRESS IS UNCHANGED. The agent maps to `derive_workforce_requirements`,
- * classed LOW_RISK_PROJECT_DATA (data-sensitivity.ts). No grant names that
- * task, so an external provider may receive PUBLIC only and refuses this run;
- * a local model may serve it. Classing it PUBLIC — which the payload would
- * support — is an egress widening and therefore an owner act, not this one.
- * With `AI_PROVIDER_MODE` disabled (production today) the runtime answers
- * `disabled` and the surface says so.
+ * EGRESS. The agent maps to `derive_workforce_requirements`, classed
+ * LOW_RISK_PROJECT_DATA (data-sensitivity.ts). One grant names that task:
+ * Cloudflare Workers AI, up to LOW_RISK_PROJECT_DATA (owner decision
+ * 2026-12-04, data-egress.ts) — granted because this payload is non-personal
+ * matrix rows only. Every other external provider may receive PUBLIC only and
+ * refuses this run; a local model may serve it. Adding anything personal to
+ * the payload would break the premise of that grant — the agent's strict
+ * input schema refuses it. With `AI_PROVIDER_MODE` disabled the runtime
+ * answers `disabled` and the surface says so.
  */
 
 import { getTranslations } from "next-intl/server";

@@ -337,11 +337,37 @@ describe("the classes the gate names have not moved", () => {
     ]) {
       expect(countryReadinessInputSchema.safeParse(widened).success).toBe(false);
     }
-    // And no grant names its task: an external provider may receive PUBLIC
-    // only, so today this run is refused externally and served locally or not
-    // at all.
-    expect(
-      AI_EGRESS_GRANTS.some((g) => (g.tasks ?? []).includes("derive_workforce_requirements")),
-    ).toBe(false);
+    // Owner decision 2026-12-04: ONE grant names its task — Cloudflare, up to
+    // LOW_RISK_PROJECT_DATA — premised on this payload being non-personal
+    // matrix rows. Everything the grant opens is pinned in
+    // ai-data-egress.test.ts; here the premise is pinned.
+    const rows = AI_EGRESS_GRANTS.filter((g) =>
+      (g.tasks ?? []).includes("derive_workforce_requirements"),
+    );
+    expect(rows.map((g) => [g.provider, g.maxSensitivity])).toEqual([
+      ["cloudflare", "LOW_RISK_PROJECT_DATA"],
+    ]);
+  });
+
+  it("the country reading grant cannot widen sideways: country_readiness is the ONLY agent on its task", () => {
+    // The egress gate scopes a grant by TASK, and the runtime derives the task
+    // from the agent key. So the grant covers exactly the agents mapped to
+    // `derive_workforce_requirements`. A second agent mapped here (project
+    // scope, a person's documents, ...) would inherit the Cloudflare grant
+    // without an owner decision — the owner refused that ("Neleidžiu šio
+    // leidimo automatiškai išplėsti kitoms AI užduotims"). Map it to its own
+    // task, or bring a new owner decision and scope the grant narrower.
+    const agents = (Object.keys(AGENT_TASK_TYPES) as AiAgentKey[]).filter(
+      (a) => AGENT_TASK_TYPES[a] === "derive_workforce_requirements",
+    );
+    expect(agents).toEqual(["country_readiness"]);
+    // And that agent has exactly one call site, labelled as the matrix.
+    const src = readFileSync(
+      join(process.cwd(), "lib/country-readiness/readiness-reading-actions.ts"),
+      "utf8",
+    );
+    expect(src).toMatch(/runAiAgent\(\s*"country_readiness"/);
+    expect(src).toMatch(/inputSource:\s*"country_readiness_matrix"/);
+    expect(src).not.toMatch(/profileId:/);
   });
 });

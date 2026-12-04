@@ -39,12 +39,13 @@
  * ── DEFAULT DENY IS THE POINT ──────────────────────────────────────────────
  *
  * `AI_EGRESS_GRANTS` was EMPTY from 2026-08-19 to 2026-09-05, and that was the
- * correct state, not an unfinished one. It now holds exactly TWO rows — the
- * owner's dated, sourced, TASK-SCOPED grants for the conversation intent
- * proposer (2026-09-05) and for message translation-on-read (RED-2,
- * 2026-09-17), both for the one production-configured provider — and nothing
- * else changed: no other external provider is enabled, and no owner decision
- * has permitted any other category of private content to leave. An empty
+ * correct state, not an unfinished one. It now holds exactly FOUR rows, each
+ * an owner's dated, sourced, TASK-SCOPED grant: Gemini for the conversation
+ * intent proposer (2026-09-05) and for message translation-on-read (RED-2,
+ * 2026-09-17); Cloudflare Workers AI for the intent proposer on a redacted
+ * sentence (2026-11-22) and for the country requirements reading on
+ * non-personal matrix rows (2026-12-04). No owner decision has permitted any
+ * other category of private content to leave. An empty
  * grant table means the gate is closed; adding a provider to the runtime
  * cannot open it as a side effect, because opening it is a separate, dated,
  * sourced edit here.
@@ -198,6 +199,33 @@ export const AI_EGRESS_GRANTS: readonly AiEgressGrant[] = [
     basis:
       "Owner decision 2026-11-22 (CLOUDFLARE WORKERS AI): one redacted unclear sentence → one existing intent proposal; no training, no retention; metadata-only audit; 200 runs/day; least-privilege by task; revocable by deleting this row",
     grantedOn: "2026-11-22",
+  },
+  {
+    // OWNER DECISION 2026-12-04 — "CLOUDFLARE AI: COUNTRY REQUIREMENTS
+    // READING" (owner, in chat, verbatim): "Leidžiu Cloudflare AI naudoti
+    // šalies reikalavimų paaiškinimui, jeigu perduodami tik tam reikalingi
+    // neasmeniniai reikalavimų duomenys. Neleidžiu šio leidimo automatiškai
+    // išplėsti kitoms AI užduotims. CV nuskaitymui, asmens duomenų perdavimui
+    // ir darbų apimties normalizavimui reikalingas atskiras duomenų apimties
+    // bei saugumo įvertinimas."
+    // Scope: the country readiness plain-language reading (registry row
+    // 10.11). `derive_workforce_requirements` is reached ONLY through the
+    // `country_readiness` agent (AGENT_TASK_TYPES; pinned in
+    // ai-wired-surface-sensitivity.test.ts), whose strict input schema admits
+    // the researched matrix rows only: country code, scope, and per row the
+    // key, level, risk, provenance grade, source title and the statement the
+    // page already shows. No profile id, no user id, no name, no text a human
+    // typed (lib/country-readiness/readiness-reading.ts).
+    // Ceiling LOW_RISK_PROJECT_DATA = the task's own class, and the free-tier
+    // cap, so no free-tier terms override is claimed. Every other task
+    // (extract_cv, normalize_work_scope, …) stays refused for Cloudflare by the
+    // `tasks` scope. Off at once: AI_CLOUDFLARE_ENABLED=false, or delete this row.
+    provider: "cloudflare",
+    maxSensitivity: "LOW_RISK_PROJECT_DATA",
+    tasks: ["derive_workforce_requirements"],
+    basis:
+      "Owner decision 2026-12-04 (CLOUDFLARE AI: COUNTRY REQUIREMENTS READING): non-personal country requirement matrix rows only → plain-language reading; not extended to any other AI task; CV reading, personal data and work-scope normalization need a separate data-scope and security assessment; least-privilege by task; revocable by deleting this row",
+    grantedOn: "2026-12-04",
   },
 ];
 

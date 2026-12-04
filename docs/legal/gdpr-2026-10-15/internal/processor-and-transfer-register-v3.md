@@ -87,7 +87,7 @@ Rule: add a vendor to §A before it is activated.
 
 | Vendor | Evidence it is inactive |
 |---|---|
-| Anthropic, OpenAI, xAI, DeepL, Cloudflare Workers AI, LibreTranslate-cloud (AI adapters) | 0 production runs. Each is double-gated by an enable flag and a key (`lib/env.ts:98-119`). The egress gate would allow PUBLIC data only, because the grants name only Gemini (`lib/ai/runtime/data-egress.ts:124-172`). |
+| Anthropic, OpenAI, xAI, DeepL, Cloudflare Workers AI, LibreTranslate-cloud (AI adapters) | 0 production runs. Each is double-gated by an enable flag and a key (`lib/env.ts:98-119`). The egress gate allows PUBLIC data only, except where a task-scoped grant names the vendor (`AI_EGRESS_GRANTS`, `lib/ai/runtime/data-egress.ts`): Gemini for the conversation intent proposal and message translation; Cloudflare Workers AI for the conversation intent proposal on a redacted sentence (owner decision 2026-11-22) and for the country requirements reading on non-personal matrix rows (owner decision 2026-12-04). |
 | Self-hosted LibreTranslate, local OpenAI-compatible LLM (`AI_LOCAL_*`) | Not deployed (`LOCAL_LLM_EVALUATION_2026-10-15.md` §3) |
 | LinkedIn (`linkedin_oidc`), Facebook OAuth | Coded but disabled (`enabled-providers-core.ts`) |
 | IndexNow (`api.indexnow.org`) | `submitIndexNow` has no caller. Public URLs only. |

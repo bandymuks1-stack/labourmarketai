@@ -151,7 +151,8 @@ describe("the runtime side: one task, one grant, least privilege", () => {
     // 2026-09-17 (RED-2): a second Gemini row exists for `translate_message`;
     // it is pinned in lib/guards/ai-data-egress.test.ts. THIS row is unchanged.
     // 2026-11-22: a third row, Cloudflare for this same task (free-tier-chain.test.ts).
-    expect(AI_EGRESS_GRANTS).toHaveLength(3);
+    // 2026-12-04: a fourth row, Cloudflare, the country reading (ai-data-egress.test.ts).
+    expect(AI_EGRESS_GRANTS).toHaveLength(4);
     const g = AI_EGRESS_GRANTS[0];
     expect(g.provider).toBe("gemini");
     expect(g.maxSensitivity).toBe("SENSITIVE_FREE_TEXT");
