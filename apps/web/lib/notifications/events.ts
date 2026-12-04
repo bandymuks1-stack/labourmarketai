@@ -335,7 +335,10 @@ export function notificationEventHref(
   eventType?: string,
 ): string | undefined {
   const id = typeof entityId === "string" && ENTITY_ID_RE.test(entityId) ? entityId.toLowerCase() : undefined;
-  if (entityType === "document_acknowledgement" || entityType === "worker_document" || entityType === "org_document") {
+  if (entityType === "org_document") {
+    return documentNoticeHref(entityType, id, metadata?.organizationId);
+  }
+  if (entityType === "document_acknowledgement" || entityType === "worker_document") {
     return documentNoticeHref(entityType, id);
   }
   if (id && entityType === "booking_request") return `/dashboard/bookings?booking=${id}`;
@@ -470,6 +473,11 @@ const SAFE_METADATA_KEYS = [
   // by review outcome and cannot identify the worker's journal record.
   "journalEntryId",
   "savedSearchId",
+  // Org register expiry: the (opaque uuid) id of the organization that owns
+  // the entry, so the link names the workspace (`?org=`) and the document
+  // page can offer to open it when another workspace is active. A link
+  // target only; validated as a uuid on write and again when the href is built.
+  "organizationId",
   // v10 journal review: one of JOURNAL_REVIEW_DECISIONS — which outcome the
   // worker is being told about. Never the reviewer's note.
   "decision",
@@ -586,6 +594,12 @@ export function dedupePeriodTag(
       .digest();
     return `p${createHmac("sha256", key).update(`${entityId}|${period}`).digest("hex").slice(0, 12)}`;
   }
+  // FALLBACK ONLY. `created_at` is a pseudo-secret, not a key: it is enough
+  // to keep the tag from being brute-forced from the entity id alone, and no
+  // more. Production never takes this branch — `ops/vps/lm-prod-run.sh`
+  // refuses to start a release whose env lacks CONVERSATION_TOKEN_SECRET, so
+  // there the HMAC above always applies. This path exists for local stacks
+  // and previews started without the key.
   const trimmed = salt?.trim();
   if (!trimmed) return null;
   return `s${createHash("sha256")
@@ -645,7 +659,7 @@ function sanitizeMetadata(
   if (!metadata) return out;
   for (const key of SAFE_METADATA_KEYS) {
     const value = metadata[key];
-    if ((key === "journalEntryId" || key === "requestId" || key === "savedSearchId") && (typeof value !== "string" || !ENTITY_ID_RE.test(value))) continue;
+    if ((key === "journalEntryId" || key === "requestId" || key === "savedSearchId" || key === "organizationId") && (typeof value !== "string" || !ENTITY_ID_RE.test(value))) continue;
     if (typeof value === "string" && value.length > 0) {
       out[key] = value.slice(0, 120);
     }

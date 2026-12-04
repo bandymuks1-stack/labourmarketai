@@ -1439,6 +1439,11 @@ export interface ExpiringDocumentCandidate {
   /** When the document row was created (`created_at`): the per-document
    *  value the period tag mixes in when no server key is configured. */
   readonly createdAt?: string | null;
+  /** The recipient is the entry's responsible person in the register read
+   *  (org register only). Such a person reads the entry with or without a
+   *  membership, so an unreadable insert-time re-check keeps the reminder for
+   *  them — and only for them. */
+  readonly recipientIsResponsible?: boolean;
 }
 
 /**
@@ -1583,8 +1588,13 @@ async function alreadyStoredExpiryKeys(
 }
 
 /** Ids per membership / event lookup: keeps every GET URL well under proxy
- *  limits (a register read is bounded at 200 rows, two ids each). */
-export const RECIPIENT_LOOKUP_CHUNK = 100;
+ *  limits (a register read is bounded at 200 rows, two ids each). The
+ *  heaviest read carries one chunk of recipient ids AND one chunk of
+ *  period-scoped dedupe keys (~70 characters each, URL-encoded): at 40 per
+ *  chunk that request stays under 6 KB (at 100 it reached ~11.5 KB, past
+ *  common proxy limits, so the lookup failed and every visit re-submitted
+ *  the reminders). Pinned by a test. */
+export const RECIPIENT_LOOKUP_CHUNK = 40;
 
 /**
  * The ACTIVE membership role of each of these profiles in the organization
@@ -1661,9 +1671,29 @@ async function activeOrganizationOwnersAndAdmins(
  * still read this entry, and is its validity end still the one the reminder
  * names? Two small reads (the entry, the recipient's membership), only for
  * reminders not already stored. "ineligible" = skip. "unknown" (a read
- * failed) keeps the verdict of the snapshot taken moments earlier.
+ * failed) fails CLOSED — see `expiryRecheckAllowsInsert`.
  */
 export type OrgDocumentRecheck = "eligible" | "ineligible" | "unknown";
+
+/**
+ * May the privileged insert go ahead after the insert-time re-check?
+ * "eligible" yes, "ineligible" no. "unknown" (the re-check could not be
+ * read) fails CLOSED for everyone but the entry's responsible person: their
+ * access does not depend on a membership (the read policy admits them
+ * outright), so the snapshot's verdict still holds for them. Anyone else's
+ * access rests on a role that may have changed since the snapshot (a creator
+ * demoted after the entry was classified), so an unverifiable reminder is
+ * left to the next visit rather than sent to someone who may no longer read
+ * the entry.
+ */
+export function expiryRecheckAllowsInsert(
+  verdict: OrgDocumentRecheck,
+  recipientIsResponsible: boolean,
+): boolean {
+  if (verdict === "eligible") return true;
+  if (verdict === "ineligible") return false;
+  return recipientIsResponsible;
+}
 
 async function recheckOrgDocumentRecipient(
   admin: AdminClient,
@@ -1946,6 +1976,8 @@ export function emitOrgDocumentExpiringNotifications(
             until: row.expires_on as string,
             updatedAt: row.updated_at ?? null,
             createdAt: row.created_at ?? null,
+            recipientIsResponsible:
+              row.responsible_profile_id !== null && row.responsible_profile_id === recipient,
           });
         }
       }
@@ -1957,7 +1989,8 @@ export function emitOrgDocumentExpiringNotifications(
         if (stored.has(`${doc.recipient}:${expiryDedupeKey(doc)}`)) continue;
         // The privileged insert re-checks access at insert time, not on the
         // snapshot above: someone removed in between hears nothing.
-        if ((await recheckOrgDocumentRecipient(admin, organizationId, doc)) === "ineligible") {
+        const verdict = await recheckOrgDocumentRecipient(admin, organizationId, doc);
+        if (!expiryRecheckAllowsInsert(verdict, doc.recipientIsResponsible === true)) {
           continue;
         }
         emitNotificationEventInBackground(admin, {
@@ -1965,7 +1998,10 @@ export function emitOrgDocumentExpiringNotifications(
           eventType: "document_expiring",
           entityType: "org_document",
           entityId: doc.id,
-          metadata: {},
+          // The owning organization, so the bell's link names the workspace
+          // (`?org=`): a recipient with another workspace active is offered
+          // to open this one instead of an "unavailable" page.
+          metadata: { organizationId },
           dedupePeriod: doc.until,
           dedupeSalt: doc.createdAt ?? undefined,
         });

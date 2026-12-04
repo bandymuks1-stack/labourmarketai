@@ -39,7 +39,13 @@ import { OrgDocumentsRegister } from "@/components/app/org-documents-register";
 import { TrainingRegister } from "@/components/app/training-register";
 import { OwnRecognitionsBlock } from "@/components/app/own-recognitions-block";
 import { getWorkerDocumentFiles, type WorkerDocumentFilesResult } from "@/lib/documents/document-files";
-import { parseDocumentNoticeTarget } from "@/lib/documents/document-notice-target";
+import {
+  parseDocumentNoticeOrganization,
+  parseDocumentNoticeTarget,
+} from "@/lib/documents/document-notice-target";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { Notice } from "@/components/ui/Notice";
 import { recordRecoveryNotice } from "@/components/app/access-refusal-notice";
 import { PageBack } from "@/components/app/premium/page-back";
 import { parseOrgRegisterFilters } from "@/lib/documents/document-file-model";
@@ -200,6 +206,8 @@ export default async function WorkerDocumentsPage({
     ack?: string;
     workerDocument?: string;
     orgDocument?: string;
+    /** The organization an org-register notice names (its workspace). */
+    org?: string;
     /* Org register (delta v1) filter axes — searchParams only, no route. */
     regStatus?: string;
     regDirection?: string;
@@ -244,7 +252,31 @@ export default async function WorkerDocumentsPage({
     const organizationRole = activeRole !== null && ORG_ROLES.has(activeRole);
     const id = user ? target.id : null;
     let panel;
-    if (id && target.kind === "document_acknowledgement") {
+    // A register entry opened from a notice that names its organization
+    // (`?org=`) while ANOTHER workspace is active: the register reads the
+    // active workspace, so offer to open the entry's own workspace (the
+    // people / inbox pattern) instead of answering "unavailable".
+    const noticeOrg = id && target.kind === "org_document" ? parseDocumentNoticeOrganization(sp) : null;
+    if (noticeOrg) {
+      const workspace = await getWorkspaceContext();
+      const owning = workspace.workspaces.find((w) => w.kind === "organization" && w.id === noticeOrg);
+      if (owning && owning.id !== workspace.activeWorkspaceId) {
+        const [review, open] = await Promise.all([
+          getTranslations("companyModel.today"),
+          getTranslations("companyWorkHistory.business.workspace"),
+        ]);
+        panel = (
+          <Notice testId="documents-notice-workspace-changed"
+            action={<OpenWorkspaceButton organizationId={owning.id} label={review("openWorkspace")}
+              pendingLabel={open("opening")} errorLabel={open("error")} />}>
+            {review("workspaceChanged")}
+          </Notice>
+        );
+      }
+    }
+    if (panel) {
+      // The workspace notice answers this visit.
+    } else if (id && target.kind === "document_acknowledgement") {
       panel = <DocumentAckInbox locale={locale} ackId={id} />;
     } else if (id && target.kind === "org_document" && organizationRole) {
       panel = <OrgDocumentsRegister locale={locale} documentId={id} />;

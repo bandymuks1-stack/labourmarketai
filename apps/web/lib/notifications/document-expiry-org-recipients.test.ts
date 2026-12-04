@@ -57,6 +57,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 const emitted: {
   recipientProfileId: string;
   entityId: string;
+  metadata?: Record<string, string>;
   dedupePeriod?: string;
   dedupeSalt?: string;
 }[] = [];
@@ -77,7 +78,11 @@ vi.mock("./notification-preferences", async (importOriginal) => {
   };
 });
 
-import { emitOrgDocumentExpiringNotifications, RECIPIENT_LOOKUP_CHUNK } from "./event-emitters";
+import {
+  emitOrgDocumentExpiringNotifications,
+  expiryRecheckAllowsInsert,
+  RECIPIENT_LOOKUP_CHUNK,
+} from "./event-emitters";
 import { notificationDedupeKey } from "./events";
 
 const ORG = "org-1";
@@ -237,6 +242,38 @@ describe("access is re-checked at insert time", () => {
     expect(emitted).toEqual([]);
   });
 
+  it("a classified entry, creator demoted, re-check unreadable (timeout): no reminder (fails closed)", async () => {
+    tables.org_documents = (q) =>
+      q.eq.id === "d1"
+        ? { data: null, error: { message: "timeout" } }
+        : { data: [doc({ id: "d1", created_by: "creator", classification: "classified" })], error: null };
+    // The snapshot still saw the creator as an admin; the insert-time read fails.
+    tables.company_memberships = (q) =>
+      q.eq.profile_id ? { data: null, error: { message: "timeout" } } : { data: [member("creator", "admin")], error: null };
+    await run();
+    expect(emitted).toEqual([]);
+  });
+
+  it("an unreadable re-check keeps the reminder only for the responsible person", () => {
+    expect(expiryRecheckAllowsInsert("unknown", true)).toBe(true);
+    expect(expiryRecheckAllowsInsert("unknown", false)).toBe(false);
+    expect(expiryRecheckAllowsInsert("eligible", false)).toBe(true);
+    expect(expiryRecheckAllowsInsert("ineligible", true)).toBe(false);
+  });
+
+  it("the owner/admin fallback reminder carries the organization, so its link names the workspace", async () => {
+    tables.org_documents = {
+      data: [doc({ id: "d1", created_by: "demoted", classification: "classified" })],
+      error: null,
+    };
+    tables.company_memberships = {
+      data: [member("demoted", "member"), member("admin", "admin")],
+      error: null,
+    };
+    await run();
+    expect(emitted.map((e) => [e.recipientProfileId, e.metadata])).toEqual([["admin", { organizationId: ORG }]]);
+  });
+
   it("a reminder already stored under its period key is neither re-checked nor written", async () => {
     tables.org_documents = { data: [doc({ id: "d1" })], error: null };
     tables.company_memberships = { data: [member("p", "member")], error: null };
@@ -258,6 +295,21 @@ describe("access is re-checked at insert time", () => {
 });
 
 describe("bounded membership lookups", () => {
+  it("one chunk of recipient ids plus one chunk of period keys stays under 6 KB of URL", () => {
+    const uuid = (i: number) => `${String(i).padStart(8, "0")}-aaaa-4bbb-8ccc-dddddddddddd`;
+    const ids = Array.from({ length: RECIPIENT_LOOKUP_CHUNK }, (_, i) => uuid(i));
+    const keys = ids.map((id) => notificationDedupeKey("document_expiring", id, inDays(10), CREATED));
+    // PostgREST's `in.(a,b,…)` filter, URL-encoded as postgrest-js sends it.
+    const query = new URLSearchParams({
+      select: "recipient_profile_id,dedupe_key",
+      recipient_profile_id: `in.(${ids.join(",")})`,
+      dedupe_key: `in.(${keys.join(",")})`,
+    }).toString();
+    const url = `https://project.supabase.co/rest/v1/notification_events?${query}`;
+    expect(url.length).toBeLessThan(6 * 1024);
+  });
+
+
   it("ids go out in chunks; a failed chunk makes only its creators unknown (owner fallback), never the whole register silent", async () => {
     const n = RECIPIENT_LOOKUP_CHUNK + 20;
     const docs = Array.from({ length: n }, (_, i) =>
