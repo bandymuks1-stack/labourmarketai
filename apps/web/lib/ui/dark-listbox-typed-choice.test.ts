@@ -9,7 +9,7 @@ import {
   typedChoice,
   valueAfterTypedFilter,
 } from "@/components/ui/DarkListbox";
-import { countryOptionsForLocale, filterCountryOptions } from "@/lib/location/country-options";
+import { countryOptionsForLocale, exactCountryOption, filterCountryOptions } from "@/lib/location/country-options";
 import { countryNameKey } from "@/lib/location/country-model";
 
 /**
@@ -193,7 +193,7 @@ describe("focusLeftList — Tab out of the open list applies the typed words", (
   it("the component runs the same leave logic on blur as on an outside press", () => {
     const src = readFileSync(resolve(__dirname, "../../components/ui/DarkListbox.tsx"), "utf8");
     expect(src).toMatch(/onBlur=\{\(e\) => \{\s*if \(open && focusLeftList\(rootRef\.current, e\.relatedTarget\)\) leavePanel\(\);/);
-    expect(src).toMatch(/function leavePanel\(\) \{\s*const next = searchable \? valueAfterTypedFilter\(options, query, value, filter\)/);
+    expect(src).toMatch(/function leavePanel\(\) \{\s*const next = searchable \? valueAfterTypedFilter\(options, query, value, filter, exactMatch\)/);
   });
 
   function en() {
@@ -219,5 +219,38 @@ describe("the typed words are folded exactly as the country search folds them", 
       }
     }
     expect(foldLabel(" Guinea-Bissau ")).toBe(countryNameKey(" Guinea-Bissau "));
+  });
+});
+
+describe("words that are exactly one country's name or alias are kept on a tap away", () => {
+  const lt = countryOptionsForLocale("lt");
+  const en = countryOptionsForLocale("en");
+
+  it("lt: \"Niger\" (Niger's name in another language) keeps Niger, though Nigerija also matches", () => {
+    const visible = filterCountryOptions(lt, "Niger").map((o) => o.value);
+    expect(visible).toEqual(expect.arrayContaining(["NE", "NG"]));
+    expect(typedChoice(lt, "Niger", filterCountryOptions, exactCountryOption)?.value).toBe("NE");
+    expect(valueAfterTypedFilter(lt, "Niger", "", filterCountryOptions, exactCountryOption)).toBe("NE");
+    expect(valueAfterTypedFilter(lt, "niger", "NG", filterCountryOptions, exactCountryOption)).toBe("NE");
+  });
+
+  it("lt: \"Nige\" is no country's name: a tap away leaves the field empty", () => {
+    expect(typedChoice(lt, "Nige", filterCountryOptions, exactCountryOption)).toBeNull();
+    expect(valueAfterTypedFilter(lt, "Nige", "", filterCountryOptions, exactCountryOption)).toBeNull();
+  });
+
+  it("two-letter codes still need Enter, even with the exact rule", () => {
+    for (const typed of ["DE", "de", "lt", "UK", "QA", "Ne"]) {
+      expect(typedChoice(en, typed, filterCountryOptions, exactCountryOption)).toBeNull();
+    }
+  });
+
+  it("without the exact rule the generic listbox still never guesses", () => {
+    expect(typedChoice(lt, "Niger", filterCountryOptions)).toBeNull();
+  });
+
+  it("onboarding passes the country exact rule to the listbox", () => {
+    const src = readFileSync(resolve(__dirname, "../../components/app/onboarding-wizard.tsx"), "utf8");
+    expect(src).toMatch(/filter=\{filterCountryOptions\}\s*exactMatch=\{exactCountryOption\}/);
   });
 });

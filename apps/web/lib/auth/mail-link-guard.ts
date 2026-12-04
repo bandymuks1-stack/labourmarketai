@@ -11,14 +11,23 @@
  * just mailed does not call Supabase again; the form shows its sent screen
  * with the remaining wait. The app never reads or writes the auth library's
  * own stored state: this module keeps only its own records, one per address
- * (a hash of the address and the send time), each removed once its own window
- * is over. One key per flow holds at most MAX_RECORDS of them, so a send to
- * one address never replaces or clears another address's record.
+ * (a hash of the address, salted per browser, and the send time), each removed
+ * once its own window is over. One key per flow holds at most MAX_RECORDS of
+ * them, so a send to one address never replaces or clears another address's
+ * record. Expired records are removed whenever this module loads or reads
+ * them, so none outlives the next visit to an auth page even when the tab
+ * that wrote it closed before its timer ran.
  */
+
+import { RESEND_COOLDOWN_SECONDS } from "@/lib/auth/email-confirm";
 
 export type MailFlow = "signup" | "recovery";
 
+const FLOWS: readonly MailFlow[] = ["signup", "recovery"];
 const SENT_KEY_PREFIX = "lm.auth.mail-sent.v1.";
+/** A random value per browser, mixed into every address hash, so a stored
+ *  hash cannot be matched against known addresses hashed elsewhere. */
+const SALT_KEY = "lm.auth.mail-sent.salt.v1";
 /** The most recent addresses whose records one flow keeps. */
 export const MAX_RECORDS = 5;
 
@@ -33,8 +42,40 @@ function hashKey(s: string): string {
   return (h >>> 0).toString(16);
 }
 
-export function mailAddressKey(flow: MailFlow, address: string): string {
-  return hashKey(`${flow}:${address.trim().toLowerCase()}`);
+function randomSalt(): string {
+  const bytes = new Uint8Array(16);
+  const c = typeof crypto !== "undefined" ? crypto : undefined;
+  if (c && typeof c.getRandomValues === "function") c.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** This browser's salt, created on first use; "" where storage is
+ *  unavailable (no record is kept there either). */
+export function browserSalt(): string {
+  try {
+    const store = storage();
+    if (!store) return "";
+    const kept = store.getItem(SALT_KEY);
+    if (kept && /^[0-9a-f]{32}$/.test(kept)) return kept;
+    const salt = randomSalt();
+    store.setItem(SALT_KEY, salt);
+    return salt;
+  } catch {
+    return "";
+  }
+}
+
+export function mailAddressKey(flow: MailFlow, address: string, salt: string = browserSalt()): string {
+  return hashKey(`${salt}:${flow}:${address.trim().toLowerCase()}`);
+}
+
+/** What the signup guard keys on: the address (or invitation) AND the safe
+ *  return path the mailed link carries, so a send for one destination (an
+ *  ordinary signup) never suppresses a send for another (an assistant's
+ *  authorization link) within the window. */
+export function signupGuardAddress(address: string, returnPath: string | null): string {
+  return returnPath ? `${address}|next:${hashKey(returnPath)}` : address;
 }
 
 /** The stored form of one successful send of `flow` to `address`. */
@@ -217,6 +258,19 @@ function putRecords(store: Storage, flow: MailFlow, value: string | null): void 
   else store.setItem(SENT_KEY_PREFIX + flow, value);
 }
 
+/** Drops every flow's expired records from storage (and an unreadable
+ *  value). Runs when the module loads and before every read or write. */
+export function pruneExpiredSends(windowSeconds: number = RESEND_COOLDOWN_SECONDS): void {
+  try {
+    const store = storage();
+    if (!store) return;
+    const now = Date.now();
+    for (const flow of FLOWS) pruneStored(store, flow, now, windowSeconds);
+  } catch {
+    // Nothing to do.
+  }
+}
+
 /** Drops this flow's expired records from storage; returns what is left. */
 function pruneStored(store: Storage, flow: MailFlow, nowMs: number, windowSeconds: number): string | null {
   const raw = store.getItem(SENT_KEY_PREFIX + flow);
@@ -246,6 +300,7 @@ export function readRecentSend(flow: MailFlow, address: string, windowSeconds: n
   try {
     const store = storage();
     if (!store) return 0;
+    pruneExpiredSends(windowSeconds);
     const now = Date.now();
     return secondsLeftForRecentSend(pruneStored(store, flow, now, windowSeconds), flow, address, now, windowSeconds);
   } catch {
@@ -284,6 +339,7 @@ export async function awaitRecentSend(
   const { onWaiting, signal } = opts;
   const started = Date.now();
   let announced = false;
+  pruneExpiredSends(windowSeconds);
   for (;;) {
     if (signal?.aborted) return { kind: "aborted" };
     let raw: string | null = null;
@@ -356,6 +412,7 @@ export function sentAtFor(nowMs: number, windowSeconds: number, secondsLeft?: nu
 function writeRecord(flow: MailFlow, rec: string, nowMs: number, windowSeconds: number): void {
   const store = storage();
   if (!store) throw new Error("no storage");
+  pruneExpiredSends(windowSeconds);
   store.setItem(SENT_KEY_PREFIX + flow, withRecord(store.getItem(SENT_KEY_PREFIX + flow), rec, nowMs, windowSeconds));
 }
 
@@ -425,6 +482,25 @@ export function clearPendingSend(flow: MailFlow, address: string, at: number | n
   }
 }
 
+/**
+ * A request for `address` is about to go out. The auth library keeps ONE
+ * verifier per browser, so that request makes every earlier link of this flow
+ * mailed from here to ANOTHER address unusable here: their records are
+ * dropped, so retrying such an address sends a fresh link (one more mail)
+ * instead of pointing at a dead one. The record for `address` itself is kept.
+ */
+export function forgetOtherAddresses(flow: MailFlow, address: string): void {
+  try {
+    const store = storage();
+    if (!store) return;
+    const key = mailAddressKey(flow, address);
+    const kept = (parseRecords(store.getItem(SENT_KEY_PREFIX + flow)) ?? []).filter((r) => r.k === key);
+    putRecords(store, flow, kept.length ? serializeRecords(kept) : null);
+  } catch {
+    // Nothing to do.
+  }
+}
+
 /** Removes the record for `address` once its flow is finished (for example
  *  the new password was saved); other addresses' records are kept. */
 export function forgetSend(flow: MailFlow, address: string): void {
@@ -435,3 +511,6 @@ export function forgetSend(flow: MailFlow, address: string): void {
     // Nothing to do.
   }
 }
+
+// Expired records go as soon as any page that uses the guard loads.
+if (typeof window !== "undefined") pruneExpiredSends();

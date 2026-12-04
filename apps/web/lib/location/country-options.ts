@@ -97,3 +97,19 @@ export function filterCountryOptions<T extends CountryOption>(
     (a, b) => Number(b.value === exact) - Number(a.value === exact),
   );
 }
+
+/**
+ * The ONE country whose name (in any product language) or documented alias
+ * the typed words exactly are, from the same resolver the search ranks by, or
+ * null. A searchable list keeps it on a tap away even when other countries
+ * match the words by prefix (in Lithuanian, "Niger" is Niger, though
+ * "Nigerija" also starts with it). A bare two-letter code is the listbox's
+ * own rule: only Enter takes it.
+ */
+export function exactCountryOption<T extends CountryOption>(
+  options: readonly T[],
+  query: string,
+): T | null {
+  const code = resolveCountryCode(query);
+  return code ? (options.find((option) => option.value === code) ?? null) : null;
+}

@@ -48,6 +48,7 @@ import {
   retryBySignUpStep,
   shouldRememberSend,
   signUpOutcome,
+  signupGuardAddress,
 } from "@/lib/auth/mail-link-guard";
 
 function isValidEmail(v: string): boolean {
@@ -197,9 +198,11 @@ export function SignupForm({
   }
 
   /** Which address the sent-link guard keys on: the submitted one, or for an
-   *  addressed invitation (whose address the browser never holds) its token. */
+   *  addressed invitation (whose address the browser never holds) its token,
+   *  together with the return path the link carries, so a link for another
+   *  destination (an assistant's authorization) is not held back by this one. */
   function mailAddress(address: string): string {
-    return invitation ? `invite:${invitation.token}` : address;
+    return signupGuardAddress(invitation ? `invite:${invitation.token}` : address, nextParam ? nextPath : null);
   }
 
   // ONE signUp at a time, on every path (the form's submit and "send again").

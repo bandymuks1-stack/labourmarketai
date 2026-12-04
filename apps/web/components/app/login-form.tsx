@@ -29,6 +29,7 @@ import { isVercelPreviewHost } from "@/lib/auth/oauth-trace";
 import { clearSignupPending, trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
+import { pruneExpiredSends } from "@/lib/auth/mail-link-guard";
 
 /** Map of callback-route `?error=…` codes to a translation key under
  *  `auth.errors.oauth.*`. Any code not listed here falls through to the
@@ -116,6 +117,9 @@ export function LoginForm({
     "idle" | "sending" | "sent" | "error"
   >("idle");
   const [resendError, setResendError] = useState<string | null>(null);
+  // Sent-link records this browser kept (lib/auth/mail-link-guard.ts) whose
+  // window is over go on every auth page, this one included.
+  useEffect(() => pruneExpiredSends(), []);
 
   // Detect Vercel preview host (e.g. labourmarketai-<sha>.vercel.app)
   // client-side only — the host is window-bound. Production

@@ -93,10 +93,20 @@ function defaultFilter(
  */
 export const TYPED_MATCH_MIN_CHARS = 3;
 
+/** The domain's own answer to "which ONE row are these words exactly the name
+ *  of", beyond the visible label: a name in another language or a documented
+ *  alias (countries: `exactCountryOption`). Null when the words are no row's
+ *  exact name. */
+export type DarkListboxExactMatch = (
+  options: readonly DarkListboxOption[],
+  query: string,
+) => DarkListboxOption | null;
+
 export function typedChoice(
   options: readonly DarkListboxOption[],
   query: string,
   filter: (options: readonly DarkListboxOption[], query: string) => readonly DarkListboxOption[] = defaultFilter,
+  exactMatch?: DarkListboxExactMatch,
 ): DarkListboxOption | null {
   const q = query.trim();
   if (!q) return null;
@@ -105,6 +115,11 @@ export function typedChoice(
   const exact = hits.find((o) => foldLabel(o.label) === key);
   if (exact) return exact;
   if (key.length < TYPED_MATCH_MIN_CHARS) return null;
+  // The words are exactly the name or alias of one row (in Lithuanian, "Niger"
+  // is Niger's English name though "Nigerija" also starts with it): that row,
+  // even when other rows match by prefix.
+  const named = exactMatch?.(options, q);
+  if (named && !named.disabled && hits.some((o) => o.value === named.value)) return named;
   return hits.length === 1 ? hits[0] : null;
 }
 
@@ -153,10 +168,11 @@ export function valueAfterTypedFilter(
   query: string,
   value: string,
   filter: (options: readonly DarkListboxOption[], query: string) => readonly DarkListboxOption[] = defaultFilter,
+  exactMatch?: DarkListboxExactMatch,
 ): string | null {
   const q = query.trim();
   if (!q) return null;
-  const typed = typedChoice(options, q, filter);
+  const typed = typedChoice(options, q, filter, exactMatch);
   if (typed) return typed.value === value ? null : typed.value;
   if (!value) return null;
   const top = filter(options, q).find((o) => !o.disabled);
@@ -177,6 +193,7 @@ export function DarkListbox({
   searchPlaceholder,
   searchEmptyLabel,
   filter = defaultFilter,
+  exactMatch,
   invalid = false,
   describedBy,
   buttonId,
@@ -201,6 +218,9 @@ export function DarkListbox({
     options: readonly DarkListboxOption[],
     query: string,
   ) => readonly DarkListboxOption[];
+  /** Domain rule for which ONE row typed words are exactly the name or alias
+   *  of (beyond its label), so a tap away keeps it; see `typedChoice`. */
+  exactMatch?: DarkListboxExactMatch;
   /** The field failed validation: the toggle carries the danger border and
    *  (with `describedBy`) points at the message right under it, so the error
    *  is AT the field. `aria-invalid` is not a supported state of the `button`
@@ -259,7 +279,7 @@ export function DarkListbox({
    *  row, and never leave an earlier, different choice standing (see
    *  `valueAfterTypedFilter`); the result is shown on the field. */
   function leavePanel() {
-    const next = searchable ? valueAfterTypedFilter(options, query, value, filter) : null;
+    const next = searchable ? valueAfterTypedFilter(options, query, value, filter, exactMatch) : null;
     if (next !== null) onChange(next);
     setOpen(false);
   }
@@ -269,7 +289,7 @@ export function DarkListbox({
     if (!open) return;
     function onDoc(e: MouseEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        const next = searchable ? valueAfterTypedFilter(options, query, value, filter) : null;
+        const next = searchable ? valueAfterTypedFilter(options, query, value, filter, exactMatch) : null;
         if (next !== null) onChange(next);
         setOpen(false);
       }
@@ -283,7 +303,7 @@ export function DarkListbox({
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, searchable, options, query, filter, value, onChange]);
+  }, [open, searchable, options, query, filter, exactMatch, value, onChange]);
 
   // A fresh open starts from the whole list, and the filter is reachable
   // without a second click: the person types straight away (the owner's

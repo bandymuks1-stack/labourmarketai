@@ -12,6 +12,7 @@ import { ResendWaitAnnouncer } from "@/components/app/resend-wait-announcer";
 import {
   awaitRecentSend,
   clearPendingSend,
+  forgetOtherAddresses,
   markPendingSend,
   rememberSend,
   shouldRememberRecovery,
@@ -111,6 +112,10 @@ export function ForgotPasswordForm() {
   }
 
   async function send(address: string) {
+    // This request replaces the one verifier this browser keeps, so a link
+    // sent from here to another address no longer works here: forget it, so
+    // retrying that address sends a fresh link instead of showing a wait.
+    forgetOtherAddresses("recovery", address);
     // Written BEFORE the call, so a submit in another tab meanwhile waits for
     // this outcome; removed again below when the call fails.
     const pendingAt = markPendingSend("recovery", address, RESEND_COOLDOWN_SECONDS);

@@ -9,8 +9,12 @@ import {
   PENDING_POLL_MS,
   PENDING_WAIT_MS,
   awaitRecentSend,
+  browserSalt,
   clearPendingSend,
+  forgetOtherAddresses,
   forgetSend,
+  pruneExpiredSends,
+  signupGuardAddress,
   isOwnPendingRecord,
   markPendingSend,
   readRecentSend,
@@ -548,5 +552,154 @@ describe("signup: the check-email screen speaks of the submitted address, honest
       const m = JSON.parse(readFileSync(resolve(__dirname, `../../messages/${loc}.json`), "utf8"));
       expect(typeof m.auth.signup.check_email_body_unresolved, loc).toBe("string");
     }
+  });
+});
+
+describe("signup: the guard keys on the address AND the link's return path", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("an ordinary signup does not hold back an authorization link to another destination", () => {
+    installStorage();
+    const plain = signupGuardAddress("a@b.co", null);
+    const authorize = signupGuardAddress("a@b.co", "/lt/oauth/authorize?request=1");
+    expect(plain).toBe("a@b.co");
+    expect(authorize).not.toBe(plain);
+    rememberSend("signup", plain, 60);
+    vi.setSystemTime(T0 + 20_000);
+    expect(readRecentSend("signup", authorize, 60)).toBe(0);
+    expect(readRecentSend("signup", plain, 60)).toBe(40);
+    // The same destination again is held back.
+    rememberSend("signup", authorize, 60);
+    expect(readRecentSend("signup", signupGuardAddress(" A@B.co", "/lt/oauth/authorize?request=1"), 60)).toBe(60);
+    expect(readRecentSend("signup", signupGuardAddress("a@b.co", "/lt/oauth/authorize?request=2"), 60)).toBe(0);
+  });
+
+  it("the form keys every guard call on the address, invitation and safe return path", () => {
+    const signup = readFileSync(resolve(__dirname, "../../components/app/signup-form.tsx"), "utf8");
+    expect(signup).toMatch(
+      /function mailAddress\(address: string\): string \{\s*return signupGuardAddress\(invitation \? `invite:\$\{invitation\.token\}` : address, nextParam \? nextPath : null\);/,
+    );
+    // The same return path the mailed link carries.
+    expect(signup).toMatch(/buildEmailConfirmRedirectTo\(\s*origin,\s*locale,\s*nextParam \? nextPath : null,/);
+  });
+});
+
+describe("the address hash is salted per browser", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("one browser keeps one salt; another browser hashes the same address differently", () => {
+    installStorage();
+    const salt = browserSalt();
+    expect(salt).toMatch(/^[0-9a-f]{32}$/);
+    expect(browserSalt()).toBe(salt);
+    const here = mailAddressKey("recovery", "a@b.co");
+    expect(here).toBe(mailAddressKey("recovery", "a@b.co", salt));
+    vi.unstubAllGlobals();
+    installStorage();
+    expect(browserSalt()).not.toBe(salt);
+    expect(mailAddressKey("recovery", "a@b.co")).not.toBe(here);
+  });
+
+  it("a stored record cannot be matched by the unsalted hash of a known address", () => {
+    const mem = installStorage();
+    rememberSend("recovery", "a@b.co", 60);
+    const stored = mem.get("lm.auth.mail-sent.v1.recovery")!;
+    expect(stored).toContain(mailAddressKey("recovery", "a@b.co"));
+    expect(stored).not.toContain(mailAddressKey("recovery", "a@b.co", ""));
+    expect(stored).not.toContain("example");
+  });
+});
+
+describe("expired records never outlive the next visit to an auth page", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("a tab closed before its timer: the next read of ANY flow removes the expired record", () => {
+    const mem = installStorage();
+    rememberSend("recovery", "a@b.co", 60);
+    vi.setSystemTime(T0 + 61_000);
+    expect(mem.has("lm.auth.mail-sent.v1.recovery")).toBe(true);
+    readRecentSend("signup", "x@b.co", 60);
+    expect(mem.has("lm.auth.mail-sent.v1.recovery")).toBe(false);
+  });
+
+  it("pruneExpiredSends keeps live records and drops expired or unreadable ones", () => {
+    const mem = installStorage();
+    rememberSend("signup", "a@b.co", 60);
+    vi.setSystemTime(T0 + 30_000);
+    rememberSend("signup", "b@b.co", 60);
+    mem.set("lm.auth.mail-sent.v1.recovery", "{");
+    vi.setSystemTime(T0 + 70_000);
+    pruneExpiredSends(60);
+    expect(mem.has("lm.auth.mail-sent.v1.recovery")).toBe(false);
+    expect(JSON.parse(mem.get("lm.auth.mail-sent.v1.signup")!)).toHaveLength(1);
+    expect(readRecentSend("signup", "b@b.co", 60)).toBe(20);
+  });
+
+  it("loading the module removes expired records", async () => {
+    const mem = installStorage();
+    mem.set("lm.auth.mail-sent.v1.signup", JSON.stringify([{ k: "abc", at: T0 - 120_000 }]));
+    vi.resetModules();
+    await import("@/lib/auth/mail-link-guard");
+    expect(mem.has("lm.auth.mail-sent.v1.signup")).toBe(false);
+  });
+
+  it("the login page prunes too (it does not otherwise use the guard)", () => {
+    const login = readFileSync(resolve(__dirname, "../../components/app/login-form.tsx"), "utf8");
+    expect(login).toMatch(/useEffect\(\(\) => pruneExpiredSends\(\), \[\]\);/);
+  });
+});
+
+describe("recovery: one verifier per browser, so a send to B forgets A's record", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("request A, then B: retrying A sends a fresh link instead of a dead one's wait", () => {
+    installStorage();
+    rememberSend("recovery", "a@b.co", 60);
+    vi.setSystemTime(T0 + 10_000);
+    forgetOtherAddresses("recovery", "b@b.co");
+    rememberSend("recovery", "b@b.co", 60);
+    expect(readRecentSend("recovery", "a@b.co", 60)).toBe(0);
+    expect(readRecentSend("recovery", "b@b.co", 60)).toBe(60);
+  });
+
+  it("the same address keeps its own record, and the other flow is untouched", () => {
+    installStorage();
+    rememberSend("recovery", "b@b.co", 60);
+    rememberSend("signup", "a@b.co", 60);
+    forgetOtherAddresses("recovery", "B@b.co ");
+    expect(readRecentSend("recovery", "b@b.co", 60)).toBe(60);
+    expect(readRecentSend("signup", "a@b.co", 60)).toBe(60);
+  });
+
+  it("the form forgets other addresses before every recovery request", () => {
+    const forgot = readFileSync(resolve(__dirname, "../../components/app/forgot-password-form.tsx"), "utf8");
+    expect(forgot).toMatch(
+      /async function send\(address: string\) \{[\s\S]{0,400}forgetOtherAddresses\("recovery", address\);[\s\S]{0,200}markPendingSend\("recovery", address,/,
+    );
   });
 });
