@@ -121,7 +121,7 @@ const assignmentRow = (page: Page, title: string): Locator =>
 let workerId = "";
 /** What E-6 saw in the clash notice's alternatives list (read before the keep). */
 let alternativesSeen: { count: number; includesAssigned: boolean; swapButtons: number } | null = null;
-/** When E-6 began, so E-6b reads only the receipt THIS run's keep left. */
+/** When E-6 began: a receipt created since then is this run's keep. */
 let e6StartedAt = "";
 let workerProfileId = "";
 let projectA = "";
@@ -385,11 +385,16 @@ test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and le
   await expect(inMain(page).getByTestId("assign-reservation-collides").last()).toBeVisible();
   // 3.35, the ALTERNATIVES step, read BEFORE the decision (the list leaves
   // with the notice once the keep is recorded). READ ONLY: no swap is
-  // clicked, so the walk writes exactly what it wrote before. The post-save
-  // notice is the last one in the form (the pre-save one sits above it).
-  const alternatives = inMain(page).getByTestId("assign-reservation-alternatives");
+  // clicked, so the walk writes exactly what it wrote before. Scoped to the
+  // POST-save notice (the one holding the reason picker): the pre-save notice
+  // can list its own alternatives and must not be read as this one.
+  const postSave = inMain(page)
+    .getByTestId("assign-reservation-collides")
+    .filter({ has: page.getByTestId("assign-reservation-reason") });
+  await expect(postSave).toHaveCount(1);
+  const alternatives = postSave.getByTestId("assign-reservation-alternatives");
   if ((await alternatives.count()) > 0) {
-    const list = alternatives.last();
+    const list = alternatives.first();
     const names = (await list.locator("li").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
     alternativesSeen = {
       count: names.length,
@@ -432,16 +437,40 @@ test("E-6b (3.35). the same clash offered colleagues free on those dates, and th
   );
   expect(alternativesSeen!.includesAssigned, "the person who clashes is offered as their own alternative").toBe(false);
   expect(alternativesSeen!.swapButtons, "every listed colleague can be assigned instead").toBe(alternativesSeen!.count);
-  // The audit: THIS run's receipt (created since E-6 began) names the clash
-  // and the reason the owner picked. A read with the owner's own token.
+  // The audit: the receipt for E-6's keep names the clash with A and the
+  // reason the owner picked. Receipts are immutable and idempotent per
+  // assignment + decider + clash + reason, so a same-day rerun gets the
+  // EXISTING receipt back (created on the earlier run) instead of a new one.
+  // Accept either a receipt created since E-6 began, or one on this
+  // assignment that matches this keep exactly: the owner as decider, the
+  // reason picked, and a clash with project A inside the project window.
+  // A read with the owner's own token.
+  const ownerToken = bearerOf("owner");
+  const ownerId = JSON.parse(Buffer.from(ownerToken.split(".")[1], "base64url").toString("utf8")).sub as string;
   const res = await qaApi(
-    `/rest/v1/commitment_override_receipts?select=reason_code,collisions&project_id=eq.${projectB}&worker_id=eq.${workerId}&created_at=gte.${encodeURIComponent(e6StartedAt)}`,
-    bearerOf("owner"),
+    `/rest/v1/commitment_override_receipts?select=reason_code,collisions,decided_by,created_at&project_id=eq.${projectB}&worker_id=eq.${workerId}`,
+    ownerToken,
   );
   expect(res.status, "receipts answered").toBe(200);
-  const own = (await res.json()) as { reason_code: string | null; collisions: unknown[] }[];
-  expect(own.length, "this run's keep left a receipt").toBeGreaterThan(0);
-  expect(own.some((r) => r.reason_code === "agreed_with_worker" && r.collisions.length > 0), "the receipt records the clash and the reason picked in E-6").toBe(true);
+  type Collision = { kind?: string; sourceId?: string; overlapStart?: string; overlapEnd?: string };
+  const rows = (await res.json()) as { reason_code: string | null; collisions: Collision[]; decided_by: string | null; created_at: string }[];
+  const matchesKeep = (r: (typeof rows)[number]) =>
+    r.reason_code === "agreed_with_worker" &&
+    r.decided_by === ownerId &&
+    r.collisions.some(
+      (c) => c.sourceId === projectA.toLowerCase() && !!c.overlapStart && !!c.overlapEnd && c.overlapStart <= END && c.overlapEnd >= START,
+    );
+  const since = Date.parse(e6StartedAt);
+  const fresh = rows.filter((r) => Date.parse(r.created_at) >= since);
+  const replayed = rows.filter((r) => Date.parse(r.created_at) < since && matchesKeep(r));
+  test.info().annotations.push({
+    type: "evidence",
+    description: `keep receipt: ${fresh.some(matchesKeep) ? "new" : replayed.length > 0 ? "existing (same-day replay)" : "none"}`,
+  });
+  expect(
+    fresh.some(matchesKeep) || replayed.length > 0,
+    "the receipt for E-6's keep records the clash with A and the reason picked",
+  ).toBe(true);
 });
 
 test("E-7 (3.9). the worker's readiness checklist on project A exists and persists", async ({ browser }) => {

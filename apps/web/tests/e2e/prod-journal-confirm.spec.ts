@@ -24,12 +24,18 @@ import { answerNoProjectIfAsked, chooseWorkContextIfAsked } from "./worklog-cont
  * The entry text carries the run id, so the walk finds exactly its own entry.
  *
  * 2b (11.9, human-in-loop learning review, owner decision #28: contextual
- * navigation only). READ ONLY. The owner's opening brief in Alfa offers the
- * door to /dashboard/learning ONLY while a pending suggestion exists; the walk
- * follows that door and reads the queue. It never approves or rejects (that
- * would consume the suggestion and is a write this walk does not make), and
- * its own entry carries no accepted skill, so the walk adds no suggestion
- * either. With no pending suggestion the step SKIPS as unproven.
+ * navigation only). NO DECISION IS WRITTEN. The owner's opening brief in Alfa
+ * offers the door to /dashboard/learning ONLY while a pending suggestion
+ * exists; the walk follows that door and reads the queue. It never approves or
+ * rejects (that would consume the suggestion), and its own entry carries no
+ * accepted skill, so it seeds no suggestion either. Not strictly read-only:
+ * as on every owner visit, the product's own housekeeping runs under the
+ * owner's rights. The dashboard visit runs the suggestion producer, and the
+ * learning page closes PENDING suggestions whose journal entry was already
+ * superseded or deleted (close_stale_learning_review_items, limited to
+ * organizations the caller manages: the synthetic cast's QA-SYNTHETIC
+ * organizations). With no pending suggestion the step SKIPS as unproven; a
+ * pending suggestion that exists while the door does not appear FAILS.
  *
  * ── 2b SEEDING (owner / coordinator, once; NOT done by this walk or by agents)
  *
@@ -243,7 +249,15 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     .catch(() => false);
   test.info().annotations.push({ type: "evidence", description: `learning review door offered: ${offered}` });
   if (!offered) {
+    // Absence or timeout? The brief offers the door when the owner can see a
+    // pending suggestion (the same RLS read, no organization filter). Read
+    // that with the owner's own token: a pending suggestion without a door is
+    // a failure, not an unproven step.
+    const res = await qaApi("/rest/v1/learning_review_queue?select=id&status=eq.pending&limit=1", bearerOf("owner"));
+    expect(res.status, "learning queue answered").toBe(200);
+    const pendingSeen = ((await res.json()) as unknown[]).length;
     await close();
+    expect(pendingSeen, "a pending learning suggestion exists, but the brief did not offer the door within 30 s").toBe(0);
     test.skip(true, "11.9 NOT PROVEN by this run: no pending learning suggestion in Alfa (see 2b SEEDING in the header)");
     return;
   }
@@ -253,10 +267,14 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
   await expect(main.getByTestId("learning-page")).toBeVisible({ timeout: 30_000 });
   // The door promised a pending suggestion, so the queue is not empty.
   await expect(main.getByTestId("learning-empty")).toHaveCount(0);
-  const rows = main.getByTestId("learning-review-row");
+  // Only a PENDING row counts: the queue also lists decided history. A
+  // pending, actionable row is the one carrying its decision controls.
+  const rows = main
+    .getByTestId("learning-review-row")
+    .filter({ has: page.locator('[data-testid^="learning-item-actions-"]') });
   await expect(rows.first()).toBeVisible({ timeout: 30_000 });
   const n = await rows.count();
-  test.info().annotations.push({ type: "evidence", description: `learning review rows: ${n}` });
+  test.info().annotations.push({ type: "evidence", description: `pending learning review rows: ${n}` });
   // Each row says WHAT is suggested and ABOUT WHAT, and links the journal
   // context before any decision (never a blind approve).
   const first = rows.first();
