@@ -41,7 +41,7 @@ describe("plan limits link to the plan of the organization that refused", () => 
   it("the link opens the plan in a new tab and says so, so nothing typed is left behind", () => {
     const src = read("components/app/plan-limit-link.tsx");
     expect(src).toContain('target="_blank"');
-    expect(src).toContain('rel="noopener"');
+    expect(src).toContain('rel="noopener noreferrer"');
     expect(src).toMatch(/<ExternalLink aria-hidden/);
     expect(src).toContain('<span className="sr-only">{t("opensInNewTab")}</span>');
     expect(src).not.toContain("onNavigate");

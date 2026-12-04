@@ -28,7 +28,7 @@ export function PlanLimitLink({
     <Link
       href={accountPlanHref(workspaceId)}
       target="_blank"
-      rel="noopener"
+      rel="noopener noreferrer"
       className="ms-1 inline-flex min-h-11 min-w-11 items-center gap-1 font-medium text-brand-blue underline-offset-2 hover:underline"
       data-testid={testId}
     >
