@@ -216,7 +216,12 @@ export default async function AccountPage({
           (owner measured 2026-10-22: the pay control could not be found
           there). Renders nothing unless the owner switched it on and billing
           is active for an organization this person can act for. */}
-      <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} />
+      {/* With `?org=` naming another organization than the billing subject,
+          the pass (bought for the billing subject) is not offered here either:
+          the same gate as the plan and billing below. */}
+      {planElsewhere ? null : (
+        <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} />
+      )}
 
       {/* Plan, billing and balance are ONE question ("what am I on?") and
           payments are not live — one line, open on demand (owner 2026-10-10). */}
@@ -304,7 +309,10 @@ export default async function AccountPage({
             actually holds. The ledger was proven correct on production months ago
             and no screen showed a single number of it; this is that number, read
             server-side under the caller's own RLS. */}
-        <LmcBalanceSection locale={locale} />
+        {/* LMC is the signed-in PERSON's own ledger (lmc_account_balances by
+            profile_id), not the organization's: the org-scoped view (`?org=`)
+            shows only what belongs to the named organization, so it is left out. */}
+        {org ? null : <LmcBalanceSection locale={locale} />}
         </>)}
 
       </Fold>

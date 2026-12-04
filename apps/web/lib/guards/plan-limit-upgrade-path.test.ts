@@ -93,6 +93,33 @@ describe("plan limits link to the plan of the organization that refused", () => 
     }
   });
 
+  it("with ?org= not the billing subject, the pilot-pass purchase is not offered either", () => {
+    const page = read("app/[locale]/dashboard/account/page.tsx");
+    expect(page).toMatch(/\{planElsewhere \? null : \(\s*<PilotPassSection /);
+    expect(page.match(/<PilotPassSection /g)?.length).toBe(1);
+  });
+
+  it("the org-scoped view never shows the signed-in person's own LMC balance or movements", () => {
+    // LMC is per person (profile_id), never per organization.
+    expect(read("lib/lmc/lmc-account.ts")).toContain('.eq("profile_id", user.id)');
+    const page = read("app/[locale]/dashboard/account/page.tsx");
+    expect(page).toContain("{org ? null : <LmcBalanceSection locale={locale} />}");
+    expect(page.match(/<LmcBalanceSection /g)?.length).toBe(1);
+  });
+
+  it("the booking form links to the plan only for the plan limit, not for missing employer access", () => {
+    const actions = read("lib/booking/booking-actions.ts");
+    expect(actions).toContain('return { kind: "not-entitled", reason: "no-employer-access" };');
+    expect(actions).toContain('if (!(await hasFeature("booking_requests"))) return { kind: "not-entitled", reason: "plan" };');
+    const src = read("components/app/propose-booking-button.tsx");
+    const noAccess = src.slice(src.indexOf('state === "no_employer_access"'));
+    expect(noAccess.indexOf('data-testid="propose-booking-no-access"')).toBeGreaterThan(-1);
+    const branch = noAccess.slice(0, noAccess.indexOf(") : state ==="));
+    expect(branch).not.toContain("PlanLimitLink");
+    expect(branch).toContain('tWorkspace("workspaceUnavailable")');
+    expect(src.match(/<PlanLimitLink /g)?.length).toBe(1);
+  });
+
   it("the switch notice's words exist in all twelve catalogs", () => {
     for (const loc of LOCALES) {
       const today = JSON.parse(read(`messages/${loc}.json`)).companyModel?.today ?? {};

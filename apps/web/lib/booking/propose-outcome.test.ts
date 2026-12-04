@@ -22,7 +22,11 @@ describe("proposeOutcomeState — every answer has a visible state", () => {
   const cases: [BookingActionResult, string][] = [
     [{ kind: "ok", status: "proposed" }, "sent"],
     [{ kind: "needs-migration" }, "unavailable"],
-    [{ kind: "not-entitled" }, "not_entitled"],
+    // Only the plan limit offers the plan; missing employer access (or an
+    // unlabelled refusal) is its own state without the plan link.
+    [{ kind: "not-entitled", reason: "plan" }, "not_entitled"],
+    [{ kind: "not-entitled", reason: "no-employer-access" }, "no_employer_access"],
+    [{ kind: "not-entitled" }, "no_employer_access"],
     [{ kind: "rate-limited" }, "rate_limited"],
     [{ kind: "already-accepted" }, "already_accepted"],
     [{ kind: "refused", reason: "worker-not-reachable" }, "refused_not_reachable"],

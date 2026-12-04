@@ -26,6 +26,7 @@ export type ProposeOutcomeState =
   | "sent"
   | "unavailable"
   | "not_entitled"
+  | "no_employer_access"
   | "rate_limited"
   | "already_accepted"
   | "refused_not_reachable"
@@ -57,7 +58,9 @@ export function proposeOutcomeState(
     case "needs-migration":
       return "unavailable";
     case "not-entitled":
-      return "not_entitled";
+      // Only a plan limit leads to the plan; missing employer access (or an
+      // unlabelled refusal) never does.
+      return res.reason === "plan" ? "not_entitled" : "no_employer_access";
     case "rate-limited":
       return "rate_limited";
     case "already-accepted":

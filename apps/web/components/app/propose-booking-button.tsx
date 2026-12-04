@@ -66,6 +66,7 @@ export function ProposeBookingButton({
   };
 }) {
   const tPropose = useTranslations("bookings.propose");
+  const tWorkspace = useTranslations("companyModel.today");
   const expectedWorkspaceId = useDisplayedWorkspaceId();
   const [open, setOpen] = useState(false);
   const [startDate, setStartDate] = useState("");
@@ -204,6 +205,11 @@ export function ProposeBookingButton({
         <span className="text-meta text-state-amber" data-testid="propose-booking-not-entitled">
           {labels.notEntitled}
           <PlanLimitLink workspaceId={expectedWorkspaceId} testId="propose-booking-plan-link" />
+        </span>
+      ) : state === "no_employer_access" ? (
+        // No employer workspace to act for: not a plan question, so no plan link.
+        <span className="text-meta text-state-amber" data-testid="propose-booking-no-access">
+          {tWorkspace("workspaceUnavailable")}
         </span>
       ) : state === "rate_limited" ? (
         // Bounded request budget reached (Wagon 1) — honest limit note.
