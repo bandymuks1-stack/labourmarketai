@@ -1105,3 +1105,81 @@ describe("auth/callback route — a rate-limited verifyOtp goes back to the conf
     errorSpy.mockRestore();
   });
 });
+
+/** Review 2026-12-04: Safari < 16.4 sends `Origin: null` (the confirm page's
+ *  no-referrer policy) and no Sec-Fetch-Site. The double-submit token from
+ *  lib/auth/confirm-csrf.ts is the third, independent acceptance path. */
+describe("auth/callback route — the confirm page's double-submit token", () => {
+  const L = { params: Promise.resolve({ locale: "lt" }) };
+  const TOKEN = "a1".repeat(32);
+  const OTHER = "b2".repeat(32);
+
+  function safariPost(body: string, cookieToken: string | null, origin: string | null = "null"): Request {
+    const headers: Record<string, string> = { "content-type": "application/x-www-form-urlencoded" };
+    if (origin) headers.origin = origin;
+    if (cookieToken !== null) headers.cookie = `NEXT_LOCALE=lt; __Host-lm-auth-confirm=${cookieToken}`;
+    return new Request(`${ORIGIN}/lt/auth/callback`, { method: "POST", headers, body });
+  }
+
+  function clearsCookie(res: Response): boolean {
+    return (res.headers.get("set-cookie") ?? "")
+      .split(/,(?=\s*[^;=]+=)/)
+      .some((c) => /^\s*__Host-lm-auth-confirm=;/.test(c) && /Max-Age=0/i.test(c) && /HttpOnly/i.test(c));
+  }
+
+  it("Origin: null, no Sec-Fetch-Site, cookie == field → accepted; the token is spent and never forwarded", async () => {
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u1" } } });
+    profile("2025-01-01T00:00:00Z");
+    const res = await POST(safariPost(`token_hash=${HASH}&type=signup&csrf=${TOKEN}`, TOKEN), L);
+    expect(verifyOtpMock).toHaveBeenCalledTimes(1);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/lt/dashboard`);
+    expect(clearsCookie(res)).toBe(true);
+  });
+
+  it("the token never rides into the rate-limited redirect back to the confirm page", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    verifyOtpMock.mockResolvedValue({ error: { name: "AuthApiError", code: "over_request_rate_limit", status: 429 } });
+    const res = await POST(safariPost(`token_hash=${HASH}&type=signup&csrf=${TOKEN}`, TOKEN), L);
+    const loc = new URL(res.headers.get("location") ?? "");
+    expect(loc.pathname).toBe("/lt/auth/confirm");
+    expect(loc.searchParams.has("csrf")).toBe(false);
+    expect(clearsCookie(res)).toBe(true);
+    errorSpy.mockRestore();
+  });
+
+  it.each([
+    ["a different token", `csrf=${OTHER}`, TOKEN],
+    ["no cookie", `csrf=${TOKEN}`, null],
+    ["no field", "", TOKEN],
+    ["an empty pair", "csrf=", ""],
+    ["a malformed pair", "csrf=abc", "abc"],
+  ])("Origin: null without Sec-Fetch-Site and %s → refused before any verification", async (_label, extra, cookie) => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const body = `token_hash=${HASH}&type=signup${extra ? `&${extra}` : ""}`;
+    const res = await POST(safariPost(body, cookie), L);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location") ?? "").toContain("/lt/auth/login?error=callback");
+    expect(verifyOtpMock).not.toHaveBeenCalled();
+    expect(clearsCookie(res)).toBe(true);
+    warnSpy.mockRestore();
+  });
+
+  it("a foreign Origin is refused even with a matching pair", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const res = await POST(safariPost(`token_hash=${HASH}&type=signup&csrf=${TOKEN}`, TOKEN, "https://evil.example"), L);
+    expect(res.headers.get("location") ?? "").toContain("error=callback");
+    expect(verifyOtpMock).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  it("the Origin and Sec-Fetch-Site paths still need no token, and still clear the cookie", async () => {
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u1" } } });
+    profile("2025-01-01T00:00:00Z");
+    const res = await POST(buildPost(`token_hash=${HASH}&type=signup`), L);
+    expect(verifyOtpMock).toHaveBeenCalledTimes(1);
+    expect(clearsCookie(res)).toBe(true);
+  });
+});

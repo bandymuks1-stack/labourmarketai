@@ -116,6 +116,10 @@ same-origin`), so another site cannot submit a token on a visitor's behalf. The 
 Referer at all (`Referrer-Policy: no-referrer`, response header and meta tag), drops the query from the
 address bar on its first client render (the hidden form fields already hold it) and takes no page-speed
 sample; its POST therefore carries `Origin: null` and is accepted on `Sec-Fetch-Site: same-origin`. A
+browser that sends no Sec-Fetch-Site (Safari before 16.4) is accepted by a double-submit token instead: each
+view of the confirm page sets a random token in an httpOnly, SameSite=Lax, Secure cookie (10 minutes) and
+renders the same token in a hidden field; the callback compares the two in constant time and clears the
+cookie on every POST it answers (`apps/web/lib/auth/confirm-csrf.ts`). A
 verification GoTrue refuses for too many requests (HTTP 429) returns to the confirm page with a "try again"
 notice: the token was not spent, so the person presses the button again rather than asking for a new mail.
 

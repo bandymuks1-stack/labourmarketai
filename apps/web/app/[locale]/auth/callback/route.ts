@@ -30,6 +30,13 @@ import {
   type VerifyResultParam,
 } from "@/lib/auth/email-verification";
 import { routing } from "@/lib/i18n/routing";
+import {
+  CONFIRM_CSRF_COOKIE,
+  CONFIRM_CSRF_COOKIE_OPTIONS,
+  CONFIRM_CSRF_FIELD,
+  confirmCsrfTokensMatch,
+  readCookieFromHeader,
+} from "@/lib/auth/confirm-csrf";
 import { retryInvitedAcceptanceAtSignIn } from "@/lib/onboarding/invited-worker-context";
 
 /**
@@ -85,27 +92,35 @@ const POST_REFUSED_PARAMS = ["code", "error", "error_code", "error_description"]
 
 /** The confirm page's POST. Same-origin only (a cross-site form could
  *  otherwise sign a victim into an account whose token the attacker holds);
- *  every redirect is a 303 so the browser follows with GET. */
+ *  every redirect is a 303 so the browser follows with GET. The double-submit
+ *  cookie is single-use: every answer to this POST clears it. */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ locale: string }> },
 ) {
   const { locale: urlLocale } = await params;
+  return clearConfirmCsrf(await confirmPost(request, urlLocale));
+}
+
+async function confirmPost(request: Request, urlLocale: string): Promise<NextResponse> {
   const origin = requestPublicOrigin(request);
   const loginUrl = new URL(`/${urlLocale}/auth/login`, origin);
-  if (!isSameOriginPost(request, origin)) {
+  const form = await request.formData().catch(() => null);
+  const formToken = form?.get(CONFIRM_CSRF_FIELD);
+  if (!isSameOriginPost(request, origin, typeof formToken === "string" ? formToken : null)) {
     const traceId = readOauthTraceId(new URL(request.url));
     console.warn("[auth/callback] cross-origin POST refused", { locale: urlLocale, trace: traceId });
     loginUrl.searchParams.set("error", "callback");
     return NextResponse.redirect(loginUrl, 303);
   }
-  const form = await request.formData().catch(() => null);
   const fields = new URLSearchParams();
   if (form) {
     for (const [key, value] of form.entries()) {
       if (typeof value === "string") fields.append(key, value);
     }
   }
+  // The token is spent here; it never travels on into a redirect URL.
+  fields.delete(CONFIRM_CSRF_FIELD);
   for (const key of POST_REFUSED_PARAMS) fields.delete(key);
   if (!parseEmailVerification(fields)) {
     loginUrl.searchParams.set("error", "missing_code");
@@ -116,12 +131,28 @@ export async function POST(
   return asSeeOther(await handleCallback(request, urlLocale, url));
 }
 
-/** A browser form POST carries `Origin`; `Sec-Fetch-Site` is the fallback for
- *  a privacy setting that sends `Origin: null`. Anything else is refused. */
-function isSameOriginPost(request: Request, origin: string): boolean {
+/** Accepted when ANY holds:
+ *   • `Origin` is our public origin (every current browser's form POST);
+ *   • `Origin: null` (the page's no-referrer policy) AND
+ *     `Sec-Fetch-Site: same-origin`;
+ *   • the double-submit pair matches — the httpOnly SameSite=Lax cookie the
+ *     middleware set on the confirm page equals the hidden `csrf` field
+ *     (constant-time). This is the path for Safari < 16.4, which sends
+ *     `Origin: null` and no Sec-Fetch-Site. A cross-site POST carries no Lax
+ *     cookie and cannot read it, so it can never present a pair.
+ *  A foreign `Origin` is refused even with a matching pair. */
+function isSameOriginPost(request: Request, origin: string, formToken: string | null): boolean {
   const o = request.headers.get("origin");
   if (o && o !== "null") return o === origin;
-  return request.headers.get("sec-fetch-site") === "same-origin";
+  if (request.headers.get("sec-fetch-site") === "same-origin") return true;
+  const cookieToken = readCookieFromHeader(request.headers.get("cookie"), CONFIRM_CSRF_COOKIE);
+  return confirmCsrfTokensMatch(cookieToken, formToken);
+}
+
+/** Single use: the confirm-page token cookie is cleared on every POST answer. */
+function clearConfirmCsrf(res: NextResponse): NextResponse {
+  res.cookies.set(CONFIRM_CSRF_COOKIE, "", { ...CONFIRM_CSRF_COOKIE_OPTIONS, maxAge: 0 });
+  return res;
 }
 
 /** handleCallback answers with 307s (right for GET); after a POST the browser

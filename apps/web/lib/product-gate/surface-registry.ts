@@ -1140,6 +1140,70 @@ export const PRODUCT_SURFACES: readonly SurfaceDeclaration[] = [
     worldStateCanControlIt: false,
   },
 
+  // ══ E-MAIL LINK CONFIRM (token_hash landing, PR #4007) ═════════════════════
+  // The landing of every token_hash auth mail (signup, magic link, recovery).
+  // A GET spends nothing — mail scanners prefetch GET links, and a one-time
+  // token spent by one is a dead link — so the person's one button press POSTs
+  // the mailed params to /[locale]/auth/callback, the existing verifier. Like
+  // /oauth/consent it is auth infrastructure at a URL the mail template names,
+  // not a workspace feature, so its World-State answers are honestly "no".
+  {
+    id: "/auth/confirm",
+    kind: "screen",
+    // A-04: multiple valid entry points. The mailed link is the doorway a
+    // person who has no session yet uses to prove the mailbox and sign in.
+    originAxiom: "A-04",
+    purpose:
+      "The one screen an auth e-mail link opens: it renders a single button whose same-origin POST hands the mailed token_hash, type and rt to /[locale]/auth/callback, which verifies it with supabase.auth.verifyOtp and routes exactly as the PKCE return does. A GET never spends the one-time token.",
+    whyNotChat:
+      "The person arriving here has no session yet — there is no conversation to hold, and the assistant must never be able to spend an e-mail proof or sign a browser into an account on a person's behalf. The deliberate press is the security property (a prefetching scanner must not consume the token); aiControlled: false is the point.",
+    whyNotExistingComponent:
+      "No existing surface can take a token_hash link without spending it: /auth/callback must stay the verifier, and a GET there is exactly what mail scanners prefetch. /auth/login and /auth/signup collect credentials and would have to carry a second, token-bearing mode. The page reuses the existing Button, auth metadata and callback; it adds only the press.",
+    owner:
+      "Owner decision 2026-12-01 (signup confirmation = mailbox proof) — docs/human-gates/email-delivery-gate.md",
+    ownsAction: "auth.email-link-confirm",
+
+    worldElement: "user_avatar",
+    whyNotExistingElement:
+      "It extends no element — it guards the existing identity. The mailed link proves the address of the one user identity; nothing new is created.",
+    chatIntegration:
+      "None, by design (see whyNotChat). After the press the person lands in the SAME workspace (onboarding or the conversation root) the PKCE return reaches.",
+    avatarEffect:
+      "None directly; a verified signup link records the mailbox proof through the existing confirm_my_email_v1 door, never a profile/avatar change.",
+    mapEffect:
+      "None. A sign-in handshake draws nothing on the World Map — recorded as reflectedOnMap: false rather than dressed up.",
+    journalRelation:
+      "None. Confirming an e-mail is not work and never becomes evidence; the journal is untouched.",
+
+    pillar: "avatar",
+    objectType: "avatar",
+    registeredInObjectModel: true,
+    hasTimeline: true, // GoTrue records when the address was confirmed
+    hasHistory: true, // GoTrue records the sign-in / confirmation lifecycle
+    addableWithoutMapChange: true,
+
+    // Honestly "no", all five. Standards-shaped auth infrastructure: it exists
+    // at a fixed URL because the mail template links it, and it must never be
+    // AI-drivable (the security property above).
+    changesWorldState: false,
+    reflectedOnMap: false,
+    aiControlled: false,
+    usableWithoutLeavingWorkspace: false,
+    needsNoNewPage: false,
+
+    usesEntity: true,
+    needsNewEntityType: false,
+    registrationIsEnough: true,
+    createsNewRole: false,
+    createsNewRelationship: false,
+    aiCanWorkWithIt: false, // MUST stay false — see whyNotChat
+
+    newBehaviorIsEnough: true,
+    newRelationshipIsEnough: true,
+    // World State cannot and must not control an e-mail link confirmation.
+    worldStateCanControlIt: false,
+  },
+
   // ══ WORK IN NUMBERS — "Mano veikla skaičiais" (A-14, owner decision 0015) ══
   // The person's DERIVED reading of their recorded work over a period. Not a
   // journal module (it owns no write, lives on no journal path) and not a

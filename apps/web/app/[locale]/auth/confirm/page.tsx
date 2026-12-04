@@ -6,6 +6,11 @@ import { Button } from "@/components/ui/Button";
 import { AuthConfirmUrlScrub } from "@/components/app/auth-confirm-url-scrub";
 import { authPageMetadata } from "@/lib/auth/auth-page-metadata";
 import {
+  CONFIRM_CSRF_FIELD,
+  CONFIRM_CSRF_HEADER,
+  wellFormedConfirmCsrfToken,
+} from "@/lib/auth/confirm-csrf";
+import {
   CONFIRM_PAGE_ERROR_PARAM,
   CONFIRM_PAGE_RATE_LIMITED,
   confirmFormFields,
@@ -27,7 +32,10 @@ import { headersPublicOrigin } from "@/lib/mcp/public-origin";
  * meta tag is read), and on the first client render the query is dropped from
  * the address bar (`AuthConfirmUrlScrub`); the hidden fields already hold it.
  * The form's POST then carries `Origin: null` + `Sec-Fetch-Site: same-origin`,
- * which the callback accepts as same-origin.
+ * which the callback accepts as same-origin. A browser that sends no
+ * Sec-Fetch-Site (Safari < 16.4) is accepted by the double-submit token: the
+ * middleware set it in an httpOnly cookie and hands it here for the hidden
+ * `csrf` field (lib/auth/confirm-csrf.ts).
  *
  * LOCALE FROM `rt`: a template can link one locale-neutral path; when the
  * mailed `rt` is a same-origin URL naming a known locale, the page moves to
@@ -65,6 +73,7 @@ export default async function AuthConfirmPage({
   }
 
   const t = await getTranslations({ locale, namespace: "auth" });
+  const csrfToken = wellFormedConfirmCsrfToken((await headers()).get(CONFIRM_CSRF_HEADER));
   const rateLimited = query[CONFIRM_PAGE_ERROR_PARAM] === CONFIRM_PAGE_RATE_LIMITED;
 
   return (
@@ -85,6 +94,7 @@ export default async function AuthConfirmPage({
       {fields.map(([name, value], i) => (
         <input key={`${name}-${i}`} type="hidden" name={name} value={value} />
       ))}
+      {csrfToken ? <input type="hidden" name={CONFIRM_CSRF_FIELD} value={csrfToken} /> : null}
       <Button type="submit">{t("confirm.submit_label")}</Button>
     </form>
   );

@@ -206,6 +206,13 @@ describe("confirmFormFields (the /auth/confirm page: GET spends nothing, the but
     expect(confirmFormFields({ code: "x" })).toBeNull();
   });
 
+  it("never carries a query value named like the page's own csrf field", () => {
+    expect(confirmFormFields({ token_hash: H, type: "signup", csrf: "a".repeat(64) })).toEqual([
+      ["token_hash", H],
+      ["type", "signup"],
+    ]);
+  });
+
   it("bounded: an oversized value or too many fields renders no form", () => {
     expect(confirmFormFields({ token_hash: H, type: "signup", rt: "x".repeat(2049) })).toBeNull();
     const many: Record<string, string> = { token_hash: H, type: "signup" };

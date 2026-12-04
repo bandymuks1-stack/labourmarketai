@@ -31,6 +31,8 @@
  *     10 min), so a stale id simply fails to resolve on the consent page.
  */
 
+import { CONFIRM_CSRF_FIELD } from "./confirm-csrf";
+
 /** The e-mail OTP types the callback will verify. Closed allowlist — an
  *  unknown `type` is treated as "no verification present". */
 export const EMAIL_OTP_TYPES = [
@@ -261,6 +263,9 @@ export function confirmFormFields(
   for (const [key, raw] of Object.entries(query)) {
     // The page's own notice (`?error=rate_limited`) is not part of the link.
     if (key === CONFIRM_PAGE_ERROR_PARAM) continue;
+    // The page renders its own double-submit token; a query value of that
+    // name is never carried (lib/auth/confirm-csrf.ts).
+    if (key === CONFIRM_CSRF_FIELD) continue;
     for (const value of Array.isArray(raw) ? raw : raw === undefined ? [] : [raw]) {
       if (value.length > CONFIRM_FORM_MAX_VALUE) return null;
       fields.push([key, value]);
