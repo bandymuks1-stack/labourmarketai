@@ -5,10 +5,12 @@ import { resolve } from "node:path";
 
 import { forgotPasswordOutcome, mapAuthError } from "@/lib/auth-errors";
 import {
+  PENDING_WAIT_MS,
   isOwnPendingRecord,
   isStaleRecord,
   pendingRecord,
   mailAddressKey,
+  recentSendDecision,
   recordExpiryDelayMs,
   secondsLeftForRecentSend,
   sentRecord,
@@ -127,10 +129,36 @@ describe("forgot password: every sent screen is remembered the same way (no acco
 });
 
 describe("two tabs racing: the pending record is written before the auth call", () => {
-  it("a second tab inside the window sees the pending record and skips its own request", () => {
+  it("a pending record is not a completed send: the second tab waits for its outcome", () => {
     const raw = pendingRecord("signup", "a@b.co", T0);
-    expect(secondsLeftForRecentSend(raw, "signup", "A@B.co ", T0 + 2_000, 60)).toBe(58);
-    expect(secondsLeftForRecentSend(raw, "signup", "other@b.co", T0 + 2_000, 60)).toBe(0);
+    expect(secondsLeftForRecentSend(raw, "signup", "A@B.co ", T0 + 2_000, 60)).toBe(0);
+    expect(recentSendDecision(raw, "signup", "A@B.co ", T0 + 2_000, 60)).toEqual({ kind: "wait" });
+    expect(recentSendDecision(raw, "signup", "other@b.co", T0 + 2_000, 60)).toEqual({ kind: "proceed" });
+  });
+
+  it("the first tab's send succeeded: the waiting tab shows the sent screen with the wait", () => {
+    const raw = sentRecord("signup", "a@b.co", T0 + 1_500);
+    expect(recentSendDecision(raw, "signup", "a@b.co", T0 + 2_000, 60)).toEqual({ kind: "sent", secondsLeft: 60 });
+  });
+
+  it("the first tab's send failed (record removed) or hung past the wait: the second tab sends its own", () => {
+    expect(recentSendDecision(null, "signup", "a@b.co", T0 + 2_000, 60)).toEqual({ kind: "proceed" });
+    const raw = pendingRecord("recovery", "a@b.co", T0);
+    expect(recentSendDecision(raw, "recovery", "a@b.co", T0 + PENDING_WAIT_MS - 1, 60)).toEqual({ kind: "wait" });
+    expect(recentSendDecision(raw, "recovery", "a@b.co", T0 + PENDING_WAIT_MS, 60)).toEqual({ kind: "proceed" });
+    // A clock that went backwards never holds a submit back.
+    expect(recentSendDecision(raw, "recovery", "a@b.co", T0 - 1_000, 60)).toEqual({ kind: "proceed" });
+  });
+
+  it("an addressed invitation is keyed by its token, never another invitation's", () => {
+    const raw = pendingRecord("signup", "invite:tok-1", T0);
+    expect(recentSendDecision(raw, "signup", "invite:tok-1", T0 + 1_000, 60)).toEqual({ kind: "wait" });
+    expect(recentSendDecision(raw, "signup", "invite:tok-2", T0 + 1_000, 60)).toEqual({ kind: "proceed" });
+  });
+
+  it("the waiter polls the record and stops at the pending wait", () => {
+    const src = readFileSync(resolve(__dirname, "mail-link-guard.ts"), "utf8");
+    expect(src).toMatch(/export async function awaitRecentSend\([\s\S]{0,1400}recentSendDecision\([\s\S]{0,300}PENDING_WAIT_MS[\s\S]{0,200}PENDING_POLL_MS/);
   });
 
   it("a failed call removes only its own pending record", () => {
@@ -146,10 +174,14 @@ describe("two tabs racing: the pending record is written before the auth call", 
     const read = (rel: string) => readFileSync(resolve(__dirname, "../..", rel), "utf8");
     const forgot = read("components/app/forgot-password-form.tsx");
     expect(forgot).toMatch(/markPendingSend\("recovery"[\s\S]{0,400}resetPasswordForEmail\(/);
+    expect(forgot).toMatch(/await awaitRecentSend\("recovery", email,/);
     expect(forgot).toMatch(/clearPendingSend\("recovery", email, pendingAt\);\s*setStatus\("idle"\)/);
     const signup = read("components/app/signup-form.tsx");
-    expect(signup).toMatch(/markPendingSend\("signup"[\s\S]{0,200}auth\.signUp\(/);
-    expect(signup).toMatch(/markPendingSend\("signup"[\s\S]{0,200}auth\.resend\(/);
+    // Both submit paths (an addressed invitation and the plain signUp) and
+    // both resend paths sit behind the one pending mark.
+    expect(signup).toMatch(/await awaitRecentSend\("signup", mailAddress\(\),/);
+    expect(signup).toMatch(/const pendingAt = markPendingSend\("signup", mailAddress\(\)[\s\S]{0,900}signUpAddressedInviteAction\([\s\S]{0,2500}auth\.signUp\(/);
+    expect(signup).toMatch(/const resendPendingAt = markPendingSend\("signup", mailAddress\(\)[\s\S]{0,300}resendAddressedInviteConfirmationAction\([\s\S]{0,800}auth\.resend\(/);
     expect(signup).toMatch(/clearPendingSend\("signup", mailAddress\(\), pendingAt\);\s*setStatus\("error"\)/);
     expect(signup).toMatch(/clearPendingSend\("signup", mailAddress\(\), resendPendingAt\);/);
   });
@@ -192,5 +224,25 @@ describe("the forms remember a send only after it succeeded and never touch auth
     expect(forgot).toMatch(/if \(outcome\.kind === "sent"\) \{\s*showSent\(outcome\)/);
     expect(forgot).toMatch(/if \(shouldRememberRecovery\(outcome\)\) rememberSend\("recovery"/);
     expect(forgot.match(/setStatus\("sent"\)/g)).toHaveLength(2); // showSent + the in-window repeat
+  });
+});
+
+describe("a recovery link used up on another device: the requesting browser can ask again", () => {
+  const read = (rel: string) => readFileSync(resolve(__dirname, "../..", rel), "utf8");
+
+  it("every sent screen counts down, then offers the signup screen's own \"send again\" control", () => {
+    const forgot = read("components/app/forgot-password-form.tsx");
+    expect(forgot).toMatch(/rememberSend\("recovery", email, RESEND_COOLDOWN_SECONDS\);\s*setCooldown\(RESEND_COOLDOWN_SECONDS\);\s*setStatus\("sent"\)/);
+    expect(forgot).toMatch(/\{cooldown > 0 \? \([\s\S]{0,200}resend_wait[\s\S]{0,200}\) : \([\s\S]{0,120}onClick=\{sendAgain\}[\s\S]{0,300}tSignup\("resend_label"\)/);
+  });
+
+  it("an explicit \"send again\" is never held back by the stored record", () => {
+    const forgot = read("components/app/forgot-password-form.tsx");
+    expect(forgot).toMatch(/async function sendAgain\(\) \{\s*forgetSend\("recovery"\);\s*setStatus\("sending"\);\s*await send\(\);/);
+  });
+
+  it("a reset link that did not work here clears this browser's record for the flow", () => {
+    const reset = read("components/app/reset-password-form.tsx");
+    expect(reset).toMatch(/if \(!session\) forgetSend\("recovery"\);\s*setReady\(session \? "ok" : "invalid"\)/);
   });
 });

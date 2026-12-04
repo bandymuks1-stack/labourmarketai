@@ -40,9 +40,9 @@ import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 
 import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
 import {
+  awaitRecentSend,
   clearPendingSend,
   markPendingSend,
-  readRecentSend,
   rememberSend,
   shouldRememberSend,
   signUpOutcome,
@@ -186,7 +186,9 @@ export function SignupForm({
     if (cooldown > 0 || resendState === "sending") return;
     setResendState("sending");
     setResendError(null);
-    let resendPendingAt: number | null = null;
+    // Pending BEFORE the call (another tab waits for its outcome); removed on
+    // failure. An addressed invitation is keyed by its token.
+    const resendPendingAt = markPendingSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
     try {
       if (invitation) {
         // The form holds only the masked address; the server resolves the
@@ -197,12 +199,11 @@ export function SignupForm({
         });
         if (res.status === "error") throw { code: res.code, message: res.message, status: res.httpStatus };
         if (res.status === "unavailable") {
+          clearPendingSend("signup", mailAddress(), resendPendingAt);
           window.location.assign(`/${locale}/auth/signup`);
           return;
         }
       } else {
-        // Pending BEFORE the call (a second tab skips); removed on failure.
-        resendPendingAt = markPendingSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
         const supabase = createClient();
         const { error: err } = await supabase.auth.resend({
           type: "signup",
@@ -258,19 +259,27 @@ export function SignupForm({
     // The intake draft, if this tab has one, is bound to this email only
     // (decision 0024; lib/staffing/worker-intake-draft.ts).
     if (!invitation && nextParam && isWorkerProfileDoorNext(nextPath)) bindWorkerIntakeDraft(email);
+    submittingRef.current = true;
     // This browser was mailed a link for this address moments ago (a reload,
     // the back button, a second tab): a new request would replace the
-    // verifier that link needs here
-    // (lib/auth/mail-link-guard.ts). Show the sent screen with the wait.
-    const recentWait = readRecentSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
+    // verifier that link needs here (lib/auth/mail-link-guard.ts). Show the
+    // sent screen with the wait. Another tab's request still in flight is not
+    // a send: this one shows "sending" and waits for its outcome, then sends
+    // its own request if that one failed. The same for an addressed
+    // invitation, keyed by its token.
+    const recentWait = await awaitRecentSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS, () =>
+      setStatus("signing"),
+    );
     if (recentWait > 0) {
+      submittingRef.current = false;
       setStatus("check_email");
       setCooldown(recentWait);
       return;
     }
-    submittingRef.current = true;
     setStatus("signing");
-    let pendingAt: number | null = null;
+    // Pending BEFORE the call, so a submit in another tab meanwhile waits for
+    // this outcome; removed below when no link was mailed.
+    const pendingAt = markPendingSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
     // Registration-started conversion signal (Pre-Advertising Launch
     // Readiness v1) with first-touch campaign attribution. Fires only after
     // client validation passes, so it maps to a genuine signup attempt.
@@ -301,6 +310,7 @@ export function SignupForm({
         if (res.status === "unavailable") {
           // Used / expired / revoked since the page rendered: reload as an
           // ordinary signup (nothing is prefilled for an unusable invitation).
+          clearPendingSend("signup", mailAddress(), pendingAt);
           window.location.assign(`/${locale}/auth/signup`);
           return;
         }
@@ -310,6 +320,7 @@ export function SignupForm({
           setCooldown(RESEND_COOLDOWN_SECONDS);
           return;
         }
+        clearPendingSend("signup", mailAddress(), pendingAt);
         markSignupPending("email");
         // One full navigation lands the person on the profile step (the
         // acceptance revalidates; a soft router.replace would be superseded).
@@ -318,9 +329,6 @@ export function SignupForm({
         );
         return;
       }
-      // Pending BEFORE the call, so a second tab inside the window skips its
-      // own signUp; removed below when no link was mailed.
-      pendingAt = markPendingSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
       const supabase = createClient();
       const { data, error: err } = await supabase.auth.signUp({
         email: email.trim(),

@@ -72,14 +72,18 @@ function defaultFilter(
 /**
  * What a filter the person TYPED and then left (a tap outside the open panel)
  * unambiguously names: the row whose LABEL is exactly the typed words (any
- * case), or the one row left whose label contains them. Codes and aliases
- * ("DE", "UK", "Holland") are kept only by a deliberate Enter, never by a tap
- * away, and a prefix that several rows share is no answer: a guess is never
+ * case), or the one row left whose label contains them when at least
+ * TYPED_MATCH_MIN_CHARS characters were typed. Codes and aliases ("DE", "UK",
+ * "QA", "Holland") are kept only by a deliberate Enter, never by a tap away
+ * (two letters are a code, even when they also begin one label: "QA" is not
+ * Qatar unless Enter says so), and a prefix that several rows share is no answer: a guess is never
  * made on the person's behalf, and the form's own validation asks instead.
  *
  * Why: on a phone a person typed the country into the search field and tapped
  * Finish; that tap closed the panel, cleared the words and sent no country.
  */
+export const TYPED_MATCH_MIN_CHARS = 3;
+
 export function typedChoice(
   options: readonly DarkListboxOption[],
   query: string,
@@ -91,7 +95,23 @@ export function typedChoice(
   const key = fold(q);
   const exact = hits.find((o) => fold(o.label) === key);
   if (exact) return exact;
+  if (key.length < TYPED_MATCH_MIN_CHARS) return null;
   return hits.length === 1 && fold(hits[0].label).includes(key) ? hits[0] : null;
+}
+
+/**
+ * Whether a blur means the person left the list by keyboard (Tab to the next
+ * field or to Finish): focus moved to an element outside the list. A blur
+ * with no new focus target is a pointer press (a tap on a row does not focus
+ * it on every browser), which the outside-press handler owns; treating it as
+ * leaving would close the panel under the tapped row.
+ */
+export function focusLeftList(
+  root: { contains(node: Node | null): boolean } | null,
+  nextFocus: EventTarget | null,
+): boolean {
+  if (!root || !nextFocus) return false;
+  return !root.contains(nextFocus as Node);
 }
 
 /**
@@ -225,14 +245,21 @@ export function DarkListbox({
     setOpen(true);
   }
 
+  /** Closes the panel the person left (a press outside, or Tab out of it).
+   *  Words typed into the filter and left are kept when they name exactly one
+   *  row, and never leave an earlier, different choice standing (see
+   *  `valueAfterTypedFilter`); the result is shown on the field. */
+  function leavePanel() {
+    const next = searchable ? valueAfterTypedFilter(options, query, value, filter) : null;
+    if (next !== null) onChange(next);
+    setOpen(false);
+  }
+
   // Close on outside click + Escape (mobile-portrait friendly).
   useEffect(() => {
     if (!open) return;
     function onDoc(e: MouseEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        // Words typed into the filter and left are kept when they name exactly
-        // one row, and never leave an earlier, different choice standing
-        // (see `valueAfterTypedFilter`); the result is shown on the field.
         const next = searchable ? valueAfterTypedFilter(options, query, value, filter) : null;
         if (next !== null) onChange(next);
         setOpen(false);
@@ -303,7 +330,15 @@ export function DarkListbox({
   }
 
   return (
-    <div ref={rootRef} className={cn("relative", className)}>
+    <div
+      ref={rootRef}
+      className={cn("relative", className)}
+      // Tab out of the open list (to the next field or to Finish) applies the
+      // typed words exactly as a press outside does.
+      onBlur={(e) => {
+        if (open && focusLeftList(rootRef.current, e.relatedTarget)) leavePanel();
+      }}
+    >
       {name ? <input type="hidden" name={name} value={value} /> : null}
       <button
         ref={buttonRef}

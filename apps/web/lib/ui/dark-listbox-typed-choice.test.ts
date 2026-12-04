@@ -1,6 +1,13 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { enterTarget, typedChoice, valueAfterTypedFilter } from "@/components/ui/DarkListbox";
+import {
+  enterTarget,
+  focusLeftList,
+  typedChoice,
+  valueAfterTypedFilter,
+} from "@/components/ui/DarkListbox";
 import { countryOptionsForLocale, filterCountryOptions } from "@/lib/location/country-options";
 
 /**
@@ -122,4 +129,50 @@ describe("valueAfterTypedFilter — what the field holds when the panel closes",
     expect(gui.length).toBeGreaterThan(1);
     expect(valueAfterTypedFilter(en, "Gui", gui[0].value, filterCountryOptions)).toBeNull();
   });
+});
+
+describe("two letters are a code: only Enter turns them into a country", () => {
+  const en = countryOptionsForLocale("en");
+
+  it("\"QA\" + a tap away is no answer, though Qatar is the only label containing it", () => {
+    expect(typedChoice(en, "QA", filterCountryOptions)).toBeNull();
+    expect(typedChoice(en, "qa", filterCountryOptions)).toBeNull();
+    expect(valueAfterTypedFilter(en, "QA", "", filterCountryOptions)).toBeNull();
+  });
+
+  it("\"QA\" + Enter takes Qatar; three letters on a tap away do too", () => {
+    expect(enterTarget(filterCountryOptions(en, "QA"), -1, "QA")?.value).toBe("QA");
+    expect(typedChoice(en, "Qat", filterCountryOptions)?.value).toBe("QA");
+  });
+});
+
+describe("focusLeftList — Tab out of the open list applies the typed words", () => {
+  const inside = { id: "inside" } as unknown as EventTarget;
+  const outside = { id: "finish" } as unknown as EventTarget;
+  const root = { contains: (n: Node | null) => n === (inside as unknown as Node) };
+
+  it("focus moving to an element outside the list (Finish) is leaving", () => {
+    expect(focusLeftList(root, outside)).toBe(true);
+  });
+
+  it("focus moving to a row inside the list, or a press with no focus target, is not", () => {
+    expect(focusLeftList(root, inside)).toBe(false);
+    expect(focusLeftList(root, null)).toBe(false);
+    expect(focusLeftList(null, outside)).toBe(false);
+  });
+
+  it("a keyboard user typing \"Germany\" over Denmark and tabbing to Finish submits Germany", () => {
+    expect(focusLeftList(root, outside)).toBe(true);
+    expect(valueAfterTypedFilter(en(), "Germany", "DK", filterCountryOptions)).toBe("DE");
+  });
+
+  it("the component runs the same leave logic on blur as on an outside press", () => {
+    const src = readFileSync(resolve(__dirname, "../../components/ui/DarkListbox.tsx"), "utf8");
+    expect(src).toMatch(/onBlur=\{\(e\) => \{\s*if \(open && focusLeftList\(rootRef\.current, e\.relatedTarget\)\) leavePanel\(\);/);
+    expect(src).toMatch(/function leavePanel\(\) \{\s*const next = searchable \? valueAfterTypedFilter\(options, query, value, filter\)/);
+  });
+
+  function en() {
+    return countryOptionsForLocale("en");
+  }
 });

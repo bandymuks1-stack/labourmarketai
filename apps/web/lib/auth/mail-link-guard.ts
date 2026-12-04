@@ -49,7 +49,7 @@ export function secondsLeftForRecentSend(
 ): number {
   if (!address.trim()) return 0;
   const rec = parseRecord(raw);
-  if (!rec || rec.k !== mailAddressKey(flow, address)) return 0;
+  if (!rec || rec.pending || rec.k !== mailAddressKey(flow, address)) return 0;
   return secondsLeft(rec.at, nowMs, windowSeconds);
 }
 
@@ -103,7 +103,45 @@ export function recordExpiryDelayMs(windowSeconds: number): number {
   return windowSeconds * 1000 + 1000;
 }
 
-type StoredRecord = { k: string; at: number };
+/** How long a second tab waits on another tab's in-flight (pending) send
+ *  before it sends its own request. */
+export const PENDING_WAIT_MS = 10_000;
+/** How often the waiting tab reads the record again. */
+export const PENDING_POLL_MS = 500;
+
+/** What a submit should do about the stored record for its address.
+ *  - `proceed`: nothing usable is stored, send a request;
+ *  - `wait`: another tab's request for this address is still in flight; a
+ *    pending record is NOT a completed send (it may still fail), so wait for
+ *    it to become sent or disappear;
+ *  - `sent`: a link was mailed moments ago; show the sent screen with the
+ *    seconds left.
+ *  A pending record older than PENDING_WAIT_MS (its tab closed or hung) no
+ *  longer holds anyone back. */
+export type RecentSendDecision =
+  | { kind: "proceed" }
+  | { kind: "wait" }
+  | { kind: "sent"; secondsLeft: number };
+
+export function recentSendDecision(
+  raw: string | null,
+  flow: MailFlow,
+  address: string,
+  nowMs: number,
+  windowSeconds: number,
+): RecentSendDecision {
+  if (!address.trim()) return { kind: "proceed" };
+  const rec = parseRecord(raw);
+  if (!rec || rec.k !== mailAddressKey(flow, address)) return { kind: "proceed" };
+  if (rec.pending) {
+    const age = nowMs - rec.at;
+    return age >= 0 && age < PENDING_WAIT_MS ? { kind: "wait" } : { kind: "proceed" };
+  }
+  const left = secondsLeft(rec.at, nowMs, windowSeconds);
+  return left > 0 ? { kind: "sent", secondsLeft: left } : { kind: "proceed" };
+}
+
+type StoredRecord = { k: string; at: number; pending: boolean };
 
 function parseRecord(raw: string | null): StoredRecord | null {
   if (!raw) return null;
@@ -114,9 +152,9 @@ function parseRecord(raw: string | null): StoredRecord | null {
     return null;
   }
   if (!rec || typeof rec !== "object") return null;
-  const { k, at } = rec as { k?: unknown; at?: unknown };
+  const { k, at, p } = rec as { k?: unknown; at?: unknown; p?: unknown };
   if (typeof k !== "string" || typeof at !== "number") return null;
-  return { k, at };
+  return { k, at, pending: p === 1 };
 }
 
 function secondsLeft(at: number, nowMs: number, windowSeconds: number): number {
@@ -149,6 +187,46 @@ export function readRecentSend(flow: MailFlow, address: string, windowSeconds: n
     return secondsLeftForRecentSend(raw, flow, address, now, windowSeconds);
   } catch {
     return 0;
+  }
+}
+
+/**
+ * The submit's view of this browser's record for `address`: the seconds left
+ * of a completed send (0 = send your own request). When another tab's request
+ * is still in flight it waits, reading the record again every PENDING_POLL_MS,
+ * until that request was sent (its seconds are returned) or failed (its record
+ * disappears, 0) or PENDING_WAIT_MS passed (0). `onWaiting` runs once when the
+ * wait starts, so the form can say it is sending.
+ */
+export async function awaitRecentSend(
+  flow: MailFlow,
+  address: string,
+  windowSeconds: number,
+  onWaiting?: () => void,
+): Promise<number> {
+  const started = Date.now();
+  let announced = false;
+  for (;;) {
+    let raw: string | null = null;
+    try {
+      const store = storage();
+      if (!store) return 0;
+      raw = store.getItem(SENT_KEY_PREFIX + flow);
+      if (isStaleRecord(raw, Date.now(), windowSeconds)) {
+        store.removeItem(SENT_KEY_PREFIX + flow);
+        return 0;
+      }
+    } catch {
+      return 0;
+    }
+    const decision = recentSendDecision(raw, flow, address, Date.now(), windowSeconds);
+    if (decision.kind === "sent") return decision.secondsLeft;
+    if (decision.kind === "proceed" || Date.now() - started >= PENDING_WAIT_MS) return 0;
+    if (!announced) {
+      announced = true;
+      onWaiting?.();
+    }
+    await new Promise((resolve) => setTimeout(resolve, PENDING_POLL_MS));
   }
 }
 
@@ -185,8 +263,8 @@ function scheduleExpiry(flow: MailFlow, windowSeconds: number): void {
 
 /**
  * Two tabs racing: the record is written BEFORE the auth call (a "pending"
- * send), so a second tab submitting inside the window already sees it and
- * skips its own request. Returns the record's time, the handle
+ * send), so a second tab submitting meanwhile sees it and waits for its
+ * outcome (`awaitRecentSend`) instead of treating it as a completed send. Returns the record's time, the handle
  * `clearPendingSend` needs when the call then fails (null when storage is
  * unavailable). A successful send rewrites it with `rememberSend`.
  */

@@ -46,6 +46,10 @@ export function ResetPasswordForm() {
         data: { session },
       } = await supabase.auth.getSession();
       if (!active) return;
+      // A link that did not work here (expired, already used on another
+      // device, or another browser's): the person will ask for a new one, so
+      // this browser's sent-link record must not hold that request back.
+      if (!session) forgetSend("recovery");
       setReady(session ? "ok" : "invalid");
     })();
     return () => {

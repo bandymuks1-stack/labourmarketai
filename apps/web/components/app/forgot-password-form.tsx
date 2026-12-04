@@ -9,9 +9,10 @@ import { forgotPasswordOutcome, mapAuthError } from "@/lib/auth-errors";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 import { RESEND_COOLDOWN_SECONDS } from "@/lib/auth/email-confirm";
 import {
+  awaitRecentSend,
   clearPendingSend,
+  forgetSend,
   markPendingSend,
-  readRecentSend,
   rememberSend,
   shouldRememberRecovery,
 } from "@/lib/auth/mail-link-guard";
@@ -32,8 +33,9 @@ export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
-  // Set only when a repeat submit was not sent (a link went out moments ago):
-  // the sent screen then says when another can be requested.
+  // The sent screen says when another link can be requested; once the wait is
+  // over it offers to send one (the first link may have been opened, and so
+  // used up, on another device).
   const [cooldown, setCooldown] = useState(0);
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -45,6 +47,7 @@ export function ForgotPasswordForm() {
    *  behaves the same whether or not the address has an account. */
   function showSent(outcome: { kind: "sent" }) {
     if (shouldRememberRecovery(outcome)) rememberSend("recovery", email, RESEND_COOLDOWN_SECONDS);
+    setCooldown(RESEND_COOLDOWN_SECONDS);
     setStatus("sent");
   }
 
@@ -55,18 +58,32 @@ export function ForgotPasswordForm() {
       setError(t("error_email"));
       return;
     }
+    setStatus("sending");
     // A link for this address was sent from this browser moments ago: asking
     // again would replace the verifier that link needs here
-    // (lib/auth/mail-link-guard.ts).
-    const recentWait = readRecentSend("recovery", email, RESEND_COOLDOWN_SECONDS);
+    // (lib/auth/mail-link-guard.ts). Another tab's request still in flight is
+    // not a send: wait for its outcome, and send our own if it failed.
+    const recentWait = await awaitRecentSend("recovery", email, RESEND_COOLDOWN_SECONDS);
     if (recentWait > 0) {
       setCooldown(recentWait);
       setStatus("sent");
       return;
     }
+    await send();
+  }
+
+  /** "Send again" on the sent screen, offered only once the wait is over: the
+   *  person asked for a new link explicitly (the first may have been opened on
+   *  another device), so no stored record holds it back. */
+  async function sendAgain() {
+    forgetSend("recovery");
     setStatus("sending");
-    // Written BEFORE the call, so a second tab inside the window skips its own
-    // request; removed again below when the call fails.
+    await send();
+  }
+
+  async function send() {
+    // Written BEFORE the call, so a submit in another tab meanwhile waits for
+    // this outcome; removed again below when the call fails.
     const pendingAt = markPendingSend("recovery", email, RESEND_COOLDOWN_SECONDS);
     try {
       const supabase = createClient();
@@ -89,6 +106,7 @@ export function ForgotPasswordForm() {
       }
       clearPendingSend("recovery", email, pendingAt);
       setStatus("idle");
+      setCooldown(0);
       setError(outcome.key === "invalidEmail" ? tErr("invalidEmail") : t("error_generic"));
     }
   }
@@ -105,10 +123,19 @@ export function ForgotPasswordForm() {
         <p className="mt-3 text-sm text-text-secondary">
           {t("success_body", { email: email.trim() })}
         </p>
-        {cooldown > 0 && (
+        {cooldown > 0 ? (
           <p className="mt-2 text-xs text-text-muted" aria-live="polite">
             {tSignup("resend_wait", { seconds: cooldown })}
           </p>
+        ) : (
+          <button
+            type="button"
+            onClick={sendAgain}
+            className="mt-3 block rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10"
+            data-testid="forgot-password-send-again"
+          >
+            {tSignup("resend_label")}
+          </button>
         )}
         <Link
           href="/auth/login"
