@@ -680,6 +680,10 @@ describe("the page lists every request the brief counted (own read, not cut by o
     expect(none).toBeGreaterThan(cut);
     expect(section.slice(cut, none)).toContain('tRoot("evidenceMedia.import.truncated")');
     expect(section.slice(cut, none)).not.toContain("noPendingRequests");
+    // a NON-empty pending list at the bound still says it may be incomplete
+    const partial = section.indexOf("{pendingOnly && read.listMayBeIncomplete ? (");
+    expect(partial).toBeGreaterThan(none);
+    expect(section.slice(partial, partial + 400)).toContain('tRoot("evidenceMedia.import.truncated")');
     // a link to a group past the bound is not called "no longer available"
     expect(section).toMatch(/\{read\.listMayBeIncomplete \? null : \(\s*<MissingCohortNote/);
   });

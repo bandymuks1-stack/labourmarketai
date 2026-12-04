@@ -144,6 +144,13 @@ export async function InstitutionProgramsSection({
               // `?pending=1` once every request was answered: said, not widened into the whole list.
               <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-no-pending">{t("noPendingRequests")}</p>
             ) : (
+              <>
+              {pendingOnly && read.listMayBeIncomplete ? (
+                // Some requests are listed, but the read stopped at its bound: more may wait past it.
+                <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-pending-incomplete">
+                  {tRoot("evidenceMedia.import.truncated")}
+                </p>
+              ) : null}
               <ul
                 className="flex flex-col gap-4"
                 data-testid="institution-programs-list"
@@ -310,6 +317,7 @@ export async function InstitutionProgramsSection({
                   );
                 })}
               </ul>
+              </>
             )}
             {read.programs.length > 0 ? (
               <p className="text-xs leading-relaxed text-text-secondary">
