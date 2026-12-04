@@ -1342,7 +1342,8 @@ export async function emitWorkflowEscalatedNotifications(
 //                            entry's responsible person (falling back to
 //                            its creator). Deduped by the store's UNIQUE
 //                            (recipient, type:entity:period) key, the period
-//                            being the validity end: a document is announced
+//                            being a short hash of the validity end (the key
+//                            never spells the date): a document is announced
 //                            ONCE per validity period, and a renewed document
 //                            (same row, new end date) is announced again when
 //                            it nears its NEW end (2026-12-02; until then the
@@ -1451,6 +1452,13 @@ export interface ExpiringDocumentCandidate {
  * before that announcement (end 03-31 announced 03-10, renewed to 04-05,
  * window 03-06): it is announced again. Any doubt (a missing or unreadable
  * time) also announces — at most one repeat, never a missed reminder.
+ *
+ * "Not changed since" needs a margin: an earlier-key emitter still running
+ * during a deploy reads the document, and its detached insert can land a
+ * moment AFTER a renewal of that document — a reminder about the OLD end
+ * stamped later than the renewal. So an announcement counts only when it
+ * came at least `EARLIER_KEY_CHANGE_MARGIN_MS` after the last change; one
+ * that lands close to a change is doubt, and doubt announces again.
  */
 export function earlierKeyCoversCurrentEnd(input: {
   readonly announcedAt: string;
@@ -1461,8 +1469,13 @@ export function earlierKeyCoversCurrentEnd(input: {
   const updated = input.updatedAt === null ? Number.NaN : Date.parse(input.updatedAt);
   const opens = expiryWindowOpens(input.until);
   if (Number.isNaN(announced) || Number.isNaN(updated) || Number.isNaN(opens)) return false;
-  return updated <= announced && announced >= opens;
+  return updated <= announced - EARLIER_KEY_CHANGE_MARGIN_MS && announced >= opens;
 }
+
+/** See `earlierKeyCoversCurrentEnd`: far longer than a detached insert takes
+ *  to land, short enough that only a reminder sent right around an edit is
+ *  repeated. */
+export const EARLIER_KEY_CHANGE_MARGIN_MS = 10 * 60 * 1000;
 
 /**
  * Which expiring documents were ALREADY announced for their current validity
@@ -1515,33 +1528,57 @@ async function announcedUnderEarlierKey(
 }
 
 /**
- * Which of these profiles are ACTIVE members of the organization right now.
- * Fail-closed: an unreadable membership read means nobody, so a former
- * member is never notified about a register they can no longer see.
+ * The ACTIVE membership role of each of these profiles in the organization
+ * right now (a profile without an active membership is absent). Fail-closed:
+ * an unreadable membership read means nobody, so a former member is never
+ * notified about a register they can no longer see.
  */
-async function activeOrganizationMembers(
+async function activeOrganizationMemberRoles(
   admin: AdminClient,
   organizationId: string,
   profileIds: readonly (string | null)[],
-): Promise<Set<string>> {
+): Promise<Map<string, string>> {
   const ids = [...new Set(profileIds.filter((p): p is string => !!p))];
-  const out = new Set<string>();
+  const out = new Map<string, string>();
   if (ids.length === 0) return out;
   try {
     const { data, error } = await admin
       .from("company_memberships")
-      .select("profile_id")
+      .select("profile_id, role")
       .eq("organization_id", organizationId)
       .eq("status", "active")
       .in("profile_id", ids);
     if (error) return out;
-    for (const row of (data ?? []) as { profile_id: string | null }[]) {
-      if (row.profile_id) out.add(row.profile_id);
+    for (const row of (data ?? []) as { profile_id: string | null; role: string | null }[]) {
+      if (row.profile_id) out.set(row.profile_id, row.role ?? "");
     }
   } catch {
     // Nothing known: nobody is notified.
   }
   return out;
+}
+
+/**
+ * May this ACTIVE member read this ACTIVE register entry? The same rule as
+ * the entry's read policy (`can_read_org_document_v1`) for a member: the
+ * entry's responsible person, an organization owner or admin, or — only for
+ * a STANDARD (non-classified) entry — any active member. The reminder names
+ * the entry and its key is tied to the entry's validity end, so it never
+ * reaches someone who lost access (a creator demoted to member after the
+ * entry was classified). Paths the bell does not use (platform staff, an
+ * acknowledgement assignee) are left out: that only ever means no bell.
+ * `role` undefined = not an active member = no.
+ */
+export function memberCanReadOrgDocument(input: {
+  readonly recipient: string;
+  readonly role: string | undefined;
+  readonly responsibleProfileId: string | null;
+  readonly classification: string | null;
+}): boolean {
+  if (input.role === undefined) return false;
+  if (input.responsibleProfileId === input.recipient) return true;
+  if (input.role === "owner" || input.role === "admin") return true;
+  return input.classification === "standard";
 }
 
 /** The instant a date-only validity end enters the expiry window. */
@@ -1635,7 +1672,7 @@ export function emitOrgDocumentExpiringNotifications(
       const admin = createAdminClient();
       const { data } = await asAnyClient(admin)
         .from("org_documents")
-        .select("id, expires_on, responsible_profile_id, created_by, updated_at")
+        .select("id, expires_on, responsible_profile_id, created_by, updated_at, classification")
         .eq("organization_id", organizationId)
         .eq("status", "active")
         .not("expires_on", "is", null)
@@ -1651,21 +1688,32 @@ export function emitOrgDocumentExpiringNotifications(
         responsible_profile_id: string | null;
         created_by: string;
         updated_at: string | null;
+        classification: string | null;
       }[]).filter((row) => isInsideExpiryWindow(row.expires_on, now));
-      // Only a CURRENT member hears about the register. A creator who has
-      // left the organization can no longer read the entry (every member
-      // path of can_read_org_document_v1 needs an active membership), and a
-      // former member is not the one to act on it either, so the bell (whose
-      // key carries the validity end) never reaches anyone who has left.
-      // One read for the whole register; unreadable = nobody (fail-closed).
-      const members = await activeOrganizationMembers(
+      // Only a CURRENT member who may READ the entry hears about it: the
+      // bell names the entry and its key is tied to the validity end. A
+      // creator who has left the organization, or who was demoted to member
+      // after the entry was classified, hears nothing (same rule as the
+      // entry's read policy — memberCanReadOrgDocument). One read for the
+      // whole register; unreadable = nobody (fail-closed).
+      const roles = await activeOrganizationMemberRoles(
         admin,
         organizationId,
         rows.map((row) => row.responsible_profile_id ?? row.created_by),
       );
       for (const row of rows) {
         const recipient = row.responsible_profile_id ?? row.created_by;
-        if (!recipient || !members.has(recipient)) continue;
+        if (
+          !recipient ||
+          !memberCanReadOrgDocument({
+            recipient,
+            role: roles.get(recipient),
+            responsibleProfileId: row.responsible_profile_id,
+            classification: row.classification,
+          })
+        ) {
+          continue;
+        }
         let allowed = allowedByRecipient.get(recipient);
         if (allowed === undefined) {
           allowed = resolveChannelEnabled(

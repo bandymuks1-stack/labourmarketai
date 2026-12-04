@@ -6,8 +6,13 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
 import { DOCUMENT_EXPIRING_WINDOW_DAYS } from "@/lib/config/documents";
-import { notificationDedupeKey } from "./events";
-import { earlierKeyCoversCurrentEnd, expiryWindowOpens } from "./event-emitters";
+import { dedupePeriodTag, notificationDedupeKey } from "./events";
+import {
+  EARLIER_KEY_CHANGE_MARGIN_MS,
+  earlierKeyCoversCurrentEnd,
+  expiryWindowOpens,
+  memberCanReadOrgDocument,
+} from "./event-emitters";
 
 /**
  * A RENEWED DOCUMENT IS REMINDED AGAIN (rows 2.18 / 3.29).
@@ -21,7 +26,16 @@ import { earlierKeyCoversCurrentEnd, expiryWindowOpens } from "./event-emitters"
  */
 describe("document expiry dedupe key", () => {
   it("names the validity period", () => {
-    expect(notificationDedupeKey("document_expiring", "d1", "2027-03-31")).toBe("document_expiring:d1:2027-03-31");
+    expect(notificationDedupeKey("document_expiring", "d1", "2027-03-31")).toBe(
+      `document_expiring:d1:${dedupePeriodTag("d1", "2027-03-31")}`,
+    );
+  });
+
+  it("the key never spells the validity end — only a short opaque tag", () => {
+    const key = notificationDedupeKey("document_expiring", "d1", "2027-03-31");
+    expect(key).not.toContain("2027");
+    expect(key).not.toContain("03-31");
+    expect(key).toMatch(/^document_expiring:d1:p[0-9a-f]{12}$/);
   });
 
   it("a new validity end is a new key; the same end is the same key", () => {
@@ -58,16 +72,16 @@ describe("both expiry emitters use the period and respect the earlier key", () =
   });
   it("the organization emitter reaches only ACTIVE members (a creator who left hears nothing)", () => {
     const org = src.slice(src.indexOf("export function emitOrgDocumentExpiringNotifications"));
-    expect(org).toContain("const members = await activeOrganizationMembers(");
-    expect(org).toContain("if (!recipient || !members.has(recipient)) continue;");
-    const helper = src.slice(src.indexOf("async function activeOrganizationMembers"));
+    expect(org).toContain("const roles = await activeOrganizationMemberRoles(");
+    expect(org).toContain("!memberCanReadOrgDocument({");
+    const helper = src.slice(src.indexOf("async function activeOrganizationMemberRoles"));
     expect(helper).toContain('.from("company_memberships")');
     expect(helper).toContain('.eq("status", "active")');
     expect(helper).toContain("if (error) return out;");
   });
   it("both emitters read the document's updated_at to tell a renewal from the announced period", () => {
     expect(src).toContain('.select("id, status, valid_until, updated_at")');
-    expect(src).toContain('.select("id, expires_on, responsible_profile_id, created_by, updated_at")');
+    expect(src).toContain('.select("id, expires_on, responsible_profile_id, created_by, updated_at, classification")');
   });
 });
 
@@ -132,5 +146,55 @@ describe("an earlier-key announcement covers the current end only when provable"
     expect(
       earlierKeyCoversCurrentEnd({ announcedAt: "not a time", until: "2027-03-31", updatedAt: "2027-01-02T09:00:00Z" }),
     ).toBe(false);
+  });
+});
+
+describe("an earlier-key reminder landing close to a change is doubt", () => {
+  it("DEPLOY RACE: an old emitter's insert lands just AFTER a renewal — announced again", () => {
+    // Renewed 12:00:00; the old code's detached insert (about the OLD end)
+    // is stamped 12:00:02, inside the new end's window.
+    expect(
+      earlierKeyCoversCurrentEnd({
+        announcedAt: "2027-03-20T12:00:02Z",
+        until: "2027-04-05",
+        updatedAt: "2027-03-20T12:00:00Z",
+      }),
+    ).toBe(false);
+  });
+
+  it("a reminder well after the last change still counts", () => {
+    const updated = Date.parse("2027-03-10T09:00:00Z");
+    expect(
+      earlierKeyCoversCurrentEnd({
+        announcedAt: new Date(updated + EARLIER_KEY_CHANGE_MARGIN_MS).toISOString(),
+        until: "2027-03-31",
+        updatedAt: "2027-03-10T09:00:00Z",
+      }),
+    ).toBe(true);
+  });
+});
+
+describe("an organization entry's reminder follows the entry's read rule", () => {
+  const base = { recipient: "p", responsibleProfileId: null, classification: "standard" } as const;
+  it("not an active member — no", () => {
+    expect(memberCanReadOrgDocument({ ...base, role: undefined })).toBe(false);
+  });
+  it("a plain member reads a standard entry", () => {
+    expect(memberCanReadOrgDocument({ ...base, role: "member" })).toBe(true);
+  });
+  it("a creator DEMOTED to member does not hear about a classified entry", () => {
+    expect(memberCanReadOrgDocument({ ...base, role: "member", classification: "classified" })).toBe(false);
+  });
+  it("an owner or admin reads a classified entry", () => {
+    expect(memberCanReadOrgDocument({ ...base, role: "admin", classification: "classified" })).toBe(true);
+    expect(memberCanReadOrgDocument({ ...base, role: "owner", classification: "classified" })).toBe(true);
+  });
+  it("the responsible person reads a classified entry", () => {
+    expect(
+      memberCanReadOrgDocument({ ...base, role: "member", responsibleProfileId: "p", classification: "classified" }),
+    ).toBe(true);
+  });
+  it("an unknown classification is treated as classified", () => {
+    expect(memberCanReadOrgDocument({ ...base, role: "member", classification: null })).toBe(false);
   });
 });

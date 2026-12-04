@@ -68,20 +68,39 @@ describe("organization expiry bell", () => {
   it("a creator who has LEFT the organization (no responsible person) is not notified", async () => {
     tables.org_documents = {
       data: [
-        { id: "d1", expires_on: inDays(10), responsible_profile_id: null, created_by: "former", updated_at: ago(500) },
-        { id: "d2", expires_on: inDays(10), responsible_profile_id: null, created_by: "current", updated_at: ago(500) },
+        { id: "d1", expires_on: inDays(10), responsible_profile_id: null, created_by: "former", updated_at: ago(500), classification: "standard" },
+        { id: "d2", expires_on: inDays(10), responsible_profile_id: null, created_by: "current", updated_at: ago(500), classification: "standard" },
       ],
       error: null,
     };
-    tables.company_memberships = { data: [{ profile_id: "current" }], error: null };
+    tables.company_memberships = { data: [{ profile_id: "current", role: "member" }], error: null };
     await run();
     expect(emitted.map((e) => e.recipientProfileId)).toEqual(["current"]);
     expect(emitted[0]?.dedupePeriod).toBe(inDays(10));
   });
 
+  it("a creator demoted to member is not notified about a CLASSIFIED entry with no responsible person", async () => {
+    tables.org_documents = {
+      data: [
+        { id: "d1", expires_on: inDays(10), responsible_profile_id: null, created_by: "demoted", updated_at: ago(500), classification: "classified" },
+        { id: "d2", expires_on: inDays(10), responsible_profile_id: null, created_by: "admin", updated_at: ago(500), classification: "classified" },
+      ],
+      error: null,
+    };
+    tables.company_memberships = {
+      data: [
+        { profile_id: "demoted", role: "member" },
+        { profile_id: "admin", role: "admin" },
+      ],
+      error: null,
+    };
+    await run();
+    expect(emitted.map((e) => e.recipientProfileId)).toEqual(["admin"]);
+  });
+
   it("an unreadable membership read notifies nobody (fail-closed)", async () => {
     tables.org_documents = {
-      data: [{ id: "d1", expires_on: inDays(10), responsible_profile_id: "p", created_by: "p", updated_at: ago(500) }],
+      data: [{ id: "d1", expires_on: inDays(10), responsible_profile_id: "p", created_by: "p", updated_at: ago(500), classification: "standard" }],
       error: null,
     };
     tables.company_memberships = { data: null, error: { message: "boom" } };
@@ -91,10 +110,10 @@ describe("organization expiry bell", () => {
 
   it("a renewal after a legacy reminder (both inside the new window) is reminded again", async () => {
     tables.org_documents = {
-      data: [{ id: "d1", expires_on: inDays(10), responsible_profile_id: "p", created_by: "p", updated_at: ago(24) }],
+      data: [{ id: "d1", expires_on: inDays(10), responsible_profile_id: "p", created_by: "p", updated_at: ago(24), classification: "standard" }],
       error: null,
     };
-    tables.company_memberships = { data: [{ profile_id: "p" }], error: null };
+    tables.company_memberships = { data: [{ profile_id: "p", role: "member" }], error: null };
     tables.notification_events = {
       data: [{ recipient_profile_id: "p", dedupe_key: "document_expiring:d1", created_at: ago(72) }],
       error: null,
@@ -105,10 +124,10 @@ describe("organization expiry bell", () => {
 
   it("an unchanged document already reminded under the legacy key is not reminded again", async () => {
     tables.org_documents = {
-      data: [{ id: "d1", expires_on: inDays(10), responsible_profile_id: "p", created_by: "p", updated_at: ago(500) }],
+      data: [{ id: "d1", expires_on: inDays(10), responsible_profile_id: "p", created_by: "p", updated_at: ago(500), classification: "standard" }],
       error: null,
     };
-    tables.company_memberships = { data: [{ profile_id: "p" }], error: null };
+    tables.company_memberships = { data: [{ profile_id: "p", role: "member" }], error: null };
     tables.notification_events = {
       data: [{ recipient_profile_id: "p", dedupe_key: "document_expiring:d1", created_at: ago(72) }],
       error: null,

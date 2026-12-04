@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 
 import { documentNoticeHref } from "@/lib/documents/document-notice-target";
 
@@ -520,7 +521,10 @@ export interface NotificationEventInput {
    * document that enters its expiry window again) names that period here, as
    * a calendar day (YYYY-MM-DD). The dedupe key then scopes to it, so the new
    * period is announced once and the old one is never repeated. Anything that
-   * is not a calendar day is ignored (the plain per-entity key).
+   * is not a calendar day is ignored (the plain per-entity key). The key holds
+   * only a short hash of the period, never the day itself: the key is stored
+   * on the recipient's row, and the day (a document's validity end) is not
+   * something the key should carry.
    */
   readonly dedupePeriod?: string;
 }
@@ -536,8 +540,14 @@ export function notificationDedupeKey(
   period?: string,
 ): string {
   return period && PERIOD_DAY.test(period)
-    ? `${eventType}:${entityId}:${period}`
+    ? `${eventType}:${entityId}:${dedupePeriodTag(entityId, period)}`
     : `${eventType}:${entityId}`;
+}
+
+/** A short, stable, opaque tag for a dedupe period: the same entity and
+ *  period always give the same tag; the tag does not spell the period. */
+export function dedupePeriodTag(entityId: string, period: string): string {
+  return `p${createHash("sha256").update(`${entityId}|${period}`).digest("hex").slice(0, 12)}`;
 }
 
 /** Postgres/PostgREST codes that prove the store is ABSENT (unapplied
