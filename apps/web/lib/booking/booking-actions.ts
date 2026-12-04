@@ -17,6 +17,7 @@ import {
 } from "@/lib/booking/booking-state";
 import { hasFeature } from "@/lib/billing/effective-entitlements";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { employerGateRefusal } from "@/lib/booking/propose-outcome";
 import {
   COMPANY_REQUEST_LIMITS,
   evaluateRequestBudget,
@@ -126,7 +127,12 @@ export type BookingActionResult =
    *  proposal (not re-opened without the worker's new consent). */
   | { kind: "refused"; reason: ProposeRefusal }
   | { kind: "not-authed" }
-  | { kind: "not-entitled" }
+  /** Refused before the propose RPC. `reason` tells the two causes apart so
+   *  the form offers the plan only for a plan limit: "plan" = the plan does
+   *  not include the feature; "no-employer-access" = no employer workspace
+   *  to act for (the role or the workspace is gone). Labelling only — the
+   *  gates themselves are unchanged. */
+  | { kind: "not-entitled"; reason?: "plan" | "no-employer-access" }
   | { kind: "rate-limited" }
   | { kind: "error"; message: string };
 
@@ -193,12 +199,16 @@ export async function proposeBookingAction(
 
   // W8 slice 1 — WORKSPACE GATE. Proposing a booking is an employer act; it
   // requires an active company context, not merely a signed-in profile.
-  // Mapped onto the existing `not-entitled` kind (no second vocabulary).
-  if ((await resolveEmployerCompanyContext()).kind !== "ok") return { kind: "not-entitled" };
+  // Mapped onto the existing `not-entitled` kind (no second vocabulary), with
+  // its own reason so the form does not send the person to the plan for it;
+  // a failed READ of the context is the existing retryable error instead,
+  // never "you have no access" (employerGateRefusal).
+  const employerRefusal = employerGateRefusal(await resolveEmployerCompanyContext());
+  if (employerRefusal) return employerRefusal;
 
   // Entitlement enforcement (PR5). Permissive while billing is disabled (pilot
   // preserved); enforced once test mode is active + no active Company Pilot.
-  if (!(await hasFeature("booking_requests"))) return { kind: "not-entitled" };
+  if (!(await hasFeature("booking_requests"))) return { kind: "not-entitled", reason: "plan" };
 
   // Bounded request budget (Wagon 1): 10 open proposals + 30/24h per company,
   // counted over the caller's own RLS-visible booking rows. FAILS CLOSED on
