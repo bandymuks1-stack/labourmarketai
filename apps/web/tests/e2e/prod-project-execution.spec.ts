@@ -120,16 +120,24 @@ const assignmentRow = (page: Page, title: string): Locator =>
 
 let workerId = "";
 /** What E-6 saw in the clash notice's alternatives list (read before the keep). */
-let alternativesSeen: { count: number; includesAssigned: boolean; swapButtons: number } | null = null;
+let alternativesSeen: { count: number; names: string[]; includesAssigned: boolean; swapButtons: number } | null =
+  null;
+/** The overlap with project A the post-save notice showed in E-6: THIS run's clash. */
+let clashShown: { start: string; end: string } | null = null;
 /** When E-6 began: a receipt created since then is this run's keep. */
 let e6StartedAt = "";
-/** Who the owner's own REST reads found free on B's dates, read beside the
- *  notice in E-6 (independent of the list the product rendered). */
+/** Who the owner's own REST reads found free on B's dates, read in E-6 AFTER
+ *  the keep was recorded (independent of the list the product rendered). */
 let freeByRest: FreeColleagues | null = null;
 /** The ACTIVE assignment of the worker on project B that E-6's keep is about. */
 let assignmentB = "";
 
-type FreeColleagues = { status: "ok"; free: number } | { status: "unknown"; why: string };
+/** `freeNames` / `busyNames`: each colleague's display name, built as the
+ *  product's roster builds it (profile full name, then the worker's display
+ *  name), so a listed alternative can be checked by the name it shows. */
+type FreeColleagues =
+  | { status: "ok"; free: number; freeNames: Set<string>; busyNames: Set<string> }
+  | { status: "unknown"; why: string };
 
 /** A dated hold overlaps the project window [START, END]; an undated one is
  *  not "free" (the reservation rule reports it as a gap, never as clear). */
@@ -157,16 +165,25 @@ async function freeColleaguesByRest(): Promise<FreeColleagues> {
     const res = await qaApi(path, token);
     return res.status === 200 ? ((await res.json()) as T[]) : null;
   };
-  const roster = await read<{ workers: { id: string; profile_id: string | null } | null }>(
-    "/rest/v1/company_workers?select=workers!inner(id,profile_id)&status=eq.active&limit=500",
-  );
+  const roster = await read<{
+    workers: {
+      id: string;
+      profile_id: string | null;
+      display_name: string | null;
+      profiles: { full_name: string | null } | null;
+    } | null;
+  }>("/rest/v1/company_workers?select=workers!inner(id,profile_id,display_name,profiles(full_name))&status=eq.active&limit=500");
   if (!roster) return { status: "unknown", why: "roster unread" };
   const profileOf = new Map<string, string>();
+  const nameOf = new Map<string, string>();
   for (const r of roster) {
     const w = r.workers;
-    if (w?.profile_id && w.id !== workerId && w.profile_id !== workerProfileId) profileOf.set(w.id, w.profile_id);
+    if (w?.profile_id && w.id !== workerId && w.profile_id !== workerProfileId) {
+      profileOf.set(w.id, w.profile_id);
+      nameOf.set(w.id, w.profiles?.full_name ?? w.display_name ?? w.profile_id.slice(0, 8));
+    }
   }
-  if (profileOf.size === 0) return { status: "ok", free: 0 };
+  if (profileOf.size === 0) return { status: "ok", free: 0, freeNames: new Set(), busyNames: new Set() };
   const ids = [...profileOf.keys()].join(",");
   const busy = new Set<string>();
 
@@ -237,7 +254,31 @@ async function freeColleaguesByRest(): Promise<FreeColleagues> {
   if (!absences) return { status: "unknown", why: "absences unread" };
   for (const a of absences) if (holdsWindow(a.start_date, a.end_date)) busy.add(a.worker_id);
 
-  return { status: "ok", free: [...profileOf.keys()].filter((id) => !busy.has(id)).length };
+  const freeIds = [...profileOf.keys()].filter((id) => !busy.has(id));
+  return {
+    status: "ok",
+    free: freeIds.length,
+    freeNames: new Set(freeIds.map((id) => nameOf.get(id)!)),
+    busyNames: new Set([...busy].filter((id) => nameOf.has(id)).map((id) => nameOf.get(id)!)),
+  };
+}
+
+/** The independent read, bounded: a throw or a stall is "unknown" with its
+ *  reason, never a failure of the step that called it. */
+async function freeColleaguesBounded(): Promise<FreeColleagues> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      freeColleaguesByRest(),
+      new Promise<FreeColleagues>((done) => {
+        timer = setTimeout(() => done({ status: "unknown", why: "reads timed out after 45 s" }), 45_000);
+      }),
+    ]);
+  } catch (error) {
+    return { status: "unknown", why: `reads failed: ${error instanceof Error ? error.message : String(error)}` };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 let workerProfileId = "";
 let projectA = "";
@@ -511,30 +552,40 @@ test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and le
   const alternatives = postSave.getByTestId("assign-reservation-alternatives");
   if ((await alternatives.count()) > 0) {
     const list = alternatives.first();
-    const names = (await list.locator("li").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+    // The name is the row's first span; the row's inner text also holds the swap button.
+    const names = (await list.locator("li > span").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
     alternativesSeen = {
       count: names.length,
+      names,
       includesAssigned: names.some((n) => WORKER_NAME.test(n)),
       swapButtons: await list.getByTestId("assign-reservation-swap").count(),
     };
   } else {
-    alternativesSeen = { count: 0, includesAssigned: false, swapButtons: 0 };
+    alternativesSeen = { count: 0, names: [], includesAssigned: false, swapButtons: 0 };
   }
-  // Read now, beside the notice: who is free on B's dates is decided by the
-  // owner's own reads, never inferred from the list the product rendered.
-  freeByRest = await freeColleaguesByRest();
-  test.info().annotations.push({
-    type: "evidence",
-    description: `alternatives listed on the clash: ${alternativesSeen.count}; free colleagues by REST: ${
-      freeByRest.status === "ok" ? freeByRest.free : `unknown (${freeByRest.why})`
-    }`,
-  });
+  // THIS run's clash as the notice shows it: the row for project A
+  // ("<title> · <start> – <end>", or one date for a one-day overlap). The
+  // " · " after the title keeps project B's longer title out.
+  const clashRow = (await postSave.locator("li").allInnerTexts()).find((t) => t.includes(`${PROJECT_A} · `));
+  const shownDates = clashRow?.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
+  clashShown = shownDates.length > 0 ? { start: shownDates[0]!, end: shownDates[shownDates.length - 1]! } : null;
   await reason.selectOption("agreed_with_worker");
   await inMain(page).getByTestId("assign-reservation-keep").last().click();
   const decided = inMain(page).getByTestId("assign-reservation-decided");
   const failed = inMain(page).getByTestId("assign-reservation-keep-failed");
   await expect(decided.or(failed)).toBeVisible({ timeout: 30_000 });
   expect(await failed.isVisible(), "the keep decision was recorded").toBe(false);
+
+  // After the keep is recorded: who is free on B's dates, by the owner's own
+  // reads, never inferred from the list the product rendered. Bounded and
+  // caught: a failure here is "not proven" in E-6b, never a lost keep.
+  freeByRest = await freeColleaguesBounded();
+  test.info().annotations.push({
+    type: "evidence",
+    description: `alternatives listed on the clash: ${alternativesSeen.count}; free colleagues by REST: ${
+      freeByRest.status === "ok" ? freeByRest.free : `unknown (${freeByRest.why})`
+    }; clash with A shown: ${clashShown ? `${clashShown.start}..${clashShown.end}` : "not read"}`,
+  });
 
   // The assignment this keep is about: the worker's ACTIVE row on B.
   const asg = await qaApi(
@@ -581,6 +632,24 @@ test("E-6b (3.35). the same clash offered colleagues free on those dates, and th
   }
   expect(alternativesSeen!.includesAssigned, "the person who clashes is offered as their own alternative").toBe(false);
   expect(alternativesSeen!.swapButtons, "every listed colleague can be assigned instead").toBe(alternativesSeen!.count);
+  // Every OFFERED colleague is free on B's dates by the same independent
+  // reads. A name the reads find only busy fails; so does a name not on the
+  // owner's roster at all. Two colleagues may share a name: the name passes
+  // when at least one of them is free.
+  let offeredUnproven = "";
+  if (freeByRest!.status === "ok") {
+    const { freeNames, busyNames } = freeByRest!;
+    for (const name of alternativesSeen!.names) {
+      expect(
+        freeNames.has(name),
+        busyNames.has(name)
+          ? `"${name}" was offered as an alternative but is booked on project B's dates by the owner's own reads`
+          : `"${name}" was offered as an alternative but is not an active colleague on the owner's roster`,
+      ).toBe(true);
+    }
+  } else {
+    offeredUnproven = `the offered colleagues' availability could not be read (${freeByRest!.why})`;
+  }
   // The audit: the receipt for E-6's keep names the clash with A and the
   // reason the owner picked. Receipts are immutable and idempotent per
   // assignment + decider + clash + reason, so a same-day rerun gets the
@@ -594,7 +663,7 @@ test("E-6b (3.35). the same clash offered colleagues free on those dates, and th
   const ownerToken = bearerOf("owner");
   const ownerId = JSON.parse(Buffer.from(ownerToken.split(".")[1], "base64url").toString("utf8")).sub as string;
   const res = await qaApi(
-    `/rest/v1/commitment_override_receipts?select=assignment_id,reason_code,collisions,decided_by,created_at&project_id=eq.${projectB}&worker_id=eq.${workerId}`,
+    `/rest/v1/commitment_override_receipts?select=assignment_id,reason_code,collisions,window_start,window_end,decided_by,created_at&project_id=eq.${projectB}&worker_id=eq.${workerId}`,
     ownerToken,
   );
   expect(res.status, "receipts answered").toBe(200);
@@ -603,15 +672,27 @@ test("E-6b (3.35). the same clash offered colleagues free on those dates, and th
     assignment_id: string;
     reason_code: string | null;
     collisions: Collision[];
+    window_start: string | null;
+    window_end: string | null;
     decided_by: string | null;
     created_at: string;
   }[];
+  // THIS run's clash: the overlap with project A the E-6 notice showed, which
+  // must be this run's window day for day (A and B both run START..END).
+  expect(clashShown, "E-6 read the clash with project A from the notice").not.toBeNull();
+  expect(clashShown, "the notice's clash with A is this run's window").toEqual({ start: START, end: END });
   const matchesKeep = (r: (typeof rows)[number]) =>
     r.assignment_id === assignmentB &&
     r.reason_code === "agreed_with_worker" &&
     r.decided_by === ownerId &&
+    r.window_start === START &&
+    r.window_end === END &&
     r.collisions.some(
-      (c) => c.sourceId === projectA.toLowerCase() && c.overlapStart === START && c.overlapEnd === END,
+      (c) =>
+        c.kind === "project" &&
+        c.sourceId === projectA.toLowerCase() &&
+        c.overlapStart === clashShown!.start &&
+        c.overlapEnd === clashShown!.end,
     );
   const since = Date.parse(e6StartedAt);
   const fresh = rows.filter((r) => Date.parse(r.created_at) >= since);
@@ -624,6 +705,9 @@ test("E-6b (3.35). the same clash offered colleagues free on those dates, and th
     fresh.some(matchesKeep) || replayed.length > 0,
     "the receipt for E-6's keep records the clash with A and the reason picked",
   ).toBe(true);
+  // Audited above either way; the alternatives themselves are not proven
+  // when their availability could not be read.
+  test.skip(offeredUnproven !== "", `3.35 NOT PROVEN by this run: ${offeredUnproven}`);
 });
 
 test("E-7 (3.9). the worker's readiness checklist on project A exists and persists", async ({ browser }) => {

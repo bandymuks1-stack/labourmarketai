@@ -36,8 +36,11 @@ import { answerNoProjectIfAsked, chooseWorkContextIfAsked } from "./worklog-cont
  * organizations the caller manages: the synthetic cast's QA-SYNTHETIC
  * organizations). With no pending suggestion the step is unproven; a pending
  * suggestion without a door FAILS when the brief has room (fewer than three
- * lines) or shows only lines ranked below the learning line, and is unproven
- * when a full brief of higher-ranked lines held it back. 2b only records its
+ * lines) or shows any line ranked below the learning line, and is unproven
+ * only when a full brief of three lines, ALL ranked above it, held it back.
+ * Reaching the row is still not "proven": the row's context link is the plain
+ * review inbox with no entry id, so entry targeting is reported as not
+ * provable. 2b only records its
  * verdict; 3b reports it after step 3, so a brief failure never skips the
  * Living CV confirmation.
  *
@@ -327,11 +330,16 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
         type: "evidence",
         description: `brief lines: ${lines.length}, ranked before the learning line: ${above.length}`,
       });
+      // The #3929 rule: held back only by a FULL brief (three lines) whose
+      // lines ALL outrank the learning line. Any line ranked below it would
+      // have been displaced by the learning line, so that is a failure.
       if (lines.length < 3) {
         throw new Error(`a pending learning suggestion exists, the brief has room (${lines.length} line(s)) and offered no door`);
       }
-      if (above.length === 0) {
-        throw new Error(`a pending learning suggestion exists and every one of the ${lines.length} brief lines ranks below it, yet no door`);
+      if (above.length < lines.length) {
+        throw new Error(
+          `a pending learning suggestion exists and ${lines.length - above.length} of the ${lines.length} brief lines rank below it, yet no door`,
+        );
       }
       learningVerdict = {
         kind: "not-proven",
@@ -363,7 +371,12 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     // plain /dashboard/inbox link for every row), so the walk can only check
     // that it leads to the review context, not to this suggestion's entry.
     await expect(first.getByTestId("learning-review-context-link")).toHaveAttribute("href", /\/dashboard\/inbox$/);
-    learningVerdict = { kind: "proven" };
+    // Door, queue and row are reached, but the row's context link carries no
+    // entry id, so "this suggestion's journal entry" cannot be proven.
+    learningVerdict = {
+      kind: "not-proven",
+      why: "11.9 entry targeting not provable: door, pending row and its kind/subject reached, but every learning row links the plain /dashboard/inbox (no entry id)",
+    };
   } catch (error) {
     learningVerdict = { kind: "failed", error };
   } finally {
