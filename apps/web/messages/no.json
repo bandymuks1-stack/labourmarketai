@@ -2050,6 +2050,7 @@
     },
     "myProjectsTitle": "Mine prosjekter",
     "myProjectsEmpty": "Du er ennå ikke tildelt noe prosjekt. Når et selskap tildeler deg, vises prosjektet her.",
+    "myProjectsUnavailable": "Prosjektene dine kunne ikke leses akkurat nå.",
     "assignmentActive": "Aktiv",
     "assignmentEnded": "Avsluttet",
     "viaTeam": "via team {team}",
@@ -2282,6 +2283,7 @@
       "privateHint": "[EN] Saving is private to your account — the company never sees who saved its listing.",
       "sectionTitle": "[EN] Saved opportunities",
       "noLongerOpen": "[EN] Saved earlier but no longer open on the board: {count}",
+      "unreadable": "De lagrede stillingsannonsene dine kunne ikke lastes inn akkurat nå.",
       "error": "[EN] Could not update your saved list. Please try again."
     },
     "recent": {
@@ -3072,7 +3074,8 @@
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
     "offeringInactive": "[EN] This service is no longer active, so a new request can't be sent.",
-    "loopReadFailed": "Forespørslene dine kunne ikke lastes — listen kan være ufullstendig. Last inn siden på nytt."
+    "loopReadFailed": "Forespørslene dine kunne ikke lastes — listen kan være ufullstendig. Last inn siden på nytt.",
+    "requestProfileNote": "Leverandøren ser navnet ditt og den faglige profilen din (yrke, ferdigheter, språk, kvalifikasjoner, sertifikater, dokumenter, arbeidserfaring og tilgjengelighet), aldri telefon, e-post eller adresse."
   },
   "people": {
     "anonymousName": "Kandidat {token}",

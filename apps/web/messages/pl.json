@@ -6633,6 +6633,7 @@
     },
     "myProjectsTitle": "Moje projekty",
     "myProjectsEmpty": "Nie są Państwo jeszcze przypisani do żadnego projektu. Gdy firma Państwa przypisze, projekt pojawi się tutaj.",
+    "myProjectsUnavailable": "Nie udało się teraz odczytać Państwa projektów.",
     "myProjectsHow": "Projekt pojawi się tutaj, gdy firma Państwa do niego przypisze lub gdy przyjmą Państwo zaproszenie. Państwa historia pracy już należy do Państwa – z projektem lub bez.",
     "myProjectsNext": "Co mogą Państwo zrobić teraz",
     "assignmentActive": "Aktywne",
@@ -7168,7 +7169,8 @@
       "buyer": "Moje zapytania",
       "buyerNote": "Zapisz dane klienta i trzymaj zapytania w jednym miejscu"
     },
-    "loopReadFailed": "Nie udało się wczytać Państwa zapytań — lista może być niepełna. Proszę odświeżyć stronę."
+    "loopReadFailed": "Nie udało się wczytać Państwa zapytań — lista może być niepełna. Proszę odświeżyć stronę.",
+    "requestProfileNote": "Usługodawca zobaczy Państwa imię i profil zawodowy (zawód, umiejętności, języki, kwalifikacje, certyfikaty, dokumenty, doświadczenie i dostępność), nigdy Państwa telefonu, e-maila ani adresu."
   },
   "learning": {
     "pageTitle": "Nauka i weryfikacja",
@@ -7378,7 +7380,8 @@
     },
     "sections": {
       "unread": "Nieprzeczytane",
-      "earlier": "Wcześniejsze"
+      "earlier": "Wcześniejsze",
+      "unreadUnknown": "Nie udało się teraz sprawdzić, w których rozmowach są nowe wiadomości."
     },
     "priority": {
       "awaitingYou": "Czeka na Państwa odpowiedź",
@@ -10264,6 +10267,7 @@
       "privateHint": "Zapisywanie jest prywatne dla Państwa konta — firma nigdy nie widzi, kto zapisał jej ogłoszenie.",
       "sectionTitle": "Zapisane możliwości",
       "noLongerOpen": "Zapisane wcześniej, ale już nieaktywne na tablicy: {count}",
+      "unreadable": "Nie udało się teraz wczytać zapisanych ogłoszeń o pracę.",
       "error": "Nie udało się zaktualizować listy zapisanych. Proszę spróbować ponownie."
     },
     "recent": {
@@ -10504,7 +10508,7 @@
       "contacted": "Firma oznaczyła: skontaktowano się",
       "contactEmployer": "Napisz do pracodawcy",
       "contactError": "Nie udało się otworzyć rozmowy. Proszę spróbować ponownie.",
-      "identityConsent": "Po wysłaniu zgłoszenia pracodawca tej oferty zobaczy Państwa imię i zdjęcie profilowe."
+      "identityConsent": "Po wysłaniu zgłoszenia pracodawca tej oferty zobaczy Państwa imię, zdjęcie profilowe i profil zawodowy: zawód, umiejętności, języki, kwalifikacje, certyfikaty, dokumenty, doświadczenie i dostępność. Państwa telefon, e-mail i adres nigdy nie są pokazywane."
     },
     "companyVerified": "Zweryfikowana firma",
     "structured": {
@@ -20054,7 +20058,8 @@
     },
     "threadContext": "Dotyczy oferty: {subject}",
     "messageAbout": "Dotyczy oferty: {subject}",
-    "threadContextShared": "Wszystkie oferty między stronami są omawiane w tej jednej rozmowie; otwarto ją dla oferty powyżej."
+    "threadContextShared": "Wszystkie oferty między stronami są omawiane w tej jednej rozmowie; otwarto ją dla oferty powyżej.",
+    "profileDisclosure": "Właściciel zapotrzebowania zobaczy profil zawodowy Państwa organizacji i wielkość brygady. CV i dane kontaktowe członków nie są udostępniane."
   },
   "teamAssignment": {
     "title": "Zespoły w tym projekcie",

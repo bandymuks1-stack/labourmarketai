@@ -2050,6 +2050,7 @@
     },
     "myProjectsTitle": "Mani projekti",
     "myProjectsEmpty": "Jūs vēl neesat piesaistīts nevienam projektam. Kad uzņēmums jūs piesaistīs, projekts parādīsies šeit.",
+    "myProjectsUnavailable": "Jūsu projektus pašlaik neizdevās nolasīt.",
     "assignmentActive": "Aktīvs",
     "assignmentEnded": "Pabeigts",
     "viaTeam": "caur komandu {team}",
@@ -2282,6 +2283,7 @@
       "privateHint": "[EN] Saving is private to your account — the company never sees who saved its listing.",
       "sectionTitle": "[EN] Saved opportunities",
       "noLongerOpen": "[EN] Saved earlier but no longer open on the board: {count}",
+      "unreadable": "Pašlaik neizdevās ielādēt jūsu saglabātos darba sludinājumus.",
       "error": "[EN] Could not update your saved list. Please try again."
     },
     "recent": {
@@ -3072,7 +3074,8 @@
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
     "offeringInactive": "[EN] This service is no longer active, so a new request can't be sent.",
-    "loopReadFailed": "Neizdevās ielādēt jūsu pieprasījumus — saraksts var būt nepilnīgs. Atsvaidziniet lapu."
+    "loopReadFailed": "Neizdevās ielādēt jūsu pieprasījumus — saraksts var būt nepilnīgs. Atsvaidziniet lapu.",
+    "requestProfileNote": "Pakalpojuma sniedzējs redzēs jūsu vārdu un profesionālo profilu (profesiju, prasmes, valodas, kvalifikācijas, sertifikātus, dokumentus, darba pieredzi un pieejamību), bet nekad jūsu tālruni, e-pastu vai adresi."
   },
   "people": {
     "anonymousName": "Kandidāts {token}",

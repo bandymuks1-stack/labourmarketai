@@ -6633,6 +6633,7 @@
     },
     "myProjectsTitle": "Mijn projecten",
     "myProjectsEmpty": "U bent nog aan geen enkel project toegewezen. Zodra een bedrijf u toewijst, verschijnt het project hier.",
+    "myProjectsUnavailable": "Uw projecten konden nu niet worden gelezen.",
     "myProjectsHow": "Een project verschijnt hier wanneer een bedrijf u eraan toewijst of wanneer u een uitnodiging om mee te doen accepteert. Uw eigen werkgeschiedenis is al van u, met of zonder project.",
     "myProjectsNext": "Wat u nu kunt doen",
     "assignmentActive": "Actief",
@@ -7168,7 +7169,8 @@
       "buyer": "Mijn aanvragen",
       "buyerNote": "Bewaar uw klantgegevens en houd uw aanvragen op één plek"
     },
-    "loopReadFailed": "Uw aanvragen konden niet worden geladen — de lijst is mogelijk onvolledig. Vernieuw de pagina."
+    "loopReadFailed": "Uw aanvragen konden niet worden geladen — de lijst is mogelijk onvolledig. Vernieuw de pagina.",
+    "requestProfileNote": "De aanbieder ziet uw naam en professionele profiel (beroep, vaardigheden, talen, kwalificaties, certificaten, documenten, werkervaring en beschikbaarheid), nooit uw telefoon, e-mail of adres."
   },
   "learning": {
     "pageTitle": "Leren en beoordelen",
@@ -7378,7 +7380,8 @@
     },
     "sections": {
       "unread": "Ongelezen",
-      "earlier": "Eerder"
+      "earlier": "Eerder",
+      "unreadUnknown": "Op dit moment kon niet worden gecontroleerd welke gesprekken nieuwe berichten hebben."
     },
     "priority": {
       "awaitingYou": "Wacht op uw antwoord",
@@ -10264,6 +10267,7 @@
       "privateHint": "Opslaan is privé binnen uw account — het bedrijf ziet nooit wie zijn vacature heeft opgeslagen.",
       "sectionTitle": "Opgeslagen kansen",
       "noLongerOpen": "Eerder opgeslagen, maar niet meer open op het bord: {count}",
+      "unreadable": "Uw opgeslagen vacatures konden nu niet worden geladen.",
       "error": "Kon uw opgeslagen lijst niet bijwerken. Probeer het opnieuw."
     },
     "recent": {
@@ -10504,7 +10508,7 @@
       "contacted": "Bedrijf markeerde: contact opgenomen",
       "contactEmployer": "Werkgever een bericht sturen",
       "contactError": "Gesprek kon niet worden geopend. Probeer het opnieuw.",
-      "identityConsent": "Als u reageert, ziet de werkgever van deze baan uw naam en profielfoto."
+      "identityConsent": "Als u solliciteert, ziet de werkgever uw naam, profielfoto en professionele profiel: beroep, vaardigheden, talen, kwalificaties, certificaten, documenten, werkervaring en beschikbaarheid. Uw telefoon, e-mail en adres worden nooit getoond."
     },
     "companyVerified": "Geverifieerd bedrijf",
     "structured": {
@@ -20054,7 +20058,8 @@
     },
     "threadContext": "Over het aanbod: {subject}",
     "messageAbout": "Betreft aanbod: {subject}",
-    "threadContextShared": "Alle aanbiedingen tussen u beiden worden in dit ene gesprek besproken; het is geopend voor het aanbod hierboven."
+    "threadContextShared": "Alle aanbiedingen tussen u beiden worden in dit ene gesprek besproken; het is geopend voor het aanbod hierboven.",
+    "profileDisclosure": "De eigenaar van de vraag ziet het professionele profiel van uw organisatie en de grootte van de ploeg. Cv's en contactgegevens van leden worden niet gedeeld."
   },
   "teamAssignment": {
     "title": "Teams in dit project",

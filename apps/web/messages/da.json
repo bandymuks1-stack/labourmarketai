@@ -6172,6 +6172,7 @@
     },
     "myProjectsTitle": "Mine projekter",
     "myProjectsEmpty": "Du er endnu ikke tildelt noget projekt. Når en virksomhed tildeler dig, vises projektet her.",
+    "myProjectsUnavailable": "Dine projekter kunne ikke læses lige nu.",
     "myProjectsHow": "Et projekt vises her, når en virksomhed tildeler dig det, eller når du accepterer en invitation til at deltage i det. Din egen arbejdshistorik er allerede din, med eller uden et projekt.",
     "myProjectsNext": "Hvad du kan gøre nu",
     "assignmentActive": "Aktiv",
@@ -6707,7 +6708,8 @@
       "buyer": "Mine anmodninger",
       "buyerNote": "Gem dine kundeoplysninger, og saml dine anmodninger ét sted"
     },
-    "loopReadFailed": "Dine forespørgsler kunne ikke indlæses — listen kan være ufuldstændig. Genindlæs siden."
+    "loopReadFailed": "Dine forespørgsler kunne ikke indlæses — listen kan være ufuldstændig. Genindlæs siden.",
+    "requestProfileNote": "Udbyderen ser dit navn og din faglige profil (fag, færdigheder, sprog, kvalifikationer, certifikater, dokumenter, erhvervserfaring og tilgængelighed), aldrig din telefon, e-mail eller adresse."
   },
   "learning": {
     "pageTitle": "Læring og gennemgang",
@@ -6917,7 +6919,8 @@
     },
     "sections": {
       "unread": "Ulæste",
-      "earlier": "Tidligere"
+      "earlier": "Tidligere",
+      "unreadUnknown": "Det kunne ikke kontrolleres lige nu, hvilke samtaler der har nye beskeder."
     },
     "priority": {
       "awaitingYou": "Afventer dit svar",
@@ -9803,6 +9806,7 @@
       "privateHint": "At gemme er privat på din konto — virksomheden ser aldrig, hvem der har gemt dens opslag.",
       "sectionTitle": "Gemte muligheder",
       "noLongerOpen": "Tidligere gemt, men ikke længere åben på tavlen: {count}",
+      "unreadable": "Dine gemte jobopslag kunne ikke indlæses lige nu.",
       "error": "Kunne ikke opdatere din gemte liste. Prøv igen."
     },
     "recent": {
@@ -10043,7 +10047,7 @@
       "contacted": "Virksomheden markerede: kontaktet",
       "contactEmployer": "Send besked til arbejdsgiveren",
       "contactError": "Samtalen kunne ikke åbnes. Prøv igen.",
-      "identityConsent": "Når du søger, ser arbejdsgiveren bag dette job dit navn og dit profilbillede."
+      "identityConsent": "Når du søger, ser arbejdsgiveren bag jobbet dit navn, profilbillede og din faglige profil: fag, færdigheder, sprog, kvalifikationer, certifikater, dokumenter, erhvervserfaring og tilgængelighed. Din telefon, e-mail og adresse vises aldrig."
     },
     "companyVerified": "Verificeret virksomhed",
     "structured": {
@@ -19593,7 +19597,8 @@
     },
     "threadContext": "Om tilbuddet: {subject}",
     "messageAbout": "Sv: {subject}",
-    "threadContextShared": "Alle tilbud mellem jer drøftes i denne ene samtale; den blev åbnet for tilbuddet ovenfor."
+    "threadContextShared": "Alle tilbud mellem jer drøftes i denne ene samtale; den blev åbnet for tilbuddet ovenfor.",
+    "profileDisclosure": "Behovets ejer ser din organisations faglige profil og sjakkets størrelse. Medlemmernes CV'er og kontaktoplysninger deles ikke."
   },
   "teamAssignment": {
     "title": "Teams på dette projekt",

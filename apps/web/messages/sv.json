@@ -6633,6 +6633,7 @@
     },
     "myProjectsTitle": "Mina projekt",
     "myProjectsEmpty": "Du är ännu inte tilldelad något projekt. När ett företag tilldelar dig visas projektet här.",
+    "myProjectsUnavailable": "Dina projekt kunde inte läsas just nu.",
     "myProjectsHow": "Ett projekt visas här när ett företag tilldelar dig det, eller när du tackar ja till en inbjudan att gå med i det. Din egen arbetshistorik är redan din, med eller utan projekt.",
     "myProjectsNext": "Det här kan du göra nu",
     "assignmentActive": "Aktiv",
@@ -7168,7 +7169,8 @@
       "buyer": "Mina förfrågningar",
       "buyerNote": "Spara dina kunduppgifter och samla dina förfrågningar på ett ställe"
     },
-    "loopReadFailed": "Dina förfrågningar kunde inte laddas — listan kan vara ofullständig. Ladda om sidan."
+    "loopReadFailed": "Dina förfrågningar kunde inte laddas — listan kan vara ofullständig. Ladda om sidan.",
+    "requestProfileNote": "Leverantören ser ditt namn och din yrkesprofil (yrke, färdigheter, språk, kvalifikationer, certifikat, dokument, arbetslivserfarenhet och tillgänglighet), aldrig din telefon, e-post eller adress."
   },
   "learning": {
     "pageTitle": "Lärande och granskning",
@@ -7374,7 +7376,8 @@
     },
     "sections": {
       "unread": "Olästa",
-      "earlier": "Tidigare"
+      "earlier": "Tidigare",
+      "unreadUnknown": "Det gick inte att kontrollera vilka konversationer som har nya meddelanden just nu."
     },
     "priority": {
       "awaitingYou": "Väntar på ditt svar",
@@ -10264,6 +10267,7 @@
       "privateHint": "Det du sparar är privat för ditt konto – företaget ser aldrig vem som sparade annonsen.",
       "sectionTitle": "Sparade möjligheter",
       "noLongerOpen": "Sparade tidigare men inte längre öppna på tavlan: {count}",
+      "unreadable": "Dina sparade jobbannonser kunde inte läsas in just nu.",
       "error": "Din sparade lista kunde inte uppdateras. Försök igen."
     },
     "recent": {
@@ -10504,7 +10508,7 @@
       "contacted": "Företaget markerade: kontaktad",
       "contactEmployer": "Skicka meddelande till arbetsgivaren",
       "contactError": "Konversationen kunde inte öppnas. Försök igen.",
-      "identityConsent": "När du söker ser arbetsgivaren bakom det här jobbet ditt namn och ditt profilfoto."
+      "identityConsent": "När du söker ser arbetsgivaren bakom jobbet ditt namn, din profilbild och din yrkesprofil: yrke, färdigheter, språk, kvalifikationer, certifikat, dokument, arbetslivserfarenhet och tillgänglighet. Din telefon, e-post och adress visas aldrig."
     },
     "companyVerified": "Verifierat företag",
     "structured": {
@@ -20054,7 +20058,8 @@
     },
     "threadContext": "Om erbjudandet: {subject}",
     "messageAbout": "Sv: {subject}",
-    "threadContextShared": "Alla erbjudanden mellan er diskuteras i det här enda samtalet; det öppnades för erbjudandet ovan."
+    "threadContextShared": "Alla erbjudanden mellan er diskuteras i det här enda samtalet; det öppnades för erbjudandet ovan.",
+    "profileDisclosure": "Behovets ägare ser din organisations yrkesprofil och arbetslagets storlek. Medlemmarnas cv och kontaktuppgifter delas inte."
   },
   "teamAssignment": {
     "title": "Team i det här projektet",
