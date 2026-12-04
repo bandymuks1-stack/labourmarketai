@@ -300,6 +300,39 @@ describe("a detail source that did not answer is UNKNOWN, never a proven miss (C
     expect(g.unknownWorkerIds).toEqual([]);
   });
 
+  it("skill: a worker UNKNOWN on headcount (fit undecided) is unknown on the skill too", () => {
+    const undecided = worker({
+      workerId: "w-fit-unknown",
+      professions: [],
+      skills: [],
+      skillsKnown: false,
+      professionsKnown: false,
+    });
+    const r = assess([need], supply({ workers: [undecided] })).requirements[0];
+    expect(r.headcountGap.unknownWorkerIds).toEqual(["w-fit-unknown"]);
+    for (const g of r.skillGaps) {
+      expect(g.matchedWorkerIds).toEqual([]);
+      expect(g.unknownWorkerIds).toEqual(["w-fit-unknown"]);
+    }
+  });
+
+  it("skill: a headcount-unknown worker whose skills WERE read and lack it is not unknown on it", () => {
+    // Professions unread (fit undecided), skills read: holds pouring only.
+    const w = worker({
+      workerId: "w-prof-unread",
+      professions: [],
+      skills: ["concrete-pouring"],
+      professionsKnown: false,
+    });
+    const one = requirement({ headcount: 1, skills: ["formwork", "concrete-pouring", "rebar"] });
+    const r = assess([one], supply({ workers: [w] })).requirements[0];
+    expect(r.headcountGap.unknownWorkerIds).toEqual(["w-prof-unread"]);
+    expect(r.skillGaps.find((g) => g.subject === "formwork")!.unknownWorkerIds).toEqual([]);
+    expect(r.skillGaps.find((g) => g.subject === "concrete-pouring")!.unknownWorkerIds).toEqual([
+      "w-prof-unread",
+    ]);
+  });
+
   it("absent flags keep the earlier answers exactly", () => {
     const w = worker({ workerId: "w-plain", certificates: [], languages: [] });
     const r = assess([need], supply({ workers: [w] })).requirements[0];

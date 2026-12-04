@@ -617,9 +617,12 @@ export function ownerOnlySourceVisible(input: {
 /** Whether the caller is a platform admin — the same dual signal as SQL
  *  `is_admin()` (`deriveIsAdmin`), composed from the request-cached session
  *  profile and the request-cached active role rows the dashboard shell and
- *  page gate already read, so it adds no read of its own. Unanswered = not
- *  admin, the cautious reading: owner-only sources then count as not
- *  visible. */
+ *  page gate already read, so it adds no read of its own. One known
+ *  difference: SQL also accepts an INACTIVE `profile_roles` admin row, which
+ *  the cached read leaves out. That can only make this answer "not admin"
+ *  where RLS says admin — owner-only sources then read as unknown, never as
+ *  a miss and never as a leak. Unanswered = not admin, the same cautious
+ *  reading: owner-only sources then count as not visible. */
 async function readCallerIsAdmin(
   supabase: SupabaseClient,
   userId: string,

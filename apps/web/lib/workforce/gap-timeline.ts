@@ -338,31 +338,41 @@ function recommendForRequirement(
     }
   }
 
+  // HIRING is sized on the PROVEN shortfall: what stays short even if every
+  // worker whose fit or availability is unknown turned out to cover it (the
+  // same rule as the zone's missing skills). A gap that is only "unknown"
+  // recommends no hiring — nobody should open a position for people the
+  // company may already have (SEP-7).
+  const provenShortfall = Math.max(
+    0,
+    shortfall - rc.headcountGap.unknownWorkerIds.length,
+  );
+
   // HARD GATE: create_position ONLY on a HUMAN-CONFIRMED requirement.
   // A machine-suggested line never spawns a position (guard-pinned).
-  if (shortfall > 0 && rc.requirementStatus === "confirmed") {
+  if (provenShortfall > 0 && rc.requirementStatus === "confirmed") {
     actions.push({
       type: "create_position",
       requirementId: rc.requirementId,
       entryId: rc.entryId,
-      reason: `confirmed requirement is ${shortfall} head(s) short after internal options`,
-      evidence: { gapKind: "headcount", shortfall, workerIds: [] },
+      reason: `confirmed requirement is ${provenShortfall} head(s) short after internal options`,
+      evidence: { gapKind: "headcount", shortfall: provenShortfall, workerIds: [] },
     });
   }
 
   // Big remaining shortfalls — a staffing agency is realistic.
   if (
-    shortfall >= AGENCY_SHORTFALL_THRESHOLD ||
+    provenShortfall >= AGENCY_SHORTFALL_THRESHOLD ||
     (rc.headcountRequired > 0 &&
-      shortfall / rc.headcountRequired >= AGENCY_SHORTFALL_RATIO &&
-      shortfall > 0)
+      provenShortfall / rc.headcountRequired >= AGENCY_SHORTFALL_RATIO &&
+      provenShortfall > 0)
   ) {
     actions.push({
       type: "engage_staffing_agency",
       requirementId: rc.requirementId,
       entryId: rc.entryId,
-      reason: `${shortfall} of ${rc.headcountRequired} head(s) cannot be covered internally`,
-      evidence: { gapKind: "headcount", shortfall, workerIds: [] },
+      reason: `${provenShortfall} of ${rc.headcountRequired} head(s) cannot be covered internally`,
+      evidence: { gapKind: "headcount", shortfall: provenShortfall, workerIds: [] },
     });
   }
 

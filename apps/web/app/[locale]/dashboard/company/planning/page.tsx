@@ -116,6 +116,11 @@ export default async function CompanyWorkforcePlanningPage({
   await requireRoleOrRedirect(locale, "company");
 
   const t = await getTranslations("workforcePlanning");
+  // Skill chips show the locale label; a slug the catalogue does not name
+  // stays as written (same lookup as the CV page).
+  const tSkill = await getTranslations("skillNames");
+  const skillLabel = (slug: string) =>
+    tSkill.has(slug as never) ? tSkill(slug as never) : slug;
 
   const header = (
     <header className="flex flex-col gap-1">
@@ -986,7 +991,7 @@ export default async function CompanyWorkforcePlanningPage({
                 key={skill}
                 className={`${CHIP_BASE} border-state-warning/50 text-text-primary`}
               >
-                {skill}
+                {skillLabel(skill)}
               </span>
             ))}
             {view.missingSkills.length > 12 ? (
@@ -1014,7 +1019,7 @@ export default async function CompanyWorkforcePlanningPage({
                 key={skill}
                 className={`${CHIP_BASE} border-ink-500 text-text-muted`}
               >
-                {skill}
+                {skillLabel(skill)}
               </span>
             ))}
             {view.unknownSkills.length > 12 ? (

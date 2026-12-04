@@ -386,6 +386,32 @@ describe("primary + secondary actions", () => {
     });
   });
 
+  it("a shortfall that is only UNKNOWN recommends no hiring", () => {
+    // Three workers whose skills and professions were not read: none is
+    // capacity, none is a proven miss — hiring could duplicate them.
+    const unread = (id: string) =>
+      worker({ workerId: id, skills: [], professions: [], skillsKnown: false, professionsKnown: false });
+    const view = build({
+      entries: [demandEntry()],
+      workers: [unread("w1"), unread("w2"), unread("w3")],
+    });
+    const kinds = [view.primaryAction, ...view.secondaryActions].map((a) => a?.type);
+    expect(kinds).not.toContain("engage_staffing_agency");
+    expect(kinds).not.toContain("create_position");
+  });
+
+  it("hiring is sized on the shortfall that remains with every unknown worker counted", () => {
+    const view = build({
+      entries: [demandEntry()],
+      workers: [
+        worker({ workerId: "w1", skills: [], professions: [], skillsKnown: false, professionsKnown: false }),
+      ],
+    });
+    // 3 needed, 1 unknown: 2 short even if that worker fits (2/3 >= half).
+    expect(view.primaryAction?.type).toBe("engage_staffing_agency");
+    expect(view.primaryAction?.shortfall).toBe(2);
+  });
+
   it("secondary list deduplicates kinds and never repeats the primary", () => {
     const view = build({
       entries: [

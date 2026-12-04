@@ -444,6 +444,13 @@ function assessRequirement(
 
   // THREE ANSWERS here too: a worker without the skill or certificate on
   // what was read is a proven miss only when its source answered in full.
+  // A worker the headcount gap counts as UNKNOWN (fit or availability not
+  // decidable) is unknown here too, unless what was read proves they lack
+  // this skill / certificate — otherwise the skill would read as "missing"
+  // while the headcount says those very workers might cover it.
+  const headcountUnknownWorkers = workers.filter(
+    (w) => unknownAvailability.includes(w.workerId) || unknownFit.includes(w.workerId),
+  );
   const skillGaps = requirement.skills.map((skill) => {
     const has = (w: WorkerCapacityInput) =>
       w.skills.some((s) => norm(s) === norm(skill));
@@ -453,9 +460,10 @@ function assessRequirement(
       skill,
       requirement.headcount,
       eligibleWorkers.filter(has).map((w) => w.workerId),
-      eligibleWorkers
-        .filter((w) => !has(w) && w.skillsKnown === false)
-        .map((w) => w.workerId),
+      [
+        ...eligibleWorkers.filter((w) => !has(w) && w.skillsKnown === false),
+        ...headcountUnknownWorkers.filter((w) => has(w) || w.skillsKnown === false),
+      ].map((w) => w.workerId),
     );
   });
 
@@ -468,9 +476,10 @@ function assessRequirement(
       cert,
       requirement.headcount,
       eligibleWorkers.filter(has).map((w) => w.workerId),
-      eligibleWorkers
-        .filter((w) => !has(w) && w.certificatesKnown === false)
-        .map((w) => w.workerId),
+      [
+        ...eligibleWorkers.filter((w) => !has(w) && w.certificatesKnown === false),
+        ...headcountUnknownWorkers.filter((w) => has(w) || w.certificatesKnown === false),
+      ].map((w) => w.workerId),
     );
   });
 
