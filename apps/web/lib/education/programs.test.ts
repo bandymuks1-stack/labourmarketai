@@ -164,12 +164,13 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
     });
   });
 
-  it("a group whose membership list came back with MORE than the 1,000-row bound makes the count unknown", async () => {
+  it("a group whose request list came back with the WHOLE 1,000-row server cap makes the count unknown", async () => {
     const { membershipReadMayBeCut } = await import("@/lib/education/programs");
     const rows = (n: number) => Array.from({ length: n }, () => ({ status: "requested" }));
     expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: rows(999) }])).toBe(false);
-    // exactly the bound is a complete read (the count asks for one row more)
-    expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: rows(1000) }])).toBe(false);
+    // PostgREST never returns more than 1,000 embedded rows, so a full cap
+    // cannot be told apart from a cut list: unknown, never a partial count.
+    expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: rows(1000) }])).toBe(true);
     expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: rows(1001) }])).toBe(true);
     expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: null }])).toBe(false);
     const { readFileSync } = await import("node:fs");
@@ -309,9 +310,9 @@ describe("the programmes view answers for the institution the link named (?org=)
   const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
   const workspaces = [
-    { kind: "personal", id: "me" },
-    { kind: "organization", id: A },
-    { kind: "organization", id: B },
+    { kind: "personal" as const, id: "me" },
+    { kind: "organization" as const, id: A, governanceRole: "manager" as const },
+    { kind: "organization" as const, id: B, relationship: "owner" as const },
   ];
 
   it("renders without org, with a malformed org, or for the same institution", async () => {
@@ -334,6 +335,26 @@ describe("the programmes view answers for the institution the link named (?org=)
     const C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
     expect(educationWorkspaceGate(C, A, workspaces, A)).toEqual({ kind: "unavailable" });
     expect(educationWorkspaceGate(B, A, workspaces, B)).toEqual({ kind: "unavailable" });
+  });
+
+  it("a revoked governance role with an employee engagement left is unavailable, never a switch (dead end)", async () => {
+    const { educationWorkspaceGate } = await import("@/lib/education/programs");
+    const D = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const employeeOnly = [...workspaces, { kind: "organization" as const, id: D, relationship: "employee" as const }];
+    expect(educationWorkspaceGate(D, A, employeeOnly, A)).toEqual({ kind: "unavailable" });
+    expect(educationWorkspaceGate(D, null, employeeOnly)).toEqual({ kind: "unavailable" });
+    // a governance role that is no longer a governance role (revoked → null) governs nothing either
+    const revoked = [{ kind: "organization" as const, id: D, relationship: "employee" as const, governanceRole: null }];
+    expect(educationWorkspaceGate(D, null, revoked)).toEqual({ kind: "unavailable" });
+    // negative control: the same organization still governed is the switch
+    const governed = [{ kind: "organization" as const, id: D, relationship: "employee" as const, governanceRole: "admin" as const }];
+    expect(educationWorkspaceGate(D, A, governed, A)).toEqual({ kind: "changed", organizationId: D });
+  });
+
+  it("the gate's 'governs' is the shared projection (authorityForWorkspace), not a second rule", () => {
+    const src = readFileSync(resolve(__dirname, "programs.ts"), "utf8");
+    const fn = src.slice(src.indexOf("export function educationWorkspaceGate"), src.indexOf("/** The open join requests the brief points to"));
+    expect(fn).toContain('if (!target || !authorityForWorkspace(target).canOpen) return { kind: "unavailable" };');
   });
 
   it("the page checks org BEFORE it renders or redirects, with the existing notices", async () => {
@@ -367,17 +388,44 @@ describe("the brief's count reads no learner data", () => {
 describe("an invited manager's ?org= link reaches the workspace gate", () => {
   it("the page asks whether the person governs the named org BEFORE the role gate", () => {
     const page = readFileSync(resolve(__dirname, "../../app/[locale]/dashboard/company/education/page.tsx"), "utf8");
-    const govern = page.indexOf("if (!workspaceGovernsOrganization(workspace, requestedOrg)) {");
-    const role = page.indexOf('await requireRoleOrRedirect(locale, "company");');
+    const govern = page.indexOf("if (org !== undefined && !workspaceGovernsOrganization(workspace, requestedOrg)) {");
+    const role = page.indexOf('await requireRoleOrRedirect(locale, "company");', govern);
     expect(govern).toBeGreaterThan(-1);
     expect(role).toBeGreaterThan(govern);
     expect(page.indexOf("educationWorkspaceGate(org, capabilityOrgId")).toBeGreaterThan(role);
   });
 
-  it("the layout lets only the education path through; the page decides", () => {
+  it("a plain education URL meets the role gate FIRST, before any read or render", () => {
+    const page = readFileSync(resolve(__dirname, "../../app/[locale]/dashboard/company/education/page.tsx"), "utf8");
+    const body = page.slice(page.indexOf("export default async function CompanyEducationPage"));
+    const plain = body.indexOf('if (org === undefined) await requireRoleOrRedirect(locale, "company");');
+    expect(plain).toBeGreaterThan(-1);
+    // only the locale, the request locale and the query come before it
+    const before = body.slice(0, plain);
+    expect(before).toContain("await searchParams;");
+    expect(before).not.toMatch(/getTranslations|getWorkspaceContext|resolveEmployerCompanyContext|readOrganizationCapabilities|return\s*\(/);
+  });
+
+  it("the shell refuses a plain education URL itself; only a ?org= link is left to the page", () => {
     const layout = readFileSync(resolve(__dirname, "../../app/[locale]/dashboard/layout.tsx"), "utf8");
-    expect(layout).toMatch(/const educationOrgLinkPage = companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH;/);
+    expect(layout).toMatch(
+      /const educationOrgLinkPage =\s*companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH && gateHeaders\.get\(DASHBOARD_ORG_LINK_HEADER\) === "1";/,
+    );
     expect(layout).toContain("&& !historyGrantPage && !educationOrgLinkPage)");
+    // the middleware writes the fact on every dashboard request, so an inbound value never survives
+    const mw = readFileSync(resolve(__dirname, "../../middleware.ts"), "utf8");
+    expect(mw).toMatch(/headers\.set\(DASHBOARD_ORG_LINK_HEADER, request\.nextUrl\.searchParams\.has\("org"\) \? "1" : "0"\)/);
+  });
+
+  it("after the switch the page keeps its #anchor (the brief's door to one group)", () => {
+    const page = readFileSync(resolve(__dirname, "../../app/[locale]/dashboard/company/education/page.tsx"), "utf8");
+    const changed = page.slice(page.indexOf('testId="education-workspace-changed"'));
+    expect(changed).toMatch(/<OpenWorkspaceButton[\s\S]*?keepAnchor[\s\S]*?\/>/);
+    const button = readFileSync(resolve(__dirname, "../../components/app/organization/open-workspace-button.tsx"), "utf8");
+    expect(button).toContain("const target = keepAnchor ? switchReturnTarget(window.location) : null;");
+    expect(button).toContain("if (target) router.replace(target, { scroll: true });");
+    // a failed switch never navigates
+    expect(button.indexOf("setFailed(true);\n              return;")).toBeGreaterThan(-1);
   });
 });
 
@@ -430,12 +478,24 @@ describe("the brief's count at exactly its bounds (one row past each bound is re
     expect(await count()).toBeNull();
   });
 
-  it("a group with 1,000 membership rows still gives the count; 1,001 makes it unknown", async () => {
-    db.membersInFirstGroup = 1000;
+  it("a group with 999 request rows still gives the count; the whole 1,000-row cap makes it unknown", async () => {
+    db.membersInFirstGroup = 999;
     expect(await count()).toEqual({ count: 1, cohortId: "c0" });
-    expect(db.limits).toContainEqual({ table: "education_cohorts", n: 1001, referencedTable: "education_cohort_members" });
-    db.membersInFirstGroup = 1001;
+    // never asks past the server cap: a 1,001st embedded row would not come back anyway
+    expect(db.limits).toContainEqual({ table: "education_cohorts", n: 1000, referencedTable: "education_cohort_members" });
+    expect(db.limits.some((l) => l.referencedTable !== undefined && l.n > 1000)).toBe(false);
+    db.membersInFirstGroup = 1000;
     expect(await count()).toBeNull();
+    // more wait than the server returns: still unknown
+    db.membersInFirstGroup = 5000;
+    expect(await count()).toBeNull();
+  });
+
+  it("the count reads only waiting requests, so members do not use up the cap", () => {
+    const src = readFileSync(resolve(__dirname, "programs.ts"), "utf8");
+    const fn = src.slice(src.indexOf("async function readCohorts"), src.indexOf("const full = await query("));
+    expect(fn).toContain('.eq("education_cohort_members.status", "requested")');
+    expect(fn).toContain('.limit(MEMBERSHIP_ROWS_CAP, { referencedTable: "education_cohort_members" })');
   });
 
   it("the page's own read keeps its bounds (100 programmes, 300 groups)", () => {
@@ -473,15 +533,17 @@ describe("a ?org= link to an institution that is no longer the person's (revoked
   it("the gate, asked before anything renders, calls it unavailable", async () => {
     const { educationWorkspaceGate } = await import("@/lib/education/programs");
     expect(educationWorkspaceGate(A, null, [{ kind: "personal", id: "me" }])).toEqual({ kind: "unavailable" });
-    // still one of theirs: not this branch (the role gate and the later gate decide)
-    expect(educationWorkspaceGate(A, null, [{ kind: "organization", id: A }])).toEqual({ kind: "changed", organizationId: A });
+    // still theirs to govern: not this branch (the role gate and the later gate decide)
+    expect(educationWorkspaceGate(A, null, [{ kind: "organization", id: A, governanceRole: "manager" }])).toEqual({ kind: "changed", organizationId: A });
+    // in the list without governing it: unavailable too
+    expect(educationWorkspaceGate(A, null, [{ kind: "organization", id: A }])).toEqual({ kind: "unavailable" });
   });
 
   it("the page shows the unavailable message with the way home BEFORE the role redirect", () => {
     const page = readFileSync(resolve(__dirname, "../../app/[locale]/dashboard/company/education/page.tsx"), "utf8");
-    const govern = page.indexOf("if (!workspaceGovernsOrganization(workspace, requestedOrg)) {");
-    const unavailable = page.indexOf('if (org !== undefined && educationWorkspaceGate(org, null, workspace.workspaces).kind === "unavailable") {');
-    const role = page.indexOf('await requireRoleOrRedirect(locale, "company");');
+    const govern = page.indexOf("if (org !== undefined && !workspaceGovernsOrganization(workspace, requestedOrg)) {");
+    const unavailable = page.indexOf('if (educationWorkspaceGate(org, null, workspace.workspaces).kind === "unavailable") {', govern);
+    const role = page.indexOf('await requireRoleOrRedirect(locale, "company");', govern);
     expect(govern).toBeGreaterThan(-1);
     expect(unavailable).toBeGreaterThan(govern);
     expect(role).toBeGreaterThan(unavailable);
@@ -489,8 +551,8 @@ describe("a ?org= link to an institution that is no longer the person's (revoked
     expect(page).toContain('destination={{ href: "/dashboard", label: tRoot("common.backHome"), testId: "education-workspace-home" }}');
   });
 
-  it("the layout leaves the education path to the page, so it cannot redirect first", () => {
+  it("the layout leaves a ?org= education link to the page, so it cannot redirect first", () => {
     const layout = readFileSync(resolve(__dirname, "../../app/[locale]/dashboard/layout.tsx"), "utf8");
-    expect(layout).toMatch(/const educationOrgLinkPage = companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH;/);
+    expect(layout).toMatch(/gatedPath === EDUCATION_DOOR_PATH && gateHeaders\.get\(DASHBOARD_ORG_LINK_HEADER\) === "1"/);
   });
 });

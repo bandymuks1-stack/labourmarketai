@@ -61,11 +61,15 @@ export default async function CompanyEducationPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const { view, pending, org } = await searchParams;
+  // A plain education URL (no `?org=`) meets the unchanged role gate FIRST,
+  // before any read or render (the shell refuses it earlier still, see the
+  // dashboard layout's DASHBOARD_ORG_LINK_HEADER).
+  if (org === undefined) await requireRoleOrRedirect(locale, "company");
   // A `?org=` link naming an institution the person governs reaches the
   // workspace gate below even while another workspace is active and no
   // `profile_roles.company` is held (an invited manager): the gate renders
-  // nothing of the other workspace and offers the switch. Anyone else, and any
-  // link without `?org=`, meets the unchanged role gate.
+  // nothing of the other workspace and offers the switch. Anyone else meets
+  // the unchanged role gate.
   const requestedOrg = Array.isArray(org) ? org[0] : org;
   const t = await getTranslations("organizationDoors.pages.education");
   const tLearners = await getTranslations("roleDashboards.company.learners");
@@ -85,12 +89,13 @@ export default async function CompanyEducationPage({
     );
   };
   const workspace = await getWorkspaceContext();
-  if (!workspaceGovernsOrganization(workspace, requestedOrg)) {
+  if (org !== undefined && !workspaceGovernsOrganization(workspace, requestedOrg)) {
     // The workspace gate runs FIRST for a `?org=` link: an institution that is
-    // no longer among the person's workspaces (their only membership revoked
-    // since the link was made) is the existing unavailable message, never the
-    // role redirect.
-    if (org !== undefined && educationWorkspaceGate(org, null, workspace.workspaces).kind === "unavailable") {
+    // not (or no longer) the person's to govern (their only membership revoked,
+    // or only an employee engagement left) is the existing unavailable message,
+    // never the role redirect and never a switch into a workspace without
+    // this door.
+    if (educationWorkspaceGate(org, null, workspace.workspaces).kind === "unavailable") {
       return workspaceUnavailable();
     }
     await requireRoleOrRedirect(locale, "company");
@@ -128,6 +133,7 @@ export default async function CompanyEducationPage({
               label={review("openWorkspace")}
               pendingLabel={open("opening")}
               errorLabel={open("error")}
+              keepAnchor
             />
           }
         >
