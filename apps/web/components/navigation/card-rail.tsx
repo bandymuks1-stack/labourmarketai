@@ -338,6 +338,8 @@ export function CardRail({
           data-more={(layout === "rail" && !edge.end) || undefined}
           className={cn(
             "min-w-0 flex-1 gap-2 py-1 sm:gap-3",
+            // A grouped phone directory shows a whole group without scrolling.
+            groupHref && "max-sm:gap-1.5",
             layout === "grid" ? (compact
               ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6"
               : "grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]") :
@@ -370,7 +372,8 @@ export function CardRail({
                     "flex h-full gap-2 rounded-xl border p-3 outline-none transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-brand-blue motion-reduce:transition-none motion-reduce:hover:translate-y-0",
                     compact && layout === "grid"
                       ? cn(
-                          "min-h-14 items-center px-2 text-left sm:min-h-20 sm:flex-col sm:items-start sm:p-3",
+                          "items-center px-2 text-left sm:min-h-20 sm:flex-col sm:items-start sm:p-3",
+                          groupHref ? "min-h-11 max-sm:gap-1.5 max-sm:py-1.5" : "min-h-14",
                           mobileGroups || horizontalPhoneCards ? "max-sm:flex-row" : "flex-col flex-row",
                         )
                       : compact
@@ -387,12 +390,13 @@ export function CardRail({
                     aria-hidden
                     className={cn(
                       "flex size-10 shrink-0 items-center justify-center rounded-lg",
+                      groupHref && "max-sm:size-6",
                       // The accent marks every goal (the reference's gold on dark);
                       // the chosen one is stronger.
                       active ? "bg-brand-blue/20 text-brand-blue" : "bg-brand-blue/10 text-brand-blue",
                     )}
                   >
-                    <Icon className="size-5" />
+                    <Icon className={cn("size-5", groupHref && "max-sm:size-4")} />
                   </span>
                   <span className="flex min-w-0 flex-col gap-0.5">
                     {/* Compact cards grow to fit their longest word. Keep

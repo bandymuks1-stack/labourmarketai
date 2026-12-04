@@ -6633,6 +6633,7 @@
     },
     "myProjectsTitle": "Mano projektai",
     "myProjectsEmpty": "Kol kas neturite priskirtų projektų. Kai įmonė jus priskirs, projektą matysite čia.",
+    "myProjectsUnavailable": "Šiuo metu nepavyko perskaityti jūsų projektų.",
     "myProjectsHow": "Projektas čia atsiranda, kai įmonė jus į jį priskiria arba kai priimate kvietimą prisijungti. Jūsų darbo istorija jau priklauso jums, nesvarbu, ar esate projekte.",
     "myProjectsNext": "Ką galite daryti dabar",
     "assignmentActive": "Aktyvus",
@@ -7168,7 +7169,8 @@
       "buyer": "Mano užklausos",
       "buyerNote": "Išsaugokite užsakovo duomenis ir laikykite užklausas vienoje vietoje"
     },
-    "loopReadFailed": "Nepavyko įkelti jūsų užklausų — sąrašas gali būti nepilnas. Atnaujinkite puslapį."
+    "loopReadFailed": "Nepavyko įkelti jūsų užklausų — sąrašas gali būti nepilnas. Atnaujinkite puslapį.",
+    "requestProfileNote": "Paslaugos teikėjas matys jūsų vardą ir profesinį profilį (profesiją, įgūdžius, kalbas, kvalifikacijas, sertifikatus, dokumentus, darbo patirtį ir užimtumą), bet niekada jūsų telefono, el. pašto ar adreso."
   },
   "learning": {
     "pageTitle": "Mokymasis ir peržiūra",
@@ -7378,7 +7380,8 @@
     },
     "sections": {
       "unread": "Neperskaitytos",
-      "earlier": "Ankstesnės"
+      "earlier": "Ankstesnės",
+      "unreadUnknown": "Šiuo metu nepavyko patikrinti, kuriuose pokalbiuose yra naujų žinučių."
     },
     "priority": {
       "awaitingYou": "Laukia jūsų atsakymo",
@@ -10262,6 +10265,7 @@
       "privateHint": "Išsaugojimas privatus jūsų paskyroje — įmonė niekada nemato, kas išsaugojo jos skelbimą.",
       "sectionTitle": "Išsaugotos galimybės",
       "noLongerOpen": "Išsaugota anksčiau, bet lentoje nebeatvira: {count}",
+      "unreadable": "Šiuo metu nepavyko įkelti jūsų išsaugotų darbo skelbimų.",
       "error": "Nepavyko atnaujinti išsaugotų sąrašo. Bandykite dar kartą."
     },
     "recent": {
@@ -10502,7 +10506,7 @@
       "contacted": "Įmonė pažymėjo: susisiekta",
       "contactEmployer": "Parašyti darbdaviui",
       "contactError": "Nepavyko atidaryti pokalbio. Bandykite dar kartą.",
-      "identityConsent": "Pateikus paraišką, šio darbo darbdavys matys jūsų vardą ir profilio nuotrauką."
+      "identityConsent": "Pateikus paraišką, šio darbo darbdavys matys jūsų vardą, profilio nuotrauką ir profesinį profilį: profesiją, įgūdžius, kalbas, kvalifikacijas, sertifikatus, dokumentus, darbo patirtį ir užimtumą. Jūsų telefonas, el. paštas ir adresas niekada nerodomi."
     },
     "companyVerified": "Patikrinta įmonė",
     "structured": {
@@ -20052,7 +20056,8 @@
     },
     "threadContext": "Pokalbis apie pasiūlymą: {subject}",
     "messageAbout": "Dėl pasiūlymo: {subject}",
-    "threadContextShared": "Visi pasiūlymai tarp jūsų vyksta šiame viename pokalbyje; šis atidarytas apie aukščiau nurodytą."
+    "threadContextShared": "Visi pasiūlymai tarp jūsų vyksta šiame viename pokalbyje; šis atidarytas apie aukščiau nurodytą.",
+    "profileDisclosure": "Poreikio savininkas matys jūsų organizacijos profesinį profilį ir brigados dydį. Narių CV ir kontaktai nerodomi."
   },
   "teamAssignment": {
     "title": "Komandos šiame projekte",
