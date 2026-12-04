@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   adoptableLegacyTabDraft,
   draftProfessionsToSave,
+  draftRolesToSave,
   restoredOnboardingDraft,
 } from "@/lib/onboarding/first-run-intent";
 
@@ -153,6 +154,29 @@ describe("a saved onboarding draft (review P2)", () => {
     const wizard = read("components/app/onboarding-wizard.tsx");
     expect(wizard).toMatch(/const restored = restoredOnboardingDraft\(draft, \{ skipRoleStep \}\);/);
     expect(wizard).not.toMatch(/current\.length > 0 \? current : draft\.professions/);
+  });
+
+  it("an invitation's default role is never saved as the person's choice (review round 13)", () => {
+    const invited = { step: 2 as const, intents: ["work"] };
+    // The person had chosen hiring before the invitation: the draft keeps it.
+    expect(draftRolesToSave({ skipRoleStep: true }, invited, { step: 2, intents: ["hire"] })).toEqual({
+      step: 2,
+      intents: ["hire"],
+    });
+    // No earlier choice: nothing is saved, so a return without the invitation
+    // opens the role picker.
+    const saved = draftRolesToSave({ skipRoleStep: true }, invited, null);
+    expect(saved).toEqual({ step: 1, intents: [] });
+    const back = restoredOnboardingDraft({ ...saved, professions: null }, { skipRoleStep: false });
+    expect(back.intents).toBeNull();
+    expect(back.step).toBeNull();
+    // Without an invitation the person's own choice is saved as it stands.
+    expect(draftRolesToSave({ skipRoleStep: false }, invited, { step: 1, intents: ["hire"] })).toEqual(invited);
+    const wizard = read("components/app/onboarding-wizard.tsx");
+    expect(wizard).toMatch(
+      /\.\.\.draftRolesToSave\(\{ skipRoleStep \}, \{ step, intents: \[\.\.\.intents\] \}, savedDraftRolesRef\.current\)/,
+    );
+    expect(wizard).not.toMatch(/^\s+intents: \[\.\.\.intents\],$/m);
   });
 });
 
@@ -516,8 +540,16 @@ describe("a sign-in from a specific link never accepts another invitation (revie
     const resolver = read("lib/onboarding/invited-worker-context.ts");
     const retry = resolver.slice(resolver.indexOf("export async function retryInvitedAcceptanceAtSignIn"));
     expect(retry).toMatch(
-      /if \(nextNamesInviteLink\(nextPath\)\) \{\s*if \(!inviteTokenFromNextPath\(nextPath\)\) return \{ kind: "none" \};\s*const invited = await resolveInvitedWorkerContext\(nextPath\);/,
+      /if \(nextNamesInviteLink\(nextPath\)\) \{\s*const linkToken = inviteTokenFromNextPath\(nextPath\);\s*if \(!linkToken\) return \{ kind: "none" \};[\s\S]*?const invited = await resolveLapsedLinkAtSignIn\(linkToken\);/,
     );
+    // A sign-in is not an open (review round 13): the link's resolver reads
+    // the signed-in preview only, never the counting public one.
+    const atSignIn = resolver.slice(
+      resolver.indexOf("async function resolveLapsedLinkAtSignIn"),
+      resolver.indexOf("export async function invitationRegisteredInTime"),
+    );
+    expect(atSignIn).toMatch(/readMyInvitationRecord\(token\)/);
+    expect(atSignIn).not.toMatch(/readPublicInvitationPreview/);
     expect(retry.indexOf("resolveInvitedWorkerContext(null)")).toBeGreaterThan(retry.indexOf("nextNamesInviteLink(nextPath)"));
     expect(read("app/[locale]/auth/callback/route.ts")).toMatch(
       /retryInvitedAcceptanceAtSignIn\(landingLocale, user\.created_at \?\? null, nextParam \?\? null\)/,

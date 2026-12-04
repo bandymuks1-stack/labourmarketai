@@ -18,6 +18,13 @@ export async function readMyInvitationRecord(
   readonly invitationId: string | null;
   /** The partner declared context about the person (preview v2 only). */
   readonly hasDeclaredContext?: boolean;
+  /** The invitation's own fields, only when the database answers `ok` (the
+   *  link's addressee). This read never counts an open: the sign-in retry
+   *  uses it instead of the public preview (review round 13). */
+  readonly invitationType?: string | null;
+  readonly externalSourceSlug?: string | null;
+  readonly status?: string | null;
+  readonly expiresAt?: string | null;
 } | null> {
   if (!token) return null;
   try {
@@ -34,11 +41,21 @@ export async function readMyInvitationRecord(
       my_decision?: unknown;
       invitation_id?: unknown;
       has_declared_context?: unknown;
+      invitation_type?: unknown;
+      external_source_slug?: unknown;
+      status?: unknown;
+      expires_at?: unknown;
     };
+    const ok = d.outcome === "ok";
+    const str = (v: unknown): string | null => (ok && typeof v === "string" && v.length > 0 ? v : null);
     return {
       decision: typeof d.my_decision === "string" ? d.my_decision : null,
-      invitationId: d.outcome === "ok" && typeof d.invitation_id === "string" ? d.invitation_id : null,
+      invitationId: ok && typeof d.invitation_id === "string" ? d.invitation_id : null,
       hasDeclaredContext: d.has_declared_context === true,
+      invitationType: str(d.invitation_type),
+      externalSourceSlug: str(d.external_source_slug),
+      status: str(d.status),
+      expiresAt: str(d.expires_at),
     };
   } catch {
     return null;

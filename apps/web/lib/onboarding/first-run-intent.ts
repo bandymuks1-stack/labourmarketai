@@ -218,3 +218,20 @@ export function adoptableLegacyTabDraft(raw: string | null, accountKey: string):
     return null;
   }
 }
+
+/**
+ * THE ROLES AN ONBOARDING DRAFT SAVES (review round 13, 2026-12-04). PURE.
+ * While the invitation settles the role (`skipRoleStep`), the wizard's
+ * intents are the invitation's default, not the person's choice: the draft
+ * keeps the roles it already held (the person's own earlier choice), or none
+ * at step 1. A person whose invitation is gone when they return therefore
+ * sees the role picker, never a worker context they did not choose.
+ */
+export function draftRolesToSave(
+  opts: { readonly skipRoleStep: boolean },
+  current: { readonly step: 1 | 2; readonly intents: readonly string[] },
+  saved: { readonly step: 1 | 2; readonly intents: readonly string[] } | null,
+): { step: 1 | 2; intents: string[] } {
+  if (!opts.skipRoleStep) return { step: current.step, intents: [...current.intents] };
+  return saved ? { step: saved.step, intents: [...saved.intents] } : { step: 1, intents: [] };
+}

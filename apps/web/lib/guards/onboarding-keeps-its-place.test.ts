@@ -17,7 +17,11 @@ const listbox = readFileSync(resolve(WEB, "components/ui/DarkListbox.tsx"), "utf
 describe("the onboarding wizard keeps its place", () => {
   it("keeps step, intents, country and catalogue professions — never the name or free text", () => {
     expect(wizard).toMatch(/const ONBOARDING_DRAFT_KEY = "lm\.onboarding\.draft\.v1"/);
-    expect(wizard).toMatch(/writeOnboardingDraft\(draftKey, \{\s*step,\s*intents: \[\.\.\.intents\],\s*country,/);
+    // Step and intents go through draftRolesToSave: an invitation's default
+    // role is never saved as the person's choice (review round 13).
+    expect(wizard).toMatch(
+      /writeOnboardingDraft\(draftKey, \{[\s\S]*?\.\.\.draftRolesToSave\(\{ skipRoleStep \}, \{ step, intents: \[\.\.\.intents\] \}, savedDraftRolesRef\.current\),\s*country,/,
+    );
     expect(wizard).not.toMatch(/writeOnboardingDraft\([^)]*displayName/);
     // Only registry slugs: an entry carrying the person's own words is skipped.
     expect(wizard).toMatch(/professions\.flatMap\(\(p\) => \(p\.slug && !p\.label \? \[p\.slug\] : \[\]\)\)/);

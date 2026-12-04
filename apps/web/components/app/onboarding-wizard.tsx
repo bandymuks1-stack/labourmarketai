@@ -37,6 +37,7 @@ import {
   identitiesForIntents,
   adoptableLegacyTabDraft,
   draftProfessionsToSave,
+  draftRolesToSave,
   nextPathForIntents,
   restoredOnboardingDraft,
   type FirstRunIntent,
@@ -415,11 +416,15 @@ export function OnboardingWizard({
   // and cleared when onboarding completes. Storage can be unavailable
   // (private mode): every access is guarded and the wizard works without it.
   const draftRestoredRef = useRef(false);
+  // The roles the draft held before this visit: while an invitation settles
+  // the role, they are what the draft keeps (draftRolesToSave).
+  const savedDraftRolesRef = useRef<{ step: 1 | 2; intents: string[] } | null>(null);
   useEffect(() => {
     if (draftRestoredRef.current) return;
     draftRestoredRef.current = true;
     const draft = readOnboardingDraft(draftKey);
     if (!draft) return;
+    savedDraftRolesRef.current = { step: draft.step, intents: draft.intents };
     // The invitation wins over the draft's roles; the draft's catalogue
     // professions win over the landing default (restoredOnboardingDraft).
     const restored = restoredOnboardingDraft(draft, { skipRoleStep });
@@ -437,15 +442,15 @@ export function OnboardingWizard({
   useEffect(() => {
     if (!draftRestoredRef.current) return;
     writeOnboardingDraft(draftKey, {
-      step,
-      intents: [...intents],
+      // The invitation's default role is never saved as the person's choice.
+      ...draftRolesToSave({ skipRoleStep }, { step, intents: [...intents] }, savedDraftRolesRef.current),
       country,
       professions: draftProfessionsToSave(
         professionsEditedRef.current,
         professions.flatMap((p) => (p.slug && !p.label ? [p.slug] : [])),
       ),
     });
-  }, [draftKey, step, intents, country, professions]);
+  }, [draftKey, skipRoleStep, step, intents, country, professions]);
   // Step 2 opens at its own top, not at step 1's scroll offset (its heading
   // and first field were off-screen on a phone).
   const firstStepRenderRef = useRef(true);

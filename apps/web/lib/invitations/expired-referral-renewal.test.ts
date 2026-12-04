@@ -557,10 +557,18 @@ describe("P6.1 — opened (render) and started (human press) are separate", () =
 
   it("M2: the expired partner page and the result page show Sign in for every visitor", () => {
     const page = read("apps/web/app/[locale]/invite/[token]/page.tsx");
-    // Both sign-ins come back to THIS link (registration continuity review P1).
+    // Before renewal the sign-in comes back to THIS link (review P1).
     expect(page).toMatch(/\{renewable \? \(\s+<Link\s+href=\{signInHref\}[\s\S]*?data-testid="invite-closed-signin"/);
+    // After renewal THIS token is retired (review round 13): the result page's
+    // sign-in goes to the Network list, never back to the dead token.
     const branch = page.slice(page.indexOf('notice === "renew_requested"'), page.indexOf("readPublicInvitationPreview(token)"));
-    expect(branch).toMatch(/href=\{signInHref\}[\s\S]*data-testid="invite-renew-signin"/);
+    expect(branch).toMatch(/href=\{renewedSignInHref\}[\s\S]*data-testid="invite-renew-signin"/);
+    expect(branch).not.toMatch(/href=\{signInHref\}/);
+    expect(page).toMatch(
+      /const renewedSignInHref = `\/auth\/login\?next=\$\{encodeURIComponent\(`\/\$\{locale\}\/dashboard\/network`\)\}`;/,
+    );
+    const renewed = page.slice(page.indexOf("const renewedSignInHref"), page.indexOf("const shell"));
+    expect(renewed).not.toMatch(/token/);
   });
 
   it("the expired partner page offers the renewal; the result page reads nothing", () => {

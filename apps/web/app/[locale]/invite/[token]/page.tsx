@@ -155,6 +155,11 @@ export default async function InvitePage({
   // has not finished onboarding, onboarding receives it in `?next=`): an
   // expired link must never let the sign-in land on another invitation.
   const signInHref = `/auth/login?next=${encodeURIComponent(`/${locale}/invite/${encodeURIComponent(token)}`)}`;
+  // AFTER "Send a new link" (review round 13): a renewal retires THIS token,
+  // so the sign-in never returns to it. It goes to the Network list (an
+  // unfinished onboarding is sent on to onboarding by the dashboard), where
+  // the renewed invitation is listed by id; the new link reaches the inbox.
+  const renewedSignInHref = `/auth/login?next=${encodeURIComponent(`/${locale}/dashboard/network`)}`;
   const shell = (children: React.ReactNode) => (
     <main
       className="mx-auto flex min-h-screen w-full max-w-lg flex-col justify-center gap-4 px-6 py-10"
@@ -187,7 +192,7 @@ export default async function InvitePage({
             {t("renewRequested")}
           </p>
           <Link
-            href={signInHref}
+            href={renewedSignInHref}
             className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
             data-testid="invite-renew-signin"
           >

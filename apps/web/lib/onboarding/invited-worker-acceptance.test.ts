@@ -347,9 +347,17 @@ describe("a SIGN-IN from a specific link considers only that link (review round 
     });
   }
 
+  // The signed-in read carries the invitation's own fields (review round 13).
+  const LAPSED_FIELDS = {
+    invitationType: "join_platform",
+    externalSourceSlug: "nonstop",
+    status: "expired",
+    expiresAt: "2026-11-01T00:00:00Z",
+  };
+
   it("expired link A, not registered in time, with referral B on my list: NOTHING is accepted", async () => {
     lapsedPreview();
-    record.mockResolvedValue({ decision: null, invitationId: "own-a" });
+    record.mockResolvedValue({ decision: null, invitationId: "own-a", ...LAPSED_FIELDS });
     rpc.mockResolvedValue({ data: false, error: null });
     mine([{ id: "b", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z" }]);
     expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).toEqual({ kind: "none" });
@@ -360,7 +368,7 @@ describe("a SIGN-IN from a specific link considers only that link (review round 
 
   it("expired link A, registered in time: only A is accepted, BY ITS TOKEN (review round 7)", async () => {
     lapsedPreview();
-    record.mockResolvedValue({ decision: null, invitationId: "own-a" });
+    record.mockResolvedValue({ decision: null, invitationId: "own-a", ...LAPSED_FIELDS });
     rpc.mockResolvedValue({ data: true, error: null });
     mine([{ id: "b", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z" }]);
     acceptByToken.mockResolvedValue({ status: "ok", outcome: "accepted" });
@@ -374,7 +382,7 @@ describe("a SIGN-IN from a specific link considers only that link (review round 
 
   it("expired link A, token rotated by a renewal since the preview: the sign-in accepts nothing (review round 7)", async () => {
     lapsedPreview();
-    record.mockResolvedValue({ decision: null, invitationId: "own-a" });
+    record.mockResolvedValue({ decision: null, invitationId: "own-a", ...LAPSED_FIELDS });
     rpc.mockResolvedValue({ data: true, error: null });
     acceptByToken.mockResolvedValue({ status: "ok", outcome: "not_found" });
     const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT);
@@ -384,10 +392,36 @@ describe("a SIGN-IN from a specific link considers only that link (review round 
 
   it("a LIVE link accepts nothing at sign-in (its page has the button), and B is not taken either", async () => {
     partnerPreview();
+    record.mockResolvedValue({
+      decision: null,
+      invitationId: "own-a",
+      ...LAPSED_FIELDS,
+      status: "pending",
+      expiresAt: "2099-01-01T00:00:00Z",
+    });
     mine([{ id: "b", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z" }]);
     expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).toEqual({ kind: "none" });
     expect(acceptById).not.toHaveBeenCalled();
     expect(acceptByToken).not.toHaveBeenCalled();
+  });
+
+  it("a sign-in never calls the counting public preview (review round 13)", async () => {
+    // Live link: no open is counted, nothing is accepted.
+    partnerPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "own-a", ...LAPSED_FIELDS, status: "pending", expiresAt: "2099-01-01T00:00:00Z" });
+    expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).toEqual({ kind: "none" });
+    // Lapsed link registered in time: accepted by its token, still no public read.
+    record.mockResolvedValue({ decision: null, invitationId: "own-a", ...LAPSED_FIELDS });
+    rpc.mockResolvedValue({ data: true, error: null });
+    acceptByToken.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    expect((await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).kind).toBe("accepted");
+    // Addressed to someone else (no id, no fields) or already accepted: nothing.
+    record.mockResolvedValue({ decision: null, invitationId: null });
+    expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).toEqual({ kind: "none" });
+    record.mockResolvedValue({ decision: "accepted", invitationId: "own-a", ...LAPSED_FIELDS });
+    expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).toEqual({ kind: "none" });
+    expect(preview).not.toHaveBeenCalled();
+    expect(acceptByToken).toHaveBeenCalledTimes(1);
   });
 
   it("a link whose token cannot be read accepts nothing (no fallback to my list)", async () => {

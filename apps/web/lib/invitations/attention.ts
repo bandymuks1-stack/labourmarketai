@@ -91,7 +91,9 @@ async function readAll(): Promise<
       inviterName: i.inviterName,
       personalMessage: i.personalMessage,
       createdAt: i.createdAt,
-      expiresAt: i.expiresAt,
+      // The deadline the database computed (a revived referral's window end),
+      // as Network and planning show it (review round 13).
+      expiresAt: i.acceptUntil ?? i.expiresAt,
     })),
     ...roster.map((r) => ({
       ref: r.kind === "company" ? { source: "company_roster" as const, orgId: r.orgId } : { source: "agency_roster" as const, orgId: r.orgId },

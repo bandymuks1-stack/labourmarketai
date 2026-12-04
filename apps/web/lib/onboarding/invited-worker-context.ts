@@ -180,6 +180,27 @@ async function resolveLapsedTokenInvitation(
   };
 }
 
+/** A SIGN-IN FROM A LINK (review round 13): the same decision as
+ *  resolveInvitedWorkerContext makes for a lapsed link, read through the
+ *  signed-in preview only (get_invitation_preview_v2, which writes nothing).
+ *  The public preview counts an open (open_count) and a sign-in is not one.
+ *  Its fields are set only for the link's own addressee, as the id is; a live
+ *  link, an accepted one or an unreadable one resolves nothing here (its page
+ *  has the button). */
+async function resolveLapsedLinkAtSignIn(token: string): Promise<InvitedWorkerContext> {
+  const record = await readMyInvitationRecord(token);
+  if (!record?.invitationId || record.decision === "accepted" || !record.status || !record.invitationType) {
+    return NO_INVITATION;
+  }
+  if (!tokenInvitationLapsed({ status: record.status, expiresAt: record.expiresAt ?? null })) {
+    return NO_INVITATION;
+  }
+  return resolveLapsedTokenInvitation(token, record.invitationId, {
+    invitationType: record.invitationType,
+    externalSourceSlug: record.externalSourceSlug ?? null,
+  });
+}
+
 /** The database's rule for ONE invitation and the signed-in caller (migration
  *  20261204070000). False on any failure: an unread answer revives nothing. */
 export async function invitationRegisteredInTime(invitationId: string): Promise<boolean> {
@@ -359,8 +380,11 @@ export async function retryInvitedAcceptanceAtSignIn(
 ): Promise<InvitedAcceptance> {
   try {
     if (nextNamesInviteLink(nextPath)) {
-      if (!inviteTokenFromNextPath(nextPath)) return { kind: "none" };
-      const invited = await resolveInvitedWorkerContext(nextPath);
+      const linkToken = inviteTokenFromNextPath(nextPath);
+      if (!linkToken) return { kind: "none" };
+      // The signed-in read only (review round 13): a sign-in is not an open of
+      // the link, so the counting public preview is not called here.
+      const invited = await resolveLapsedLinkAtSignIn(linkToken);
       // Set only for the link's OWN lapsed, registered-in-time referral.
       if (invited.inviteToken !== null || !invited.addressedInvitationId) return { kind: "none" };
       return await acceptInvitedInvitation(invited, {
