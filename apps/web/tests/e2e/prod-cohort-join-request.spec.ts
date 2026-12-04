@@ -184,16 +184,19 @@ test("J-2c. callers without authority over the group are refused and read no req
 });
 
 /**
- * The number the institution's brief must name: every `requested` row in the
- * institution's live groups of live programmes, read as the institution's
- * owner with the same order and limits as the product (lib/education/programs.ts
- * readActivePrograms + readCohorts), the one group holding them all (the
- * door's target; null when they span several groups and the door opens the
- * list), whether a read reached its bound (the product then stays silent:
- * unknown is not a count; the request read itself is capped at 1,000 rows by
- * the API), and whether THIS run's request is in the sample read.
+ * The number the institution's brief must name, read exactly as the product
+ * reads it (lib/education/programs.ts readOpenCohortJoinRequests): the live
+ * programmes (oldest first, at most 100), their live groups (oldest first, at
+ * most 300) each with its OWN embedded membership list, `requested` rows
+ * counted per group. A read that reached a bound (100 programmes, 300 groups,
+ * or one group's membership list at the API's 1,000-row cap) is not a count:
+ * the product then stays silent. Also: the one group holding every request
+ * (the door's target; null when they span several groups and the door opens
+ * the filtered set), the institution (the door's `org=`), and whether THIS
+ * run's request is among them.
  */
 async function pendingRequestsOfAlfa(): Promise<{
+  organizationId: string;
   count: number;
   cohortId: string | null;
   bounded: boolean;
@@ -207,22 +210,34 @@ async function pendingRequestsOfAlfa(): Promise<{
   };
   const [prog] = await read<{ organization_id: string }>(`/rest/v1/education_programs?id=eq.${programId}&select=organization_id`);
   expect(prog?.organization_id, "the programme's organisation is readable").toBeTruthy();
+  const organizationId = prog!.organization_id;
   const programs = await read<{ id: string }>(
-    `/rest/v1/education_programs?organization_id=eq.${prog!.organization_id}&archived_at=is.null&select=id&order=created_at.asc&limit=100`,
+    `/rest/v1/education_programs?organization_id=eq.${organizationId}&archived_at=is.null&select=id&order=created_at.asc&limit=100`,
   );
-  const cohorts = await read<{ id: string }>(
-    `/rest/v1/education_cohorts?program_id=in.(${programs.map((p) => p.id).join(",")})&archived_at=is.null&select=id&order=created_at.asc&limit=300`,
+  const cohorts = await read<{ id: string; education_cohort_members: Array<{ profile_id: string; status: string }> | null }>(
+    `/rest/v1/education_cohorts?program_id=in.(${programs.map((p) => p.id).join(",")})&archived_at=is.null&select=id,education_cohort_members(profile_id,status)&order=created_at.asc&limit=300`,
   );
-  const requests = await read<{ cohort_id: string; profile_id: string }>(
-    `/rest/v1/education_cohort_members?cohort_id=in.(${cohorts.map((c) => c.id).join(",")})&status=eq.requested&select=cohort_id,profile_id`,
-  );
-  const holding = new Set(requests.map((r) => r.cohort_id));
+  let count = 0;
+  let includesThisRun = false;
+  const holding = new Set<string>();
+  for (const c of cohorts) {
+    for (const m of c.education_cohort_members ?? []) {
+      if (m.status !== "requested") continue;
+      count += 1;
+      holding.add(c.id);
+      if (c.id === cohortId && m.profile_id === learnerId) includesThisRun = true;
+    }
+  }
   return {
-    count: requests.length,
+    organizationId,
+    count,
     cohortId: holding.size === 1 ? [...holding][0]! : null,
-    // PostgREST returns at most 1,000 rows: a full page may be cut short.
-    bounded: programs.length >= 100 || cohorts.length >= 300 || requests.length >= 1000,
-    includesThisRun: requests.some((r) => r.cohort_id === cohortId && r.profile_id === learnerId),
+    // The product's bounds (PROGRAMS_READ_LIMIT, COHORTS_READ_LIMIT, membershipReadMayBeCut).
+    bounded:
+      programs.length >= 100 ||
+      cohorts.length >= 300 ||
+      cohorts.some((c) => (c.education_cohort_members?.length ?? 0) >= 1000),
+    includesThisRun,
   };
 }
 
@@ -244,17 +259,37 @@ function keysRankedBefore(key: string): string[] {
   return keys.slice(0, at);
 }
 
-/** The fixed words of a message (each plural branch and the text around it), placeholders removed. */
-function fixedFragments(message: string): string[] {
-  const branches = [...message.matchAll(/(?:zero|one|two|few|many|other|=\d+)\s*\{([^{}]*)\}/g)].map((m) => m[1]!);
-  const outer = message.replace(/\{\w+,\s*plural,(?:[^{}]|\{[^{}]*\})*\}/g, "#");
-  return [...branches, outer]
-    .map((text) => text.split(/#|\{[^{}]*\}/).map((f) => f.trim()).sort((a, b) => b.length - a.length)[0] ?? "")
-    .filter((f) => f.length >= 8);
+/**
+ * The whole rendered line a catalog message can produce, as anchored patterns:
+ * one per plural / select branch, each placeholder (`{name}`, a branch's `#`) a
+ * wildcard, every other character literal. A line matches a message only when
+ * the WHOLE line is that message, so a shorter message that is a fragment of
+ * a longer one never matches the longer one's line.
+ */
+function renderedPatterns(message: string): RegExp[] {
+  const HOLE = "\u0000";
+  const branching = /\{\w+,\s*(?:plural|select|selectordinal),((?:[^{}]|\{[^{}]*\})*)\}/;
+  let variants = [message.replace(/''/g, "'")];
+  for (let guard = 0; guard < 8 && variants.some((v) => branching.test(v)); guard += 1) {
+    variants = variants.flatMap((v) => {
+      const m = v.match(branching);
+      if (!m) return [v];
+      const branches = [...m[1]!.matchAll(/(?:=?\w+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map((b) => b[1]!.replace(/#/g, HOLE));
+      return branches.map((b) => v.replace(m[0], b));
+    });
+  }
+  return variants.map((v) => {
+    const holed = v.replace(/\{\w+\}/g, HOLE);
+    const escaped = holed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").split(HOLE).join(".+?");
+    return new RegExp(`^${escaped}$`);
+  });
 }
 
+const renders = (key: string, line: string): boolean =>
+  renderedPatterns(LT_CHAT[key] ?? "").some((re) => re.test(line.trim()));
+
 const outranksJoinRequests = (line: string): boolean =>
-  keysRankedBefore("briefEduJoinRequests").some((k) => fixedFragments(LT_CHAT[k] ?? "").some((f) => line.includes(f)));
+  keysRankedBefore("briefEduJoinRequests").some((k) => renders(k, line));
 
 /**
  * J-2d's verdict, judged in J-5. Serial mode skips every later test after a
@@ -273,6 +308,9 @@ test("J-2d (11.2). the institution's brief names the waiting requests and opens 
   // no delete grant on learning_review_queue, so no clean-up is possible here.
   test.setTimeout(300_000);
   const { page, close } = await as(browser, "owner");
+  // The public report records only the outcome and whether the line was shown:
+  // no counts, no rendered text.
+  let lineShown = false;
   try {
     expect(programId, "J-1 found the programme").not.toBe("");
     const expected = await pendingRequestsOfAlfa();
@@ -292,50 +330,65 @@ test("J-2d (11.2). the institution's brief names the waiting requests and opens 
     ).toBeVisible({ timeout: 45_000 });
     await expect(attention.getByTestId("company-home-attention-unavailable"), "the brief read failed").toHaveCount(0);
     const lines = await attention.getByTestId("company-home-attention-line").allInnerTexts();
-    const line = lines.find((l) => /prašym\S* prisijungti prie grupės laukia/.test(l));
-    test.info().annotations.push({
-      type: "evidence",
-      description: `brief lines: ${lines.length}; join-request line: ${line ?? "absent"}; expected count ${expected.count}; bounded read ${expected.bounded}`,
-    });
+    const line = lines.find((l) => renders("briefEduJoinRequests", l));
+    lineShown = line !== undefined;
     if (expected.bounded) {
       // The product reports an unknown count (no line) when a read reached its bound.
-      expect(line, "a bounded read is not a count, so the brief stays silent").toBeUndefined();
-      briefVerdict = { kind: "not-proven", why: "NOT PROVEN: Alfa's programme, group or request read reached its bound; the brief stays silent by design" };
+      expect(lineShown, "a bounded read is not a count, so the brief stays silent").toBe(false);
+      briefVerdict = { kind: "not-proven", why: "NOT PROVEN: Alfa's programme, group or membership read reached its bound; the brief stays silent by design" };
       return;
     }
     // Only a complete (unbounded) read can prove this run's request is among the pending ones.
     expect(expected.includesThisRun, "this run's request is pending for Alfa").toBe(true);
     if (!line) {
       // At most three lines, in the brief's own order: the line is held back only
-      // when every shown line comes from a rung ranked before it.
-      const displacedBy = lines.filter(outranksJoinRequests);
-      if (lines.length >= 3 && displacedBy.length === lines.length) {
-        briefVerdict = { kind: "not-proven", why: `NOT PROVEN: the brief is full of ${lines.length} higher-ranked lines and held the join-request line back` };
+      // when every shown line is a whole rendered line of a rung ranked before it.
+      const displaced = lines.length >= 3 && lines.every(outranksJoinRequests);
+      if (displaced) {
+        briefVerdict = { kind: "not-proven", why: "NOT PROVEN: the brief is full of higher-ranked lines and held the join-request line back" };
         return;
       }
-      throw new Error(
-        `the brief has ${lines.length} line(s), ${lines.length - displacedBy.length} of them ranked after the join-request line, and no join-request line although ${expected.count} request(s) wait`,
-      );
+      throw new Error("the brief shows no join-request line although requests wait and a lower-ranked line was shown or a slot was free");
     }
-    expect(Number(line.match(/(\d+)\s*prašym/)?.[1]), "the brief names exactly the pending requests, this run's included").toBe(expected.count);
+    expect(
+      Number(line.match(/(\d+)\s*prašym/)?.[1]) === expected.count,
+      "the brief names exactly the pending requests, this run's included",
+    ).toBe(true);
 
     // The line itself is the door: it opens the group holding every waiting
-    // request, or the programmes list when they wait in several groups.
-    const anchor = expected.cohortId ? `#cohort-join-requests-${expected.cohortId}` : "#institution-programs-title";
+    // request, or the programmes filtered to the groups holding them.
+    const org = `&org=${expected.organizationId}`;
+    const [query, anchor] = expected.cohortId
+      ? [`\\?view=programs${org}`, `#cohort-join-requests-${expected.cohortId}`]
+      : [`\\?view=programs&pending=1${org}`, "#institution-programs-title"];
     const door = attention.getByTestId("company-home-attention-line").filter({ hasText: line }).locator("a").first();
-    await expect(door).toHaveAttribute("href", new RegExp(`/dashboard/company/education\\?view=programs${anchor}$`), { timeout: 30_000 });
+    await expect(door).toHaveAttribute("href", new RegExp(`/dashboard/company/education${query}${anchor}$`), { timeout: 30_000 });
     await door.click();
-    await page.waitForURL((url) => url.search.includes("view=programs") && url.hash === anchor, { timeout: 30_000 });
-    // Landed AT the target: visible is not enough (an element below the fold is visible too).
-    await expect(page.locator(anchor)).toBeInViewport({ timeout: 30_000 });
-    // This run's request, inside this run's group.
-    await expect(
-      page.getByTestId(`cohort-${cohortId}`).getByTestId(`cohort-join-request-${cohortId}-${learnerId}`),
-    ).toBeVisible({ timeout: 30_000 });
+    await page.waitForURL(
+      (url) => url.search.includes("view=programs") && url.searchParams.get("org") === expected.organizationId && url.hash === anchor,
+      { timeout: 30_000 },
+    );
+    const request = page.getByTestId(`cohort-${cohortId}`).getByTestId(`cohort-join-request-${cohortId}-${learnerId}`);
+    if (expected.cohortId) {
+      // Landed AT this run's request itself: the group row can be in view with
+      // the request below the fold, so the request row is what must be on screen.
+      await expect(request).toBeInViewport({ timeout: 30_000 });
+    } else {
+      // The filtered set: only groups with a waiting request, this run's among them.
+      await expect(page.getByTestId("institution-programs-list")).toHaveAttribute("data-pending-only", "true");
+      await expect(request).toBeVisible({ timeout: 30_000 });
+      const groups = page.locator('li[data-testid^="cohort-"][id^="cohort-join-requests-"]');
+      const withRequests = page.locator('li[data-testid^="cohort-"][id^="cohort-join-requests-"]:has(ul[data-testid^="cohort-join-requests-"])');
+      expect(await groups.count(), "the filtered set shows only groups holding a request").toBe(await withRequests.count());
+    }
     briefVerdict = { kind: "proven" };
   } catch (error) {
     briefVerdict = { kind: "failed", error };
   } finally {
+    test.info().annotations.push({
+      type: "evidence",
+      description: `brief step: ${briefVerdict?.kind === "proven" ? "pass" : briefVerdict?.kind === "not-proven" ? "not proven" : "fail"}; join-request line shown: ${lineShown}`,
+    });
     await close();
   }
 });
