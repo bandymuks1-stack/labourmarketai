@@ -15684,6 +15684,7 @@
       "actionNothingToConfirm": "Er valt bij deze behoefte niets te bevestigen.",
       "actionReasonRequired": "Een korte reden is verplicht.",
       "actionNotAuthorized": "Dit kunt u hier niet doen.",
+      "actionPlanLimit": "Boekingen zitten niet in uw plan. Uw plan vindt u in de accountinstellingen.",
       "bookingStart": "Start",
       "bookingEnd": "Verwacht einde",
       "bookingEndHint": "Leeg laten boekt één dag — een leeg einde houdt de persoon niet vast na de startdatum.",

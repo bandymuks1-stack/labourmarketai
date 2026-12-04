@@ -15223,6 +15223,7 @@
       "actionNothingToConfirm": "Der er intet at bekræfte for dette behov.",
       "actionReasonRequired": "En kort begrundelse er påkrævet.",
       "actionNotAuthorized": "Du kan ikke gøre dette herfra.",
+      "actionPlanLimit": "Booking indgår ikke i dit abonnement. Se dit abonnement i kontoindstillingerne.",
       "bookingStart": "Start",
       "bookingEnd": "Forventet slut",
       "bookingEndHint": "Lad feltet være tomt for at booke en enkelt dag — en tom slutdato binder ikke arbejdstageren ud over startdatoen.",

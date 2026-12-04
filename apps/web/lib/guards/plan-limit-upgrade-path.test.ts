@@ -188,10 +188,10 @@ describe("plan limits link to the plan of the organization that refused", () => 
     expect(exec).toContain('if (r.kind === "not-entitled" && r.reason === "plan") return { ok: false, code: "plan_limit" };');
     const chat = read("components/app/workspace/candidates-result.tsx");
     expect(chat).toContain('setPlanLink(res.code === "plan_limit");');
-    expect(chat).toMatch(/res\.code === "plan_limit"\s*\? tBooking\("notEntitled"\)/);
+    expect(chat).toMatch(/res\.code === "plan_limit"\s*\? t\("actionPlanLimit"\)/);
     expect(chat).toContain("{planLink ? <PlanLimitLink workspaceId={expectedWorkspaceId} testId={`${testId}-plan-link`} /> : null}");
     for (const loc of LOCALES) {
-      const label = JSON.parse(read(`messages/${loc}.json`)).scouting?.booking?.notEntitled;
+      const label = JSON.parse(read(`messages/${loc}.json`)).conversation?.results?.actionPlanLimit;
       expect(typeof label === "string" && label.trim() !== "", loc).toBe(true);
     }
   });

@@ -837,7 +837,6 @@ function ActionButton({
   const t = useTranslations("conversation.results");
   const tUi = useTranslations("conversation.forms.ui");
   const tChat = useTranslations("conversation.chat");
-  const tBooking = useTranslations("scouting.booking");
   // The organization these rows were read for — sent with the write so a
   // switch made elsewhere meanwhile is refused (`stale_context`) instead of
   // acting in an organization other than the one on screen.
@@ -892,7 +891,7 @@ function ActionButton({
       setPlanLink(res.code === "plan_limit");
       setError(
         res.code === "plan_limit"
-          ? tBooking("notEntitled")
+          ? t("actionPlanLimit")
           : res.code === "stale_context"
           ? tChat("staleContext")
           : res.code === "invalid"
@@ -910,7 +909,7 @@ function ActionButton({
                       : tUi("errorGeneric"),
       );
     });
-  }, [actionId, input, locale, needsToken, onDone, t, tUi, tChat, tBooking, expectedWorkspaceId]);
+  }, [actionId, input, locale, needsToken, onDone, t, tUi, tChat, expectedWorkspaceId]);
 
   return (
     <span className="flex flex-col gap-1">

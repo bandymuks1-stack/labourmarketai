@@ -15684,6 +15684,7 @@
       "actionNothingToConfirm": "Šiame poreikyje nėra ko patvirtinti.",
       "actionReasonRequired": "Reikia trumpos priežasties.",
       "actionNotAuthorized": "Iš čia to padaryti negalite.",
+      "actionPlanLimit": "Rezervacijos neįeina į jūsų planą. Savo planą matysite paskyros nustatymuose.",
       "bookingStart": "Pradžia",
       "bookingEnd": "Numatoma pabaiga",
       "bookingEndHint": "Palikus tuščia rezervuojama tik viena diena — tuščia pabaiga darbuotojo po pradžios datos nerezervuoja.",

@@ -15684,6 +15684,7 @@
       "actionNothingToConfirm": "Bei diesem Bedarf gibt es nichts zu bestätigen.",
       "actionReasonRequired": "Eine kurze Begründung ist erforderlich.",
       "actionNotAuthorized": "Das können Sie von hier aus nicht tun.",
+      "actionPlanLimit": "Buchungen sind in Ihrem Plan nicht enthalten. Ihren Plan finden Sie in den Kontoeinstellungen.",
       "bookingStart": "Beginn",
       "bookingEnd": "Voraussichtliches Ende",
       "bookingEndHint": "Leer lassen bucht nur einen einzelnen Tag — ein leeres Ende hält die Person nicht über das Startdatum hinaus.",

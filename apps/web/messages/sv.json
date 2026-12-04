@@ -15684,6 +15684,7 @@
       "actionNothingToConfirm": "Det finns inget att bekräfta för det här behovet.",
       "actionReasonRequired": "Ett kort skäl krävs.",
       "actionNotAuthorized": "Du kan inte göra detta härifrån.",
+      "actionPlanLimit": "Bokning ingår inte i din plan. Du ser din plan i kontoinställningarna.",
       "bookingStart": "Start",
       "bookingEnd": "Förväntat slut",
       "bookingEndHint": "Lämna tomt för att boka en enskild dag – ett tomt slutdatum binder inte arbetstagaren efter startdatumet.",

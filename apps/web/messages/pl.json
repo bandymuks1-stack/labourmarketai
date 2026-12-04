@@ -15684,6 +15684,7 @@
       "actionNothingToConfirm": "Nie ma nic do potwierdzenia w tej potrzebie.",
       "actionReasonRequired": "Wymagane jest krótkie uzasadnienie.",
       "actionNotAuthorized": "Nie mogą Państwo tego zrobić stąd.",
+      "actionPlanLimit": "Rezerwacje nie są objęte Państwa planem. Swój plan znajdą Państwo w ustawieniach konta.",
       "bookingStart": "Początek",
       "bookingEnd": "Przewidywany koniec",
       "bookingEndHint": "Można zostawić puste, aby zarezerwować pojedynczy dzień — pusty koniec nie zatrzymuje pracownika poza datą rozpoczęcia.",
