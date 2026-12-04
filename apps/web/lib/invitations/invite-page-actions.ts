@@ -10,10 +10,8 @@ import { getSessionProfile } from "@/lib/auth/session-profile";
 import { toActiveLocale } from "@/lib/i18n/config";
 import {
   acceptInvitationAction,
-  acceptInvitationByIdAction,
   declineInvitationAction,
 } from "@/lib/invitations/actions";
-import { readMyInvitationRecord } from "@/lib/invitations/my-decision";
 import {
   renewExpiredReferral,
   renewalDeps,
@@ -140,27 +138,19 @@ export async function acceptInviteFormAction(formData: FormData): Promise<void> 
  * ACCEPT A LAPSED LINK THE PERSON REGISTERED FOR IN TIME (review round 3,
  * 2026-12-04). The page offers it only when `invitation_registered_in_time_v1`
  * is true for the signed-in caller and THIS link's invitation. The form
- * carries the TOKEN only: the invitation id is read again here from the
- * signed-in preview of that token (which carries it only for the link's own
- * addressee), so a forged form can never point the accept at another
- * invitation. The accept is the SAME by-id door the Network list uses
- * (`acceptInvitationByIdAction` -> accept_invitation_by_id_v2), which
- * re-checks the rule under its locks.
+ * carries the TOKEN only, and the accept goes through the TOKEN door
+ * (`acceptInvitationAction` -> accept_invitation_v2), which locks the row,
+ * re-reads its CURRENT token hash and runs the same registered-in-time
+ * revival under its locks (review round 6). The id is never resolved from the
+ * token first: a renewal that replaced the token in between would otherwise
+ * let the old link accept the renewed invitation; now the old link answers
+ * not_found and accepts nothing.
  */
 export async function acceptRegisteredInTimeFormAction(formData: FormData): Promise<void> {
   const token = String(formData.get("token") ?? "");
   const locale = toActiveLocale(String(formData.get("locale") ?? ""));
   if (!token) redirect(`/${locale}/dashboard`);
-  const record = await readMyInvitationRecord(token);
-  const invitationId = record?.invitationId ?? null;
-  if (!invitationId) {
-    redirect(`${invitePath(locale, token)}?notice=expired`);
-  }
-  const result = await acceptInvitationByIdAction({
-    invitationId,
-    locale,
-    noticeSurface: "invite_page",
-  });
+  const result = await acceptInvitationAction({ token, locale, noticeSurface: "invite_page" });
   if (result.status === "not-authed") {
     redirect(loginNext(locale, token));
   }
@@ -177,7 +167,7 @@ export async function acceptRegisteredInTimeFormAction(formData: FormData): Prom
     if (!(await finishedOnboarding())) {
       redirect(`/${locale}/onboarding?next=${encodeURIComponent(invitePath(locale, token))}`);
     }
-    if (record?.hasDeclaredContext) {
+    if (result.hasDeclaredContext) {
       redirect(`${invitePath(locale, token)}?notice=referral_accepted`);
     }
     redirect(`/${locale}${acceptedDestination({ invitationType: "join_platform" })}?notice=invitation_accepted`);

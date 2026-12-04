@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { adoptableLegacyTabDraft, restoredOnboardingDraft } from "@/lib/onboarding/first-run-intent";
 
 import {
-  incomingAcceptUntil,
   inviteTokenFromNextPath,
   nextNamesInviteLink,
   pickAddressedJoinPlatform,
@@ -245,17 +244,27 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
 
   it("the accept is locked and idempotent (double click → already_accepted)", () => {
     const accept = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.accept_invitation_by_id_v2"));
-    expect(accept).toMatch(/if public\.invitation_registered_in_time_v1\(p_invitation_id\) then\s+select \* into v_row from public\.invitations\s+where id = p_invitation_id\s+for update;/);
-    expect(accept).toMatch(/v_prior\.decision = 'accepted' then\s+return jsonb_build_object\('outcome', 'already_accepted'/);
+    // ONE revival step, shared by both doors (review round 6).
+    const revival = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.accept_invitation_revival_v1"),
+      MIGRATION.indexOf("revoke all on function public.accept_invitation_revival_v1"),
+    );
+    expect(revival).toMatch(/if uid is null or not public\.invitation_registered_in_time_v1\(p_invitation_id\) then\s+return null;\s+end if;\s+select \* into v_row from public\.invitations\s+where id = p_invitation_id\s+for update;/);
+    expect(revival).toMatch(/v_prior\.decision = 'accepted' then\s+return jsonb_build_object\('outcome', 'already_accepted'/);
     // The rule and the date are re-checked UNDER the lock, before any write.
-    expect(accept).toMatch(/if v_locked and v_row\.expires_at <= now\(\)\s+and public\.invitation_registered_in_time_v1\(v_row\.id\) then\s+insert into public\.invitation_acceptances/);
-    expect(accept).toMatch(/on conflict \(invitation_id, profile_id\) do update/);
-    expect(accept).toMatch(/'registered_in_time', true/);
+    expect(revival).toMatch(/if not \(v_row\.expires_at <= now\(\)\s+and public\.invitation_registered_in_time_v1\(v_row\.id\)\) then\s+return null;\s+end if;\s+insert into public\.invitation_acceptances/);
+    expect(revival).toMatch(/on conflict \(invitation_id, profile_id\) do update/);
+    expect(revival).toMatch(/'registered_in_time', true/);
     // A multi-use row keeps its status below max_uses, like accept_invitation_apply_v2.
-    expect(accept).toMatch(/status = case when v_uses >= max_uses then 'accepted' else status end,/);
-    // The e-mail boundary checks stay ahead of the new branch.
-    expect(accept.indexOf("'email_unverified'")).toBeLessThan(accept.indexOf("invitation_registered_in_time_v1"));
-    expect(accept.indexOf("'not_found'")).toBeLessThan(accept.indexOf("invitation_registered_in_time_v1"));
+    expect(revival).toMatch(/status = case when v_uses >= max_uses then 'accepted' else status end,/);
+    // Not SECURITY DEFINER and not granted to any client role.
+    expect(revival).not.toMatch(/security definer/i);
+    expect(MIGRATION).toMatch(/revoke all on function public\.accept_invitation_revival_v1\(uuid\) from public, anon, authenticated;/);
+    expect(MIGRATION).not.toMatch(/grant execute on function public\.accept_invitation_revival_v1/);
+    // The e-mail boundary checks stay ahead of the revival in the by-id door.
+    expect(accept).toMatch(/v_revived := public\.accept_invitation_revival_v1\(p_invitation_id\);\s+if v_revived is not null then\s+return v_revived;\s+end if;/);
+    expect(accept.indexOf("'email_unverified'")).toBeLessThan(accept.indexOf("accept_invitation_revival_v1"));
+    expect(accept.indexOf("'not_found'")).toBeLessThan(accept.indexOf("accept_invitation_revival_v1"));
     expect(accept).toMatch(/return public\.accept_invitation_apply_v2\(p_invitation_id, uid\);/);
   });
 
@@ -267,7 +276,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(MIGRATION).not.toMatch(/'invitation_partner_accept:' \|\| v_(email|invited)/);
     // Taken before the revival rule AND before the live path delegates.
     const lock = accept.indexOf("pg_advisory_xact_lock");
-    expect(lock).toBeLessThan(accept.indexOf("if public.invitation_registered_in_time_v1(p_invitation_id) then"));
+    expect(lock).toBeLessThan(accept.indexOf("v_revived := public.accept_invitation_revival_v1(p_invitation_id);"));
     expect(lock).toBeLessThan(accept.indexOf("return public.accept_invitation_apply_v2"));
     // ...and after the addressee check: a stranger never waits on another person's lock.
     expect(accept.indexOf("'not_found'")).toBeLessThan(lock);
@@ -329,6 +338,8 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(ROLLBACK).toMatch(/if v_status <> 'pending' then return 'not_pending'; end if;/);
     expect(ROLLBACK).not.toMatch(/invitation_partner_accept/);
     expect(ROLLBACK).toMatch(/drop function if exists public\.invitation_registered_in_time_v1\(uuid\);/);
+    expect(ROLLBACK).toMatch(/drop function if exists public\.accept_invitation_revival_v1\(uuid\);/);
+    expect(ROLLBACK).not.toMatch(/accept_invitation_revival_v1\(p_invitation_id\)|accept_invitation_revival_v1\(v_id\)/);
     expect(ROLLBACK).toMatch(/drop trigger if exists trg_profiles_onboarded_at_keep on public\.profiles;/);
     expect(ROLLBACK).toMatch(/drop function if exists public\.profiles_onboarded_at_keep_v1\(\);/);
     expect(ROLLBACK).not.toMatch(/invitation_registered_in_time_v1\(i\.id\)/);
@@ -340,7 +351,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
 describe("both doors give the same sibling answer (review round 5)", () => {
   const sibling =
     /if exists \(\s+select 1\s+from public\.invitation_acceptances a\s+join public\.invitations s on s\.id = a\.invitation_id\s+where a\.profile_id = uid\s+and a\.decision = 'accepted'\s+and s\.id <> (p_invitation_id|v_id)\s+and s\.external_source_slug = v_slug\)/;
-  it("by id and by token: another accepted referral from the partner -> already_accepted, nothing written", () => {
+  it("by id and by token: another accepted referral from the partner -> same_partner_already_accepted, nothing written", () => {
     const byId = MIGRATION.slice(
       MIGRATION.indexOf("create or replace function public.accept_invitation_by_id_v2"),
       MIGRATION.indexOf("create or replace function public.accept_invitation_v2"),
@@ -356,11 +367,12 @@ describe("both doors give the same sibling answer (review round 5)", () => {
       expect(door.indexOf("pg_advisory_xact_lock")).toBeLessThan(at);
       expect(at).toBeLessThan(door.indexOf("return public.accept_invitation_apply_v2"));
       const answer = door.slice(at, door.indexOf("end if;", door.indexOf("'same_source_accepted', true")));
-      expect(answer).toMatch(/return jsonb_build_object\('outcome', 'already_accepted'/);
+      // Its OWN outcome (review round 6): this row was never accepted.
+      expect(answer).toMatch(/return jsonb_build_object\('outcome', 'same_partner_already_accepted'/);
       expect(answer).not.toMatch(/insert into|update public/);
     }
     expect(byId.indexOf("'same_source_accepted', true")).toBeLessThan(
-      byId.indexOf("if public.invitation_registered_in_time_v1(p_invitation_id) then"),
+      byId.indexOf("v_revived := public.accept_invitation_revival_v1(p_invitation_id);"),
     );
   });
 });
@@ -372,16 +384,20 @@ describe("the explicit link is read from the path (review round 5)", () => {
   });
 });
 
-describe("a revived row shows the end of its acceptance window (review round 5)", () => {
-  const now = Date.parse("2026-12-04T00:00:00Z");
-  it("live: its own date; lapsed (listed only when revivable): date + 90 days", () => {
-    expect(incomingAcceptUntil("2026-12-20T10:00:00.000Z", now)).toBe("2026-12-20T10:00:00.000Z");
-    expect(incomingAcceptUntil("2026-11-22T10:00:00.000Z", now)).toBe("2027-02-20T10:00:00.000Z");
-  });
-  it("the incoming list never shows the past date beside Accept", () => {
-    expect(read("components/app/invitation-list.tsx")).toMatch(
-      /date: formatUtcDate\(incomingAcceptUntil\(row\.expiresAt\), locale\)/,
+describe("a revived row shows the end of its acceptance window (review rounds 5 and 6)", () => {
+  it("the database decides the date: a live row's own, a revived row's date + 90 days", () => {
+    const list = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.list_invitations_for_me_v1"));
+    expect(list).toMatch(
+      /'accept_until', case when i\.status = 'pending' and i\.expires_at > now\(\)\s+then i\.expires_at\s+else i\.expires_at \+ interval '90 days' end/,
     );
+    expect(read("lib/invitations/network.ts")).toMatch(
+      /acceptUntil: typeof i\.accept_until === "string" \? i\.accept_until : null,/,
+    );
+  });
+  it("the incoming list shows the server's date, never one computed from the browser clock", () => {
+    const list = read("components/app/invitation-list.tsx");
+    expect(list).toMatch(/date: formatUtcDate\(row\.acceptUntil \?\? row\.expiresAt, locale\)/);
+    expect(list).not.toMatch(/Date\.now\(\)|incomingAcceptUntil/);
   });
 });
 describe("one acceptance per partner (review P2)", () => {
@@ -395,6 +411,31 @@ describe("one acceptance per partner (review P2)", () => {
       { ...row({ id: "other", externalSourceSlug: "other" }), sameSourceAccepted: false },
     ]);
     expect(picked?.id).toBe("other");
+  });
+
+  it("live precedence is decided over the FULL set, before the same-partner rows are dropped (review round 6)", () => {
+    const now = Date.parse("2026-12-04T00:00:00Z");
+    // A live row of partner A the person cannot take (A already accepted) still
+    // keeps partner B's LAPSED row from being taken in its place.
+    expect(
+      pickAddressedJoinPlatform(
+        [
+          { ...row({ id: "live-a", externalSourceSlug: "a", expiresAt: "2026-12-20T00:00:00Z" }), sameSourceAccepted: true },
+          { ...row({ id: "lapsed-b", externalSourceSlug: "b", expiresAt: "2026-11-20T00:00:00Z" }), sameSourceAccepted: false },
+        ],
+        now,
+      ),
+    ).toBeNull();
+    // With nothing live, the lapsed rows are judged, same-partner ones still dropped.
+    expect(
+      pickAddressedJoinPlatform(
+        [
+          { ...row({ id: "lapsed-a", externalSourceSlug: "a", expiresAt: "2026-11-21T00:00:00Z" }), sameSourceAccepted: true },
+          { ...row({ id: "lapsed-b", externalSourceSlug: "b", expiresAt: "2026-11-20T00:00:00Z" }), sameSourceAccepted: false },
+        ],
+        now,
+      )?.id,
+    ).toBe("lapsed-b");
   });
 
   it("the list maps the database's mark", () => {
@@ -454,13 +495,28 @@ describe("a signed-in eligible person on an expired link can accept it (review r
     expect(page.indexOf(") : revivable ? (")).toBeLessThan(page.indexOf(") : closed ? ("));
     expect(page).toMatch(/: lapsed\s+\? "expired"/);
   });
-  it("the action re-reads the id from the token: a forged form cannot name another invitation", () => {
+  it("the action accepts BY THE TOKEN (review round 6): no id is resolved from it first", () => {
     const actions = read("lib/invitations/invite-page-actions.ts");
     const fn = actions.slice(actions.indexOf("export async function acceptRegisteredInTimeFormAction"));
     const body = fn.slice(0, fn.indexOf("export async function declineInviteFormAction"));
-    expect(body).toMatch(/const record = await readMyInvitationRecord\(token\);/);
-    expect(body).toMatch(/acceptInvitationByIdAction\(\{\s*invitationId,/);
+    expect(body).toMatch(/acceptInvitationAction\(\{ token, locale, noticeSurface: "invite_page" \}\)/);
+    expect(body).not.toMatch(/acceptInvitationByIdAction|readMyInvitationRecord|invitationId/);
     expect(body).not.toMatch(/formData\.get\("invitationId"\)/);
+  });
+  it("the token door locks the row, re-reads its CURRENT hash, then revives (review round 6)", () => {
+    const tokenDoor = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.accept_invitation_v2"),
+      MIGRATION.indexOf("create or replace function public.revoke_invitation_v1"),
+    );
+    expect(tokenDoor).toMatch(
+      /select \* into v_row from public\.invitations where id = v_id for update;\s+if not found or v_row\.token_hash is distinct from v_hash then\s+return jsonb_build_object\('outcome', 'not_found'\);/,
+    );
+    const recheck = tokenDoor.indexOf("v_row.token_hash is distinct from v_hash");
+    expect(tokenDoor.indexOf("pg_advisory_xact_lock")).toBeLessThan(recheck);
+    expect(recheck).toBeLessThan(tokenDoor.indexOf("v_revived := public.accept_invitation_revival_v1(v_id);"));
+    expect(tokenDoor.indexOf("accept_invitation_revival_v1(v_id)")).toBeLessThan(
+      tokenDoor.indexOf("return public.accept_invitation_apply_v2(v_id, uid);"),
+    );
   });
   it("after accepting, an unfinished person continues onboarding WITH this link (review round 4)", () => {
     const actions = read("lib/invitations/invite-page-actions.ts");
@@ -476,6 +532,12 @@ describe("a signed-in eligible person on an expired link can accept it (review r
 });
 
 describe("the trades come from the invitation the person came through (review P2)", () => {
+  it("the invitation is asked for BY ID, never searched in the capped feed (review round 6)", () => {
+    const ctx = read("lib/invitations/my-referral-context.ts");
+    const fn = ctx.slice(ctx.indexOf("export async function readDeclaredOnboardingProfessions"));
+    expect(fn).toMatch(/readMyReferralByInvitation\(await createClient\(\), invitationId\)/);
+    expect(fn).not.toMatch(/read\.items\.find/);
+  });
   it("a live link offers its own invitation's trades, never the newest referral's", () => {
     const page = read("app/[locale]/onboarding/page.tsx");
     expect(page).toMatch(/tradesInvitationId = record\?\.invitationId \?\? null;/);

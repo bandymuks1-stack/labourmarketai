@@ -206,7 +206,8 @@ export async function invitationRegisteredInTime(invitationId: string): Promise<
  *     invite, a campaign link and every organization / team / project kind
  *     stay on their own page.
  *
- * Nothing found → `none`. Anything but accepted / already_accepted is a
+ * Nothing found → `none`. Anything but accepted / already_accepted /
+ * same_partner_already_accepted is a
  * failure: it is recorded as `invitation_accept_failed` (pilot_events,
  * result = error, error_code = the database's own outcome) and the next
  * sign-in retries it. Never throws — the person's onboarding or sign-in goes
@@ -214,12 +215,21 @@ export async function invitationRegisteredInTime(invitationId: string): Promise<
  */
 export type InvitedAcceptance =
   | { readonly kind: "none" }
-  | { readonly kind: "accepted"; readonly outcome: "accepted" | "already_accepted" }
+  | { readonly kind: "accepted"; readonly outcome: AcceptedOutcome }
   | { readonly kind: "failed"; readonly reason: string };
 
 export type InvitedAcceptanceSurface = "onboarding" | "login";
 
-const ACCEPTED_OUTCOMES = new Set(["accepted", "already_accepted"]);
+/** `same_partner_already_accepted` (review round 6): the person already
+ *  accepted ANOTHER referral from the same partner; this one is left as it
+ *  is. Their referral is in place, so it is a success, never a failure to
+ *  record and retry at every sign-in. */
+type AcceptedOutcome = "accepted" | "already_accepted" | "same_partner_already_accepted";
+const ACCEPTED_OUTCOMES: ReadonlySet<string> = new Set<AcceptedOutcome>([
+  "accepted",
+  "already_accepted",
+  "same_partner_already_accepted",
+]);
 
 /** Reason codes are the database's bounded outcomes; anything else is cut to
  *  a safe identifier so a stray message can never reach the event row. */
@@ -286,7 +296,7 @@ export async function acceptInvitedInvitation(
     if (res.status !== "ok") {
       result = { kind: "failed", reason: reasonCode(res.status) };
     } else if (ACCEPTED_OUTCOMES.has(res.outcome)) {
-      result = { kind: "accepted", outcome: res.outcome as "accepted" | "already_accepted" };
+      result = { kind: "accepted", outcome: res.outcome as AcceptedOutcome };
     } else {
       result = { kind: "failed", reason: reasonCode(res.outcome) };
     }

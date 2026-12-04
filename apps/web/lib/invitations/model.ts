@@ -494,20 +494,6 @@ export function inviteTokenFromNextPath(next: string | null | undefined): string
   return m ? m[1] : null;
 }
 
-/** How long after its date a partner referral stays acceptable for a person
- *  who registered in time (owner-approved 2026-12-04; the database's own
- *  `invitation_registered_in_time_v1` window, migration 20261204070000). */
-export const REGISTERED_IN_TIME_WINDOW_DAYS = 90;
-
-/** The date to show beside Accept on my incoming list: a live row's own date;
- *  a lapsed row there is listed only because it is revivable, so the end of
- *  its acceptance window (date + 90 days), never the past date. Pure. */
-export function incomingAcceptUntil(expiresAt: string, now: number = Date.now()): string {
-  const at = Date.parse(expiresAt);
-  if (!Number.isFinite(at) || at > now) return expiresAt;
-  return new Date(at + REGISTERED_IN_TIME_WINDOW_DAYS * 86_400_000).toISOString();
-}
-
 /**
  * Does `next` point at an invitation LINK at all (2026-12-04, review round 3)?
  * Looser than `inviteTokenFromNextPath` on purpose: a sign-in that came from a
@@ -624,23 +610,25 @@ export function pickAddressedJoinPlatform<
     sameSourceAccepted?: boolean | null;
   },
 >(items: readonly T[], now: number = Date.now()): T | null {
-  // ONE ACCEPTANCE PER PARTNER (2026-12-04): once the person accepted a
-  // referral from a partner, that partner's other referrals for them are never
-  // taken on their behalf (onboarding or the sign-in retry) — they stay on the
-  // person's own list to decide. Read-side only: the database marks them
-  // (`same_source_accepted`, migration 20261204070000); nothing is written.
-  const all = items.filter((i) => i.invitationType === "join_platform" && i.sameSourceAccepted !== true);
+  const all = items.filter((i) => i.invitationType === "join_platform");
   // LIVE BEFORE REVIVED (2026-12-04): a referral past its date is listed only
   // when the person registered for it in time (invitation_registered_in_time_v1).
-  // A revived row never competes with a live one: when any join_platform row
+  // A revived row never competes with a live one: when ANY join_platform row
   // is still live, only the live rows are considered; the revived ones count
-  // only when nothing is live.
+  // only when nothing is live. Decided over the FULL set (review round 6): a
+  // live row that is itself excluded below still keeps every lapsed row from
+  // being taken in its place.
   const isLive = (i: T) => {
     const at = Date.parse(i.expiresAt ?? "");
     return !Number.isFinite(at) || at > now;
   };
   const live = all.filter(isLive);
-  const candidates = live.length > 0 ? live : all;
+  // ONE ACCEPTANCE PER PARTNER (2026-12-04): once the person accepted a
+  // referral from a partner, that partner's other referrals for them are never
+  // taken on their behalf (onboarding or the sign-in retry) — they stay on the
+  // person's own list to decide. Read-side only: the database marks them
+  // (`same_source_accepted`, migration 20261204070000); nothing is written.
+  const candidates = (live.length > 0 ? live : all).filter((i) => i.sameSourceAccepted !== true);
   // EXACTLY ONE. Two or more pending join_platform invitations for the same
   // person are ambiguous (which inviter? which partner?) — the platform does
   // not pick one on the person's behalf; each stays on its own page.

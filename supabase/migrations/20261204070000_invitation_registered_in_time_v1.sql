@@ -4,8 +4,9 @@
 -- needs-human-gate; the owner approves and applies.
 -- 20261204070000_invitation_registered_in_time_v1
 --
--- RED tier (needs-human-gate): adds one SECURITY DEFINER predicate,
--- re-creates five SECURITY DEFINER functions (same signatures, same grants;
+-- RED tier (needs-human-gate): adds one SECURITY DEFINER predicate, one
+-- internal revival step (no client grant), re-creates five SECURITY DEFINER
+-- functions (same signatures, same grants;
 -- each guarded by its production md5 before it is replaced)
 -- and adds one BEFORE INSERT/UPDATE trigger on profiles (onboarded_at is
 -- written only by the onboarding completion path), so that a partner
@@ -55,7 +56,20 @@
 --     address and renamed to the invited one after the lapse must not count.
 --     It is therefore proof only where the address cannot have been handed to
 --     another account - a consumer Gmail address, which Google never
---     reassigns. A Google Workspace domain (whose admin can rename or reissue
+--     reassigns (Google Account Help, "Change the email address for your
+--     Google Account": a new gmail.com address "can't be identical to any
+--     existing or previously used address"; an old one "will remain as your
+--     alternate email and no one else can use it. Even if you delete your
+--     Google Account, no one can use your old Google Account email").
+--     A RENAME of the Google account to a NEW gmail.com address after the
+--     lapse (review round 6) cannot meet an invitation sent before it: the new
+--     address must never have existed, so no invitation was ever delivered to
+--     it and no other person ever held it - the only person who can ever hold
+--     it is this caller. An invitation sent to an address that already existed
+--     was sent to its one lifetime holder, the same person. No reliable
+--     column narrows this further: auth.identities.updated_at moves at every
+--     sign-in (identity_data is rewritten), and auth.users.email_confirmed_at
+--     is not documented as re-stamped by a provider-side rename. A Google Workspace domain (whose admin can rename or reissue
 --     a mailbox) and every LinkedIn identity need the mailbox proof instead.
 --     TRADE-OFF: a person on such a domain who signed up with the provider
 --     and never completed the e-mail proof before the lapse is not revived.
@@ -99,7 +113,9 @@
 --     `or invitation_registered_in_time_v1(i.id)`, live rows ordered BEFORE
 --     the 50-row cap (a revived row never crowds out a live one), and one more read-only
 --     field per item, `same_source_accepted` (the caller already accepted
---     another referral from the same partner). The app never auto-accepts
+--     another referral from the same partner), and `accept_until` - the last
+--     moment it can be accepted, by the database clock: a live row's own
+--     date, a revived row's expires_at + 90 days (review round 6). The app never auto-accepts
 --     such an item (pickAddressedJoinPlatform); the person still sees it.
 --   * list_my_referral_context_v1(...): the 20261201090000 body with the same
 --     widening in its 'pending' branch only.
@@ -119,15 +135,24 @@
 --     by-id door (above) and the token door (accept_invitation_v2, below).
 --     Lock order in both: the advisory lock, then the row lock. Under the
 --     lock BOTH doors then answer the same: when the caller already accepted
---     ANOTHER referral from the same partner, the answer is 'already_accepted'
---     (with "same_source_accepted": true) and nothing is written - live link
---     or lapsed, token or id. Two concurrent acceptances of two referrals
+--     ANOTHER referral from the same partner, the answer is its own outcome,
+--     'same_partner_already_accepted' (with "same_source_accepted": true;
+--     review round 6 - 'already_accepted' wrongly said THIS row was accepted)
+--     and nothing is written - live link or lapsed, token or id; the row
+--     stays as it is. Two concurrent acceptances of two referrals
 --     from the same partner therefore run one after the other, and the second
 --     sees the first one's committed acceptance.
 --     Every other case goes to accept_invitation_apply_v2 unchanged.
+--     The revival writes live in ONE internal step,
+--     accept_invitation_revival_v1(uuid) (no client grant), shared by both
+--     doors (review round 6).
 --   * accept_invitation_v2(text) (the token door): the production body plus
 --     the same advisory lock and the same sibling answer, taken only when the
---     session is the addressee, before the shared core.
+--     session is the addressee; then it locks the row and RE-READS its
+--     current token hash (a renewal that replaced the token in between makes
+--     the old link answer not_found - it never accepts the renewed row), and
+--     runs the same revival step, so a lapsed link the person registered for
+--     in time is accepted BY ITS TOKEN (review round 6); else the shared core.
 --   * revoke_invitation_v1(uuid): an EXPIRED personal partner referral
 --     (join_platform, partner slug, max_uses = 1, its one use unspent, never
 --     accepted) may be revoked - it is revivable for 90 days, so a mistaken
@@ -137,7 +162,8 @@
 --     callers as before (inviter, admin, organization authority).
 --
 -- PRIVILEGES: authenticated EXECUTE on the new predicate; anon/public none.
--- The trigger function is not callable by anon/authenticated. The five
+-- The trigger function and the revival step are not callable by
+-- anon/authenticated. The five
 -- re-created functions keep exactly their production grants.
 --
 -- ROLLBACK: supabase/rollbacks/20261204070000_invitation_registered_in_time_v1.down.sql
@@ -353,7 +379,14 @@ begin
                                     where a.profile_id = uid
                                       and a.decision = 'accepted'
                                       and s.id <> i.id
-                                      and s.external_source_slug = i.external_source_slug))
+                                      and s.external_source_slug = i.external_source_slug)),
+        -- The LAST day it can be accepted, decided HERE, by the database
+        -- clock (review round 6): a live row's own date; a row listed only
+        -- because it is registered in time (it is past its date), the end of
+        -- its 90-day revival window. The client never computes it.
+        'accept_until', case when i.status = 'pending' and i.expires_at > now()
+                             then i.expires_at
+                             else i.expires_at + interval '90 days' end
       ) as item
       from public.invitations i
       where lower(i.invited_email) = v_email
@@ -457,6 +490,93 @@ begin
   return jsonb_build_object('items', v_items, 'next', v_next);
 end $$;
 
+-- THE REVIVAL STEP, shared by both acceptance doors (review round 6): the
+-- by-id door (the Network list, onboarding, the sign-in retry) and the token
+-- door (the lapsed link itself). For a registered-in-time row it locks the
+-- row (FOR UPDATE), answers already_accepted for a recorded acceptance,
+-- RE-CHECKS the rule and the date under the lock (a concurrent request has
+-- committed by now), and only then makes the SAME three writes
+-- accept_invitation_apply_v2 makes for join_platform (acceptance row
+-- relationship 'none', use_count/status/accepted_at, audit
+-- 'accept_invitation_v2' with "registered_in_time": true). Returns NULL when
+-- the row is not a revival case: the caller then goes to the shared core,
+-- unchanged. NOT callable by any client role (no grant): it runs only
+-- inside the two SECURITY DEFINER doors, as their owner, with the caller's
+-- own auth.uid() / JWT.
+create or replace function public.accept_invitation_revival_v1(p_invitation_id uuid)
+ returns jsonb
+ language plpgsql
+ set search_path to 'public'
+as $function$
+declare
+  uid uuid := auth.uid();
+  v_row public.invitations%rowtype;
+  v_prior public.invitation_acceptances%rowtype;
+  v_uses int;
+begin
+  if uid is null or not public.invitation_registered_in_time_v1(p_invitation_id) then
+    return null;
+  end if;
+  select * into v_row from public.invitations
+   where id = p_invitation_id
+   for update;
+  if not found then
+    return null;
+  end if;
+  select * into v_prior from public.invitation_acceptances
+   where invitation_id = v_row.id and profile_id = uid;
+  if found and v_prior.decision = 'accepted' then
+    return jsonb_build_object('outcome', 'already_accepted',
+      'relationship', v_prior.relationship, 'relationship_id', v_prior.relationship_id,
+      'invitation_type', v_row.invitation_type,
+      'organization_id', v_row.organization_id, 'project_id', v_row.project_id,
+      'target_request_id', v_row.target_request_id,
+      'external_source_slug', v_row.external_source_slug);
+  end if;
+  if not (v_row.expires_at <= now()
+          and public.invitation_registered_in_time_v1(v_row.id)) then
+    return null;
+  end if;
+  insert into public.invitation_acceptances
+    (invitation_id, profile_id, decision, relationship, relationship_id)
+  values (v_row.id, uid, 'accepted', 'none', null)
+  on conflict (invitation_id, profile_id) do update
+    set decision = 'accepted', relationship = excluded.relationship,
+        relationship_id = excluded.relationship_id, decided_at = now();
+  v_uses := v_row.use_count + 1;
+  update public.invitations
+     set use_count = v_uses,
+         status = case when v_uses >= max_uses then 'accepted' else status end,
+         accepted_at = case when v_uses >= max_uses then now() else accepted_at end,
+         accepted_by_profile_id = case when max_uses = 1 then uid else accepted_by_profile_id end
+   where id = v_row.id;
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'accept_invitation_v2', 'invitations', v_row.id,
+    jsonb_build_object('invitation_type', v_row.invitation_type,
+      'relationship', 'none', 'relationship_id', null,
+      'relationship_slug', null, 'use_count', v_uses, 'max_uses', v_row.max_uses,
+      'organization_id', v_row.organization_id, 'project_id', v_row.project_id,
+      'target_request_id', v_row.target_request_id,
+      'external_source_slug', v_row.external_source_slug,
+      'registered_in_time', true, 'previous_status', v_row.status));
+  return jsonb_build_object(
+    'outcome', 'accepted',
+    'relationship', 'none',
+    'relationship_id', null,
+    'relationship_slug', null,
+    'invitation_type', v_row.invitation_type,
+    'invitation_id', v_row.id,
+    'inviter_profile_id', v_row.inviter_profile_id,
+    'organization_id', v_row.organization_id,
+    'project_id', v_row.project_id,
+    'target_request_id', v_row.target_request_id,
+    'external_source_slug', v_row.external_source_slug,
+    'has_declared_context', v_row.declared_context is not null
+  );
+end $function$;
+
+revoke all on function public.accept_invitation_revival_v1(uuid) from public, anon, authenticated;
+
 create or replace function public.accept_invitation_by_id_v2(p_invitation_id uuid)
  returns jsonb
  language plpgsql
@@ -470,9 +590,7 @@ declare
   v_type text;
   v_slug text;
   v_row public.invitations%rowtype;
-  v_prior public.invitation_acceptances%rowtype;
-  v_locked boolean := false;
-  v_uses int;
+  v_revived jsonb;
 begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
@@ -500,8 +618,9 @@ begin
     perform pg_advisory_xact_lock(
       hashtextextended('invitation_partner_accept:' || uid::text || ':' || v_slug, 0));
     -- The caller already accepted ANOTHER referral from this partner: one
-    -- partner referring one person is one referral. Answered as accepted,
-    -- nothing written.
+    -- partner referring one person is one referral. Its own answer
+    -- (review round 6): 'same_partner_already_accepted' - THIS row was never
+    -- accepted and stays as it is; nothing written.
     if exists (
          select 1
            from public.invitation_acceptances a
@@ -515,7 +634,7 @@ begin
           where a.invitation_id = p_invitation_id and a.profile_id = uid
             and a.decision = 'accepted') then
       select * into v_row from public.invitations where id = p_invitation_id;
-      return jsonb_build_object('outcome', 'already_accepted',
+      return jsonb_build_object('outcome', 'same_partner_already_accepted',
         'relationship', 'none', 'relationship_id', null,
         'invitation_type', v_row.invitation_type,
         'organization_id', v_row.organization_id, 'project_id', v_row.project_id,
@@ -524,70 +643,13 @@ begin
         'same_source_accepted', true);
     end if;
   end if;
-  -- REGISTERED IN TIME (20261204070000): a partner join_platform referral
-  -- past its date whose verified addressee created the account while it was
-  -- live and finished onboarding only after it lapsed (or not yet). Lock the
-  -- row, answer a recorded acceptance, RE-CHECK the rule and the date under
-  -- the lock (a concurrent request has committed by now), then the SAME
-  -- writes accept_invitation_apply_v2 makes for join_platform (relationship
-  -- 'none', no relationship row). Every other case: the shared core,
-  -- unchanged.
-  if public.invitation_registered_in_time_v1(p_invitation_id) then
-    select * into v_row from public.invitations
-     where id = p_invitation_id
-     for update;
-    v_locked := found;
-    if v_locked then
-      select * into v_prior from public.invitation_acceptances
-       where invitation_id = v_row.id and profile_id = uid;
-      if found and v_prior.decision = 'accepted' then
-        return jsonb_build_object('outcome', 'already_accepted',
-          'relationship', v_prior.relationship, 'relationship_id', v_prior.relationship_id,
-          'invitation_type', v_row.invitation_type,
-          'organization_id', v_row.organization_id, 'project_id', v_row.project_id,
-          'target_request_id', v_row.target_request_id,
-          'external_source_slug', v_row.external_source_slug);
-      end if;
-    end if;
-    if v_locked and v_row.expires_at <= now()
-       and public.invitation_registered_in_time_v1(v_row.id) then
-      insert into public.invitation_acceptances
-        (invitation_id, profile_id, decision, relationship, relationship_id)
-      values (v_row.id, uid, 'accepted', 'none', null)
-      on conflict (invitation_id, profile_id) do update
-        set decision = 'accepted', relationship = excluded.relationship,
-            relationship_id = excluded.relationship_id, decided_at = now();
-      v_uses := v_row.use_count + 1;
-      update public.invitations
-         set use_count = v_uses,
-             status = case when v_uses >= max_uses then 'accepted' else status end,
-             accepted_at = case when v_uses >= max_uses then now() else accepted_at end,
-             accepted_by_profile_id = case when max_uses = 1 then uid else accepted_by_profile_id end
-       where id = v_row.id;
-      insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
-      values (uid, 'accept_invitation_v2', 'invitations', v_row.id,
-        jsonb_build_object('invitation_type', v_row.invitation_type,
-          'relationship', 'none', 'relationship_id', null,
-          'relationship_slug', null, 'use_count', v_uses, 'max_uses', v_row.max_uses,
-          'organization_id', v_row.organization_id, 'project_id', v_row.project_id,
-          'target_request_id', v_row.target_request_id,
-          'external_source_slug', v_row.external_source_slug,
-          'registered_in_time', true, 'previous_status', v_row.status));
-      return jsonb_build_object(
-        'outcome', 'accepted',
-        'relationship', 'none',
-        'relationship_id', null,
-        'relationship_slug', null,
-        'invitation_type', v_row.invitation_type,
-        'invitation_id', v_row.id,
-        'inviter_profile_id', v_row.inviter_profile_id,
-        'organization_id', v_row.organization_id,
-        'project_id', v_row.project_id,
-        'target_request_id', v_row.target_request_id,
-        'external_source_slug', v_row.external_source_slug,
-        'has_declared_context', v_row.declared_context is not null
-      );
-    end if;
+  -- REGISTERED IN TIME (20261204070000): a lapsed partner referral its
+  -- verified addressee registered for in time is accepted by the shared
+  -- revival step (the same one the token door uses). Null: not that case,
+  -- the shared core answers, unchanged.
+  v_revived := public.accept_invitation_revival_v1(p_invitation_id);
+  if v_revived is not null then
+    return v_revived;
   end if;
   return public.accept_invitation_apply_v2(p_invitation_id, uid);
 end $function$;
@@ -613,7 +675,9 @@ declare
   v_invited text;
   v_type text;
   v_slug text;
+  v_hash text := encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
   v_row public.invitations%rowtype;
+  v_revived jsonb;
 begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
@@ -621,7 +685,7 @@ begin
   select id, lower(invited_email), invitation_type, external_source_slug
     into v_id, v_invited, v_type, v_slug
     from public.invitations
-   where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
+   where token_hash = v_hash;
   if not found then
     return jsonb_build_object('outcome', 'not_found');
   end if;
@@ -631,7 +695,8 @@ begin
     perform pg_advisory_xact_lock(
       hashtextextended('invitation_partner_accept:' || uid::text || ':' || v_slug, 0));
     -- The SAME answer as the by-id door: another referral from this partner
-    -- already accepted by the caller -> already_accepted, nothing written.
+    -- already accepted by the caller -> same_partner_already_accepted,
+    -- nothing written.
     if exists (
          select 1
            from public.invitation_acceptances a
@@ -645,7 +710,7 @@ begin
           where a.invitation_id = v_id and a.profile_id = uid
             and a.decision = 'accepted') then
       select * into v_row from public.invitations where id = v_id;
-      return jsonb_build_object('outcome', 'already_accepted',
+      return jsonb_build_object('outcome', 'same_partner_already_accepted',
         'relationship', 'none', 'relationship_id', null,
         'invitation_type', v_row.invitation_type,
         'organization_id', v_row.organization_id, 'project_id', v_row.project_id,
@@ -653,6 +718,24 @@ begin
         'external_source_slug', v_row.external_source_slug,
         'same_source_accepted', true);
     end if;
+  end if;
+  -- THE LINK IS STILL THIS ROW'S LINK (review round 6): the id was found by
+  -- the token's hash in an earlier statement; a renewal (resend_invitation_v1)
+  -- may have replaced the token since. Lock the row - the same row lock the
+  -- shared core takes first, so the lock order is unchanged - and re-read
+  -- its CURRENT hash: a link that no longer names it accepts nothing
+  -- (not_found, as for an unknown link), never the renewed invitation.
+  select * into v_row from public.invitations where id = v_id for update;
+  if not found or v_row.token_hash is distinct from v_hash then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+  -- REGISTERED IN TIME through the lapsed link itself (review round 6): the
+  -- SAME revival step as the by-id door, under the row lock just taken, so
+  -- the invite page accepts by the TOKEN it was given and never by an id
+  -- resolved from it earlier. Null: the shared core, unchanged.
+  v_revived := public.accept_invitation_revival_v1(v_id);
+  if v_revived is not null then
+    return v_revived;
   end if;
   return public.accept_invitation_apply_v2(v_id, uid);
 end $function$;

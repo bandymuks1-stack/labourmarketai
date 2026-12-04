@@ -10,7 +10,8 @@
 -- 1d3957b55e2ae3dbf2d1b64653f3cd1c; same
 -- signatures, volatility, SECURITY DEFINER, search_path and grants), then
 -- drops the onboarded_at trigger and its function (onboarded_at is then
--- writable on the own row again, as before) and the predicate.
+-- writable on the own row again, as before), the internal revival step and
+-- the predicate.
 -- No rows were written by the forward migration; acceptances made through the
 -- registered-in-time branch stay valid acceptances (audit marker
 -- "registered_in_time": true) and are not reverted here.
@@ -256,6 +257,7 @@ grant execute on function public.revoke_invitation_v1(uuid) to authenticated;
 
 drop trigger if exists trg_profiles_onboarded_at_keep on public.profiles;
 drop function if exists public.profiles_onboarded_at_keep_v1();
+drop function if exists public.accept_invitation_revival_v1(uuid);
 drop function if exists public.invitation_registered_in_time_v1(uuid);
 
 commit;

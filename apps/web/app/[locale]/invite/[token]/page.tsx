@@ -101,6 +101,9 @@ type Preview = {
 const NOTICES = new Set([
   "not_enabled",
   "already_accepted",
+  // Another referral from the same partner was accepted; this one stays as
+  // it is (accept_invitation_v2, migration 20261204070000, review round 6).
+  "same_partner_already_accepted",
   "exhausted",
   "expired",
   "revoked",

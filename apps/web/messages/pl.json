@@ -12812,6 +12812,7 @@
       "notices": {
         "accepted": "Zaproszenie zaakceptowane.",
         "already_accepted": "To zaproszenie zostało już zaakceptowane.",
+        "same_partner_already_accepted": "Polecenie od tego partnera zostało już zaakceptowane.",
         "expired": "To zaproszenie wygasło.",
         "revoked": "To zaproszenie zostało cofnięte.",
         "declined": "Zaproszenie odrzucone.",
@@ -13027,6 +13028,7 @@
       "notices": {
         "not_enabled": "Chwilowo niedostępne.",
         "already_accepted": "Już zaakceptowano.",
+        "same_partner_already_accepted": "Polecenie od tego partnera zostało już zaakceptowane.",
         "expired": "To zaproszenie wygasło.",
         "revoked": "To zaproszenie zostało cofnięte.",
         "declined": "Zaproszenie odrzucone.",

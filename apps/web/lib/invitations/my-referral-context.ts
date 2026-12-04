@@ -329,12 +329,21 @@ export function declaredProfessionSuggestions(ctx: MyReferralContext): DeclaredP
 /** The referral's trades, for onboarding to OFFER (never pre-select): the
  *  given invitation's when onboarding knows which one the person came
  *  through (nothing when that one carries no declaration), else the
- *  newest. */
+ *  newest. The given invitation is asked for BY ID (`p_invitation_id`), never
+ *  searched in the capped feed (review round 6): a person with more partner
+ *  rows than the feed reads would otherwise lose its trades. */
 export async function readDeclaredOnboardingProfessions(
   invitationId: string | null = null,
 ): Promise<readonly DeclaredProfessionSuggestion[]> {
+  if (invitationId) {
+    try {
+      const found = await readMyReferralByInvitation(await createClient(), invitationId);
+      return found && found !== "missing" && found.row ? declaredProfessionSuggestions(found.row) : [];
+    } catch {
+      return [];
+    }
+  }
   const read = await readMyReferralContext();
   if (read.status !== "ok" || read.items.length === 0) return [];
-  const ctx = invitationId ? read.items.find((i) => i.invitationId === invitationId) : read.items[0];
-  return ctx ? declaredProfessionSuggestions(ctx) : [];
+  return declaredProfessionSuggestions(read.items[0]);
 }

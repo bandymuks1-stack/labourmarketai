@@ -187,6 +187,12 @@ export type IncomingInvitationRow = {
   proposedRole: string | null;
   createdAt: string;
   expiresAt: string;
+  /** The last moment it can be accepted, decided by the DATABASE
+   *  (`accept_until`, migration 20261204070000): a live row's own date; a
+   *  row listed only because the person registered for it in time, the end of
+   *  its revival window. Null before that migration (the row's own date is
+   *  then the only date). Never computed from the browser clock. */
+  acceptUntil: string | null;
   organizationName: string | null;
   projectTitle: string | null;
   inviterName: string | null;
@@ -249,6 +255,8 @@ export const listInvitationsForMe = cache(async function listInvitationsForMe():
     /** The caller already accepted ANOTHER referral from this partner
      *  (20261204070000); absent before that migration. */
     same_source_accepted?: boolean | null;
+    /** The last moment it can be accepted (20261204070000). */
+    accept_until?: string | null;
   };
   const items = ((data?.items ?? []) as Item[]).map((i) => ({
     id: i.id,
@@ -257,6 +265,7 @@ export const listInvitationsForMe = cache(async function listInvitationsForMe():
     proposedRole: i.proposed_role,
     createdAt: i.created_at,
     expiresAt: i.expires_at,
+    acceptUntil: typeof i.accept_until === "string" ? i.accept_until : null,
     organizationName: i.organization_name,
     projectTitle: i.project_title,
     inviterName: i.inviter_name,

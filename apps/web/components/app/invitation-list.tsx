@@ -16,7 +16,6 @@ import type {
   IncomingInvitationRow,
   SentInvitationRow,
 } from "@/lib/invitations/network";
-import { incomingAcceptUntil } from "@/lib/invitations/model";
 import { formatUtcDate } from "@/lib/time/display";
 // The ONE list that says "this happened and it was a placement, not a job".
 import { PRACTICE_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
@@ -345,10 +344,12 @@ export function IncomingInvitationList({
               </button>
               {/* A row past its date is on this list only because it is
                   revivable (registered in time): the date shown is the end of
-                  its acceptance window, never the past one (review round 5). */}
+                  its acceptance window, never the past one (review round 5),
+                  as the SERVER read gives it - never the browser clock
+                  (review round 6). */}
               <span className="text-meta text-text-muted">
                 {t("expires", {
-                  date: formatUtcDate(incomingAcceptUntil(row.expiresAt), locale) ?? "",
+                  date: formatUtcDate(row.acceptUntil ?? row.expiresAt, locale) ?? "",
                 })}
               </span>
             </div>
