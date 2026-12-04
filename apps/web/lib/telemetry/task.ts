@@ -22,12 +22,10 @@
 import {
   recordTelemetryEvent,
   type PilotEventResult,
-  type RecordPilotEventResult,
 } from "@/lib/telemetry/actions";
-import {
-  FUNNEL_EVENTS,
-  type FunnelEventName,
-  type FunnelMetadata,
+import type {
+  FunnelEventName,
+  FunnelMetadata,
 } from "@/lib/telemetry/funnel-events";
 import { isNonProductionHostname } from "@/lib/telemetry/production-host";
 import {
@@ -93,10 +91,8 @@ function currentRoute(): string {
   return document.location.pathname;
 }
 
-/** Send one event; resolves to the server's answer, or undefined when
- *  nothing was sent (no window, no consent) or the call failed. Never
- *  rejects. */
-async function send(
+/** Fire-and-forget: never throws, never blocks the caller. */
+function fire(
   eventName: string,
   result: PilotEventResult,
   opts: {
@@ -109,7 +105,7 @@ async function send(
      *  path with ids and tokens removed). */
     route?: string | null;
   } = {},
-): Promise<RecordPilotEventResult | undefined> {
+): void {
   // Skip when there's no window — the helper is used by client
   // components but defensively guards SSR too.
   if (typeof window === "undefined") return;
@@ -128,20 +124,14 @@ async function send(
     errorCode: opts.errorCode ?? null,
     metadata: opts.metadata ?? null,
   };
-  return recordTelemetryEvent(payload).catch((e) => {
+  // The server action is async; we deliberately do not await it.
+  void recordTelemetryEvent(payload).catch((e) => {
     console.warn("[pilot-events] fire failed", {
       eventName,
       name: e instanceof Error ? e.name : "unknown",
       message: e instanceof Error ? e.message : String(e),
     });
-    return undefined;
   });
-}
-
-/** Fire-and-forget: never throws, never blocks the caller. */
-function fire(eventName: string, result: PilotEventResult, opts: Parameters<typeof send>[2] = {}): void {
-  // The server action is async; we deliberately do not await it.
-  void send(eventName, result, opts);
 }
 
 /** Public API ───────────────────────────────────────────────────────── */
@@ -276,107 +266,21 @@ export function trackWebVitals(pathname: string, reading: WebVitalsReading): voi
   });
 }
 
-// ── Signup-completion pending flag (Worker Launch Readiness v1) ──────────────
-// A brand-new signup and a returning login both land on an authenticated
-// surface, so `login_succeeded` alone cannot tell them apart. The signup
-// surfaces set this one-shot flag; SessionTelemetry consumes it exactly once
-// when the user first reaches an authed page and emits `signup_completed`.
-// The value is a bounded surface label (see SIGNUP_SURFACES) — never PII.
-const SIGNUP_PENDING_KEY = "lm.funnel.signup_pending";
+// ── Legacy signup-pending marker (removed 2026-12-04) ────────────────────────
+// `signup_completed` used to be decided in the browser from a press-time
+// marker in localStorage. It is now recorded ONCE PER ACCOUNT by the server
+// when onboarding completes (lib/telemetry/signup-completed.ts, unique in the
+// database), so a browser, device, reload or consent change cannot add or
+// lose a count. Devices that still hold the old marker have it removed here;
+// removing a device item needs no consent.
+const LEGACY_SIGNUP_PENDING_KEY = "lm.funnel.signup_pending";
 
-/** The CLOSED set of signup surfaces — email plus the Supabase OAuth provider
- *  ids the shared same-tab button can start (google-button.tsx). Bounded
- *  labels only, so the marker in localStorage can never carry PII. */
-const SIGNUP_SURFACES = [
-  "email",
-  "google",
-  "linkedin_oidc",
-  "facebook",
-] as const;
-export type SignupSurface = (typeof SIGNUP_SURFACES)[number];
-
-/** Mark that the current session is a fresh signup, so the next authed
- *  surface can emit `signup_completed`. Bounded surface label only. */
-export function markSignupPending(surface: SignupSurface): void {
-  if (typeof window === "undefined") return;
-  if (!hasAnalyticsConsent()) return;
-  try {
-    window.localStorage.setItem(SIGNUP_PENDING_KEY, surface);
-  } catch {
-    /* localStorage unavailable — signup_completed simply won't fire */
-  }
-}
-
-/** Clear a pending-signup marker WITHOUT emitting anything. Used when an
- *  OAuth attempt bounces back to /auth/login with an `?error=` (the person
- *  cancelled at the provider, or the handoff failed): the marked signup never
- *  happened, so the flag must not survive in localStorage to mislabel a
- *  much-later ordinary login as a completed signup. */
-export function clearSignupPending(): void {
+/** Remove the retired signup-pending marker from this device. Emits nothing. */
+export function clearLegacySignupMarker(): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.removeItem(SIGNUP_PENDING_KEY);
+    window.localStorage.removeItem(LEGACY_SIGNUP_PENDING_KEY);
   } catch {
     /* ignore */
   }
-}
-
-// The device's one-shot claim for `signup_completed` (2026-12-04). The SERVER
-// decides whether this onboarding visit completes a signup
-// (lib/telemetry/signup-completion.ts), and it can only say yes within
-// SIGNUP_CLAIM_TTL_MS of the account's first sign-in or of the e-mail
-// confirmation. This claim keeps a reload or a second tab of that same visit
-// from counting it again. It holds only the time of the successful write: no
-// id, no address, nothing derived from the account. Residual, accepted: the
-// same account opening onboarding in a SECOND browser inside that window is
-// counted again; the browser cannot know, and pilot_events is admin-read only
-// by design (no service role in the telemetry path).
-const SIGNUP_COMPLETED_CLAIM_KEY = "lm.funnel.signup_completed.v2";
-export const SIGNUP_CLAIM_TTL_MS = 30 * 60 * 1000;
-
-function claimedRecently(now: number): boolean {
-  try {
-    const at = Number(window.localStorage.getItem(SIGNUP_COMPLETED_CLAIM_KEY));
-    return Number.isFinite(at) && at > 0 && now - at >= 0 && now - at <= SIGNUP_CLAIM_TTL_MS;
-  } catch {
-    return false;
-  }
-}
-
-/** Send `signup_completed` once for this device's current signup window.
- *  The claim is saved only AFTER the server accepted the row, so a failed
- *  write is retried on the next visit instead of being lost. Resolves true
- *  when this call recorded it. */
-export async function trackSignupCompleted(
-  eventName: typeof FUNNEL_EVENTS.signupCompleted,
-  metadata: FunnelMetadata,
-  now: number = Date.now(),
-): Promise<boolean> {
-  if (typeof window === "undefined" || claimedRecently(now)) return false;
-  const enriched: Record<string, unknown> = { ...metadata };
-  if (isNonProductionHost()) enriched.preview_host = true;
-  const result = await send(eventName, "info", { metadata: enriched });
-  if (!result?.ok) return false;
-  try {
-    window.localStorage.setItem(SIGNUP_COMPLETED_CLAIM_KEY, String(now));
-  } catch {
-    /* storage unavailable: the caller's once-per-mount guard holds */
-  }
-  return true;
-}
-
-/** Read-and-clear the signup-pending flag. Returns the surface label if a
- *  signup is pending (fires `signup_completed` once), else null. */
-export function consumeSignupPending(): SignupSurface | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const v = window.localStorage.getItem(SIGNUP_PENDING_KEY);
-    if ((SIGNUP_SURFACES as readonly string[]).includes(v ?? "")) {
-      window.localStorage.removeItem(SIGNUP_PENDING_KEY);
-      return v as SignupSurface;
-    }
-  } catch {
-    /* ignore */
-  }
-  return null;
 }

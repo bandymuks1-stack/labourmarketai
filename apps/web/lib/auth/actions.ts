@@ -58,6 +58,7 @@ import {
   parseFirstRunIntents,
 } from "@/lib/onboarding/first-run-intent";
 import { validateEducationInput } from "@/lib/worker/worker-education-model";
+import { recordSignupCompleted } from "@/lib/telemetry/signup-completed";
 
 const ONBOARDING_ROLES = new Set<Role>(LIVE_ROLE_IDS);
 
@@ -212,6 +213,19 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
       .filter((id): id is string => typeof id === "string");
   }
 
+  // Was the account onboarded BEFORE this submit? `complete_onboarding` sets
+  // `onboarded_at` only the first time, so this is what tells a completed
+  // registration from a re-submit (signup_completed, recorded once below).
+  // A failed read is "unknown": the database's once-per-account rule decides.
+  const { data: priorProfile, error: priorErr } = await supabase
+    .from("profiles")
+    .select("onboarded_at")
+    .eq("id", user.id)
+    .maybeSingle();
+  const wasOnboarded: boolean | null = priorErr
+    ? null
+    : Boolean((priorProfile as { onboarded_at?: string | null } | null)?.onboarded_at);
+
   const { error } = await supabase.rpc("complete_onboarding", {
     p_role: primary,
     // RPC nullif()s empty strings; pass the (possibly empty) string rather
@@ -230,6 +244,10 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
     });
     throw new Error(`complete_onboarding RPC failed: ${error.message}`);
   }
+
+  // THE REGISTRATION IS COMPLETE: record `signup_completed` once for this
+  // account (lib/telemetry/signup-completed.ts). Awaited, never throws.
+  await recordSignupCompleted(user, wasOnboarded);
 
   // THE ACCOUNT LANGUAGE IS THE ONE THE PERSON ONBOARDED IN (audit 2026-10-20).
   // The shell upsert above never overwrites (ignoreDuplicates), the signup

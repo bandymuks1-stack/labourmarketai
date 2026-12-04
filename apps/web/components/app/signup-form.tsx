@@ -31,7 +31,7 @@ import {
 } from "@/lib/auth/email-confirm";
 import { cn } from "@/lib/utils";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
-import { markSignupPending, trackFunnel } from "@/lib/telemetry/task";
+import { trackFunnel } from "@/lib/telemetry/task";
 import {
   captureFirstTouchAttribution,
   getFirstTouchAttribution,
@@ -275,7 +275,6 @@ export function SignupForm({
           setCooldown(RESEND_COOLDOWN_SECONDS);
           return;
         }
-        markSignupPending("email");
         // One full navigation lands the person on the profile step (the
         // acceptance revalidates; a soft router.replace would be superseded).
         window.location.assign(
@@ -321,12 +320,11 @@ export function SignupForm({
         setCooldown(RESEND_COOLDOWN_SECONDS);
         return;
       }
-      // Confirm email OFF (local stack) → session is live. Mark this session
-      // as a fresh signup so the first authed surface emits
-      // `signup_completed`, then land on the unified onboarding, propagating
-      // `next` so onboarding completion can fall back to the user's original
-      // destination.
-      markSignupPending("email");
+      // Confirm email OFF (local stack) → session is live. Land on the
+      // unified onboarding, propagating `next` so onboarding completion can
+      // fall back to the user's original destination. `signup_completed` is
+      // recorded by the server when onboarding completes
+      // (lib/telemetry/signup-completed.ts), never from this browser.
       const onboardingPath = nextParam
         ? `/onboarding?next=${encodeURIComponent(nextPath)}`
         : "/onboarding";

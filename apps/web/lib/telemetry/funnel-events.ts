@@ -81,9 +81,10 @@ export const FUNNEL_EVENTS = {
   //    end-to-end. All carry ONLY bounded scalars already on the allowlist
   //    (surface / success / role_context) — no new metadata key, no schema
   //    or RLS change, no third-party tracker, no PII.
-  //    signup_completed fires once when a NEW signup first reaches an
-  //    authenticated surface (distinguished from a returning login via a
-  //    one-shot pending flag set at signup time — see lib/telemetry/task.ts).
+  //    signup_completed: ONE completed registration, recorded exactly once
+  //    per account by the server when the first onboarding completes
+  //    (lib/telemetry/signup-completed.ts; unique in the database since
+  //    20261204150000). No browser emits it.
   signupCompleted: "signup_completed",
   cvUploadStarted: "cv_upload_started",
   cvUploadSucceeded: "cv_upload_succeeded",

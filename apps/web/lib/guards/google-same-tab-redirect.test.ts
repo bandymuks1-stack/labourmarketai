@@ -77,7 +77,6 @@ describe("google sign-in — same-tab redirect only", () => {
   it("signup context keeps funnel attribution", () => {
     expect(button).toMatch(/registrationStarted/);
     expect(button).toMatch(/captureFirstTouchAttribution/);
-    expect(button).toMatch(/markSignupPending\("google"\)/);
   });
 });
 
@@ -90,23 +89,14 @@ describe("google sign-in — BOTH auth surfaces are account-creating (new-user h
     expect(form).toMatch(/<GoogleButton[\s\S]{0,600}context="signup"/);
   });
 
-  it("an ?error= bounce back to login clears the optimistic pending-signup marker", () => {
-    // The press-time marker must never outlive a cancelled/failed attempt —
-    // a stale flag would mislabel a much-later ordinary login as a signup.
-    const form = read("components/app/login-form.tsx");
-    expect(form).toMatch(/clearSignupPending\(\)/);
-  });
-
-  it("signup_completed emits ONLY on the onboarding surface; the dashboard clears silently", () => {
-    // Every genuinely new account is routed through /onboarding before any
-    // dashboard mounts, so onboarding is the one surface that may emit.
-    const telemetry = read("components/app/session-telemetry.tsx");
-    expect(telemetry).toMatch(/signupSurface && surface === "onboarding"/);
-    const onboarding = read("app/[locale]/onboarding/page.tsx");
-    expect(onboarding).toMatch(/<SessionTelemetry surface="onboarding" signupCompletion=\{signupCompletion\} \/>/);
-    // The dashboard layout must NOT claim the emitting surface.
-    const dashboard = read("app/[locale]/dashboard/layout.tsx");
-    expect(dashboard).not.toMatch(/<SessionTelemetry surface="onboarding"/);
+  it("no browser surface decides signup_completed; a returning Google login cannot count", () => {
+    // 2026-12-04: the server records signup_completed once per account when
+    // onboarding completes (lib/telemetry/signup-completed.ts), so a press on
+    // either auth page writes no marker and no surface emits the event.
+    expect(read("components/app/login-form.tsx")).not.toMatch(/SignupPending/);
+    expect(read("components/app/session-telemetry.tsx")).not.toMatch(/signupCompleted|consumeSignupPending/);
+    expect(read("app/[locale]/onboarding/page.tsx")).toMatch(/<SessionTelemetry \/>/);
+    expect(read("lib/auth/actions.ts")).toMatch(/await recordSignupCompleted\(user, wasOnboarded\)/);
   });
 });
 

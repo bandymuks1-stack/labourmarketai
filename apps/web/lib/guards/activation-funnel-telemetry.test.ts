@@ -305,7 +305,6 @@ describe("first-touch attribution rides on EVERY client conversion step", () => 
   const SURFACES = [
     // One component covers the whole public job loop.
     "components/app/telemetry-view.tsx",
-    "components/app/session-telemetry.tsx",
     "components/app/onboarding-wizard.tsx",
     // The four that already carried it — pinned so a refactor cannot
     // quietly drop them while the new ones pass.
@@ -338,11 +337,14 @@ describe("first-touch attribution rides on EVERY client conversion step", () => 
     expect(src).toMatch(/window\.sessionStorage\.setItem\(key, "1"\)/);
   });
 
-  it("signup_completed carries attribution beneath its explicit surface", () => {
-    const src = readApp("components/app/session-telemetry.tsx");
-    expect(src).toMatch(
-      /FUNNEL_EVENTS\.signupCompleted,\s*\{\s*\.\.\.getFirstTouchAttribution\(\),\s*surface: signupSurface,/,
-    );
+  it("signup_completed is recorded by the server, which stamps the account's own campaign", () => {
+    // 2026-12-04: no browser emits it any more (it is written once per account
+    // when onboarding completes); the campaign rides from the account record
+    // through the same server path every server-emitted event uses.
+    expect(readApp("components/app/session-telemetry.tsx")).not.toMatch(/signupCompleted/);
+    const recorder = readApp("lib/telemetry/signup-completed.ts");
+    expect(recorder).toMatch(/recordServerFunnelEvent/);
+    expect(readApp("lib/telemetry/server-funnel.ts")).toMatch(/analyticsAttributionMetadata\(\)/);
   });
 
   it("BOTH onboarding_completed call sites carry it — the redirect path too", () => {
@@ -538,7 +540,11 @@ describe("activation funnel — key surfaces emit their events", () => {
   const cases: Array<{ file: string; mustContain: string[] }> = [
     {
       file: "components/app/session-telemetry.tsx",
-      mustContain: ["loginSucceeded", "returnVisitDetected", "signupCompleted"],
+      mustContain: ["loginSucceeded", "returnVisitDetected"],
+    },
+    {
+      file: "lib/telemetry/signup-completed.ts",
+      mustContain: ["signupCompleted"],
     },
     {
       file: "components/app/login-form.tsx",
