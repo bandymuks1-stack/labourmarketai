@@ -3,7 +3,6 @@ import "server-only";
 import { getBillingConfig } from "@/lib/billing/config";
 import { isBillingRecoveryEnabled } from "@/lib/billing/recovery-flag";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
-import { isDisplayedBillingSubject } from "@/lib/billing/displayed-billing-subject";
 import { findBillingCustomer } from "@/lib/billing/customer-store";
 import { findScopedSubscription, hasRecentUserRefreshForSubject } from "@/lib/billing/subscription-store";
 import { ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
@@ -19,13 +18,10 @@ import { rateLimit } from "@/lib/security/rate-limit";
  * self-service door onto the SAME recovery adapter the scheduled sweep uses.
  *
  * Narrow by construction:
- *   - the CLIENT supplies nothing that picks anything. Workspace, payer,
- *     customer id and subscription id are all resolved here on the server from
- *     the session (`resolveBillingSubject`, the stored subscription row, the
- *     payer's own `findBillingCustomer`). The one field it may send, the
- *     billing subject the page DISPLAYED (`expectedWorkspaceId`), can only
- *     refuse: compared with the subject resolved ONCE here, a page left open
- *     while the person switched workspace in another tab refreshes nothing;
+ *   - the CLIENT supplies nothing. Workspace, payer, customer id and
+ *     subscription id are all resolved here on the server from the session
+ *     (`resolveBillingSubject`, the stored subscription row, the payer's own
+ *     `findBillingCustomer`);
  *   - only a person with billing authority for the CURRENT workspace may refresh
  *     (same capability the account billing section checks);
  *   - the observed subscription's signed metadata must bind to the
@@ -61,7 +57,7 @@ export type RefreshBillingStatus = "updated" | "already_current" | "not_found" |
  */
 export type RefreshResponse =
   | { readonly http: 200; readonly body: { readonly ok: true; readonly status: RefreshBillingStatus } }
-  | { readonly http: 401 | 403 | 409 | 429 | 500 | 503; readonly body: { readonly ok: false; readonly status: "try_later" } };
+  | { readonly http: 401 | 403 | 429 | 500 | 503; readonly body: { readonly ok: false; readonly status: "try_later" } };
 
 /** Instance-local best-effort throttle (NOT a security boundary): 5 per 10 minutes per person. */
 export const REFRESH_LIMIT = { limit: 5, windowMs: 10 * 60 * 1000 } as const;
@@ -90,17 +86,10 @@ export function refreshStatusFromResult(r: ReconcileResult): RefreshBillingStatu
   }
 }
 
-export async function refreshMyBillingStatus(
-  opts: { readonly nowMs?: number; readonly expectedWorkspaceId?: unknown } = {},
-): Promise<RefreshResponse> {
+export async function refreshMyBillingStatus(opts: { readonly nowMs?: number } = {}): Promise<RefreshResponse> {
   const ctx = await resolveBillingSubject();
   if (!ctx.subject || !ctx.payerProfileId) {
     return { http: 401, body: { ok: false, status: "try_later" } };
-  }
-  // The page showed another billing subject than the one resolved now (a
-  // switch in another tab): nothing is read or written for this one.
-  if (!isDisplayedBillingSubject(ctx.subject, opts.expectedWorkspaceId)) {
-    return { http: 409, body: { ok: false, status: "try_later" } };
   }
   if (!ctx.billingAuthority) {
     return { http: 403, body: { ok: false, status: "try_later" } };

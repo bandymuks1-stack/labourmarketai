@@ -15,9 +15,6 @@ import {
   pilotPassIdempotencyKey,
   pilotPassMetadata,
 } from "@/lib/billing/pilot-pass-core";
-import { isDisplayedBillingSubject } from "@/lib/billing/displayed-billing-subject";
-import { displayedWorkspaceOf } from "@/lib/company/stale-workspace";
-import { STALE_WORKSPACE_HOME, STALE_WORKSPACE_REASON } from "@/lib/company/organization-switch";
 
 /**
  * Organization pilot pass (pilot-pass-core): 1 € once → the paid Organization
@@ -26,15 +23,6 @@ import { STALE_WORKSPACE_HOME, STALE_WORKSPACE_REASON } from "@/lib/company/orga
  * are all decided on the server. A plain form POST from the account page's
  * pilot-pass section is answered with a 303 to Stripe's hosted page (or back
  * with the refusal); a JSON caller gets JSON.
- *
- * The form carries one field, the workspace the page DISPLAYED
- * (`expectedWorkspaceId`). It is never authority: the billing subject is
- * resolved ONCE and that same value must be the displayed workspace
- * (`isDisplayedBillingSubject`) — no second read of the active workspace that
- * a switch in another tab could slip between. A form left open while the
- * person switched is refused — the existing stale outcome, nothing created —
- * instead of checking out for the organization the page never showed. The
- * plan-active read is bound to that same organization.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,17 +46,10 @@ export async function POST(req: Request) {
   let planActive = false;
   if (user) {
     const subject = await resolveBillingSubject();
-    if (!isDisplayedBillingSubject(subject.subject, await displayedWorkspaceOfRequest(req))) {
-      return wantsJson
-        ? NextResponse.json({ ok: false, reason: STALE_WORKSPACE_REASON }, { status: 409 })
-        : NextResponse.redirect(`${CANONICAL_ORIGIN}${STALE_WORKSPACE_HOME}`, 303);
-    }
     if (subject.subject?.type === "organization") {
       organizationId = subject.subject.id;
       billingAuthority = subject.billingAuthority;
-      // Bound to the organization resolved above (an explicit caller), never
-      // re-resolved from the workspace a second time.
-      const ent = await getEffectiveEntitlements({ supabase, userId: user.id, organizationId });
+      const ent = await getEffectiveEntitlements();
       // A VIP organization holds the plan permanently (owner 2026-11-15): no pass.
       planActive = (ent.source === "subscription" || ent.source === "vip") && ent.active;
     }
@@ -107,15 +88,4 @@ export async function POST(req: Request) {
   return wantsJson
     ? NextResponse.json({ ok: true, url: result.url, sessionId: result.sessionId, testMode: result.testMode })
     : NextResponse.redirect(result.url, 303);
-}
-
-/** The displayed workspace a plain form POST carried; nothing for another body. */
-async function displayedWorkspaceOfRequest(req: Request): Promise<string | null> {
-  const type = req.headers.get("content-type") ?? "";
-  if (!type.includes("application/x-www-form-urlencoded") && !type.includes("multipart/form-data")) return null;
-  try {
-    return displayedWorkspaceOf(await req.formData());
-  } catch {
-    return null;
-  }
 }

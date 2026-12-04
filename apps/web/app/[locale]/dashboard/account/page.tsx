@@ -26,7 +26,8 @@ import { AdminUiToggle } from "@/components/app/admin-ui-toggle";
 import { PRICING_READINESS_STATE } from "@/lib/billing/readiness";
 import { isStripeActive } from "@/lib/billing/config-core";
 import { getBillingConfigFor } from "@/lib/billing/config";
-import { resolveBillingSubject, wouldBillForOrganization } from "@/lib/billing/billing-subject";
+import { resolveBillingSubject } from "@/lib/billing/billing-subject";
+import { wouldBillForOrganization } from "@/lib/company/would-bill-for-organization";
 import {
   NotificationPreferencesSection,
   type NotificationPreferenceRowView,
@@ -80,9 +81,10 @@ export default async function AccountPage({
   // `?apps=revoked|error` — the Connected Apps disconnect action's return
   // feedback (same idiom); anything else is ignored.
   // `?org=` — a plan-limit refusal names the organization that refused
-  // (components/app/plan-limit-link.tsx). The plan below is the ACTIVE
-  // workspace's; when that is another organization, the page offers the
-  // existing membership-checked switch instead of showing the wrong plan.
+  // (components/app/plan-limit-link.tsx). That view is READ-ONLY: the named
+  // organization's plan status and limits, or the existing switch /
+  // "unavailable" notice — never a purchase, refresh or LMC control (those
+  // stay on the plain account page, unchanged).
   const { billing, apps, pilot_pass, pilot_pass_refused, org } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("auth.dashboard");
@@ -221,14 +223,8 @@ export default async function AccountPage({
           (owner measured 2026-10-22: the pay control could not be found
           there). Renders nothing unless the owner switched it on and billing
           is active for an organization this person can act for. */}
-      {/* With `?org=` naming another organization than the billing subject,
-          the pass (bought for the billing subject) is not offered here either:
-          the same gate as the plan and billing below. With `?org=` naming the
-          subject, only ITS offer is shown (billing off for it → nothing, never
-          another organization's offer). */}
-      {planElsewhere ? null : (
-        <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} onlyFor={org ?? null} />
-      )}
+      {/* The organization-scoped view (`?org=`) is read-only: no purchase. */}
+      {org ? null : <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} />}
 
       {/* Plan, billing and balance are ONE question ("what am I on?") and
           payments are not live — one line, open on demand (owner 2026-10-10). */}
@@ -312,7 +308,9 @@ export default async function AccountPage({
             safe-prep v1). Honest about the disabled state; the return notice
             never activates anything — state syncs via the signature-verified
             webhook only. */}
-        <AccountBillingSection billingReturn={billing ?? null} />
+        {/* `?org=`: the named organization's plan and status only, read-only —
+            no order, refresh or portal control, no payment-return notice. */}
+        <AccountBillingSection billingReturn={org ? null : billing ?? null} readOnly={!!org} />
 
         {/* LMC — placed directly under the plan line because they answer the same
             question at two depths: what this account is entitled to, and what it
@@ -320,8 +318,8 @@ export default async function AccountPage({
             and no screen showed a single number of it; this is that number, read
             server-side under the caller's own RLS. */}
         {/* LMC is the signed-in PERSON's own ledger (lmc_account_balances by
-            profile_id), not the organization's: the org-scoped view (`?org=`)
-            shows only what belongs to the named organization, so it is left out. */}
+            profile_id), not the organization's: the read-only org-scoped view
+            (`?org=`) shows only the named organization's plan, so it is left out. */}
         {org ? null : <LmcBalanceSection locale={locale} />}
         </>)}
 

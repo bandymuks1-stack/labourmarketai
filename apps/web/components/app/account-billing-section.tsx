@@ -15,7 +15,6 @@ import { BillingPortalButton } from "@/components/app/billing-portal-button";
 import { RefreshBillingStatusButton } from "@/components/app/refresh-billing-status-button";
 import { TestCheckoutButton } from "@/components/marketing/test-checkout-button";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
-import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
 import { ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { subscriptionBlocksCheckout } from "@/lib/billing/checkout-operations-core";
 import {
@@ -48,8 +47,13 @@ import { AccountBillingTaxLine } from "@/components/app/account-billing-tax-line
  */
 export async function AccountBillingSection({
   billingReturn,
+  readOnly = false,
 }: {
   billingReturn?: string | null;
+  /** The organization-scoped account view (`?org=`): the plan and its status
+   *  only — no order, refresh or portal control and no tax line. It only
+   *  withholds controls at render; it activates or binds nothing. */
+  readOnly?: boolean;
 }) {
   const t = await getTranslations("accountBilling");
   // Pilot-aware (2026-10-21): the workspace's organization decides whether
@@ -214,7 +218,7 @@ export async function AccountBillingSection({
               ) : (
                 <p className="text-sm text-text-secondary">{t("none")}</p>
               )}
-              {canOrder ? (
+              {canOrder && !readOnly ? (
                 <div className="flex flex-col gap-1" data-testid="account-billing-order">
                   <p className="text-sm font-semibold text-text-primary">{t("subscribe.title")}</p>
                   <TestCheckoutButton
@@ -237,7 +241,7 @@ export async function AccountBillingSection({
           {/* Stripe Tax: VAT of the last payment — renders nothing unless the
               owner switched Stripe Tax on and Stripe recorded tax evidence. */}
           <AccountBillingTaxLine
-            row={taxEvidence}
+            row={readOnly ? null : taxEvidence}
             locale={locale}
             labels={{
               lastPayment: t("tax.lastPayment"),
@@ -255,14 +259,9 @@ export async function AccountBillingSection({
             }}
           />
 
-          {showRefresh ? (
+          {showRefresh && !readOnly ? (
             <>
               <RefreshBillingStatusButton
-                // The billing subject THIS section showed: the route refuses
-                // a refresh once the subject it resolves is another one.
-                expectedWorkspaceId={
-                  workspace.subject?.type === "organization" ? workspace.subject.id : PERSONAL_WORKSPACE_ID
-                }
                 labels={{
                   cta: t("refresh.cta"),
                   working: t("refresh.working"),
@@ -276,7 +275,7 @@ export async function AccountBillingSection({
             </>
           ) : null}
 
-          {portalAvailable ? (
+          {portalAvailable && !readOnly ? (
             <>
               <BillingPortalButton
                 labels={{

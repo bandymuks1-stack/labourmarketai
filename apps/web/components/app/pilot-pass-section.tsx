@@ -3,7 +3,6 @@ import { getTranslations } from "next-intl/server";
 import { PILOT_PASS_DAYS } from "@/lib/billing/pilot-pass-core";
 import { readPilotPassOffer } from "@/lib/billing/pilot-pass-offer";
 import { Button } from "@/components/ui/Button";
-import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 
 /**
  * Organization pilot pass (pilot-pass-core), as a section of the account page
@@ -32,18 +31,12 @@ const REFUSALS = new Set([
 export async function PilotPassSection({
   result,
   refused,
-  onlyFor = null,
 }: {
   result: string | null;
   refused: string | null;
-  /** An organization-scoped view (`?org=`): the pass is shown only when it is
-   *  offered HERE for exactly that organization — never another
-   *  organization's offer ("elsewhere") under its name. */
-  onlyFor?: string | null;
 }) {
   const offer = await readPilotPassOffer();
   if (offer.kind === "hidden") return null;
-  if (onlyFor && !(offer.kind === "here" && offer.organizationId === onlyFor)) return null;
 
   const t = await getTranslations("pilotPass");
   const days = String(PILOT_PASS_DAYS);
@@ -77,8 +70,6 @@ export async function PilotPassSection({
         </p>
       ) : offer.gate.ok ? (
         <form method="post" action="/api/billing/pilot-pass" className="flex flex-col items-start gap-3">
-          {/* The workspace this page showed: the route refuses a stale one. */}
-          <DisplayedWorkspaceField />
           <Button type="submit" data-testid="pilot-pass-pay">
             {t("pay", { days })}
           </Button>

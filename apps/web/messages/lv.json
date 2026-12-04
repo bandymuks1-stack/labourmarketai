@@ -2497,6 +2497,9 @@
     }
   },
   "scouting": {
+    "booking": {
+      "notEntitled": "Rezervēšana nav iekļauta jūsu plānā. Skatiet savu plānu konta iestatījumos."
+    },
     "pool": {
       "factsUnreadable": "Daļu no tā, ko šie cilvēki ir fiksējuši, tikko neizdevās nolasīt, tāpēc šī secība nav uzticama. Neviens šeit netiek rādīts ar mazāk, nekā viņam ir — vienkārši trūkst faktu, pēc kuriem salīdzināt. Pārlādējiet pēc brīža.",
       "historyUnavailable": "Organizāciju sniegto vēsturi pašlaik nevarēja nolasīt, tāpēc tā netiek rādīta. Tas nenozīmē, ka tās nav, un iepriekšējā secība no tās nav atkarīga.",

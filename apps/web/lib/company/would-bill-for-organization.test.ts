@@ -25,7 +25,7 @@ vi.mock("@/lib/company/employer-company-context", () => ({
 }));
 
 import { resolveEmployerCompanyCore } from "@/lib/company/employer-company-context";
-import { wouldBillForOrganization } from "@/lib/billing/billing-subject";
+import { wouldBillForOrganization } from "@/lib/company/would-bill-for-organization";
 
 const core = vi.mocked(resolveEmployerCompanyCore);
 const ok = (organizationId: string) => ({

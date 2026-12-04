@@ -344,6 +344,24 @@ describe("scouting / communication / booking / project executors", () => {
         ctx,
       ),
     ).toEqual({ ok: false, code: "not_authorized" });
+
+    // Missing employer access is not a plan question: still not_authorized.
+    asMock(proposeBookingAction).mockResolvedValue({ kind: "not-entitled", reason: "no-employer-access" });
+    expect(
+      await COMPANY_EXECUTORS["company.propose-booking"](
+        COMPANY_ACTION_SCHEMAS["company.propose-booking"].parse({ requestId: UUID, workerId: UUID2 }),
+        ctx,
+      ),
+    ).toEqual({ ok: false, code: "not_authorized" });
+
+    // The plan does not include booking: its own code, so the chat can link the plan.
+    asMock(proposeBookingAction).mockResolvedValue({ kind: "not-entitled", reason: "plan" });
+    expect(
+      await COMPANY_EXECUTORS["company.propose-booking"](
+        COMPANY_ACTION_SCHEMAS["company.propose-booking"].parse({ requestId: UUID, workerId: UUID2 }),
+        ctx,
+      ),
+    ).toEqual({ ok: false, code: "plan_limit" });
   });
 
   it("assign-worker: formData adapter over the canonical project action", async () => {

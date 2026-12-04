@@ -76,7 +76,7 @@ const CLASSIFICATION: Record<
   },
   "billing/refresh/route.ts": {
     class: "cookie-only",
-    why: "Money surface, user self-service: 'refresh my billing status' for the person's CURRENT workspace. It takes no input that picks anything (workspace, customer and subscription are resolved server-side from the cookie session; the one field, the billing subject the page displayed, can only refuse a stale page), only READS the provider, and answers one status word - a non-browser caller has no product reason to poke it, and billing is where a mistake is least recoverable.",
+    why: "Money surface, user self-service: 'refresh my billing status' for the person's CURRENT workspace. It takes no input (workspace, customer and subscription are resolved server-side from the cookie session), only READS the provider, and answers one status word - a non-browser caller has no product reason to poke it, and billing is where a mistake is least recoverable.",
   },
   "billing/reconcile/route.ts": {
     class: "cookie-only",

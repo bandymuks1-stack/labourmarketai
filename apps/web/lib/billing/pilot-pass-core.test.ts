@@ -155,14 +155,9 @@ describe("source pins", () => {
     expect(block).not.toContain("automatic_tax");
     expect(block).toContain("idempotencyKey: input.idempotencyKey");
   });
-  it("the route takes no price input from the body and refuses an organization that already has a plan", () => {
+  it("the route reads no request body and refuses an organization that already has a plan", () => {
     const route = read("..", "..", "app", "api", "billing", "pilot-pass", "route.ts");
-    // The ONLY body read is the workspace the page displayed, which can only
-    // refuse a stale form (isStaleDisplayedWorkspace) — never amount, plan,
-    // period or organization.
-    expect(route).not.toMatch(/req\.(json|text)\(/);
-    expect(route.match(/req\.formData\(/g)?.length ?? 0).toBe(1);
-    expect(route).toContain("return displayedWorkspaceOf(await req.formData());");
+    expect(route).not.toMatch(/req\.(json|formData|text)\(/);
     expect(route).toContain("PILOT_PASS_AMOUNT_CENTS");
     expect(route).toContain("planActive");
   });

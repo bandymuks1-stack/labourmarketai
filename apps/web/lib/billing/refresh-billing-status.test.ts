@@ -56,44 +56,6 @@ describe("authority", () => {
   });
 });
 
-describe("the billing subject the page displayed", () => {
-  const post = (body: unknown) =>
-    POST(new Request("http://localhost/api/billing/refresh", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    }));
-
-  it("a page that showed org_A, refreshed after a switch resolved org_1 -> 409 try_later, nothing read", async () => {
-    const res = await post({ expectedWorkspaceId: "org_A" });
-    expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({ ok: false, status: "try_later" });
-    expect(subject).toHaveBeenCalledTimes(1); // resolved ONCE, compared with that one value
-    expect(scoped).not.toHaveBeenCalled();
-    expect(recentRefresh).not.toHaveBeenCalled();
-    expect(reconcile).not.toHaveBeenCalled();
-  });
-
-  it("a page that showed the personal space while the subject is an organization -> refused", async () => {
-    expect(await refreshMyBillingStatus({ expectedWorkspaceId: "personal" })).toMatchObject({ http: 409 });
-    expect(reconcile).not.toHaveBeenCalled();
-  });
-
-  it("the shown subject IS the resolved one (org_1, or personal for a personal subject) -> refreshed, unchanged", async () => {
-    const res = await post({ expectedWorkspaceId: "org_1" });
-    expect(res.status).toBe(200);
-    expect(reconcile).toHaveBeenCalledTimes(1);
-    subject.mockResolvedValue({ subject: { type: "profile", id: "user_1" }, payerProfileId: "user_1", billingAuthority: true, role: null } as never);
-    expect(await refreshMyBillingStatus({ expectedWorkspaceId: "personal" })).toMatchObject({ http: 200 });
-  });
-
-  it("no displayed subject (an older page, no body) -> nothing compared, unchanged", async () => {
-    const res = await POST(new Request("http://localhost/api/billing/refresh", { method: "POST" }));
-    expect(res.status).toBe(200);
-    expect(reconcile).toHaveBeenCalledTimes(1);
-  });
-});
-
 describe("OPTION B - recovery capability flag", () => {
   it("flag unset: an authorized user gets a coarse 503 try_later and nothing is read or written", async () => {
     vi.stubEnv("BILLING_RECOVERY_ENABLED", "");
@@ -238,23 +200,20 @@ describe("refreshStatusFromResult - only four words ever", () => {
 describe("nothing identifying reaches the browser", () => {
   it("the HTTP body carries a status word only - no ids, no provider reasons", async () => {
     reconcile.mockResolvedValue({ outcome: "conflict", reason: "conflict-live-subscription", providerSubscriptionId: "sub_SECRET", status: "active" });
-    const res = await POST(new Request("http://localhost/api/billing/refresh", { method: "POST" }));
+    const res = await POST();
     const text = await res.text();
     expect(JSON.parse(text)).toEqual({ ok: true, status: "try_later" });
     expect(text).not.toMatch(/sub_|cus_|org_1|user_1|conflict/);
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("the route reads ONE field (the displayed subject); the client sends only that", () => {
+  it("the route and the client component ignore/never send any input", () => {
     const root = join(__dirname, "..", "..");
     const route = readFileSync(join(root, "app/api/billing/refresh/route.ts"), "utf8");
-    expect(route).not.toMatch(/req\.(text|formData)|request\.(json|text|formData)|searchParams/);
-    // The only body read hands exactly expectedWorkspaceId on, nothing else.
-    expect(route.match(/req\.json\(\)/g) ?? []).toHaveLength(1);
-    expect(route).toContain("refreshMyBillingStatus({ expectedWorkspaceId })");
+    expect(route).not.toMatch(/req\.(json|text|formData)|request\.(json|text|formData)|searchParams/);
+    expect(route).toMatch(/export async function POST\(\)/); // takes no Request at all
     const ui = readFileSync(join(root, "components/app/refresh-billing-status-button.tsx"), "utf8");
-    expect(ui).toContain("body: JSON.stringify({ expectedWorkspaceId })");
-    expect(ui).not.toMatch(/FormData|searchParams|subscriptionId|customerId|organization_id/);
+    expect(ui).not.toMatch(/body:|JSON\.stringify|FormData|searchParams|subscriptionId|customerId|organization_id/);
     expect(ui).toMatch(/min-h-11/);
     expect(ui).not.toMatch(/checkout|subscribe|STRIPE_|sk_(test|live)_/i);
   });

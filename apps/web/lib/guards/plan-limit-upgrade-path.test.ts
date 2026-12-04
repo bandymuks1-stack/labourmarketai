@@ -14,7 +14,8 @@ import { accountPlanHref } from "@/lib/navigation/account-plan-href";
  * The link names the organization that refused (`?org=`); the page shows the
  * plan only when the resolved billing subject IS that organization, and
  * otherwise offers the existing switch or says it is unavailable — never
- * another subject's plan. The link opens the plan in a NEW TAB, so the form,
+ * another subject's plan; that view is read-only (no purchase, refresh or
+ * LMC control). The link opens the plan in a NEW TAB, so the form,
  * its state and the chat stay exactly as they were: no draft is saved or
  * restored for it. No price, no purchase and no billing logic is touched here.
  */
@@ -97,15 +98,17 @@ describe("plan limits link to the plan of the organization that refused", () => 
     }
   });
 
-  it("with ?org= not the billing subject, the pilot-pass purchase is not offered either", () => {
+  it("the org-scoped view is read-only: no pilot pass, order, refresh, portal or LMC", () => {
     const page = read("app/[locale]/dashboard/account/page.tsx");
-    expect(page).toMatch(/\{planElsewhere \? null : \(\s*<PilotPassSection /);
+    expect(page).toContain("{org ? null : <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} />}");
     expect(page.match(/<PilotPassSection /g)?.length).toBe(1);
-    // ?org= naming the subject: only ITS offer, never another organization's.
-    expect(page).toContain("onlyFor={org ?? null}");
-    expect(read("components/app/pilot-pass-section.tsx")).toContain(
-      'if (onlyFor && !(offer.kind === "here" && offer.organizationId === onlyFor)) return null;',
-    );
+    expect(page).toContain("<AccountBillingSection billingReturn={org ? null : billing ?? null} readOnly={!!org} />");
+    expect(page.match(/<AccountBillingSection /g)?.length).toBe(1);
+    const section = read("components/app/account-billing-section.tsx");
+    // readOnly only withholds at render: order, refresh, portal and tax line.
+    for (const gate of ["{canOrder && !readOnly ? (", "{showRefresh && !readOnly ? (", "{portalAvailable && !readOnly ? (", "row={readOnly ? null : taxEvidence}"]) {
+      expect(section, gate).toContain(gate);
+    }
   });
 
   it("the switch is offered only where it shows that plan (the billing subject's role predicate)", () => {
@@ -116,33 +119,16 @@ describe("plan limits link to the plan of the organization that refused", () => 
     expect(page).toContain(
       "planCandidate && (await wouldBillForOrganization(planCandidate.id)) ? planCandidate : null",
     );
-    expect(read("lib/billing/billing-subject.ts")).toMatch(
+    expect(read("lib/company/would-bill-for-organization.ts")).toMatch(
       /resolveEmployerCompanyCore\(\s*\{ supabase, userId: user\.id \},\s*\{ \.\.\.workspace, activeWorkspaceId: organizationId \},?\s*\)/,
     );
   });
 
-  it("every checkout form on the account page carries the workspace it displayed", () => {
-    // The pilot pass (plain form POST) and the test checkout (fetch) send the
-    // displayed workspace; their routes refuse a stale one before anything runs.
-    const pass = read("components/app/pilot-pass-section.tsx");
-    const form = pass.slice(pass.indexOf('<form method="post" action="/api/billing/pilot-pass"'));
-    expect(form.slice(0, form.indexOf("</form>"))).toContain("<DisplayedWorkspaceField />");
-    expect(read("components/marketing/test-checkout-button.tsx")).toContain(
-      "JSON.stringify(expectedWorkspaceId ? { planKey, expectedWorkspaceId } : { planKey })",
-    );
-    // The routes compare the displayed workspace with the billing subject they
-    // resolved ONCE and then charge — never a second, separate workspace read.
-    for (const route of ["app/api/billing/pilot-pass/route.ts", "app/api/billing/test-checkout/route.ts"]) {
-      expect(read(route), route).toContain("isDisplayedBillingSubject(subject.subject, ");
+  it("this path touches no billing route: purchases stay as on the plain account page", () => {
+    for (const route of ["app/api/billing/pilot-pass/route.ts", "app/api/billing/test-checkout/route.ts", "app/api/billing/refresh/route.ts"]) {
+      expect(read(route), route).not.toContain("expectedWorkspaceId");
     }
-    expect(read("app/api/billing/pilot-pass/route.ts")).not.toContain("isStaleDisplayedWorkspace");
-    // The billing refresh binds to the subject the section showed, too.
-    expect(read("components/app/account-billing-section.tsx")).toContain(
-      'workspace.subject?.type === "organization" ? workspace.subject.id : PERSONAL_WORKSPACE_ID',
-    );
-    expect(read("lib/billing/refresh-billing-status.ts")).toContain(
-      "isDisplayedBillingSubject(ctx.subject, opts.expectedWorkspaceId)",
-    );
+    expect(read("components/app/pilot-pass-section.tsx")).not.toContain("onlyFor");
   });
 
   it("the org-scoped view never shows the signed-in person's own LMC balance or movements", () => {
@@ -195,6 +181,19 @@ describe("plan limits link to the plan of the organization that refused", () => 
   it("the booking gate links to the plan of the displayed workspace", () => {
     const src = read("components/app/propose-booking-button.tsx");
     expect(src).toContain('<PlanLimitLink workspaceId={expectedWorkspaceId} testId="propose-booking-plan-link" />');
+  });
+
+  it("the chat booking keeps the plan reason and links the plan like the standalone form", () => {
+    const exec = read("lib/conversation/company-executors.ts");
+    expect(exec).toContain('if (r.kind === "not-entitled" && r.reason === "plan") return { ok: false, code: "plan_limit" };');
+    const chat = read("components/app/workspace/candidates-result.tsx");
+    expect(chat).toContain('setPlanLink(res.code === "plan_limit");');
+    expect(chat).toMatch(/res\.code === "plan_limit"\s*\? tBooking\("notEntitled"\)/);
+    expect(chat).toContain("{planLink ? <PlanLimitLink workspaceId={expectedWorkspaceId} testId={`${testId}-plan-link`} /> : null}");
+    for (const loc of LOCALES) {
+      const label = JSON.parse(read(`messages/${loc}.json`)).scouting?.booking?.notEntitled;
+      expect(typeof label === "string" && label.trim() !== "", loc).toBe(true);
+    }
   });
 
   it("no plan link is hand-written outside the one component", () => {

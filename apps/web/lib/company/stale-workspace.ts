@@ -36,22 +36,11 @@ import { toActiveLocale } from "@/lib/i18n/config";
  * only refuse, never widen.
  */
 export async function refuseStaleWorkspace(expected: unknown): Promise<void> {
-  if (!(await isStaleDisplayedWorkspace(expected))) return;
+  if (typeof expected !== "string" || expected.length === 0 || expected.length > 64) return;
+  const workspace = await getWorkspaceContext();
+  if (!isStaleWorkspaceContext(expected, workspace.activeWorkspaceId)) return;
   const locale = toActiveLocale(await getLocale());
   redirect(`/${locale}/dashboard?notice=${STALE_CONTEXT_NOTICE}`);
-}
-
-/**
- * The SAME comparison for a route handler (the billing POST routes), which
- * answers with its own response instead of a redirect thrown from an action:
- * a plain form POST is sent to `STALE_WORKSPACE_HOME`, a JSON caller gets
- * `STALE_WORKSPACE_REASON` (both in organization-switch.ts). Same rules: an absent or malformed
- * value compares nothing, and the answer can only refuse, never widen.
- */
-export async function isStaleDisplayedWorkspace(expected: unknown): Promise<boolean> {
-  if (typeof expected !== "string" || expected.length === 0 || expected.length > 64) return false;
-  const workspace = await getWorkspaceContext();
-  return isStaleWorkspaceContext(expected, workspace.activeWorkspaceId);
 }
 
 /** The displayed workspace a form carried (`DISPLAYED_WORKSPACE_FIELD`). */

@@ -15,7 +15,6 @@ import {
 } from "@/lib/billing/checkout-core";
 import { getPlan } from "@/lib/billing/plans";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
-import { isDisplayedBillingSubject } from "@/lib/billing/displayed-billing-subject";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
 import { ensureBillingCustomer } from "@/lib/billing/customer-store";
 import {
@@ -33,8 +32,6 @@ import {
   expiresAtUnixFromIso,
   type BillingScope,
 } from "@/lib/billing/checkout-operations-core";
-import { isStaleDisplayedWorkspace } from "@/lib/company/stale-workspace";
-import { STALE_WORKSPACE_REASON } from "@/lib/company/organization-switch";
 
 /**
  * TEST checkout route (Stripe sprint PR3) — STRICTLY gated. A Stripe test
@@ -48,14 +45,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // STRICT: unknown fields (a price, an org id, a subject) are REJECTED — the
-// client's only input is the plan key. `expectedWorkspaceId` is the workspace
-// the screen DISPLAYED: never authority, it can only refuse a stale screen.
-// An organization plan compares it with the billing subject resolved ONCE
-// (`isDisplayedBillingSubject`) — the subject that is then charged, with no
-// second workspace read a switch could slip between; a personal plan (always
-// the payer's own profile, whatever the workspace) with the active workspace
-// (`isStaleDisplayedWorkspace`) before anything runs.
-const Schema = z.object({ planKey: z.string().min(1).max(40), expectedWorkspaceId: z.string().min(1).max(64).optional() }).strict();
+// client's only input is the plan key.
+const Schema = z.object({ planKey: z.string().min(1).max(40) }).strict();
 
 export async function POST(req: Request) {
   let raw: unknown;
@@ -84,16 +75,6 @@ export async function POST(req: Request) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // A screen left open while the person switched workspace in another tab:
-  // refused, nothing created. An organization plan is checked against the
-  // subject it would charge (below); a personal plan charges the payer's own
-  // profile, so the active workspace is all there is to compare.
-  const planAudience = getPlan(planKey)?.audience;
-  const subjectBound = Boolean(user && planAudience && planRequiresOrganization(planAudience));
-  if (user && !subjectBound && (await isStaleDisplayedWorkspace(parsed.data.expectedWorkspaceId))) {
-    return NextResponse.json({ ok: false, reason: STALE_WORKSPACE_REASON }, { status: 409 });
-  }
-
   let userRoles: string[] = [];
   let isAdmin = false;
   if (user) {
@@ -116,13 +97,9 @@ export async function POST(req: Request) {
   // The workspace organization, authority or not — the pilot list is checked
   // against it so a non-pilot organization reads billing as off.
   let workspaceOrganizationId: string | null = null;
-  if (subjectBound) {
+  const planAudience = getPlan(planKey)?.audience;
+  if (user && planAudience && planRequiresOrganization(planAudience)) {
     const subject = await resolveBillingSubject();
-    // The subject resolved here is the one charged below: the screen must have
-    // shown exactly it, else the stale outcome and nothing created.
-    if (!isDisplayedBillingSubject(subject.subject, parsed.data.expectedWorkspaceId)) {
-      return NextResponse.json({ ok: false, reason: STALE_WORKSPACE_REASON }, { status: 409 });
-    }
     if (subject.subject?.type === "organization") {
       orgBinding = subject.billingAuthority ? "verified" : "not_member";
       workspaceOrganizationId = subject.subject.id;
