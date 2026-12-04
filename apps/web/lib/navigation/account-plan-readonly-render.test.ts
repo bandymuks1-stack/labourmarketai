@@ -2,10 +2,10 @@
  * The organization-scoped plan view (`/dashboard/account?org=…#account-plan`,
  * where a plan-limit refusal leads) — RENDER proof with the REAL catalogs.
  *
- * The read-only view names a plan only where the resolver READ it from a row
- * (subscription or manual override), always by its localized name, never by
- * its raw key; the free fallback (also what a failed subscription read yields,
- * OI-140) is not shown as the organization's plan. It still offers no order,
+ * The read-only view names the plan the gate applies (subscription, manual
+ * override or the free plan), always by its localized name, never by its raw
+ * key. The free fallback is also what a failed subscription read yields
+ * (OI-140, owner); like the gate, this view shows Free then. It offers no order,
  * refresh or portal control. The plain account view is unchanged.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -91,23 +91,34 @@ beforeEach(() => {
   state.ent = { ...state.ent, source: "free", effectivePlanKey: "free_organization", subscriptionStatus: null, active: false };
 });
 
-describe("the org-scoped plan view names only a plan the resolver READ", () => {
-  // PR #3922 review: the resolver answers its free fallback both when the
-  // organization really has no subscription AND when the subscription read
-  // FAILED, and does not say which (OI-140). So the free fallback is never
-  // shown as the organization's plan, and its usage line is not shown either.
-  it("a free fallback names no plan and no usage — in every active locale", async () => {
+describe("the org-scoped plan view names the plan the gate applies", () => {
+  // PR #3922 coordinator decision: the resolver answers its free fallback both
+  // when the organization really has no subscription AND when the subscription
+  // read FAILED, and does not say which (OI-140, owner). The booking / need
+  // gate that sent the person here already treats that case as free, so this
+  // view is consistent with it: "Organization Free" and the measured use.
+  it("the free plan is named by its localized name, with its use — in every active locale", async () => {
     for (const loc of activeLocales) {
       state.locale = loc;
       const html = await render(true, AT_LIMIT);
-      expect(html, loc).not.toContain('data-testid="account-billing-effective-plan"');
-      expect(html, loc).not.toContain('data-testid="account-billing-open-needs-usage"');
-      expect(html, loc).not.toContain(at(catalog(loc), "planBoundary.plans.free_organization") as string);
-      expect(html, loc).not.toContain("free_organization");
+      expect(html, loc).toContain('data-testid="account-billing-effective-plan"');
+      expect(html, loc).toContain('data-plan-key="free_organization"');
+      expect(html, loc).toContain(at(catalog(loc), "planBoundary.plans.free_organization") as string);
+      expect(html, loc).toContain('data-testid="account-billing-open-needs-usage"');
+      expect(html, loc).not.toContain(">free_organization<");
       expect(html, loc).not.toContain("MISSING:");
       // Still read-only: no order control.
       expect(html, loc).not.toContain('data-testid="account-billing-order"');
     }
+    state.locale = "en";
+    expect(await render(true, AT_LIMIT)).toContain("Plan: Organization Free");
+  });
+
+  it("the free plan with a count the gate could not read shows no usage line", async () => {
+    const html = await render(true, { visible: true, used: 0, limit: 1, remaining: 0, atLimit: true, next: "upgrade" });
+    expect(html).toContain("Plan: Organization Free");
+    expect(html).not.toContain('data-testid="account-billing-open-needs-usage"');
+    expect(html).not.toContain("0 of 1 used");
   });
 
   it("a plan READ from a row (manual override) is named by its localized name, with its use, in every active locale", async () => {

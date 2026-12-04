@@ -247,15 +247,16 @@ describe("plan limits link to the plan of the organization that refused", () => 
     expect(session).toContain("membershipsComplete: resolved.membershipsComplete,");
   });
 
-  it("the org-scoped view names a plan only from a row the resolver read, never a raw key", () => {
+  it("the org-scoped view names the plan the gate applies (override or free), never a raw key", () => {
     const page = read("app/[locale]/dashboard/account/page.tsx");
     // The same read (and the same gate) the needs page uses; only when the
     // named organization IS the billing subject.
     expect(page).toContain("const planUsage = org && !planElsewhere ? await readOpenNeedsUsage() : null;");
     const section = read("components/app/account-billing-section.tsx");
-    // Only a plan the resolver READ from a row: the free fallback is also what
-    // a failed subscription read yields (OI-140).
-    expect(section).toMatch(/const showEffectivePlan =\s*readOnly && billingOn && !hasSubscription && !syncing && ent\.source === "manual_override";/);
+    // A manual override or the free plan. The free fallback is also what a
+    // failed subscription read yields (OI-140, owner); the gate that sent the
+    // person here treats it as free, so the view shows the same plan.
+    expect(section).toMatch(/const showEffectivePlan =\s*readOnly && billingOn && !hasSubscription && !syncing &&\s*\(ent\.source === "manual_override" \|\| ent\.source === "free"\);/);
     expect(section).toContain('getTranslations("planBoundary")');
     expect(section).toContain("getPlan(ent.effectivePlanKey)");
     // Never a raw plan key on screen.

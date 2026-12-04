@@ -154,12 +154,15 @@ export async function AccountBillingSection({
     (syncing || status === "incomplete");
 
   // Read-only organization view (a plan-limit refusal linked here): a plan
-  // without a subscription is named, with its active-position use, ONLY when
-  // the resolver READ it from a row (a manual override). The free fallback is
-  // also what a FAILED subscription read yields, and the resolver does not say
-  // which (OI-140), so it is never shown as the organization's plan.
+  // without a subscription is named, with its active-position use: a manual
+  // override, or the free plan. The free fallback is also what a FAILED
+  // subscription read yields and the resolver does not say which (OI-140,
+  // owner). The booking / need gate that sent the person here already treats
+  // that case as free, so this view shows the same plan as the gate until the
+  // owner decides OI-140.
   const showEffectivePlan =
-    readOnly && billingOn && !hasSubscription && !syncing && ent.source === "manual_override";
+    readOnly && billingOn && !hasSubscription && !syncing &&
+    (ent.source === "manual_override" || ent.source === "free");
   // A plan is named by its localized name only (planBoundary.plans.*), never
   // by its raw key; a key outside the plan catalogue names nothing.
   const tBoundary = billingOn && (hasSubscription || showEffectivePlan) && getPlan(ent.effectivePlanKey)
