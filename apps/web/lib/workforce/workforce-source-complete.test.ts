@@ -128,9 +128,8 @@ describe("skills are known only when the claims read is complete too", () => {
 });
 
 /**
- * worker_documents and profile_skill_claims are owner/admin-only under RLS.
- * A company manager assessing an employee who holds a valid certificate
- * reads NOTHING for them — that must be unknown, never a certificate miss.
+ * Certificates and skill claims the caller cannot see read as nothing —
+ * that must be unknown, never a certificate miss.
  */
 describe("owner-only sources are unknown for someone else's worker", () => {
   it("a manager cannot see an employee's documents or claims", () => {

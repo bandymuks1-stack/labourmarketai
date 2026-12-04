@@ -51,6 +51,10 @@ export interface CommitmentRange {
   readonly startDate: string;
   /** Null collapses to the start day (booking-guard coalesce semantics). */
   readonly endDate: string | null;
+  /** The project the commitment is on, when known. A commitment on the
+   *  project being assessed is that project's own capacity, never a
+   *  conflict with it. */
+  readonly projectId?: string | null;
 }
 
 export interface WorkerCapacityPreferences {
@@ -98,6 +102,7 @@ export interface WorkerAssignmentInput {
   readonly workerId: string;
   readonly startDate: string | null;
   readonly endDate: string | null;
+  readonly projectId?: string | null;
 }
 
 export interface BrigadeInput {
@@ -301,10 +306,13 @@ function isFree(
   commitments: readonly CommitmentRange[],
   needStart: string | null,
   needEnd: string | null,
+  /** The project being assessed: a commitment on it is not a conflict. */
+  assessedProjectId: string | null = null,
 ): boolean {
   if (!needStart) return true; // no window → degrade to availability only
   const end = needEnd && needEnd >= needStart ? needEnd : needStart;
   for (const c of commitments) {
+    if (assessedProjectId !== null && c.projectId === assessedProjectId) continue;
     const cEnd = c.endDate && c.endDate >= c.startDate ? c.endDate : c.startDate;
     if (rangesOverlapInclusive(c.startDate, cEnd, needStart, end)) return false;
   }
@@ -370,6 +378,16 @@ function assessRequirement(
   const needStart = entry?.startDate ?? null;
   const needEnd = entry?.endDate ?? null;
   const country = entry?.location.country ?? null;
+  // A worker already assigned to THIS project is covering it, not busy on
+  // other work: their commitment on it never makes them a transfer candidate.
+  const assessedProjectId = entry?.source === "project" ? entry.sourceId : null;
+  const freeOf = (w: WorkerCapacityInput) =>
+    isFree(
+      commitmentsByWorker.get(w.workerId) ?? w.plannedCommitments,
+      needStart,
+      needEnd,
+      assessedProjectId,
+    );
 
   const eligible: string[] = [];
   const busyFit: string[] = [];
@@ -381,11 +399,7 @@ function assessRequirement(
     const availability = availabilityOf(w, needStart);
     const available = availability === "available";
     const fit = workerFitsRequirement(w, requirement);
-    const free = isFree(
-      commitmentsByWorker.get(w.workerId) ?? w.plannedCommitments,
-      needStart,
-      needEnd,
-    );
+    const free = freeOf(w);
     if (fit && available && free) eligible.push(w.workerId);
     else if (fit && available && !free) busyFit.push(w.workerId);
     // Availability status never recorded, but a known assignment already
@@ -538,11 +552,7 @@ function assessRequirement(
               (w) =>
                 workerCanSupervise(w) &&
                 availabilityOf(w, needStart) === "available" &&
-                isFree(
-                  commitmentsByWorker.get(w.workerId) ?? w.plannedCommitments,
-                  needStart,
-                  needEnd,
-                ),
+                freeOf(w),
             )
             .map((w) => w.workerId),
           // A supervisor whose availability was never recorded is UNKNOWN
@@ -552,11 +562,7 @@ function assessRequirement(
           workers
             .filter((w) => {
               const availability = availabilityOf(w, needStart);
-              const free = isFree(
-                commitmentsByWorker.get(w.workerId) ?? w.plannedCommitments,
-                needStart,
-                needEnd,
-              );
+              const free = freeOf(w);
               // A known overlapping assignment makes a supervisor busy, not
               // unknown, even when availability status was never recorded.
               if (workerCanSupervise(w)) return availability === "unknown" && free;
@@ -585,13 +591,23 @@ function assessRequirement(
   let brigadeGap: CapacityGap | null = null;
   if (requirement.teamShape === "brigade") {
     const eligibleSet = new Set(eligible);
-    let best: { brigadeId: string; members: string[] } | null = null;
+    // Members the headcount gap counts as UNKNOWN (fit or availability not
+    // decidable) are unknown brigade capacity too — never a proven miss.
+    const unknownSet = new Set([...unknownAvailability, ...unknownFit]);
+    let best: { brigadeId: string; members: string[]; unknown: string[] } | null =
+      null;
     for (const b of [...brigades].sort((a, z) =>
       a.brigadeId < z.brigadeId ? -1 : 1,
     )) {
       const members = b.memberWorkerIds.filter((id) => eligibleSet.has(id));
-      if (best === null || members.length > best.members.length) {
-        best = { brigadeId: b.brigadeId, members };
+      const unknown = b.memberWorkerIds.filter((id) => unknownSet.has(id));
+      if (
+        best === null ||
+        members.length > best.members.length ||
+        (members.length === best.members.length &&
+          unknown.length > best.unknown.length)
+      ) {
+        best = { brigadeId: b.brigadeId, members, unknown };
       }
     }
     brigadeGap = gap(
@@ -600,6 +616,7 @@ function assessRequirement(
       best?.brigadeId ?? null,
       requirement.headcount,
       best?.members ?? [],
+      best?.unknown ?? [],
     );
   }
 
@@ -650,7 +667,11 @@ export function assessCapacity(
     if (!a.startDate) continue;
     const list = commitmentsByWorker.get(a.workerId);
     if (!list) continue;
-    list.push({ startDate: a.startDate, endDate: a.endDate });
+    list.push({
+      startDate: a.startDate,
+      endDate: a.endDate,
+      projectId: a.projectId ?? null,
+    });
   }
 
   const assessed = requirements

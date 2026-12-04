@@ -961,18 +961,23 @@ export default async function CompanyWorkforcePlanningPage({
             label={`${t("summary.capacityLabel")}: ${view.totals.coveragePct}%`}
           />
         ) : null}
-        {/* Risk date — text label + tone, never colour-only. */}
-        <p
-          className="flex flex-wrap items-center gap-2 text-sm text-text-secondary"
-          data-testid="planning-zone-risk"
-        >
-          <RiskChip level={view.risk.level} />
-          <span>
-            {view.risk.riskDate
-              ? t("risk.onDate", { date: fmtDay(view.risk.riskDate) })
-              : t("risk.none")}
-          </span>
-        </p>
+        {/* Risk date — text label + tone, never colour-only. Severity and
+            date come from the proven shortfall only; with no proven risk
+            but unknown capacity, the summary's unknown line is the answer
+            and no all-clear is shown (SEP-7). */}
+        {view.risk.riskDate || view.totals.unknownCapacityWorkers === 0 ? (
+          <p
+            className="flex flex-wrap items-center gap-2 text-sm text-text-secondary"
+            data-testid="planning-zone-risk"
+          >
+            <RiskChip level={view.risk.level} />
+            <span>
+              {view.risk.riskDate
+                ? t("risk.onDate", { date: fmtDay(view.risk.riskDate) })
+                : t("risk.none")}
+            </span>
+          </p>
+        ) : null}
       </section>
 
       {intelContextCard}
@@ -1096,18 +1101,11 @@ export default async function CompanyWorkforcePlanningPage({
               </div>
             ) : null}
           </>
-        ) : planningActionEmptyState(view) === "unknown" ? (
-          <p
-            className="text-sm text-text-secondary"
-            data-testid="planning-zone-action-unknown"
-          >
-            {t("summary.unknownCapacity", {
-              count: view.totals.unknownCapacityWorkers,
-            })}
-          </p>
-        ) : (
+        ) : planningActionEmptyState(view) === "none" ? (
           <p className="text-sm text-text-secondary">{t("action.none")}</p>
-        )}
+        ) : null}
+        {/* Unknown capacity with no recommendation: the summary above already
+            says so; no all-clear here and no repeat (decision 0032). */}
         {/* Other legitimate starting points — always available, no gating. */}
         <div className="flex flex-col gap-1 pt-2">
           <p className="text-meta uppercase tracking-label text-text-muted">
@@ -1129,7 +1127,9 @@ export default async function CompanyWorkforcePlanningPage({
           <div key={m.monthIso} className="flex flex-col gap-2">
             <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold capitalize text-text-primary">
               {fmtMonth(m.monthIso)}
-              {m.shortfall > 0 ? <RiskChip level={m.riskLevel} /> : null}
+              {m.shortfall > 0 && m.riskLevel !== "ok" ? (
+                <RiskChip level={m.riskLevel} />
+              ) : null}
             </h3>
             {m.requiredHeadcount > 0 ? (
               <div className="flex items-center gap-3">

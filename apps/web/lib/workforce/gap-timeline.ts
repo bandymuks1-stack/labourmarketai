@@ -17,6 +17,12 @@
  * first shortfall bucket's start and the earliest need start inside that
  * bucket (a need cannot be at risk before it begins).
  *
+ * Severity and riskDate use the PROVEN shortfall only: what stays short even
+ * if every worker whose coverage is unknown covered it (`provenShortfall`).
+ * A gap that is only unknown is never "critical" and never dates a risk; it
+ * stays in the bucket's `shortfall` (what was read) and in the unknown
+ * capacity count (SEP-7).
+ *
  * Recommendations are REALISTIC internal actions only — the closed
  * RECOMMENDED_ACTION_TYPES set. HARD RULE (guard- and test-pinned):
  * `create_position` may be recommended ONLY for a gap on a HUMAN-CONFIRMED
@@ -89,6 +95,15 @@ function nextBucket(day: string, granularity: GapTimelineGranularity): string {
 
 function effectiveEnd(start: string, end: string | null): string {
   return end && end >= start ? end : start;
+}
+
+/** Shortfall that remains even if every worker whose coverage could not be
+ *  determined covered it — the only shortfall that is a proven gap. */
+export function provenShortfall(g: {
+  readonly shortfall: number;
+  readonly unknownWorkerIds: readonly string[];
+}): number {
+  return Math.max(0, g.shortfall - g.unknownWorkerIds.length);
 }
 
 function riskLevelFor(
@@ -186,28 +201,32 @@ export function buildGapTimeline(
       (s, r) => s + r.headcountGap.shortfall,
       0,
     );
+    const proven = inBucket.reduce(
+      (s, r) => s + provenShortfall(r.headcountGap),
+      0,
+    );
     const missingSkills = [
       ...new Set(
         inBucket.flatMap((r) =>
           r.skillGaps
-            .filter((g) => g.shortfall > 0)
+            .filter((g) => provenShortfall(g) > 0)
             .map((g) => g.subject)
             .filter((s): s is string => s !== null),
         ),
       ),
     ].sort();
     const hasSupervisorShortfall = inBucket.some(
-      (r) => (r.supervisorGap?.shortfall ?? 0) > 0,
+      (r) => r.supervisorGap !== null && provenShortfall(r.supervisorGap) > 0,
     );
     const hasCertificateShortfall = inBucket.some((r) =>
-      r.certificateGaps.some((g) => g.shortfall > 0),
+      r.certificateGaps.some((g) => provenShortfall(g) > 0),
     );
 
-    if (shortfall > 0 && riskDate === null) {
+    if (proven > 0 && riskDate === null) {
       // A need cannot be at risk before it starts: clamp to the earliest
       // need start among the short requirements in this bucket.
       const shortStarts = inBucket
-        .filter((r) => r.headcountGap.shortfall > 0)
+        .filter((r) => provenShortfall(r.headcountGap) > 0)
         .map((r) => r.needStartDate!)
         .sort();
       const earliestShortStart = shortStarts[0] ?? bucketStart;
@@ -225,7 +244,7 @@ export function buildGapTimeline(
       missingSkills,
       riskLevel: riskLevelFor(
         required,
-        shortfall,
+        proven,
         hasSupervisorShortfall,
         hasCertificateShortfall,
       ),
@@ -274,6 +293,13 @@ function recommendForRequirement(
 ): RecommendedAction[] {
   const actions: RecommendedAction[] = [];
   const shortfall = rc.headcountGap.shortfall;
+  // HIRING, TRANSFERS and BRIGADES are sized on the PROVEN shortfall: what
+  // stays short even if every worker whose fit or availability is unknown
+  // turned out to cover it (the same rule as the zone's missing skills). A
+  // gap that is only "unknown" recommends none of them — nobody should open
+  // a position or move people for capacity the company may already have
+  // (SEP-7).
+  const proven = provenShortfall(rc.headcountGap);
 
   // Capacity that CAN cover — assign it before anything else.
   if (rc.matchedWorkerIds.length > 0) {
@@ -291,22 +317,24 @@ function recommendForRequirement(
   }
 
   // Fit workers committed elsewhere in the window — transfer candidates.
-  if (shortfall > 0 && rc.busyMatchedWorkerIds.length > 0) {
+  if (proven > 0 && rc.busyMatchedWorkerIds.length > 0) {
     actions.push({
       type: "transfer_from_project",
       requirementId: rc.requirementId,
       entryId: rc.entryId,
-      reason: `${shortfall} head(s) short while ${rc.busyMatchedWorkerIds.length} fitting worker(s) are committed on other work in the window`,
+      reason: `${proven} head(s) short while ${rc.busyMatchedWorkerIds.length} fitting worker(s) are committed on other work in the window`,
       evidence: {
         gapKind: "headcount",
-        shortfall,
+        shortfall: proven,
         workerIds: rc.busyMatchedWorkerIds,
       },
     });
   }
 
   // Brigade-shaped need with a partial brigade — form/complete one.
-  if (rc.brigadeGap && rc.brigadeGap.shortfall > 0) {
+  // Members whose fit or availability is unknown might complete it: only a
+  // brigade still short after counting them is a reason to form one.
+  if (rc.brigadeGap && provenShortfall(rc.brigadeGap) > 0) {
     actions.push({
       type: "form_brigade",
       requirementId: rc.requirementId,
@@ -324,7 +352,7 @@ function recommendForRequirement(
   // PROVEN missing (the shortfall survives counting every unknown worker as
   // covering it, the zone's missingSkills rule) is a training reason.
   for (const g of rc.skillGaps) {
-    if (g.shortfall > g.unknownWorkerIds.length && rc.nearMissWorkerIds.length > 0) {
+    if (provenShortfall(g) > 0 && rc.nearMissWorkerIds.length > 0) {
       actions.push({
         type: "train_existing_worker",
         requirementId: rc.requirementId,
@@ -340,41 +368,31 @@ function recommendForRequirement(
     }
   }
 
-  // HIRING is sized on the PROVEN shortfall: what stays short even if every
-  // worker whose fit or availability is unknown turned out to cover it (the
-  // same rule as the zone's missing skills). A gap that is only "unknown"
-  // recommends no hiring — nobody should open a position for people the
-  // company may already have (SEP-7).
-  const provenShortfall = Math.max(
-    0,
-    shortfall - rc.headcountGap.unknownWorkerIds.length,
-  );
-
   // HARD GATE: create_position ONLY on a HUMAN-CONFIRMED requirement.
   // A machine-suggested line never spawns a position (guard-pinned).
-  if (provenShortfall > 0 && rc.requirementStatus === "confirmed") {
+  if (proven > 0 && rc.requirementStatus === "confirmed") {
     actions.push({
       type: "create_position",
       requirementId: rc.requirementId,
       entryId: rc.entryId,
-      reason: `confirmed requirement is ${provenShortfall} head(s) short after internal options`,
-      evidence: { gapKind: "headcount", shortfall: provenShortfall, workerIds: [] },
+      reason: `confirmed requirement is ${proven} head(s) short after internal options`,
+      evidence: { gapKind: "headcount", shortfall: proven, workerIds: [] },
     });
   }
 
   // Big remaining shortfalls — a staffing agency is realistic.
   if (
-    provenShortfall >= AGENCY_SHORTFALL_THRESHOLD ||
+    proven >= AGENCY_SHORTFALL_THRESHOLD ||
     (rc.headcountRequired > 0 &&
-      provenShortfall / rc.headcountRequired >= AGENCY_SHORTFALL_RATIO &&
-      provenShortfall > 0)
+      proven / rc.headcountRequired >= AGENCY_SHORTFALL_RATIO &&
+      proven > 0)
   ) {
     actions.push({
       type: "engage_staffing_agency",
       requirementId: rc.requirementId,
       entryId: rc.entryId,
-      reason: `${provenShortfall} of ${rc.headcountRequired} head(s) cannot be covered internally`,
-      evidence: { gapKind: "headcount", shortfall: provenShortfall, workerIds: [] },
+      reason: `${proven} of ${rc.headcountRequired} head(s) cannot be covered internally`,
+      evidence: { gapKind: "headcount", shortfall: proven, workerIds: [] },
     });
   }
 

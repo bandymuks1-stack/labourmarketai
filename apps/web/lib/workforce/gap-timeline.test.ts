@@ -393,3 +393,226 @@ describe("recommendActions", () => {
     }
   });
 });
+
+/* ------------------------------------------------------------------ */
+/* Proven vs unknown shortfall (SEP-7)                                  */
+/* ------------------------------------------------------------------ */
+
+describe("an unknown-only shortfall is never a dated, critical risk", () => {
+  const entries = [entry()];
+  const unknownWorker = (id: string) =>
+    worker({ workerId: id, availabilityStatus: null });
+
+  it("every missing head is an unknown worker → ok, no riskDate, no hiring", () => {
+    const assessment = assessCapacity(
+      [requirement({ headcount: 2, status: "confirmed" })],
+      supply({ workers: [unknownWorker("u1"), unknownWorker("u2")] }),
+      { entries },
+    );
+    expect(assessment.requirements[0].headcountGap.shortfall).toBe(2);
+    const timeline = buildGapTimeline(entries, assessment);
+    expect(timeline.riskDate).toBeNull();
+    expect(timeline.buckets.every((b) => b.riskLevel === "ok")).toBe(true);
+    // What was read is still reported: the bucket shortfall stays.
+    expect(timeline.buckets[0].shortfall).toBe(2);
+    expect(timeline.buckets[0].missingSkills).toEqual([]);
+    const types = recommendActions(assessment).map((a) => a.type);
+    expect(types).not.toContain("create_position");
+    expect(types).not.toContain("engage_staffing_agency");
+  });
+
+  it("a proven part of the shortfall still dates the risk and sets severity", () => {
+    const assessment = assessCapacity(
+      [requirement({ headcount: 3 })],
+      supply({ workers: [unknownWorker("u1")] }),
+      { entries },
+    );
+    const timeline = buildGapTimeline(entries, assessment);
+    expect(timeline.riskDate).toBe("2026-08-05");
+    // 2 of 3 proven short → ratio above the critical threshold.
+    expect(timeline.buckets[0].riskLevel).toBe("critical");
+  });
+
+  it("no supply at all is still critical from the need start", () => {
+    const assessment = assessCapacity([requirement()], supply(), { entries });
+    const timeline = buildGapTimeline(entries, assessment);
+    expect(timeline.riskDate).toBe("2026-08-05");
+    expect(timeline.buckets[0].riskLevel).toBe("critical");
+  });
+
+  it("a transfer is not suggested for an unknown-only shortfall", () => {
+    const assessment = assessCapacity(
+      [requirement({ headcount: 2 })],
+      supply({
+        workers: [
+          unknownWorker("u1"),
+          worker({
+            workerId: "busy",
+            plannedCommitments: [{ startDate: "2026-08-01", endDate: "2026-08-30" }],
+          }),
+        ],
+      }),
+      { entries },
+    );
+    // Shortfall 2 on what was read, 1 unknown → proven 1: transfer stays.
+    expect(
+      recommendActions(assessment).some((a) => a.type === "transfer_from_project"),
+    ).toBe(true);
+    const onlyUnknown = assessCapacity(
+      [requirement({ headcount: 1 })],
+      supply({
+        workers: [
+          unknownWorker("u1"),
+          worker({
+            workerId: "busy",
+            plannedCommitments: [{ startDate: "2026-08-01", endDate: "2026-08-30" }],
+          }),
+        ],
+      }),
+      { entries },
+    );
+    expect(
+      recommendActions(onlyUnknown).some((a) => a.type === "transfer_from_project"),
+    ).toBe(false);
+  });
+});
+
+describe("brigade gaps follow the same unknown rule", () => {
+  const entries = [entry()];
+
+  it("members whose availability is unknown are unknown brigade capacity, not a reason to complete it", () => {
+    const assessment = assessCapacity(
+      [requirement({ headcount: 2, teamShape: "brigade" })],
+      supply({
+        workers: [
+          worker({ workerId: "a", brigadeIds: ["b1"] }),
+          worker({ workerId: "u", availabilityStatus: null, brigadeIds: ["b1"] }),
+        ],
+        brigades: [{ brigadeId: "b1", memberWorkerIds: ["a", "u"] }],
+      }),
+      { entries },
+    );
+    const gap = assessment.requirements[0].brigadeGap!;
+    expect(gap.matchedWorkerIds).toEqual(["a"]);
+    expect(gap.unknownWorkerIds).toEqual(["u"]);
+    expect(recommendActions(assessment).some((a) => a.type === "form_brigade")).toBe(
+      false,
+    );
+  });
+
+  it("members whose fit is unknown (skills source did not answer) are unknown too", () => {
+    const assessment = assessCapacity(
+      [requirement({ headcount: 2, teamShape: "brigade", professionSlug: null })],
+      supply({
+        workers: [
+          worker({ workerId: "a", brigadeIds: ["b1"] }),
+          worker({
+            workerId: "f",
+            skills: [],
+            professions: [],
+            skillsKnown: false,
+            brigadeIds: ["b1"],
+          }),
+        ],
+        brigades: [{ brigadeId: "b1", memberWorkerIds: ["a", "f"] }],
+      }),
+      { entries },
+    );
+    expect(assessment.requirements[0].brigadeGap!.unknownWorkerIds).toEqual(["f"]);
+    expect(recommendActions(assessment).some((a) => a.type === "form_brigade")).toBe(
+      false,
+    );
+  });
+
+  it("a brigade still short after counting unknown members is still a reason", () => {
+    const assessment = assessCapacity(
+      [requirement({ headcount: 3, teamShape: "brigade" })],
+      supply({
+        workers: [
+          worker({ workerId: "a", brigadeIds: ["b1"] }),
+          worker({ workerId: "u", availabilityStatus: null, brigadeIds: ["b1"] }),
+        ],
+        brigades: [{ brigadeId: "b1", memberWorkerIds: ["a", "u"] }],
+      }),
+      { entries },
+    );
+    expect(recommendActions(assessment).some((a) => a.type === "form_brigade")).toBe(
+      true,
+    );
+  });
+});
+
+describe("a worker already on the assessed project is not a transfer candidate", () => {
+  const projectEntry = entry({ id: "project:p1", source: "project", sourceId: "p1" });
+  const projectRequirement = requirement({
+    id: "project:p1#crew#concrete_worker",
+    entryId: "project:p1",
+    headcount: 2,
+  });
+  const committed = (projectId: string) =>
+    worker({
+      plannedCommitments: [
+        { startDate: "2026-08-01", endDate: "2026-08-30", projectId },
+      ],
+    });
+
+  it("commitment on THIS project → covers it, no transfer", () => {
+    const assessment = assessCapacity(
+      [projectRequirement],
+      supply({ workers: [committed("p1")] }),
+      { entries: [projectEntry] },
+    );
+    const rc = assessment.requirements[0];
+    expect(rc.matchedWorkerIds).toEqual(["w1"]);
+    expect(rc.busyMatchedWorkerIds).toEqual([]);
+    expect(
+      recommendActions(assessment).some((a) => a.type === "transfer_from_project"),
+    ).toBe(false);
+  });
+
+  it("the same via a supply assignment carrying the project id", () => {
+    const assessment = assessCapacity(
+      [projectRequirement],
+      supply({
+        workers: [worker()],
+        assignments: [
+          { workerId: "w1", startDate: "2026-08-01", endDate: "2026-08-30", projectId: "p1" },
+        ],
+      }),
+      { entries: [projectEntry] },
+    );
+    expect(assessment.requirements[0].busyMatchedWorkerIds).toEqual([]);
+  });
+
+  it("commitment on ANOTHER project → transfer is suggested", () => {
+    const assessment = assessCapacity(
+      [projectRequirement],
+      supply({ workers: [committed("p2")] }),
+      { entries: [projectEntry] },
+    );
+    expect(assessment.requirements[0].busyMatchedWorkerIds).toEqual(["w1"]);
+    expect(
+      recommendActions(assessment).some((a) => a.type === "transfer_from_project"),
+    ).toBe(true);
+  });
+
+  it("unknown availability + commitment only on THIS project → unknown, not busy", () => {
+    const assessment = assessCapacity(
+      [projectRequirement],
+      supply({
+        workers: [
+          worker({
+            availabilityStatus: null,
+            plannedCommitments: [
+              { startDate: "2026-08-01", endDate: "2026-08-30", projectId: "p1" },
+            ],
+          }),
+        ],
+      }),
+      { entries: [projectEntry] },
+    );
+    const rc = assessment.requirements[0];
+    expect(rc.busyMatchedWorkerIds).toEqual([]);
+    expect(rc.unknownAvailabilityWorkerIds).toEqual(["w1"]);
+  });
+});

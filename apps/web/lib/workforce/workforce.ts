@@ -20,6 +20,7 @@ import {
 } from "@/lib/workforce/future-work-model";
 import type {
   BrigadeInput,
+  CommitmentRange,
   WorkerAssignmentInput,
   WorkerCapacityInput,
 } from "@/lib/workforce/capacity-model";
@@ -292,6 +293,7 @@ async function readAssignments(
       workerId: r.workerId,
       startDate: dates?.start ?? null,
       endDate: dates?.end ?? null,
+      projectId: r.projectId,
     });
   }
   return {
@@ -454,9 +456,8 @@ async function readWorkerCertificates(
 ): Promise<{ state: WorkforceSourceState; byWorker: Map<string, string[]> }> {
   const byWorker = new Map<string, string[]>();
   if (workerIds.length === 0) return { state: { status: "ok", count: 0 }, byWorker };
-  // RLS shows worker_documents only to the worker and to admins, so for a
-  // manager this read is per-worker incomplete; getWorkforce marks those
-  // workers' certificates unknown (ownerOnlySourceVisible).
+  // This read can be per-worker incomplete for the caller; getWorkforce
+  // marks such workers' certificates unknown (ownerOnlySourceVisible).
   const res = await asAny(supabase)
     .from("worker_documents")
     .select("worker_id, document_type_slug, status")
@@ -596,14 +597,10 @@ export function skillsComplete(
 }
 
 /**
- * Two worker detail sources are readable ONLY by the worker themself or a
- * platform admin (RLS, verified on production 2026-12-04):
- * `worker_documents` (certificates) and `profile_skill_claims` (confirmed
- * skill claims). A company manager reading them for an employee gets an
- * empty answer that says nothing about the employee, so that worker's
- * certificate and skill answers are unknown for this caller — never a
- * proven miss (SEP-7). Readable sources (worker_skills, worker_professions,
- * worker_languages use can_view_worker) are unaffected.
+ * Certificates and confirmed skill claims are not visible to every caller
+ * who can see the worker. Where they are not, an empty answer says nothing
+ * about the worker, so that worker's certificate and skill answers are
+ * unknown for this caller — never a proven miss (SEP-7).
  */
 export function ownerOnlySourceVisible(input: {
   readonly callerId: string;
@@ -614,15 +611,10 @@ export function ownerOnlySourceVisible(input: {
   return input.workerProfileId !== null && input.workerProfileId === input.callerId;
 }
 
-/** Whether the caller is a platform admin — the same dual signal as SQL
- *  `is_admin()` (`deriveIsAdmin`), composed from the request-cached session
- *  profile and the request-cached active role rows the dashboard shell and
- *  page gate already read, so it adds no read of its own. One known
- *  difference: SQL also accepts an INACTIVE `profile_roles` admin row, which
- *  the cached read leaves out. That can only make this answer "not admin"
- *  where RLS says admin — owner-only sources then read as unknown, never as
- *  a miss and never as a leak. Unanswered = not admin, the same cautious
- *  reading: owner-only sources then count as not visible. */
+/** Whether the caller is a platform admin (`deriveIsAdmin`), from the
+ *  request-cached session profile and active role rows, so it adds no read
+ *  of its own. Any doubt or failure answers "not admin": those sources then
+ *  read as unknown, never as a miss. */
 async function readCallerIsAdmin(
   supabase: SupabaseClient,
   userId: string,
@@ -705,21 +697,21 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
     }
   }
 
-  const commitmentsByWorker = new Map<
-    string,
-    { startDate: string; endDate: string | null }[]
-  >();
+  const commitmentsByWorker = new Map<string, CommitmentRange[]>();
   for (const a of assignmentRead.assignments) {
     if (!a.startDate) continue;
     const list = commitmentsByWorker.get(a.workerId) ?? [];
-    list.push({ startDate: a.startDate, endDate: a.endDate });
+    list.push({
+      startDate: a.startDate,
+      endDate: a.endDate,
+      projectId: a.projectId ?? null,
+    });
     commitmentsByWorker.set(a.workerId, list);
   }
 
   const workers: WorkerCapacityInput[] = workersRead.rows.map((w) => {
-    // worker_documents and profile_skill_claims are owner/admin-only under
-    // RLS: for anyone else's worker an empty read is "not visible to this
-    // caller", never "has none".
+    // Where certificates and skill claims are not visible to this caller, an
+    // empty read is "not visible", never "has none".
     const ownerOnlyVisible = ownerOnlySourceVisible({
       callerId: user.id,
       callerIsAdmin,

@@ -563,14 +563,17 @@ describe("planningActionEmptyState", () => {
   it("no recommendation and nothing unknown → nothing needs action", () => {
     expect(planningActionEmptyState({ primaryAction: null, totals: totals(0) })).toBe("none");
   });
-  it("the planning page uses it before the all-clear line", () => {
+  it("the planning page shows the all-clear only when nothing is unknown, and never repeats the summary's unknown line", () => {
     const page = readFileSync(
       join(__dirname, "../../app/[locale]/dashboard/company/planning/page.tsx"),
       "utf8",
     );
-    const unknownAt = page.indexOf('planningActionEmptyState(view) === "unknown"');
-    expect(unknownAt).toBeGreaterThan(-1);
-    expect(page.indexOf('t("action.none")')).toBeGreaterThan(unknownAt);
+    const noneAt = page.indexOf('planningActionEmptyState(view) === "none"');
+    expect(noneAt).toBeGreaterThan(-1);
+    expect(page.indexOf('t("action.none")')).toBeGreaterThan(noneAt);
+    // The unknown-capacity line renders once (the summary), never again in
+    // the action panel (decision 0032).
+    expect(page.split('t("summary.unknownCapacity"').length - 1).toBe(1);
   });
   it("a recommendation → no empty state", () => {
     expect(
