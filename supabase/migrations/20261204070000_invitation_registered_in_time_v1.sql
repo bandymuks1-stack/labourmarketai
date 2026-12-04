@@ -29,23 +29,12 @@
 -- OWNER DECISION (2026-12-04): the 90-day revival limit is approved as a
 -- business rule, for eligible invitations only (not a blanket extension).
 --
--- OWNER DECISION PENDING (review round 8) - the Google branch of the proof:
---   SCENARIO: a partner sends a referral to a MISTYPED address
---   ann.smiht@gmail.com (no such Google account exists). While the referral
---   is live, someone opens a LabourMarket.ai account with Google under their
---   own address, e.g. other.person@gmail.com, then renames that Google
---   account to the free address ann.smiht@gmail.com and signs in again. The
---   account was created after the invitation and its first Google identity
---   (created before the lapse) now carries the invited address, verified, so
---   the rule treats it as registered in time: after the lapse, and within the
---   90-day window, it sees the partner's declared context and can accept the
---   referral meant for Ann. No stored column tells this rename apart.
---   CHOICE: (a) keep the Google branch with this residual risk (a person who
---   signed up with Google during the invitation window and never did the
---   separate mailbox proof is revived), or (b) require the mailbox proof
---   (email_verifications_v1 before the lapse) for Google accounts too -
---   removes the risk; such a person is then not revived. This migration
---   ships (a); (b) is deleting the second argument of least() in the rule.
+-- OWNER DECISION PENDING (review round 8) - residual identity-proof case of
+--   the Google branch: owner decision pending (details in the private owner
+--   channel). Options: (a) keep the Google branch, or (b) require the
+--   mailbox proof (email_verifications_v1 before the lapse) for Google
+--   accounts too. This migration ships (a); (b) is deleting the second
+--   argument of least() in the rule.
 --
 -- THE RULE - `invitation_registered_in_time_v1(invitation)`, true only when
 -- ALL hold for the CALLER:
@@ -96,13 +85,8 @@
 --     account created on/after the invitation (u.created_at >= i.created_at);
 --     an older account needs the mailbox proof. An account opened after the
 --     invitation under a Gmail address that existed then is that address's
---     one lifetime holder. RESIDUAL RISK - see OWNER DECISION PENDING
---     below: an account opened AFTER the invitation under another Gmail
---     address and renamed to the mistyped one is indistinguishable by any
---     stored column. No reliable column narrows this further:
---     auth.identities.updated_at moves at every sign-in (identity_data is
---     rewritten), and auth.users.email_confirmed_at is not documented as
---     re-stamped by a provider-side rename. A Google Workspace domain (whose admin can rename or reissue
+--     one lifetime holder. Residual case: see OWNER DECISION PENDING
+--     above. A Google Workspace domain (whose admin can rename or reissue
 --     a mailbox) and every LinkedIn identity need the mailbox proof instead.
 --     TRADE-OFF: a person on such a domain who signed up with the provider
 --     and never completed the e-mail proof before the lapse is not revived.

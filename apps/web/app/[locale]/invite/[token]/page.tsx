@@ -22,7 +22,9 @@ import {
   isAgencyClientInvitation,
   maskEmail,
   tokenInvitationLapsed,
+  answeredBySamePartner,
 } from "@/lib/invitations/model";
+import { listInvitationsForMe } from "@/lib/invitations/network";
 import { invitationRegisteredInTime } from "@/lib/onboarding/invited-worker-context";
 import { ReferralContextReview } from "@/components/app/referral-context-review";
 import { loadReferralReviewLabels } from "@/lib/invitations/referral-review-labels";
@@ -483,6 +485,17 @@ export default async function InvitePage({
           : status === "accepted" && maxUses > 1
             ? "exhausted"
             : status;
+  // ANSWERED BY THE SAME PARTNER (review round 10): a live referral from a
+  // partner whose OTHER referral this person already accepted can only answer
+  // same_partner_already_accepted. The page says so, as the incoming list
+  // does (answeredBySamePartner over the same read, list_invitations_for_me_v1
+  // `same_source_accepted`), and offers no Accept.
+  let answeredByPartner = false;
+  if (!closed && preview.invitation_id && preview.external_source_slug) {
+    const mine = await listInvitationsForMe();
+    const row = mine.status === "ok" ? mine.items.find((i) => i.id === preview.invitation_id) : undefined;
+    answeredByPartner = row ? answeredBySamePartner(row) : false;
+  }
   const relationshipSlug = preview.relationship_slug ?? null;
   const showReviewNotice =
     !closed &&
@@ -498,7 +511,10 @@ export default async function InvitePage({
   const declaredFreeText = splitWrittenProfessions(
     (preview.declared_context as { freeText?: unknown } | null)?.freeText,
   ).rest;
-  const safeNotice = notice && NOTICES.has(notice) ? notice : null;
+  const safeNotice =
+    notice && NOTICES.has(notice) && !(answeredByPartner && notice === "same_partner_already_accepted")
+      ? notice
+      : null;
   const isDemand = preview.invitation_type === "invite_to_demand";
   // THE AGENCY'S CONNECTION INVITATION (2026-09-24). Accepting it here only
   // records the answer; the connection itself is confirmed on the partners
@@ -679,6 +695,23 @@ export default async function InvitePage({
             {t("toDashboard")}
           </Link>
         </div>
+      ) : answeredByPartner ? (
+        <div className="flex flex-col gap-3">
+          <p
+            role="status"
+            className="rounded-md border border-ink-600 bg-ink-800/40 p-4 text-sm text-text-secondary"
+            data-testid="invite-same-partner-answered"
+          >
+            {t("notices.same_partner_already_accepted")}
+          </p>
+          <Link
+            href="/dashboard"
+            className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+            data-testid="invite-same-partner-dashboard"
+          >
+            {t("toDashboard")}
+          </Link>
+        </div>
       ) : addressedToOther ? (
         <div
           role="status"
@@ -743,7 +776,7 @@ export default async function InvitePage({
         />
       )}
 
-      {!closed && (
+      {!closed && !answeredByPartner && (
         <p className="text-meta text-text-muted">
           {t("expiresNote", {
             date: formatUtcDate(preview.expires_at, locale) ?? "—",

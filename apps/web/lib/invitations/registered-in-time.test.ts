@@ -664,10 +664,41 @@ describe("revoke within the revival window, previous_status under the lock (revi
   });
 });
 
-describe("the Google branch residual is an owner decision (review round 8)", () => {
-  it("the header names the scenario and both choices", () => {
+describe("the Google branch residual is an owner decision (review rounds 8 and 10)", () => {
+  it("the header names the pending decision and both choices", () => {
     expect(MIGRATION).toContain("OWNER DECISION PENDING (review round 8)");
-    expect(MIGRATION).toMatch(/\(a\) keep the Google branch with this residual risk/);
-    expect(MIGRATION).toMatch(/\(b\) require the mailbox proof/);
+    expect(MIGRATION).toMatch(/\(a\) keep the Google branch/);
+    expect(MIGRATION).toMatch(/\(b\) require the\s+(--\s+)?mailbox proof/);
+  });
+
+  it("the public file carries no walkthrough of the residual case (round 10: private owner channel)", () => {
+    expect(MIGRATION).toMatch(/details in the private\s+(--\s+)?owner/);
+    expect(MIGRATION).not.toMatch(/SCENARIO:/);
+    expect(MIGRATION).not.toMatch(/smiht|other\.person@/);
+    expect(MIGRATION).not.toMatch(/renamed to the mistyped one/);
+  });
+});
+
+describe("a live referral answered by the same partner on the invite page (review round 10)", () => {
+  const page = read("app/[locale]/invite/[token]/page.tsx");
+
+  it("the page decides it with the list's helper over the list's read, for this invitation only", () => {
+    expect(page).toMatch(/import \{ listInvitationsForMe \} from "@\/lib\/invitations\/network"/);
+    expect(page).toMatch(/mine\.items\.find\(\(i\) => i\.id === preview\.invitation_id\)/);
+    expect(page).toMatch(/answeredByPartner = row \? answeredBySamePartner\(row\) : false/);
+  });
+
+  it("it renders the same_partner_already_accepted notice and no Accept", () => {
+    const start = page.indexOf(") : answeredByPartner ? (");
+    const end = page.indexOf(") : addressedToOther ? (");
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const branch = page.slice(start, end);
+    expect(branch).toContain('t("notices.same_partner_already_accepted")');
+    expect(branch).toContain("invite-same-partner-answered");
+    expect(branch).not.toMatch(/acceptInviteFormAction|invite-accept/);
+    // It comes before the open-invitation branch that holds the Accept form.
+    expect(start).toBeLessThan(page.indexOf('data-testid="invite-accept"'));
+    expect(page).toMatch(/\{!closed && !answeredByPartner && \(/);
   });
 });
