@@ -5,6 +5,7 @@ import { getRequirements, READINESS_COUNTRIES, READINESS_SCOPES } from "./index"
 import {
   acceptCountryReading,
   introducesNumbers,
+  stepMatchesRow,
   buildCountryReadingPayload,
   type CountryReadingPayload,
 } from "./readiness-reading";
@@ -154,7 +155,7 @@ describe("what is shown: no number the cited rows do not hold", () => {
     return {
       ...p,
       sourceRecords: p.sourceRecords.map((r, i) =>
-        i === 0 ? { ...r, statement: "Notify before work starts; keep records for 2 years (€1,500 fine)." } : r,
+        i === 0 ? { ...r, statement: `${r.statement}: notify before work starts; keep records for 2 years (€1,500 fine).` } : r,
       ),
     };
   }
@@ -203,12 +204,135 @@ describe("what is shown: no number the cited rows do not hold", () => {
   });
 });
 
+describe("what is shown: a number's evidence is the row's words, never its key", () => {
+  it("the \"1\" in the key a1_certificate does not ground an invented \"1 day\"", () => {
+    const p = payload();
+    const a1 = p.sourceRecords.find((r) => r.ref === "a1_certificate");
+    expect(a1, "fixture: NL worker_posted carries the A1 row").toBeDefined();
+    const env = envelopeFor(p);
+    env.data.steps = [{ ref: "a1_certificate", step: "Apply for the A1 at least 1 day before travel." }];
+    expect(acceptCountryReading(env, p)).toEqual({ ok: false, reason: "unsourced" });
+    // Naming the A1 itself carries no number.
+    env.data.steps = [{ ref: "a1_certificate", step: "Apply for the A1 certificate before travel." }];
+    expect(acceptCountryReading(env, p).ok).toBe(true);
+  });
+
+  it("a thousands-grouped amount is ONE number: €1,500 in the row does not ground €500", () => {
+    const p = payload();
+    const first = p.sourceRecords[0];
+    const withFine = {
+      ...p,
+      sourceRecords: p.sourceRecords.map((r, i) => (i === 0 ? { ...r, statement: "The fine is up to €1,500." } : r)),
+    };
+    for (const step of ["The fine is €500.", "The fine is €1."]) {
+      const env = envelopeFor(withFine);
+      env.data.steps = [{ ref: first.ref, step }];
+      expect(acceptCountryReading(env, withFine), step).toEqual({ ok: false, reason: "unsourced" });
+    }
+    for (const step of ["The fine is €1,500.", "The fine is 1 500 €.", "The fine: 1.500 €.", "Fine: 1500 EUR."]) {
+      const env = envelopeFor(withFine);
+      env.data.steps = [{ ref: first.ref, step }];
+      expect(acceptCountryReading(env, withFine).ok, step).toBe(true);
+    }
+  });
+
+  it("a Latvian year written \"2026. gada\" is a number to check, not a list marker", () => {
+    const p = payload();
+    const env = envelopeFor(p);
+    env.data.steps = [{ ref: p.sourceRecords[0].ref, step: "2026. gada 1. janvārī paziņojums kļūst obligāts." }];
+    expect(acceptCountryReading(env, p)).toEqual({ ok: false, reason: "unsourced" });
+  });
+});
+
 describe("introducesNumbers", () => {
+  it("whole tokens: thousands separators join, identifiers are not numbers", () => {
+    expect(introducesNumbers("€500", ["€1,500"])).toBe(true);
+    expect(introducesNumbers("1 day", ["a1_certificate"])).toBe(true);
+    expect(introducesNumbers("1 day", ["A1 certificate"])).toBe(true);
+    expect(introducesNumbers("1 500 €", ["1,500"])).toBe(false);
+    expect(introducesNumbers("2026-01-01", ["from 1 January 2026"])).toBe(false);
+  });
+
+  it("only a 1-2 digit list marker at line start is stripped, never a year or an ordinal date", () => {
+    expect(introducesNumbers("2026. gada", [])).toBe(true);
+    expect(introducesNumbers("5. Mai ist die Frist", [])).toBe(true);
+    expect(introducesNumbers("5. Mai ist die Frist", ["bis zum 5. Mai"])).toBe(false);
+    expect(introducesNumbers("1. Keep the records", [])).toBe(false);
+    expect(introducesNumbers("3. Keep the records", [], 3)).toBe(false);
+    expect(introducesNumbers("1. First\n2. Second", [])).toBe(false);
+    expect(introducesNumbers("12) Notify", [])).toBe(false);
+    expect(introducesNumbers("123) Notify", [])).toBe(true);
+  });
+
   it("compares digit runs, ignores leading zeros and a list number", () => {
     expect(introducesNumbers("Within 8 days", ["8 dienos"])).toBe(false);
     expect(introducesNumbers("On 01.05", ["1 May (5)"])).toBe(false);
     expect(introducesNumbers("2) Ask for the A1", ["a1_certificate"])).toBe(false);
     expect(introducesNumbers("Within 9 days", ["8 dienos"])).toBe(true);
     expect(introducesNumbers("No numbers here", [])).toBe(false);
+  });
+});
+
+describe("what is shown: each step says what its cited row says (doctrine §7.2 waiver condition)", () => {
+  const A1 =
+    "For posted workers staying insured in their home country, the A1 portable document proves the applicable social-security legislation.";
+  const LT_A1 =
+    "Komandiruotiems darbuotojams, kurie lieka apdrausti savo šalyje, A1 pažyma įrodo taikomus socialinio draudimo teisės aktus.";
+
+  function withStatement(statement: string): CountryReadingPayload {
+    const p = payload();
+    return {
+      ...p,
+      sourceRecords: p.sourceRecords.map((r) => (r.ref === "a1_certificate" ? { ...r, statement } : r)),
+    };
+  }
+
+  function stepVerdict(p: CountryReadingPayload, step: string) {
+    const env = envelopeFor(p);
+    env.data.steps = [{ ref: "a1_certificate", step }];
+    return acceptCountryReading(env, p);
+  }
+
+  it("a legitimate paraphrase is accepted (en and lt)", () => {
+    expect(
+      stepVerdict(withStatement(A1), "Get the A1 portable document so your home country's social security stays applicable.").ok,
+    ).toBe(true);
+    expect(stepVerdict(withStatement(LT_A1), "Gaukite A1 pažymą: ji įrodo, kad liekate apdraustas savo šalies socialiniu draudimu.").ok).toBe(true);
+  });
+
+  it("an invented obligation voids the reading", () => {
+    for (const step of [
+      "Posted workers must carry the A1 portable document at all times.",
+      "The A1 portable document is mandatory for every posted worker.",
+    ]) {
+      expect(stepVerdict(withStatement(A1), step), step).toEqual({ ok: false, reason: "unsourced" });
+    }
+    expect(stepVerdict(withStatement(LT_A1), "Komandiruoti darbuotojai privalo turėti A1 pažymą.")).toEqual({
+      ok: false,
+      reason: "unsourced",
+    });
+  });
+
+  it("an invented deadline or sanction voids the reading", () => {
+    for (const step of [
+      "Request the A1 portable document within a week of the posting.",
+      "Without the A1 portable document the employer gets a fine.",
+      "Apply for the A1 portable document before the deadline.",
+    ]) {
+      expect(stepVerdict(withStatement(A1), step), step).toEqual({ ok: false, reason: "unsourced" });
+    }
+  });
+
+  it("a step about something else than its row voids the reading", () => {
+    expect(stepVerdict(withStatement(A1), "Register the company with the tax office.")).toEqual({
+      ok: false,
+      reason: "unsourced",
+    });
+  });
+
+  it("an obligation word the row itself uses may be repeated", () => {
+    const row = ["The employer must notify the labour inspectorate before the posting starts."];
+    expect(stepMatchesRow("Notify the labour inspectorate before the posting: the employer must do it.", row)).toBe(true);
+    expect(stepMatchesRow("Notify the labour inspectorate within a week.", row)).toBe(false);
   });
 });

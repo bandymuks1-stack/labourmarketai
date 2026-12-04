@@ -435,12 +435,16 @@ describe("Gemini grants need the owner's paid-tier confirmation (owner 2026-10-1
 });
 
 describe("owner decision 2026-12-04: Cloudflare AI for the country requirements reading ONLY", () => {
-  // "Leidžiu Cloudflare AI naudoti šalies reikalavimų paaiškinimui, jeigu
-  // perduodami tik tam reikalingi neasmeniniai reikalavimų duomenys. Neleidžiu
-  // šio leidimo automatiškai išplėsti kitoms AI užduotims. CV nuskaitymui,
-  // asmens duomenų perdavimui ir darbų apimties normalizavimui reikalingas
-  // atskiras duomenų apimties bei saugumo įvertinimas."
+  // Decision 0035 (owner chat 2026-12-04): non-personal requirement rows for
+  // the country reading only; not extended to any other AI task; off until the
+  // owner sets AI_COUNTRY_READING_ENABLED=true after the legal confirmation.
   // Asserted against the SHIPPED table and the SHIPPED Cloudflare profile.
+  beforeAll(() => {
+    process.env.AI_COUNTRY_READING_ENABLED = "true";
+  });
+  afterAll(() => {
+    delete process.env.AI_COUNTRY_READING_ENABLED;
+  });
   const task = "derive_workforce_requirements";
   const s = sensitivityForTask(task);
   const profile = (id: string) => AI_PROVIDER_PROFILES.find((p) => p.id === id)!;
@@ -509,5 +513,29 @@ describe("owner decision 2026-12-04: Cloudflare AI for the country requirements 
   it("revocable: without the row Cloudflare is refused again", () => {
     const revoked = AI_EGRESS_GRANTS.filter((g) => !g.tasks?.includes(task));
     expect(egressPermitted(cloudflare, s, revoked, task).permitted).toBe(false);
+  });
+
+  it("KILL SWITCH, default off: the row answers only while AI_COUNTRY_READING_ENABLED is exactly \"true\"", () => {
+    const row = AI_EGRESS_GRANTS.find((g) => g.tasks?.includes(task))!;
+    expect(row.requiresEnvFlag).toBe("AI_COUNTRY_READING_ENABLED");
+    expect(egressGrantFor("cloudflare", AI_EGRESS_GRANTS, task, {})).toBeNull();
+    expect(egressGrantFor("cloudflare", AI_EGRESS_GRANTS, task, { AI_COUNTRY_READING_ENABLED: "1" })).toBeNull();
+    expect(egressGrantFor("cloudflare", AI_EGRESS_GRANTS, task, { AI_COUNTRY_READING_ENABLED: "false" })).toBeNull();
+    expect(egressGrantFor("cloudflare", AI_EGRESS_GRANTS, task, { AI_COUNTRY_READING_ENABLED: "true" })).toBe(row);
+    // The switch never touches the other Cloudflare row.
+    expect(egressGrantFor("cloudflare", AI_EGRESS_GRANTS, "propose_conversation_intent", {})).not.toBeNull();
+    delete process.env.AI_COUNTRY_READING_ENABLED;
+    try {
+      expect(egressPermitted(cloudflare, s, AI_EGRESS_GRANTS, task).permitted).toBe(false);
+    } finally {
+      process.env.AI_COUNTRY_READING_ENABLED = "true";
+    }
+  });
+
+  it("the env schema defaults the switch off", () => {
+    const src = readFileSync(join(__dirname, "..", "env.ts"), "utf8");
+    expect(src).toMatch(/AI_COUNTRY_READING_ENABLED: z\.enum\(\["true", "false"\]\)\.default\("false"\)/);
+    const action = readFileSync(join(__dirname, "..", "country-readiness", "readiness-reading-actions.ts"), "utf8");
+    expect(action).toMatch(/if \(!grantEnvFlagOn\(COUNTRY_READING_FLAG\)\) return \{ status: "off", reason: "ai_off" \}/);
   });
 });

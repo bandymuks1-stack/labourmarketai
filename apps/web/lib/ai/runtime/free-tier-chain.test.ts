@@ -407,8 +407,21 @@ describe("egress: free tiers receive PUBLIC payloads only", () => {
     expect(egressPermitted(p("cloudflare"), "SENSITIVE_FREE_TEXT", revoked, task).permitted).toBe(false);
   });
 
+  it("the country reading is refused everywhere while its switch is off (the default)", async () => {
+    const task = "derive_workforce_requirements";
+    vi.stubEnv("AI_COUNTRY_READING_ENABLED", "");
+    const r = await dispatchAiCompletion(
+      { ...marketRequest(), agentKey: "country_readiness" },
+      cfg(),
+      chainFor(task),
+    );
+    expect(r.status).not.toBe("ok");
+    expect(calls).toEqual([]);
+  });
+
   it("the country reading (owner decision 2026-12-04) reaches Cloudflare ONLY, never Mistral or Groq", async () => {
     const task = "derive_workforce_requirements";
+    vi.stubEnv("AI_COUNTRY_READING_ENABLED", "true");
     const r = await dispatchAiCompletion(
       { ...marketRequest(), agentKey: "country_readiness" },
       cfg(),

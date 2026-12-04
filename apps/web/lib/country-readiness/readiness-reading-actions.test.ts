@@ -55,6 +55,18 @@ beforeEach(() => {
   limitedMock.mockReturnValue({ limited: false });
   getUserMock.mockReset();
   getUserMock.mockResolvedValue({ data: { user: { id: "u-1" } }, error: null });
+  vi.stubEnv("AI_COUNTRY_READING_ENABLED", "true");
+});
+
+describe("the kill switch (decision 0035)", () => {
+  it("off by default: ai_off, and neither the runtime nor auth is touched", async () => {
+    for (const value of ["", "false", "1"]) {
+      vi.stubEnv("AI_COUNTRY_READING_ENABLED", value);
+      expect(await explainCountryReadiness("NL", "worker_posted", "en"), value).toEqual({ status: "off", reason: "ai_off" });
+    }
+    expect(runAiAgentMock).not.toHaveBeenCalled();
+    expect(getUserMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("the runtime outcome → what the reader sees", () => {

@@ -354,8 +354,8 @@ describe("the classes the gate names have not moved", () => {
     // from the agent key. So the grant covers exactly the agents mapped to
     // `derive_workforce_requirements`. A second agent mapped here (project
     // scope, a person's documents, ...) would inherit the Cloudflare grant
-    // without an owner decision — the owner refused that ("Neleidžiu šio
-    // leidimo automatiškai išplėsti kitoms AI užduotims"). Map it to its own
+    // without an owner decision — the owner ruled that out (decision 0035:
+    // not extended to any other AI task). Map it to its own
     // task, or bring a new owner decision and scope the grant narrower.
     const agents = (Object.keys(AGENT_TASK_TYPES) as AiAgentKey[]).filter(
       (a) => AGENT_TASK_TYPES[a] === "derive_workforce_requirements",

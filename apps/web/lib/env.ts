@@ -164,6 +164,9 @@ const schema = z.object({
   LIBRETRANSLATE_URL: z.string().optional(),
   LIBRETRANSLATE_API_KEY: z.string().optional(),
   AI_CLOUDFLARE_ENABLED: z.enum(["true", "false"]).default("false"),
+  // Country requirements reading on Cloudflare (decision 0035). Off until the
+  // owner confirms the Cloudflare DPA / transfer mechanism.
+  AI_COUNTRY_READING_ENABLED: z.enum(["true", "false"]).default("false"),
   CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
   CLOUDFLARE_API_TOKEN: z.string().optional(),
   // ── Free API tiers (2026-10-25; ALL OFF by default) ─────────────────────────
@@ -279,6 +282,7 @@ const parsed = schema.safeParse({
   LIBRETRANSLATE_URL: process.env.LIBRETRANSLATE_URL,
   LIBRETRANSLATE_API_KEY: process.env.LIBRETRANSLATE_API_KEY,
   AI_CLOUDFLARE_ENABLED: process.env.AI_CLOUDFLARE_ENABLED,
+  AI_COUNTRY_READING_ENABLED: process.env.AI_COUNTRY_READING_ENABLED,
   CLOUDFLARE_ACCOUNT_ID: process.env.CLOUDFLARE_ACCOUNT_ID,
   CLOUDFLARE_API_TOKEN: process.env.CLOUDFLARE_API_TOKEN,
   AI_MISTRAL_ENABLED: process.env.AI_MISTRAL_ENABLED,

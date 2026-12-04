@@ -114,7 +114,26 @@ export interface AiEgressGrant {
    * names the terms read and when. Absent = the free-tier cap applies as before.
    */
   readonly freeTierTermsVerified?: { readonly terms: string; readonly readOn: string };
+  /**
+   * KILL SWITCH, default off: the grant answers only while this deployment
+   * variable is exactly "true". For a grant the owner approved in principle
+   * but enables only after a legal confirmation (owner 2026-12-04: the country
+   * requirements reading stays off in production until the Cloudflare DPA /
+   * transfer mechanism is confirmed). Absent = no switch.
+   */
+  readonly requiresEnvFlag?: string;
 }
+
+/** The env switch a grant names, read fail-closed: only "true" opens it. */
+export function grantEnvFlagOn(
+  flag: string,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return env[flag] === "true";
+}
+
+/** The switch for the country requirements reading (owner 2026-12-04). */
+export const COUNTRY_READING_FLAG = "AI_COUNTRY_READING_ENABLED";
 
 /** The owner's deployment-level confirmation that the Gemini key is on the
  *  paid tier (billing enabled on its Google project). Absent = not proven. */
@@ -201,13 +220,13 @@ export const AI_EGRESS_GRANTS: readonly AiEgressGrant[] = [
     grantedOn: "2026-11-22",
   },
   {
-    // OWNER DECISION 2026-12-04 — "CLOUDFLARE AI: COUNTRY REQUIREMENTS
-    // READING" (owner, in chat, verbatim): "Leidžiu Cloudflare AI naudoti
-    // šalies reikalavimų paaiškinimui, jeigu perduodami tik tam reikalingi
-    // neasmeniniai reikalavimų duomenys. Neleidžiu šio leidimo automatiškai
-    // išplėsti kitoms AI užduotims. CV nuskaitymui, asmens duomenų perdavimui
-    // ir darbų apimties normalizavimui reikalingas atskiras duomenų apimties
-    // bei saugumo įvertinimas."
+    // OWNER DECISION 2026-12-04 (owner chat 2026-12-04): Cloudflare AI may
+    // explain country requirements when only the non-personal requirement data
+    // that needs is sent. Not extended to any other AI task: CV reading,
+    // personal data and work-scope normalization each need a separate data
+    // scope and security assessment. Off by default (`requiresEnvFlag`): the
+    // owner enables it after the Cloudflare DPA / transfer mechanism is
+    // confirmed (docs/DECISIONS/0035-country-reading-direct-ai-explanation.md).
     // Scope: the country readiness plain-language reading (registry row
     // 10.11). `derive_workforce_requirements` is reached ONLY through the
     // `country_readiness` agent (AGENT_TASK_TYPES; pinned in
@@ -219,10 +238,12 @@ export const AI_EGRESS_GRANTS: readonly AiEgressGrant[] = [
     // Ceiling LOW_RISK_PROJECT_DATA = the task's own class, and the free-tier
     // cap, so no free-tier terms override is claimed. Every other task
     // (extract_cv, normalize_work_scope, …) stays refused for Cloudflare by the
-    // `tasks` scope. Off at once: AI_CLOUDFLARE_ENABLED=false, or delete this row.
+    // `tasks` scope. Off: AI_COUNTRY_READING_ENABLED unset (the default),
+    // AI_CLOUDFLARE_ENABLED=false, or delete this row.
     provider: "cloudflare",
     maxSensitivity: "LOW_RISK_PROJECT_DATA",
     tasks: ["derive_workforce_requirements"],
+    requiresEnvFlag: COUNTRY_READING_FLAG,
     basis:
       "Owner decision 2026-12-04 (CLOUDFLARE AI: COUNTRY REQUIREMENTS READING): non-personal country requirement matrix rows only → plain-language reading; not extended to any other AI task; CV reading, personal data and work-scope normalization need a separate data-scope and security assessment; least-privilege by task; revocable by deleting this row",
     grantedOn: "2026-12-04",
@@ -265,7 +286,8 @@ export function egressGrantFor(
       (g) =>
         g.provider === provider &&
         (!g.tasks || (task !== undefined && g.tasks.includes(task))) &&
-        (!g.requiresPaidTierConfirmation || geminiPaidTierConfirmed(env)),
+        (!g.requiresPaidTierConfirmation || geminiPaidTierConfirmed(env)) &&
+        (!g.requiresEnvFlag || grantEnvFlagOn(g.requiresEnvFlag, env)),
     ) ?? null
   );
 }

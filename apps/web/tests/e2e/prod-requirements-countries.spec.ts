@@ -350,13 +350,15 @@ test("C-4 (8.6). REFUSED: a signed-out visitor is sent to sign in, never shown a
   await ctx.close();
 });
 
-test("C-5 (10.11). the plain-language reading answers with cited steps, and the requirements stay the answer", async ({ browser }) => {
+test("C-5 (10.11). the plain-language reading answers honestly, with cited steps when on, and the requirements stay the answer", async ({ browser }) => {
   // #2765 integrated `country_readiness` as a labelled AI reading AFTER the
-  // sourced matrix. Owner decision 2026-12-04 granted Cloudflare Workers AI
-  // this task on non-personal matrix rows only (data-egress.ts), and the
-  // production runtime is on — so a signed-in reader must get a reading whose
-  // every step cites a matrix row. Any off-state (ai_off, ai_unavailable,
-  // unsourced, rate_limited, ...) is a failure here, named in the message.
+  // sourced matrix. Decision 0035 grants Cloudflare Workers AI this task on
+  // non-personal matrix rows only, behind AI_COUNTRY_READING_ENABLED (off by
+  // default until the owner's legal confirmation). While it is off the reader
+  // must get the named `ai_off` state. Once the owner enables it, the walk is
+  // run with PROD_QA_EXPECT_COUNTRY_READING=1 and then only a reading whose
+  // every step cites a matrix row passes. Any other off-state fails.
+  const expectReading = process.env.PROD_QA_EXPECT_COUNTRY_READING === "1";
   const { ctx, page } = await as(browser, "worker");
   await page.goto("/lt/labour-market/nl");
   const matrix = inMain(page).locator('[data-testid="country-readiness-NL"]');
@@ -372,7 +374,16 @@ test("C-5 (10.11). the plain-language reading answers with cited steps, and the 
   await expect(off.or(result)).toBeVisible({ timeout: 60_000 });
   const reason = (await off.count()) ? await off.getAttribute("data-reason") : "result";
   console.info(`[C-5] reading: ${reason}`);
-  expect(reason, "with AI on the reading answers instead of an off-state").toBe("result");
+  if (!expectReading) {
+    expect(["ai_off", "result"], "the reading names its state: off by its switch, or a cited reading").toContain(reason);
+  } else {
+    expect(reason, "with the reading enabled it answers instead of an off-state").toBe("result");
+  }
+  if (reason !== "result") {
+    expect(await scopes.count(), "the requirements are unchanged by the reading").toBe(before);
+    await ctx.close();
+    return;
+  }
   // Cited: every step names a matrix row and links its official source.
   const steps = result.locator("li[data-cites]");
   const stepCount = await steps.count();
