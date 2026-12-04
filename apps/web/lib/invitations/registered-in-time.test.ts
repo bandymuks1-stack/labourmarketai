@@ -261,7 +261,10 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(helper).toMatch(/and i\.max_uses = 1/);
     expect(helper).toMatch(/and s\.external_source_slug = i\.external_source_slug\)/);
     const list = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.list_invitations_for_me_v1"));
-    expect(list).toMatch(/'same_source_accepted', public\.invitation_same_source_accepted_v1\(i\.id\),/);
+    expect(list).toMatch(/'same_source_accepted', ans\.answered,/);
+    expect(list).toMatch(
+      /cross join lateral \(\s+select public\.invitation_same_source_accepted_v1\(i\.id\) as answered\s+\) ans/,
+    );
   });
 
   it("anon and public get nothing; the re-created functions keep authenticated only", () => {
@@ -328,9 +331,11 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(helper).toMatch(/and al\.action = 'resend_invitation_v1'\s+and al\.payload ->> 'result' = 'link_retired'\)/);
   });
 
-  it("live rows are ordered before the 50-row cap (review round 4)", () => {
+  it("actionable, then live rows are ordered before the 50-row cap (review rounds 4 and 12)", () => {
     const list = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.list_invitations_for_me_v1"));
-    expect(list).toMatch(/order by \(i\.status = 'pending' and i\.expires_at > now\(\)\) desc, i\.created_at desc\s+limit 50/);
+    expect(list).toMatch(
+      /order by ans\.answered asc,\s+\(i\.status = 'pending' and i\.expires_at > now\(\)\) desc,\s+i\.created_at desc\s+limit 50/,
+    );
   });
 
   it("the token door takes the same partner lock before the shared core (review round 4)", () => {
@@ -338,7 +343,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(tokenDoor).toMatch(
       /perform pg_advisory_xact_lock\(\s+hashtextextended\('invitation_partner_accept:' \|\| uid::text \|\| ':' \|\| v_slug, 0\)\);/,
     );
-    expect(tokenDoor).toMatch(/and v_invited = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\) then/);
+    expect(tokenDoor).toMatch(/and v_invited = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\), false\);\s+if v_addressee then/);
     expect(tokenDoor.indexOf("pg_advisory_xact_lock")).toBeLessThan(
       tokenDoor.indexOf("return public.accept_invitation_apply_v2(v_id, uid);"),
     );
@@ -389,7 +394,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
 
 describe("both doors give the same sibling answer (review round 5)", () => {
   const sibling =
-    /if exists \(\s+select 1\s+from public\.invitation_acceptances a\s+join public\.invitations s on s\.id = a\.invitation_id\s+where a\.profile_id = uid\s+and a\.decision = 'accepted'\s+and s\.id <> (p_invitation_id|v_id)\s+and s\.external_source_slug = v_slug\)/;
+    /if (?:v_addressee\s+and )?exists \(\s+select 1\s+from public\.invitation_acceptances a\s+join public\.invitations s on s\.id = a\.invitation_id\s+where a\.profile_id = uid\s+and a\.decision = 'accepted'\s+and s\.id <> (p_invitation_id|v_id)\s+and s\.external_source_slug = v_slug\)/;
   it("by id and by token: another accepted referral from the partner -> same_partner_already_accepted, nothing written", () => {
     const byId = MIGRATION.slice(
       MIGRATION.indexOf("create or replace function public.accept_invitation_by_id_v2"),
@@ -552,6 +557,9 @@ describe("a signed-in eligible person on an expired link can accept it (review r
     );
     const recheck = tokenDoor.indexOf("v_row.token_hash is distinct from v_hash");
     expect(tokenDoor.indexOf("pg_advisory_xact_lock")).toBeLessThan(recheck);
+    // A RETIRED LINK answers not_found, never the partner notice (review round 12):
+    // the sibling answer comes only after the locked token re-check.
+    expect(recheck).toBeLessThan(tokenDoor.indexOf("'same_partner_already_accepted'"));
     expect(recheck).toBeLessThan(tokenDoor.indexOf("v_revived := public.accept_invitation_revival_v1(v_id);"));
     expect(tokenDoor.indexOf("accept_invitation_revival_v1(v_id)")).toBeLessThan(
       tokenDoor.indexOf("return public.accept_invitation_apply_v2(v_id, uid);"),

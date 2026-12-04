@@ -119,8 +119,10 @@
 -- WHAT CHANGES
 --   * list_invitations_for_me_v1(): the 20261027231000 body with the filter
 --     `status = 'pending' and expires_at > now()` widened by
---     `or invitation_registered_in_time_v1(i.id)`, live rows ordered BEFORE
---     the 50-row cap (a revived row never crowds out a live one), and one more read-only
+--     `or invitation_registered_in_time_v1(i.id)`, actionable rows (not
+--     already answered by the same partner; review round 12), then live rows,
+--     ordered BEFORE the 50-row cap (neither an answered nor a revived row
+--     crowds out an actionable or live one), and one more read-only
 --     field per item, `same_source_accepted` (the caller already accepted
 --     another referral from the same partner), and `accept_until` - the last
 --     moment it can be accepted, by the database clock: a live row's own
@@ -156,11 +158,12 @@
 --     accept_invitation_revival_v1(uuid) (no client grant), shared by both
 --     doors (review round 6).
 --   * accept_invitation_v2(text) (the token door): the production body plus
---     the same advisory lock and the same sibling answer, taken only when the
---     session is the addressee; then it locks the row and RE-READS its
---     current token hash (a renewal that replaced the token in between makes
---     the old link answer not_found - it never accepts the renewed row), and
---     runs the same revival step, so a lapsed link the person registered for
+--     the same advisory lock, taken only when the session is the addressee;
+--     then it locks the row and RE-READS its current token hash (a renewal
+--     that replaced the token in between makes the old link answer not_found
+--     - it never accepts the renewed row); only then the same sibling answer
+--     (review round 12: a retired link answers not_found, never the partner
+--     notice), and it runs the same revival step, so a lapsed link the person registered for
 --     in time is accepted BY ITS TOKEN (review round 6); else the shared core.
 --   * revoke_invitation_v1(uuid): an EXPIRED personal partner referral
 --     (join_platform, partner slug, max_uses = 1, its one use unspent, never
@@ -438,7 +441,7 @@ begin
         -- The caller already accepted ANOTHER referral from this partner:
         -- the app never auto-accepts this one (20261204070000). One
         -- definition: invitation_same_source_accepted_v1.
-        'same_source_accepted', public.invitation_same_source_accepted_v1(i.id),
+        'same_source_accepted', ans.answered,
         -- The LAST day it can be accepted, decided HERE, by the database
         -- clock (review round 6): a live row's own date; a row listed only
         -- because it is registered in time (it is past its date), the end of
@@ -448,12 +451,19 @@ begin
                              else i.expires_at + interval '90 days' end
       ) as item
       from public.invitations i
+      cross join lateral (
+        select public.invitation_same_source_accepted_v1(i.id) as answered
+      ) ans
       where lower(i.invited_email) = v_email
         and ((i.status = 'pending' and i.expires_at > now())
              or public.invitation_registered_in_time_v1(i.id))
-      -- LIVE rows first, THEN the cap (review round 4): a revived row can
-      -- never push a live one out of the 50.
-      order by (i.status = 'pending' and i.expires_at > now()) desc, i.created_at desc
+      -- ACTIONABLE rows first (review round 12): a row already answered by
+      -- the same partner never pushes an actionable one out of the 50. Then
+      -- LIVE rows (review round 4): a revived row can never push a live one
+      -- out. Then the newest. The same columns, the same cap.
+      order by ans.answered asc,
+               (i.status = 'pending' and i.expires_at > now()) desc,
+               i.created_at desc
       limit 50
     ) sub;
   return jsonb_build_object('items', v_items);
@@ -737,6 +747,7 @@ declare
   v_hash text := encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
   v_row public.invitations%rowtype;
   v_revived jsonb;
+  v_addressee boolean;
 begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
@@ -748,15 +759,30 @@ begin
   if not found then
     return jsonb_build_object('outcome', 'not_found');
   end if;
-  if v_type = 'join_platform' and v_slug is not null
+  v_addressee := coalesce(v_type = 'join_platform' and v_slug is not null
      and v_invited is not null and v_invited <> ''
-     and v_invited = lower(coalesce(auth.jwt() ->> 'email', '')) then
+     and v_invited = lower(coalesce(auth.jwt() ->> 'email', '')), false);
+  if v_addressee then
     perform pg_advisory_xact_lock(
       hashtextextended('invitation_partner_accept:' || uid::text || ':' || v_slug, 0));
-    -- The SAME answer as the by-id door: another referral from this partner
-    -- already accepted by the caller -> same_partner_already_accepted,
-    -- nothing written.
-    if exists (
+  end if;
+  -- THE LINK IS STILL THIS ROW'S LINK (review round 6): the id was found by
+  -- the token's hash in an earlier statement; a renewal (resend_invitation_v1)
+  -- may have replaced the token since. Lock the row - the same row lock the
+  -- shared core takes first, so the lock order is unchanged (the advisory
+  -- lock, THEN the row lock) - and re-read its CURRENT hash: a link that no
+  -- longer names it accepts nothing (not_found, as for an unknown link),
+  -- never the renewed invitation. Checked BEFORE any other answer (review
+  -- round 12): a retired link answers not_found, never the partner notice.
+  select * into v_row from public.invitations where id = v_id for update;
+  if not found or v_row.token_hash is distinct from v_hash then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+  -- The SAME answer as the by-id door, under the row lock and after the
+  -- token re-check: another referral from this partner already accepted by
+  -- the caller -> same_partner_already_accepted, nothing written.
+  if v_addressee
+     and exists (
          select 1
            from public.invitation_acceptances a
            join public.invitations s on s.id = a.invitation_id
@@ -764,29 +790,17 @@ begin
             and a.decision = 'accepted'
             and s.id <> v_id
             and s.external_source_slug = v_slug)
-       and not exists (
+     and not exists (
          select 1 from public.invitation_acceptances a
           where a.invitation_id = v_id and a.profile_id = uid
             and a.decision = 'accepted') then
-      select * into v_row from public.invitations where id = v_id;
-      return jsonb_build_object('outcome', 'same_partner_already_accepted',
-        'relationship', 'none', 'relationship_id', null,
-        'invitation_type', v_row.invitation_type,
-        'organization_id', v_row.organization_id, 'project_id', v_row.project_id,
-        'target_request_id', v_row.target_request_id,
-        'external_source_slug', v_row.external_source_slug,
-        'same_source_accepted', true);
-    end if;
-  end if;
-  -- THE LINK IS STILL THIS ROW'S LINK (review round 6): the id was found by
-  -- the token's hash in an earlier statement; a renewal (resend_invitation_v1)
-  -- may have replaced the token since. Lock the row - the same row lock the
-  -- shared core takes first, so the lock order is unchanged - and re-read
-  -- its CURRENT hash: a link that no longer names it accepts nothing
-  -- (not_found, as for an unknown link), never the renewed invitation.
-  select * into v_row from public.invitations where id = v_id for update;
-  if not found or v_row.token_hash is distinct from v_hash then
-    return jsonb_build_object('outcome', 'not_found');
+    return jsonb_build_object('outcome', 'same_partner_already_accepted',
+      'relationship', 'none', 'relationship_id', null,
+      'invitation_type', v_row.invitation_type,
+      'organization_id', v_row.organization_id, 'project_id', v_row.project_id,
+      'target_request_id', v_row.target_request_id,
+      'external_source_slug', v_row.external_source_slug,
+      'same_source_accepted', true);
   end if;
   -- REGISTERED IN TIME through the lapsed link itself (review round 6): the
   -- SAME revival step as the by-id door, under the row lock just taken, so
