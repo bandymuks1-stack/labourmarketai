@@ -128,9 +128,10 @@ let alternativesSeen: { count: number; profileIds: string[]; includesAssigned: b
   null;
 /** The overlap with project A the post-save notice showed in E-6: THIS run's clash. */
 let clashShown: { start: string; end: string } | null = null;
-/** EVERY collision the post-save notice showed, as `kind|start|end` (the
- *  notice rows' `data-collision-kind` / `data-overlap-*`): the receipt for the
- *  keep must hold exactly this set, not only the clash with A. */
+/** EVERY collision the post-save notice showed, as `kind|sourceId|start|end`
+ *  (the notice rows' `data-collision-kind` / `data-collision-source-id` /
+ *  `data-overlap-*`; an absence carries no id, as in the receipt): the receipt
+ *  for the keep must hold exactly this set, not only the clash with A. */
 let collisionsShown: string[] | null = null;
 /** When E-6 began: a receipt created since then is this run's keep. */
 let e6StartedAt = "";
@@ -590,6 +591,7 @@ test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and le
     shownSet.push(
       [
         await row.getAttribute("data-collision-kind"),
+        ((await row.getAttribute("data-collision-source-id")) ?? "").toLowerCase(),
         await row.getAttribute("data-overlap-start"),
         await row.getAttribute("data-overlap-end"),
       ].join("|"),
@@ -650,6 +652,9 @@ test("E-6b (3.35). the same clash offered colleagues free on those dates, and th
   expect(alternativesSeen, "E-6 did not reach the clash notice").not.toBeNull();
   expect(freeByRest, "E-6 read who is free").not.toBeNull();
   expect(assignmentB, "E-6 found the assignment on B").not.toBe("");
+  // Why the ALTERNATIVES half is not proven by this run, if it is not. The
+  // receipt audit below runs either way: an empty list never skips it.
+  let offeredUnproven = "";
   if (alternativesSeen!.count === 0) {
     // An empty list is only "nobody is free" when the owner's own reads agree.
     if (freeByRest!.status === "ok") {
@@ -658,33 +663,31 @@ test("E-6b (3.35). the same clash offered colleagues free on those dates, and th
         "colleagues are free on project B's dates by the owner's own reads, but the clash listed no alternatives",
       ).toBe(0);
     }
-    test.skip(
-      true,
+    offeredUnproven =
       freeByRest!.status === "ok"
-        ? "3.35 NOT PROVEN by this run: no colleague is free on project B's dates (owner's own reads agree), so no alternatives were listed"
-        : `3.35 NOT PROVEN by this run: no alternatives listed and who is free could not be read (${freeByRest!.why})`,
-    );
-  }
-  expect(alternativesSeen!.includesAssigned, "the person who clashes is offered as their own alternative").toBe(false);
-  expect(alternativesSeen!.swapButtons, "every listed colleague can be assigned instead").toBe(alternativesSeen!.count);
-  // Every OFFERED colleague is free on B's dates by the same independent
-  // reads, matched by profile id (the swap control's `data-profile-id`). One
-  // the reads find busy fails; so does one not on the owner's roster, and so
-  // does a control without an id. Messages name the row's position only.
-  let offeredUnproven = "";
-  if (freeByRest!.status === "ok") {
-    const { freeProfiles, busyProfiles } = freeByRest!;
-    alternativesSeen!.profileIds.forEach((id, i) => {
-      expect(id, `offered alternative #${i + 1} carries no profile id on its swap control`).not.toBe("");
-      expect(
-        freeProfiles.has(id),
-        busyProfiles.has(id)
-          ? `offered alternative #${i + 1} is booked on project B's dates by the owner's own reads`
-          : `offered alternative #${i + 1} is not an active colleague on the owner's roster`,
-      ).toBe(true);
-    });
+        ? "no colleague is free on project B's dates (owner's own reads agree), so no alternatives were listed"
+        : `no alternatives listed and who is free could not be read (${freeByRest!.why})`;
   } else {
-    offeredUnproven = `the offered colleagues' availability could not be read (${freeByRest!.why})`;
+    expect(alternativesSeen!.includesAssigned, "the person who clashes is offered as their own alternative").toBe(false);
+    expect(alternativesSeen!.swapButtons, "every listed colleague can be assigned instead").toBe(alternativesSeen!.count);
+    // Every OFFERED colleague is free on B's dates by the same independent
+    // reads, matched by profile id (the swap control's `data-profile-id`). One
+    // the reads find busy fails; so does one not on the owner's roster, and so
+    // does a control without an id. Messages name the row's position only.
+    if (freeByRest!.status === "ok") {
+      const { freeProfiles, busyProfiles } = freeByRest!;
+      alternativesSeen!.profileIds.forEach((id, i) => {
+        expect(id, `offered alternative #${i + 1} carries no profile id on its swap control`).not.toBe("");
+        expect(
+          freeProfiles.has(id),
+          busyProfiles.has(id)
+            ? `offered alternative #${i + 1} is booked on project B's dates by the owner's own reads`
+            : `offered alternative #${i + 1} is not an active colleague on the owner's roster`,
+        ).toBe(true);
+      });
+    } else {
+      offeredUnproven = `the offered colleagues' availability could not be read (${freeByRest!.why})`;
+    }
   }
   // The audit: the receipt for E-6's keep names the clash with A and the
   // reason the owner picked. Receipts are immutable and idempotent per
@@ -724,7 +727,7 @@ test("E-6b (3.35). the same clash offered colleagues free on those dates, and th
   const shownKey = [...collisionsShown!].sort().join(",");
   const receiptKey = (cs: Collision[]) =>
     cs
-      .map((c) => [c.kind, c.overlapStart, c.overlapEnd].join("|"))
+      .map((c) => [c.kind, (c.sourceId ?? "").toLowerCase(), c.overlapStart, c.overlapEnd].join("|"))
       .sort()
       .join(",");
   const matchesKeep = (r: (typeof rows)[number]) =>

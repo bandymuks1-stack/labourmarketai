@@ -247,6 +247,9 @@ export function ReservationNotice({
             key={`${c.source}:${c.sourceId}`}
             className="text-xs text-text-secondary"
             data-collision-kind={c.source}
+            // The row id the override receipt stores (an opaque id); never
+            // for an absence, whose id the receipt does not keep either.
+            data-collision-source-id={c.source === "absence" ? undefined : c.sourceId}
             data-overlap-start={c.overlapStart}
             data-overlap-end={c.overlapEnd}
           >
