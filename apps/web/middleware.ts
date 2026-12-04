@@ -4,6 +4,7 @@ import createIntlMiddleware from "next-intl/middleware";
 import { createServerClient } from "@supabase/ssr";
 import { routing } from "@/lib/i18n/routing";
 import {
+  DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
   isDashboardPath,
   stripLocaleSegment,
@@ -306,7 +307,11 @@ function withGateHeaders(request: NextRequest): NextRequest {
   if (!dashboard && !onboarding) return request;
 
   const headers = new Headers(request.headers);
-  if (dashboard) headers.set(DASHBOARD_PATHNAME_HEADER, path);
+  if (dashboard) {
+    headers.set(DASHBOARD_PATHNAME_HEADER, path);
+    // Always written ("0" too), so an inbound value never survives.
+    headers.set(DASHBOARD_ORG_LINK_HEADER, request.nextUrl.searchParams.has("org") ? "1" : "0");
+  }
   if (onboarding) {
     // Always set, even with no `?next=`: `getSafeReturnPath` already answers
     // the default (`/<locale>/dashboard`) for a missing or rejected value, so

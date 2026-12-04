@@ -2,6 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { authorityForWorkspace } from "@/lib/company/organization-authority";
+import type { WorkspaceInfo } from "@/lib/company/organization-switch";
 import {
   PUBLIC_DEMAND_LIMIT,
   demandCountFor,
@@ -195,13 +197,16 @@ async function readCohorts(supabase: SupabaseClient, programIds: readonly string
       .order("created_at", { ascending: true })
       .limit(limit);
   // A caller that needs only some columns (the brief's count) asks for those
-  // and nothing else: same rows, same order. It reads ONE row past each bound
-  // (groups, and each group's membership rows), so a read that came back with
-  // more than the bound is known to be cut, and one exactly at it is complete.
+  // and nothing else: same groups, same order. It reads ONE group past the
+  // groups bound, so a read with more is known to be cut. Each group's
+  // membership rows are only its WAITING requests, at most the server's
+  // embedded-row cap (PostgREST returns at most 1,000 embedded rows however
+  // many are asked for, so "one row more" can never come back): a group that
+  // returns the whole cap may have been cut (`membershipReadMayBeCut`).
   if (narrowColumns) {
-    return query(narrowColumns, COHORTS_READ_LIMIT + 1).limit(MEMBERSHIP_ROWS_CAP + 1, {
-      referencedTable: "education_cohort_members",
-    });
+    return query(narrowColumns, COHORTS_READ_LIMIT + 1)
+      .eq("education_cohort_members.status", "requested")
+      .limit(MEMBERSHIP_ROWS_CAP, { referencedTable: "education_cohort_members" });
   }
   const full = await query(`${COHORT_COLUMNS}, ${JOIN_COLUMNS}`);
   if (!full.error || full.error.code !== "42703") return full;
@@ -402,16 +407,17 @@ export function programActiveMemberIds(program: {
  * never renders another organization's programmes under a link meant for a
  * different one:
  *   - no or malformed `org`, or the same organization: render;
- *   - another organization the person is in: "changed" — the existing
+ *   - another organization the person GOVERNS: "changed" — the existing
  *     workspace-changed notice with the switch button (people, inbox);
- *   - one the person is not in, or the one already active that still does not
- *     render here (no governing role there): "unavailable" — the existing
- *     message. Switching to it would change nothing, so no switch is offered.
+ *   - one the person is not in, one they are in without governing it, or the
+ *     one already active that still does not render here: "unavailable" — the
+ *     existing message with the way home. A switch would change nothing or
+ *     land in a workspace without this door, so none is offered.
  */
 export function educationWorkspaceGate(
   requestedOrg: string | string[] | undefined,
   renderedOrgId: string | null | undefined,
-  workspaces: ReadonlyArray<{ readonly kind: string; readonly id: string }>,
+  workspaces: ReadonlyArray<Pick<WorkspaceInfo, "kind" | "id" | "relationship" | "governanceRole">>,
   activeWorkspaceId: string | null = null,
 ): { readonly kind: "render" } | { readonly kind: "changed"; readonly organizationId: string } | { readonly kind: "unavailable" } {
   const raw = Array.isArray(requestedOrg) ? requestedOrg[0] : requestedOrg;
@@ -421,7 +427,12 @@ export function educationWorkspaceGate(
   const wanted = raw.toLowerCase();
   if (renderedOrgId && renderedOrgId.toLowerCase() === wanted) return { kind: "render" };
   const target = workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === wanted);
-  if (!target || (activeWorkspaceId && activeWorkspaceId.toLowerCase() === wanted)) return { kind: "unavailable" };
+  // Not theirs, or theirs without governing it (a revoked governance role with
+  // an employee engagement left: that workspace has no programmes door, so a
+  // switch would be a dead end) — `authorityForWorkspace`, the projection the
+  // company gate's membership arm and `workspaceGovernsOrganization` use.
+  if (!target || !authorityForWorkspace(target).canOpen) return { kind: "unavailable" };
+  if (activeWorkspaceId && activeWorkspaceId.toLowerCase() === wanted) return { kind: "unavailable" };
   return { kind: "changed", organizationId: target.id };
 }
 
@@ -471,16 +482,16 @@ export async function readOpenCohortJoinRequests(organizationId: string): Promis
 }
 
 /**
- * The bound on one group's membership rows in the brief's count. The count
- * asks for one row more (`readCohorts`), so a group that came back with MORE
- * than the bound may have been cut short and a count over it would be a
- * partial number shown as exact: unknown instead. A group with exactly the
- * bound is complete.
+ * The bound on one group's waiting-request rows in the brief's count: the
+ * server's own cap on embedded rows (PostgREST max-rows, 1,000). A row past
+ * the cap is never returned, so asking for one more cannot reveal a cut list:
+ * a group that came back with the WHOLE cap may have been cut short, and a
+ * count over it would be a partial number shown as exact: unknown instead.
  */
 const MEMBERSHIP_ROWS_CAP = 1000;
 export function membershipReadMayBeCut(cohorts: ReadonlyArray<Record<string, unknown>>): boolean {
   return cohorts.some(
-    (c) => Array.isArray(c.education_cohort_members) && c.education_cohort_members.length > MEMBERSHIP_ROWS_CAP,
+    (c) => Array.isArray(c.education_cohort_members) && c.education_cohort_members.length >= MEMBERSHIP_ROWS_CAP,
   );
 }
 
