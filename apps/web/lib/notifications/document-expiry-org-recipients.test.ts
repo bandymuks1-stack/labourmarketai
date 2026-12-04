@@ -11,8 +11,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * re-checked per reminder right before ITS insert (membership + role and the
  * entry's classification in one pass); nothing is withdrawn after it
  * (notification_events is append-only for service_role). A legacy
- * (per-document key) reminder suppresses the new one only when the document
- * has not changed since — a renewal is reminded again.
+ * per-document-key reminder (empty metadata, so no `?org=` link) never
+ * suppresses the new one; a per-document-key row naming this organization
+ * suppresses it only when the document has not changed since — a renewal is
+ * reminded again.
  */
 
 type Row = Record<string, unknown>;
@@ -147,7 +149,8 @@ function member(profile_id: string, role: string, held: readonly string[] = ["co
     status: "active",
     profile_id,
     role,
-    profiles: { profile_roles: held.map((r) => ({ role: r, is_active: true })) },
+    // Only the columns service_role may read (profile_id, role): no is_active.
+    profiles: { profile_roles: held.map((r) => ({ role: r })) },
   };
 }
 
@@ -267,7 +270,20 @@ describe("organization expiry bell", () => {
     expect(emitted.map((e) => e.entityId)).toEqual(["d1"]);
   });
 
-  it("an unchanged document already reminded under the legacy key is not reminded again", async () => {
+  it("a legacy reminder WITHOUT organizationId never suppresses the replacement (its link has no ?org=)", async () => {
+    tables.org_documents = { data: [doc({ id: "d1" })], error: null };
+    tables.company_memberships = { data: [member("p", "manager")], error: null };
+    tables.notification_events = {
+      data: [
+        { recipient_profile_id: "p", dedupe_key: "document_expiring:d1", created_at: ago(72), metadata: {} },
+      ],
+      error: null,
+    };
+    await run();
+    expect(emitted.map((e) => [e.entityId, e.metadata])).toEqual([["d1", { organizationId: ORG }]]);
+  });
+
+  it("a legacy-key row with NO metadata at all does not suppress either", async () => {
     tables.org_documents = { data: [doc({ id: "d1" })], error: null };
     tables.company_memberships = { data: [member("p", "manager")], error: null };
     tables.notification_events = {
@@ -275,7 +291,43 @@ describe("organization expiry bell", () => {
       error: null,
     };
     await run();
+    expect(emitted.map((e) => e.entityId)).toEqual(["d1"]);
+  });
+
+  it("an unchanged document reminded under the per-document key WITH this organizationId is not reminded again", async () => {
+    tables.org_documents = { data: [doc({ id: "d1" })], error: null };
+    tables.company_memberships = { data: [member("p", "manager")], error: null };
+    tables.notification_events = {
+      data: [
+        {
+          recipient_profile_id: "p",
+          dedupe_key: "document_expiring:d1",
+          created_at: ago(72),
+          metadata: { organizationId: ORG },
+        },
+      ],
+      error: null,
+    };
+    await run();
     expect(emitted).toEqual([]);
+  });
+
+  it("a per-document-key row naming ANOTHER organization does not suppress", async () => {
+    tables.org_documents = { data: [doc({ id: "d1" })], error: null };
+    tables.company_memberships = { data: [member("p", "manager")], error: null };
+    tables.notification_events = {
+      data: [
+        {
+          recipient_profile_id: "p",
+          dedupe_key: "document_expiring:d1",
+          created_at: ago(72),
+          metadata: { organizationId: "org-other" },
+        },
+      ],
+      error: null,
+    };
+    await run();
+    expect(emitted.map((e) => e.entityId)).toEqual(["d1"]);
   });
 });
 
@@ -613,7 +665,7 @@ describe("a worker-only person promoted to an organization role gets no bell (P2
     expect(emitted.map((e) => e.recipientProfileId)).toEqual(["agent"]);
   });
 
-  it("an INACTIVE company profile role does not count", async () => {
+  it("a row that carries is_active: false never counts (defensive; not selected today)", async () => {
     tables.org_documents = { data: [doc({ id: "d1", created_by: "c" })], error: null };
     tables.company_memberships = {
       data: [
@@ -654,9 +706,39 @@ describe("a worker-only person promoted to an organization role gets no bell (P2
     const { resolve } = await import("node:path");
     const src = readFileSync(resolve(__dirname, "event-emitters.ts"), "utf8");
     expect(src).toContain(
-      '"profile_id, role, profiles!company_memberships_profile_id_fkey(profile_roles(role, is_active))"',
+      '"profile_id, role, profiles!company_memberships_profile_id_fkey(profile_roles(role))"',
     );
     expect(src).not.toContain('.from("profile_roles")');
+  });
+
+  it("selects only profile_roles columns service_role is granted (P1: is_active is not, 42501)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const { MEMBER_ACCESS_SELECT, SERVICE_ROLE_PROFILE_ROLES_COLUMNS } = await import("./event-emitters");
+    // The grant the constant mirrors: 20260702200000, column-scoped.
+    const grant = readFileSync(
+      resolve(
+        __dirname,
+        "../../../../supabase/migrations/20260702200000_pilot_events_service_role_report_read.sql",
+      ),
+      "utf8",
+    );
+    expect(grant).toMatch(/grant select \(profile_id, role\) on public\.profile_roles to service_role/i);
+    expect([...SERVICE_ROLE_PROFILE_ROLES_COLUMNS]).toEqual(["profile_id", "role"]);
+    // Every profile_roles column the embed names (selected, filtered or
+    // ordered) must be one of the granted columns.
+    const embedded = /profile_roles\(([^)]*)\)/.exec(MEMBER_ACCESS_SELECT);
+    expect(embedded).not.toBeNull();
+    const cols = (embedded?.[1] ?? "").split(",").map((c) => c.trim()).filter(Boolean);
+    expect(cols.length).toBeGreaterThan(0);
+    for (const col of cols) {
+      expect(SERVICE_ROLE_PROFILE_ROLES_COLUMNS as readonly string[]).toContain(col);
+    }
+    // No PostgREST filter on an ungranted profile_roles column anywhere in
+    // the emitters (a filter needs the same privilege as a select).
+    const src = readFileSync(resolve(__dirname, "event-emitters.ts"), "utf8");
+    expect(src).not.toMatch(/profile_roles\.(is_active|id|added_at|role_data)/);
+    expect(MEMBER_ACCESS_SELECT).not.toMatch(/is_active|role_data|added_at/);
   });
 });
 

@@ -1498,21 +1498,43 @@ export const EARLIER_KEY_CHANGE_MARGIN_MS = 10 * 60 * 1000;
 async function announcedUnderEarlierKey(
   admin: AdminClient,
   docs: readonly ExpiringDocumentCandidate[],
+  options: { readonly requireOrganizationId?: string } = {},
 ): Promise<Set<string>> {
   const out = new Set<string>();
   // Bounded URL: one read per chunk of DISTINCT documents (a document the
   // fallback sends to several owners is one key, not one per owner); an
   // unreadable chunk is "nothing known" for its documents only.
   for (const chunk of chunksOfDistinctKeys(docs, (d) => d.id)) {
-    await readEarlierKeyChunk(admin, chunk, out);
+    await readEarlierKeyChunk(admin, chunk, out, options.requireOrganizationId);
   }
   return out;
+}
+
+/**
+ * Does an earlier-key row count as an announcement of an ORGANIZATION entry?
+ * Only when it names that organization (`metadata.organizationId`). Every
+ * organization reminder written before the period key carried empty metadata,
+ * so its bell link has no `?org=` and stays broken for a recipient in another
+ * workspace; such a legacy row must NOT suppress the replacement, which
+ * carries the working link. At worst one repeat of a legacy reminder, never a
+ * broken link kept. Exported for tests.
+ */
+export function earlierKeyRowNamesOrganization(
+  metadata: unknown,
+  organizationId: string,
+): boolean {
+  return (
+    !!metadata &&
+    typeof metadata === "object" &&
+    (metadata as { organizationId?: unknown }).organizationId === organizationId
+  );
 }
 
 async function readEarlierKeyChunk(
   admin: AdminClient,
   docs: readonly ExpiringDocumentCandidate[],
   out: Set<string>,
+  requireOrganizationId?: string,
 ): Promise<void> {
   try {
     const byKey = new Map<string, ExpiringDocumentCandidate[]>();
@@ -1523,7 +1545,7 @@ async function readEarlierKeyChunk(
     const recipients = [...new Set(docs.map((d) => d.recipient))];
     const { data, error } = await admin
       .from("notification_events")
-      .select("recipient_profile_id, dedupe_key, created_at")
+      .select("recipient_profile_id, dedupe_key, created_at, metadata")
       .in("recipient_profile_id", recipients)
       .in("dedupe_key", [...byKey.keys()]);
     if (error) return;
@@ -1531,7 +1553,14 @@ async function readEarlierKeyChunk(
       recipient_profile_id: string;
       dedupe_key: string;
       created_at: string;
+      metadata?: unknown;
     }[]) {
+      if (
+        requireOrganizationId !== undefined &&
+        !earlierKeyRowNamesOrganization(row.metadata, requireOrganizationId)
+      ) {
+        continue;
+      }
       for (const doc of byKey.get(row.dedupe_key) ?? []) {
         if (doc.recipient !== row.recipient_profile_id) continue;
         if (
@@ -1649,9 +1678,26 @@ export type OrgMemberAccess = {
 };
 
 /** ONE read for a membership, its role AND the person's held profile roles
- *  (embedded through the membership's profile). */
-const MEMBER_ACCESS_SELECT =
-  "profile_id, role, profiles!company_memberships_profile_id_fkey(profile_roles(role, is_active))";
+ *  (embedded through the membership's profile).
+ *
+ *  SERVICE-ROLE COLUMN GRANTS. This runs under the admin client, whose only
+ *  `profile_roles` privilege is the column-scoped
+ *  `grant select (profile_id, role)` of
+ *  20260702200000_pilot_events_service_role_report_read (verified on
+ *  production 2026-12-04: `is_active`, `id`, `added_at`, `role_data` are not
+ *  readable). Selecting — or filtering on — any other column fails the whole
+ *  read with 42501, so no reminder would ever be written. Same shape as the
+ *  other service-role `profile_roles` reads (admin exclusion in telemetry and
+ *  the conversion funnel): a held row counts as held. No write path ever sets
+ *  `is_active = false` (every grant path upserts it true; production holds
+ *  only active rows), and the Documents page re-checks the viewer's own
+ *  ACTIVE roles itself. Exported so a test pins it to the granted columns. */
+export const MEMBER_ACCESS_SELECT =
+  "profile_id, role, profiles!company_memberships_profile_id_fkey(profile_roles(role))";
+
+/** The `profile_roles` columns service_role may read (20260702200000).
+ *  Exported for the column-grant test. */
+export const SERVICE_ROLE_PROFILE_ROLES_COLUMNS = ["profile_id", "role"] as const;
 
 type MemberAccessRow = {
   readonly profile_id: string | null;
@@ -1660,7 +1706,9 @@ type MemberAccessRow = {
 };
 
 /** The access a `MEMBER_ACCESS_SELECT` row grants. Missing or malformed
- *  embedded roles = holds none (never assumed). Exported for tests. */
+ *  embedded roles = holds none (never assumed). A row that does carry
+ *  `is_active: false` (not selected today, see above) still never counts.
+ *  Exported for tests. */
 export function memberAccessFromRow(row: MemberAccessRow): OrgMemberAccess {
   const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
   const held =
@@ -1669,7 +1717,7 @@ export function memberAccessFromRow(row: MemberAccessRow): OrgMemberAccess {
       : undefined;
   const activeHeld = Array.isArray(held)
     ? (held as { role?: unknown; is_active?: unknown }[])
-        .filter((r) => r && r.is_active === true && typeof r.role === "string")
+        .filter((r) => r && r.is_active !== false && typeof r.role === "string")
         .map((r) => r.role as string)
     : [];
   return { role: row.role ?? "", holdsRegisterRole: heldRolesOpenOrgRegister(activeHeld) };
@@ -2189,7 +2237,11 @@ export function emitOrgDocumentExpiringNotifications(
         }
       }
       // One earlier-key read for the whole register, like the worker emitter.
-      const announced = await announcedUnderEarlierKey(admin, expiring);
+      // Only a row that names this organization counts: a legacy reminder
+      // (empty metadata, no `?org=` link) never suppresses its replacement.
+      const announced = await announcedUnderEarlierKey(admin, expiring, {
+        requireOrganizationId: organizationId,
+      });
       const pending = expiring.filter((doc) => !announced.has(`${doc.recipient}:${doc.id}`));
       const stored = await alreadyStoredExpiryKeys(admin, pending);
       const toWrite = pending.filter(

@@ -114,7 +114,11 @@ describe("both expiry emitters use the period and respect the earlier key", () =
     expect(src).toContain('entityType: "org_document"');
   });
   it("both emitters make ONE earlier-key read for all their expiring documents", () => {
-    expect(src.match(/const announced = await announcedUnderEarlierKey\(admin, expiring\);/g)?.length).toBe(2);
+    expect(src.match(/const announced = await announcedUnderEarlierKey\(admin, expiring[,)]/g)?.length).toBe(2);
+    // The organization read counts only rows naming its organization.
+    expect(src).toMatch(
+      /announcedUnderEarlierKey\(admin, expiring, \{\s*requireOrganizationId: organizationId,\s*\}\)/,
+    );
     // No per-row lookup left inside the organization loop.
     expect(src).not.toMatch(/await announcedUnderEarlierKey\(admin, recipient/);
   });
@@ -330,12 +334,12 @@ describe("canOpenOrgDocumentInApp: membership + register role gate + held role +
     expect(heldRolesOpenOrgRegister(["agency"])).toBe(true);
     expect(heldRolesOpenOrgRegister([])).toBe(false);
   });
-  it("reads the held roles from the embedded membership row; inactive or missing = none", () => {
+  it("reads the held roles from the embedded membership row (role only, the service_role grant); missing = none", () => {
     const held = (roles: unknown) => memberAccessFromRow({ profile_id: "p", role: "manager", profiles: roles });
-    expect(held({ profile_roles: [{ role: "company", is_active: true }] })).toEqual({ role: "manager", holdsRegisterRole: true });
-    expect(held([{ profile_roles: [{ role: "agency", is_active: true }] }]).holdsRegisterRole).toBe(true);
+    expect(held({ profile_roles: [{ role: "company" }] })).toEqual({ role: "manager", holdsRegisterRole: true });
+    expect(held([{ profile_roles: [{ role: "agency" }] }]).holdsRegisterRole).toBe(true);
     expect(held({ profile_roles: [{ role: "company", is_active: false }] }).holdsRegisterRole).toBe(false);
-    expect(held({ profile_roles: [{ role: "worker", is_active: true }] }).holdsRegisterRole).toBe(false);
+    expect(held({ profile_roles: [{ role: "worker" }] }).holdsRegisterRole).toBe(false);
     expect(held(null).holdsRegisterRole).toBe(false);
     expect(held(undefined).holdsRegisterRole).toBe(false);
   });
