@@ -14,12 +14,16 @@
 begin;
 
 -- ── Synthetic accounts ────────────────────────────────────────────────
---   …a1 Google sign-up, onboarded now          (the normal case)
+--   …a1 Google sign-up, onboarded now           (the normal case)
 --   …a2 e-mail sign-up, never onboarded
---   …a3 e-mail sign-up, onboarded 8 days ago   (outside the 7-day window)
---   …a4 e-mail sign-up, onboarded now, already counted by the old browser path
+--   …a3 e-mail sign-up, onboarded 8 days ago    (outside the 7-day window)
+--   …a4 e-mail, onboarded now, already counted by the old browser path
 --   …a5 unknown provider, onboarded now
---   …a6 e-mail sign-up, onboarded 2 days ago   (the later-visit repair)
+--   …a6 e-mail sign-up, onboarded 2 days ago    (the later-visit repair)
+--   …a7 e-mail, onboarded now                   (attribution fill)
+--   …a8 e-mail, onboarded now                   (account campaign wins)
+--   …a9 e-mail, onboarded now                   (preview, then production)
+--   …b9 e-mail, onboarded 30 days ago, THREE legacy browser rows (readers)
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
    email_confirmed_at, created_at, updated_at,
@@ -29,19 +33,24 @@ insert into auth.users
    phone_change, phone_change_token, reauthentication_token,
    email_change_confirm_status, is_sso_user)
 select '00000000-0000-0000-0000-000000000000',
-       ('5c0e0000-0000-4000-8000-0000000000a' || n)::uuid,
+       ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
        'authenticated', 'authenticated', 'signup-once.' || n || '@local.test', '',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
-  from generate_series(1, 6) as n;
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9']) as n;
 
 -- The sign-up trigger creates the profile shells; make sure they exist.
 insert into public.profiles (id, email)
-select ('5c0e0000-0000-4000-8000-0000000000a' || n)::uuid, 'signup-once.' || n || '@local.test'
-  from generate_series(1, 6) as n
+select ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid, 'signup-once.' || n || '@local.test'
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9']) as n
 on conflict (id) do nothing;
 
 -- First identities: the oldest one decides the surface label.
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at, last_sign_in_at)
+select gen_random_uuid(), ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
+       '5c0e0000-0000-4000-8000-0000000000' || n, 'email',
+       jsonb_build_object('sub', '5c0e0000-0000-4000-8000-0000000000' || n), now(), now(), now()
+  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9']) as n;
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at, last_sign_in_at)
 values
   (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a1', 'g-1', 'google',
@@ -49,47 +58,49 @@ values
   -- a later e-mail identity on the same account must not change the label
   (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a1', '5c0e0000-0000-4000-8000-0000000000a1', 'email',
    '{"sub":"5c0e0000-0000-4000-8000-0000000000a1"}'::jsonb, now(), now(), now()),
-  (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a2', '5c0e0000-0000-4000-8000-0000000000a2', 'email',
-   '{"sub":"5c0e0000-0000-4000-8000-0000000000a2"}'::jsonb, now(), now(), now()),
-  (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a3', '5c0e0000-0000-4000-8000-0000000000a3', 'email',
-   '{"sub":"5c0e0000-0000-4000-8000-0000000000a3"}'::jsonb, now(), now(), now()),
-  (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a4', '5c0e0000-0000-4000-8000-0000000000a4', 'email',
-   '{"sub":"5c0e0000-0000-4000-8000-0000000000a4"}'::jsonb, now(), now(), now()),
   (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a5', 'x-5', 'some_future_provider',
-   '{"sub":"x-5"}'::jsonb, now(), now(), now()),
-  (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a6', '5c0e0000-0000-4000-8000-0000000000a6', 'email',
-   '{"sub":"5c0e0000-0000-4000-8000-0000000000a6"}'::jsonb, now(), now(), now());
+   '{"sub":"x-5"}'::jsonb, now(), now(), now());
 
 update public.profiles set onboarded_at = now()
- where id in ('5c0e0000-0000-4000-8000-0000000000a1',
-              '5c0e0000-0000-4000-8000-0000000000a4',
-              '5c0e0000-0000-4000-8000-0000000000a5');
+ where id in ('5c0e0000-0000-4000-8000-0000000000a1', '5c0e0000-0000-4000-8000-0000000000a4',
+              '5c0e0000-0000-4000-8000-0000000000a5', '5c0e0000-0000-4000-8000-0000000000a7',
+              '5c0e0000-0000-4000-8000-0000000000a8', '5c0e0000-0000-4000-8000-0000000000a9');
 update public.profiles set onboarded_at = now() - interval '8 days'
  where id = '5c0e0000-0000-4000-8000-0000000000a3';
 update public.profiles set onboarded_at = now() - interval '2 days'
  where id = '5c0e0000-0000-4000-8000-0000000000a6';
+update public.profiles set onboarded_at = now() - interval '30 days'
+ where id = '5c0e0000-0000-4000-8000-0000000000b9';
 update public.profiles set onboarded_at = null
  where id = '5c0e0000-0000-4000-8000-0000000000a2';
 
--- …a4 was counted by the old browser path before this migration.
-set local session_replication_role = replica;  -- a pre-migration row: no trigger
-insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata)
-values ('5c0e0000-0000-4000-8000-0000000000a4', 'legacy-tab-session', '/onboarding', 'en',
-        'signup_completed', 'info', '{"surface":"email"}'::jsonb);
+-- Rows the old browser path wrote before this migration (no trigger then).
+set local session_replication_role = replica;
+insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata, created_at)
+values
+  ('5c0e0000-0000-4000-8000-0000000000a4', 'legacy-tab-session', '/onboarding', 'en',
+   'signup_completed', 'info', '{"surface":"email"}'::jsonb, now() - interval '1 hour'),
+  -- …b9: the same registration three times (two tabs and a reload).
+  ('5c0e0000-0000-4000-8000-0000000000b9', 'legacy-tab-1', '/onboarding', 'en',
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '3 days'),
+  ('5c0e0000-0000-4000-8000-0000000000b9', 'legacy-tab-2', '/onboarding', 'en',
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '2 days'),
+  ('5c0e0000-0000-4000-8000-0000000000b9', 'legacy-tab-2', '/onboarding', 'en',
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '1 day');
 set local session_replication_role = origin;
 
--- ── The person's own session (RLS pilot_events_insert applies) ────────
--- p_row_profile: the account the ROW names (default: the caller's own).
+-- ── Helpers: the person's own session (RLS applies) ───────────────────
+-- A direct table insert (what a client could try), back-dated.
 create or replace function pg_temp.insert_as(p_uid uuid, p_event text, p_session text, p_meta jsonb,
-                                             p_row_profile uuid default null)
+                                             p_role text default 'authenticated')
 returns text language plpgsql as $$
 begin
   perform set_config('request.jwt.claims',
-    json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
-  execute 'set local role authenticated';
+    json_build_object('sub', p_uid, 'role', p_role)::text, true);
+  execute format('set local role %I', p_role);
   begin
-    insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata)
-    values (coalesce(p_row_profile, p_uid), p_session, '/onboarding', 'en', p_event, 'info', p_meta);
+    insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata, created_at)
+    values (p_uid, p_session, '/onboarding', 'en', p_event, 'info', p_meta, now() - interval '20 days');
   exception when others then
     execute 'reset role';
     return sqlstate || ' ' || sqlerrm;
@@ -98,182 +109,305 @@ begin
   return 'ok';
 end $$;
 
--- ── C1. Onboarded now: accepted once; server label and surface set ────
-do $$
-declare v_res text; v_sess text; v_surface text; v_n int;
+-- The recorder, called as the signed-in person.
+create or replace function pg_temp.record_as(p_uid uuid, p_consent text, p_meta jsonb,
+                                             p_attr jsonb default null)
+returns text language plpgsql as $$
+declare v text;
 begin
-  v_res := pg_temp.insert_as('5c0e0000-0000-4000-8000-0000000000a1', 'signup_completed',
-                             'client-chosen', '{"surface":"email","utm_source":"newsletter"}'::jsonb);
-  if v_res <> 'ok' then raise exception 'FAIL C1: refused a just-onboarded account: %', v_res; end if;
-  select count(*), max(session_id), max(metadata ->> 'surface')
-    into v_n, v_sess, v_surface
-    from public.pilot_events
+  perform set_config('request.jwt.claims',
+    case when p_uid is null then json_build_object('role', 'authenticated')::text
+         else json_build_object('sub', p_uid, 'role', 'authenticated')::text end, true);
+  execute 'set local role authenticated';
+  begin
+    v := public.record_signup_completed_v1(p_consent, '/onboarding', 'en', 'test@local', p_meta, p_attr);
+  exception when others then
+    execute 'reset role';
+    return sqlstate || ' ' || sqlerrm;
+  end;
+  execute 'reset role';
+  return v;
+end $$;
+
+create or replace function pg_temp.rows_of(p_uid uuid) returns int language sql as $$
+  select count(*)::int from public.pilot_events
+   where profile_id = p_uid and event_name = 'signup_completed' $$;
+
+-- ── C1. Onboarded now: recorded once; server label, server time, surface ─
+do $$
+declare v_res text; v_row record;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a1', 'granted',
+                             '{"surface":"email","utm_source":"newsletter","deploy_env":"production"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C1: %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a1') <> 1 then raise exception 'FAIL C1: row count'; end if;
+  select * into v_row from public.pilot_events
    where profile_id = '5c0e0000-0000-4000-8000-0000000000a1' and event_name = 'signup_completed';
-  if v_n <> 1 then raise exception 'FAIL C1: % rows', v_n; end if;
-  if v_sess <> 'server:signup' then raise exception 'FAIL C1: session_id %', v_sess; end if;
-  if v_surface is distinct from 'google' then raise exception 'FAIL C1: surface % (first identity is google)', v_surface; end if;
-  if not exists (select 1 from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000a1'
-                   and event_name = 'signup_completed' and metadata ->> 'utm_source' = 'newsletter') then
-    raise exception 'FAIL C1: allowlisted metadata was dropped';
+  if v_row.session_id <> 'server:signup' then raise exception 'FAIL C1: session_id %', v_row.session_id; end if;
+  if v_row.created_at <> now() then raise exception 'FAIL C1: created_at is not server time'; end if;
+  if v_row.metadata ->> 'surface' is distinct from 'google' then
+    raise exception 'FAIL C1: surface % (first identity is google)', v_row.metadata ->> 'surface';
   end if;
-  raise notice 'PASS C1 onboarded now: one row, server:signup, surface from the first identity';
+  if v_row.metadata ->> 'utm_source' is distinct from 'newsletter' then raise exception 'FAIL C1: metadata dropped'; end if;
+  raise notice 'PASS C1 recorded once: server:signup, server time, surface from the first identity';
 end $$;
 
 -- ── C2. The same account again (reload, other browser, consent again) ─
 do $$
-declare v_res text; v_n int;
+declare v_res text;
 begin
-  v_res := pg_temp.insert_as('5c0e0000-0000-4000-8000-0000000000a1', 'signup_completed', 'other-device', '{}'::jsonb);
-  if v_res <> 'P0001 signup_completed_refused' then raise exception 'FAIL C2: second row not refused: %', v_res; end if;
-  select count(*) into v_n from public.pilot_events
-   where profile_id = '5c0e0000-0000-4000-8000-0000000000a1' and event_name = 'signup_completed';
-  if v_n <> 1 then raise exception 'FAIL C2: % rows', v_n; end if;
-  raise notice 'PASS C2 second attempt refused, still one row';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a1', 'granted', '{}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C2: second call answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a1') <> 1 then raise exception 'FAIL C2: row count'; end if;
+  raise notice 'PASS C2 second call: exists, still one row';
 end $$;
 
--- ── C3. Not onboarded: refused ────────────────────────────────────────
+-- ── C3. Not onboarded / C4. outside the window / C5. legacy row ───────
 do $$
 declare v_res text;
 begin
-  v_res := pg_temp.insert_as('5c0e0000-0000-4000-8000-0000000000a2', 'signup_completed', 's', '{}'::jsonb);
-  if v_res <> 'P0001 signup_completed_refused' then raise exception 'FAIL C3: %', v_res; end if;
-  raise notice 'PASS C3 not onboarded: refused';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a2', 'granted', '{}'::jsonb);
+  if v_res <> 'not_onboarded' then raise exception 'FAIL C3: %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a3', 'granted', '{}'::jsonb);
+  if v_res <> 'refused' then raise exception 'FAIL C4: %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a4', 'granted', '{}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C5: %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a2') + pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a3') <> 0
+     or pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a4') <> 1 then
+    raise exception 'FAIL C3-C5: a row was written';
+  end if;
+  raise notice 'PASS C3 not onboarded, C4 old onboarding, C5 legacy row: nothing written';
 end $$;
 
--- ── C4. Onboarded 8 days ago (outside the window): refused ────────────
-do $$
-declare v_res text;
-begin
-  v_res := pg_temp.insert_as('5c0e0000-0000-4000-8000-0000000000a3', 'signup_completed', 's', '{}'::jsonb);
-  if v_res <> 'P0001 signup_completed_refused' then raise exception 'FAIL C4: %', v_res; end if;
-  raise notice 'PASS C4 old onboarding: refused';
-end $$;
-
--- ── C5. Already counted by the old browser path: refused ──────────────
-do $$
-declare v_res text;
-begin
-  v_res := pg_temp.insert_as('5c0e0000-0000-4000-8000-0000000000a4', 'signup_completed', 's', '{}'::jsonb);
-  if v_res <> 'P0001 signup_completed_refused' then raise exception 'FAIL C5: %', v_res; end if;
-  raise notice 'PASS C5 legacy row: not counted twice';
-end $$;
-
--- ── C6. Unknown provider: counted, no surface label ───────────────────
+-- ── C6. Unknown provider: recorded, no surface label (caller's dropped) ─
 do $$
 declare v_res text; v_meta jsonb;
 begin
-  v_res := pg_temp.insert_as('5c0e0000-0000-4000-8000-0000000000a5', 'signup_completed', 's', '{"surface":"google"}'::jsonb);
-  if v_res <> 'ok' then raise exception 'FAIL C6: %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a5', 'granted', '{"surface":"google"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C6: %', v_res; end if;
   select metadata into v_meta from public.pilot_events
    where profile_id = '5c0e0000-0000-4000-8000-0000000000a5' and event_name = 'signup_completed';
   if v_meta ? 'surface' then raise exception 'FAIL C6: surface kept: %', v_meta; end if;
   raise notice 'PASS C6 unknown provider: no surface label';
 end $$;
 
--- ── C7. Anonymous signup_completed: refused; other events unaffected ──
+-- ── C7. No explicit yes: skipped, nothing written ─────────────────────
 do $$
-declare v_ok boolean := false;
+declare v_res text; v_c text;
 begin
+  foreach v_c in array array['refused', 'none', 'GRANTED', ''] loop
+    v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a6', v_c, '{}'::jsonb);
+    if v_res <> 'skipped' then raise exception 'FAIL C7: consent % answered %', v_c, v_res; end if;
+  end loop;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a6', null, '{}'::jsonb);
+  if v_res <> 'skipped' then raise exception 'FAIL C7: null consent answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a6') <> 0 then raise exception 'FAIL C7: a row was written'; end if;
+  raise notice 'PASS C7 no consent: skipped, no row';
+end $$;
+
+-- ── C8. A CLIENT INSERT never becomes canonical (Codex P2 #1) ─────────
+--   Own account, eligible (a6), the canonical session id, a back-dated
+--   created_at: authenticated, anon, service_role and a direct session are
+--   all refused, and nothing is written.
+do $$
+declare v_res text; v_role text; v_ok boolean;
+begin
+  foreach v_role in array array['authenticated', 'anon', 'service_role'] loop
+    v_res := pg_temp.insert_as('5c0e0000-0000-4000-8000-0000000000a6', 'signup_completed',
+                               'server:signup', '{}'::jsonb, v_role);
+    if v_res <> 'P0001 signup_completed_refused' and v_res not like '42501 %' then
+      raise exception 'FAIL C8: % direct insert answered %', v_role, v_res;
+    end if;
+  end loop;
+  v_ok := false;
   begin
     insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result)
-    values (null, 's', '/', 'en', 'signup_completed', 'info');
+    values ('5c0e0000-0000-4000-8000-0000000000a6', 'server:signup', '/', 'en', 'signup_completed', 'info');
   exception when others then
     if sqlstate = 'P0001' and sqlerrm = 'signup_completed_refused' then v_ok := true; end if;
   end;
-  if not v_ok then raise exception 'FAIL C7: an anonymous signup_completed was accepted'; end if;
+  if not v_ok then raise exception 'FAIL C8: a direct (owner) insert without the recorder was accepted'; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a6') <> 0 then raise exception 'FAIL C8: a row was written'; end if;
   if pg_temp.insert_as('5c0e0000-0000-4000-8000-0000000000a2', 'page_view', 's', '{}'::jsonb) <> 'ok' then
-    raise exception 'FAIL C7: an ordinary event was refused';
+    raise exception 'FAIL C8: an ordinary event was refused';
   end if;
-  raise notice 'PASS C7 anonymous refused; other events unchanged';
+  raise notice 'PASS C8 client / anon / service_role / direct inserts refused; other events unchanged';
 end $$;
 
--- ── C8. The index alone holds when two inserts race past the check ────
+-- ── C9. The index alone holds when two writes race past the check ─────
 do $$
 declare v_ok boolean := false;
 begin
   set local session_replication_role = replica;  -- no trigger: the index decides
   begin
-    insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result)
-    values ('5c0e0000-0000-4000-8000-0000000000a1', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info');
+    insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata)
+    values ('5c0e0000-0000-4000-8000-0000000000a1', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info',
+            '{"deploy_env":"production"}'::jsonb);
   exception when unique_violation then v_ok := true;
   end;
   set local session_replication_role = origin;
-  if not v_ok then raise exception 'FAIL C8: the unique index let a second server row in'; end if;
-  raise notice 'PASS C8 unique index rejects a raced second row';
+  if not v_ok then raise exception 'FAIL C9: the unique index let a second canonical row in'; end if;
+  raise notice 'PASS C9 unique index rejects a raced second row';
 end $$;
 
--- ── C9. No client role can execute the guard function ─────────────────
+-- ── C10. Privileges ───────────────────────────────────────────────────
 do $$
 begin
-  if has_function_privilege('anon', 'public.pilot_events_signup_completed_guard()', 'execute')
-     or has_function_privilege('authenticated', 'public.pilot_events_signup_completed_guard()', 'execute') then
-    raise exception 'FAIL C9: a client role may execute the guard';
+  if has_function_privilege('anon', 'public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb)', 'execute') then
+    raise exception 'FAIL C10: anon may execute the recorder';
   end if;
-  raise notice 'PASS C9 guard not executable by anon/authenticated';
+  if not has_function_privilege('authenticated', 'public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb)', 'execute') then
+    raise exception 'FAIL C10: authenticated may not execute the recorder';
+  end if;
+  if has_function_privilege('anon', 'public.pilot_events_signup_completed_guard()', 'execute')
+     or has_function_privilege('authenticated', 'public.pilot_events_signup_completed_guard()', 'execute')
+     or has_function_privilege('anon', 'public.pilot_event_environment_v1(jsonb)', 'execute')
+     or has_function_privilege('authenticated', 'public.pilot_event_environment_v1(jsonb)', 'execute') then
+    raise exception 'FAIL C10: a client role may execute the guard or the helper';
+  end if;
+  if not (select prosecdef from pg_proc where oid = 'public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb)'::regprocedure)
+     or (select prosecdef from pg_proc where oid = 'public.pilot_events_signup_completed_guard()'::regprocedure) then
+    raise exception 'FAIL C10: recorder must be SECURITY DEFINER, the guard SECURITY INVOKER';
+  end if;
+  raise notice 'PASS C10 recorder: authenticated only; guard and helper: no client role';
 end $$;
 
--- ── C10. NO ORACLE: another account's row is refused before any read ──
---   The caller (a1) names other accounts in every state: eligible (a6),
---   never onboarded (a2), outside the window (a3), already counted (a4).
---   Every answer is the SAME generic refusal, and nothing is written.
+-- ── C11. NULL caller id (a JWT without sub): refused ──────────────────
 do $$
-declare v_res text; v_other uuid; v_n int;
+declare v_res text;
 begin
-  foreach v_other in array array[
-    '5c0e0000-0000-4000-8000-0000000000a6',
-    '5c0e0000-0000-4000-8000-0000000000a2',
-    '5c0e0000-0000-4000-8000-0000000000a3',
-    '5c0e0000-0000-4000-8000-0000000000a4']::uuid[]
-  loop
-    v_res := pg_temp.insert_as('5c0e0000-0000-4000-8000-0000000000a1', 'signup_completed', 's', '{}'::jsonb, v_other);
-    if v_res <> 'P0001 signup_completed_refused' then
-      raise exception 'FAIL C10: another account (%) answered differently: %', v_other, v_res;
+  v_res := pg_temp.record_as(null, 'granted', '{}'::jsonb);
+  if v_res <> 'refused' then raise exception 'FAIL C11: %', v_res; end if;
+  raise notice 'PASS C11 no caller id: refused';
+end $$;
+
+-- ── C12. Later-visit repair (2 days): recorded once ───────────────────
+do $$
+declare v_res text;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a6', 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C12: %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a6', 'granted', '{}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C12: second repair answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a6') <> 1 then raise exception 'FAIL C12: row count'; end if;
+  raise notice 'PASS C12 repair inside the 7-day window: exactly one row';
+end $$;
+
+-- ── C13. Attribution (Codex P2 #6): browser fallback; fill only an empty row ─
+do $$
+declare v_res text; v_meta jsonb;
+begin
+  -- Completion without any campaign anywhere.
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a7', 'granted', '{"deploy_env":"production"}'::jsonb, '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C13: %', v_res; end if;
+  -- The repair brings the browser's first-touch: it fills the empty row,
+  -- keeps only the six keys, drops a non-string and an over-long value.
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a7', 'granted', '{"deploy_env":"production"}'::jsonb,
+    jsonb_build_object('utm_campaign', 'spring', 'utm_medium', 5, 'utm_source', repeat('x', 121),
+                       'utm_term', 'typed query', 'email', 'x@y.z'));
+  if v_res <> 'attribution_filled' then raise exception 'FAIL C13: fill answered %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000a7' and event_name = 'signup_completed';
+  if v_meta ->> 'utm_campaign' is distinct from 'spring' or v_meta ?| array['utm_medium', 'utm_source', 'utm_term', 'email'] then
+    raise exception 'FAIL C13: filled metadata %', v_meta;
+  end if;
+  -- A row WITH attribution is never changed.
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a7', 'granted', '{}'::jsonb, '{"utm_campaign":"other"}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C13: second fill answered %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000a7' and event_name = 'signup_completed';
+  if v_meta ->> 'utm_campaign' <> 'spring' then raise exception 'FAIL C13: attribution overwritten'; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a7') <> 1 then raise exception 'FAIL C13: row count'; end if;
+  -- No consent: no fill either.
+  if pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a7', 'refused', '{}'::jsonb, '{"utm_source":"z"}'::jsonb) <> 'skipped' then
+    raise exception 'FAIL C13: a fill without consent';
+  end if;
+  raise notice 'PASS C13 attribution filled once into an empty row, bounded, never overwritten';
+end $$;
+
+-- ── C14. The account's own campaign wins over the browser's ───────────
+do $$
+declare v_res text; v_meta jsonb;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a8', 'granted',
+                             '{"utm_source":"account"}'::jsonb, '{"utm_source":"browser","utm_campaign":"b"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C14: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000a8' and event_name = 'signup_completed';
+  if v_meta ->> 'utm_source' <> 'account' or v_meta ? 'utm_campaign' then
+    raise exception 'FAIL C14: metadata %', v_meta;
+  end if;
+  raise notice 'PASS C14 the account campaign wins; the browser one is only a fallback';
+end $$;
+
+-- ── C15. Environment (Codex P2 #3): a preview row never blocks production ─
+do $$
+declare v_res text;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a9', 'granted', '{"deploy_env":"preview"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C15: preview %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a9', 'granted', '{"deploy_env":"production","preview_host":true}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C15: a second non-production row %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a9', 'granted', '{"deploy_env":"production"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C15: production blocked by preview: %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a9', 'granted', '{}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C15: a second production row %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a9') <> 2 then raise exception 'FAIL C15: row count'; end if;
+  raise notice 'PASS C15 one canonical row per (account, environment)';
+end $$;
+
+-- ── C16. THE READERS count one per account (Codex P2 #2) ──────────────
+--   Canonical reader: accounts whose FIRST production signup_completed row is
+--   in the window. Fixture: a1 a4 a5 a6 a7 a8 a9 (production rows) and b9
+--   (three legacy rows, the first 3 days ago) = 8 accounts in 7 days.
+do $$
+declare v_7d int; v_b9 int; v_36h int; v_ops jsonb; v_ref int;
+begin
+  select count(*) into v_7d from (
+    select sc.profile_id, min(sc.created_at) as first_at
+      from public.pilot_events sc
+     where sc.event_name = 'signup_completed' and sc.profile_id is not null
+       and public.pilot_event_environment_v1(sc.metadata) = 'production'
+       and sc.profile_id::text like '5c0e0000-0000-4000-8000-0000000000%'
+     group by sc.profile_id) f
+   where f.first_at > now() - interval '7 days';
+  if v_7d <> 8 then raise exception 'FAIL C16: 7-day accounts % (want 8)', v_7d; end if;
+  select count(*) into v_b9 from (
+    select min(sc.created_at) as first_at from public.pilot_events sc
+     where sc.event_name = 'signup_completed' and sc.profile_id = '5c0e0000-0000-4000-8000-0000000000b9'
+       and public.pilot_event_environment_v1(sc.metadata) = 'production'
+    having count(*) > 0) f
+   where f.first_at > now() - interval '7 days';
+  if v_b9 <> 1 then raise exception 'FAIL C16: the 3-row duplicate account counts %', v_b9; end if;
+  -- Its later duplicates never make it count again in a later window.
+  select count(*) into v_36h from (
+    select min(sc.created_at) as first_at from public.pilot_events sc
+     where sc.event_name = 'signup_completed' and sc.profile_id = '5c0e0000-0000-4000-8000-0000000000b9'
+       and public.pilot_event_environment_v1(sc.metadata) = 'production'
+    having count(*) > 0) f
+   where f.first_at > now() - interval '36 hours';
+  if v_36h <> 0 then raise exception 'FAIL C16: a duplicate counted in a later window'; end if;
+  -- ops_product_metrics_v1 carries the same definition…
+  if (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
+       not like '%group by sc.profile_id) sc1 where sc1.first_at > now() - interval ''7 days''%' then
+    raise exception 'FAIL C16: ops_product_metrics_v1 does not count accounts';
+  end if;
+  -- …and, where its sources exist (the full local stack), returns it.
+  if to_regclass('public.team_demand_offers') is not null then
+    v_ops := public.ops_product_metrics_v1();
+    select count(*) into v_ref from (
+      select sc.profile_id, min(sc.created_at) as first_at from public.pilot_events sc
+       where sc.event_name = 'signup_completed' and sc.profile_id is not null
+         and public.pilot_event_environment_v1(sc.metadata) = 'production'
+       group by sc.profile_id) f
+     where f.first_at > now() - interval '7 days';
+    if (v_ops ->> 'signup_completed_7d')::int <> v_ref then
+      raise exception 'FAIL C16: ops signup_completed_7d % <> accounts %', v_ops ->> 'signup_completed_7d', v_ref;
     end if;
-  end loop;
-  select count(*) into v_n from public.pilot_events
-   where profile_id = '5c0e0000-0000-4000-8000-0000000000a6' and event_name = 'signup_completed';
-  if v_n <> 0 then raise exception 'FAIL C10: a row was written for another account'; end if;
-  raise notice 'PASS C10 another account: one generic refusal, no row, no oracle';
-end $$;
-
--- ── C10b. NULL caller id (anon / authenticated JWT without sub): refused ─
-do $$
-declare v_role text; v_res text; v_n int;
-begin
-  foreach v_role in array array['anon', 'authenticated'] loop
-    perform set_config('request.jwt.claims', json_build_object('role', v_role)::text, true);
-    execute format('set local role %I', v_role);
-    begin
-      insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result)
-      values ('5c0e0000-0000-4000-8000-0000000000a6', 's', '/onboarding', 'en', 'signup_completed', 'info');
-      v_res := 'ok';
-    exception when others then
-      v_res := sqlstate || ' ' || sqlerrm;
-    end;
-    execute 'reset role';
-    if v_res <> 'P0001 signup_completed_refused' then
-      raise exception 'FAIL C10b: % without a caller id answered: %', v_role, v_res;
-    end if;
-  end loop;
-  select count(*) into v_n from public.pilot_events
-   where profile_id = '5c0e0000-0000-4000-8000-0000000000a6' and event_name = 'signup_completed';
-  if v_n <> 0 then raise exception 'FAIL C10b: a row was written'; end if;
-  raise notice 'PASS C10b no caller id: the same generic refusal, no row';
-end $$;
-
--- ── C11. Onboarded 2 days ago (the later-visit repair): accepted once ─
-do $$
-declare v_res text; v_n int;
-begin
-  v_res := pg_temp.insert_as('5c0e0000-0000-4000-8000-0000000000a6', 'signup_completed', 'repair', '{}'::jsonb);
-  if v_res <> 'ok' then raise exception 'FAIL C11: repair inside the window refused: %', v_res; end if;
-  v_res := pg_temp.insert_as('5c0e0000-0000-4000-8000-0000000000a6', 'signup_completed', 'repair', '{}'::jsonb);
-  if v_res <> 'P0001 signup_completed_refused' then raise exception 'FAIL C11: second repair not refused: %', v_res; end if;
-  select count(*) into v_n from public.pilot_events
-   where profile_id = '5c0e0000-0000-4000-8000-0000000000a6' and event_name = 'signup_completed'
-     and session_id = 'server:signup';
-  if v_n <> 1 then raise exception 'FAIL C11: % rows', v_n; end if;
-  raise notice 'PASS C11 repair inside the 7-day window: exactly one row';
+  else
+    raise notice 'C16: ops_product_metrics_v1 sources absent here; body checked, call skipped';
+  end if;
+  raise notice 'PASS C16 readers: one per account; the 3-row duplicate account reports 1';
 end $$;
 
 rollback;

@@ -10,6 +10,7 @@ import {
   isRetryableSignupCompletedFailure,
   isWithinSignupRecordWindow,
   parseAnalyticsConsent,
+  parseFirstTouchField,
   recordSignupCompleted,
   shouldRecordSignupCompleted,
 } from "./signup-completed";
@@ -99,7 +100,7 @@ describe("isRetryableSignupCompletedFailure", () => {
 describe("recordSignupCompleted", () => {
   it("writes ONE server row: signup_completed, server:signup, consent granted, no client surface", async () => {
     const record = vi.fn().mockResolvedValue(ok);
-    await expect(recordSignupCompleted(person, false, "granted", record)).resolves.toBe("recorded");
+    await expect(recordSignupCompleted(person, false, "granted", { record })).resolves.toBe("recorded");
     expect(record).toHaveBeenCalledTimes(1);
     const [event, opts] = record.mock.calls[0];
     expect(event).toBe("signup_completed");
@@ -107,40 +108,51 @@ describe("recordSignupCompleted", () => {
     // The surface is written by the database from the account's first identity.
     expect(JSON.stringify(opts)).not.toMatch(/surface/);
   });
+  it("passes the device's first-touch record as the attribution fallback", async () => {
+    const record = vi.fn().mockResolvedValue(ok);
+    await recordSignupCompleted(person, false, "granted", { record, firstTouch: { utm_campaign: "spring" } });
+    expect(record.mock.calls[0][1]).toMatchObject({ firstTouchFallback: { utm_campaign: "spring" } });
+    const plain = vi.fn().mockResolvedValue(ok);
+    await recordSignupCompleted(person, false, "granted", { record: plain, firstTouch: "not json" as unknown as null });
+    expect(plain.mock.calls[0][1]).not.toHaveProperty("firstTouchFallback");
+  });
   it("without a yes, nothing is attempted (and so nothing, not even a stale campaign, is read)", async () => {
     const record = vi.fn().mockResolvedValue(ok);
-    await expect(recordSignupCompleted(person, false, "refused", record)).resolves.toBe("skipped");
-    await expect(recordSignupCompleted(person, false, "none", record)).resolves.toBe("skipped");
+    await expect(recordSignupCompleted(person, false, "refused", { record })).resolves.toBe("skipped");
+    await expect(recordSignupCompleted(person, false, "none", { record })).resolves.toBe("skipped");
     expect(record).not.toHaveBeenCalled();
   });
   it("writes nothing for a re-submit or a synthetic identity", async () => {
     const record = vi.fn().mockResolvedValue(ok);
-    await expect(recordSignupCompleted(person, true, "granted", record)).resolves.toBe("skipped");
-    await expect(recordSignupCompleted({ email: "qa.invited@labourmarket.ai" }, false, "granted", record)).resolves.toBe("skipped");
+    await expect(recordSignupCompleted(person, true, "granted", { record })).resolves.toBe("skipped");
+    await expect(recordSignupCompleted({ email: "qa.invited@labourmarket.ai" }, false, "granted", { record })).resolves.toBe("skipped");
     expect(record).not.toHaveBeenCalled();
   });
   it("tries a failed write once more, and only once", async () => {
     const record = vi.fn().mockResolvedValueOnce(fail("fetch failed")).mockResolvedValueOnce(ok);
-    await expect(recordSignupCompleted(person, false, "granted", record)).resolves.toBe("recorded");
+    await expect(recordSignupCompleted(person, false, "granted", { record })).resolves.toBe("recorded");
     expect(record).toHaveBeenCalledTimes(2);
     const always = vi.fn().mockResolvedValue(fail("fetch failed"));
-    await expect(recordSignupCompleted(person, false, "granted", always)).resolves.toBe("failed");
+    await expect(recordSignupCompleted(person, false, "granted", { record: always })).resolves.toBe("failed");
     expect(always).toHaveBeenCalledTimes(2);
   });
   it("gives each attempt an explicit timeout (2 s), so onboarding never hangs on telemetry", async () => {
     expect(SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS).toBe(2000);
     const hang = vi.fn().mockImplementation(() => new Promise<RecordPilotEventResult>(() => undefined));
-    await expect(recordSignupCompleted(person, false, "granted", hang, 5)).resolves.toBe("failed");
+    await expect(recordSignupCompleted(person, false, "granted", { record: hang, timeoutMs: 5 })).resolves.toBe("failed");
     expect(hang).toHaveBeenCalledTimes(2);
   });
-  it("does not retry when the database refuses", async () => {
+  it("does not retry when the recorder gives a final answer", async () => {
+    for (const m of ["signup_completed_refused", "signup_completed_skipped", "signup_completed_not_onboarded"]) {
+      expect(isRetryableSignupCompletedFailure(fail(m))).toBe(false);
+    }
     const record = vi.fn().mockResolvedValue(fail("signup_completed_refused"));
-    await expect(recordSignupCompleted(person, false, "granted", record)).resolves.toBe("refused");
+    await expect(recordSignupCompleted(person, false, "granted", { record })).resolves.toBe("refused");
     expect(record).toHaveBeenCalledTimes(1);
   });
   it("never throws, so onboarding cannot fail on telemetry", async () => {
     const record = vi.fn().mockRejectedValue(new Error("boom"));
-    await expect(recordSignupCompleted(person, false, "granted", record)).resolves.toBe("failed");
+    await expect(recordSignupCompleted(person, false, "granted", { record })).resolves.toBe("failed");
   });
 });
 
@@ -153,14 +165,19 @@ describe("the onboarding action records it once, after the RPC, with the form's 
     const rpc = fn.indexOf('supabase.rpc("complete_onboarding"');
     const thrown = fn.indexOf("throw new Error(`complete_onboarding RPC failed");
     const recorded = fn.indexOf(
-      'await recordSignupCompleted(user, wasOnboarded, parseAnalyticsConsent(formData.get("analytics_consent")))',
+      'await recordSignupCompleted(user, wasOnboarded, parseAnalyticsConsent(formData.get("analytics_consent")), {',
     );
+    expect(fn).toContain('firstTouch: parseFirstTouchField(formData.get("analytics_first_touch"))');
     expect(prior).toBeGreaterThan(0);
     expect(rpc).toBeGreaterThan(prior);
     expect(recorded).toBeGreaterThan(thrown);
   });
-  it("the wizard sends the device's analytics choice with the form", () => {
-    expect(wizard).toMatch(/form\.set\("analytics_consent", readAnalyticsConsent\(\)\?\.choice \?\? "none"\)/);
+  it("the wizard sends the device's analytics choice, and its first-touch only after a yes", () => {
+    expect(wizard).toMatch(/const analyticsChoice = readAnalyticsConsent\(\)\?\.choice \?\? "none";/);
+    expect(wizard).toContain('form.set("analytics_consent", analyticsChoice);');
+    const yes = wizard.indexOf('if (analyticsChoice === "granted") {');
+    expect(yes).toBeGreaterThan(0);
+    expect(wizard.indexOf('form.set("analytics_first_touch"')).toBeGreaterThan(yes);
   });
   it("no browser path emits signup_completed any more", () => {
     for (const rel of [
@@ -186,16 +203,30 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
     expect(noYes).toBeGreaterThan(0);
     expect(repair.indexOf("createClient()")).toBeGreaterThan(noYes);
     expect(repair).toContain("isWithinSignupRecordWindow(onboardedAt)");
-    expect(repair).toContain("recordSignupCompleted(user, false, consent)");
+    expect(repair).toContain("recordSignupCompleted(user, false, consent, {");
+    expect(repair).toContain("firstTouch: parseFirstTouchField(firstTouchValue)");
     expect(repair).not.toMatch(/\.from\("pilot_events"\)/);
   });
-  it("is asked only after an explicit yes, once per device until settled", () => {
+  it("is asked only after an explicit yes, once per ACCOUNT on a device (Codex P2)", () => {
     const yes = beacon.indexOf("if (!hasAnalyticsConsent()) return;");
-    const call = beacon.indexOf('repairSignupCompleted("granted")');
+    const call = beacon.indexOf('repairSignupCompleted("granted", getFirstTouchAttribution())');
     expect(yes).toBeGreaterThan(0);
     expect(call).toBeGreaterThan(yes);
-    // The marker is an analytics item: purged with the rest on a refusal.
-    expect(beacon).toContain('"lm.funnel.signup_repair"');
+    // The marker is per account (hashed id, never the id itself) and an
+    // analytics item: purged with the rest on a refusal.
+    expect(beacon).toContain('const SIGNUP_REPAIR_KEY_PREFIX = "lm.funnel.signup_repair.";');
+    expect(beacon).toMatch(/crypto\.subtle\.digest\(\s*"SHA-256"/);
+    expect(beacon).toContain("return `${SIGNUP_REPAIR_KEY_PREFIX}${hex}`;");
+    expect(beacon).not.toMatch(/setItem\("lm\.funnel\.signup_repair"/);
+  });
+  it("writes the marker only if consent still holds when the answer arrives (Codex P2)", () => {
+    const fn = beacon.slice(beacon.indexOf("async function repairSignupOncePerAccount"));
+    const answer = fn.indexOf("await repairSignupCompleted(");
+    const recheck = fn.indexOf('if (result !== "done" || !key || !hasAnalyticsConsent()) return;');
+    const write = fn.indexOf("window.localStorage.setItem(key");
+    expect(answer).toBeGreaterThan(0);
+    expect(recheck).toBeGreaterThan(answer);
+    expect(write).toBeGreaterThan(recheck);
   });
 });
 
@@ -228,73 +259,108 @@ describe("server funnel: a known refusal never reads the account's campaign", ()
 describe("migration 20261204150000 (database half of exactly-once)", () => {
   const sql = read(MIGRATION);
   const code = sql.replace(/--[^\n]*/g, "");
-  it("keys the unique index on the same pseudo-session the app writes", () => {
+  const recorder = code.slice(
+    code.indexOf("create or replace function public.record_signup_completed_v1"),
+    code.indexOf("comment on function public.record_signup_completed_v1"),
+  );
+  const guard = code.slice(
+    code.indexOf("create or replace function public.pilot_events_signup_completed_guard"),
+    code.indexOf("comment on function public.pilot_events_signup_completed_guard"),
+  );
+  it("stops before any change unless the reader it replaces is production's body (md5 guard)", () => {
+    const g = code.indexOf("1c73da29de1863deefc64c1677afe098");
+    expect(g).toBeGreaterThan(0);
+    expect(g).toBeLessThan(code.indexOf("create or replace function public.pilot_event_environment_v1"));
+    expect(g).toBeLessThan(code.indexOf("update public.pilot_events"));
+  });
+  it("keys the unique index on (account, environment) of the canonical session (Codex P2)", () => {
     expect(`server:${SIGNUP_COMPLETED_SOURCE}`).toBe("server:signup");
     expect(sql).toMatch(
-      /create unique index if not exists uq_pilot_events_signup_completed_once\s+on public\.pilot_events \(profile_id\)\s+where event_name = 'signup_completed' and session_id = 'server:signup';/,
+      /create unique index if not exists uq_pilot_events_signup_completed_once\s+on public\.pilot_events \(profile_id, public\.pilot_event_environment_v1\(metadata\)\)\s+where event_name = 'signup_completed' and session_id = 'server:signup';/,
     );
-    expect(sql).toMatch(/new\.session_id := 'server:signup';/);
+    expect(sql).toMatch(/create or replace function public\.pilot_event_environment_v1\(p_metadata jsonb\)\s+returns text\s+language sql\s+immutable/);
   });
-  it("dedupes earlier server rows BEFORE the index, non-destructively and only for this event", () => {
+  it("dedupes earlier server rows per (account, environment) BEFORE the index, non-destructively", () => {
     const dedupe = code.indexOf("set session_id = 'server:signup:dup'");
     expect(dedupe).toBeGreaterThan(0);
     expect(dedupe).toBeLessThan(code.indexOf("create unique index"));
     const stmt = code.slice(code.indexOf("update public.pilot_events"), code.indexOf("create unique index"));
     expect(stmt).toMatch(/where e\.event_name = 'signup_completed'\s+and e\.session_id = 'server:signup'/);
-    expect(stmt).toMatch(/row_number\(\) over \(partition by p\.profile_id order by p\.created_at asc, p\.id asc\)/);
+    expect(stmt).toMatch(/partition by p\.profile_id, public\.pilot_event_environment_v1\(p\.metadata\)\s+order by p\.created_at asc, p\.id asc/);
     expect(stmt).toMatch(/where d\.rn > 1/);
     expect(code).not.toMatch(/\bdelete\s+from\b/i);
   });
-  it("checks the caller's own account FIRST, before anything is read", () => {
-    const fn = code.slice(code.indexOf("create or replace function public.pilot_events_signup_completed_guard"));
-    const own = fn.indexOf("new.profile_id = v_uid");
-    expect(own).toBeGreaterThan(0);
-    expect(own).toBeLessThan(fn.indexOf("from public.profiles"));
-    expect(own).toBeLessThan(fn.indexOf("from public.pilot_events"));
-    expect(own).toBeLessThan(fn.indexOf("from auth.identities"));
-    expect(fn).toMatch(/v_uid is null and coalesce\(v_role, 'service_role'\) = 'service_role'/);
-    // NULL-safe: a NULL caller id (anon, a JWT without sub) is a refusal.
-    expect(fn).toMatch(/or not coalesce\(\s+new\.profile_id = v_uid/);
+  it("refuses EVERY insert of the event that is not the recorder's (Codex P2: no client row is canonical)", () => {
+    expect(guard).toMatch(/security invoker/);
+    expect(guard).toMatch(/current_user in \('anon', 'authenticated'\)/);
+    expect(guard).toMatch(/current_setting\('lm\.signup_completed_recorder', true\), ''\) <> 'on'/);
+    expect(guard).toMatch(/new\.created_at := now\(\);/);
+    expect(guard).not.toMatch(/\bfrom\b/i);
+    expect(sql).toMatch(/when \(new\.event_name = 'signup_completed'\)/);
   });
-  it("answers every refusal with ONE generic error (no oracle)", () => {
-    const raises = code.match(/raise exception '[^']+'/g) ?? [];
-    expect(raises.length).toBe(3);
-    expect(new Set(raises)).toEqual(new Set(["raise exception 'signup_completed_refused'"]));
-    expect(code).not.toMatch(/errcode = '23505'/);
+  it("the recorder: consent first, own account only, server time, once, bounded attribution", () => {
+    expect(recorder).toMatch(/security definer\s+set search_path = public, pg_temp/);
+    expect(recorder).toMatch(/v_uid\s+uuid := auth\.uid\(\);/);
+    expect(recorder).not.toMatch(/p_profile_id/);
+    const consent = recorder.indexOf("if p_consent is distinct from 'granted' then");
+    expect(consent).toBeGreaterThan(0);
+    expect(consent).toBeLessThan(recorder.indexOf("from public.profiles"));
+    expect(recorder).toMatch(/v_onboarded_at < now\(\) - interval '7 days'/);
+    expect(recorder).toMatch(/\(v_uid, now\(\), 'server:signup',/);
+    expect(recorder).toMatch(/exception when unique_violation then/);
+    expect(recorder).toMatch(/length\(p_attribution ->> v_key\) between 1 and 120/);
+    expect(recorder).toMatch(/if not \(v_meta \?\| v_campaign_keys\) then\s+v_meta := v_meta \|\| v_attr;/);
+    // A canonical row WITH attribution is never changed.
+    expect(recorder).toMatch(/and not \(e\.metadata \?\| v_campaign_keys\);/);
+    expect(recorder).toMatch(/v_provider in \('email', 'google', 'linkedin_oidc', 'facebook'\)/);
+    expect(recorder).not.toMatch(/\bexecute\s+(format|'|\w+\s*;)/i);
   });
-  it("accepts only within 7 days of onboarding and labels from the first identity", () => {
-    expect(sql).toMatch(/v_onboarded_at < now\(\) - interval '7 days'/);
-    expect(sql).toMatch(/from auth\.identities i\s+where i\.user_id = new\.profile_id\s+order by i\.created_at asc/);
-    expect(sql).toMatch(/v_provider in \('email', 'google', 'linkedin_oidc', 'facebook'\)/);
+  it("grants: recorder to authenticated only; guard and helper to no client role", () => {
+    for (const role of ["public", "anon"]) {
+      expect(sql).toContain(
+        `revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from ${role};`,
+      );
+    }
+    expect(sql).toContain(
+      "grant execute on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) to authenticated;",
+    );
+    for (const role of ["public", "anon", "authenticated"]) {
+      expect(sql).toContain(`revoke all on function public.pilot_events_signup_completed_guard() from ${role};`);
+      expect(sql).toContain(`revoke all on function public.pilot_event_environment_v1(jsonb) from ${role};`);
+    }
+    expect(code).not.toMatch(/\b(create|alter|drop)\s+policy\b/i);
+    expect(code).not.toMatch(/\bon\s+(table\s+)?public\.pilot_events\s+(to|from)\b/i);
+  });
+  it("the SQL reader counts ACCOUNTS (first production row), not rows (Codex P2)", () => {
+    expect(code).toMatch(
+      /'signup_completed_7d',\s+\(select count\(\*\) from \(select sc\.profile_id, min\(sc\.created_at\) as first_at from public\.pilot_events sc where sc\.event_name = 'signup_completed' and sc\.profile_id is not null and public\.pilot_event_environment_v1\(sc\.metadata\) = 'production' group by sc\.profile_id\) sc1 where sc1\.first_at > now\(\) - interval '7 days'\)/,
+    );
+    expect(code).not.toMatch(/count\(\*\) from events where event_name = 'signup_completed'/);
   });
   it("declares the dependency on #4003 (onboarded_at server-controlled) and the apply order", () => {
     expect(sql).toMatch(/PR #4003's migration 20261204070000 first/);
   });
-  it("is a hardened definer that no client role can run, and fires only for this event", () => {
-    expect(sql).toMatch(/security definer\s+set search_path = public, pg_temp/);
-    for (const role of ["public", "anon", "authenticated"]) {
-      expect(sql).toContain(`revoke all on function public.pilot_events_signup_completed_guard() from ${role};`);
-    }
-    expect(sql).toMatch(/when \(new\.event_name = 'signup_completed'\)/);
-    expect(sql).not.toMatch(/\bexecute\s+(format|'|\w+\s*;)/i);
-  });
-  it("writes no pilot_events row from inside the database and changes no policy or table grant", () => {
-    expect(code).not.toMatch(/insert\s+into\s+(public\.)?pilot_events/i);
-    expect(code).not.toMatch(/\b(create|alter|drop)\s+policy\b/i);
-    expect(code).not.toMatch(/\bgrant\b/i);
-    expect(code).not.toMatch(/\bon\s+(table\s+)?public\.pilot_events\s+(to|from)\b/i);
-  });
-  it("ships a rollback and the regression and dedupe tests, wired into CI", () => {
+  it("ships an exact rollback and the regression and dedupe tests, wired into CI", () => {
     const down = read(ROLLBACK);
     expect(down).toMatch(/drop trigger if exists trg_pilot_events_signup_completed on public\.pilot_events;/);
+    expect(down).toMatch(/drop function if exists public\.record_signup_completed_v1\(text, text, text, text, jsonb, jsonb\);/);
     expect(down).toMatch(/drop function if exists public\.pilot_events_signup_completed_guard\(\);/);
     expect(down).toMatch(/drop index if exists public\.uq_pilot_events_signup_completed_once;/);
+    expect(down).toMatch(/drop function if exists public\.pilot_event_environment_v1\(jsonb\);/);
+    // The reader is restored VERBATIM from 20261013140000.
+    const v2 = read(join(REPO, "supabase", "migrations", "20261013140000_ops_product_metrics_staff_acceptance_v2.sql"));
+    const body = (t: string) => t.slice(t.indexOf("create or replace function public.ops_product_metrics_v1()"), t.indexOf("$$;", t.indexOf("create or replace function public.ops_product_metrics_v1()")) + 3);
+    expect(body(down)).toBe(body(v2));
+    expect(down.indexOf("drop function if exists public.pilot_event_environment_v1")).toBeGreaterThan(down.indexOf("create or replace function public.ops_product_metrics_v1()"));
     const regression = read(REGRESSION);
     expect(regression).toMatch(/^begin;$/m);
     expect(regression.trimEnd()).toMatch(/rollback;$/);
-    expect(regression).toMatch(/C10\. NO ORACLE/);
+    expect(regression).toMatch(/C8\. A CLIENT INSERT never becomes canonical/);
+    expect(regression).toMatch(/C15\. Environment/);
+    expect(regression).toMatch(/C16\. THE READERS count one per account/);
     expect(read(DEDUPE_BEFORE)).toMatch(/^begin;$/m);
     expect(read(DEDUPE_AFTER).trimEnd()).toMatch(/rollback;$/);
+    expect(read(DEDUPE_AFTER)).toMatch(/D3\. The readers/);
     const workflow = read(join(REPO, ".github", "workflows", "signup-isolated.yml"));
     expect(workflow).toContain("supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql");
     expect(workflow).toMatch(
@@ -309,6 +375,28 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
   it("carries no production counts", () => {
     for (const text of [sql, read(join(WEB, "lib", "telemetry", "signup-completed.ts"))]) {
       expect(text).not.toMatch(/\b\d+\s+(profiles|accounts|rows|signups)\b/i);
+    }
+  });
+});
+
+describe("telemetry actions route signup_completed to the recorder only", () => {
+  const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
+  it("calls record_signup_completed_v1 before any direct insert, with the consent word", () => {
+    const route = actionsSrc.indexOf('if (eventName === "signup_completed") {');
+    expect(route).toBeGreaterThan(0);
+    expect(route).toBeLessThan(actionsSrc.indexOf('await fromAny("pilot_events").insert('));
+    expect(actionsSrc).toContain('rpcAny("record_signup_completed_v1", {');
+    expect(actionsSrc).toContain('const consent = input.analyticsConsent === "granted" ? "granted" : "none";');
+    expect(actionsSrc).toContain("firstTouchFromUserMetadata(input.firstTouchFallback ?? null)");
+  });
+});
+
+describe("parseFirstTouchField", () => {
+  it("accepts an object or its JSON, nothing else", () => {
+    expect(parseFirstTouchField({ utm_source: "a" })).toEqual({ utm_source: "a" });
+    expect(parseFirstTouchField('{"utm_source":"a"}')).toEqual({ utm_source: "a" });
+    for (const bad of [null, undefined, "", "x", "[]", "1", [1], 5, "x".repeat(2049)]) {
+      expect(parseFirstTouchField(bad)).toBeNull();
     }
   });
 });

@@ -11,6 +11,7 @@ import {
   isBusinessFunnelCountable,
   HISTORICAL_CONTAMINATION_UNKNOWN,
 } from "@/lib/analytics/population";
+import { canonicalSignupCompletedRows } from "@/lib/telemetry/signup-completed-canonical";
 
 /**
  * Acquisition-funnel summary for the owner (Pre-Advertising Launch Readiness
@@ -408,6 +409,9 @@ type FunnelRow = {
   metadata: Record<string, unknown> | null;
   /** Set server-side from `auth.getUser()`; NULL for anonymous events. */
   profile_id?: string | null;
+  /** Read so `signup_completed` counts the account's EARLIEST row only. */
+  created_at?: string | null;
+  id?: string | null;
 };
 
 /** A rate, or null. Null covers BOTH "no denominator" and "the denominator we
@@ -477,7 +481,59 @@ export async function getAcquisitionFunnel(
     };
   }
 
-  return summariseFunnel((data ?? []) as FunnelRow[], await readAdminIds(supabase));
+  const rows = (data ?? []) as FunnelRow[];
+  const adminIds = await readAdminIds(supabase);
+  return summariseFunnel(
+    rows,
+    adminIds,
+    await readSignupCountedBefore(supabase, rows, funnelWindowStart(now), adminIds),
+  );
+}
+
+/**
+ * ONE COMPLETED REGISTRATION PER ACCOUNT (owner requirement 2026-12-04): an
+ * account whose earliest `signup_completed` row lies BEFORE the window was
+ * counted then; its rows inside the window are duplicates of the old browser
+ * path (lib/telemetry/signup-completed-canonical.ts). Read in pages of 100
+ * accounts, the same population rule applied. A failed read yields an empty
+ * set (the pre-existing behaviour: in-window rows still count once per
+ * account), never a failed funnel.
+ */
+async function readSignupCountedBefore(
+  supabase: SupabaseClient,
+  rows: readonly FunnelRow[],
+  windowStart: string,
+  adminProfileIds: ReadonlySet<string>,
+): Promise<Set<string>> {
+  const accounts = [
+    ...new Set(
+      rows
+        .filter((r) => r.event_name === FUNNEL_EVENTS.signupCompleted && r.profile_id)
+        .map((r) => r.profile_id as string),
+    ),
+  ];
+  const before = new Set<string>();
+  try {
+    for (let i = 0; i < accounts.length; i += 100) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase as any)
+        .from("pilot_events")
+        .select("profile_id, metadata")
+        .eq("event_name", FUNNEL_EVENTS.signupCompleted)
+        .in("profile_id", accounts.slice(i, i + 100))
+        .lt("created_at", windowStart)
+        .limit(1000);
+      if (error) return new Set<string>();
+      for (const r of (data ?? []) as FunnelRow[]) {
+        if (!r.profile_id) continue;
+        const kind = classifyEvent({ profileId: r.profile_id, metadata: r.metadata }, adminProfileIds);
+        if (isBusinessFunnelCountable(kind)) before.add(r.profile_id);
+      }
+    }
+  } catch {
+    return new Set<string>();
+  }
+  return before;
 }
 
 /**
@@ -522,6 +578,7 @@ async function readAdminIds(supabase: SupabaseClient): Promise<Set<string>> {
 export function summariseFunnel(
   allRows: readonly FunnelRow[],
   adminProfileIds: ReadonlySet<string> = new Set<string>(),
+  signupCountedBefore: ReadonlySet<string> = new Set<string>(),
 ): AcquisitionFunnel {
   // TRUNCATION IS JUDGED ON ROWS READ, BEFORE ANY FILTERING. Preview rows are
   // dropped below, which shrinks the array; deciding completeness afterwards
@@ -546,7 +603,12 @@ export function summariseFunnel(
   // count above, so the campaign table can never describe a different
   // population than the funnel it sits under.
   const campaignRows = new Map<string, CampaignReadout>();
+  // signup_completed: ONE per account, its earliest row (owner requirement
+  // 2026-12-04). Every other row of that event is a duplicate and counts
+  // nowhere — neither the tile nor the campaign column.
+  const countedSignups = canonicalSignupCompletedRows(rows, signupCountedBefore);
   for (const r of rows) {
+    if (r.event_name === FUNNEL_EVENTS.signupCompleted && !countedSignups.has(r)) continue;
     countByEvent.set(r.event_name, (countByEvent.get(r.event_name) ?? 0) + 1);
 
     const column = CAMPAIGN_EVENT_COLUMN.get(r.event_name);

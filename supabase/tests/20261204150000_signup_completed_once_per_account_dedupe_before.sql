@@ -14,6 +14,7 @@ begin;
 
 drop trigger if exists trg_pilot_events_signup_completed on public.pilot_events;
 drop index if exists public.uq_pilot_events_signup_completed_once;
+-- (the recorder and helper stay; part 2 re-creates them with create or replace)
 
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
@@ -35,14 +36,16 @@ select ('5c0e0000-0000-4000-8000-0000000000b' || n)::uuid, 'signup-dedupe.' || n
   from generate_series(1, 2) as n
 on conflict (id) do nothing;
 
--- …b1: three server-path rows (the race), plus one old browser row.
+-- …b1: three production server-path rows (the race), one PREVIEW server row,
+--      plus one old browser row.
 -- …b2: one server-path row (nothing to dedupe).
-insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, created_at)
+insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata, created_at)
 values
-  ('5c0e0000-0000-4000-8000-0000000000b1', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', now() - interval '3 minutes'),
-  ('5c0e0000-0000-4000-8000-0000000000b1', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', now() - interval '2 minutes'),
-  ('5c0e0000-0000-4000-8000-0000000000b1', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', now() - interval '1 minute'),
-  ('5c0e0000-0000-4000-8000-0000000000b1', 'legacy-tab',    '/onboarding', 'en', 'signup_completed', 'info', now() - interval '9 days'),
-  ('5c0e0000-0000-4000-8000-0000000000b2', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', now() - interval '1 minute');
+  ('5c0e0000-0000-4000-8000-0000000000b1', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}', now() - interval '3 minutes'),
+  ('5c0e0000-0000-4000-8000-0000000000b1', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{}', now() - interval '2 minutes'),
+  ('5c0e0000-0000-4000-8000-0000000000b1', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}', now() - interval '1 minute'),
+  ('5c0e0000-0000-4000-8000-0000000000b1', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"preview"}', now() - interval '4 minutes'),
+  ('5c0e0000-0000-4000-8000-0000000000b1', 'legacy-tab',    '/onboarding', 'en', 'signup_completed', 'info', '{}', now() - interval '9 days'),
+  ('5c0e0000-0000-4000-8000-0000000000b2', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{}', now() - interval '1 minute');
 
 -- (part 2: the migration file runs here)

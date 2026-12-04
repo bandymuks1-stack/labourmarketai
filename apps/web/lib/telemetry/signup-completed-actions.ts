@@ -8,7 +8,8 @@
  * analytics consent only after onboarding, nothing would ever record it: a
  * re-submit is (correctly) not a new registration. SessionTelemetry, which
  * runs on every authenticated surface and only after an explicit yes, calls
- * this once per device until it is settled.
+ * this once per account on each device until it is settled, with the
+ * device's first-touch record as the attribution fallback.
  *
  * It reuses {@link recordSignupCompleted} (the same write, the same consent
  * rule, the same retry and timeout) and adds only the window: the account's
@@ -26,12 +27,16 @@ import { createClient } from "@/lib/supabase/server";
 import {
   isWithinSignupRecordWindow,
   parseAnalyticsConsent,
+  parseFirstTouchField,
   recordSignupCompleted,
 } from "./signup-completed";
 
 export type SignupRepairResult = "done" | "retry";
 
-export async function repairSignupCompleted(consentValue: unknown): Promise<SignupRepairResult> {
+export async function repairSignupCompleted(
+  consentValue: unknown,
+  firstTouchValue: unknown = null,
+): Promise<SignupRepairResult> {
   // No yes: nothing is read and nothing is written.
   const consent = parseAnalyticsConsent(consentValue);
   if (consent !== "granted") return "done";
@@ -50,7 +55,12 @@ export async function repairSignupCompleted(consentValue: unknown): Promise<Sign
     const onboardedAt = (data as { onboarded_at?: string | null } | null)?.onboarded_at ?? null;
     if (!onboardedAt) return "retry";
     if (!isWithinSignupRecordWindow(onboardedAt)) return "done";
-    const outcome = await recordSignupCompleted(user, false, consent);
+    // The device's first-touch record is only a fallback: the recorder adds
+    // it to a new row without a campaign, or to an existing canonical row
+    // that has none; a row with a campaign is never changed.
+    const outcome = await recordSignupCompleted(user, false, consent, {
+      firstTouch: parseFirstTouchField(firstTouchValue),
+    });
     return outcome === "failed" ? "retry" : "done";
   } catch {
     return "retry";

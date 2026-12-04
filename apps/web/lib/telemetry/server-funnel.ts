@@ -70,6 +70,10 @@ type ServerFunnelOptions = {
    *  best-effort, lib/consent/account-campaign.ts). Omitted = unknown, the
    *  pre-existing behaviour (the record holds a campaign only after a yes). */
   analyticsConsent?: "granted" | "refused" | "none";
+  /** `signup_completed` only: the device's first-touch campaign, sent by the
+   *  browser after an explicit yes; the database recorder uses it only when
+   *  the account record carries no campaign (20261204150000). */
+  firstTouchFallback?: Record<string, unknown> | null;
 };
 
 /**
@@ -107,6 +111,8 @@ export async function recordServerFunnelEvent(
         ...(opts.metadata ?? {}),
       },
       ...(withCampaign ? {} : { omitAccountCampaign: true }),
+      ...(opts.analyticsConsent ? { analyticsConsent: opts.analyticsConsent } : {}),
+      ...(withCampaign && opts.firstTouchFallback ? { firstTouchFallback: opts.firstTouchFallback } : {}),
     });
   } catch (e) {
     return {

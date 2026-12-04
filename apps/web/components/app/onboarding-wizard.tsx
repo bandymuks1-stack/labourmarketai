@@ -516,7 +516,14 @@ export function OnboardingWizard({
     // The person's analytics choice on this device (it lives in this
     // browser's storage, so the server cannot read it): the server records
     // signup_completed only on an explicit yes (lib/telemetry/signup-completed.ts).
-    form.set("analytics_consent", readAnalyticsConsent()?.choice ?? "none");
+    const analyticsChoice = readAnalyticsConsent()?.choice ?? "none";
+    form.set("analytics_consent", analyticsChoice);
+    // This device's first-touch campaign, only after a yes: the server's
+    // fallback when the account record carries none (OAuth sign-ups).
+    if (analyticsChoice === "granted") {
+      const firstTouch = getFirstTouchAttribution();
+      if (Object.keys(firstTouch).length > 0) form.set("analytics_first_touch", JSON.stringify(firstTouch));
+    }
     start(async () => {
       try {
         if (invitationToken) {

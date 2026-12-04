@@ -4,95 +4,145 @@
 -- OWNER REQUIREMENT (2026-12-04): a really completed registration is counted
 -- exactly once, whatever the browser, device, re-login or page refresh, and
 -- withdrawing / giving analytics consent again must not change the count.
+-- No new analytics system: the row stays a `pilot_events` row and the
+-- existing readers count it.
 --
 -- DEFINITION. A registration is complete when the account finishes its first
--- onboarding: `complete_onboarding` (0006, current definition in production)
--- sets `profiles.onboarded_at = coalesce(onboarded_at, now())`, i.e. once per
--- account. The app writes the `signup_completed` row through the EXISTING
--- telemetry path (recordTelemetryEvent, the person's own session, RLS
--- `pilot_events_insert`), and ONLY when the person has given analytics
--- consent (the Cookie Policy promise "usage measurement only with your
--- consent"): at onboarding completion (lib/auth/actions.ts), or, when that
--- write was lost or consent came later, once at a later visit inside the
--- window below (lib/telemetry/signup-completed-actions.ts). No browser emits
--- the event itself any more.
+-- onboarding: `complete_onboarding` sets `profiles.onboarded_at` once per
+-- account. THE CANONICAL ROW of a completed registration is the ONE
+-- `signup_completed` row per (account, environment) written by the recorder
+-- below (`session_id = 'server:signup'`). Every reader counts completions as
+-- ONE PER ACCOUNT: the account's earliest production `signup_completed` row
+-- (which, from this migration on, is the canonical row; before it, the first
+-- row the old browser path wrote).
 --
 -- APPLY ORDER (see the PR body):
 --   1. PR #4003's migration 20261204070000 first: it makes
 --      `profiles.onboarded_at` server-controlled (set once by onboarding; the
---      signed-in user can neither set, change nor clear it). This trigger
---      trusts onboarded_at as "the moment onboarding completed"; there is no
---      other server-only signal of completion, so it relies on #4003 for it.
+--      signed-in user can neither set, change nor clear it). The recorder
+--      trusts onboarded_at as "the moment onboarding completed".
 --   2. This migration.
---   3. Then the app deploy (merge). Applied in that order the dedupe step
---      below finds nothing; it exists so that a deploy which ran first can
---      never block the unique index.
+--   3. Then the app deploy (merge). Until the migration is applied the app's
+--      recorder call answers PGRST202 and records nothing (no row is better
+--      than an uncounted duplicate); the later-visit repair fills it in within
+--      7 days of onboarding once the migration is applied.
 --
 -- WHAT THIS MIGRATION DOES (no table, column, policy or grant on
 -- pilot_events changes; no row is removed):
---   0. DEDUPE (non-destructive). If server-path rows were written before this
---      migration (deploy before migration), the later duplicates per account
---      are relabelled `session_id = 'server:signup:dup'`, so the unique index
---      below can be built. The earliest row per account keeps its label. Only
---      `signup_completed` rows with `session_id = 'server:signup'` can be
---      touched; nothing else is changed.
---   1. A partial UNIQUE index: at most one `signup_completed` row per account
---      among rows written by the server path (`session_id = 'server:signup'`).
---      Rows written before (browser-emitted, other session ids) are outside
---      its predicate.
---   2. A BEFORE INSERT trigger, only for `event_name = 'signup_completed'`,
---      that refuses the row unless
---        - FIRST, before anything is read: the row names an account and it is
---          the caller's own (`auth.uid()`), or the caller is a privileged
---          server role (service_role, or a direct database session with no
---          request JWT). No caller can learn anything about another
---          account's onboarding or history from the answer;
---        - the account's onboarding completed within the last 7 days (the
---          window of the later-visit repair; never an old account, never
---          before onboarding);
---        - no earlier `signup_completed` row exists for the account (history
---          included: an account counted by the old browser path is not
---          counted again).
---      EVERY refusal raises the same generic error ('signup_completed_refused',
---      P0001), so the reason is not an oracle either.
---      An accepted row gets `session_id = 'server:signup'` (so it is under the
---      unique index) and `metadata.surface` from the account's FIRST auth
---      identity provider, from the closed set email | google | linkedin_oidc |
---      facebook (removed otherwise). The caller's surface is never trusted.
---   Two concurrent inserts for one account both pass the existence check; the
---   unique index rejects the second (23505).
+--   0. GUARD: `ops_product_metrics_v1` must still be the body production runs
+--      (md5 1c73da29de1863deefc64c1677afe098 =
+--      20261013140000_ops_product_metrics_staff_acceptance_v2.sql, or this
+--      migration's own body md5 8af23b328565d6104c60746389c214ce on a re-run); otherwise
+--      the whole migration stops before changing anything.
+--   1. `pilot_event_environment_v1(metadata)` — IMMUTABLE, pure: 'production'
+--      unless the server stamped the row `deploy_env` <> 'production' or
+--      `preview_host = true` ('non_production'). The one environment rule of
+--      the canonical row, its unique index and the SQL reader.
+--   2. DEDUPE (non-destructive, normally nothing): server-path rows written
+--      before this migration that would collide in the index are relabelled
+--      `session_id = 'server:signup:dup'`; the earliest per (account,
+--      environment) keeps its label. Nothing else is touched.
+--   3. A partial UNIQUE index on (profile_id, environment) among canonical
+--      rows: one per account in production AND one per account outside it, so
+--      a preview / local row never blocks the production row (and is never
+--      counted by a production reader).
+--   4. THE RECORDER `record_signup_completed_v1(...)`, SECURITY DEFINER, the
+--      ONLY way a `signup_completed` row can be written. For the CALLER'S OWN
+--      account (auth.uid(); there is no account parameter, so no oracle):
+--        - consent: anything but the exact word 'granted' → 'skipped', and
+--          nothing is read or written;
+--        - onboarding completed within the last 7 days → else 'refused' /
+--          'not_onboarded';
+--        - an existing canonical row in the same environment → 'exists'; if
+--          that row carries NO campaign key at all, the campaign keys of this
+--          call fill it ('attribution_filled'). A row that has attribution is
+--          never changed;
+--        - an earlier (legacy, browser-path) row in the same environment →
+--          'exists' (counted once already);
+--        - otherwise ONE row: created_at = now() (server time),
+--          session_id = 'server:signup', route/locale bounded, metadata = the
+--          app's sanitized metadata minus `surface`; when it carries no
+--          campaign key, the browser's first-touch campaign (p_attribution,
+--          six allowlisted keys, strings ≤ 120) is the fallback; `surface`
+--          from the account's FIRST auth identity (closed set).
+--      A concurrent second call loses on the unique index → 'exists'.
+--   5. A BEFORE INSERT trigger on `signup_completed` rows (SECURITY INVOKER):
+--      ANY insert that does not come from the recorder is refused with one
+--      generic error (P0001 'signup_completed_refused'): a client insert, an
+--      anonymous insert, a service_role or direct insert. So a client insert
+--      can never become canonical, whatever session_id or created_at it sends.
+--   6. READER: `ops_product_metrics_v1.signup_completed_7d` counts ACCOUNTS
+--      whose first production signup_completed row is in the last 7 days
+--      (was: every row). Every other metric is byte-identical.
 --
--- WHY 7 DAYS. The row's created_at is when it is written and the funnel
--- buckets by week; one week keeps a repaired or later-consented row at worst
--- in the next weekly bucket, and the trigger never accepts a row for an
--- account onboarded long ago. Withdrawing and giving consent again inside the
--- window cannot add a second row (existence check + unique index).
+-- SECURITY. The recorder is SECURITY DEFINER because it must read
+-- pilot_events (SELECT is admin-only, 0020) and auth.identities. It reads ONLY
+-- the caller's own account, pins search_path, runs no dynamic SQL, returns one
+-- closed-set word, and is executable by `authenticated` only (revoked from
+-- public / anon). Its inputs that a browser could forge (consent, metadata,
+-- attribution) can only change the caller's OWN single row: a forged yes
+-- counts the caller's own, really onboarded account once; forged metadata
+-- moves it out of production. The trigger function reads nothing.
 --
--- SECURITY DEFINER, on purpose: the trigger must see pilot_events history
--- (SELECT is admin-only, 0020) and auth.identities, neither of which the
--- inserting person may read. It reads ONLY data of the caller's OWN account
--- (checked first): profiles.onboarded_at, the provider of the oldest
--- identity, and the existence of signup_completed rows. It returns nothing to
--- the caller but the (possibly refused) row itself, writes nothing else, runs
--- no dynamic SQL, pins search_path, and is not executable by any client role
--- (trigger functions need no EXECUTE grant).
---
--- DATA SCOPE. The row stays what 0020 allows: pseudonymous profile_id,
--- bounded columns, allowlisted metadata. The only value this migration adds
--- to a row is the closed-set `surface` label. No e-mail, name or identity id
--- is copied anywhere.
+-- DATA SCOPE. Rows written: at most one per (account, environment), with the
+-- columns 0020 allows (pseudonymous profile_id, bounded columns, allowlisted
+-- metadata). The only values this migration adds are the closed-set
+-- `surface` label and, as a fallback, the six first-touch campaign keys the
+-- person's own browser holds after an explicit analytics yes. No e-mail, name
+-- or identity id is copied anywhere. Updates: only the dedupe relabel and the
+-- attribution fill of the caller's own canonical row.
 --
 -- Carries NO human-gate annotation: RED class (SECURITY DEFINER + trigger +
--- REVOKE + a guarded UPDATE), awaiting the owner's approval. Apply via
--- Supabase MCP apply_migration only, never `supabase db push`.
+-- function replace + REVOKE + a guarded UPDATE), awaiting the owner's
+-- approval. Apply via Supabase MCP apply_migration only, never
+-- `supabase db push`.
 -- Regression: supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql
 --   and the dedupe case (…_dedupe_before.sql, then this file, then …_dedupe_after.sql).
 -- ROLLBACK: supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql
---   (drop trigger, function and index; rows already written stay, relabelled
---   duplicates keep their 'server:signup:dup' label).
+--   (drops trigger, recorder, guard, helper and index; restores the
+--   20261013140000 ops_product_metrics_v1 body verbatim; rows already written
+--   stay, relabelled duplicates keep their 'server:signup:dup' label).
 -- ════════════════════════════════════════════════════════════════════════
 
--- 0. Dedupe server-path rows written before this migration (normally none).
+-- 0. The reader this migration replaces must be the body production runs.
+do $guard$
+declare v_md5 text;
+begin
+  select md5(p.prosrc) into v_md5
+    from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.proname = 'ops_product_metrics_v1';
+  -- 1c73…: the 20261013140000 body (production 2026-12-04); 8af2…: this
+  -- migration's own body (a re-run, e.g. the isolated dedupe case).
+  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '8af23b328565d6104c60746389c214ce') then
+    raise exception 'ops_product_metrics_v1 drifted (md5 %), expected 1c73da29de1863deefc64c1677afe098; migration stopped', v_md5;
+  end if;
+end
+$guard$;
+
+-- 1. The environment of a row, as the server stamped it.
+create or replace function public.pilot_event_environment_v1(p_metadata jsonb)
+returns text
+language sql
+immutable
+parallel safe
+set search_path = pg_catalog
+as $$
+  select case
+    when coalesce(p_metadata ->> 'deploy_env', 'production') = 'production'
+         and coalesce(p_metadata ->> 'preview_host', 'false') <> 'true'
+      then 'production'
+    else 'non_production'
+  end
+$$;
+
+comment on function public.pilot_event_environment_v1(jsonb) is
+  'production | non_production of a pilot_events row (server-stamped deploy_env / preview_host). Canonical signup_completed rule. 20261204150000.';
+
+revoke all on function public.pilot_event_environment_v1(jsonb) from public;
+revoke all on function public.pilot_event_environment_v1(jsonb) from anon;
+revoke all on function public.pilot_event_environment_v1(jsonb) from authenticated;
+
+-- 2. Dedupe server-path rows written before this migration (normally none).
 update public.pilot_events e
    set session_id = 'server:signup:dup'
  where e.event_name = 'signup_completed'
@@ -101,7 +151,9 @@ update public.pilot_events e
      select d.id
        from (
          select p.id,
-                row_number() over (partition by p.profile_id order by p.created_at asc, p.id asc) as rn
+                row_number() over (
+                  partition by p.profile_id, public.pilot_event_environment_v1(p.metadata)
+                  order by p.created_at asc, p.id asc) as rn
            from public.pilot_events p
           where p.event_name = 'signup_completed'
             and p.session_id = 'server:signup'
@@ -110,73 +162,34 @@ update public.pilot_events e
    );
 
 -- @plan-cache-proof: n/a — a uniqueness constraint only; no RPC or reader filters by it.
--- 1. One server-path signup_completed row per account.
+-- 3. One canonical signup_completed row per (account, environment).
 create unique index if not exists uq_pilot_events_signup_completed_once
-  on public.pilot_events (profile_id)
+  on public.pilot_events (profile_id, public.pilot_event_environment_v1(metadata))
   where event_name = 'signup_completed' and session_id = 'server:signup';
 
--- 2. The insert check.
+-- 5 (created before the recorder so the recorder's own insert is checked).
 create or replace function public.pilot_events_signup_completed_guard()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = public, pg_temp
 as $$
-declare
-  v_uid          uuid := auth.uid();
-  v_role         text := auth.role();
-  v_onboarded_at timestamptz;
-  v_provider     text;
 begin
-  -- FIRST, before any read: the caller's own account, or a privileged server
-  -- role (service_role, or a direct session without a request JWT).
-  -- NULL-safe (lib/guards/null-safe-authorization-guards.test.ts): allowed
-  -- only when the expression is proven TRUE; a NULL caller id is a refusal.
-  if new.profile_id is null
-     or not coalesce(
-       new.profile_id = v_uid
-       or (v_uid is null and coalesce(v_role, 'service_role') = 'service_role'),
-       false
-     ) then
+  -- Only the recorder (record_signup_completed_v1) writes this event: it
+  -- runs as the function owner and raises the transaction-local flag around
+  -- its own insert. A client role, or anything without the flag, is refused.
+  if current_user in ('anon', 'authenticated')
+     or coalesce(current_setting('lm.signup_completed_recorder', true), '') <> 'on' then
     raise exception 'signup_completed_refused' using errcode = 'P0001';
   end if;
-
-  select p.onboarded_at into v_onboarded_at
-    from public.profiles p
-   where p.id = new.profile_id;
-  if v_onboarded_at is null
-     or v_onboarded_at < now() - interval '7 days'
-     or v_onboarded_at > now() + interval '1 minute' then
-    raise exception 'signup_completed_refused' using errcode = 'P0001';
-  end if;
-
-  if exists (
-    select 1 from public.pilot_events e
-     where e.profile_id = new.profile_id
-       and e.event_name = 'signup_completed'
-  ) then
-    raise exception 'signup_completed_refused' using errcode = 'P0001';
-  end if;
-
   new.session_id := 'server:signup';
-
-  select i.provider into v_provider
-    from auth.identities i
-   where i.user_id = new.profile_id
-   order by i.created_at asc nulls last, i.id asc
-   limit 1;
-
-  new.metadata := coalesce(new.metadata, '{}'::jsonb) - 'surface';
-  if v_provider in ('email', 'google', 'linkedin_oidc', 'facebook') then
-    new.metadata := new.metadata || jsonb_build_object('surface', v_provider);
-  end if;
-
+  new.created_at := now();
   return new;
 end
 $$;
 
 comment on function public.pilot_events_signup_completed_guard() is
-  'signup_completed once per account: own account only (checked first), within 7 days of onboarding, one generic refusal; surface from the first auth identity. 20261204150000.';
+  'signup_completed rows only through record_signup_completed_v1; any other insert refused (one generic error). 20261204150000.';
 
 revoke all on function public.pilot_events_signup_completed_guard() from public;
 revoke all on function public.pilot_events_signup_completed_guard() from anon;
@@ -189,9 +202,332 @@ create trigger trg_pilot_events_signup_completed
   when (new.event_name = 'signup_completed')
   execute function public.pilot_events_signup_completed_guard();
 
+-- 4. The recorder.
+create or replace function public.record_signup_completed_v1(
+  p_consent     text,
+  p_route       text,
+  p_locale      text,
+  p_app_version text,
+  p_metadata    jsonb,
+  p_attribution jsonb
+)
+returns text
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid          uuid := auth.uid();
+  v_onboarded_at timestamptz;
+  v_meta         jsonb;
+  v_attr         jsonb := '{}'::jsonb;
+  v_env          text;
+  v_row_id       uuid;
+  v_row_meta     jsonb;
+  v_provider     text;
+  v_key          text;
+  v_campaign_keys constant text[] :=
+    array['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer_host', 'landing_path'];
+begin
+  -- No explicit yes: nothing is read, nothing is written.
+  if p_consent is distinct from 'granted' then
+    return 'skipped';
+  end if;
+  -- The caller's own account only (NULL-safe: no caller id, no row).
+  if v_uid is null then
+    return 'refused';
+  end if;
+
+  select p.onboarded_at into v_onboarded_at
+    from public.profiles p
+   where p.id = v_uid;
+  if v_onboarded_at is null then
+    return 'not_onboarded';
+  end if;
+  if v_onboarded_at < now() - interval '7 days'
+     or v_onboarded_at > now() + interval '1 minute' then
+    return 'refused';
+  end if;
+
+  -- The app's sanitized metadata (an object), without any caller surface.
+  v_meta := case when jsonb_typeof(p_metadata) = 'object' then p_metadata else '{}'::jsonb end - 'surface';
+  v_env := public.pilot_event_environment_v1(v_meta);
+
+  -- The browser's first-touch campaign: six keys, strings, ≤ 120 chars.
+  if jsonb_typeof(p_attribution) = 'object' then
+    foreach v_key in array v_campaign_keys loop
+      if jsonb_typeof(p_attribution -> v_key) = 'string'
+         and length(p_attribution ->> v_key) between 1 and 120 then
+        v_attr := v_attr || jsonb_build_object(v_key, p_attribution ->> v_key);
+      end if;
+    end loop;
+  end if;
+  -- The account's own campaign (in the metadata) wins; the browser's is the fallback.
+  if not (v_meta ?| v_campaign_keys) then
+    v_meta := v_meta || v_attr;
+  end if;
+
+  -- Already counted in this environment?
+  select e.id, e.metadata into v_row_id, v_row_meta
+    from public.pilot_events e
+   where e.profile_id = v_uid
+     and e.event_name = 'signup_completed'
+     and e.session_id = 'server:signup'
+     and public.pilot_event_environment_v1(e.metadata) = v_env
+   limit 1;
+  if v_row_id is not null then
+    -- A row without any campaign key may receive one, once; never overwritten.
+    if not (v_row_meta ?| v_campaign_keys) and (v_meta ?| v_campaign_keys) then
+      begin
+        update public.pilot_events e
+           set metadata = e.metadata || (
+                 select coalesce(jsonb_object_agg(k, v_meta -> k), '{}'::jsonb)
+                   from unnest(v_campaign_keys) as k
+                  where v_meta ? k)
+         where e.id = v_row_id
+           and not (e.metadata ?| v_campaign_keys);
+        if found then
+          return 'attribution_filled';
+        end if;
+      exception when check_violation then
+        return 'exists';
+      end;
+    end if;
+    return 'exists';
+  end if;
+  if exists (
+    select 1 from public.pilot_events e
+     where e.profile_id = v_uid
+       and e.event_name = 'signup_completed'
+       and public.pilot_event_environment_v1(e.metadata) = v_env
+  ) then
+    return 'exists';
+  end if;
+
+  select i.provider into v_provider
+    from auth.identities i
+   where i.user_id = v_uid
+   order by i.created_at asc nulls last, i.id asc
+   limit 1;
+  if v_provider in ('email', 'google', 'linkedin_oidc', 'facebook') then
+    v_meta := v_meta || jsonb_build_object('surface', v_provider);
+  end if;
+
+  perform set_config('lm.signup_completed_recorder', 'on', true);
+  begin
+    insert into public.pilot_events
+      (profile_id, created_at, session_id, route, locale, event_name, result, metadata, app_version)
+    values
+      (v_uid, now(), 'server:signup',
+       left(coalesce(nullif(p_route, ''), '/onboarding'), 240),
+       left(coalesce(nullif(p_locale, ''), 'unknown'), 16),
+       'signup_completed', 'info', v_meta,
+       left(nullif(p_app_version, ''), 64));
+  exception when unique_violation then
+    perform set_config('lm.signup_completed_recorder', '', true);
+    return 'exists';
+  end;
+  perform set_config('lm.signup_completed_recorder', '', true);
+  return 'recorded';
+end
+$$;
+
+comment on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) is
+  'The one writer of signup_completed: the caller''s own account, explicit consent, within 7 days of onboarding, once per environment; server time; attribution fill only into a row without any. 20261204150000.';
+
+revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from public;
+revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from anon;
+grant execute on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) to authenticated;
+
+-- 6. The SQL reader: completed registrations = accounts, once each.
+create or replace function public.ops_product_metrics_v1()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public, auth
+as $$
+with
+people as (
+  select u.id,
+         u.created_at,
+         u.last_sign_in_at,
+         case
+           when coalesce(u.raw_app_meta_data ->> 'qa_synthetic', '') = 'true'
+             or u.email ~* '^qa\.[^@]*@labourmarket\.ai$'
+             or u.email ~* '@(example\.(com|org|net)|[^@]*\.invalid|[^@]*\.test|local\.test)$'
+             then 'TEST'
+           when u.email ~* '@labourmarket\.ai$' or p.active_role = 'admin'
+             then 'INTERNAL'
+           else 'REAL'
+         end as pop,
+         coalesce(p.onboarded, false) as onboarded
+    from auth.users u
+    left join public.profiles p on p.id = u.id
+),
+orgs as (
+  select o.id, o.organization_type, o.created_at,
+         case
+           when coalesce(o.legal_name, '') || ' ' || coalesce(o.display_name, '')
+                ~* '(\mQA[-_ ]SYNTHETIC\M|\[E2E\]|\mE2E[-_ ]FIXTURE\M)' then 'TEST'
+           else coalesce((select pp.pop from people pp where pp.id = o.owner_profile_id), 'REAL')
+         end as pop
+    from public.organizations o
+   where o.archived_at is null
+),
+team_members as (
+  select ec.organization_id, count(*) as n
+    from public.engagement_contexts ec
+   where ec.status = 'active' and ec.relationship_slug = 'employee'
+   group by ec.organization_id
+),
+inv as (
+  select i.invitation_type, i.status, i.delivery_status, coalesce(i.open_count, 0) as open_count,
+         (i.status = 'pending' and i.expires_at < now()) as expired_open,
+         coalesce((select pp.pop from people pp where pp.id = i.inviter_profile_id), 'REAL') as pop
+    from public.invitations i
+   where i.created_at > now() - interval '90 days'
+),
+needs as (
+  select r.id, r.status, r.created_at,
+         coalesce((select o.pop from orgs o where o.id = r.organization_id),
+                  (select pp.pop from people pp where pp.id = r.profile_id), 'REAL') as pop
+    from public.customer_requests r
+),
+offers as (
+  select t.status, t.request_id, t.offered_at,
+         coalesce((select o.pop from orgs o where o.id = t.team_org_id), 'REAL') as pop
+    from public.team_demand_offers t
+),
+events as (
+  select e.profile_id, e.event_name, e.created_at
+    from public.pilot_events e
+   where e.created_at > now() - interval '30 days'
+     and coalesce(e.metadata ->> 'deploy_env', 'production') = 'production'
+),
+active as (
+  select pp.pop,
+         max(e.created_at) as last_event
+    from events e
+    join people pp on pp.id = e.profile_id
+   group by e.profile_id, pp.pop
+),
+journal as (
+  select j.created_at, j.deleted_at, j.correction_of,
+         coalesce((select pp.pop from people pp join public.workers w on w.profile_id = pp.id where w.id = j.worker_id), 'REAL') as pop
+    from public.journal_entries j
+   where j.created_at > now() - interval '90 days'
+),
+waiting as (
+  select s.submitted_at
+    from public.journal_entry_review_submissions s
+   where s.submitted_at > now() - interval '90 days'
+     and not exists (select 1 from public.journal_entry_confirmations c where c.entry_id = s.entry_id)
+)
+select jsonb_build_object(
+  -- users
+  'accounts_total',  (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from people),
+  'signups_7d',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from people where created_at > now() - interval '7 days'),
+  'signups_30d',     (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from people where created_at > now() - interval '30 days'),
+  'onboarded_accounts', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from people where onboarded),
+  'signin_dau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from people where last_sign_in_at > now() - interval '1 day'),
+  'signin_wau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from people where last_sign_in_at > now() - interval '7 days'),
+  'signin_mau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from people where last_sign_in_at > now() - interval '30 days'),
+  'returning_7d',    (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from people where last_sign_in_at > now() - interval '7 days' and created_at <= now() - interval '7 days'),
+  'active_dau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active where last_event > now() - interval '1 day'),
+  'active_wau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active where last_event > now() - interval '7 days'),
+  'active_mau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active),
+  'registration_started_7d', (select count(*) from events where event_name = 'registration_started' and created_at > now() - interval '7 days'),
+  'signup_completed_7d',     (select count(*) from (select sc.profile_id, min(sc.created_at) as first_at from public.pilot_events sc where sc.event_name = 'signup_completed' and sc.profile_id is not null and public.pilot_event_environment_v1(sc.metadata) = 'production' group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),
+  'first_real_action_30d',   (select count(*) from events where event_name = 'first_real_action'),
+  'organizations_by_type_company', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'company'),
+  'organizations_by_type_agency',  (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'agency'),
+  -- teams
+  'teams_total',       (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'team'),
+  'teams_created_30d', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'team' and created_at > now() - interval '30 days'),
+  'teams_with_member', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs o join team_members m on m.organization_id = o.id where o.organization_type = 'team' and m.n >= 1),
+  'teams_offerable',   (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs o join team_members m on m.organization_id = o.id where o.organization_type = 'team' and m.n >= 2),
+  'invites', (
+    select jsonb_object_agg(k, v) from (
+      select scope || '_' || what as k,
+             jsonb_build_object('REAL', count(*) filter (where pop = 'REAL' and hit), 'TEST', count(*) filter (where pop = 'TEST' and hit), 'INTERNAL', count(*) filter (where pop = 'INTERNAL' and hit)) as v
+        from (
+          select s.scope, w.what, i.pop,
+                 (s.scope = 'all' or i.invitation_type = 'join_team') and case w.what
+                   when 'created' then true
+                   when 'emailed' then i.delivery_status = 'sent'
+                   when 'link_only' then i.delivery_status = 'not_sent'
+                   when 'delivery_failed' then i.delivery_status = 'delivery_failed'
+                   when 'opened' then i.open_count > 0
+                   when 'accepted' then i.status = 'accepted'
+                   when 'declined' then i.status = 'declined'
+                   when 'expired_open' then i.expired_open
+                 end as hit
+            from (values ('all'), ('team')) s(scope)
+           cross join (values ('created'), ('emailed'), ('link_only'), ('delivery_failed'), ('opened'), ('accepted'), ('declined'), ('expired_open')) w(what)
+           left join inv i on true
+        ) x
+       group by scope, what
+    ) y
+  ),
+  -- b2b
+  'needs_open',       (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from needs where status = 'submitted'),
+  'needs_posted_30d', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from needs where status <> 'draft' and created_at > now() - interval '30 days'),
+  'team_offers', (
+    select jsonb_object_agg(s.st, (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from offers where status = s.st))
+      from (values ('offered'), ('accepted'), ('declined'), ('withdrawn'), ('assigned')) s(st)
+  ),
+  'need_to_first_offer_hours_p50', (
+    select percentile_disc(0.5) within group (order by extract(epoch from (f.first_at - n.created_at)) / 3600.0)
+      from needs n
+      join (select request_id, min(offered_at) as first_at from offers group by request_id) f on f.request_id = n.id
+  ),
+  'conversations_started_30d', (select count(*) from public.conversations where created_at > now() - interval '30 days'),
+  'service_requests', (
+    select jsonb_object_agg(s.st, (
+      select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL'))
+        from (select coalesce((select pp.pop from people pp where pp.id = r.provider_id), 'REAL') as pop from public.service_offering_requests r where r.status = s.st) z))
+      from (values ('sent'), ('accepted'), ('declined'), ('withdrawn')) s(st)
+  ),
+  'agency_candidate_offers', (select count(*) from public.agency_candidate_offers),
+  -- work + Living CV
+  'journal_entries_7d',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from journal where deleted_at is null and created_at > now() - interval '7 days'),
+  'journal_entries_30d',     (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from journal where deleted_at is null and created_at > now() - interval '30 days'),
+  'journal_corrections_90d', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from journal where correction_of is not null),
+  'journal_confirmations_30d', (select count(*) from public.journal_entry_confirmations where created_at > now() - interval '30 days'),
+  'review_queue_open',       (select count(*) from waiting),
+  'review_queue_older_14d',  (select count(*) from waiting where submitted_at <= now() - interval '14 days'),
+  'worker_skills_total',     (select count(*) from public.worker_skills),
+  'worker_skills_verified',  (select count(*) from public.worker_skills where verified),
+  'worker_skills_recomputed_7d', (select count(*) from public.worker_skills where coalesce(last_recompute_at, updated_at) > now() - interval '7 days'),
+  'competency_recognitions_live', (select count(*) from public.competency_recognitions where revoked_at is null),
+  -- integrity (monitor)
+  'integrity_accepted_without_acceptor', (select count(*) from public.invitations where status = 'accepted' and accepted_by_profile_id is null),
+  'integrity_offer_on_missing_need', (select count(*) from public.team_demand_offers t where not exists (select 1 from public.customer_requests r where r.id = t.request_id)),
+  'integrity_confirmation_on_deleted_entry', (select count(*) from public.journal_entry_confirmations c join public.journal_entries j on j.id = c.entry_id where j.deleted_at is not null),
+  -- An accepted staff/partner invitation whose acceptor has NO relationship
+  -- with that organization: the acceptance did not land (replaces the
+  -- join_team-into-non-team rule, which fired on valid staff invitations —
+  -- join_team is a staff invitation for any organization type, #2327).
+  'integrity_staff_accept_without_relationship', (select count(*) from public.invitations i where i.status = 'accepted' and i.organization_id is not null and i.invitation_type in ('join_organization','join_team','join_as_employee','collaborate_partner') and not exists (select 1 from public.engagement_contexts e where e.profile_id = i.accepted_by_profile_id and e.organization_id = i.organization_id)),
+  'stale_offers_real_7d', (select count(*) from offers where status = 'offered' and pop = 'REAL' and offered_at < now() - interval '7 days')
+);
+$$;
+
+revoke all on function public.ops_product_metrics_v1() from public;
+revoke all on function public.ops_product_metrics_v1() from anon;
+revoke all on function public.ops_product_metrics_v1() from authenticated;
+grant execute on function public.ops_product_metrics_v1() to service_role;
+
+comment on function public.ops_product_metrics_v1() is
+  'Aggregate product metrics (numbers only, REAL/TEST/INTERNAL split). service_role only. Owner programme 2026-10-12.';
+
 -- ROLLBACK (also as supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql):
 --   drop trigger if exists trg_pilot_events_signup_completed on public.pilot_events;
+--   drop function if exists public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb);
 --   drop function if exists public.pilot_events_signup_completed_guard();
 --   drop index if exists public.uq_pilot_events_signup_completed_once;
+--   restore ops_product_metrics_v1 from 20261013140000 verbatim, then
+--   drop function if exists public.pilot_event_environment_v1(jsonb);
 --   (the dedupe relabel stays: relabelled rows are duplicates, and the
 --   'server:signup:dup' label keeps them distinguishable.)

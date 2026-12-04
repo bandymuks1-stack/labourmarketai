@@ -76,7 +76,7 @@ describe("one campaign variant reads as one row of the real handoff", () => {
     ...many(3, () => row(FUNNEL_EVENTS.jobOpened, campaign("welder-w1", "pl"))),
     row(FUNNEL_EVENTS.ctaClicked, campaign("welder-w1", "pl")),
     row(FUNNEL_EVENTS.registrationStarted, campaign("welder-w1", "pl")),
-    row(FUNNEL_EVENTS.signupCompleted, campaign("welder-w1", "pl")),
+    row(FUNNEL_EVENTS.signupCompleted, campaign("welder-w1", "pl"), "acct-1"),
     row(FUNNEL_EVENTS.jobReturnedAfterAuth, campaign("welder-w1", "pl")),
     ...many(2, () => row(FUNNEL_EVENTS.jobCompared, campaign("welder-w1", "pl"))),
     row(FUNNEL_EVENTS.vacancyInterestExpressed, campaign("welder-w1", "pl")),
@@ -228,5 +228,37 @@ describe("the table stays bounded and deterministic", () => {
       row(FUNNEL_EVENTS.landingViewed, { utm_campaign: "x".repeat(500) }),
     ]).campaigns;
     expect(only!.campaign.length).toBeLessThanOrEqual(60);
+  });
+});
+
+describe("signup_completed: one completed registration counts once (owner 2026-12-04)", () => {
+  const signup = (profile: string | null, at: string, id: string) => ({
+    ...row(FUNNEL_EVENTS.signupCompleted, campaign("welder-w1", "pl"), profile),
+    created_at: at,
+    id,
+  });
+  const dup = [
+    signup("acct-1", "2026-12-01T10:00:00Z", "a"),
+    signup("acct-1", "2026-12-01T10:05:00Z", "b"),
+    signup("acct-1", "2026-12-02T08:00:00Z", "c"),
+  ];
+  const tile = (out: ReturnType<typeof summariseFunnel>) =>
+    out.campaigns.find((c) => c.campaign === "welder-w1")?.signupCompleted ?? 0;
+
+  it("the 3-row duplicate account reports 1, in the campaign table", () => {
+    expect(tile(summariseFunnel(dup))).toBe(1);
+  });
+  it("two accounts report 2; a row without an account is not a registration", () => {
+    expect(tile(summariseFunnel([...dup, signup("acct-2", "2026-12-03T00:00:00Z", "d"), signup(null, "2026-12-03T00:00:00Z", "e")]))).toBe(2);
+  });
+  it("an account counted before the window does not count again inside it", () => {
+    expect(tile(summariseFunnel(dup, new Set(), new Set(["acct-1"])))).toBe(0);
+  });
+  it("only the earliest row counts, so its campaign is the one credited", () => {
+    const later = { ...signup("acct-3", "2026-12-02T00:00:00Z", "f"), metadata: campaign("other", "x") };
+    const first = signup("acct-3", "2026-12-01T00:00:00Z", "g");
+    const out = summariseFunnel([later, first]);
+    expect(out.campaigns.find((c) => c.campaign === "other")).toBeUndefined();
+    expect(tile(out)).toBe(1);
   });
 });

@@ -29,13 +29,22 @@
  *
  * EXACTLY ONCE is held by the database, not by this module
  * (migration `20261204150000_signup_completed_once_per_account.sql`):
- *   - a unique index allows one server-path `signup_completed` row per account;
- *   - a BEFORE INSERT check refuses the row unless it is the caller's own
- *     account, onboarding completed within the same window, and no earlier
- *     `signup_completed` row exists; it writes the surface (the account's
- *     first sign-in method) from the auth record itself.
+ *   - the ONLY writer is the SECURITY DEFINER recorder
+ *     `record_signup_completed_v1` (reached through recordTelemetryEvent);
+ *     any direct insert of the event, by any role, is refused, so a client
+ *     insert can never become the canonical row;
+ *   - the recorder takes the caller's own account, requires the exact
+ *     consent word "granted", onboarding within the window, sets the time
+ *     itself, and writes ONE row per (account, environment) (unique index;
+ *     a preview row never blocks the production one);
+ *   - every reader counts ONE completion per account.
  * So the retry below and the later-visit repair are safe: a second attempt
- * can only be refused.
+ * answers "exists".
+ *
+ * ATTRIBUTION. The account record's first-touch campaign wins; when it has
+ * none (an OAuth sign-up whose metadata copy was lost), the browser's own
+ * first-touch record, sent only after an explicit yes, is the fallback. A
+ * later repair may add a campaign only to a canonical row that has none.
  *
  * Synthetic QA identities (lib/qa/synthetic-fixture.ts) are never counted:
  * production walks create and onboard such accounts, and a walk must not
@@ -103,8 +112,9 @@ export function isWithinSignupRecordWindow(
 }
 
 /** Pure: may a failed write be tried once more? Only a transport or server
- *  failure (or a timeout). A refusal by the database (already recorded, not
- *  the caller's account, outside the window) or a local origin is final. */
+ *  failure (or a timeout). A final answer of the recorder
+ *  (`signup_completed_skipped | _refused | _not_onboarded`) or a local origin
+ *  is final. */
 export function isRetryableSignupCompletedFailure(result: RecordPilotEventResult): boolean {
   if (result.ok || result.code !== "insert_failed") return false;
   return !/signup_completed_|duplicate key|23505/i.test(result.message);
@@ -131,6 +141,31 @@ function withTimeout(
   return Promise.race([run(), timeout]).finally(() => clearTimeout(timer));
 }
 
+/** Pure: the device's first-touch record as the browser sent it (a JSON
+ *  string in a form field, or an object from a server action argument).
+ *  Anything malformed, oversized or not an object is null. Only the
+ *  allowlisted keys survive later (firstTouchFromUserMetadata). */
+export function parseFirstTouchField(value: unknown): Record<string, unknown> | null {
+  let v: unknown = value;
+  if (typeof v === "string") {
+    if (v.length === 0 || v.length > 2048) return null;
+    try {
+      v = JSON.parse(v);
+    } catch {
+      return null;
+    }
+  }
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return null;
+  return v as Record<string, unknown>;
+}
+
+export type RecordSignupCompletedOptions = {
+  /** The browser's first-touch record (consent already checked there). */
+  firstTouch?: Record<string, unknown> | null;
+  record?: Recorder;
+  timeoutMs?: number;
+};
+
 /** Record `signup_completed` once (onboarding completion, or the later-visit
  *  repair). Awaited so the row is written before the action returns, tried at
  *  most twice with {@link SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS} per attempt, and
@@ -139,10 +174,12 @@ export async function recordSignupCompleted(
   user: SignupCompletedSubject,
   wasOnboarded: boolean | null,
   consent: AnalyticsConsentAnswer,
-  record: Recorder = recordServerFunnelEvent,
-  timeoutMs: number = SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS,
+  opts: RecordSignupCompletedOptions = {},
 ): Promise<SignupCompletedOutcome> {
   if (!shouldRecordSignupCompleted(user, wasOnboarded, consent)) return "skipped";
+  const record = opts.record ?? recordServerFunnelEvent;
+  const timeoutMs = opts.timeoutMs ?? SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS;
+  const firstTouch = parseFirstTouchField(opts.firstTouch ?? null);
   const attempt = () =>
     withTimeout(
       () =>
@@ -151,6 +188,7 @@ export async function recordSignupCompleted(
           route: "/onboarding",
           result: "info",
           analyticsConsent: "granted",
+          ...(firstTouch ? { firstTouchFallback: firstTouch } : {}),
         }),
       timeoutMs,
     );

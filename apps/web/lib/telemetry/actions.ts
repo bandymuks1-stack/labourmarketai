@@ -61,6 +61,14 @@ export type TelemetryEventInput = {
    *  first-touch campaign is then not read onto the row. It can only remove
    *  data, so a client may set it. */
   omitAccountCampaign?: boolean;
+  /** `signup_completed` only: the person's analytics choice on the device.
+   *  The database recorder writes the row only for the exact word "granted"
+   *  (20261204150000). */
+  analyticsConsent?: "granted" | "refused" | "none";
+  /** `signup_completed` only: the device's first-touch campaign, the
+   *  FALLBACK when the account record carries none. Bounded below by the
+   *  same allowlist as the account copy; the recorder bounds it again. */
+  firstTouchFallback?: Record<string, unknown> | null;
 };
 
 export type PilotEventResult =
@@ -291,6 +299,48 @@ export async function recordTelemetryEvent(
       row: Record<string, unknown>,
     ) => Promise<{ error: { message?: string } | null }>;
   };
+
+  // ── signup_completed: ONE row per account, written ONLY by the database
+  //    recorder `record_signup_completed_v1` (20261204150000). A direct
+  //    insert of this event is refused by the database, so it is never tried.
+  //    The recorder takes the caller from the session (auth.uid()), sets the
+  //    time itself and answers with one closed-set word.
+  if (eventName === "signup_completed") {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rpcAny = (supabase as any).rpc.bind(supabase) as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ data: unknown; error: { message?: string } | null }>;
+    const consent = input.analyticsConsent === "granted" ? "granted" : "none";
+    const { data: outcome, error: rpcError } = await rpcAny("record_signup_completed_v1", {
+      p_consent: consent,
+      p_route: route,
+      p_locale: locale,
+      p_app_version: stampedAppVersion || appVersion,
+      p_metadata: sanitizedMetadata,
+      p_attribution:
+        consent === "granted" && input.omitAccountCampaign !== true
+          ? firstTouchFromUserMetadata(input.firstTouchFallback ?? null)
+          : {},
+    });
+    if (rpcError) {
+      console.error("[pilot-events] signup_completed recorder failed:", rpcError.message);
+      return {
+        ok: false,
+        code: "insert_failed",
+        message: `pilot_events insert rejected: ${rpcError.message ?? "unknown"}`,
+      };
+    }
+    if (outcome === "recorded" || outcome === "exists" || outcome === "attribution_filled") {
+      return { ok: true };
+    }
+    // skipped | refused | not_onboarded: final answers, never retried.
+    return {
+      ok: false,
+      code: "insert_failed",
+      message: `signup_completed_${typeof outcome === "string" ? outcome.slice(0, 32) : "unknown"}`,
+    };
+  }
 
   const { error } = await fromAny("pilot_events").insert({
     profile_id: profileId,
