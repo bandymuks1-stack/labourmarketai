@@ -113,21 +113,47 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
         { id: "c2", education_cohort_members: [{ status: "withdrawn" }, { status: "left" }] },
         { id: "c3", education_cohort_members: null },
       ]),
-    ).toEqual({ count: 2, firstCohortId: "c1" });
+    ).toEqual({ count: 2, cohortId: "c1" });
     expect(summarizeJoinRequests([{ id: "c1", education_cohort_members: [{ status: "active" }] }])).toEqual({
       count: 0,
-      firstCohortId: null,
+      cohortId: null,
     });
   });
 
-  it("the door opens the first group's waiting requests, by the id the page renders", async () => {
+  it("a group whose membership list reached the 1,000-row API cap makes the count unknown", async () => {
+    const { membershipReadMayBeCut } = await import("@/lib/education/programs");
+    const rows = (n: number) => Array.from({ length: n }, () => ({ status: "requested" }));
+    expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: rows(999) }])).toBe(false);
+    expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: rows(1000) }])).toBe(true);
+    expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: null }])).toBe(false);
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(__dirname, "programs.ts"), "utf8");
+    const fn = src.slice(src.indexOf("export async function readOpenCohortJoinRequests"));
+    expect(fn).toMatch(/if \(membershipReadMayBeCut\(cohorts\)\) return null;\s*return summarizeJoinRequests\(cohorts\)/);
+  });
+
+  it("requests in several groups open the programmes list, not one of the groups", async () => {
+    const { summarizeJoinRequests, joinRequestsHref } = await import("@/lib/education/programs");
+    const spread = summarizeJoinRequests([
+      { id: "c1", education_cohort_members: [{ status: "requested" }] },
+      { id: "c2", education_cohort_members: [{ status: "requested" }, { status: "requested" }] },
+    ]);
+    expect(spread).toEqual({ count: 3, cohortId: null });
+    expect(joinRequestsHref(spread.cohortId)).toBe("/dashboard/company/education?view=programs#institution-programs-title");
+  });
+
+  it("the door opens the group holding the waiting requests, by the id the page renders", async () => {
     const { joinRequestsHref, cohortJoinRequestsAnchorId } = await import("@/lib/education/programs");
     expect(joinRequestsHref("c1")).toBe("/dashboard/company/education?view=programs#cohort-join-requests-c1");
     expect(joinRequestsHref(null)).toBe("/dashboard/company/education?view=programs#institution-programs-title");
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const section = readFileSync(join(__dirname, "..", "..", "components", "app", "institution-programs-section.tsx"), "utf8");
-    expect(section).toContain("id={cohortJoinRequestsAnchorId(c.id)}");
+    // on the group's own row, rendered whether or not a request still waits
+    const row = section.slice(section.indexOf("key={c.id}"), section.indexOf("data-testid={`cohort-${c.id}`}"));
+    expect(row).toContain("id={cohortJoinRequestsAnchorId(c.id)}");
+    expect(section.match(/id=\{cohortJoinRequestsAnchorId\(c\.id\)\}/g)).toHaveLength(1);
     expect(cohortJoinRequestsAnchorId("c1")).toBe("cohort-join-requests-c1");
   });
 
@@ -149,7 +175,7 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
     expect(brief).toContain("readOpenCohortJoinRequests(ws.organizationId)");
     expect(brief).toMatch(/requests !== null && requests\.count > 0/);
     expect(brief).toContain(
-      'addChip(`link:${joinRequestsHref(requests.firstCohortId)}`, t("chipProgrammes"), lines.length - 1)',
+      'addChip(`link:${joinRequestsHref(requests.cohortId)}`, t("chipProgrammes"), lines.length - 1)',
     );
   });
 

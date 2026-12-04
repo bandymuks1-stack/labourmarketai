@@ -150,7 +150,12 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
                       {p.cohorts.length > 0 ? (
                         <ul className="flex flex-col gap-2">
                           {p.cohorts.map((c) => (
-                            <li key={c.id} className="flex flex-col gap-2 rounded-md bg-ink-800/60 p-2" data-testid={`cohort-${c.id}`}>
+                            <li
+                              key={c.id}
+                              id={cohortJoinRequestsAnchorId(c.id)}
+                              className="flex scroll-mt-20 flex-col gap-2 rounded-md bg-ink-800/60 p-2"
+                              data-testid={`cohort-${c.id}`}
+                            >
                               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <span className="text-text-primary">{c.name}</span>
                                 <span className="font-mono text-meta uppercase tracking-label text-text-muted">
@@ -192,7 +197,7 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
                                   the institution's authorised person. The learner
                                   is named only by what they typed on the request. */}
                               {c.requests.length > 0 ? (
-                                <ul id={cohortJoinRequestsAnchorId(c.id)} className="flex scroll-mt-20 flex-col gap-1.5" data-testid={`cohort-join-requests-${c.id}`}>
+                                <ul className="flex flex-col gap-1.5" data-testid={`cohort-join-requests-${c.id}`}>
                                   {c.requests.map((r) => (
                                     <li
                                       key={r.profileId}

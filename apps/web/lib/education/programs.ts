@@ -316,26 +316,36 @@ export async function readInstitutionPrograms(organizationId: string): Promise<I
   return { status: "ok", programs, assignable, membersVisible };
 }
 
-/** The in-page target of one group's waiting join requests on the programmes view. */
+/**
+ * The in-page target of one group's waiting join requests on the programmes
+ * view. It sits on the group's own row, rendered whether or not a request is
+ * still waiting, so a link followed after the last request was answered still
+ * lands on that group.
+ */
 export function cohortJoinRequestsAnchorId(cohortId: string): string {
   return `cohort-join-requests-${cohortId}`;
 }
 
 /**
  * The brief's door to the waiting requests: the programmes view opened AT the
- * first group's requests (page order), or at the section when none is known.
+ * group holding them when they all wait in one group, else at the programmes
+ * list itself, the one place that shows every group's requests.
  */
-export function joinRequestsHref(firstCohortId: string | null): string {
-  const anchor = firstCohortId ? cohortJoinRequestsAnchorId(firstCohortId) : "institution-programs-title";
+export function joinRequestsHref(cohortId: string | null): string {
+  const anchor = cohortId ? cohortJoinRequestsAnchorId(cohortId) : "institution-programs-title";
   return `/dashboard/company/education?view=programs#${anchor}`;
 }
 
 /** The open join requests the brief points to (see `readOpenCohortJoinRequests`). */
-export type OpenJoinRequests = { readonly count: number; readonly firstCohortId: string | null };
+export type OpenJoinRequests = {
+  readonly count: number;
+  /** The one group holding every waiting request; null when none wait or they span several groups. */
+  readonly cohortId: string | null;
+};
 
 /**
  * How many learners asked to join one of this institution's groups and wait
- * for an answer, and the first group (page order) holding one, the attention
+ * for an answer, and the group holding them when it is just one, the attention
  * fact for the institution's opening brief and the door straight to it.
  *
  * The SAME reads and the SAME gate as `readInstitutionPrograms`: only the
@@ -357,29 +367,43 @@ export async function readOpenCohortJoinRequests(organizationId: string): Promis
     if (programsRes.error || deciderRes.error || deciderRes.data !== true) return null;
     const programIds = ((programsRes.data ?? []) as Array<{ id: string }>).map((p) => String(p.id));
     if (programIds.length >= PROGRAMS_READ_LIMIT) return null;
-    if (programIds.length === 0) return { count: 0, firstCohortId: null };
+    if (programIds.length === 0) return { count: 0, cohortId: null };
     // The page's own cohort read: same order, same limit, same fallback.
     const cohortsRes = await readCohorts(supabase, programIds);
     if (cohortsRes.error) return null;
     const cohorts = (cohortsRes.data ?? []) as Array<Record<string, unknown>>;
     if (cohorts.length >= COHORTS_READ_LIMIT) return null;
+    if (membershipReadMayBeCut(cohorts)) return null;
     return summarizeJoinRequests(cohorts);
   } catch {
     return null;
   }
 }
 
-/** Pure half: `requested` membership rows across the cohorts, and the first cohort holding one. */
+/**
+ * The API caps one response at 1,000 rows (PostgREST max-rows). A group whose
+ * embedded membership list reached that size may have been cut short, so a
+ * count over it would be a partial number shown as exact: unknown instead.
+ */
+const MEMBERSHIP_ROWS_CAP = 1000;
+export function membershipReadMayBeCut(cohorts: ReadonlyArray<Record<string, unknown>>): boolean {
+  return cohorts.some(
+    (c) => Array.isArray(c.education_cohort_members) && c.education_cohort_members.length >= MEMBERSHIP_ROWS_CAP,
+  );
+}
+
+/** Pure half: `requested` membership rows across the cohorts, and the cohort holding them when only one does. */
 export function summarizeJoinRequests(cohorts: ReadonlyArray<Record<string, unknown>>): OpenJoinRequests {
   let count = 0;
-  let firstCohortId: string | null = null;
+  const holding = new Set<string>();
   for (const c of cohorts) {
     const rows = Array.isArray(c.education_cohort_members) ? c.education_cohort_members : [];
     for (const m of rows as Array<Record<string, unknown>>) {
       if (String(m.status) !== "requested") continue;
       count += 1;
-      if (firstCohortId === null && typeof c.id === "string") firstCohortId = c.id;
+      holding.add(String(c.id));
     }
   }
-  return { count, firstCohortId };
+  const [only] = holding;
+  return { count, cohortId: holding.size === 1 && only ? only : null };
 }
