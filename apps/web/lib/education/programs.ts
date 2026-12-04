@@ -365,6 +365,47 @@ export function programsWithPendingRequests<
   return narrowed.length > 0 ? narrowed : programs;
 }
 
+/**
+ * The learners with an ACTIVE membership in any group of this programme. The
+ * programme's "no connected learners yet" prompt reads this from the WHOLE
+ * programme, before `programsWithPendingRequests` narrows the groups shown:
+ * learners in a group without a waiting request are still connected.
+ */
+export function programActiveMemberIds(program: {
+  readonly cohorts: ReadonlyArray<{ readonly members: ReadonlyArray<{ readonly profileId: string; readonly status: string }> }>;
+}): ReadonlySet<string> {
+  return new Set(program.cohorts.flatMap((c) => c.members.filter((m) => m.status === "active").map((m) => m.profileId)));
+}
+
+/**
+ * Which institution a `?org=` link meant, against the one this page would
+ * render (the brief's doors carry `org`, see `joinRequestsHref`). The page
+ * never renders another organization's programmes under a link meant for a
+ * different one:
+ *   - no or malformed `org`, or the same organization: render;
+ *   - another organization the person is in: "changed" — the existing
+ *     workspace-changed notice with the switch button (people, inbox);
+ *   - one the person is not in, or the one already active that still does not
+ *     render here (no governing role there): "unavailable" — the existing
+ *     message. Switching to it would change nothing, so no switch is offered.
+ */
+export function educationWorkspaceGate(
+  requestedOrg: string | string[] | undefined,
+  renderedOrgId: string | null | undefined,
+  workspaces: ReadonlyArray<{ readonly kind: string; readonly id: string }>,
+  activeWorkspaceId: string | null = null,
+): { readonly kind: "render" } | { readonly kind: "changed"; readonly organizationId: string } | { readonly kind: "unavailable" } {
+  const raw = Array.isArray(requestedOrg) ? requestedOrg[0] : requestedOrg;
+  if (typeof raw !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw)) {
+    return { kind: "render" };
+  }
+  const wanted = raw.toLowerCase();
+  if (renderedOrgId && renderedOrgId.toLowerCase() === wanted) return { kind: "render" };
+  const target = workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === wanted);
+  if (!target || (activeWorkspaceId && activeWorkspaceId.toLowerCase() === wanted)) return { kind: "unavailable" };
+  return { kind: "changed", organizationId: target.id };
+}
+
 /** The open join requests the brief points to (see `readOpenCohortJoinRequests`). */
 export type OpenJoinRequests = {
   readonly count: number;

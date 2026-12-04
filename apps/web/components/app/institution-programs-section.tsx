@@ -8,6 +8,7 @@ import { SectionHead } from "@/components/app/premium/section-head";
 import { Link } from "@/lib/i18n/navigation";
 import {
   cohortJoinRequestsAnchorId,
+  programActiveMemberIds,
   programsWithPendingRequests,
   readInstitutionPrograms,
 } from "@/lib/education/programs";
@@ -124,7 +125,8 @@ export async function InstitutionProgramsSection({
                 data-pending-only={pendingOnly ? "true" : undefined}
               >
                 {(pendingOnly ? programsWithPendingRequests(read.programs) : read.programs).map((p) => {
-                  const memberIds = new Set(p.cohorts.flatMap((c) => c.members.filter((m) => m.status === "active").map((m) => m.profileId)));
+                  // From the WHOLE programme, before the pending filter narrowed its groups.
+                  const memberIds = programActiveMemberIds(read.programs.find((full) => full.id === p.id) ?? p);
                   return (
                     <li key={p.id} className="flex flex-col gap-3 rounded-md border border-ink-600 p-3" data-testid={`program-${p.id}`}>
                       <div className="flex flex-wrap items-baseline justify-between gap-2">

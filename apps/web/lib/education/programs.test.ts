@@ -247,3 +247,72 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
     expect(types).toMatch(/line\?: number;/);
   });
 });
+
+describe("the programmes view answers for the institution the link named (?org=)", () => {
+  const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const workspaces = [
+    { kind: "personal", id: "me" },
+    { kind: "organization", id: A },
+    { kind: "organization", id: B },
+  ];
+
+  it("renders without org, with a malformed org, or for the same institution", async () => {
+    const { educationWorkspaceGate } = await import("@/lib/education/programs");
+    expect(educationWorkspaceGate(undefined, A, workspaces)).toEqual({ kind: "render" });
+    expect(educationWorkspaceGate("not-a-uuid", A, workspaces)).toEqual({ kind: "render" });
+    expect(educationWorkspaceGate(A.toUpperCase(), A, workspaces, A)).toEqual({ kind: "render" });
+  });
+
+  it("a link for B while A is active offers the switch to B instead of A's programmes", async () => {
+    const { educationWorkspaceGate } = await import("@/lib/education/programs");
+    expect(educationWorkspaceGate(B, A, workspaces, A)).toEqual({ kind: "changed", organizationId: B });
+    expect(educationWorkspaceGate([B, A], A, workspaces, A)).toEqual({ kind: "changed", organizationId: B });
+    // nothing rendered here at all (active workspace not an institution): still B's switch
+    expect(educationWorkspaceGate(B, undefined, workspaces, "me")).toEqual({ kind: "changed", organizationId: B });
+  });
+
+  it("an institution the person is not in, or already active without rendering, is unavailable", async () => {
+    const { educationWorkspaceGate } = await import("@/lib/education/programs");
+    const C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    expect(educationWorkspaceGate(C, A, workspaces, A)).toEqual({ kind: "unavailable" });
+    expect(educationWorkspaceGate(B, A, workspaces, B)).toEqual({ kind: "unavailable" });
+  });
+
+  it("the page checks org BEFORE it renders or redirects, with the existing notices", async () => {
+    const { join } = await import("node:path");
+    const root = join(__dirname, "..", "..");
+    const page = readFileSync(join(root, "app", "[locale]", "dashboard", "company", "education", "page.tsx"), "utf8");
+    const gateAt = page.indexOf("educationWorkspaceGate(org, capabilityOrgId");
+    expect(gateAt).toBeGreaterThan(-1);
+    expect(gateAt).toBeLessThan(page.indexOf('declaredCapabilities.includes("training_provider")'));
+    expect(page).toContain('testId="education-workspace-changed"');
+    expect(page).toContain("<OpenWorkspaceButton");
+    expect(page).toContain('review("workspaceChanged")');
+    expect(page).toContain('review("workspaceUnavailable")');
+  });
+});
+
+describe("the pending filter never hides connected learners from the empty-state", () => {
+  it("active members are read from every group of the programme", async () => {
+    const { programActiveMemberIds, programsWithPendingRequests } = await import("@/lib/education/programs");
+    const program = {
+      id: "p",
+      cohorts: [
+        { id: "c1", requests: [], members: [{ profileId: "m1", status: "active" }] },
+        { id: "c2", requests: [{ profileId: "r1" }], members: [{ profileId: "r1", status: "requested" }] },
+      ],
+    };
+    const [shown] = programsWithPendingRequests([program]);
+    expect(shown.cohorts.map((c) => c.id)).toEqual(["c2"]);
+    // the narrowed programme alone would say "no connected learners"
+    expect(programActiveMemberIds(shown).size).toBe(0);
+    expect([...programActiveMemberIds(program)]).toEqual(["m1"]);
+  });
+
+  it("the section computes the prompt from the whole programme, then filters for display", () => {
+    const section = readFileSync(resolve(__dirname, "../../components/app/institution-programs-section.tsx"), "utf8");
+    expect(section).toContain("programActiveMemberIds(read.programs.find((full) => full.id === p.id) ?? p)");
+    expect(section).not.toMatch(/const memberIds = new Set\(p\.cohorts/);
+  });
+});

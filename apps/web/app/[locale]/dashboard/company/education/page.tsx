@@ -7,8 +7,12 @@ import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-co
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
   getActiveOrganizationContext,
+  getWorkspaceContext,
   governedActiveOrganizationId,
 } from "@/lib/company/active-organization";
+import { educationWorkspaceGate } from "@/lib/education/programs";
+import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { Notice } from "@/components/ui/Notice";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import { InstitutionLearnersSection } from "@/components/app/institution-learners-section";
 import { InstitutionProgramsSection } from "@/components/app/institution-programs-section";
@@ -51,7 +55,7 @@ export default async function CompanyEducationPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ view?: string | string[]; pending?: string | string[] }>;
+  searchParams: Promise<{ view?: string | string[]; pending?: string | string[]; org?: string | string[] }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -72,6 +76,41 @@ export default async function CompanyEducationPage({
       : undefined) ??
     // Only a GOVERNED active organization — never an employee-only one.
     governedActiveOrganizationId(orgContext);
+  // A link meant for one institution (`?org=`, the brief's doors) never shows
+  // another one's programmes: the existing workspace-changed notice with its
+  // switch button, or the existing unavailable message (people, inbox).
+  const { view, pending, org } = await searchParams;
+  if (org !== undefined) {
+    const workspace = await getWorkspaceContext();
+    const gate = educationWorkspaceGate(org, capabilityOrgId, workspace.workspaces, workspace.activeWorkspaceId);
+    if (gate.kind !== "render") {
+      const review = await getTranslations("companyModel.today");
+      if (gate.kind === "unavailable") {
+        return (
+          <Notice title={<PageTitle>{t("title")}</PageTitle>} testId="education-workspace-unavailable">
+            {review("workspaceUnavailable")}
+          </Notice>
+        );
+      }
+      const open = await getTranslations("companyWorkHistory.business.workspace");
+      return (
+        <Notice
+          title={<PageTitle>{t("title")}</PageTitle>}
+          testId="education-workspace-changed"
+          action={
+            <OpenWorkspaceButton
+              organizationId={gate.organizationId}
+              label={review("openWorkspace")}
+              pendingLabel={open("opening")}
+              errorLabel={open("error")}
+            />
+          }
+        >
+          {review("workspaceChanged")}
+        </Notice>
+      );
+    }
+  }
   const declaredCapabilities = capabilityOrgId
     ? await readOrganizationCapabilities(capabilityOrgId)
     : [];
@@ -82,7 +121,6 @@ export default async function CompanyEducationPage({
     redirect(`/${locale}/dashboard/company`);
   }
 
-  const { view, pending } = await searchParams;
   const section = sections.find(item => item.id === view);
   const labels = await getTranslations();
   return (
