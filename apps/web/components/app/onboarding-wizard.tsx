@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { RoleIcon } from "@/components/app/role-icon";
 import { trackFunnel, trackFunnelFailure } from "@/lib/telemetry/task";
 import { getFirstTouchAttribution } from "@/lib/telemetry/attribution";
-import { markSignupRepairPending } from "@/lib/telemetry/signup-repair-marker";
+import { markSignupRepairPending, submitOnboardingWithSignupConsent } from "@/lib/telemetry/signup-repair-marker";
 import { readAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { DarkListbox } from "@/components/ui/DarkListbox";
@@ -514,39 +514,39 @@ export function OnboardingWizard({
       role_context: primaryRole,
       intent: intentList.join(","),
     });
-    // The person's analytics choice on this device (it lives in this
-    // browser's storage, so the server cannot read it): the server records
-    // signup_completed only on an explicit yes (lib/telemetry/signup-completed.ts).
-    const analyticsChoice = readAnalyticsConsent()?.choice ?? "none";
-    form.set("analytics_consent", analyticsChoice);
-    // This device's first-touch campaign, only after a yes: the server's
-    // fallback when the account record carries none (OAuth sign-ups).
-    if (analyticsChoice === "granted") {
-      const firstTouch = getFirstTouchAttribution();
-      if (Object.keys(firstTouch).length > 0) form.set("analytics_first_touch", JSON.stringify(firstTouch));
-    }
     start(async () => {
       try {
-        if (invitationToken) {
-          try {
-            await acceptInvitationAfterSignup({
-              token: invitationToken,
-              locale,
-              surface: "onboarding",
-              reviewNotice: invitationReviewNotice ? REVIEW_NOTICE_VERSION : null,
-            });
-          } catch (e) {
-            console.error("[onboarding] invitation auto-accept failed:", e);
-          }
-        }
-        // The signup_completed write's outcome cannot come back through the
-        // action's redirect, so with a yes this account's later-visit repair
-        // is marked PENDING first: the next authenticated surface asks the
-        // server, which answers "exists" when the write landed (Codex P1).
-        if (analyticsChoice === "granted") await markSignupRepairPending();
-        // An invitation found WITHOUT its token is accepted by
+        // The person's analytics choice on this device (it lives in this
+        // browser's storage, so the server cannot read it) and, only after a
+        // yes, this device's first-touch campaign (the server's fallback when
+        // the account record carries none): the server records
+        // signup_completed only on an explicit yes. Both are read AFTER every
+        // await, right before the payload is built (Codex P2), so a choice
+        // withdrawn while the invitation is accepted is what is sent.
+        // With a yes, the later-visit repair is marked PENDING first: the
+        // write's outcome cannot come back through the action's redirect
+        // (Codex P1). An invitation found WITHOUT its token is accepted by
         // completeOnboarding on the server, after it settles the role.
-        await completeOnboarding(form);
+        await submitOnboardingWithSignupConsent(form, {
+          before: async () => {
+            if (invitationToken) {
+              try {
+                await acceptInvitationAfterSignup({
+                  token: invitationToken,
+                  locale,
+                  surface: "onboarding",
+                  reviewNotice: invitationReviewNotice ? REVIEW_NOTICE_VERSION : null,
+                });
+              } catch (e) {
+                console.error("[onboarding] invitation auto-accept failed:", e);
+              }
+            }
+          },
+          readChoice: () => readAnalyticsConsent()?.choice ?? "none",
+          readFirstTouch: () => getFirstTouchAttribution(),
+          markPending: markSignupRepairPending,
+          submit: completeOnboarding,
+        });
         clearOnboardingDraft();
         // Reached only if the runtime resolves the action instead of
         // throwing NEXT_REDIRECT — exactly one of these two success

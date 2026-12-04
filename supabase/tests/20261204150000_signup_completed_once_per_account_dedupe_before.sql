@@ -45,6 +45,22 @@ begin
   if v_res <> 'recorded' then raise exception 'FAIL D5 setup: the recorder answered %', v_res; end if;
 end $$;
 
+-- THE ROLLBACK's first step (R0 of the rollback file, the same statement):
+-- while the guard stands, the recorder's rows join the cutover row's trusted
+-- list, so the cutover row is kept. Its cutover_at (the stack's apply) is
+-- remembered for D6.
+update public.signup_completed_cutover c
+   set recorder_row_ids = array(
+         select distinct x.id
+           from (select unnest(c.recorder_row_ids) as id
+                 union
+                 select e.id from public.pilot_events e
+                  where e.event_name = 'signup_completed'
+                    and e.session_id = 'server:signup') x
+          order by x.id);
+create temp table d_cutover on commit drop as
+  select cutover_at from public.signup_completed_cutover;
+
 drop trigger if exists trg_pilot_events_signup_completed on public.pilot_events;
 drop index if exists public.uq_pilot_events_signup_completed_once;
 -- (the recorder and helper stay; part 2 re-creates them with create or replace)
@@ -82,9 +98,11 @@ values
   ('5c0e0000-0000-4000-8000-0000000000b1', 'legacy-tab',    '/onboarding', 'en', 'signup_completed', 'info', '{}', now() - interval '9 days'),
   ('5c0e0000-0000-4000-8000-0000000000b2', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{}', now() - interval '1 minute');
 
--- …b3, during the "rollback": a client writes the canonical label twice,
---      once WITHOUT the recorder's mark at the right date, once WITH a forged
---      mark at a wrong date. Both are claims; neither may survive.
+-- …b3, during the "rollback": a client writes the canonical label three
+--      times: WITHOUT the recorder's mark at the right date, WITH a forged
+--      mark at a wrong date, and WITH a forged mark at EXACTLY the
+--      completion's date (Codex P2: indistinguishable by its content). All
+--      three are claims; none may survive.
 insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata, created_at)
 select '5c0e0000-0000-4000-8000-0000000000b3'::uuid, 'server:signup', '/onboarding', 'en', 'signup_completed', 'info',
        '{"deploy_env":"production"}'::jsonb, p.onboarded_at
@@ -92,6 +110,41 @@ select '5c0e0000-0000-4000-8000-0000000000b3'::uuid, 'server:signup', '/onboardi
 union all
 select '5c0e0000-0000-4000-8000-0000000000b3'::uuid, 'server:signup', '/onboarding', 'en', 'signup_completed', 'info',
        '{"deploy_env":"production","recorder":"v1"}'::jsonb, p.onboarded_at - interval '1 day'
+  from public.profiles p where p.id = '5c0e0000-0000-4000-8000-0000000000b3'
+union all
+select '5c0e0000-0000-4000-8000-0000000000b3'::uuid, 'server:signup', '/onboarding', 'en', 'signup_completed', 'info',
+       '{"deploy_env":"production","recorder":"v1"}'::jsonb, p.onboarded_at
   from public.profiles p where p.id = '5c0e0000-0000-4000-8000-0000000000b3';
+
+-- …b4 / b5 (Codex P2, the legacy rule): each ARRIVED at onboarding under
+--      the old browser path (a legacy row). b4 finishes AFTER the cutover with
+--      analytics refused (no canonical row): never counted. b5 finished BEFORE
+--      the cutover: counted at its legacy row, as before.
+insert into auth.users
+  (instance_id, id, aud, role, email, encrypted_password,
+   email_confirmed_at, created_at, updated_at,
+   raw_app_meta_data, raw_user_meta_data,
+   confirmation_token, recovery_token, email_change,
+   email_change_token_new, email_change_token_current,
+   phone_change, phone_change_token, reauthentication_token,
+   email_change_confirm_status, is_sso_user)
+select '00000000-0000-0000-0000-000000000000',
+       ('5c0e0000-0000-4000-8000-0000000000b' || n)::uuid,
+       'authenticated', 'authenticated', 'signup-dedupe.' || n || '@local.test', '',
+       now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
+       '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
+  from generate_series(4, 5) as n;
+insert into public.profiles (id, email)
+select ('5c0e0000-0000-4000-8000-0000000000b' || n)::uuid, 'signup-dedupe.' || n || '@local.test'
+  from generate_series(4, 5) as n
+on conflict (id) do nothing;
+update public.profiles set onboarded_at = (select cutover_at from d_cutover) + interval '1 second'
+ where id = '5c0e0000-0000-4000-8000-0000000000b4';
+update public.profiles set onboarded_at = (select cutover_at from d_cutover) - interval '1 hour'
+ where id = '5c0e0000-0000-4000-8000-0000000000b5';
+insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata, created_at)
+values
+  ('5c0e0000-0000-4000-8000-0000000000b4', 'legacy-arrival-b4', '/onboarding', 'en', 'signup_completed', 'info', '{}', now() - interval '2 days'),
+  ('5c0e0000-0000-4000-8000-0000000000b5', 'legacy-arrival-b5', '/onboarding', 'en', 'signup_completed', 'info', '{}', now() - interval '2 days');
 
 -- (part 2: the migration file runs here)

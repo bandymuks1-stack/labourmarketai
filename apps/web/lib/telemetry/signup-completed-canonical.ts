@@ -15,9 +15,14 @@
  *     or move the real completion;
  *   - an account WITHOUT a canonical row counts at its earliest LEGACY row
  *     (the old browser path, any other session id; none can be written after
- *     the migration). For accounts that did finish it keeps past weeks as
- *     they were (no canonical row can be written for a past completion: its
- *     consent is not known server-side).
+ *     the migration), ONLY when its onboarding completed BEFORE THE CUTOVER
+ *     (`profiles.onboarded_at` < the cutover the migration recorded,
+ *     `signup_completed_cutover_v1()`; Codex P2). For accounts that did
+ *     finish before it, it keeps past weeks as they were (no canonical row
+ *     can be written for a past completion: its consent is not known
+ *     server-side). A legacy row is an ARRIVAL, so for a completion AFTER
+ *     the cutover only the recorder's consented row counts: an arrival
+ *     before it never counts a later completion with analytics refused.
  * NEVER countable: a relabelled duplicate (`server:signup:dup`), a
  * pre-cutover client claim of the canonical label (`server:signup:untrusted`,
  * Codex P1: the old insert policy let a client choose its session id), a row
@@ -64,6 +69,10 @@ export type SignupCompletedReadContext = {
    *  the window). Their legacy rows never count. Canonical rows among the
    *  rows passed are seen directly. */
   canonical?: ReadonlySet<string>;
+  /** Accounts whose onboarding completed BEFORE the recorded cutover: only
+   *  their legacy rows may count (Codex P2). Absent = no cutover known (the
+   *  reading before the migration): every onboarded account's legacy row. */
+  legacyEligible?: ReadonlySet<string>;
 };
 
 export const EMPTY_SIGNUP_CONTEXT: SignupCompletedReadContext = {
@@ -86,11 +95,13 @@ export function signupCompletedRowKind(
 /** Pure: may this row count at all (before the once-per-account rule)?
  *  Only rows of an ONBOARDED account count, the canonical row included
  *  (Codex P1). `canonical` = accounts that have a canonical row: their legacy
- *  rows never count. */
+ *  rows never count. `legacyEligible` = accounts onboarded before the
+ *  cutover: only their legacy rows count (absent: no cutover known). */
 export function isCountableSignupCompletedRow(
   r: SignupCompletedRowLike,
   onboarded: ReadonlySet<string>,
   canonical: ReadonlySet<string> = new Set<string>(),
+  legacyEligible?: ReadonlySet<string>,
 ): boolean {
   if (r.event_name !== FUNNEL_EVENTS.signupCompleted) return false;
   const account = r.profile_id;
@@ -99,7 +110,25 @@ export function isCountableSignupCompletedRow(
   const kind = signupCompletedRowKind(r.session_id);
   if (kind === "canonical") return true;
   if (kind === "duplicate") return false;
+  if (legacyEligible && !legacyEligible.has(account)) return false;
   return !canonical.has(account);
+}
+
+/** Pure: the accounts whose onboarding completed BEFORE the cutover (their
+ *  legacy rows may count). `onboardedAt` maps an onboarded account to its
+ *  `profiles.onboarded_at`. An unreadable date never qualifies. */
+export function accountsOnboardedBeforeCutover(
+  onboardedAt: ReadonlyMap<string, string>,
+  cutoverAt: string,
+): Set<string> {
+  const cutover = Date.parse(cutoverAt);
+  const out = new Set<string>();
+  if (!Number.isFinite(cutover)) return out;
+  for (const [account, at] of onboardedAt) {
+    const t = Date.parse(at);
+    if (Number.isFinite(t) && t < cutover) out.add(account);
+  }
+  return out;
 }
 
 /** Pure: the accounts with a canonical row among `rows`. */
@@ -130,7 +159,7 @@ export function canonicalSignupCompletedRows<T extends SignupCompletedRowLike>(
   const canonical = new Set<string>([...(ctx.canonical ?? []), ...accountsWithCanonicalSignupRow(rows)]);
   const first = new Map<string, T>();
   for (const r of rows) {
-    if (!isCountableSignupCompletedRow(r, ctx.onboarded, canonical)) continue;
+    if (!isCountableSignupCompletedRow(r, ctx.onboarded, canonical, ctx.legacyEligible)) continue;
     const account = r.profile_id as string;
     if (ctx.synthetic?.has(account)) continue;
     if (ctx.countedBefore.has(account)) continue;

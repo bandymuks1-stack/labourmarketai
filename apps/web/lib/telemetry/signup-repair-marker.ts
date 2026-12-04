@@ -81,3 +81,44 @@ export async function markSignupRepairPending(): Promise<void> {
   if (typeof window === "undefined" || !hasAnalyticsConsent()) return;
   writeSignupRepairMarker(await signupRepairKey(), SIGNUP_REPAIR_PENDING);
 }
+
+/** What {@link submitOnboardingWithSignupConsent} needs; injected so the
+ *  order is pinned by a behaviour test. */
+export type OnboardingSubmitSteps = {
+  /** Work awaited BEFORE the submit (the invitation acceptance). */
+  before?: () => Promise<void>;
+  /** The person's analytics choice on this device, read when called. */
+  readChoice: () => string | null | undefined;
+  /** This device's first-touch campaign (empty without a yes). */
+  readFirstTouch: () => Record<string, unknown>;
+  /** Marks the later-visit repair PENDING (with a yes). */
+  markPending: () => Promise<void>;
+  /** The onboarding action. */
+  submit: (form: FormData) => Promise<unknown>;
+};
+
+/**
+ * The onboarding submit carries the analytics choice AS IT STANDS AT THE
+ * SUBMIT (Codex P2): the choice and the first-touch campaign are read after
+ * every await (the invitation acceptance, the pending marker), immediately
+ * before the payload is built, with nothing awaited in between. A choice
+ * withdrawn while the invitation was being accepted therefore sends a
+ * non-granted value and no campaign. The server cannot check more: the
+ * choice lives in this device's storage, and it only ever REMOVES a count.
+ */
+export async function submitOnboardingWithSignupConsent(
+  form: FormData,
+  steps: OnboardingSubmitSteps,
+): Promise<void> {
+  if (steps.before) await steps.before();
+  if (steps.readChoice() === "granted") await steps.markPending();
+  // After the last await: the payload is built from the choice of NOW.
+  const choice = steps.readChoice();
+  form.set("analytics_consent", choice === "granted" || choice === "refused" ? choice : "none");
+  form.delete("analytics_first_touch");
+  if (choice === "granted") {
+    const firstTouch = steps.readFirstTouch();
+    if (Object.keys(firstTouch).length > 0) form.set("analytics_first_touch", JSON.stringify(firstTouch));
+  }
+  await steps.submit(form);
+}

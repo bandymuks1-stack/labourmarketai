@@ -20,16 +20,23 @@
 -- (`session_id` not starting with 'server:signup') stay as history, untouched,
 -- but: they never block the recorder (a person who arrived before the cutover
 -- and finishes now still gets the canonical row), and a reader counts one
--- ONLY for an account whose `profiles.onboarded_at` is set. A relabelled
+-- ONLY for an account whose onboarding completed BEFORE THE CUTOVER
+-- (`profiles.onboarded_at` < the recorded cutover, step C; Codex P2). A
+-- person who arrived before the cutover (a legacy arrival row) and finishes
+-- AFTER it with analytics refused is therefore not counted: after the cutover
+-- only the recorder's consented row counts a completion. A relabelled
 -- duplicate ('server:signup:dup') never counts.
--- PRE-CUTOVER 'server:signup' LABELS ARE NOT TRUSTED (Codex P1). Before
--- this migration the insert policy let a client choose its own session_id,
--- and no server writer of that label ever existed, so a row labelled
--- 'server:signup' written before the cutover is a client's claim, not the
--- recorder's. Step 2 relabels every such row 'server:signup:untrusted' (never
--- counted, never blocks the recorder, so the real completion can still be
--- recorded), and readers count a canonical row only for an account whose
--- `profiles.onboarded_at` is set.
+-- PRE-CUTOVER 'server:signup' LABELS ARE NOT TRUSTED (Codex P1, P2). Before
+-- this migration the insert policy let a client choose its own session_id
+-- AND its metadata, and no server writer of that label ever existed, so a row
+-- labelled 'server:signup' written before the cutover is a client's claim,
+-- not the recorder's, whatever mark or date it carries. Step 2 relabels EVERY
+-- such row 'server:signup:untrusted' (never counted, never blocks the
+-- recorder, so the real completion can still be recorded); the only
+-- 'server:signup' rows ever trusted are the ones the recorder wrote while its
+-- insert guard stood, kept by id in the cutover row (step C), never by
+-- anything a client can write. Readers count a canonical row only for an
+-- account whose `profiles.onboarded_at` is set.
 -- THE READING (SQL here and lib/telemetry/signup-completed-canonical.ts):
 -- ONE completion per account whose `profiles.onboarded_at` is set, synthetic
 -- QA accounts excluded:
@@ -37,14 +44,16 @@
 --     (its completion); its legacy rows are ignored, so an early arrival row
 --     can never hide or move a real completion (Codex P2);
 --   - an account WITHOUT a canonical row counts at its earliest legacy
---     production row.
+--     production row, ONLY when its onboarding completed before the cutover.
 -- Why the legacy rows of finished accounts still count: no
 -- canonical row can be written for a past completion (the consent of that
 -- moment is not known on the server), so dropping them would empty every
 -- past week; keeping them, at their own date, keeps past weeks exactly as
 -- they were for everyone who really finished, and removes only the people
--- who never did. After the cutover no legacy row can be written (step 5), so
--- the shape alone separates them; no date constant is needed.
+-- who never did. After the cutover no legacy row can be written (step 5),
+-- and a legacy row written BEFORE it (an arrival) no longer counts for a
+-- completion AFTER it: the cutover is recorded durably (step C), not a date
+-- constant in code.
 --
 -- APPLY ORDER (enforced by step P below, see the PR body):
 --   1. PR #4003's migration 20261204070000 first: it makes
@@ -74,6 +83,16 @@
 --
 -- WHAT THIS MIGRATION DOES (no table, column, policy or grant on
 -- pilot_events changes; no row is removed):
+--   C. THE CUTOVER, recorded once (Codex P2): the one-row table
+--      `signup_completed_cutover` (no existing settings table fits: the ones
+--      in the schema are per-organization or a closed key set) holds
+--      `cutover_at` = the FIRST apply's transaction time (a re-apply keeps
+--      it) and `recorder_row_ids` = the ids of the rows the recorder wrote
+--      while its guard stood (filled on a re-run with the guard in place and
+--      by the rollback, see ROLLBACK). RLS on, no policy, no client grant:
+--      only the SECURITY DEFINER readers here read it; the app reads
+--      `cutover_at` through the admin-only `signup_completed_cutover_v1()`
+--      (step 10).
 --   P. PRECONDITION: trigger `trg_profiles_onboarded_at_keep` (PR #4003)
 --      must exist, enabled, on public.profiles, calling
 --      profiles_onboarded_at_keep_v1(); otherwise the whole migration stops
@@ -81,7 +100,7 @@
 --   0. GUARD: `ops_product_metrics_v1` must still be the body production runs
 --      (md5 1c73da29de1863deefc64c1677afe098 =
 --      20261013140000_ops_product_metrics_staff_acceptance_v2.sql, or this
---      migration's own body md5 e629972be3cc82fa3a853d17888a24b9 on a re-run); otherwise
+--      migration's own body md5 2701c69b56c67b42116ac218d7ed96ed on a re-run); otherwise
 --      the whole migration stops before changing anything.
 --   1. `pilot_event_environment_v1(metadata)` — IMMUTABLE, pure: 'production'
 --      unless the row carries `deploy_env` <> 'production' or
@@ -93,18 +112,14 @@
 --      to the end of this one transaction; reads go on, writers wait for the
 --      seconds the index build takes; lock_timeout 10 s, then the migration
 --      aborts with nothing changed and is applied again):
---      a. on EVERY apply, a row labelled 'server:signup' WITHOUT the
---         recorder's mark (metadata.recorder = 'v1', stamped by the step-5
---         trigger on every recorder insert) dated at its account's completion
---         (profiles.onboarded_at) is a client's claim (Codex P1: the old
---         insert policy let a client choose session_id, and no server writer
---         of the label existed before) and is relabelled
---         'server:signup:untrusted'. A re-apply after the rollback therefore
---         keeps the recorder's genuine rows (Codex P2). Limit, stated at the
---         step: a client can forge the mark only while the migration is not
---         applied, and such a row survives only as its own onboarded
---         account's single row at that completion's date — what the recorder
---         would write for it;
+--      a. on EVERY apply, a row labelled 'server:signup' whose id is NOT in
+--         the cutover row's `recorder_row_ids` is a client's claim and is
+--         relabelled 'server:signup:untrusted', whatever its mark or date
+--         (Codex P2: the mark is metadata a client could write while the
+--         guard was absent, so it is never a trust signal). On the first
+--         apply the list is empty: every pre-cutover row is relabelled. A
+--         re-apply after the rollback keeps exactly the rows the recorder
+--         wrote before the rollback (their ids, kept by the rollback);
 --      b. on every apply, a 'server:signup' row of an account whose
 --         `profiles.onboarded_at` is not set is relabelled
 --         'server:signup:untrusted' (the recorder never writes one);
@@ -165,7 +180,8 @@
 --   6. READER: `ops_product_metrics_v1.signup_completed_7d` counts ACCOUNTS
 --      with `profiles.onboarded_at` set whose COUNTED completion (THE
 --      READING above: the canonical row's date, else the earliest legacy
---      row) is in the last 7 days (was: every row), synthetic QA accounts
+--      row of an onboarding completed before the cutover) is in the last 7
+--      days (was: every row), synthetic QA accounts
 --      excluded. Every other metric is byte-identical.
 --   7. `is_synthetic_qa_account_v1(email, app_metadata)` — IMMUTABLE, pure,
 --      no client role: the app's synthetic QA identity rule in SQL.
@@ -177,6 +193,12 @@
 --      token-looking segment under /auth/ with '[token]'. The app applies the
 --      same rule before sending (lib/telemetry/signup-completed-canonical.ts
 --      signupRouteTemplate, pinned by the same cases).
+--  10. `signup_completed_cutover_v1()` — SECURITY DEFINER, STABLE,
+--      executable by `authenticated`, answers ONLY a platform admin
+--      (public.is_admin(); anyone else gets NULL): the recorded `cutover_at`,
+--      so the app's admin funnel applies the same legacy rule as the SQL
+--      reader. Until this migration is applied the app treats the missing
+--      function as an unknown read.
 --   9. `signup_completed_synthetic_accounts_v1(ids)` — SECURITY DEFINER,
 --      STABLE, executable by `authenticated`, answers ONLY a platform admin
 --      (public.is_admin(); anyone else gets no row): which of the given
@@ -233,7 +255,8 @@
 -- person's own browser holds after an explicit analytics yes. No e-mail, name
 -- or identity id is copied anywhere, and no token rides in the route.
 -- The recorder's mark (`recorder` = 'v1') is a constant, not a datum about
--- the person. Updates: only the relabel / dedupe of step 2 and the
+-- the person, and a provenance label only, never a trust signal (step 2a).
+-- The cutover row holds a timestamp and row ids, no datum about a person. Updates: only the relabel / dedupe of step 2 and the
 -- attribution fill of the caller's own canonical row.
 --
 -- Carries NO human-gate annotation: RED class (SECURITY DEFINER + trigger +
@@ -244,12 +267,19 @@
 --   and the dedupe case (…_dedupe_before.sql, then this file, then …_dedupe_after.sql).
 --   and the two-session race (…_race_a.sql with …_race_b.sql, concurrently).
 -- ROLLBACK: supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql
---   (drops trigger, recorder, guard, the three helpers, the admin synthetic-id
---   reader and index; restores the
---   20261013140000 ops_product_metrics_v1 body verbatim; rows already written
---   stay, relabelled rows keep their 'server:signup:dup' /
---   'server:signup:untrusted' label; the recorder's rows keep their label
---   and mark, so a re-apply keeps them canonical, step 2a).
+--   (FIRST, while the guard still stands, it adds the ids of every
+--   'server:signup' row — all the recorder's, the guard refused every other
+--   insert since the cutover — to the cutover row's `recorder_row_ids`;
+--   then drops trigger, recorder, guard, the three helpers, the two admin
+--   readers and index; restores the 20261013140000 ops_product_metrics_v1
+--   body verbatim; rows already written stay, relabelled rows keep their
+--   'server:signup:dup' / 'server:signup:untrusted' label.
+--   DECISION (the cutover row): the rollback KEEPS the cutover table and its
+--   row only when the recorder wrote at least one row — that row is the ONLY
+--   proof a re-apply has that those rows are genuine, and its `cutover_at`
+--   stays the first apply's, so the legacy rule does not move. With no
+--   recorder row it deletes the one row, asserts the table is empty and drops
+--   it; a re-apply is then a first apply with a new cutover.)
 -- ════════════════════════════════════════════════════════════════════════
 
 -- P. PR #4003's onboarded_at write guard must be in place (apply order).
@@ -278,7 +308,7 @@ begin
    where p.pronamespace = 'public'::regnamespace and p.proname = 'ops_product_metrics_v1';
   -- 1c73…: the 20261013140000 body (production 2026-12-04); e629…: this
   -- migration's own body (a re-run, e.g. the isolated dedupe case).
-  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', 'e629972be3cc82fa3a853d17888a24b9') then
+  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '2701c69b56c67b42116ac218d7ed96ed') then
     raise exception 'ops_product_metrics_v1 drifted (md5 %), expected 1c73da29de1863deefc64c1677afe098; migration stopped', v_md5;
   end if;
 end
@@ -389,34 +419,69 @@ revoke all on function public.pilot_event_route_template_v1(text) from authentic
 set local lock_timeout = '10s';
 lock table public.pilot_events in share row exclusive mode;
 
--- 2a. Every row labelled 'server:signup' that the recorder did not write is
---     a client's claim (Codex P1; no server writer of the label existed
---     before this migration, and the old insert policy let a client choose
---     its session_id). The recorder's own rows carry its mark (step 5 stamps
---     metadata.recorder = 'v1' on every recorder insert) and are dated at the
---     account's completion (`created_at` = `profiles.onboarded_at`, or the
---     minute before when onboarding was stamped a moment ahead of the insert);
---     a row WITHOUT both is relabelled 'server:signup:untrusted'. So a
---     re-apply after the rollback keeps the genuine recorder rows (Codex P2:
---     before, it relabelled them all and a past-window registration was lost
---     for good). Relabelled, never removed.
---     Limit, stated: while the migration is NOT applied (before the cutover,
---     or between a rollback and a re-apply) a client could forge the mark;
---     such a row survives only for the caller's OWN account, ONLY when its
---     onboarding is complete, ONLY at that completion's own date, and once
---     per environment (2c, the index): exactly what the recorder itself would
---     write for that account with a 'granted' (see CONSENT), nothing more.
+-- C. THE CUTOVER, recorded once (Codex P2), under the lock. `cutover_at`
+--    is this transaction's time on the FIRST apply and is never moved by a
+--    re-apply; `recorder_row_ids` lists the rows the recorder wrote while
+--    its guard stood (the only rows step 2a trusts).
+create table if not exists public.signup_completed_cutover (
+  singleton        boolean primary key default true check (singleton),
+  cutover_at       timestamptz not null default now(),
+  recorder_row_ids uuid[] not null default '{}'::uuid[]
+);
+
+comment on table public.signup_completed_cutover is
+  'signup_completed cutover (one row): cutover_at = first apply of 20261204150000; recorder_row_ids = rows the recorder wrote while its insert guard stood. Read only by SECURITY DEFINER readers. 20261204150000.';
+
+alter table public.signup_completed_cutover enable row level security;
+revoke all on table public.signup_completed_cutover from public;
+revoke all on table public.signup_completed_cutover from anon;
+revoke all on table public.signup_completed_cutover from authenticated;
+
+insert into public.signup_completed_cutover (singleton, cutover_at)
+values (true, now())
+on conflict (singleton) do nothing;
+
+-- A re-run while the guard stands (trigger present and enabled since the
+-- cutover): every 'server:signup' row now was written by the recorder (the
+-- guard refused every other insert, and no client role may update
+-- pilot_events), so their ids join the trusted list before step 2a.
+do $recorder_rows$
+begin
+  if exists (
+    select 1
+      from pg_trigger t
+     where t.tgrelid = 'public.pilot_events'::regclass
+       and t.tgname = 'trg_pilot_events_signup_completed'
+       and not t.tgisinternal
+       and t.tgenabled in ('O', 'A')
+       and t.tgfoid = coalesce(to_regprocedure('public.pilot_events_signup_completed_guard()')::oid, 0)
+  ) then
+    update public.signup_completed_cutover c
+       set recorder_row_ids = array(
+             select distinct x.id
+               from (select unnest(c.recorder_row_ids) as id
+                     union
+                     select e.id from public.pilot_events e
+                      where e.event_name = 'signup_completed'
+                        and e.session_id = 'server:signup') x
+              order by x.id);
+  end if;
+end
+$recorder_rows$;
+
+-- 2a. Every row labelled 'server:signup' that is not in the trusted list is
+--     a client's claim (Codex P1, P2): the old insert policy let a client
+--     choose its session_id AND its metadata, and no server writer of the
+--     label existed before, so neither a recorder mark nor a matching date
+--     proves anything. On the first apply the list is empty and EVERY
+--     pre-cutover row is relabelled 'server:signup:untrusted'; a re-apply
+--     after the rollback keeps exactly the recorder's rows the rollback
+--     listed. Relabelled, never removed.
 update public.pilot_events e
    set session_id = 'server:signup:untrusted'
  where e.event_name = 'signup_completed'
    and e.session_id = 'server:signup'
-   and not (
-     coalesce(e.metadata -> 'recorder' = '"v1"'::jsonb, false)
-     and exists (select 1 from public.profiles op
-                  where op.id = e.profile_id
-                    and op.onboarded_at is not null
-                    and e.created_at between op.onboarded_at - interval '1 minute' and op.onboarded_at)
-   );
+   and not (e.id = any (coalesce((select c.recorder_row_ids from public.signup_completed_cutover c), '{}'::uuid[])));
 
 -- 2b. Every apply: a canonical label on an account that never finished
 --     onboarding is not a completion (the recorder never writes one).
@@ -468,9 +533,9 @@ begin
     raise exception 'signup_completed_refused' using errcode = 'P0001';
   end if;
   new.session_id := 'server:signup';
-  -- The recorder's mark (step 2a): a re-apply after the rollback tells its
-  -- rows from a client's claim. Stamped here, never taken from a caller (the
-  -- recorder rebuilds the metadata from the allowlist, which lacks it).
+  -- The recorder's mark: a provenance label, stamped here, never taken from
+  -- a caller (the recorder rebuilds the metadata from the allowlist, which
+  -- lacks it). NOT a trust signal: step 2a trusts the cutover row's ids only.
   new.metadata := coalesce(new.metadata, '{}'::jsonb) || jsonb_build_object('recorder', 'v1');
   -- The recorder dates the row at the completion (profiles.onboarded_at);
   -- whatever it sends stays inside the 30-day window and never in the future.
@@ -811,7 +876,7 @@ select jsonb_build_object(
   'active_wau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active where last_event > now() - interval '7 days'),
   'active_mau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active),
   'registration_started_7d', (select count(*) from events where event_name = 'registration_started' and created_at > now() - interval '7 days'),
-  'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%')) as first_at from public.pilot_events sc where sc.event_name = 'signup_completed' and sc.profile_id is not null and public.pilot_event_environment_v1(sc.metadata) = 'production' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null) and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),
+  'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%' and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at from public.pilot_events sc join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null where sc.event_name = 'signup_completed' and public.pilot_event_environment_v1(sc.metadata) = 'production' and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),
   'first_real_action_30d',   (select count(*) from events where event_name = 'first_real_action'),
   'organizations_by_type_company', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'company'),
   'organizations_by_type_agency',  (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'agency'),
@@ -917,17 +982,42 @@ revoke all on function public.signup_completed_synthetic_accounts_v1(uuid[]) fro
 revoke all on function public.signup_completed_synthetic_accounts_v1(uuid[]) from anon;
 grant execute on function public.signup_completed_synthetic_accounts_v1(uuid[]) to authenticated;
 
+-- 10. The recorded cutover, for the app's admin funnel: admins only.
+create or replace function public.signup_completed_cutover_v1()
+returns timestamptz
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select c.cutover_at
+    from public.signup_completed_cutover c
+   where public.is_admin()
+$$;
+
+comment on function public.signup_completed_cutover_v1() is
+  'Platform admins only: the signup_completed cutover (first apply of 20261204150000). A legacy signup_completed row counts only for an onboarding completed before it. 20261204150000.';
+
+revoke all on function public.signup_completed_cutover_v1() from public;
+revoke all on function public.signup_completed_cutover_v1() from anon;
+grant execute on function public.signup_completed_cutover_v1() to authenticated;
+
 -- ROLLBACK (also as supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql):
+--   (first) add the ids of every 'server:signup' row to
+--   signup_completed_cutover.recorder_row_ids while the guard stands;
 --   drop trigger if exists trg_pilot_events_signup_completed on public.pilot_events;
 --   drop function if exists public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb);
 --   drop function if exists public.pilot_events_signup_completed_guard();
 --   drop index if exists public.uq_pilot_events_signup_completed_once;
 --   restore ops_product_metrics_v1 from 20261013140000 verbatim, then
 --   drop function if exists public.signup_completed_synthetic_accounts_v1(uuid[]);
+--   drop function if exists public.signup_completed_cutover_v1();
 --   drop function if exists public.pilot_event_environment_v1(jsonb);
 --   drop function if exists public.is_synthetic_qa_account_v1(text, jsonb);
 --   drop function if exists public.pilot_event_route_template_v1(text);
 --   (the relabels stay: relabelled rows are duplicates or client claims, and
 --   the 'server:signup:dup' / 'server:signup:untrusted' labels keep them
---   distinguishable. The recorder's own rows keep 'server:signup' and their
---   mark metadata.recorder = 'v1'; a re-apply keeps them canonical, step 2a.)
+--   distinguishable. The recorder's own rows keep 'server:signup'; their ids
+--   in the kept cutover row make a re-apply keep them canonical, step 2a.
+--   The cutover table is kept only when that list is non-empty; otherwise
+--   its one row is deleted, the table asserted empty and dropped.)

@@ -9,6 +9,7 @@ import {
   summariseFunnel,
 } from "@/lib/admin/conversion-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
+import { accountsOnboardedBeforeCutover } from "@/lib/telemetry/signup-completed-canonical";
 
 /**
  * PER-CAMPAIGN READ-OUT (2026-09-20).
@@ -366,6 +367,32 @@ describe("signup_completed: one completed registration counts once (owner 2026-1
     const before = [signup("acct-14", "2026-11-01T00:00:00Z", "y", "server:signup")];
     expect(buildSignupReadContext([], before, new Set(["acct-14"]), new Set(), synthetic).countedBefore.has("acct-14")).toBe(false);
   });
+  it("the cutover: a legacy arrival counts only for an onboarding completed BEFORE it (Codex P2)", () => {
+    const eligible = accountsOnboardedBeforeCutover(
+      new Map([
+        ["acct-20", "2026-12-01T00:00:00Z"],
+        ["acct-21", "2026-12-03T00:00:00Z"],
+        ["acct-22", "not a date"],
+      ]),
+      "2026-12-02T00:00:00Z",
+    );
+    expect([...eligible]).toEqual(["acct-20"]);
+    const rows = [
+      signup("acct-20", "2026-11-30T00:00:00Z", "z0"),
+      signup("acct-21", "2026-12-01T00:00:00Z", "z1"),
+      signup("acct-22", "2026-12-01T00:00:00Z", "z2"),
+    ];
+    const ctx = buildSignupReadContext(rows, [], new Set(["acct-20", "acct-21", "acct-22"]), new Set(), new Set(), eligible);
+    expect(tile(summariseFunnel(rows, new Set(), ctx))).toBe(1);
+    // A canonical completion after the cutover still counts.
+    const done = signup("acct-21", "2026-12-03T00:00:00Z", "z3", "server:signup");
+    expect(tile(summariseFunnel([...rows, done], new Set(), ctx))).toBe(2);
+    // A pre-window legacy row of a post-cutover onboarding never marks the account counted.
+    const before = [signup("acct-21", "2026-11-01T00:00:00Z", "z4")];
+    expect(buildSignupReadContext([], before, new Set(["acct-21"]), new Set(), new Set(), eligible).countedBefore.has("acct-21")).toBe(false);
+    // An unreadable cutover qualifies nobody.
+    expect(accountsOnboardedBeforeCutover(new Map([["acct-20", "2026-12-01T00:00:00Z"]]), "").size).toBe(0);
+  });
   it("a failed signup lookup makes the number UNKNOWN, never a silent over-count (Codex P2)", () => {
     const out = summariseFunnel(
       [...dup, signup("acct-4", "2026-12-02T00:00:00Z", "h", "server:signup"), row(FUNNEL_EVENTS.landingViewed, campaign("welder-w1", "pl"))],
@@ -399,14 +426,38 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
   // A minimal stand-in for the Supabase query builder: every filter returns
   // the builder; awaiting it answers per table. `failBefore` makes the
   // before-the-window read (the one with `.lt`) fail.
-  const fakeClient = (opts: { failBefore?: boolean; failOnboarded?: boolean; synthetic?: boolean; failSynthetic?: boolean }) => {
+  const fakeClient = (opts: {
+    failBefore?: boolean;
+    failOnboarded?: boolean;
+    synthetic?: boolean;
+    failSynthetic?: boolean;
+    /** The recorded cutover; null = the function is missing (not applied). */
+    cutover?: string | null;
+    /** A second account with only a LEGACY row in the window, onboarded at this time. */
+    legacyOnboardedAt?: string;
+  }) => {
     const windowRows = [
       { id: "1", created_at: "2026-12-03T10:00:00Z", event_name: FUNNEL_EVENTS.landingViewed, metadata: campaign("welder-w1", "pl"), profile_id: null, session_id: "s" },
       { id: "2", created_at: "2026-12-03T11:00:00Z", event_name: FUNNEL_EVENTS.signupCompleted, metadata: campaign("welder-w1", "pl"), profile_id: "acct-1", session_id: "server:signup" },
+      ...(opts.legacyOnboardedAt
+        ? [{ id: "3", created_at: "2026-12-02T09:00:00Z", event_name: FUNNEL_EVENTS.signupCompleted, metadata: campaign("welder-w1", "pl"), profile_id: "acct-2", session_id: "legacy-tab" }]
+        : []),
+    ];
+    const onboardedRows = [
+      { id: "acct-1", onboarded_at: "2026-12-03T11:00:00Z" },
+      ...(opts.legacyOnboardedAt ? [{ id: "acct-2", onboarded_at: opts.legacyOnboardedAt }] : []),
     ];
     return {
-      rpc(fn: string, args: { p_ids?: unknown }) {
+      rpc(fn: string, args?: { p_ids?: unknown }) {
         rpcCalls.push({ fn, args });
+        if (fn === "signup_completed_cutover_v1") {
+          const cutover = opts.cutover === undefined ? "2026-12-02T12:00:00Z" : opts.cutover;
+          return Promise.resolve(
+            cutover === null
+              ? { data: null, error: { code: "PGRST202", message: "Could not find the function" } }
+              : { data: cutover, error: null },
+          );
+        }
         if (opts.failSynthetic) {
           return Promise.resolve({ data: null, error: { code: "PGRST202", message: "Could not find the function" } });
         }
@@ -428,7 +479,7 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
           } else if (table === "pilot_events") {
             res = { data: windowRows, error: null };
           } else if (table === "profiles" && calls.includes("not:onboarded_at")) {
-            res = opts.failOnboarded ? { data: null, error: { message: "boom" } } : { data: [{ id: "acct-1" }], error: null };
+            res = opts.failOnboarded ? { data: null, error: { message: "boom" } } : { data: onboardedRows, error: null };
           } else {
             res = { data: [], error: null };
           }
@@ -438,7 +489,7 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
       },
     };
   };
-  const rpcCalls: { fn: string; args: { p_ids?: unknown } }[] = [];
+  const rpcCalls: { fn: string; args?: { p_ids?: unknown } }[] = [];
   const now = new Date("2026-12-04T00:00:00Z");
   const cell = (f: Awaited<ReturnType<typeof getAcquisitionFunnel>>) =>
     f.campaigns.find((c) => c.campaign === "welder-w1")?.signupCompleted;
@@ -463,7 +514,10 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
     const f = await getAcquisitionFunnel(fakeClient({ synthetic: true }) as any, now);
     expect(f.signupCompletedKnown).toBe(true);
     expect(cell(f)).toBe(0);
-    expect(rpcCalls).toEqual([{ fn: "signup_completed_synthetic_accounts_v1", args: { p_ids: ["acct-1"] } }]);
+    expect(rpcCalls).toEqual([
+      { fn: "signup_completed_cutover_v1", args: undefined },
+      { fn: "signup_completed_synthetic_accounts_v1", args: { p_ids: ["acct-1"] } },
+    ]);
   });
   it("the synthetic lookup fails or is not deployed yet: UNKNOWN, never a count that may include QA", async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -476,5 +530,23 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
     const f = await getAcquisitionFunnel(fakeClient({ failOnboarded: true }) as any, now);
     expect(f.signupCompletedKnown).toBe(false);
     expect(cell(f)).toBeNull();
+  });
+  it("the cutover reader is missing (migration not applied) or silent: UNKNOWN, a legacy row cannot be judged (Codex P2)", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const f = await getAcquisitionFunnel(fakeClient({ cutover: null }) as any, now);
+    expect(f.signupCompletedKnown).toBe(false);
+    expect(cell(f)).toBeNull();
+  });
+  it("a legacy row counts only for an onboarding completed BEFORE the recorded cutover (Codex P2)", async () => {
+    // acct-2 arrived (legacy row 2 Dec 09:00) and finished AFTER the cutover
+    // (2 Dec 12:00) with analytics refused: only acct-1's canonical row counts.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const after = await getAcquisitionFunnel(fakeClient({ legacyOnboardedAt: "2026-12-02T13:00:00Z" }) as any, now);
+    expect(after.signupCompletedKnown).toBe(true);
+    expect(cell(after)).toBe(1);
+    // The same arrival of an onboarding finished before the cutover still counts.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const before = await getAcquisitionFunnel(fakeClient({ legacyOnboardedAt: "2026-12-02T10:00:00Z" }) as any, now);
+    expect(cell(before)).toBe(2);
   });
 });

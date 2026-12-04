@@ -14,6 +14,7 @@ import {
 import {
   EMPTY_SIGNUP_CONTEXT,
   accountsWithCanonicalSignupRow,
+  accountsOnboardedBeforeCutover,
   canonicalSignupCompletedRows,
   isCountableSignupCompletedRow,
   type SignupCompletedReadContext,
@@ -523,6 +524,10 @@ const SIGNUP_LOOKUP_ROW_CAP = 1000;
  * cannot carry, read for the accounts that have a `signup_completed` row:
  *   - `onboarded`: accounts whose onboarding is complete — only their rows,
  *     canonical or legacy, count (Codex P1);
+ *   - `legacyEligible`: of those, the accounts onboarded BEFORE the cutover
+ *     the migration recorded (read through the admin-only
+ *     `signup_completed_cutover_v1`, the SQL reader's own source) — only
+ *     their legacy rows count (Codex P2);
  *   - `synthetic`: synthetic QA identities (Codex P2) — never counted, in
  *     the tile or the campaign column. Decided in the database by the app's
  *     isSyntheticViewer rule (`is_synthetic_qa_account_v1`, pinned equal)
@@ -556,20 +561,31 @@ async function readSignupContext(
     ),
   ];
   const onboarded = new Set<string>();
+  const onboardedAt = new Map<string, string>();
   const synthetic = new Set<string>();
   const before: FunnelRow[] = [];
+  let legacyEligible: Set<string>;
   try {
+    // The recorded cutover (admin-only). A missing function (the app deployed
+    // before the migration), a failure or no answer is an unknown read: a
+    // legacy row cannot be judged without it.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cut = await (supabase as any).rpc("signup_completed_cutover_v1");
+    if (cut.error || typeof cut.data !== "string") return null;
+    const cutoverAt = cut.data as string;
     for (let i = 0; i < accounts.length; i += SIGNUP_LOOKUP_PAGE) {
       const page = accounts.slice(i, i + SIGNUP_LOOKUP_PAGE);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const done = await (supabase as any)
         .from("profiles")
-        .select("id")
+        .select("id, onboarded_at")
         .in("id", page)
         .not("onboarded_at", "is", null);
       if (done.error) return null;
-      for (const p of (done.data ?? []) as { id?: string | null }[]) {
-        if (p.id) onboarded.add(p.id);
+      for (const p of (done.data ?? []) as { id?: string | null; onboarded_at?: string | null }[]) {
+        if (!p.id) continue;
+        onboarded.add(p.id);
+        if (p.onboarded_at) onboardedAt.set(p.id, p.onboarded_at);
       }
       // Ids only. A missing function (the app deployed before the
       // migration) or any failure is an unknown read, never a number that
@@ -596,17 +612,20 @@ async function readSignupContext(
       if (got.length >= SIGNUP_LOOKUP_ROW_CAP) return null;
       for (const r of got) before.push({ ...r, event_name: FUNNEL_EVENTS.signupCompleted });
     }
+    legacyEligible = accountsOnboardedBeforeCutover(onboardedAt, cutoverAt);
   } catch {
     return null;
   }
-  return buildSignupReadContext(rows, before, onboarded, adminProfileIds, synthetic);
+  return buildSignupReadContext(rows, before, onboarded, adminProfileIds, synthetic, legacyEligible);
 }
 
 /**
  * Pure: the read context from the window's rows and the rows BEFORE it, the
  * population rule applied to both (only business-countable rows decide).
  * An account with a canonical row is counted at it, wherever it lies; only
- * an account with no canonical row at all is counted at a legacy row.
+ * an account with no canonical row at all is counted at a legacy row, and
+ * only when it is `legacyEligible` (onboarded before the cutover; absent =
+ * no cutover known).
  */
 export function buildSignupReadContext(
   windowRows: readonly FunnelRow[],
@@ -614,6 +633,7 @@ export function buildSignupReadContext(
   onboarded: ReadonlySet<string>,
   adminProfileIds: ReadonlySet<string> = new Set<string>(),
   synthetic: ReadonlySet<string> = new Set<string>(),
+  legacyEligible?: ReadonlySet<string>,
 ): SignupCompletedReadContext {
   const countable = (r: FunnelRow) =>
     !!r.profile_id &&
@@ -626,9 +646,11 @@ export function buildSignupReadContext(
   const canonicalAnywhere = new Set<string>([...canonicalBefore, ...accountsWithCanonicalSignupRow(win)]);
   const countedBefore = new Set<string>();
   for (const r of prior) {
-    if (isCountableSignupCompletedRow(r, onboarded, canonicalAnywhere)) countedBefore.add(r.profile_id as string);
+    if (isCountableSignupCompletedRow(r, onboarded, canonicalAnywhere, legacyEligible)) {
+      countedBefore.add(r.profile_id as string);
+    }
   }
-  return { countedBefore, onboarded, canonical: canonicalBefore, synthetic };
+  return { countedBefore, onboarded, canonical: canonicalBefore, synthetic, legacyEligible };
 }
 
 /**

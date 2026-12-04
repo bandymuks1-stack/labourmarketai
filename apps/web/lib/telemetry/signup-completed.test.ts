@@ -21,7 +21,11 @@ import {
   recordSignupCompleted,
   shouldRecordSignupCompleted,
 } from "./signup-completed";
-import { SIGNUP_REPAIR_PENDING, isSignupRepairSettled } from "./signup-repair-marker";
+import {
+  SIGNUP_REPAIR_PENDING,
+  isSignupRepairSettled,
+  submitOnboardingWithSignupConsent,
+} from "./signup-repair-marker";
 
 // The later-visit repair's IO (behaviour test below): the account read and
 // the recorder call. Every other test here passes its own `record`.
@@ -249,12 +253,17 @@ describe("the onboarding action records it once, after the RPC, with the form's 
     expect(rpc).toBeGreaterThan(prior);
     expect(recorded).toBeGreaterThan(thrown);
   });
-  it("the wizard sends the device's analytics choice, and its first-touch only after a yes", () => {
-    expect(wizard).toMatch(/const analyticsChoice = readAnalyticsConsent\(\)\?\.choice \?\? "none";/);
-    expect(wizard).toContain('form.set("analytics_consent", analyticsChoice);');
-    const yes = wizard.indexOf('if (analyticsChoice === "granted") {');
-    expect(yes).toBeGreaterThan(0);
-    expect(wizard.indexOf('form.set("analytics_first_touch"')).toBeGreaterThan(yes);
+  it("the wizard sends the device's analytics choice, and its first-touch only after a yes, read at the submit (Codex P2)", () => {
+    // The wizard hands the reads to submitOnboardingWithSignupConsent, which
+    // calls them after every await (behaviour test below); it never builds the
+    // consent fields itself, before an await.
+    expect(wizard).toContain("await submitOnboardingWithSignupConsent(form, {");
+    expect(wizard).toContain('readChoice: () => readAnalyticsConsent()?.choice ?? "none",');
+    expect(wizard).toContain("readFirstTouch: () => getFirstTouchAttribution(),");
+    expect(wizard).toContain("markPending: markSignupRepairPending,");
+    expect(wizard).toContain("submit: completeOnboarding,");
+    expect(wizard).not.toMatch(/form\.set\("analytics_(consent|first_touch)"/);
+    expect(wizard).not.toContain("await completeOnboarding(form);");
   });
   it("no browser path emits signup_completed any more", () => {
     for (const rel of [
@@ -285,7 +294,6 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
     expect(repair).not.toMatch(/\.from\("pilot_events"\)/);
   });
   const marker = read(join(WEB, "lib", "telemetry", "signup-repair-marker.ts"));
-  const wizard = read(join(WEB, "components", "app", "onboarding-wizard.tsx"));
   const onboardingAction = read(join(WEB, "lib", "auth", "actions.ts"));
   it("is asked only after an explicit yes, once per ACCOUNT on a device (Codex P2)", () => {
     const yes = beacon.indexOf("if (!hasAnalyticsConsent()) return;");
@@ -316,9 +324,10 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
     expect(beacon).not.toMatch(/if \(key && window\.localStorage\.getItem\(key\)\) return;/);
   });
   it("the wizard marks the repair PENDING before it submits with a yes; the action keeps the outcome (Codex P1)", () => {
-    const pending = wizard.indexOf('if (analyticsChoice === "granted") await markSignupRepairPending();');
+    const fn = marker.slice(marker.indexOf("export async function submitOnboardingWithSignupConsent"));
+    const pending = fn.indexOf('if (steps.readChoice() === "granted") await steps.markPending();');
     expect(pending).toBeGreaterThan(0);
-    expect(pending).toBeLessThan(wizard.indexOf("await completeOnboarding(form);"));
+    expect(pending).toBeLessThan(fn.indexOf("await steps.submit(form);"));
     expect(marker).toMatch(/export async function markSignupRepairPending\(\): Promise<void> \{\s+if \(typeof window === "undefined" \|\| !hasAnalyticsConsent\(\)\) return;\s+writeSignupRepairMarker\(await signupRepairKey\(\), SIGNUP_REPAIR_PENDING\);/);
     expect(onboardingAction).toContain("const signupOutcome = await recordSignupCompleted(");
     expect(onboardingAction).toMatch(/if \(signupOutcome === "failed"\) \{\s+console\.warn\(/);
@@ -491,9 +500,9 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(code).not.toMatch(/\b(create|alter|drop)\s+policy\b/i);
     expect(code).not.toMatch(/\bon\s+(table\s+)?public\.pilot_events\s+(to|from)\b/i);
   });
-  it("the SQL reader counts ONBOARDED ACCOUNTS: the canonical row first, else a legacy row; synthetic excluded (Codex P1/P2)", () => {
+  it("the SQL reader counts ONBOARDED ACCOUNTS: the canonical row first, else a legacy row of a pre-cutover onboarding; synthetic excluded (Codex P1/P2)", () => {
     expect(code).toContain(
-      "'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%')) as first_at from public.pilot_events sc where sc.event_name = 'signup_completed' and sc.profile_id is not null and public.pilot_event_environment_v1(sc.metadata) = 'production' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null) and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),",
+      "'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%' and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at from public.pilot_events sc join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null where sc.event_name = 'signup_completed' and public.pilot_event_environment_v1(sc.metadata) = 'production' and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),",
     );
     expect(code).not.toMatch(/count\(\*\) from events where event_name = 'signup_completed'/);
   });
@@ -545,23 +554,57 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
   });
   it("relabels every 'server:signup' row the recorder did not write untrusted, on every apply (Codex P1/P2)", () => {
     const at = code.indexOf("set session_id = 'server:signup:untrusted'");
-    const stmt = code.slice(code.lastIndexOf("update public.pilot_events", at), code.indexOf(";", at + 200) + 1);
+    const stmt = code.slice(code.lastIndexOf("update public.pilot_events", at), code.indexOf(";", at + 100) + 1);
     expect(stmt).toMatch(/where e\.event_name = 'signup_completed'\s+and e\.session_id = 'server:signup'\s+and not \(/);
-    // The recorder's mark AND the completion's own date keep a row canonical.
-    expect(stmt).toContain(`coalesce(e.metadata -> 'recorder' = '"v1"'::jsonb, false)`);
-    expect(stmt).toMatch(/op\.onboarded_at is not null\s+and e\.created_at between op\.onboarded_at - interval '1 minute' and op\.onboarded_at/);
-    // No "first apply" switch any more: a re-apply after the rollback keeps
-    // the genuine recorder rows (Codex P2).
+    // ONLY the ids the cutover row lists keep a row canonical: no mark, no
+    // date, nothing a client could write (Codex P2).
+    expect(stmt).toContain(
+      "and not (e.id = any (coalesce((select c.recorder_row_ids from public.signup_completed_cutover c), '{}'::uuid[])));",
+    );
+    expect(stmt).not.toContain("recorder'");
+    expect(stmt).not.toContain("created_at");
     expect(code).not.toContain("do $untrusted$");
-    // Before the trigger and the index exist.
+    // Before the trigger and the index exist; after the cutover row.
     expect(at).toBeLessThan(code.indexOf("create unique index"));
     expect(at).toBeLessThan(code.indexOf("create trigger trg_pilot_events_signup_completed"));
+    expect(at).toBeGreaterThan(code.indexOf("on conflict (singleton) do nothing;"));
     // Every apply: a canonical label on a never-onboarded account.
     expect(code).toMatch(
       /set session_id = 'server:signup:untrusted'\s+where e\.event_name = 'signup_completed'\s+and e\.session_id = 'server:signup'\s+and not exists \(select 1 from public\.profiles op\s+where op\.id = e\.profile_id and op\.onboarded_at is not null\);/,
     );
-    // The rollback says what a re-apply keeps.
-    expect(read(ROLLBACK)).toMatch(/a re-apply after this rollback keeps them\s+--\s+canonical/);
+  });
+  it("records the cutover once, durably; the rollback keeps it only to preserve recorder rows (Codex P2)", () => {
+    // One row, first apply's time, never moved by a re-apply.
+    expect(code).toContain("singleton        boolean primary key default true check (singleton),");
+    expect(code).toMatch(/insert into public\.signup_completed_cutover \(singleton, cutover_at\)\s+values \(true, now\(\)\)\s+on conflict \(singleton\) do nothing;/);
+    expect(code).toContain("alter table public.signup_completed_cutover enable row level security;");
+    for (const role of ["public", "anon", "authenticated"]) {
+      expect(sql).toContain(`revoke all on table public.signup_completed_cutover from ${role};`);
+    }
+    // Under the write lock.
+    expect(code.indexOf("lock table public.pilot_events in share row exclusive mode;")).toBeLessThan(
+      code.indexOf("create table if not exists public.signup_completed_cutover"),
+    );
+    // The app's reader: admins only, the same row.
+    const fn = code.slice(
+      code.indexOf("create or replace function public.signup_completed_cutover_v1"),
+      code.indexOf("comment on function public.signup_completed_cutover_v1"),
+    );
+    expect(fn).toMatch(/security definer/);
+    expect(fn).toMatch(/where public\.is_admin\(\)/);
+    expect(sql).toContain("revoke all on function public.signup_completed_cutover_v1() from anon;");
+    expect(sql).toContain("grant execute on function public.signup_completed_cutover_v1() to authenticated;");
+    const funnel = read(join(WEB, "lib", "admin", "conversion-funnel.ts"));
+    expect(funnel).toContain('rpc("signup_completed_cutover_v1")');
+    // The rollback: ids first, while the guard stands; the table goes only
+    // when it preserves nothing, after an emptiness assertion.
+    const rb = read(ROLLBACK);
+    const keep = rb.indexOf("do $keep_recorder_rows$");
+    expect(keep).toBeGreaterThan(0);
+    expect(keep).toBeLessThan(rb.indexOf("drop trigger if exists trg_pilot_events_signup_completed"));
+    const block = rb.slice(keep, rb.indexOf("$keep_recorder_rows$;", keep));
+    expect(block).toMatch(/if v_kept = 0 then\s+[\s\S]*delete from public\.signup_completed_cutover where singleton;[\s\S]*raise exception[\s\S]*drop table public\.signup_completed_cutover;/);
+    expect(rb).toContain("drop function if exists public.signup_completed_cutover_v1();");
   });
   it("the recorder's mark is stamped by the trigger, never taken from a caller (Codex P2)", () => {
     expect(guard).toContain("new.metadata := coalesce(new.metadata, '{}'::jsonb) || jsonb_build_object('recorder', 'v1');");
@@ -788,5 +831,77 @@ describe("rollout gap: the app deployed, the migration not yet applied (Codex P2
     repairIo.recorder = late;
     await expect(repairSignupCompleted("granted")).resolves.toBe("done");
     expect(late).not.toHaveBeenCalled();
+  });
+});
+
+describe("the onboarding submit reads the analytics choice AFTER every await (Codex P2)", () => {
+  const makeSteps = (choices: string[], opts: { firstTouch?: Record<string, unknown> } = {}) => {
+    const log: string[] = [];
+    let i = 0;
+    const steps = {
+      before: vi.fn(async () => {
+        log.push("before");
+      }),
+      // Each read answers the next scripted choice (the last one repeats).
+      readChoice: vi.fn(() => {
+        const c = choices[Math.min(i, choices.length - 1)];
+        i += 1;
+        log.push(`read:${c}`);
+        return c;
+      }),
+      readFirstTouch: vi.fn(() => opts.firstTouch ?? { utm_campaign: "welder-w1" }),
+      markPending: vi.fn(async () => {
+        log.push("pending");
+      }),
+      submit: vi.fn(async (form: FormData) => {
+        log.push(`submit:${String(form.get("analytics_consent"))}:${String(form.get("analytics_first_touch"))}`);
+      }),
+    };
+    return { steps, log };
+  };
+
+  it("a withdrawal while the invitation is accepted sends a non-granted value and no campaign", async () => {
+    // Granted when the button is pressed; withdrawn during the invitation wait.
+    const { steps, log } = makeSteps(["refused"]);
+    steps.before.mockImplementation(async () => {
+      log.push("before");
+    });
+    const form = new FormData();
+    form.set("analytics_consent", "granted");
+    form.set("analytics_first_touch", JSON.stringify({ utm_campaign: "stale" }));
+    await submitOnboardingWithSignupConsent(form, steps);
+    expect(steps.submit).toHaveBeenCalledTimes(1);
+    const sent = steps.submit.mock.calls[0]![0] as FormData;
+    expect(sent.get("analytics_consent")).toBe("refused");
+    expect(sent.get("analytics_first_touch")).toBeNull();
+    expect(steps.markPending).not.toHaveBeenCalled();
+    expect(steps.readFirstTouch).not.toHaveBeenCalled();
+    expect(log[0]).toBe("before");
+  });
+
+  it("a withdrawal during the pending-marker wait sends a non-granted value", async () => {
+    // Yes after the invitation; withdrawn while the marker is written.
+    const { steps, log } = makeSteps(["granted", "none"]);
+    const form = new FormData();
+    await submitOnboardingWithSignupConsent(form, steps);
+    expect(log).toEqual(["before", "read:granted", "pending", "read:none", "submit:none:null"]);
+  });
+
+  it("a yes that still holds at the submit sends granted and the first-touch campaign", async () => {
+    const { steps, log } = makeSteps(["granted"]);
+    await submitOnboardingWithSignupConsent(new FormData(), steps);
+    expect(log).toEqual([
+      "before",
+      "read:granted",
+      "pending",
+      "read:granted",
+      `submit:granted:${JSON.stringify({ utm_campaign: "welder-w1" })}`,
+    ]);
+  });
+
+  it("an unknown word is sent as none; no campaign without a yes", async () => {
+    const { steps, log } = makeSteps(["maybe"]);
+    await submitOnboardingWithSignupConsent(new FormData(), { ...steps, before: undefined });
+    expect(log).toEqual(["read:maybe", "read:maybe", "submit:none:null"]);
   });
 });

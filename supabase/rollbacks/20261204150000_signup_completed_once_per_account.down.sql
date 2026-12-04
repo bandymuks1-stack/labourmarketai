@@ -7,12 +7,19 @@
 -- the migration's step 2 relabelled keeps `session_id = 'server:signup:dup'`
 -- (a duplicate) or `'server:signup:untrusted'` (a client's pre-cutover claim);
 -- the labels keep them distinguishable. The recorder's own rows keep
--- 'server:signup' and its mark (metadata.recorder = 'v1', dated at the
--- account's onboarded_at): a re-apply after this rollback keeps them
--- canonical and relabels only the 'server:signup' rows without that mark
--- (step 2a; Codex P2). Limit, stated in the migration: between this rollback
--- and a re-apply a client could forge the mark for its OWN onboarded account
--- only, at that completion's own date, once.
+-- 'server:signup'.
+-- THE CUTOVER ROW (decision, Codex P2): FIRST, while the insert guard still
+-- stands, the ids of every 'server:signup' row (all written by the recorder:
+-- the guard refused every other insert since the cutover, and no client role
+-- may update pilot_events) are added to
+-- signup_completed_cutover.recorder_row_ids. The table and its one row are
+-- KEPT only when that list is non-empty: it is the only proof a re-apply has
+-- that those rows are genuine (a client may write any label and any metadata
+-- between this rollback and a re-apply, the recorder mark included), and its
+-- cutover_at stays the first apply's. A re-apply then keeps exactly those
+-- rows canonical and relabels every other 'server:signup' row untrusted
+-- (step 2a). With an empty list nothing needs preserving: the one row is
+-- deleted, the table asserted empty and dropped; a re-apply is a first apply.
 -- After this rollback the app's recorder call
 -- (record_signup_completed_v1) answers PGRST202 ("function not found"), which the app treats as
 -- retryable: it records nothing and leaves the later-visit repair pending; roll the
@@ -24,6 +31,46 @@
 -- rebuilt metadata.
 
 begin;
+
+-- R0. The recorder's rows, by id, before the guard goes (see above).
+do $keep_recorder_rows$
+declare v_kept int;
+begin
+  if to_regclass('public.signup_completed_cutover') is null then
+    return;
+  end if;
+  if exists (
+    select 1
+      from pg_trigger t
+     where t.tgrelid = 'public.pilot_events'::regclass
+       and t.tgname = 'trg_pilot_events_signup_completed'
+       and not t.tgisinternal
+       and t.tgenabled in ('O', 'A')
+       and t.tgfoid = coalesce(to_regprocedure('public.pilot_events_signup_completed_guard()')::oid, 0)
+  ) then
+    update public.signup_completed_cutover c
+       set recorder_row_ids = array(
+             select distinct x.id
+               from (select unnest(c.recorder_row_ids) as id
+                     union
+                     select e.id from public.pilot_events e
+                      where e.event_name = 'signup_completed'
+                        and e.session_id = 'server:signup') x
+              order by x.id);
+  end if;
+  select coalesce(sum(cardinality(c.recorder_row_ids)), 0) into v_kept
+    from public.signup_completed_cutover c;
+  if v_kept = 0 then
+    -- Nothing to preserve: the one settings row goes, the table must then be
+    -- empty, and only then is it dropped.
+    delete from public.signup_completed_cutover where singleton;
+    if exists (select 1 from public.signup_completed_cutover) then
+      raise exception 'signup_completed_cutover not empty; rollback stopped';
+    end if;
+    drop table public.signup_completed_cutover;
+  end if;
+end
+$keep_recorder_rows$;
 
 drop trigger if exists trg_pilot_events_signup_completed on public.pilot_events;
 drop function if exists public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb);
@@ -212,6 +259,7 @@ comment on function public.ops_product_metrics_v1() is
   'Aggregate product metrics (numbers only, REAL/TEST/INTERNAL split). service_role only. Owner programme 2026-10-12.';
 
 drop function if exists public.signup_completed_synthetic_accounts_v1(uuid[]);
+drop function if exists public.signup_completed_cutover_v1();
 drop function if exists public.pilot_event_environment_v1(jsonb);
 drop function if exists public.is_synthetic_qa_account_v1(text, jsonb);
 drop function if exists public.pilot_event_route_template_v1(text);

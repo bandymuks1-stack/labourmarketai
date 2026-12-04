@@ -53,11 +53,12 @@ language sql as $$
   select count(*)::int, min(f.first_at) from (
     select sc.profile_id,
            coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'),
-                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%')) as first_at
+                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%'
+                      and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at
       from public.pilot_events sc
+      join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null
      where sc.event_name = 'signup_completed' and sc.profile_id = p_uid
        and public.pilot_event_environment_v1(sc.metadata) = 'production'
-       and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null)
        and not exists (select 1 from auth.users su where su.id = sc.profile_id
                          and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data))
      group by sc.profile_id) f
@@ -106,20 +107,33 @@ begin
 end $$;
 
 -- ── D5. RE-APPLY AFTER THE ROLLBACK (Codex P2): the recorder's genuine row
---        (its mark, dated at the completion) keeps 'server:signup'; the
---        client's claims written while the migration was rolled back (no
---        mark, or a forged mark at a wrong date) are relabelled untrusted.
---        The account counts once, at its completion.
+--        (its id kept by the rollback in the cutover row) keeps
+--        'server:signup'; the client's claims written while the migration was
+--        rolled back (no mark; a forged mark at a wrong date; a forged mark at
+--        EXACTLY the completion's date) are all relabelled untrusted. The
+--        account counts once, at its completion.
 do $$
-declare v_canon int; v_untrusted int; v_n int; v_first timestamptz; v_done timestamptz; v_mark jsonb;
+declare v_canon int; v_untrusted int; v_n int; v_first timestamptz; v_done timestamptz; v_mark jsonb; v_kept boolean;
 begin
   select count(*) filter (where session_id = 'server:signup'),
          count(*) filter (where session_id = 'server:signup:untrusted')
     into v_canon, v_untrusted
     from public.pilot_events
    where profile_id = '5c0e0000-0000-4000-8000-0000000000b3' and event_name = 'signup_completed';
-  if v_canon <> 1 or v_untrusted <> 2 then
-    raise exception 'FAIL D5: canonical % / untrusted % (want 1 / 2)', v_canon, v_untrusted;
+  if v_canon <> 1 or v_untrusted <> 3 then
+    raise exception 'FAIL D5: canonical % / untrusted % (want 1 / 3)', v_canon, v_untrusted;
+  end if;
+  select e.id = any (c.recorder_row_ids) into v_kept
+    from public.pilot_events e cross join public.signup_completed_cutover c
+   where e.profile_id = '5c0e0000-0000-4000-8000-0000000000b3' and e.event_name = 'signup_completed'
+     and e.session_id = 'server:signup';
+  if v_kept is not true then raise exception 'FAIL D5: the kept row is not the one the rollback listed'; end if;
+  if exists (select 1 from public.pilot_events
+              where profile_id = '5c0e0000-0000-4000-8000-0000000000b3' and event_name = 'signup_completed'
+                and session_id = 'server:signup:untrusted'
+                and metadata -> 'recorder' = '"v1"'::jsonb
+                and created_at = (select onboarded_at from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000b3')) is not true then
+    raise exception 'FAIL D5: the forged mark at the completion''s exact date was not relabelled';
   end if;
   select onboarded_at into v_done from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000b3';
   select metadata -> 'recorder' into v_mark from public.pilot_events
@@ -130,7 +144,32 @@ begin
   if v_n <> 1 or v_first <> v_done then
     raise exception 'FAIL D5: counted % at % (want 1 at the completion %)', v_n, v_first, v_done;
   end if;
-  raise notice 'PASS D5 re-apply after the rollback keeps the recorder''s row; the claims are relabelled';
+  raise notice 'PASS D5 re-apply after the rollback keeps the recorder''s row (by id); every claim, a perfectly forged one included, is relabelled';
+end $$;
+
+-- ── D6. THE CUTOVER (Codex P2): recorded once, kept by the rollback (it
+--        holds a recorder row's id) and NOT moved by the re-apply; a legacy
+--        arrival counts only for an onboarding completed BEFORE it.
+do $$
+declare v_rows int; v_at timestamptz; v_b4 int; v_b5 int; v_b5_at timestamptz;
+begin
+  select count(*), min(cutover_at) into v_rows, v_at from public.signup_completed_cutover;
+  if v_rows <> 1 then raise exception 'FAIL D6: % cutover rows (want 1)', v_rows; end if;
+  if v_at is distinct from (select cutover_at from d_cutover) then
+    raise exception 'FAIL D6: the re-apply moved the cutover from % to %', (select cutover_at from d_cutover), v_at;
+  end if;
+  select n into v_b4 from pg_temp.d_counted('5c0e0000-0000-4000-8000-0000000000b4');
+  select n, first_at into v_b5, v_b5_at from pg_temp.d_counted('5c0e0000-0000-4000-8000-0000000000b5');
+  if v_b4 <> 0 then
+    raise exception 'FAIL D6: an arrival before the cutover counted a completion after it (analytics refused)';
+  end if;
+  if v_b5 <> 1 then raise exception 'FAIL D6: a legacy row of a pre-cutover onboarding no longer counts'; end if;
+  -- The same rule in the SQL reader.
+  if (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
+       not like '%and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co)%' then
+    raise exception 'FAIL D6: ops_product_metrics_v1 lacks the cutover rule';
+  end if;
+  raise notice 'PASS D6 cutover recorded once and kept; legacy rows count only for a pre-cutover onboarding';
 end $$;
 
 rollback;

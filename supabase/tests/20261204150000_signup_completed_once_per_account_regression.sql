@@ -35,6 +35,8 @@ begin;
 --   …c5 e-mail, onboarded now                   (route template: no token stored)
 --   …c6 e-mail, NEVER onboarded, a canonical-labelled row (a client's claim)
 --   …c7 e-mail, a platform admin (active_role), for the admin-only reader
+--   …c8 e-mail, a legacy ARRIVAL row 2 days ago, onboarded now (AFTER the
+--       cutover) with analytics refused: no canonical row (C28)
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
    email_confirmed_at, created_at, updated_at,
@@ -48,7 +50,7 @@ select '00000000-0000-0000-0000-000000000000',
        'authenticated', 'authenticated', 'signup-once.' || n || '@local.test', '',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','d3']) as n;
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d3']) as n;
 -- The two synthetic QA identities, by marker and by address (isSyntheticViewer).
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
@@ -71,7 +73,7 @@ values
 -- The sign-up trigger creates the profile shells; make sure they exist.
 insert into public.profiles (id, email)
 select ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid, 'signup-once.' || n || '@local.test'
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','d1','d3']) as n
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d1','d3']) as n
 on conflict (id) do nothing;
 insert into public.profiles (id, email)
 values ('5c0e0000-0000-4000-8000-0000000000d2', 'qa.walk-d2@labourmarket.ai')
@@ -82,7 +84,7 @@ insert into auth.identities (id, user_id, provider_id, provider, identity_data, 
 select gen_random_uuid(), ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
        '5c0e0000-0000-4000-8000-0000000000' || n, 'email',
        jsonb_build_object('sub', '5c0e0000-0000-4000-8000-0000000000' || n), now(), now(), now()
-  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','d1','d2','d3']) as n;
+  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c8','d1','d2','d3']) as n;
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at, last_sign_in_at)
 values
   (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a1', 'g-1', 'google',
@@ -99,7 +101,7 @@ update public.profiles set onboarded_at = now()
               '5c0e0000-0000-4000-8000-0000000000a8', '5c0e0000-0000-4000-8000-0000000000a9',
               '5c0e0000-0000-4000-8000-0000000000c2', '5c0e0000-0000-4000-8000-0000000000c3',
               '5c0e0000-0000-4000-8000-0000000000d1', '5c0e0000-0000-4000-8000-0000000000d3',
-              '5c0e0000-0000-4000-8000-0000000000c5');
+              '5c0e0000-0000-4000-8000-0000000000c5', '5c0e0000-0000-4000-8000-0000000000c8');
 update public.profiles set onboarded_at = now() - interval '3 days'
  where id = '5c0e0000-0000-4000-8000-0000000000d2';
 update public.profiles set onboarded_at = now() - interval '31 days'
@@ -141,6 +143,10 @@ values
    'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now()),
   ('5c0e0000-0000-4000-8000-0000000000d2', 'legacy-tab-d2', '/onboarding', 'en',
    'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '3 days'),
+  -- …c8: arrived at onboarding 2 days ago (old browser event, before the
+  --      cutover); finishes now, after it, with analytics refused.
+  ('5c0e0000-0000-4000-8000-0000000000c8', 'legacy-arrival-c8', '/onboarding', 'en',
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '2 days'),
   -- …c6: a canonical LABEL on an account that never finished onboarding
   --      (what a client could write before the cutover; Codex P1).
   ('5c0e0000-0000-4000-8000-0000000000c6', 'server:signup', '/onboarding', 'en',
@@ -194,17 +200,19 @@ create or replace function pg_temp.rows_of(p_uid uuid) returns int language sql 
 -- THE READING (the migration's header and ops_product_metrics_v1): one per
 -- ONBOARDED account, synthetic QA accounts excluded; an account WITH a
 -- canonical production row counts at that row (its legacy rows ignored), an
--- account WITHOUT one at its earliest legacy production row.
+-- account WITHOUT one at its earliest legacy production row, only when its
+-- onboarding completed before the recorded cutover (Codex P2).
 create or replace function pg_temp.first_counted() returns table (profile_id uuid, first_at timestamptz)
 language sql as $$
   select f.profile_id, f.first_at from (
     select sc.profile_id,
            coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'),
-                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%')) as first_at
+                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%'
+                      and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at
       from public.pilot_events sc
-     where sc.event_name = 'signup_completed' and sc.profile_id is not null
+      join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null
+     where sc.event_name = 'signup_completed'
        and public.pilot_event_environment_v1(sc.metadata) = 'production'
-       and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null)
        and not exists (select 1 from auth.users su where su.id = sc.profile_id
                          and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data))
      group by sc.profile_id) f
@@ -666,8 +674,9 @@ end $$;
 --   a1 a4 a5 a6 a7 a8 a9 c2 c5 d3 (canonical) and b9 (three legacy rows, the
 --   first 3 days ago, onboarded) = 11 accounts in 7 days; c1 (legacy row,
 --   never onboarded), c6 (a canonical label, never onboarded), c3
---   (non-production), c4 (completion 20 days ago), d1 and d2 (synthetic) do
---   not.
+--   (non-production), c4 (completion 20 days ago), c8 (a pre-cutover
+--   arrival, onboarded after the cutover, no canonical row), d1 and d2
+--   (synthetic) do not.
 do $$
 declare v_7d int; v_b9 int; v_36h int; v_ops jsonb; v_ref int;
 begin
@@ -695,9 +704,9 @@ begin
   if v_36h <> 0 then raise exception 'FAIL C16: a duplicate counted in a later window'; end if;
   -- ops_product_metrics_v1 carries the same definition…
   if (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
-       not like '%coalesce(min(sc.created_at) filter (where sc.session_id = ''server:signup''), min(sc.created_at) filter (where sc.session_id not like ''server:signup%%'')) as first_at%'
+       not like '%coalesce(min(sc.created_at) filter (where sc.session_id = ''server:signup''), min(sc.created_at) filter (where sc.session_id not like ''server:signup%%'' and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at%'
      or (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
-       not like '%= ''production'' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null) and not exists%'
+       not like '%from public.pilot_events sc join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null where%'
      or (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
        not like '%and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval ''7 days''%' then
     raise exception 'FAIL C16: ops_product_metrics_v1 does not count countable accounts';
@@ -753,6 +762,47 @@ begin
     raise exception 'FAIL C27: a caller''s recorder value was stored';
   end if;
   raise notice 'PASS C27 every recorder row carries the recorder''s mark; a caller cannot set it';
+end $$;
+
+-- ── C28. THE CUTOVER (Codex P2): recorded once; a legacy row counts only
+--        for an onboarding completed BEFORE it. c8 arrived before the
+--        cutover and finished after it with analytics refused: not counted.
+--        b9 (onboarded 30 days ago, before it) still counts at its legacy
+--        row. No client role reads the cutover; an admin reads its date.
+do $$
+declare v_rows int; v_at timestamptz; v_seen timestamptz; v_none timestamptz;
+begin
+  select count(*), min(cutover_at) into v_rows, v_at from public.signup_completed_cutover;
+  if v_rows <> 1 or v_at is null or v_at > now() then raise exception 'FAIL C28: cutover rows % at %', v_rows, v_at; end if;
+  if (select onboarded_at from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000c8') < v_at then
+    raise exception 'FAIL C28 setup: c8 onboarded before the cutover';
+  end if;
+  if exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000c8') then
+    raise exception 'FAIL C28: a pre-cutover arrival counted a post-cutover completion (analytics refused)';
+  end if;
+  if not exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000b9') then
+    raise exception 'FAIL C28: a legacy row of a pre-cutover onboarding no longer counts';
+  end if;
+  if has_table_privilege('authenticated', 'public.signup_completed_cutover', 'select')
+     or has_table_privilege('anon', 'public.signup_completed_cutover', 'select') then
+    raise exception 'FAIL C28: a client role may read the cutover table';
+  end if;
+  if has_function_privilege('anon', 'public.signup_completed_cutover_v1()', 'execute') then
+    raise exception 'FAIL C28: anon may execute the cutover reader';
+  end if;
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', '5c0e0000-0000-4000-8000-0000000000c7', 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  v_seen := public.signup_completed_cutover_v1();
+  reset role;
+  if v_seen is distinct from v_at then raise exception 'FAIL C28: the admin read % (want %)', v_seen, v_at; end if;
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', '5c0e0000-0000-4000-8000-0000000000a1', 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  v_none := public.signup_completed_cutover_v1();
+  reset role;
+  if v_none is not null then raise exception 'FAIL C28: a non-admin read the cutover'; end if;
+  raise notice 'PASS C28 cutover recorded once; legacy rows only for a pre-cutover onboarding; admin-only read';
 end $$;
 
 -- ── C19. Apply order (Codex P2 #1): the precondition is in the file ───
