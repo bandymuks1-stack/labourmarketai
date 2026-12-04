@@ -71,9 +71,11 @@ function defaultFilter(
 
 /**
  * What a filter the person TYPED and then left (a tap outside the open panel)
- * unambiguously names: the row whose value (a country's ISO code) or label is
- * exactly the typed words, or the one row it matched. A prefix that several
- * rows share is no answer: a guess is never made on the person's behalf.
+ * unambiguously names: the row whose LABEL is exactly the typed words (any
+ * case), or the one row left whose label contains them. Codes and aliases
+ * ("DE", "UK", "Holland") are kept only by a deliberate Enter, never by a tap
+ * away, and a prefix that several rows share is no answer: a guess is never
+ * made on the person's behalf, and the form's own validation asks instead.
  *
  * Why: on a phone a person typed the country into the search field and tapped
  * Finish; that tap closed the panel, cleared the words and sent no country.
@@ -87,10 +89,23 @@ export function typedChoice(
   if (!q) return null;
   const hits = filter(options, q).filter((o) => !o.disabled);
   const key = fold(q);
-  const exact =
-    hits.find((o) => fold(o.value) === key) ?? hits.find((o) => fold(o.label) === key);
+  const exact = hits.find((o) => fold(o.label) === key);
   if (exact) return exact;
-  return hits.length === 1 ? hits[0] : null;
+  return hits.length === 1 && fold(hits[0].label).includes(key) ? hits[0] : null;
+}
+
+/**
+ * The row Enter commits: the arrowed-to row, or, with words in the filter, the
+ * first match (the filter owns the order, so a typed country code ranks its
+ * country first). Nothing when neither applies.
+ */
+export function enterTarget(
+  visible: readonly DarkListboxOption[],
+  activeIndex: number,
+  query: string,
+): DarkListboxOption | undefined {
+  if (activeIndex >= 0) return visible[activeIndex];
+  return query.trim().length > 0 ? visible[0] : undefined;
 }
 
 /**
@@ -274,12 +289,7 @@ export function DarkListbox({
         // Enter on a filtered list takes the one row the person is looking at:
         // the arrowed-to row, or — having typed "Vok" and seen one answer —
         // the first match, so the choice costs no extra keystroke.
-        const target =
-          activeIndex >= 0
-            ? visible[activeIndex]
-            : q.length > 0
-              ? visible[0]
-              : undefined;
+        const target = enterTarget(visible, activeIndex, q);
         if (target && !target.disabled) {
           e.preventDefault();
           commit(target.value);

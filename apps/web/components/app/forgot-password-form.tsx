@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/lib/i18n/navigation";
@@ -8,12 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { forgotPasswordOutcome, mapAuthError } from "@/lib/auth-errors";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 import { RESEND_COOLDOWN_SECONDS } from "@/lib/auth/email-confirm";
-import {
-  keepVerifierOnFailure,
-  readRecentSend,
-  rememberSend,
-  verifierStoreOf,
-} from "@/lib/auth/mail-link-guard";
+import { readRecentSend, rememberSend } from "@/lib/auth/mail-link-guard";
 
 function isValidEmail(v: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
@@ -25,10 +20,20 @@ function isValidEmail(v: string): boolean {
 export function ForgotPasswordForm() {
   const t = useTranslations("auth.forgotPassword");
   const tErr = useTranslations("auth.errors");
+  // The same "request another link in N s" line the signup screen shows.
+  const tSignup = useTranslations("auth.signup");
   const locale = useLocale();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
+  // Set only when a repeat submit was not sent (a link went out moments ago):
+  // the sent screen then says when another can be requested.
+  const [cooldown, setCooldown] = useState(0);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = window.setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [cooldown]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -38,9 +43,11 @@ export function ForgotPasswordForm() {
       return;
     }
     // A link for this address was sent from this browser moments ago: asking
-    // again would replace, or if refused delete, the verifier that link needs
-    // here (lib/auth/mail-link-guard.ts).
-    if (readRecentSend("recovery", email, RESEND_COOLDOWN_SECONDS) > 0) {
+    // again would replace the verifier that link needs here
+    // (lib/auth/mail-link-guard.ts).
+    const recentWait = readRecentSend("recovery", email, RESEND_COOLDOWN_SECONDS);
+    if (recentWait > 0) {
+      setCooldown(recentWait);
       setStatus("sent");
       return;
     }
@@ -49,16 +56,9 @@ export function ForgotPasswordForm() {
       const supabase = createClient();
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
-      const { store, key } = verifierStoreOf(supabase.auth);
-      const { error: err } = await keepVerifierOnFailure(
-        store,
-        key,
-        () =>
-          supabase.auth.resetPasswordForEmail(email.trim(), {
-            redirectTo: `${origin}/${locale}/auth/reset-password`,
-          }),
-        (r) => Boolean(r.error),
-      );
+      const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${origin}/${locale}/auth/reset-password`,
+      });
       if (err) throw err;
       rememberSend("recovery", email);
       setStatus("sent");
@@ -89,6 +89,11 @@ export function ForgotPasswordForm() {
         <p className="mt-3 text-sm text-text-secondary">
           {t("success_body", { email: email.trim() })}
         </p>
+        {cooldown > 0 && (
+          <p className="mt-2 text-xs text-text-muted" aria-live="polite">
+            {tSignup("resend_wait", { seconds: cooldown })}
+          </p>
+        )}
         <Link
           href="/auth/login"
           className="mt-4 inline-block text-sm text-brand-blue hover:text-brand-champagne"

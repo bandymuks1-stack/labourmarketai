@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { typedChoice, valueAfterTypedFilter } from "@/components/ui/DarkListbox";
+import { enterTarget, typedChoice, valueAfterTypedFilter } from "@/components/ui/DarkListbox";
 import { countryOptionsForLocale, filterCountryOptions } from "@/lib/location/country-options";
 
 /**
  * Onboarding `country_missing`: the person typed the country into the open
  * list's filter and tapped Finish; the tap closed the list, dropped the words
- * and sent no country. Words left in the filter now count when they name
- * exactly one country, and only then.
+ * and sent no country. Words left in the filter now count on a tap away when
+ * they are a country's name or the one country left, and only then; a code or
+ * an alias counts only on Enter.
  */
 describe("typedChoice — the words left in a searchable list's filter", () => {
   const en = countryOptionsForLocale("en");
@@ -44,14 +45,31 @@ describe("typedChoice — the words left in a searchable list's filter", () => {
     expect(typedChoice(options, "beta")).toBeNull();
   });
 
-  it("keeps an ISO code even when other countries share its prefix", () => {
-    // "DE" ranks Germany first, but Denmark also starts with "De".
-    expect(filterCountryOptions(en, "DE").length).toBeGreaterThan(1);
-    expect(typedChoice(en, "DE", filterCountryOptions)?.value).toBe("DE");
-    expect(typedChoice(en, "de", filterCountryOptions)?.value).toBe("DE");
-    expect(typedChoice(en, " lt ", filterCountryOptions)?.value).toBe("LT");
-    // Two letters that are a code name that country, as Enter already does.
-    expect(typedChoice(en, "Gu", filterCountryOptions)?.value).toBe("GU");
+  it("keeps a full name typed in any case", () => {
+    expect(typedChoice(en, "GERMANY", filterCountryOptions)?.value).toBe("DE");
+    expect(typedChoice(en, " germany ", filterCountryOptions)?.value).toBe("DE");
+  });
+
+  it("a tap away never turns a code, an alias or a short prefix into a country", () => {
+    for (const typed of ["Ne", "Es", "Gu", "UK", "DE", "de", "lt"]) {
+      expect(typedChoice(en, typed, filterCountryOptions)).toBeNull();
+    }
+  });
+});
+
+describe("enterTarget — Enter is the deliberate choice, codes included", () => {
+  const en = countryOptionsForLocale("en");
+
+  it("Enter on \"DE\" takes Germany, though Denmark also starts with \"De\"", () => {
+    const visible = filterCountryOptions(en, "DE");
+    expect(visible.length).toBeGreaterThan(1);
+    expect(enterTarget(visible, -1, "DE")?.value).toBe("DE");
+  });
+
+  it("takes the arrowed-to row, and nothing with an empty filter and no row", () => {
+    const visible = filterCountryOptions(en, "Gui");
+    expect(enterTarget(visible, 1, "Gui")).toBe(visible[1]);
+    expect(enterTarget(en, -1, "  ")).toBeUndefined();
   });
 });
 
@@ -59,8 +77,14 @@ describe("valueAfterTypedFilter — what the field holds when the panel closes",
   const en = countryOptionsForLocale("en");
 
   it("takes the named country over an empty or earlier choice", () => {
-    expect(valueAfterTypedFilter(en, "DE", "", filterCountryOptions)).toBe("DE");
+    expect(valueAfterTypedFilter(en, "Germany", "", filterCountryOptions)).toBe("DE");
     expect(valueAfterTypedFilter(en, "Germany", "LT", filterCountryOptions)).toBe("DE");
+  });
+
+  it("leaves an empty value empty for a code or a short prefix, so onboarding asks", () => {
+    for (const typed of ["Ne", "Es", "Gu", "UK"]) {
+      expect(valueAfterTypedFilter(en, typed, "", filterCountryOptions)).toBeNull();
+    }
   });
 
   it("changes nothing when the words name the current choice or nothing was typed", () => {

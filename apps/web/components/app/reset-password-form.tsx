@@ -9,6 +9,7 @@ import { authErrorMessage, mapAuthError } from "@/lib/auth-errors";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 
 import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
+import { forgetSend } from "@/lib/auth/mail-link-guard";
 
 /** Reset-password screen reached from the recovery email link. The link
  *  carries a PKCE `?code=` which we exchange for a (recovery) session, then
@@ -69,6 +70,8 @@ export function ResetPasswordForm() {
       const supabase = createClient();
       const { error: err } = await supabase.auth.updateUser({ password });
       if (err) throw err;
+      // The recovery is finished: drop this browser's sent-link record.
+      forgetSend("recovery");
       router.replace("/auth/login?reset=1");
     } catch (e) {
       console.error("[reset-password] updateUser failed:", e);
