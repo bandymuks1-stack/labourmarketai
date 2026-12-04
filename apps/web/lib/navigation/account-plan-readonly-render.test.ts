@@ -2,12 +2,11 @@
  * The organization-scoped plan view (`/dashboard/account?org=…#account-plan`,
  * where a plan-limit refusal leads) — RENDER proof with the REAL catalogs.
  *
- * Defect (PR #3922 review): a FREE organization that hit its active-position
- * limit followed "Your plan" and read only "No subscription". The read-only
- * view now names the EFFECTIVE plan (Organization Free) and the
- * active-position use the submit gate enforces, in every active locale, and
- * still offers no order, refresh or portal control. The plain account view is
- * unchanged.
+ * The read-only view names a plan only where the resolver READ it from a row
+ * (subscription or manual override), always by its localized name, never by
+ * its raw key; the free fallback (also what a failed subscription read yields,
+ * OI-140) is not shown as the organization's plan. It still offers no order,
+ * refresh or portal control. The plain account view is unchanged.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -92,36 +91,58 @@ beforeEach(() => {
   state.ent = { ...state.ent, source: "free", effectivePlanKey: "free_organization", subscriptionStatus: null, active: false };
 });
 
-describe("the org-scoped plan view of a free organization", () => {
-  it("names the effective plan and the active-position use — not 'No subscription' — in every active locale", async () => {
+describe("the org-scoped plan view names only a plan the resolver READ", () => {
+  // PR #3922 review: the resolver answers its free fallback both when the
+  // organization really has no subscription AND when the subscription read
+  // FAILED, and does not say which (OI-140). So the free fallback is never
+  // shown as the organization's plan, and its usage line is not shown either.
+  it("a free fallback names no plan and no usage — in every active locale", async () => {
     for (const loc of activeLocales) {
       state.locale = loc;
       const html = await render(true, AT_LIMIT);
-      const plan = at(catalog(loc), "planBoundary.plans.free_organization") as string;
-      expect(html, loc).toContain('data-testid="account-billing-effective-plan"');
-      expect(html, loc).toContain('data-plan-key="free_organization"');
-      expect(html, loc).toContain(plan);
-      expect(html, loc).toContain('data-testid="account-billing-open-needs-usage"');
-      expect(html, loc).not.toContain(at(catalog(loc), "accountBilling.none") as string);
+      expect(html, loc).not.toContain('data-testid="account-billing-effective-plan"');
+      expect(html, loc).not.toContain('data-testid="account-billing-open-needs-usage"');
+      expect(html, loc).not.toContain(at(catalog(loc), "planBoundary.plans.free_organization") as string);
+      expect(html, loc).not.toContain("free_organization");
       expect(html, loc).not.toContain("MISSING:");
       // Still read-only: no order control.
+      expect(html, loc).not.toContain('data-testid="account-billing-order"');
+    }
+  });
+
+  it("a plan READ from a row (manual override) is named by its localized name, with its use, in every active locale", async () => {
+    for (const loc of activeLocales) {
+      state.locale = loc;
+      state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_pilot", active: true };
+      const html = await render(true, AT_LIMIT);
+      const plan = at(catalog(loc), "planBoundary.plans.company_pilot") as string;
+      expect(html, loc).toContain('data-testid="account-billing-effective-plan"');
+      expect(html, loc).toContain('data-plan-key="company_pilot"');
+      expect(html, loc).toContain(plan);
+      expect(html, loc).toContain('data-testid="account-billing-open-needs-usage"');
+      expect(html, loc).not.toContain(">company_pilot<");
+      expect(html, loc).not.toContain("MISSING:");
       expect(html, loc).not.toContain('data-testid="account-billing-order"');
     }
     state.locale = "en";
     expect(await render(true, AT_LIMIT)).toContain("Active positions: 1 of 1 used · 0 remaining");
   });
 
-  it("without a usage reading (pilot / read failed) the plan is still named and no number is invented", async () => {
-    const html = await render(true, { visible: false });
-    expect(html).toContain("Plan: Organization Free");
-    expect(html).not.toContain('data-testid="account-billing-open-needs-usage"');
-  });
-
   it("a count the gate could not read (fail-closed: 0 of 1, at limit) shows no usage line, never '0 of 1 used'", async () => {
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "company_pilot", active: true };
     const html = await render(true, { visible: true, used: 0, limit: 1, remaining: 0, atLimit: true, next: "upgrade" });
-    expect(html).toContain("Plan: Organization Free");
+    expect(html).toContain("Plan: START");
     expect(html).not.toContain('data-testid="account-billing-open-needs-usage"');
     expect(html).not.toContain("0 of 1 used");
+  });
+
+  it("an unknown plan key names nothing — never the raw key", async () => {
+    state.ent = { ...state.ent, source: "manual_override", effectivePlanKey: "mystery_plan", active: true };
+    expect(await render(true, AT_LIMIT)).not.toContain("mystery_plan");
+    state.ent = { ...state.ent, source: "subscription", subscriptionStatus: "active", effectivePlanKey: "mystery_plan", active: true };
+    const html = await render(false, AT_LIMIT);
+    expect(html).not.toContain("mystery_plan");
+    expect(html).not.toContain('data-testid="account-billing-plan"');
   });
 
   it("the plain account view is unchanged: 'No subscription' and the order control", async () => {
@@ -132,10 +153,15 @@ describe("the org-scoped plan view of a free organization", () => {
     expect(html).toContain('data-testid="account-billing-order"');
   });
 
-  it("a subscribed organization keeps the subscription view", async () => {
+  it("a subscribed organization keeps the subscription view, its plan by localized name in every active locale", async () => {
     state.ent = { ...state.ent, source: "subscription", subscriptionStatus: "active", effectivePlanKey: "company_pilot", active: true };
-    const html = await render(true, AT_LIMIT);
-    expect(html).toContain('data-testid="account-billing-plan"');
-    expect(html).not.toContain('data-testid="account-billing-effective-plan"');
+    for (const loc of activeLocales) {
+      state.locale = loc;
+      const html = await render(true, AT_LIMIT);
+      expect(html, loc).toContain('data-testid="account-billing-plan"');
+      expect(html, loc).toContain(at(catalog(loc), "planBoundary.plans.company_pilot") as string);
+      expect(html, loc).not.toContain(">company_pilot<");
+      expect(html, loc).not.toContain('data-testid="account-billing-effective-plan"');
+    }
   });
 });

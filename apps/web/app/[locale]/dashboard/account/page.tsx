@@ -29,7 +29,6 @@ import { getBillingConfigFor } from "@/lib/billing/config";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { wouldBillForOrganization } from "@/lib/company/would-bill-for-organization";
 import { readOpenNeedsUsage } from "@/lib/billing/open-needs-usage-read";
-import { accountPlanHref } from "@/lib/navigation/account-plan-href";
 import { accountPlanNotice } from "@/lib/navigation/account-plan-view";
 import {
   NotificationPreferencesSection,
@@ -51,6 +50,7 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { Notice } from "@/components/ui/Notice";
+import { HomeRetry } from "@/components/app/home/home-retry";
 import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
@@ -226,7 +226,7 @@ export default async function AccountPage({
   const tReview = planElsewhere ? await getTranslations("companyModel.today") : null;
   const tOpenWorkspace = planTarget ? await getTranslations("companyWorkHistory.business.workspace") : null;
   const tBillingRead = planReadFailed ? await getTranslations("accountBilling.refresh") : null;
-  const tRetry = planReadFailed ? await getTranslations("workspace.readFailed") : null;
+  const tRetry = planReadFailed ? await getTranslations("homeRegions") : null;
   // The named organization IS the billing subject: its plan is shown
   // read-only, with the active-position use the submit gate enforces (the
   // same read the needs page shows; it degrades to nothing on any failure).
@@ -276,9 +276,11 @@ export default async function AccountPage({
               {tReview("workspaceChanged")}
             </Notice>
           ) : planReadFailed && tBillingRead && tRetry ? (
-            // The check itself failed: try again, never "unavailable".
+            // The check itself failed: try again, never "unavailable". The retry
+            // re-runs the server reads (router.refresh) — a link to this same
+            // URL + #account-plan was only a fragment jump that read nothing.
             <Notice tone="warning" testId="account-plan-workspace-read-failed"
-              destination={{ href: accountPlanHref(org), label: tRetry("retry"), testId: "account-plan-workspace-retry" }}>{tBillingRead("tryLater")}</Notice>
+              action={<HomeRetry label={tRetry("retry")} pendingLabel={tRetry("retrying")} testid="account-plan-workspace-retry" />}>{tBillingRead("tryLater")}</Notice>
           ) : (
             // The lawful next step: home, where the workspace switcher lists
             // the workspaces this account still has.

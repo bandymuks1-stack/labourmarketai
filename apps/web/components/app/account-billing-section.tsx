@@ -15,7 +15,7 @@ import { BillingPortalButton } from "@/components/app/billing-portal-button";
 import { RefreshBillingStatusButton } from "@/components/app/refresh-billing-status-button";
 import { TestCheckoutButton } from "@/components/marketing/test-checkout-button";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
-import { ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
+import { getPlan, ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { subscriptionBlocksCheckout } from "@/lib/billing/checkout-operations-core";
 import {
   awaitingProviderSync,
@@ -153,17 +153,20 @@ export async function AccountBillingSection({
     Boolean(subject?.billingAuthority) &&
     (syncing || status === "incomplete");
 
-  // Read-only organization view (a plan-limit refusal linked here): without a
-  // subscription the organization is on its EFFECTIVE free plan, so that plan
-  // and its active-position use are named — "No subscription" alone left the
-  // person who just hit the limit without the limit (register 7.2).
-  const showEffectivePlan = readOnly && billingOn && !hasSubscription && !syncing;
-  const tPlans = showEffectivePlan ? await getTranslations("planBoundary.plans") : null;
-  const effectivePlanName = tPlans
-    ? tPlans.has(ent.effectivePlanKey as never)
-      ? tPlans(ent.effectivePlanKey as never)
-      : ent.effectivePlanKey
+  // Read-only organization view (a plan-limit refusal linked here): a plan
+  // without a subscription is named, with its active-position use, ONLY when
+  // the resolver READ it from a row (a manual override). The free fallback is
+  // also what a FAILED subscription read yields, and the resolver does not say
+  // which (OI-140), so it is never shown as the organization's plan.
+  const showEffectivePlan =
+    readOnly && billingOn && !hasSubscription && !syncing && ent.source === "manual_override";
+  // A plan is named by its localized name only (planBoundary.plans.*), never
+  // by its raw key; a key outside the plan catalogue names nothing.
+  const tBoundary = billingOn && (hasSubscription || showEffectivePlan) && getPlan(ent.effectivePlanKey)
+    ? await getTranslations("planBoundary")
     : null;
+  const planName = tBoundary ? tBoundary(`plans.${ent.effectivePlanKey}` as never) : null;
+  const effectivePlanName = showEffectivePlan ? planName : null;
   // A count that could not be read is shown as nothing, never as "0 of 1".
   const usageReading = openNeedsUsage ? openNeedsUsageReading(openNeedsUsage) : null;
   const usage = usageReading?.kind === "ok" && usageReading.view.visible ? usageReading.view : null;
@@ -213,9 +216,12 @@ export async function AccountBillingSection({
         <div className="mt-2 flex flex-col gap-2">
           {hasSubscription ? (
             <>
-              <p className="text-sm text-text-primary" data-testid="account-billing-plan">
-                {t("planLabel")}: {ent.effectivePlanKey}
-              </p>
+              {planName ? (
+                <p className="text-sm text-text-primary" data-testid="account-billing-plan"
+                  data-plan-key={ent.effectivePlanKey}>
+                  {t("planLabel")}: {planName}
+                </p>
+              ) : null}
               <p className="text-sm text-text-secondary">
                 {t("statusLabel")}: {t(`status.${status}` as never)}
               </p>

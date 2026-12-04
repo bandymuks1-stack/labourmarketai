@@ -222,24 +222,45 @@ describe("plan limits link to the plan of the organization that refused", () => 
     const fold = page.slice(page.indexOf('<Fold id="account-plan"'), page.indexOf("</Fold>"));
     const failed = fold.indexOf('testId="account-plan-workspace-read-failed"');
     expect(failed).toBeGreaterThan(-1);
-    // It is checked BEFORE the "unavailable" branch, and retries the same plan view.
+    // It is checked BEFORE the "unavailable" branch.
     expect(failed).toBeLessThan(fold.indexOf('testId="account-plan-workspace-unavailable"'));
-    expect(fold).toContain('destination={{ href: accountPlanHref(org), label: tRetry("retry"), testId: "account-plan-workspace-retry" }}>{tBillingRead("tryLater")}</Notice>');
+    // The retry RE-READS (router.refresh, the shared HomeRetry). A link to the
+    // same URL + #account-plan was a fragment jump: nothing was read again and
+    // the warning stayed (PR #3922 review).
+    expect(fold).toContain('action={<HomeRetry label={tRetry("retry")} pendingLabel={tRetry("retrying")} testid="account-plan-workspace-retry" />}>{tBillingRead("tryLater")}</Notice>');
+    expect(fold).not.toContain("accountPlanHref(");
+    expect(page).toContain('const tRetry = planReadFailed ? await getTranslations("homeRegions") : null;');
+    expect(read("components/app/home/home-retry.tsx")).toContain("onClick={() => start(() => router.refresh())}");
     for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+      expect(typeof JSON.parse(read(`messages/${loc}.json`)).accountBilling?.refresh?.tryLater, loc).toBe("string");
+    }
+    for (const loc of LOCALES) {
       const j = JSON.parse(read(`messages/${loc}.json`));
-      expect(typeof j.accountBilling?.refresh?.tryLater, loc).toBe("string");
-      expect(typeof j.workspace?.readFailed?.retry, loc).toBe("string");
+      expect(typeof j.homeRegions?.retry, loc).toBe("string");
+      expect(typeof j.homeRegions?.retrying, loc).toBe("string");
     }
   });
 
-  it("the org-scoped view of a free organization names its effective plan and active-position use", () => {
+  it("the page reads membership completeness from the session workspace context that now carries it", () => {
+    const resolver = read("lib/company/active-organization.ts");
+    const session = resolver.slice(resolver.indexOf("export const getWorkspaceContext = cache("));
+    expect(session).toContain("membershipsComplete: resolved.membershipsComplete,");
+  });
+
+  it("the org-scoped view names a plan only from a row the resolver read, never a raw key", () => {
     const page = read("app/[locale]/dashboard/account/page.tsx");
     // The same read (and the same gate) the needs page uses; only when the
     // named organization IS the billing subject.
     expect(page).toContain("const planUsage = org && !planElsewhere ? await readOpenNeedsUsage() : null;");
     const section = read("components/app/account-billing-section.tsx");
-    expect(section).toContain("const showEffectivePlan = readOnly && billingOn && !hasSubscription && !syncing;");
-    expect(section).toContain('getTranslations("planBoundary.plans")');
+    // Only a plan the resolver READ from a row: the free fallback is also what
+    // a failed subscription read yields (OI-140).
+    expect(section).toMatch(/const showEffectivePlan =\s*readOnly && billingOn && !hasSubscription && !syncing && ent\.source === "manual_override";/);
+    expect(section).toContain('getTranslations("planBoundary")');
+    expect(section).toContain("getPlan(ent.effectivePlanKey)");
+    // Never a raw plan key on screen.
+    expect(section).not.toContain("{t(\"planLabel\")}: {ent.effectivePlanKey}");
+    expect(section).not.toMatch(/:\s*ent\.effectivePlanKey\s*$/m);
     expect(section).toContain('tUsage("openNeedUsage", {');
   });
 
