@@ -5,7 +5,7 @@
  * is unit-testable; the caller resolves the key with next-intl:
  *
  *   const info = mapAuthError(err);
- *   setError(t(info.key, info.params));
+ *   setError(authErrorMessage(t, info));
  *
  * Matches on Supabase's stable `code` first, then falls back to message text
  * (older SDKs / edge cases don't always set `code`).
@@ -15,6 +15,9 @@ export type AuthErrorInfo = {
     | "userAlreadyRegistered"
     | "passwordTooShort"
     | "passwordRules"
+    | "passwordRulesWithLength"
+    | "passwordPwned"
+    | "passwordWeak"
     | "invalidCredentials"
     | "invalidEmail"
     | "emailNotConfirmed"
@@ -26,42 +29,113 @@ export type AuthErrorInfo = {
    *  means a mail already went to this address less than a minute ago. Absent
    *  for the project-wide e-mail limit, where nothing was sent. */
   retryAfterSeconds?: number;
+  /** Only for `passwordRules` / `passwordRulesWithLength`: the character
+   *  classes the auth server itself listed as required. Localized and joined
+   *  into the `{classes}` param by `authErrorMessage`. */
+  passwordClasses?: PasswordClass[];
 };
+
+export type PasswordClass = "lower" | "upper" | "digit" | "symbol";
+
+/** The `auth.errors` key naming each character class (static, so the
+ *  key-resolution guard sees every one). */
+export const PASSWORD_CLASS_KEY = {
+  lower: "passwordClassLower",
+  upper: "passwordClassUpper",
+  digit: "passwordClassDigit",
+  symbol: "passwordClassSymbol",
+} as const satisfies Record<PasswordClass, string>;
 
 const DEFAULT_MIN_PASSWORD = 8;
 
-function read(error: unknown): { code: string; message: string; status?: number } {
+type ReadError = { code: string; message: string; status?: number; reasons: string[] };
+
+function read(error: unknown): ReadError {
   if (error && typeof error === "object") {
-    const e = error as { code?: unknown; message?: unknown; status?: unknown };
+    const e = error as { code?: unknown; message?: unknown; status?: unknown; reasons?: unknown };
     return {
       code: typeof e.code === "string" ? e.code.toLowerCase() : "",
       message: typeof e.message === "string" ? e.message : "",
       status: typeof e.status === "number" ? e.status : undefined,
+      // supabase-js AuthWeakPasswordError: ["length" | "characters" | "pwned"]
+      reasons: Array.isArray(e.reasons)
+        ? e.reasons.filter((r): r is string => typeof r === "string").map((r) => r.toLowerCase())
+        : [],
     };
   }
-  if (typeof error === "string") return { code: "", message: error };
-  return { code: "", message: "" };
+  if (typeof error === "string") return { code: "", message: error, reasons: [] };
+  return { code: "", message: "", reasons: [] };
+}
+
+/**
+ * The character classes GoTrue lists in its refusal: "Password should contain
+ * at least one character of each: abcdefghijklmnopqrstuvwxyz,
+ * ABCDEFGHIJKLMNOPQRSTUVWXYZ, 0123456789, !@#$%^&*()_+-=[]{};'\:"|<>?,./`~."
+ * Read from the server's own words, so the person is asked for exactly what
+ * the live setting requires — never a fixed list.
+ */
+function requiredClasses(message: string): PasswordClass[] {
+  const at = message.toLowerCase().indexOf("at least one character of each:");
+  if (at < 0) return [];
+  const list = message.slice(at + "at least one character of each:".length);
+  const found: PasswordClass[] = [];
+  if (list.includes("abcdefghijklmnopqrstuvwxyz")) found.push("lower");
+  if (list.includes("ABCDEFGHIJKLMNOPQRSTUVWXYZ")) found.push("upper");
+  if (list.includes("0123456789")) found.push("digit");
+  if (/[!@#$%^&*]/.test(list)) found.push("symbol");
+  return found;
+}
+
+function weakPassword({ code, message, reasons }: ReadError): AuthErrorInfo | null {
+  const msg = message.toLowerCase();
+  const lengthMatch = msg.match(/at least (\d+) characters/);
+  const tooShort = Boolean(lengthMatch) || /password.*too short/.test(msg) || reasons.includes("length");
+  const classes = requiredClasses(message);
+  const pwned = reasons.includes("pwned") || /known to be weak|easy to guess|pwned|data breach/.test(msg);
+  const weak = code === "weak_password" || reasons.length > 0 || classes.length > 0;
+  if (!tooShort && !weak && !pwned) return null;
+
+  const min = lengthMatch ? Number(lengthMatch[1]) : DEFAULT_MIN_PASSWORD;
+  if (tooShort && classes.length > 0) {
+    return { key: "passwordRulesWithLength", params: { min }, passwordClasses: classes };
+  }
+  if (tooShort) return { key: "passwordTooShort", params: { min } };
+  if (classes.length > 0) return { key: "passwordRules", passwordClasses: classes };
+  if (pwned) return { key: "passwordPwned" };
+  // Refused as weak without words we can read: say so, promise no rule.
+  return { key: "passwordWeak" };
+}
+
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
+/**
+ * The one way a form turns an `AuthErrorInfo` into text: `t` is the
+ * `auth.errors` translator. Adds the localized `{classes}` list when the
+ * server named required character classes.
+ */
+export function authErrorMessage(t: Translate, info: AuthErrorInfo): string {
+  if (info.passwordClasses && info.passwordClasses.length > 0) {
+    const classes = info.passwordClasses.map((c) => t(PASSWORD_CLASS_KEY[c])).join(", ");
+    return t(info.key, { ...info.params, classes });
+  }
+  return t(info.key, info.params);
 }
 
 export function mapAuthError(error: unknown): AuthErrorInfo {
-  const { code, message, status } = read(error);
+  const parsed = read(error);
+  const { code, message, status } = parsed;
   const msg = message.toLowerCase();
 
   if (code === "user_already_exists" || /already registered|already been registered/.test(msg)) {
     return { key: "userAlreadyRegistered" };
   }
 
-  // Length is one refusal; a missing character class is another. GoTrue sends
-  // both as `weak_password`, and reading every one as "too short" told a
-  // person with a 12-character password to make it at least 8 characters.
-  const lengthMatch = msg.match(/at least (\d+) characters/);
-  if (lengthMatch || /password.*too short/.test(msg)) {
-    const min = lengthMatch ? Number(lengthMatch[1]) : DEFAULT_MIN_PASSWORD;
-    return { key: "passwordTooShort", params: { min } };
-  }
-  if (code === "weak_password" || /should contain at least one character/.test(msg)) {
-    return { key: "passwordRules" };
-  }
+  // Length is one refusal; a missing character class is another; a breached
+  // password a third. GoTrue sends all of them as `weak_password` (with
+  // `reasons`), and reading every one as "too short" told a person with a
+  // 12-character password to make it at least 8 characters.
+  const weak = weakPassword(parsed);
+  if (weak) return weak;
 
   if (code === "invalid_credentials" || /invalid login credentials|invalid credentials/.test(msg)) {
     return { key: "invalidCredentials" };
@@ -93,4 +167,34 @@ export function mapAuthError(error: unknown): AuthErrorInfo {
   }
 
   return { key: "generic" };
+}
+
+/**
+ * What the forgot-password form shows for a failed request. EVERY rate limit
+ * shows the same "sent" screen as a send: the project-wide e-mail limit is
+ * reached only by addresses that have an account, so a distinct message for it
+ * would tell a stranger whether an address is registered. An invalid address
+ * is named; anything else is the form's generic failure.
+ */
+export function forgotPasswordOutcome(
+  info: AuthErrorInfo,
+): { kind: "sent" } | { kind: "error"; key: "invalidEmail" | "generic" } {
+  if (info.key === "rateLimited") return { kind: "sent" };
+  if (info.key === "invalidEmail") return { kind: "error", key: "invalidEmail" };
+  return { kind: "error", key: "generic" };
+}
+
+/**
+ * Sign-up refused by the PER-ADDRESS throttle (the server named the wait): a
+ * confirmation mail went to this address under a minute ago, so the person is
+ * sent to the check-your-email screen with that wait as the resend cooldown.
+ * Any other refusal is not a throttle and returns null.
+ */
+export function signupThrottleOutcome(
+  info: AuthErrorInfo,
+): { kind: "check_email"; cooldownSeconds: number } | null {
+  if (info.key === "rateLimited" && info.retryAfterSeconds) {
+    return { kind: "check_email", cooldownSeconds: info.retryAfterSeconds };
+  }
+  return null;
 }

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Link, useRouter } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { mapAuthError } from "@/lib/auth-errors";
+import { authErrorMessage, mapAuthError } from "@/lib/auth-errors";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 
 import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
@@ -74,7 +74,7 @@ export function ResetPasswordForm() {
       console.error("[reset-password] updateUser failed:", e);
       setStatus("idle");
       const info = mapAuthError(e);
-      setError(info.key === "generic" ? t("error_generic") : tErr(info.key, info.params));
+      setError(info.key === "generic" ? t("error_generic") : authErrorMessage(tErr, info));
     }
   }
 

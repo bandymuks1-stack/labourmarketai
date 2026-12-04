@@ -15,7 +15,7 @@ import {
 } from "@/components/app/google-button";
 import { Link, useRouter } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { mapAuthError } from "@/lib/auth-errors";
+import { authErrorMessage, mapAuthError, signupThrottleOutcome } from "@/lib/auth-errors";
 import {
   resendAddressedInviteConfirmationAction,
   signUpAddressedInviteAction,
@@ -206,7 +206,7 @@ export function SignupForm({
         setCooldown(info.retryAfterSeconds);
         return;
       }
-      setResendError(tErr(info.key, info.params));
+      setResendError(authErrorMessage(tErr, info));
       setResendState("error");
       if (info.key === "rateLimited") setCooldown(RESEND_COOLDOWN_SECONDS);
     }
@@ -338,17 +338,18 @@ export function SignupForm({
     } catch (e) {
       console.error("[signup] signUp failed:", e);
       const info = mapAuthError(e);
-      if (info.key === "rateLimited" && info.retryAfterSeconds) {
-        // The auth server throttles PER ADDRESS only after it mailed this
-        // address under a minute ago (a second tap, a retry after a slow
-        // answer, the same person in a second tab). The link is in the inbox:
-        // say so, with the wait, instead of "too many attempts".
-        setStatus("check_email");
-        setCooldown(info.retryAfterSeconds);
+      // The auth server throttles PER ADDRESS only after it mailed this
+      // address under a minute ago (a second tap, a retry after a slow
+      // answer, the same person in a second tab). The link is in the inbox:
+      // say so, with the wait, instead of "too many attempts".
+      const throttled = signupThrottleOutcome(info);
+      if (throttled) {
+        setStatus(throttled.kind);
+        setCooldown(throttled.cooldownSeconds);
         return;
       }
       setStatus("error");
-      setError(tErr(info.key, info.params));
+      setError(authErrorMessage(tErr, info));
       setErrorKind(
         info.key === "userAlreadyRegistered" ? "alreadyRegistered" : "generic",
       );

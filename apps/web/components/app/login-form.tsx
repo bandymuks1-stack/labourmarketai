@@ -15,7 +15,7 @@ import {
 } from "@/components/app/google-button";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { mapAuthError } from "@/lib/auth-errors";
+import { authErrorMessage, mapAuthError } from "@/lib/auth-errors";
 import { bindWorkerIntakeDraft } from "@/lib/staffing/worker-intake-draft";
 import { isWorkerProfileDoorNext } from "@/lib/marketing/worker-profile-door";
 import { getSafeReturnPath } from "@/lib/auth/redirect";
@@ -168,7 +168,7 @@ export function LoginForm({
     } catch (e) {
       console.error("[login] resend confirmation failed:", e);
       const info = mapAuthError(e);
-      setResendError(tErr(info.key, info.params));
+      setResendError(authErrorMessage(tErr, info));
       setResendState("error");
     }
   }
@@ -243,7 +243,7 @@ export function LoginForm({
       console.error("[login] signInWithPassword failed:", e);
       setStatus("error");
       const info = mapAuthError(e);
-      setError(tErr(info.key, info.params));
+      setError(authErrorMessage(tErr, info));
       if (info.key === "emailNotConfirmed") {
         // Not a wrong password and not a Google account: the person simply
         // has not opened the confirmation link yet. Offer a fresh one.

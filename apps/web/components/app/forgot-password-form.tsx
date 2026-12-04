@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { mapAuthError } from "@/lib/auth-errors";
+import { forgotPasswordOutcome, mapAuthError } from "@/lib/auth-errors";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 
 function isValidEmail(v: string): boolean {
@@ -43,20 +43,16 @@ export function ForgotPasswordForm() {
       setStatus("sent");
     } catch (e) {
       console.error("[forgot-password] resetPasswordForEmail failed:", e);
-      const info = mapAuthError(e);
-      // The per-address throttle answers a second request within the minute:
-      // the first link is already on its way. Same screen as a send, so the
-      // answer still says nothing about whether the address has an account.
-      if (info.key === "rateLimited" && info.retryAfterSeconds) {
+      // Every rate limit shows the same screen as a send: the project-wide
+      // e-mail limit is reached only by registered addresses, so naming it
+      // would say whether an address has an account (lib/auth-errors.ts).
+      const outcome = forgotPasswordOutcome(mapAuthError(e));
+      if (outcome.kind === "sent") {
         setStatus("sent");
         return;
       }
       setStatus("idle");
-      setError(
-        info.key === "rateLimited" || info.key === "invalidEmail"
-          ? tErr(info.key)
-          : t("error_generic"),
-      );
+      setError(outcome.key === "invalidEmail" ? tErr("invalidEmail") : t("error_generic"));
     }
   }
 
