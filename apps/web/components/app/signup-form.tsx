@@ -41,9 +41,8 @@ import { ResendWaitAnnouncer } from "@/components/app/resend-wait-announcer";
 
 import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
 import {
-  awaitRecentSend,
+  claimRecentSend,
   clearPendingSend,
-  markPendingSend,
   rememberSend,
   retryBySignUpStep,
   shouldRememberSend,
@@ -224,10 +223,11 @@ export function SignupForm({
       submittingRef.current = true;
       setResendState("sending");
       setResendError(null);
-      const recent = await awaitRecentSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, {
+      const recent = await claimRecentSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, {
         signal: lifeRef.current?.signal,
+        claimUnresolved: true,
       });
-      const step = retryBySignUpStep(recent);
+      const step = recent.kind === "claimed" ? "send" : retryBySignUpStep(recent);
       // Released and taken again by `sendSignUp` with no await in between.
       submittingRef.current = false;
       if (step === "stop") return;
@@ -238,8 +238,9 @@ export function SignupForm({
         setCooldown(recent.secondsLeft);
         return;
       }
+      if (recent.kind !== "claimed") return;
       setRetryBySignUp(false);
-      await sendSignUp(address);
+      await sendSignUp(address, recent.pendingAt);
       return;
     }
     setResendState("sending");
@@ -247,8 +248,12 @@ export function SignupForm({
     // Another tab mailed this address moments ago: show its wait instead of
     // replacing the verifier its link needs. Anything else is the person's
     // explicit choice to send again.
-    const recent = await awaitRecentSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, {
+    // The check and the pending mark are one step across tabs; the claim also
+    // drops other addresses' records, whose links this request makes unusable
+    // here (`claimRecentSend`).
+    const recent = await claimRecentSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, {
       signal: lifeRef.current?.signal,
+      claimUnresolved: true,
     });
     if (recent.kind === "aborted") return;
     if (recent.kind === "sent") {
@@ -256,9 +261,10 @@ export function SignupForm({
       setCooldown(recent.secondsLeft);
       return;
     }
+    if (recent.kind !== "claimed") return;
     // Pending BEFORE the call (another tab waits for its outcome); removed on
     // failure. An addressed invitation is keyed by its token.
-    const resendPendingAt = markPendingSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS);
+    const resendPendingAt = recent.pendingAt;
     try {
       if (invitation) {
         // The form holds only the masked address; the server resolves the
@@ -334,8 +340,11 @@ export function SignupForm({
     // sent screen with the wait. Another tab's request still in flight is not
     // a send: this one shows "sending" and waits for its outcome, then sends
     // its own request if that one failed. The same for an addressed
-    // invitation, keyed by its token.
-    const recent = await awaitRecentSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, {
+    // invitation, keyed by its token. The check and the pending mark are one
+    // step across tabs (Web Locks where the browser has them), and the claim
+    // drops other addresses' signup records: this request replaces the one
+    // verifier the browser keeps, so their links no longer work here.
+    const recent = await claimRecentSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, {
       onWaiting: () => setStatus("signing"),
       signal: lifeRef.current?.signal,
     });
@@ -354,27 +363,31 @@ export function SignupForm({
     }
     // Released and taken again by `sendSignUp` with no await in between.
     submittingRef.current = false;
-    await sendSignUp(address);
+    if (recent.kind !== "claimed") return;
+    await sendSignUp(address, recent.pendingAt);
   }
 
   /** The signUp request itself (an addressed invitation through its server
    *  action), after the sent-link guard let it through or the person chose
    *  "send again" for a request that never reported back. */
-  async function sendSignUp(address: string) {
-    if (submittingRef.current) return;
+  async function sendSignUp(address: string, pendingAt: number | null) {
+    if (submittingRef.current) {
+      clearPendingSend("signup", mailAddress(address), pendingAt);
+      return;
+    }
     submittingRef.current = true;
     try {
-      await sendSignUpRequest(address);
+      await sendSignUpRequest(address, pendingAt);
     } finally {
       submittingRef.current = false;
     }
   }
 
-  async function sendSignUpRequest(address: string) {
+  /** `pendingAt`: the pending record `claimRecentSend` wrote BEFORE the call,
+   *  so a submit in another tab meanwhile waits for this outcome; removed
+   *  below when no link was mailed. */
+  async function sendSignUpRequest(address: string, pendingAt: number | null) {
     setStatus("signing");
-    // Pending BEFORE the call, so a submit in another tab meanwhile waits for
-    // this outcome; removed below when no link was mailed.
-    const pendingAt = markPendingSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS);
     // Registration-started conversion signal (Pre-Advertising Launch
     // Readiness v1) with first-touch campaign attribution. Fires only after
     // client validation passes, so it maps to a genuine signup attempt.

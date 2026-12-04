@@ -10,10 +10,8 @@ import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 import { RESEND_COOLDOWN_SECONDS } from "@/lib/auth/email-confirm";
 import { ResendWaitAnnouncer } from "@/components/app/resend-wait-announcer";
 import {
-  awaitRecentSend,
+  claimRecentSend,
   clearPendingSend,
-  forgetOtherAddresses,
-  markPendingSend,
   rememberSend,
   shouldRememberRecovery,
 } from "@/lib/auth/mail-link-guard";
@@ -79,7 +77,9 @@ export function ForgotPasswordForm() {
     // not a send: wait for its outcome, and send our own if it failed. An
     // earlier request that never reported back (a reload aborted it) may have
     // mailed a link: the sent screen offers "send again" instead of sending.
-    const recent = await awaitRecentSend("recovery", address, RESEND_COOLDOWN_SECONDS, {
+    // The check and the pending mark are one step across tabs
+    // (`claimRecentSend`, under Web Locks where the browser has them).
+    const recent = await claimRecentSend("recovery", address, RESEND_COOLDOWN_SECONDS, {
       signal: lifeRef.current?.signal,
     });
     if (recent.kind === "aborted") return;
@@ -88,7 +88,8 @@ export function ForgotPasswordForm() {
       setStatus("sent");
       return;
     }
-    await send(address);
+    if (recent.kind !== "claimed") return;
+    await send(address, recent.pendingAt);
   }
 
   /** "Send again" on the sent screen, offered only once the wait is over: the
@@ -99,8 +100,9 @@ export function ForgotPasswordForm() {
   async function sendAgain() {
     const address = sentTo;
     setStatus("sending");
-    const recent = await awaitRecentSend("recovery", address, RESEND_COOLDOWN_SECONDS, {
+    const recent = await claimRecentSend("recovery", address, RESEND_COOLDOWN_SECONDS, {
       signal: lifeRef.current?.signal,
+      claimUnresolved: true,
     });
     if (recent.kind === "aborted") return;
     if (recent.kind === "sent") {
@@ -108,17 +110,16 @@ export function ForgotPasswordForm() {
       setStatus("sent");
       return;
     }
-    await send(address);
+    if (recent.kind !== "claimed") return;
+    await send(address, recent.pendingAt);
   }
 
-  async function send(address: string) {
-    // This request replaces the one verifier this browser keeps, so a link
-    // sent from here to another address no longer works here: forget it, so
-    // retrying that address sends a fresh link instead of showing a wait.
-    forgetOtherAddresses("recovery", address);
-    // Written BEFORE the call, so a submit in another tab meanwhile waits for
-    // this outcome; removed again below when the call fails.
-    const pendingAt = markPendingSend("recovery", address, RESEND_COOLDOWN_SECONDS);
+  /** The request itself, once `claimRecentSend` claimed the address. Its
+   *  pending record was written BEFORE the call (a submit in another tab
+   *  meanwhile waits for this outcome; removed below when the call fails),
+   *  and the records of other addresses, whose links this request makes
+   *  unusable here (one verifier per browser), were dropped. */
+  async function send(address: string, pendingAt: number | null) {
     try {
       const supabase = createClient();
       const origin =

@@ -8,8 +8,11 @@ import {
   MAX_RECORDS,
   PENDING_POLL_MS,
   PENDING_WAIT_MS,
+  SEND_LOCK_NAME,
   awaitRecentSend,
   browserSalt,
+  claimRecentSend,
+  withSendLock,
   clearPendingSend,
   forgetOtherAddresses,
   forgetSend,
@@ -193,15 +196,19 @@ describe("two tabs racing: the pending record is written before the auth call", 
   it("the forms mark pending before the call and clear it on failure", () => {
     const read = (rel: string) => readFileSync(resolve(__dirname, "../..", rel), "utf8");
     const forgot = read("components/app/forgot-password-form.tsx");
-    expect(forgot).toMatch(/markPendingSend\("recovery"[\s\S]{0,400}resetPasswordForEmail\(/);
-    expect(forgot).toMatch(/await awaitRecentSend\("recovery", address,/);
+    // The pending mark is written by the claim (check + mark in one step)
+    // before the call; the forms never mark on their own.
+    expect(forgot).not.toMatch(/markPendingSend|awaitRecentSend/);
+    expect(forgot).toMatch(/await claimRecentSend\("recovery", address,[\s\S]{0,700}await send\(address, recent\.pendingAt\)/);
+    expect(forgot).toMatch(/async function send\(address: string, pendingAt: number \| null\) \{[\s\S]{0,400}resetPasswordForEmail\(/);
     expect(forgot).toMatch(/clearPendingSend\("recovery", address, pendingAt\);\s*setStatus\("idle"\)/);
     const signup = read("components/app/signup-form.tsx");
     // Both submit paths (an addressed invitation and the plain signUp) and
-    // both resend paths sit behind the one pending mark.
-    expect(signup).toMatch(/await awaitRecentSend\("signup", mailAddress\(address\),/);
-    expect(signup).toMatch(/const pendingAt = markPendingSend\("signup", mailAddress\(address\)[\s\S]{0,900}signUpAddressedInviteAction\([\s\S]{0,2500}auth\.signUp\(/);
-    expect(signup).toMatch(/const resendPendingAt = markPendingSend\("signup", mailAddress\(address\)[\s\S]{0,300}resendAddressedInviteConfirmationAction\([\s\S]{0,800}auth\.resend\(/);
+    // both resend paths sit behind the one claimed pending mark.
+    expect(signup).not.toMatch(/markPendingSend|awaitRecentSend/);
+    expect(signup.match(/await claimRecentSend\("signup", mailAddress\(address\),/g)?.length).toBe(3);
+    expect(signup).toMatch(/async function sendSignUpRequest\(address: string, pendingAt: number \| null\) \{[\s\S]{0,900}signUpAddressedInviteAction\([\s\S]{0,2500}auth\.signUp\(/);
+    expect(signup).toMatch(/const resendPendingAt = recent\.pendingAt;[\s\S]{0,300}resendAddressedInviteConfirmationAction\([\s\S]{0,800}auth\.resend\(/);
     expect(signup).toMatch(/clearPendingSend\("signup", mailAddress\(address\), pendingAt\);\s*setStatus\("error"\)/);
     expect(signup).toMatch(/clearPendingSend\("signup", mailAddress\(address\), resendPendingAt\);/);
   });
@@ -263,7 +270,7 @@ describe("a recovery link used up on another device: the requesting browser can 
     // shows its wait instead.
     expect(forgot).not.toMatch(/forgetSend/);
     expect(forgot).toMatch(
-      /async function sendAgain\(\) \{\s*const address = sentTo;[\s\S]{0,200}awaitRecentSend\("recovery", address,[\s\S]{0,200}if \(recent\.kind === "sent"\) \{\s*setCooldown\(recent\.secondsLeft\);\s*setStatus\("sent"\);\s*return;\s*\}\s*await send\(address\);/,
+      /async function sendAgain\(\) \{\s*const address = sentTo;[\s\S]{0,200}claimRecentSend\("recovery", address,[\s\S]{0,200}claimUnresolved: true,[\s\S]{0,200}if \(recent\.kind === "sent"\) \{\s*setCooldown\(recent\.secondsLeft\);\s*setStatus\("sent"\);\s*return;\s*\}\s*if \(recent\.kind !== "claimed"\) return;\s*await send\(address, recent\.pendingAt\);/,
     );
     // The address is captured at submit; the sent screen and the request use it.
     expect(forgot).toMatch(/const address = email\.trim\(\);\s*setSentTo\(address\);/);
@@ -406,10 +413,10 @@ describe("the forms on an unresolved or aborted wait", () => {
     // through the same guard first: a recent send shows its wait and keeps
     // the retry, anything else sends.
     expect(signup).toMatch(
-      /if \(retryBySignUp\) \{[\s\S]{0,400}if \(submittingRef\.current\) return;\s*submittingRef\.current = true;[\s\S]{0,200}const recent = await awaitRecentSend\("signup", mailAddress\(address\), RESEND_COOLDOWN_SECONDS, \{\s*signal: lifeRef\.current\?\.signal,\s*\}\);\s*const step = retryBySignUpStep\(recent\);/,
+      /if \(retryBySignUp\) \{[\s\S]{0,400}if \(submittingRef\.current\) return;\s*submittingRef\.current = true;[\s\S]{0,200}const recent = await claimRecentSend\("signup", mailAddress\(address\), RESEND_COOLDOWN_SECONDS, \{\s*signal: lifeRef\.current\?\.signal,\s*claimUnresolved: true,\s*\}\);\s*const step = recent\.kind === "claimed" \? "send" : retryBySignUpStep\(recent\);/,
     );
     expect(signup).toMatch(
-      /if \(step === "stop"\) return;\s*setResendState\("idle"\);\s*if \(step === "show_wait" && recent\.kind === "sent"\) \{[\s\S]{0,200}setCooldown\(recent\.secondsLeft\);\s*return;\s*\}\s*setRetryBySignUp\(false\);\s*await sendSignUp\(address\);/,
+      /if \(step === "stop"\) return;\s*setResendState\("idle"\);\s*if \(step === "show_wait" && recent\.kind === "sent"\) \{[\s\S]{0,200}setCooldown\(recent\.secondsLeft\);\s*return;\s*\}\s*if \(recent\.kind !== "claimed"\) return;\s*setRetryBySignUp\(false\);\s*await sendSignUp\(address, recent\.pendingAt\);/,
     );
     // The wait stops when the form unmounts.
     expect(signup).toMatch(/return \(\) => life\.abort\(\);/);
@@ -419,7 +426,7 @@ describe("the forms on an unresolved or aborted wait", () => {
   it("signup holds one signUp at a time on every path", () => {
     const signup = read("components/app/signup-form.tsx");
     expect(signup).toMatch(
-      /async function sendSignUp\(address: string\) \{\s*if \(submittingRef\.current\) return;\s*submittingRef\.current = true;\s*try \{\s*await sendSignUpRequest\(address\);\s*\} finally \{\s*submittingRef\.current = false;\s*\}/,
+      /async function sendSignUp\(address: string, pendingAt: number \| null\) \{\s*if \(submittingRef\.current\) \{\s*clearPendingSend\("signup", mailAddress\(address\), pendingAt\);\s*return;\s*\}\s*submittingRef\.current = true;\s*try \{\s*await sendSignUpRequest\(address, pendingAt\);\s*\} finally \{\s*submittingRef\.current = false;\s*\}/,
     );
     // Every signUp goes through sendSignUp: the request body is defined once and called only there.
     expect(signup.match(/sendSignUpRequest\(address/g)?.length).toBe(2);
@@ -696,10 +703,124 @@ describe("recovery: one verifier per browser, so a send to B forgets A's record"
     expect(readRecentSend("signup", "a@b.co", 60)).toBe(60);
   });
 
-  it("the form forgets other addresses before every recovery request", () => {
-    const forgot = readFileSync(resolve(__dirname, "../../components/app/forgot-password-form.tsx"), "utf8");
-    expect(forgot).toMatch(
-      /async function send\(address: string\) \{[\s\S]{0,400}forgetOtherAddresses\("recovery", address\);[\s\S]{0,200}markPendingSend\("recovery", address,/,
-    );
+  it("the claim before every recovery request forgets other addresses, then marks pending", async () => {
+    installStorage();
+    rememberSend("recovery", "a@b.co", 60);
+    vi.setSystemTime(T0 + 10_000);
+    const claimed = await claimRecentSend("recovery", "b@b.co", 60);
+    expect(claimed).toEqual({ kind: "claimed", pendingAt: T0 + 10_000 });
+    expect(readRecentSend("recovery", "a@b.co", 60)).toBe(0);
+    expect(recentSendDecision(window.localStorage.getItem("lm.auth.mail-sent.v1.recovery"), "recovery", "b@b.co", T0 + 10_000, 60)).toEqual({ kind: "wait" });
+    const guard = readFileSync(resolve(__dirname, "mail-link-guard.ts"), "utf8");
+    expect(guard).toMatch(/forgetOtherAddresses\(flow, address\);\s*return \{ kind: "claimed", pendingAt: markPendingSend\(flow, address, windowSeconds\) \};/);
+  });
+});
+
+describe("signup: one verifier per browser, so a send to B forgets A's record (Codex P2 on #3997)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("signup A, then B in the same browser: A's record is dropped, B is pending", async () => {
+    installStorage();
+    rememberSend("signup", "a@b.co", 60);
+    vi.setSystemTime(T0 + 5_000);
+    const claimed = await claimRecentSend("signup", "b@b.co", 60);
+    expect(claimed.kind).toBe("claimed");
+    // Retrying A sends a fresh link instead of showing a wait for a dead one.
+    expect(readRecentSend("signup", "a@b.co", 60)).toBe(0);
+    await expect(claimRecentSend("signup", "a@b.co", 60)).resolves.toMatchObject({ kind: "claimed" });
+  });
+
+  it("the recovery flow's records are untouched by a signup claim", async () => {
+    installStorage();
+    rememberSend("recovery", "a@b.co", 60);
+    await claimRecentSend("signup", "b@b.co", 60);
+    expect(readRecentSend("recovery", "a@b.co", 60)).toBe(60);
+  });
+});
+
+describe("claimRecentSend — check and pending mark are one step across tabs (Codex P2 on #3997)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** A Web Locks stand-in: one holder at a time per name, in request order. */
+  function installLocks() {
+    const names: string[] = [];
+    let tail: Promise<unknown> = Promise.resolve();
+    const request = vi.fn((name: string, cb: () => unknown) => {
+      names.push(name);
+      const run = tail.then(() => cb());
+      tail = run.catch(() => undefined);
+      return run;
+    });
+    vi.stubGlobal("navigator", { locks: { request } });
+    return { request, names };
+  }
+
+  it("takes the lock named lm-auth-mail-send around the check and the mark", async () => {
+    installStorage();
+    const { request, names } = installLocks();
+    await expect(claimRecentSend("signup", "a@b.co", 60)).resolves.toEqual({ kind: "claimed", pendingAt: T0 });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(names).toEqual([SEND_LOCK_NAME]);
+    expect(SEND_LOCK_NAME).toBe("lm-auth-mail-send");
+  });
+
+  it("two tabs claiming at once: only one sends, the other waits for its outcome", async () => {
+    installStorage();
+    installLocks();
+    const first = claimRecentSend("signup", "a@b.co", 60);
+    const second = claimRecentSend("signup", "a@b.co", 60);
+    await expect(first).resolves.toMatchObject({ kind: "claimed" });
+    // The first tab's request mails a link; the second shows that wait.
+    await vi.advanceTimersByTimeAsync(1_000);
+    rememberSend("signup", "a@b.co", 60);
+    await vi.advanceTimersByTimeAsync(PENDING_POLL_MS);
+    await expect(second).resolves.toEqual({ kind: "sent", secondsLeft: 60 });
+  });
+
+  it("without the Web Locks API it still claims (the earlier behaviour)", async () => {
+    installStorage();
+    vi.stubGlobal("navigator", {});
+    await expect(withSendLock(() => 7)).resolves.toBe(7);
+    await expect(claimRecentSend("recovery", "a@b.co", 60)).resolves.toEqual({ kind: "claimed", pendingAt: T0 });
+  });
+
+  it("an unresolved record is claimed only on an explicit send again", async () => {
+    installStorage();
+    markPendingSend("signup", "a@b.co", 60);
+    vi.setSystemTime(T0 + PENDING_WAIT_MS + 1_000);
+    await expect(claimRecentSend("signup", "a@b.co", 60)).resolves.toEqual({ kind: "unresolved" });
+    await expect(claimRecentSend("signup", "a@b.co", 60, { claimUnresolved: true })).resolves.toMatchObject({
+      kind: "claimed",
+    });
+  });
+
+  it("a form gone while claiming leaves no pending mark behind", async () => {
+    installStorage();
+    const life = new AbortController();
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: (_name: string, cb: () => unknown) => {
+          const out = cb();
+          life.abort();
+          return Promise.resolve(out);
+        },
+      },
+    });
+    await expect(claimRecentSend("signup", "a@b.co", 60, { signal: life.signal })).resolves.toEqual({ kind: "aborted" });
+    await expect(awaitRecentSend("signup", "a@b.co", 60)).resolves.toEqual({ kind: "proceed" });
   });
 });

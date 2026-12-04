@@ -245,6 +245,27 @@ describe("words that are exactly one country's name or alias are kept on a tap a
     }
   });
 
+  it("en: \"Congo\" names two countries, so a tap away leaves the field empty", () => {
+    const visible = filterCountryOptions(en, "Congo").map((o) => o.value);
+    expect(visible).toEqual(expect.arrayContaining(["CG", "CD"]));
+    expect(typedChoice(en, "Congo", filterCountryOptions, exactCountryOption)).toBeNull();
+    expect(typedChoice(en, "congo", filterCountryOptions, exactCountryOption)).toBeNull();
+    expect(valueAfterTypedFilter(en, "Congo", "", filterCountryOptions, exactCountryOption)).toBeNull();
+  });
+
+  it("en: \"Germany\" still keeps Germany with the exact rule", () => {
+    expect(typedChoice(en, "Germany", filterCountryOptions, exactCountryOption)?.value).toBe("DE");
+    expect(valueAfterTypedFilter(en, "Germany", "", filterCountryOptions, exactCountryOption)).toBe("DE");
+  });
+
+  it("two rows with the same exact label are no answer", () => {
+    const options = [
+      { value: "a", label: "Same" },
+      { value: "b", label: "Same" },
+    ];
+    expect(typedChoice(options, "same")).toBeNull();
+  });
+
   it("without the exact rule the generic listbox still never guesses", () => {
     expect(typedChoice(lt, "Niger", filterCountryOptions)).toBeNull();
   });

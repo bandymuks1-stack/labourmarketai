@@ -361,6 +361,81 @@ export async function awaitRecentSend(
   }
 }
 
+/** The Web Locks name every tab of this origin takes around "check the record,
+ *  then mark this send pending", so two tabs cannot both see no record and
+ *  both send (the second would replace the verifier the first link needs). */
+export const SEND_LOCK_NAME = "lm-auth-mail-send";
+
+type LockRequester = { request: (name: string, cb: () => unknown) => Promise<unknown> };
+
+/** Runs `fn` while holding SEND_LOCK_NAME when the browser has the Web Locks
+ *  API; otherwise runs it directly (the earlier, unlocked behaviour). */
+export async function withSendLock<T>(fn: () => T | Promise<T>): Promise<T> {
+  let locks: LockRequester | undefined;
+  try {
+    const nav = typeof navigator !== "undefined" ? (navigator as unknown as { locks?: LockRequester }) : undefined;
+    locks = nav?.locks && typeof nav.locks.request === "function" ? nav.locks : undefined;
+  } catch {
+    locks = undefined;
+  }
+  if (!locks) return fn();
+  return (await locks.request(SEND_LOCK_NAME, () => fn())) as T;
+}
+
+/** A send this tab may make now: its pending record is written (`pendingAt`,
+ *  null when storage is unavailable), and the records of OTHER addresses of
+ *  the flow are dropped (`forgetOtherAddresses`). */
+export type ClaimedSend = { kind: "claimed"; pendingAt: number | null };
+
+/**
+ * `awaitRecentSend`, and when it lets a send through, the check and the
+ * pending mark again as ONE step under SEND_LOCK_NAME: a tab that claimed the
+ * address between this tab's check and its mark is then seen (its pending
+ * record), and this tab waits for its outcome instead of sending a second
+ * request. With `claimUnresolved` an `unresolved` record is claimed too (the
+ * person pressed "send again" for exactly that case).
+ *
+ * The request replaces the one verifier this browser keeps for the flow, so a
+ * link mailed from here to ANOTHER address no longer works here: those
+ * records are dropped before the mark, so retrying such an address sends a
+ * fresh link instead of showing a wait for a dead one.
+ */
+export async function claimRecentSend(
+  flow: MailFlow,
+  address: string,
+  windowSeconds: number,
+  opts: { onWaiting?: () => void; signal?: AbortSignal; claimUnresolved?: boolean } = {},
+): Promise<RecentSendWait | ClaimedSend> {
+  const { claimUnresolved = false, ...waitOpts } = opts;
+  const mayClaim = (kind: string): boolean => kind === "proceed" || (claimUnresolved && kind === "unresolved");
+  for (;;) {
+    const recent = await awaitRecentSend(flow, address, windowSeconds, waitOpts);
+    if (!mayClaim(recent.kind)) return recent;
+    const claimed = await withSendLock((): ClaimedSend | null => {
+      if (opts.signal?.aborted) return null;
+      let raw: string | null = null;
+      try {
+        const store = storage();
+        raw = store ? pruneStored(store, flow, Date.now(), windowSeconds) : null;
+      } catch {
+        raw = null;
+      }
+      const decision = recentSendDecision(raw, flow, address, Date.now(), windowSeconds);
+      if (!mayClaim(decision.kind)) return null;
+      forgetOtherAddresses(flow, address);
+      return { kind: "claimed", pendingAt: markPendingSend(flow, address, windowSeconds) };
+    });
+    if (opts.signal?.aborted) {
+      // The form went away: no request follows, so its mark must not hold
+      // another tab back.
+      if (claimed) clearPendingSend(flow, address, claimed.pendingAt);
+      return { kind: "aborted" };
+    }
+    if (claimed) return claimed;
+    // Another tab claimed the address meanwhile: wait for its outcome.
+  }
+}
+
 /**
  * What "send again" does on the check-your-email screen when it repeats the
  * signUp itself (the earlier request never reported back). It goes through

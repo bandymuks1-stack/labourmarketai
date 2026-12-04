@@ -112,15 +112,28 @@ export function typedChoice(
   if (!q) return null;
   const hits = filter(options, q).filter((o) => !o.disabled);
   const key = foldLabel(q);
-  const exact = hits.find((o) => foldLabel(o.label) === key);
-  if (exact) return exact;
+  const exact = hits.filter((o) => foldLabel(o.label) === key);
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return null;
   if (key.length < TYPED_MATCH_MIN_CHARS) return null;
   // The words are exactly the name or alias of one row (in Lithuanian, "Niger"
   // is Niger's English name though "Nigerija" also starts with it): that row,
-  // even when other rows match by prefix.
+  // even when other rows match by prefix. Only when it is the ONE row the
+  // words name: when another visible row carries the same words as whole
+  // words of its name (in English, "Congo" is an alias of Congo - Brazzaville
+  // and also the name in Congo - Kinshasa), the words name two countries and
+  // no guess is made (Codex P2 on #3997).
   const named = exactMatch?.(options, q);
-  if (named && !named.disabled && hits.some((o) => o.value === named.value)) return named;
+  if (named && !named.disabled && hits.some((o) => o.value === named.value)) {
+    const shared = hits.some((o) => o.value !== named.value && hasWholeWords(foldLabel(o.label), key));
+    return shared ? null : named;
+  }
   return hits.length === 1 ? hits[0] : null;
+}
+
+/** Whether folded `label` contains folded `words` as whole words. */
+function hasWholeWords(label: string, words: string): boolean {
+  return ` ${label} `.includes(` ${words} `);
 }
 
 /**
