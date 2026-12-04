@@ -4,6 +4,7 @@ import type { ProjectStage } from "@/lib/projects/stages-model";
 import {
   attentionChipHref,
   attentionChipInPageAnchor,
+  lineDoorHref,
   deriveStageTimeline,
   selectOpenNeeds,
   unpackRiskSignals,
@@ -185,5 +186,15 @@ describe("attentionChipHref — every chip leads to a page, or is not shown", ()
     ).toBeNull();
     expect(attentionChipInPageAnchor("/dashboard/company/partners#company-agency")).toBeNull();
     expect(attentionChipInPageAnchor("/dashboard/inbox")).toBeNull();
+  });
+  it("a brief line is a door only when a chip names it as its own and leads to a page", () => {
+    const chips = [
+      { id: "link:/dashboard/inbox" },
+      { id: "link:/dashboard/company/education?view=programs#cohort-join-requests-c1", line: 1 },
+      { id: "something-else", line: 2 },
+    ];
+    expect(lineDoorHref(chips, 1)).toBe("/dashboard/company/education?view=programs#cohort-join-requests-c1");
+    expect(lineDoorHref(chips, 0)).toBeNull();
+    expect(lineDoorHref(chips, 2)).toBeNull();
   });
 });

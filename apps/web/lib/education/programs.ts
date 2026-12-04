@@ -188,11 +188,15 @@ async function readCohorts(supabase: SupabaseClient, programIds: readonly string
       .in("program_id", programIds)
       .is("archived_at", null)
       .order("created_at", { ascending: true })
-      .limit(300);
+      .limit(COHORTS_READ_LIMIT);
   const full = await query(`${COHORT_COLUMNS}, ${JOIN_COLUMNS}`);
   if (!full.error || full.error.code !== "42703") return full;
   return query(`${COHORT_COLUMNS}, education_cohort_members(profile_id, status)`);
 }
+
+/** The page's read bounds: live programmes, and live cohorts across them. */
+const PROGRAMS_READ_LIMIT = 100;
+const COHORTS_READ_LIMIT = 300;
 
 /**
  * The institution's live programmes, oldest first, at most 100 — ONE query
@@ -207,7 +211,7 @@ function readActivePrograms(supabase: SupabaseClient, organizationId: string, co
     .eq("organization_id", organizationId)
     .is("archived_at", null)
     .order("created_at", { ascending: true })
-    .limit(100);
+    .limit(PROGRAMS_READ_LIMIT);
 }
 
 export async function readInstitutionPrograms(organizationId: string): Promise<InstitutionProgramsRead> {
@@ -312,18 +316,38 @@ export async function readInstitutionPrograms(organizationId: string): Promise<I
   return { status: "ok", programs, assignable, membersVisible };
 }
 
+/** The in-page target of one group's waiting join requests on the programmes view. */
+export function cohortJoinRequestsAnchorId(cohortId: string): string {
+  return `cohort-join-requests-${cohortId}`;
+}
+
+/**
+ * The brief's door to the waiting requests: the programmes view opened AT the
+ * first group's requests (page order), or at the section when none is known.
+ */
+export function joinRequestsHref(firstCohortId: string | null): string {
+  const anchor = firstCohortId ? cohortJoinRequestsAnchorId(firstCohortId) : "institution-programs-title";
+  return `/dashboard/company/education?view=programs#${anchor}`;
+}
+
+/** The open join requests the brief points to (see `readOpenCohortJoinRequests`). */
+export type OpenJoinRequests = { readonly count: number; readonly firstCohortId: string | null };
+
 /**
  * How many learners asked to join one of this institution's groups and wait
- * for an answer — the attention count for the institution's opening brief.
+ * for an answer, and the first group (page order) holding one, the attention
+ * fact for the institution's opening brief and the door straight to it.
  *
  * The SAME reads and the SAME gate as `readInstitutionPrograms`: only the
  * institution's own decider (`is_education_cohort_internal_decider_v1`) sees
  * membership rows, so for anyone else, and whenever a read fails or the join
- * columns do not exist yet, the answer is `null` (not known), never 0. A
- * request is a `requested` row of a cohort that is not archived, of a
- * programme that is not archived (`splitCohortMembers` draws the same line).
+ * columns do not exist yet, the answer is `null` (not known), never 0. A read
+ * that reached its bound may be cut short, so its count is not the whole count
+ * either: `null` too, never a partial number shown as exact. A request is a
+ * `requested` row of a cohort that is not archived, of a programme that is not
+ * archived (`splitCohortMembers` draws the same line).
  */
-export async function countOpenCohortJoinRequests(organizationId: string): Promise<number | null> {
+export async function readOpenCohortJoinRequests(organizationId: string): Promise<OpenJoinRequests | null> {
   try {
     const supabase = await createClient();
     const [programsRes, deciderRes] = await Promise.all([
@@ -332,22 +356,30 @@ export async function countOpenCohortJoinRequests(organizationId: string): Promi
     ]);
     if (programsRes.error || deciderRes.error || deciderRes.data !== true) return null;
     const programIds = ((programsRes.data ?? []) as Array<{ id: string }>).map((p) => String(p.id));
-    if (programIds.length === 0) return 0;
-    // The page's own cohort read: same order, same 300 limit, same fallback.
+    if (programIds.length >= PROGRAMS_READ_LIMIT) return null;
+    if (programIds.length === 0) return { count: 0, firstCohortId: null };
+    // The page's own cohort read: same order, same limit, same fallback.
     const cohortsRes = await readCohorts(supabase, programIds);
     if (cohortsRes.error) return null;
-    return countRequestedMembers((cohortsRes.data ?? []) as Array<Record<string, unknown>>);
+    const cohorts = (cohortsRes.data ?? []) as Array<Record<string, unknown>>;
+    if (cohorts.length >= COHORTS_READ_LIMIT) return null;
+    return summarizeJoinRequests(cohorts);
   } catch {
     return null;
   }
 }
 
-/** Pure half of the count: `requested` membership rows across the cohorts. */
-export function countRequestedMembers(cohorts: ReadonlyArray<Record<string, unknown>>): number {
-  let n = 0;
+/** Pure half: `requested` membership rows across the cohorts, and the first cohort holding one. */
+export function summarizeJoinRequests(cohorts: ReadonlyArray<Record<string, unknown>>): OpenJoinRequests {
+  let count = 0;
+  let firstCohortId: string | null = null;
   for (const c of cohorts) {
     const rows = Array.isArray(c.education_cohort_members) ? c.education_cohort_members : [];
-    for (const m of rows as Array<Record<string, unknown>>) if (String(m.status) === "requested") n += 1;
+    for (const m of rows as Array<Record<string, unknown>>) {
+      if (String(m.status) !== "requested") continue;
+      count += 1;
+      if (firstCohortId === null && typeof c.id === "string") firstCohortId = c.id;
+    }
   }
-  return n;
+  return { count, firstCohortId };
 }

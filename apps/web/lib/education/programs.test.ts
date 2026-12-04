@@ -97,9 +97,10 @@ describe("institution programmes read — shape guarantees", () => {
 
 describe("open join requests for the institution's brief (J-12 attention)", () => {
   it("counts only requested rows; members, declined and withdrawn rows are not requests", async () => {
-    const { countRequestedMembers } = await import("@/lib/education/programs");
+    const { summarizeJoinRequests } = await import("@/lib/education/programs");
     expect(
-      countRequestedMembers([
+      summarizeJoinRequests([
+        { id: "c0", education_cohort_members: [{ status: "active" }] },
         {
           id: "c1",
           education_cohort_members: [
@@ -112,23 +113,51 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
         { id: "c2", education_cohort_members: [{ status: "withdrawn" }, { status: "left" }] },
         { id: "c3", education_cohort_members: null },
       ]),
-    ).toBe(2);
+    ).toEqual({ count: 2, firstCohortId: "c1" });
+    expect(summarizeJoinRequests([{ id: "c1", education_cohort_members: [{ status: "active" }] }])).toEqual({
+      count: 0,
+      firstCohortId: null,
+    });
+  });
+
+  it("the door opens the first group's waiting requests, by the id the page renders", async () => {
+    const { joinRequestsHref, cohortJoinRequestsAnchorId } = await import("@/lib/education/programs");
+    expect(joinRequestsHref("c1")).toBe("/dashboard/company/education?view=programs#cohort-join-requests-c1");
+    expect(joinRequestsHref(null)).toBe("/dashboard/company/education?view=programs#institution-programs-title");
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const section = readFileSync(join(__dirname, "..", "..", "components", "app", "institution-programs-section.tsx"), "utf8");
+    expect(section).toContain("id={cohortJoinRequestsAnchorId(c.id)}");
+    expect(cohortJoinRequestsAnchorId("c1")).toBe("cohort-join-requests-c1");
+  });
+
+  it("a read that reached its bound is not a count (unknown, never a partial number shown as exact)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(__dirname, "programs.ts"), "utf8");
+    const fn = src.slice(src.indexOf("export async function readOpenCohortJoinRequests"));
+    expect(fn).toMatch(/programIds\.length >= PROGRAMS_READ_LIMIT\) return null/);
+    expect(fn).toMatch(/cohorts\.length >= COHORTS_READ_LIMIT\) return null/);
+    expect(src).toContain(".limit(PROGRAMS_READ_LIMIT)");
+    expect(src).toContain(".limit(COHORTS_READ_LIMIT)");
   });
 
   it("the brief says it only for a known count above zero, with the programmes door", async () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const brief = readFileSync(join(__dirname, "..", "conversation", "opening-brief.ts"), "utf8");
-    expect(brief).toContain("countOpenCohortJoinRequests(ws.organizationId)");
-    expect(brief).toMatch(/requests !== null && requests > 0/);
-    expect(brief).toContain('addChip("link:/dashboard/company/education?view=programs#institution-programs-title", t("chipProgrammes"))');
+    expect(brief).toContain("readOpenCohortJoinRequests(ws.organizationId)");
+    expect(brief).toMatch(/requests !== null && requests\.count > 0/);
+    expect(brief).toContain(
+      'addChip(`link:${joinRequestsHref(requests.firstCohortId)}`, t("chipProgrammes"), lines.length - 1)',
+    );
   });
 
   it("the count shares the decider gate of the programmes read (unknown is null, never 0)", async () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const src = readFileSync(join(__dirname, "programs.ts"), "utf8");
-    const fn = src.slice(src.indexOf("export async function countOpenCohortJoinRequests"));
+    const fn = src.slice(src.indexOf("export async function readOpenCohortJoinRequests"));
     expect(fn).toContain('rpc("is_education_cohort_internal_decider_v1"');
     expect(fn).toMatch(/deciderRes\.data !== true\) return null/);
   });
@@ -137,8 +166,8 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const src = readFileSync(join(__dirname, "programs.ts"), "utf8");
-    const page = src.slice(src.indexOf("export async function readInstitutionPrograms"), src.indexOf("export async function countOpenCohortJoinRequests"));
-    const fn = src.slice(src.indexOf("export async function countOpenCohortJoinRequests"));
+    const page = src.slice(src.indexOf("export async function readInstitutionPrograms"), src.indexOf("export async function readOpenCohortJoinRequests"));
+    const fn = src.slice(src.indexOf("export async function readOpenCohortJoinRequests"));
     for (const body of [page, fn]) {
       expect(body).toContain("readActivePrograms(");
       expect(body).toContain("readCohorts(supabase, programIds)");
