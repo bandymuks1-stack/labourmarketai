@@ -393,7 +393,9 @@ export function ProjectAssignmentManager({
   const [endPending, startEnd] = useTransition();
   // The human decision on a collision, keyed to the result it answers so a new
   // assignment never inherits the previous decision.
-  const [decision, setDecision] = useState<{ for: unknown } | null>(null);
+  // `receiptId`: the override receipt the Keep action returned (an opaque id;
+  // the existing receipt on an idempotent replay), absent for undo / swap.
+  const [decision, setDecision] = useState<{ for: unknown; receiptId?: string } | null>(null);
   const [deciding, startDeciding] = useTransition();
   const decided = decision !== null && decision.for === assignState;
   // Undo / swap that did not happen must say so: the manager otherwise reads
@@ -425,7 +427,7 @@ export function ProjectAssignmentManager({
         setKeepFailed(true);
         return;
       }
-      setDecision({ for: assignState });
+      setDecision({ for: assignState, receiptId: r.receipt === "recorded" ? r.receiptId : undefined });
     });
   };
   const swapAssignment = (profileId: string) => {
@@ -690,7 +692,12 @@ export function ProjectAssignmentManager({
             ) : null}
           </div>
           {decided ? (
-            <p className="text-xs text-state-success" role="status" data-testid="assign-reservation-decided">
+            <p
+              className="text-xs text-state-success"
+              role="status"
+              data-testid="assign-reservation-decided"
+              data-receipt-id={decision?.receiptId}
+            >
               {labels.reservationDecided}
             </p>
           ) : assignState?.ok && assignState.reservation ? (

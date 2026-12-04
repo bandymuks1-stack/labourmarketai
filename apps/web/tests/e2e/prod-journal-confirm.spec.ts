@@ -347,6 +347,22 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
       };
       return;
     }
+    // Read BEFORE the door is followed. The SEEDED suggestion, not whichever
+    // row comes first: the pending `confirm_skill` items about the QA worker
+    // (Vytas), by id, read with the owner's own token; the row is the one
+    // whose decision controls carry that id (`learning-item-actions-<id>`).
+    const workerToken = bearerOf("worker");
+    const workerSub = JSON.parse(Buffer.from(workerToken.split(".")[1]!, "base64url").toString("utf8")).sub as string;
+    const own = await qaApi(`/rest/v1/workers?select=id&profile_id=eq.${encodeURIComponent(workerSub)}`, workerToken);
+    expect(own.status, "the worker's own row answered").toBe(200);
+    const ownRows = (await own.json()) as { id: string }[];
+    expect(ownRows.length, "exactly one own worker row").toBe(1);
+    const seededRes = await qaApi(
+      `/rest/v1/learning_review_queue?select=id&status=eq.pending&suggestion_kind=eq.confirm_skill&subject_worker_id=eq.${ownRows[0]!.id}&limit=50`,
+      bearerOf("owner"),
+    );
+    expect(seededRes.status, "seeded suggestions answered").toBe(200);
+    const seededIds = ((await seededRes.json()) as { id: string }[]).map((r) => r.id);
     await door.click();
     await expect(page).toHaveURL(/\/lt\/dashboard\/learning(?:[?#].*)?$/, { timeout: 30_000 });
     const main = page.getByRole("main"); // hidden streaming holder, see step 1
@@ -366,6 +382,21 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
       .then(() => true)
       .catch(() => false);
     if (!reached) {
+      // Closed on arrival, or a regression that removed every decision
+      // control? The seeded suggestions' status, by the owner's own read: one
+      // still PENDING with no actionable row on the queue is a FAILURE; only
+      // when every one was closed (stale) is the step not proven.
+      if (seededIds.length > 0) {
+        const after = await qaApi(
+          `/rest/v1/learning_review_queue?select=id&status=eq.pending&id=in.(${seededIds.join(",")})`,
+          bearerOf("owner"),
+        );
+        expect(after.status, "the seeded suggestions' status answered").toBe(200);
+        const stillPending = ((await after.json()) as unknown[]).length;
+        if (stillPending > 0) {
+          throw new Error("the seeded learning suggestion is still pending, yet the queue shows no row with its decision controls");
+        }
+      }
       learningVerdict = {
         kind: "not-proven",
         why: "11.9 NOT PROVEN by this run: the door led to the queue, but no pending row was left (a stale suggestion is closed on arrival)",
@@ -374,22 +405,6 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     }
     const n = await rows.count();
     test.info().annotations.push({ type: "evidence", description: `pending learning review rows: ${n}` });
-    // The SEEDED suggestion, not whichever row comes first: the pending
-    // `confirm_skill` items about the QA worker (Vytas), by id, read with the
-    // owner's own token; the row is the one whose decision controls carry
-    // that id (`learning-item-actions-<id>`).
-    const workerToken = bearerOf("worker");
-    const workerSub = JSON.parse(Buffer.from(workerToken.split(".")[1]!, "base64url").toString("utf8")).sub as string;
-    const own = await qaApi(`/rest/v1/workers?select=id&profile_id=eq.${encodeURIComponent(workerSub)}`, workerToken);
-    expect(own.status, "the worker's own row answered").toBe(200);
-    const ownRows = (await own.json()) as { id: string }[];
-    expect(ownRows.length, "exactly one own worker row").toBe(1);
-    const seededRes = await qaApi(
-      `/rest/v1/learning_review_queue?select=id&status=eq.pending&suggestion_kind=eq.confirm_skill&subject_worker_id=eq.${ownRows[0]!.id}&limit=50`,
-      bearerOf("owner"),
-    );
-    expect(seededRes.status, "seeded suggestions answered").toBe(200);
-    const seededIds = ((await seededRes.json()) as { id: string }[]).map((r) => r.id);
     if (seededIds.length === 0) {
       learningVerdict = {
         kind: "not-proven",

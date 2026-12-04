@@ -140,6 +140,10 @@ let e6StartedAt = "";
 let freeByRest: FreeColleagues | null = null;
 /** The ACTIVE assignment of the worker on project B that E-6's keep is about. */
 let assignmentB = "";
+/** The receipt id THIS run's Keep action returned, read from the success
+ *  notice's `data-receipt-id` (an opaque id): on a same-day replay the action
+ *  returns the EXISTING receipt, so only this id binds a receipt to this keep. */
+let keepReceiptId = "";
 
 /** `freeProfiles` / `busyProfiles`: each colleague's PROFILE id, the id the
  *  product's swap control carries, so a listed alternative is checked by who
@@ -610,6 +614,7 @@ test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and le
   const failed = inMain(page).getByTestId("assign-reservation-keep-failed");
   await expect(decided.or(failed)).toBeVisible({ timeout: 30_000 });
   expect(await failed.isVisible(), "the keep decision was recorded").toBe(false);
+  keepReceiptId = ((await decided.getAttribute("data-receipt-id")) ?? "").toLowerCase();
 
   // After the keep is recorded: who is free on B's dates, by the owner's own
   // reads, never inferred from the list the product rendered. Bounded and
@@ -702,12 +707,13 @@ test("E-6b (3.35). the same clash offered colleagues free on those dates, and th
   const ownerToken = bearerOf("owner");
   const ownerId = JSON.parse(Buffer.from(ownerToken.split(".")[1], "base64url").toString("utf8")).sub as string;
   const res = await qaApi(
-    `/rest/v1/commitment_override_receipts?select=assignment_id,reason_code,collisions,window_start,window_end,decided_by,created_at&project_id=eq.${projectB}&worker_id=eq.${workerId}`,
+    `/rest/v1/commitment_override_receipts?select=id,assignment_id,reason_code,collisions,window_start,window_end,decided_by,created_at&project_id=eq.${projectB}&worker_id=eq.${workerId}`,
     ownerToken,
   );
   expect(res.status, "receipts answered").toBe(200);
   type Collision = { kind?: string; sourceId?: string; overlapStart?: string; overlapEnd?: string };
   const rows = (await res.json()) as {
+    id: string;
     assignment_id: string;
     reason_code: string | null;
     collisions: Collision[];
@@ -744,16 +750,22 @@ test("E-6b (3.35). the same clash offered colleagues free on those dates, and th
         c.overlapStart === clashShown!.start &&
         c.overlapEnd === clashShown!.end,
     );
+  // The receipt is the one the CURRENT Keep returned (new, or the existing
+  // one on a same-day replay), never merely some historical receipt that
+  // happens to match: a Keep that returned nothing, or another id, fails.
+  expect(keepReceiptId, "E-6's Keep returned its receipt id on the success notice").not.toBe("");
   const since = Date.parse(e6StartedAt);
-  const fresh = rows.filter((r) => Date.parse(r.created_at) >= since);
-  const replayed = rows.filter((r) => Date.parse(r.created_at) < since && matchesKeep(r));
+  const returned = rows.find((r) => r.id.toLowerCase() === keepReceiptId);
   test.info().annotations.push({
     type: "evidence",
-    description: `keep receipt: ${fresh.some(matchesKeep) ? "new" : replayed.length > 0 ? "existing (same-day replay)" : "none"}`,
+    description: `keep receipt: ${
+      !returned ? "not readable" : Date.parse(returned.created_at) >= since ? "new" : "existing (same-day replay)"
+    }`,
   });
+  expect(returned, "the receipt the Keep returned is readable on B for this worker").toBeDefined();
   expect(
-    fresh.some(matchesKeep) || replayed.length > 0,
-    "the receipt for E-6's keep records the clash with A and the reason picked",
+    matchesKeep(returned!),
+    "the receipt the Keep returned records E-6's clashes with A and the reason picked",
   ).toBe(true);
   // Audited above either way; the alternatives themselves are not proven
   // when their availability could not be read.
