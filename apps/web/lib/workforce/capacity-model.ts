@@ -914,21 +914,23 @@ export function assessCapacity(
     const first = firstPass[i];
     const provenHere = matching.proven.get(r.id) ?? [];
     const potentialHere = matching.potential.get(r.id) ?? [];
-    const provenSet = new Set(provenHere);
     // Held by another requirement of the group in either phase. A worker the
     // proven phase gave to THIS requirement always stays here; one the
     // potential phase re-routed here from another line's proven slot is
     // that line's proven capacity, so it never counts as proven here too.
+    const keptHere = new Set([
+      ...provenHere,
+      // An unknown-edge worker the potential phase gave to this line.
+      ...potentialHere.filter((id) => !first.matchedWorkerIds.includes(id)),
+    ]);
     const heldElsewhere = new Set<string>();
     for (const other of matching.groupOf.get(r.id) ?? []) {
       if (other === r.id) continue;
-      for (const id of matching.proven.get(other) ?? []) heldElsewhere.add(id);
-      for (const id of matching.potential.get(other) ?? []) heldElsewhere.add(id);
-    }
-    for (const id of provenHere) heldElsewhere.delete(id);
-    for (const id of potentialHere) {
-      if (!provenSet.has(id) && !first.matchedWorkerIds.includes(id)) {
-        heldElsewhere.delete(id);
+      for (const id of [
+        ...(matching.proven.get(other) ?? []),
+        ...(matching.potential.get(other) ?? []),
+      ]) {
+        if (!keptHere.has(id)) heldElsewhere.add(id);
       }
     }
     const rc =
