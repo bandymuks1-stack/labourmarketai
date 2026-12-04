@@ -16,7 +16,7 @@ import { chipLinkClassName } from "@/components/ui/Chip";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { Notice } from "@/components/ui/Notice";
-import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
+import { inboxFocusOf, REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import { readReviewableJournalEntryIds } from "@/lib/journal/reviewable-count";
 import { readCounterpartyQueue } from "@/lib/journal/counterparty-review";
 import { queueBucket } from "@/lib/journal/counterparty-review-model";
@@ -66,21 +66,21 @@ export default async function InboxPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
   const filters = await searchParams;
-  // `?org=` is the one workspace param (lib/navigation/workspace-href.ts);
-  // `?outside=` is its older alias.
-  const outside = filters?.org ?? filters?.outside;
-  const unassignedOnly = filters?.coverage === "unassigned" && outside === undefined;
-  const focused = unassignedOnly || outside !== undefined;
-  const workspace = focused ? await getWorkspaceContext() : null;
-  const review = focused ? await getTranslations("companyModel.today") : null;
-  if (outside !== undefined && workspace && review) {
-    const target = workspace.workspaces.find((w) => w.kind === "organization" && w.id === outside);
+  // `?org=X` = THIS organization's inbox (the link's workspace,
+  // lib/navigation/workspace-href.ts); `?outside=X` = entries from
+  // organizations OTHER than X. Both were made while X was active, so both
+  // say so when it no longer is; only `outside` narrows the list.
+  const { outside, bound, unassignedOnly, focused } = inboxFocusOf(filters);
+  const workspace = focused || bound !== undefined ? await getWorkspaceContext() : null;
+  const review = focused || bound !== undefined ? await getTranslations("companyModel.today") : null;
+  if (bound !== undefined && workspace && review) {
+    const target = workspace.workspaces.find((w) => w.kind === "organization" && w.id === bound);
     if (!target || target.id !== workspace.activeWorkspaceId) {
       const labels = await workspaceNoticeLabels();
+      const title = <h1>{review(focused ? "otherPending" : "reviewTitle")}</h1>;
       return target
-        ? <WorkspaceChangedNotice state="changed" organizationId={target.id} labels={labels}
-            title={<h1>{review("otherPending")}</h1>} />
-        : <WorkspaceChangedNotice state="unavailable" labels={labels} title={<h1>{review("otherPending")}</h1>}
+        ? <WorkspaceChangedNotice state="changed" organizationId={target.id} labels={labels} title={title} />
+        : <WorkspaceChangedNotice state="unavailable" labels={labels} title={title}
             unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;
     }
   }
@@ -274,7 +274,7 @@ export default async function InboxPage({
     });
   }
 
-  if (workspace && review) {
+  if (focused && workspace && review) {
     const names = new Map(workspace.workspaces.filter((w) => w.kind === "organization").map((w) => [w.id, w.name]));
     return (
       <section className="flex flex-col gap-4" data-testid="outside-organization-queue">

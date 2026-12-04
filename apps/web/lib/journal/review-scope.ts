@@ -90,3 +90,27 @@ export function groupByOrganization<
       rows: own,
     }));
 }
+
+type InboxParam = string | string[] | undefined;
+
+/**
+ * How the detailed inbox reads its address (owner 2026-12-04):
+ *  - `?outside=X`: the entries from organizations OTHER than X (X active);
+ *  - `?org=X`: THIS organization's inbox — the one workspace param
+ *    (lib/navigation/workspace-href.ts). It only binds the link to X; it never
+ *    narrows the list to "other organizations";
+ *  - `?coverage=unassigned`: entries whose organization cannot be read.
+ * `bound` is the workspace the link was made in (both `outside` and `org`
+ * were made while it was active), compared with the active one on arrival.
+ */
+export function inboxFocusOf(filters: { org?: InboxParam; outside?: InboxParam; coverage?: string } | undefined): {
+  readonly outside: InboxParam;
+  readonly bound: InboxParam;
+  readonly unassignedOnly: boolean;
+  readonly focused: boolean;
+} {
+  const outside = filters?.outside;
+  const bound = outside ?? filters?.org;
+  const unassignedOnly = filters?.coverage === "unassigned" && outside === undefined;
+  return { outside, bound, unassignedOnly, focused: unassignedOnly || outside !== undefined };
+}

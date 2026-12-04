@@ -9,11 +9,14 @@ import {
   WORKSPACE_PARAM,
   WORKSPACE_PARAM_ALIASES,
   dashboardPathOf,
+  isOrganizationScopedDestination,
   linkedWorkspaceOf,
   linkedWorkspaceState,
   pageHandlesWorkspaceParam,
   workspaceHref,
+  workspaceLinkHref,
 } from "@/lib/navigation/workspace-href";
+import { inboxFocusOf } from "@/lib/journal/review-scope";
 import { accountPlanHref } from "@/lib/navigation/account-plan-href";
 import { learnerInviteHref, workerInviteHref } from "@/lib/navigation/work-areas";
 import { SPINE_SIGNALS, buildSpineNotifications, type SpineCounts } from "@/lib/notifications/spine-signals";
@@ -111,6 +114,19 @@ describe("one destination guard", () => {
     expect(guard).toContain("<WorkspaceChangedNotice");
   });
 
+  it("compares with the active workspace read for THIS navigation, not the kept layout's copy", () => {
+    const guard = code(join(WEB, "components/app/organization/workspace-link-guard.tsx"));
+    // The layout survives client navigation: the guard re-reads per navigation.
+    expect(guard).toContain("readActiveWorkspaceIdAction()");
+    expect(guard).toContain("}, [navigation, activeWorkspaceId]);");
+    expect(guard).toContain("linkedWorkspaceState(linked, workspaces, current.active)");
+    // Until this navigation's read answers, nothing is compared.
+    expect(guard).toContain("if (!navigation || current?.navigation !== navigation) return null;");
+    expect(guard).not.toContain("linkedWorkspaceState(linkedWorkspaceOf(params), workspaces, activeWorkspaceId)");
+    // The read goes through the ONE resolver.
+    expect(read("lib/company/active-workspace-read-action.ts")).toContain("await getWorkspaceContext()");
+  });
+
   it("pages that answer the param themselves are skipped, so the notice never shows twice", () => {
     const none = new URLSearchParams();
     expect(pageHandlesWorkspaceParam("/dashboard/account", none)).toBe(true);
@@ -136,6 +152,23 @@ describe("one destination guard", () => {
     expect(unhandled).toEqual([]);
   });
 
+  it("the inbox reads `org` as THIS organization, never as `outside` (other organizations)", () => {
+    // `org`: bound to the workspace, the full inbox, no "other organizations" filter.
+    expect(inboxFocusOf({ org: ORG })).toEqual({ outside: undefined, bound: ORG, unassignedOnly: false, focused: false });
+    // `outside`: entries from organizations other than X, bound to X.
+    expect(inboxFocusOf({ outside: ORG })).toEqual({ outside: ORG, bound: ORG, unassignedOnly: false, focused: true });
+    // An `outside` link that a producer also bound keeps its own meaning.
+    expect(inboxFocusOf({ outside: ORG, org: ORG })).toMatchObject({ outside: ORG, focused: true });
+    expect(inboxFocusOf({ coverage: "unassigned", org: ORG })).toMatchObject({ unassignedOnly: true, focused: true, bound: ORG });
+    expect(inboxFocusOf(undefined)).toEqual({ outside: undefined, bound: undefined, unassignedOnly: false, focused: false });
+    const page = code(join(WEB, "app/[locale]/dashboard/inbox/page.tsx"));
+    expect(page).not.toMatch(/filters\?\.org \?\? filters\?\.outside/);
+    expect(page).toContain("inboxFocusOf(filters)");
+    // The opening brief's review door opens THIS organization's inbox.
+    expect(workspaceLinkHref("/dashboard/inbox", ORG)).toBe(`/dashboard/inbox?org=${ORG}`);
+    expect(inboxFocusOf(Object.fromEntries(new URLSearchParams(`org=${ORG}`)))).toMatchObject({ focused: false, outside: undefined });
+  });
+
   it("the hand-copied notice blocks are one shared component", () => {
     for (const page of [
       "app/[locale]/dashboard/company/people/page.tsx",
@@ -156,14 +189,56 @@ describe("producers bind the workspace their count was read in", () => {
     const src = read("lib/conversation/opening-brief.ts");
     const employer = src.slice(src.indexOf("export async function loadEmployerOpeningBrief"));
     expect(employer).not.toMatch(/addChip\("link:/);
-    expect(employer).toContain("addChip(`link:${workspaceHref(path, linkWorkspaceId)}`, label)");
+    expect(employer).toContain("addChip(`link:${workspaceLinkHref(path, linkWorkspaceId)}`, label)");
     expect(employer).toContain("addChip(`link:${learnerInviteHref(ws.organizationId)}`");
   });
 
-  it("every chat link chip opens with the conversation's workspace", () => {
+  it("a chat link chip binds only an organization destination", () => {
     const chat = read("components/app/conversation/chat/conversation-chat.tsx");
-    expect(chat).toContain("router.push(workspaceHref(chip.id.slice(5), expectedWorkspaceId)");
+    expect(chat).toContain("router.push(workspaceLinkHref(chip.id.slice(5), expectedWorkspaceId)");
     expect(chat).not.toMatch(/router\.push\(chip\.id\.slice\(5\)/);
+    expect(chat).not.toMatch(/router\.push\(workspaceHref\(/);
+  });
+
+  it("personal destinations stay bare; organization ones name the workspace (one shared list)", () => {
+    for (const personal of [
+      "/dashboard/account#lmc",
+      "/dashboard/account",
+      "/dashboard/profile#profile-edit",
+      "/dashboard/journal#journal-entries",
+      "/dashboard/cv",
+      "/dashboard/settings",
+      "/dashboard/documents",
+      "/dashboard/opportunities#opportunities-saved",
+      "/dashboard/network?area=requests",
+      "/dashboard/start/company?new=1",
+      "/dashboard",
+    ]) {
+      expect(isOrganizationScopedDestination(personal), personal).toBe(false);
+      expect(workspaceLinkHref(personal, ORG), personal).toBe(personal);
+    }
+    for (const scoped of [
+      "/dashboard/absences",
+      "/dashboard/bookings",
+      "/dashboard/inbox",
+      "/dashboard/inbox/quick",
+      "/dashboard/learning",
+      "/dashboard/communication",
+      "/dashboard/company/people#people-import-section",
+      "/dashboard/company",
+      "/dashboard/projects/abc",
+      "/dashboard/planning?section=timesheets",
+      "/dashboard/network?invite=1&type=join_as_employee",
+    ]) {
+      expect(isOrganizationScopedDestination(scoped), scoped).toBe(true);
+      expect(workspaceLinkHref(scoped, ORG), scoped).toBe(workspaceHref(scoped, ORG));
+    }
+    expect(workspaceLinkHref("/dashboard/absences", "personal")).toBe("/dashboard/absences");
+    // The opening brief uses the SAME binding, and every door it binds is the organization's.
+    const brief = read("lib/conversation/opening-brief.ts");
+    const doors = [...brief.matchAll(/addLink\("([^"]+)"/g)].map((m) => m[1]!);
+    expect(doors.length).toBeGreaterThan(0);
+    for (const door of doors) expect(isOrganizationScopedDestination(door), door).toBe(true);
   });
 
   it("org-scoped spine signals name the workspace; personal ones stay bare", () => {
@@ -204,7 +279,9 @@ describe("producers bind the workspace their count was read in", () => {
     expect(emitters).toContain("...(facts.organizationId ? { organizationId: facts.organizationId } : {}),");
     expect(read("lib/agency/bridge-actions.ts")).toContain("organizationId: needRow?.organization_id ?? null,");
     expect(read("lib/company/team-offer.ts")).toContain('offerNotificationOrganization(ctx.supabase, "team_demand_offers", "team_org_id", input.offerId)');
-    expect(read("lib/opportunities/interest.ts")).toContain("...(typeof visibleRow.organization_id === \"string\" ? { organizationId: visibleRow.organization_id } : {}),");
+    // The board row never carries organization_id and the worker may not read
+    // the need's row: no dead branch pretends to bind it (SQL follow-up).
+    expect(code(join(WEB, "lib/opportunities/interest.ts"))).not.toContain("visibleRow.organization_id");
   });
 
   it("an offer or interest notice for another membership says so, never 'needs migration'", () => {
@@ -260,7 +337,10 @@ describe("active-workspace writers refuse a stale screen", () => {
 
   it("the historical consolidation write is bound to the displayed workspace", () => {
     expect(read("lib/projects/historical-consolidation-actions.ts")).toContain("await refuseStaleWorkspace(displayedWorkspaceOf(form));");
-    expect(read("components/app/historical-consolidation-apply-form.tsx")).toContain("<DisplayedWorkspaceField />");
+    // The workspace the Projects page read the proposal in, not the cached shell's.
+    expect(read("components/app/historical-consolidation-apply-form.tsx")).toContain("<DisplayedWorkspaceField workspaceId={workspaceId} />");
+    expect(read("components/app/historical-consolidation-panel.tsx")).toContain("workspaceId={workspaceId}");
+    expect(read("app/[locale]/dashboard/projects/page.tsx")).toContain("workspaceId={workspace.activeWorkspaceId}");
   });
 
   it("the allow-list holds no stale entry", () => {

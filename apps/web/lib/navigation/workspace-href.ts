@@ -19,9 +19,12 @@ import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
 export const WORKSPACE_PARAM = "org" as const;
 
 /**
- * Older spellings of the same idea, read as aliases of `org` (never emitted by
- * new code): the review inbox's `?outside=` and the people / quick review
- * pages' `?organization=` (lib/journal/review-scope.ts).
+ * Older params whose VALUE is also the workspace the link was made in (never
+ * emitted by new code), read only to compare it with the active workspace:
+ * the people / quick review pages' `?organization=` and the review inbox's
+ * `?outside=` (lib/journal/review-scope.ts). Their MEANING stays the page's
+ * own: `org` never means `outside` ("other organizations than X") — the inbox
+ * reads them apart (`inboxFocusOf`).
  */
 export const WORKSPACE_PARAM_ALIASES = ["organization", "outside"] as const;
 
@@ -74,6 +77,47 @@ export function workspaceHref(path: string, workspaceId: string | null | undefin
   if (params.has(WORKSPACE_PARAM)) return path;
   params.append(WORKSPACE_PARAM, workspaceId);
   return `${pathname}?${params.toString()}${hash}`;
+}
+
+/**
+ * WHICH DESTINATIONS ARE THE ORGANIZATION'S (explicit allow-list). A link a
+ * conversation or brief makes is bound only when it opens one of these;
+ * everything else is the PERSON's own (their account and LMC balance
+ * `/dashboard/account#lmc`, profile, CV, journal, documents, settings,
+ * opportunities, listings…) and stays bare, so a personal link never says
+ * "your workspace changed". `/dashboard/network` is the organization's only
+ * for an invite (`invite=1`); its other areas are the person's network.
+ * Keyed by the path relative to `/<locale>`, without query or hash.
+ */
+const ORGANIZATION_SCOPED_DESTINATIONS: readonly RegExp[] = [
+  /^\/dashboard\/company(\/|$)/,
+  /^\/dashboard\/absences$/,
+  /^\/dashboard\/bookings$/,
+  /^\/dashboard\/inbox(\/quick)?$/,
+  /^\/dashboard\/learning$/,
+  /^\/dashboard\/communication$/,
+  /^\/dashboard\/projects(\/|$)/,
+  /^\/dashboard\/planning$/,
+];
+
+export function isOrganizationScopedDestination(href: string): boolean {
+  const hashAt = href.indexOf("#");
+  const beforeHash = hashAt === -1 ? href : href.slice(0, hashAt);
+  const queryAt = beforeHash.indexOf("?");
+  const pathname = (queryAt === -1 ? beforeHash : beforeHash.slice(0, queryAt)).replace(/\/+$/, "");
+  if (pathname === "/dashboard/network") {
+    return new URLSearchParams(queryAt === -1 ? "" : beforeHash.slice(queryAt + 1)).get("invite") === "1";
+  }
+  return ORGANIZATION_SCOPED_DESTINATIONS.some((pattern) => pattern.test(pathname));
+}
+
+/**
+ * The ONE binding for links a conversation or the opening brief makes: an
+ * organization destination names `workspaceId` ({@link workspaceHref}); a
+ * personal destination is returned unchanged.
+ */
+export function workspaceLinkHref(href: string, workspaceId: string | null | undefined): string {
+  return isOrganizationScopedDestination(href) ? workspaceHref(href, workspaceId) : href;
 }
 
 /** The workspace a destination was opened for: `org`, else an alias. */

@@ -149,7 +149,7 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { NEED_DOOR_HREF } from "@/lib/company/need-door";
 import type { BaseIdentity } from "@/lib/config/roles";
 import { useRouter } from "@/lib/i18n/navigation";
-import { workspaceHref } from "@/lib/navigation/workspace-href";
+import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import {
   classifyIntent,
   fold,
@@ -6312,11 +6312,12 @@ export function ConversationChat({
           } else if (chip.id.startsWith("link:")) {
             // Contextual navigation to a REAL canonical surface (rebuild W4)
             // — the chat routes to the one existing screen, it never grows a
-            // duplicate view of it. The link names the workspace this
-            // conversation was opened for (workspace-href.ts), so a switch in
-            // another tab is said on arrival instead of silently changing
-            // whose list the person sees.
-            router.push(workspaceHref(chip.id.slice(5), expectedWorkspaceId) as "/dashboard");
+            // duplicate view of it. An ORGANIZATION destination names the
+            // workspace this conversation was opened for (workspace-href.ts),
+            // so a switch in another tab is said on arrival instead of
+            // silently changing whose list the person sees; a personal one
+            // (account#lmc, profile, journal…) stays bare.
+            router.push(workspaceLinkHref(chip.id.slice(5), expectedWorkspaceId) as "/dashboard");
           }
       }
     },

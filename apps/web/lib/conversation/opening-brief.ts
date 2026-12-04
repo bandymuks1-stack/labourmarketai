@@ -22,7 +22,7 @@ import { getUnreadConversationCount } from "@/lib/communication/unread";
 import { getUnreadConversationIdsForOrganization } from "@/lib/communication/organization-scope";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
-import { workspaceHref } from "@/lib/navigation/workspace-href";
+import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { getPendingIncomingBookingCount } from "@/lib/booking/booking-actions";
 import { loadOwnRecentConfirmations } from "@/lib/journal/own-recent-confirmations";
@@ -399,7 +399,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
   } catch {
     /* unbound links — the destination reads the active workspace, as before */
   }
-  const addLink = (path: string, label: string) => addChip(`link:${workspaceHref(path, linkWorkspaceId)}`, label);
+  const addLink = (path: string, label: string) => addChip(`link:${workspaceLinkHref(path, linkWorkspaceId)}`, label);
 
   // 0 ── ATTENTION for the workspace's OTHER capabilities (owner contract
   // 2026-09-04 §4D: "client has not confirmed", "offer awaiting decision",

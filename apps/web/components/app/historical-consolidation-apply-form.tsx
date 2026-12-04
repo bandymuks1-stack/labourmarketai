@@ -15,10 +15,13 @@ import {
  */
 export function HistoricalConsolidationApplyForm({
   groupKey,
+  workspaceId,
   needsDecision,
   labels,
 }: {
   groupKey: string;
+  /** The workspace the Projects page read the proposal in (same render). */
+  workspaceId: string;
   needsDecision: boolean;
   labels: { apply: string; decide: string; pending: string; done: string; failed: string };
 }) {
@@ -29,7 +32,7 @@ export function HistoricalConsolidationApplyForm({
   return (
     <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="group" value={groupKey} />
-      <DisplayedWorkspaceField />
+      <DisplayedWorkspaceField workspaceId={workspaceId} />
       <span className="flex flex-wrap items-center gap-3">
         {needsDecision ? (
           <label className="inline-flex items-center gap-2 text-meta text-text-secondary">

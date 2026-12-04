@@ -1,11 +1,13 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import {
   WorkspaceChangedNotice,
   type WorkspaceNoticeLabels,
 } from "@/components/app/organization/workspace-changed-notice";
+import { readActiveWorkspaceIdAction } from "@/lib/company/active-workspace-read-action";
 import {
   dashboardPathOf,
   linkedWorkspaceOf,
@@ -23,8 +25,12 @@ import {
  * unavailable. Pages that answer the param themselves are skipped, so the
  * notice never shows twice.
  *
- * Layouts get no `searchParams`, hence a client component. It reads only the
- * memberships the layout already resolved; it grants nothing.
+ * Layouts get no `searchParams`, hence a client component. The layout is
+ * KEPT across client navigation, so its `activeWorkspaceId` can predate a
+ * switch made elsewhere: the guard reads the active workspace again for each
+ * navigation that carries a workspace (`readActiveWorkspaceIdAction`, the one
+ * resolver) and compares with that. The layout's copy is only the fallback
+ * when that read fails. It grants nothing.
  */
 export function WorkspaceLinkGuard({
   workspaces,
@@ -38,8 +44,33 @@ export function WorkspaceLinkGuard({
   const pathname = usePathname();
   const params = useSearchParams();
   const path = dashboardPathOf(pathname ?? "");
-  if (!path || pageHandlesWorkspaceParam(path, params)) return null;
-  const state = linkedWorkspaceState(linkedWorkspaceOf(params), workspaces, activeWorkspaceId);
+  const linked = linkedWorkspaceOf(params);
+  // One key per navigation that needs the comparison; null = nothing to check.
+  const navigation = path && linked && !pageHandlesWorkspaceParam(path, params)
+    ? `${pathname}?${params.toString()}`
+    : null;
+  const [current, setCurrent] = useState<{ readonly navigation: string; readonly active: string | null } | null>(null);
+
+  useEffect(() => {
+    if (!navigation) return;
+    let live = true;
+    readActiveWorkspaceIdAction().then(
+      (read) => {
+        if (live) setCurrent({ navigation, active: read.ok ? read.activeWorkspaceId : activeWorkspaceId });
+      },
+      () => {
+        if (live) setCurrent({ navigation, active: activeWorkspaceId });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [navigation, activeWorkspaceId]);
+
+  // Until this navigation's read answers, say nothing rather than compare
+  // with a layout value that may be stale.
+  if (!navigation || current?.navigation !== navigation) return null;
+  const state = linkedWorkspaceState(linked, workspaces, current.active);
   if (state.kind === "none") return null;
   return (
     <div className="mb-4" data-testid="workspace-link-guard">

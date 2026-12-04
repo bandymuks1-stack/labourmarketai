@@ -650,7 +650,10 @@ export default async function ProjectsPage({
 
       {/* Imported rows that are one object — the owner decides, group by group. */}
       {showArchived && employerCtx?.kind === "ok" && projectOrganizationAuthority({ role: employerCtx.role }).canGovern ? (
-        <HistoricalConsolidationPanel organizationId={employerCtx.organizationId} />
+        <HistoricalConsolidationPanel
+          organizationId={employerCtx.organizationId}
+          workspaceId={workspace.activeWorkspaceId}
+        />
       ) : null}
 
       {/* MAP — projects → teams → people; one click into each ARENA. */}
