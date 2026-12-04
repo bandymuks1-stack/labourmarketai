@@ -4287,6 +4287,15 @@
     "errors": {
       "userAlreadyRegistered": "Den här e-postadressen är redan registrerad. Logga in i stället.",
       "passwordTooShort": "Lösenordet är för kort (minst {min} tecken).",
+      "passwordRules": "Lösenordet måste innehålla minst ett av varje: {classes}.",
+      "passwordRulesWithLength": "Lösenordet måste ha minst {min} tecken och innehålla minst ett av varje: {classes}.",
+      "passwordPwned": "Lösenordet är känt från ett dataintrång. Välj ett annat.",
+      "passwordWeak": "Lösenordet är för svagt. Välj ett längre eller mindre förutsägbart.",
+      "passwordClassLower": "liten bokstav",
+      "passwordClassUpper": "versal",
+      "passwordClassLetter": "bokstav",
+      "passwordClassDigit": "siffra",
+      "passwordClassSymbol": "specialtecken (!@#$%)",
       "invalidCredentials": "Fel e-postadress eller lösenord.",
       "invalidEmail": "Ogiltigt e-postformat.",
       "rateLimited": "För många försök. Försök igen senare.",
@@ -4327,7 +4336,7 @@
       "email_label": "E-post",
       "email_placeholder": "namn@exempel.se",
       "password_label": "Lösenord",
-      "password_help": "Minst 8 tecken, 1 versal, 1 siffra, 1 specialtecken (!@#$%).",
+      "password_help": "Minst 8 tecken.",
       "confirm_password_label": "Bekräfta lösenord",
       "submit_label": "Registrera dig",
       "signing": "Skapar...",
@@ -4337,14 +4346,13 @@
       "error_email": "Ange en giltig e-postadress.",
       "error_password_short": "Lösenordet måste ha minst {min} tecken.",
       "error_password_mismatch": "Lösenorden stämmer inte överens.",
-      "error_password_uppercase": "Lösenordet måste innehålla en versal.",
-      "error_password_number": "Lösenordet måste innehålla en siffra.",
-      "error_password_special": "Lösenordet måste innehålla ett specialtecken.",
       "check_email_title": "Bekräfta din e-postadress",
       "check_email_body": "Vi har skickat en bekräftelselänk till {email}. Öppna den för att slutföra ditt konto. Om du inte ser den, kontrollera skräpposten – du kan be om en ny länk här.",
+      "check_email_body_unresolved": "Om en länk skickades finns den i din inkorg. Du kan skicka en till.",
       "resend_label": "Skicka länken igen",
       "resend_sent": "Skickat igen. Kontrollera inkorgen och skräppostmappen.",
       "resend_wait": "Du kan begära en ny länk om {seconds} s.",
+      "throttled_body": "En länk skickades nyss redan till den här adressen, kanske för ett annat nästa steg. Kolla din inkorg.",
       "invited_email_note": "Det här är adressen som din inbjudan skickades till.",
       "show_password": "Visa lösenord"
     },
@@ -4395,9 +4403,8 @@
       "submit_label": "Spara lösenord",
       "saving": "Sparar...",
       "invalid_title": "Länken är inte giltig",
-      "invalid_body": "Den här länken för lösenordsåterställning är ogiltig eller har gått ut.",
+      "invalid_body": "Länken är ogiltig eller har gått ut, eller så öppnades den i en annan webbläsare än den där du begärde den. Öppna den i den webbläsaren eller begär en ny länk här.",
       "request_new": "Begär en ny länk",
-      "error_password_short": "Lösenordet måste ha minst {min} tecken.",
       "error_password_mismatch": "Lösenorden stämmer inte överens.",
       "error_generic": "Något gick fel. Försök igen om en stund."
     },
@@ -9745,6 +9752,8 @@
       "againModeNote": "Detta öppnar samma förslag igen för samma arbetstagare med nya datum – arbetstagaren bestämmer på nytt. Inget är bokat förrän arbetstagaren godtar.",
       "afterSent": "Arbetstagaren har fått ditt förslag och kommer att godta eller avböja det. Du ser svaret under Bokningar, och du kan dra tillbaka förslaget fram till dess.",
       "rateLimited": "Gränsen för bokningsförslag är nådd (10 öppna, 30 per dag). Försök igen senare.",
+      "seePlan": "Din plan",
+      "opensInNewTab": "(öppnas i en ny flik)",
       "alreadyAccepted": "Arbetstagaren har redan accepterat detta förslag — överenskomna villkor skrivs inte över här. Kom överens om ändringar i samtalet.",
       "refusedNotReachable": "Den här personen kan inte få ett bokningsförslag härifrån — profilen är inte synlig för arbetsgivare och det finns ingen arbetsrelation med dig.",
       "refusedNeedClosed": "Den här förfrågan är stängd — öppna den igen innan du föreslår en bokning.",
@@ -9797,6 +9806,7 @@
     },
     "clash": {
       "acceptAnyway": "Jag vet att det överlappar — acceptera ändå",
+      "opensInNewTab": "(öppnas i en ny flik)",
       "stillStands": "Att acceptera tar inte bort överlappet. Båda bokningarna behåller sina datum, konflikten syns fortfarande i kalendern, och ditt val registreras.",
       "acknowledged": "Accepterad med känd överlappning. {count} befintlig(a) bokning(ar) överlappar fortfarande — inget avbokades eller doldes, och ditt val är registrerat.",
       "notRecordable": "De här datumen överlappar en bokning som du redan har accepterat, och överlappet kan inte registreras ännu, så du kan tacka nej till erbjudandet eller låta det stå öppet så att företaget kan ändra datumen."
@@ -11903,7 +11913,9 @@
       }
     },
     "day": {
-      "empty": "Inget den här dagen."
+      "empty": "Inget den här dagen.",
+      "focusMissing": "Bokningen du öppnade upptar inte längre den här dagen.",
+      "focusUnread": "Bokningarna kunde inte läsas in just nu, så bokningen du öppnade kan inte visas."
     },
     "year": {
       "hint": "Siffran anger hur många poster som infaller den månaden: bokningar, projekt, uppgifter, arbetsposter, ledighet och annat. En post som sträcker sig över flera månader räknas i var och en av dem.",
@@ -15682,6 +15694,7 @@
       "actionNothingToConfirm": "Det finns inget att bekräfta för det här behovet.",
       "actionReasonRequired": "Ett kort skäl krävs.",
       "actionNotAuthorized": "Du kan inte göra detta härifrån.",
+      "actionPlanLimit": "Bokning ingår inte i din plan. Du ser din plan i kontoinställningarna.",
       "bookingStart": "Start",
       "bookingEnd": "Förväntat slut",
       "bookingEndHint": "Lämna tomt för att boka en enskild dag – ett tomt slutdatum binder inte arbetstagaren efter startdatumet.",

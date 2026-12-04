@@ -4286,7 +4286,16 @@
     },
     "errors": {
       "userAlreadyRegistered": "Ten e-mail jest już zarejestrowany. Proszę się zalogować.",
-      "passwordTooShort": "Hasło jest za krótkie (co najmniej {min} znaków).",
+      "passwordTooShort": "Hasło jest za krótkie (co najmniej {min, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}).",
+      "passwordRules": "Hasło musi zawierać co najmniej po jednym znaku z każdej grupy: {classes}.",
+      "passwordRulesWithLength": "Hasło musi mieć co najmniej {min, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}} i zawierać co najmniej po jednym znaku z każdej grupy: {classes}.",
+      "passwordPwned": "To hasło pojawiło się w wycieku danych. Należy wybrać inne.",
+      "passwordWeak": "To hasło jest zbyt słabe. Należy wybrać dłuższe lub trudniejsze do odgadnięcia.",
+      "passwordClassLower": "mała litera",
+      "passwordClassUpper": "wielka litera",
+      "passwordClassLetter": "litera",
+      "passwordClassDigit": "cyfra",
+      "passwordClassSymbol": "znak specjalny (!@#$%)",
       "invalidCredentials": "Nieprawidłowy e-mail lub hasło.",
       "invalidEmail": "Nieprawidłowy format adresu e-mail.",
       "rateLimited": "Zbyt wiele prób. Proszę spróbować ponownie później.",
@@ -4327,7 +4336,7 @@
       "email_label": "E-mail",
       "email_placeholder": "name@example.com",
       "password_label": "Hasło",
-      "password_help": "Min. 8 znaków, 1 wielka litera, 1 cyfra, 1 znak specjalny (!@#$%).",
+      "password_help": "Min. 8 znaków.",
       "confirm_password_label": "Powtórz hasło",
       "submit_label": "Zarejestruj się",
       "signing": "Tworzenie...",
@@ -4337,14 +4346,13 @@
       "error_email": "Proszę podać prawidłowy adres e-mail.",
       "error_password_short": "Hasło musi mieć co najmniej {min} znaków.",
       "error_password_mismatch": "Hasła nie są takie same.",
-      "error_password_uppercase": "Hasło musi zawierać wielką literę.",
-      "error_password_number": "Hasło musi zawierać cyfrę.",
-      "error_password_special": "Hasło musi zawierać znak specjalny.",
       "check_email_title": "Proszę potwierdzić swój e-mail",
       "check_email_body": "Wysłaliśmy link potwierdzający na adres {email}. Proszę go otworzyć, aby dokończyć tworzenie konta. Jeśli go Państwo nie widzą, proszę sprawdzić folder spam — można też poprosić tutaj o nowy link.",
+      "check_email_body_unresolved": "Jeśli link został wysłany, jest w skrzynce odbiorczej. Można wysłać kolejny.",
       "resend_label": "Wyślij link ponownie",
       "resend_sent": "Wysłano ponownie. Proszę sprawdzić skrzynkę odbiorczą i folder spam.",
       "resend_wait": "O nowy link można poprosić za {seconds} s.",
+      "throttled_body": "Na ten adres przed chwilą wysłano już link, być może do innego kolejnego kroku. Sprawdź skrzynkę odbiorczą.",
       "invited_email_note": "To adres, na który wysłano zaproszenie.",
       "show_password": "Pokaż hasło"
     },
@@ -4395,9 +4403,8 @@
       "submit_label": "Zapisz hasło",
       "saving": "Zapisywanie...",
       "invalid_title": "Link nieprawidłowy",
-      "invalid_body": "Ten link do resetu hasła jest nieprawidłowy lub wygasł.",
+      "invalid_body": "Ten link jest nieprawidłowy lub wygasł albo został otwarty w innej przeglądarce niż ta, w której Państwo o niego poprosili. Proszę otworzyć go w tamtej przeglądarce lub poprosić tutaj o nowy link.",
       "request_new": "Poproś o nowy link",
-      "error_password_short": "Hasło musi mieć co najmniej {min} znaków.",
       "error_password_mismatch": "Hasła nie są takie same.",
       "error_generic": "Coś poszło nie tak. Proszę spróbować ponownie za chwilę."
     },
@@ -9745,6 +9752,8 @@
       "againModeNote": "To ponownie otwiera tę samą propozycję dla tego samego pracownika z nowymi datami — pracownik podejmuje decyzję ponownie. Nic nie jest zarezerwowane, dopóki nie zaakceptuje.",
       "afterSent": "Pracownik otrzymał Państwa propozycję i zaakceptuje ją lub odrzuci. Odpowiedź zobaczą Państwo w sekcji Rezerwacje, a do tego czasu mogą Państwo wycofać propozycję.",
       "rateLimited": "Osiągnięto limit propozycji rezerwacji (10 otwartych, 30 dziennie). Proszę spróbować ponownie później.",
+      "seePlan": "Państwa plan",
+      "opensInNewTab": "(otwiera się w nowej karcie)",
       "alreadyAccepted": "Pracownik już przyjął tę propozycję — uzgodnione warunki nie są tu nadpisywane. Zmiany ustalcie w rozmowie.",
       "refusedNotReachable": "Tej osobie nie można stąd zaproponować rezerwacji — nie udostępniła profilu pracodawcom i nie łączy jej z Państwem relacja zawodowa.",
       "refusedNeedClosed": "To zapotrzebowanie jest zamknięte — proszę otworzyć je ponownie, zanim zaproponują Państwo rezerwację.",
@@ -9797,6 +9806,7 @@
     },
     "clash": {
       "acceptAnyway": "Wiem, że się pokrywa — mimo to akceptuję",
+      "opensInNewTab": "(otwiera się w nowej karcie)",
       "stillStands": "Akceptacja nie usunie nakładania się. Obie rezerwacje zachowują swoje daty, konflikt pozostaje widoczny w kalendarzu, a Państwa decyzja zostaje zapisana.",
       "acknowledged": "Zaakceptowano ze znanym nakładaniem. Nadal koliduje rezerwacji: {count}. Nic nie zostało anulowane ani ukryte, a Państwa decyzja jest zapisana.",
       "notRecordable": "Te daty pokrywają się z już zaakceptowaną rezerwacją, a takiego nakładania się nie można jeszcze zapisać, więc mogą Państwo odrzucić tę ofertę albo zostawić ją otwartą, aby firma mogła zmienić daty."
@@ -11903,7 +11913,9 @@
       }
     },
     "day": {
-      "empty": "Nic tego dnia."
+      "empty": "Nic tego dnia.",
+      "focusMissing": "Otwarta rezerwacja nie zajmuje już tego dnia.",
+      "focusUnread": "Nie udało się teraz wczytać rezerwacji, więc otwartej rezerwacji nie można pokazać."
     },
     "year": {
       "hint": "Liczba pokazuje, ile pozycji przypada na ten miesiąc: rezerwacje, projekty, zadania, wpisy pracy, urlopy i inne. Pozycja obejmująca kilka miesięcy liczy się w każdym z nich.",
@@ -15682,6 +15694,7 @@
       "actionNothingToConfirm": "Nie ma nic do potwierdzenia w tej potrzebie.",
       "actionReasonRequired": "Wymagane jest krótkie uzasadnienie.",
       "actionNotAuthorized": "Nie mogą Państwo tego zrobić stąd.",
+      "actionPlanLimit": "Rezerwacje nie są objęte Państwa planem. Swój plan znajdą Państwo w ustawieniach konta.",
       "bookingStart": "Początek",
       "bookingEnd": "Przewidywany koniec",
       "bookingEndHint": "Można zostawić puste, aby zarezerwować pojedynczy dzień — pusty koniec nie zatrzymuje pracownika poza datą rozpoczęcia.",

@@ -320,6 +320,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read (list_my_referral_context_v1).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261201090000_referral_declared_context_to_profile_v1.sql",
+      // 2026-12-04 public job board pages on the index, then joins the page (search_public_vacancy_previews_v1).
+      // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261204120000_public_vacancy_board_page_on_index_v1.sql",
       // 2026-12-04 signup_completed once per account (#4001): BEFORE INSERT check + unique index on
       // pilot_events. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261204150000_signup_completed_once_per_account.sql",

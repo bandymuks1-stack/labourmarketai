@@ -15,6 +15,7 @@
  * they are never converted into hours. No prices, pay or invoices.
  */
 import type { EntryWorkTime } from "@/lib/journal/work-time";
+import { csvExportCell, csvSafeCell } from "@/lib/projects/operations-report";
 
 export const HOURS_EXPORT_PERIODS = ["week", "2weeks", "month"] as const;
 export type HoursExportPeriod = (typeof HOURS_EXPORT_PERIODS)[number];
@@ -138,12 +139,13 @@ export function summarizeHours(
   };
 }
 
+/** The ONE export cell rule (formula-injection guard + RFC-4180 quoting),
+ *  shared with the journal, timesheet, finance and project exports. Only a
+ *  numeric column (hours, day units, counts) may stay a plain signed number;
+ *  a text column (work, organization, project title) is always guarded, so a
+ *  title such as "-00042" stays text and is never turned into -42. */
 function csvCell(v: string | number): string {
-  const s = String(v);
-  // Formula-injection guard: a cell a spreadsheet would evaluate is quoted
-  // as text (the same rule the journal CSV applies).
-  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return typeof v === "number" ? csvExportCell(String(v)) : csvSafeCell(v);
 }
 
 export const HOURS_CSV_HEADER = [

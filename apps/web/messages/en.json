@@ -4287,6 +4287,15 @@
     "errors": {
       "userAlreadyRegistered": "This email is already registered. Sign in instead.",
       "passwordTooShort": "Password too short (at least {min} characters).",
+      "passwordRules": "The password must include at least one of each: {classes}.",
+      "passwordRulesWithLength": "The password must be at least {min} characters and include at least one of each: {classes}.",
+      "passwordPwned": "This password has appeared in a data breach. Choose a different one.",
+      "passwordWeak": "This password is too weak. Choose a longer or less predictable one.",
+      "passwordClassLower": "lowercase letter",
+      "passwordClassUpper": "uppercase letter",
+      "passwordClassLetter": "letter",
+      "passwordClassDigit": "number",
+      "passwordClassSymbol": "special character (!@#$%)",
       "invalidCredentials": "Incorrect email or password.",
       "invalidEmail": "Invalid email format.",
       "rateLimited": "Too many attempts. Please try again later.",
@@ -4327,7 +4336,7 @@
       "email_label": "Email",
       "email_placeholder": "name@example.com",
       "password_label": "Password",
-      "password_help": "Min. 8 characters, 1 uppercase, 1 number, 1 special (!@#$%).",
+      "password_help": "Min. 8 characters.",
       "confirm_password_label": "Confirm password",
       "submit_label": "Sign up",
       "signing": "Creating...",
@@ -4337,14 +4346,13 @@
       "error_email": "Please enter a valid email address.",
       "error_password_short": "Password must be at least {min} characters.",
       "error_password_mismatch": "Passwords don't match.",
-      "error_password_uppercase": "Password must include an uppercase letter.",
-      "error_password_number": "Password must include a number.",
-      "error_password_special": "Password must include a special character.",
       "check_email_title": "Confirm your email",
       "check_email_body": "We sent a confirmation link to {email}. Open it to finish creating your account. If you don't see it, check your spam folder — you can ask for a new link here.",
+      "check_email_body_unresolved": "If a link was sent, it's in your inbox. You can send another.",
       "resend_label": "Send the link again",
       "resend_sent": "Sent again. Check your inbox and spam folder.",
       "resend_wait": "You can request another link in {seconds} s.",
+      "throttled_body": "A link was already sent to this address moments ago, possibly for a different next step. Check your inbox.",
       "invited_email_note": "This is the address your invitation was sent to.",
       "show_password": "Show password"
     },
@@ -4395,9 +4403,8 @@
       "submit_label": "Save password",
       "saving": "Saving...",
       "invalid_title": "Link not valid",
-      "invalid_body": "This password reset link is invalid or has expired.",
+      "invalid_body": "This link is invalid or has expired, or it was opened in a different browser from the one that requested it. Open it in that browser, or request a new link here.",
       "request_new": "Request a new link",
-      "error_password_short": "Password must be at least {min} characters.",
       "error_password_mismatch": "Passwords don't match.",
       "error_generic": "Something went wrong. Please try again shortly."
     },
@@ -9745,6 +9752,8 @@
       "againModeNote": "This re-opens the same proposal to the same worker with new dates — the worker decides again. Nothing is booked until the worker accepts.",
       "afterSent": "The worker received your proposal and will accept or decline it. You'll see the answer under Bookings, and you can withdraw the proposal until then.",
       "rateLimited": "Booking proposal limit reached (10 open, 30 per day). Try again later.",
+      "seePlan": "Your plan",
+      "opensInNewTab": "(opens in a new tab)",
       "alreadyAccepted": "The worker has already accepted this proposal — agreed terms are not rewritten here. Agree any changes in the conversation.",
       "refusedNotReachable": "This person can't be offered a booking from here — they haven't made their profile visible to employers and have no working relationship with you.",
       "refusedNeedClosed": "This need is closed — reopen it before proposing a booking.",
@@ -9797,6 +9806,7 @@
     },
     "clash": {
       "acceptAnyway": "I know it overlaps — accept anyway",
+      "opensInNewTab": "(opens in a new tab)",
       "stillStands": "Accepting will not remove the overlap. Both bookings keep their dates, the clash stays visible in your calendar, and it is recorded that you chose it.",
       "acknowledged": "Accepted with a known overlap. {count} existing booking(s) still clash — nothing was cancelled or hidden, and your decision is on file.",
       "notRecordable": "These dates overlap a booking you've already accepted, and that overlap can't be recorded yet, so you can decline this offer or leave it open for the company to change the dates."
@@ -11903,7 +11913,9 @@
       }
     },
     "day": {
-      "empty": "Nothing on this day."
+      "empty": "Nothing on this day.",
+      "focusMissing": "The booking you opened no longer blocks this day.",
+      "focusUnread": "Bookings could not be loaded right now, so the booking you opened cannot be shown."
     },
     "year": {
       "hint": "The number is how many items fall in that month: bookings, projects, tasks, work entries, leave and others. An item spanning several months counts in each of them.",
@@ -15682,6 +15694,7 @@
       "actionNothingToConfirm": "There is nothing to confirm on this need.",
       "actionReasonRequired": "A short reason is required.",
       "actionNotAuthorized": "You cannot do this from here.",
+      "actionPlanLimit": "Booking is not included in your plan. See your plan in the account settings.",
       "bookingStart": "Start",
       "bookingEnd": "Expected end",
       "bookingEndHint": "Leave empty to book a single day — an empty end does not hold the worker beyond the start date.",

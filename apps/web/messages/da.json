@@ -4282,6 +4282,15 @@
     "errors": {
       "userAlreadyRegistered": "Denne e-mail er allerede registreret. Log ind i stedet.",
       "passwordTooShort": "Adgangskoden er for kort (mindst {min} tegn).",
+      "passwordRules": "Adgangskoden skal indeholde mindst ét af hver: {classes}.",
+      "passwordRulesWithLength": "Adgangskoden skal være på mindst {min} tegn og indeholde mindst ét af hver: {classes}.",
+      "passwordPwned": "Denne adgangskode er kendt fra et datalæk. Vælg en anden.",
+      "passwordWeak": "Adgangskoden er for svag. Vælg en længere eller mindre forudsigelig.",
+      "passwordClassLower": "lille bogstav",
+      "passwordClassUpper": "stort bogstav",
+      "passwordClassLetter": "bogstav",
+      "passwordClassDigit": "tal",
+      "passwordClassSymbol": "specialtegn (!@#$%)",
       "invalidCredentials": "Forkert e-mail eller adgangskode.",
       "invalidEmail": "Ugyldigt e-mailformat.",
       "rateLimited": "For mange forsøg. Prøv igen senere.",
@@ -4322,7 +4331,7 @@
       "email_label": "E-mail",
       "email_placeholder": "navn@eksempel.dk",
       "password_label": "Adgangskode",
-      "password_help": "Mindst 8 tegn, 1 stort bogstav, 1 tal, 1 specialtegn (!@#$%).",
+      "password_help": "Mindst 8 tegn.",
       "confirm_password_label": "Bekræft adgangskode",
       "submit_label": "Tilmeld dig",
       "signing": "Opretter...",
@@ -4332,14 +4341,13 @@
       "error_email": "Indtast en gyldig e-mailadresse.",
       "error_password_short": "Adgangskoden skal være på mindst {min} tegn.",
       "error_password_mismatch": "Adgangskoderne stemmer ikke overens.",
-      "error_password_uppercase": "Adgangskoden skal indeholde et stort bogstav.",
-      "error_password_number": "Adgangskoden skal indeholde et tal.",
-      "error_password_special": "Adgangskoden skal indeholde et specialtegn.",
       "check_email_title": "Bekræft din e-mail",
       "check_email_body": "Vi har sendt et bekræftelseslink til {email}. Åbn det for at færdiggøre oprettelsen af din konto. Hvis du ikke kan se det, så tjek din spammappe — du kan bede om et nyt link her.",
+      "check_email_body_unresolved": "Hvis et link blev sendt, ligger det i din indbakke. Du kan sende et nyt.",
       "resend_label": "Send linket igen",
       "resend_sent": "Sendt igen. Tjek din indbakke og spammappe.",
       "resend_wait": "Du kan bede om et nyt link om {seconds} s.",
+      "throttled_body": "Der blev for et øjeblik siden allerede sendt et link til denne adresse, muligvis til et andet næste trin. Tjek din indbakke.",
       "invited_email_note": "Det er den adresse, din invitation blev sendt til.",
       "show_password": "Vis adgangskode"
     },
@@ -4390,9 +4398,8 @@
       "submit_label": "Gem adgangskode",
       "saving": "Gemmer...",
       "invalid_title": "Linket er ikke gyldigt",
-      "invalid_body": "Dette link til nulstilling af adgangskode er ugyldigt eller udløbet.",
+      "invalid_body": "Dette link er ugyldigt eller udløbet, eller det blev åbnet i en anden browser end den, hvor du bad om det. Åbn det i den browser, eller bed om et nyt link her.",
       "request_new": "Anmod om et nyt link",
-      "error_password_short": "Adgangskoden skal være på mindst {min} tegn.",
       "error_password_mismatch": "Adgangskoderne stemmer ikke overens.",
       "error_generic": "Noget gik galt. Prøv igen om lidt."
     },
@@ -9284,6 +9291,8 @@
       "againModeNote": "Dette genåbner det samme forslag til den samme arbejdstager med nye datoer — arbejdstageren beslutter igen. Intet er booket, før arbejdstageren accepterer.",
       "afterSent": "Arbejdstageren har modtaget dit forslag og vil acceptere eller afvise det. Du ser svaret under Bookinger; indtil da kan du trække forslaget tilbage.",
       "rateLimited": "Grænsen for bookingforslag er nået (10 åbne, 30 pr. dag). Prøv igen senere.",
+      "seePlan": "Dit abonnement",
+      "opensInNewTab": "(åbner i en ny fane)",
       "alreadyAccepted": "Medarbejderen har allerede accepteret dette forslag — aftalte vilkår overskrives ikke her. Aftal ændringer i samtalen.",
       "refusedNotReachable": "Denne person kan ikke få et bookingforslag herfra — profilen er ikke synlig for arbejdsgivere, og der er ingen arbejdsrelation med dig.",
       "refusedNeedClosed": "Dette behov er lukket — genåbn det, før du foreslår en booking.",
@@ -9336,6 +9345,7 @@
     },
     "clash": {
       "acceptAnyway": "Jeg ved, det overlapper — accepter alligevel",
+      "opensInNewTab": "(åbner i en ny fane)",
       "stillStands": "Accept fjerner ikke overlappet. Begge bookinger beholder deres datoer, konflikten forbliver synlig i din kalender, og dit valg registreres.",
       "acknowledged": "Accepteret med et kendt overlap. {count} eksisterende booking(er) overlapper stadig — intet blev aflyst eller skjult, og dit valg er registreret.",
       "notRecordable": "Disse datoer overlapper en booking, du allerede har accepteret, og overlappet kan endnu ikke registreres, så du kan afvise dette tilbud eller lade det stå åbent, så virksomheden kan ændre datoerne."
@@ -11442,7 +11452,9 @@
       }
     },
     "day": {
-      "empty": "Intet på denne dag."
+      "empty": "Intet på denne dag.",
+      "focusMissing": "Den booking, du åbnede, optager ikke længere denne dag.",
+      "focusUnread": "Bookingerne kunne ikke indlæses lige nu, så den booking, du åbnede, kan ikke vises."
     },
     "year": {
       "hint": "Tallet viser, hvor mange elementer der falder i den måned: bookinger, projekter, opgaver, journalposter, fravær og andet. Et element, der strækker sig over flere måneder, tælles med i hver af dem.",
@@ -15221,6 +15233,7 @@
       "actionNothingToConfirm": "Der er intet at bekræfte for dette behov.",
       "actionReasonRequired": "En kort begrundelse er påkrævet.",
       "actionNotAuthorized": "Du kan ikke gøre dette herfra.",
+      "actionPlanLimit": "Booking indgår ikke i dit abonnement. Se dit abonnement i kontoindstillingerne.",
       "bookingStart": "Start",
       "bookingEnd": "Forventet slut",
       "bookingEndHint": "Lad feltet være tomt for at booke en enkelt dag — en tom slutdato binder ikke arbejdstageren ud over startdatoen.",
