@@ -942,7 +942,7 @@
       "cta": "[EN] Start now",
       "eyebrow": "[EN] For workers",
       "screenshot": "[EN] Worker avatar flow",
-      "subcopy": "[EN] Build one profile, set your availability, and let real demand find you across borders — no recruiters in the middle.",
+      "subcopy": "[EN] One profile — real demand finds you across borders.",
       "title": "[EN] Your skills,",
       "titleAccent": "[EN] discoverable."
     },
@@ -1008,7 +1008,7 @@
     "eyebrow": "[EN] Pricing",
     "faq": [
       {
-        "q": "Miks on ainult üks tasuline plaan?",
+        "q": "Miks on praegu ainult üks tasuline plaan?",
         "a": "Iga organisatsioon — tööandja, personaliteenuse pakkuja, töövõtja või koolitaja — saab sama toote. Muutub vaid maht: 1 aktiivne ametikoht tasuta ja hinnaga 95 €/kuu pole aktiivsetel ametikohtadel kindlat piiri."
       },
       {
@@ -1044,7 +1044,7 @@
         "features": [
           "Aktiivsete ametikohtade arvul pole kindlat piiri",
           "Kõik Tasuta plaanist, tööskaalas",
-          "Üks plaan igat liiki organisatsioonile",
+          "Igat liiki organisatsioonile",
           "Projektitöö, aruanded ja CSV-eksport"
         ]
       },

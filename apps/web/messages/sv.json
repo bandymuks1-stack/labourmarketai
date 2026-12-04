@@ -5574,7 +5574,7 @@
       "eyebrow": "För arbetstagare",
       "title": "Hitta arbete",
       "titleAccent": "med en gratis profil.",
-      "subcopy": "Bygg en profil, ange din tillgänglighet och låt verklig efterfrågan hitta dig över gränserna.",
+      "subcopy": "En profil – verklig efterfrågan hittar dig över gränserna.",
       "benefits": [
         {
           "title": "En profil, alla marknader",
@@ -5767,7 +5767,7 @@
     "titleAccent": "satta rättvist.",
     "subcopyLive": "Priserna gäller. Aktivering sker i organisationskontot genom en säker Stripe-betalning; inget debiteras på den här sidan.",
     "subcopy": "Priserna är inte slutgiltiga, och fakturering startas aldrig åt dig på den här sidan. Nivåerna nedan beskriver omfattning; aktiveringen är manuell – hör av dig så bekräftar vi pris och omfattning med dig innan något startar.",
-    "subcopyConfirmed": "Registrering är gratis för personer och för organisationer, och det är gratis att publicera personalbehov. Det finns en betald plan, den visas nedan. Den kan ännu inte köpas online, och inget debiteras på den här sidan.",
+    "subcopyConfirmed": "Registrering är gratis för personer och för organisationer, och det är gratis att publicera personalbehov. Just nu erbjuds en betald plan, den visas nedan. Den kan ännu inte köpas online, och inget debiteras på den här sidan.",
     "trialNote": "En organisations första prenumeration börjar med en 14 dagars provperiod. Därefter debiteras kortet månadspriset, och du kan avsluta innan provperioden tar slut.",
     "planCta": "Gå med i väntelistan för den här planen",
     "featuresLabel": "Ingår",
@@ -5794,7 +5794,7 @@
         "features": [
           "Ingen fast gräns för aktiva positioner",
           "Allt i Gratis, i driftskala",
-          "En plan för alla typer av organisationer",
+          "För alla typer av organisationer",
           "Projektdrift, rapporter och CSV-export"
         ]
       },
@@ -5822,7 +5822,7 @@
     "faqTitle": "Vanliga frågor om priser",
     "faq": [
       {
-        "q": "Varför bara en betald plan?",
+        "q": "Varför bara en betald plan just nu?",
         "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Det som skiljer är omfattningen: 1 aktiv position gratis, och ingen fast gräns för aktiva positioner för 95 €/månad."
       },
       {
@@ -5855,7 +5855,7 @@
     "ctaStartFree": "Kom igång gratis i ditt organisationskonto",
     "ctaSubscribe": "Aktivera i ditt organisationskonto",
     "faqClosed": [
-      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt och samma enda betalda plan. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
+      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt och samma betalda plan som erbjuds just nu. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
       "Ja. Personer förblir kostnadsfria, och det är gratis att registrera en organisation och publicera dess personalbehov.",
       "Onlinebetalning är inte öppen för allmänheten ännu, så inget kan köpas här. Registrering och publicering av personalbehov är gratis.",
       "START-planen har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."

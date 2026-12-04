@@ -5574,7 +5574,7 @@
       "eyebrow": "Für Arbeitskräfte",
       "title": "Arbeit finden",
       "titleAccent": "mit einem kostenlosen Profil.",
-      "subcopy": "Erstellen Sie ein Profil, legen Sie Ihre Verfügbarkeit fest und lassen Sie sich von echter Nachfrage über Grenzen hinweg finden.",
+      "subcopy": "Ein Profil – echte Nachfrage findet Sie über Grenzen hinweg.",
       "benefits": [
         {
           "title": "Ein Profil, jeder Markt",
@@ -5767,7 +5767,7 @@
     "titleAccent": "fair angesetzt.",
     "subcopyLive": "Die Preise sind gültig. Die Aktivierung erfolgt im Organisationskonto über eine sichere Stripe-Zahlung; auf dieser Seite wird nichts abgebucht.",
     "subcopy": "Die Preise sind noch nicht endgültig, und die Abrechnung wird auf dieser Seite niemals für Sie gestartet. Die Stufen unten beschreiben den Umfang; die Aktivierung erfolgt manuell — melden Sie sich, und wir bestätigen Preis und Umfang mit Ihnen, bevor irgendetwas startet.",
-    "subcopyConfirmed": "Die Registrierung ist für Personen und für Organisationen kostenlos, und das Veröffentlichen von Personalbedarf ist kostenlos. Es gibt einen bezahlten Plan, er ist unten dargestellt. Er kann noch nicht online gekauft werden, und auf dieser Seite wird nichts belastet.",
+    "subcopyConfirmed": "Die Registrierung ist für Personen und für Organisationen kostenlos, und das Veröffentlichen von Personalbedarf ist kostenlos. Derzeit wird ein bezahlter Plan angeboten, er ist unten dargestellt. Er kann noch nicht online gekauft werden, und auf dieser Seite wird nichts belastet.",
     "trialNote": "Das erste Abonnement einer Organisation beginnt mit einer 14-tägigen Testphase. Danach wird Ihre Karte mit dem Monatspreis belastet; vor Ablauf können Sie kündigen.",
     "planCta": "Für diesen Plan auf die Warteliste",
     "featuresLabel": "Enthält",
@@ -5794,7 +5794,7 @@
         "features": [
           "Keine feste Obergrenze für aktive Positionen",
           "Alles aus Kostenlos, im Betriebsmaßstab",
-          "Ein Plan für jede Art von Organisation",
+          "Für jede Art von Organisation",
           "Projektbetrieb, Berichte und CSV-Export"
         ]
       },
@@ -5822,7 +5822,7 @@
     "faqTitle": "FAQ zu den Preisen",
     "faq": [
       {
-        "q": "Warum nur ein bezahlter Plan?",
+        "q": "Warum derzeit nur ein bezahlter Plan?",
         "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Nur der Umfang unterscheidet sich: 1 aktive Position kostenlos, für 95 €/Monat ohne feste Obergrenze für aktive Positionen."
       },
       {
@@ -5855,7 +5855,7 @@
     "ctaStartFree": "Kostenlos im Organisationskonto starten",
     "ctaSubscribe": "Im Organisationskonto aktivieren",
     "faqClosed": [
-      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt und denselben einen bezahlten Plan. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet.",
+      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt und denselben derzeit angebotenen bezahlten Plan. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet.",
       "Ja. Personen bleiben kostenlos, und die Registrierung einer Organisation sowie das Veröffentlichen ihres Personalbedarfs sind kostenlos.",
       "Die Online-Zahlung ist für die Öffentlichkeit noch nicht geöffnet, hier kann also nichts gekauft werden. Registrierung und das Veröffentlichen von Personalbedarf sind kostenlos.",
       "Der Plan „START“ hat keine feste Obergrenze für aktive Positionen. Die Online-Zahlung ist noch nicht geöffnet; eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."

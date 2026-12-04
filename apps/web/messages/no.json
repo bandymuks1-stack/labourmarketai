@@ -942,7 +942,7 @@
       "cta": "[EN] Start now",
       "eyebrow": "[EN] For workers",
       "screenshot": "[EN] Worker avatar flow",
-      "subcopy": "[EN] Build one profile, set your availability, and let real demand find you across borders — no recruiters in the middle.",
+      "subcopy": "[EN] One profile — real demand finds you across borders.",
       "title": "[EN] Your skills,",
       "titleAccent": "[EN] discoverable."
     },
@@ -1008,7 +1008,7 @@
     "eyebrow": "Priser",
     "faq": [
       {
-        "q": "Hvorfor bare én betalt plan?",
+        "q": "Hvorfor bare én betalt plan akkurat nå?",
         "a": "Hver organisasjon – arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder – får det samme produktet. Det som endres er omfanget: 1 aktiv stilling gratis, og ingen fast grense for aktive stillinger for 95 €/måned."
       },
       {
@@ -1044,7 +1044,7 @@
         "features": [
           "Ingen fast grense for aktive stillinger",
           "Alt i Gratis, i driftsskala",
-          "Én plan for alle typer organisasjoner",
+          "For alle typer organisasjoner",
           "Prosjektdrift, rapporter og CSV-eksport"
         ]
       },
