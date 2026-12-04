@@ -616,3 +616,145 @@ describe("a worker already on the assessed project is not a transfer candidate",
     expect(rc.unknownAvailabilityWorkerIds).toEqual(["w1"]);
   });
 });
+
+describe("review round 5: one worker per slot, every proven shortage counts", () => {
+  const projectEntry = entry({ id: "project:p1", source: "project", sourceId: "p1" });
+  const crew = requirement({
+    id: "project:p1#crew#concrete_worker",
+    entryId: "project:p1",
+    headcount: 1,
+  });
+  const supervisor = requirement({
+    id: "project:p1#supervisor",
+    entryId: "project:p1",
+    kind: "supervisor",
+    professionSlug: "foreman",
+    headcount: 1,
+    skills: [],
+  });
+  // On the assessed project already, fits the crew line AND can supervise.
+  const both = (id: string) =>
+    worker({
+      workerId: id,
+      professions: ["concrete_worker", "foreman"],
+      plannedCommitments: [{ startDate: "2026-08-01", endDate: "2026-08-30", projectId: "p1" }],
+    });
+
+  it("one worker qualifying for crew and supervisor covers one of the two slots", () => {
+    const a = assessCapacity([crew, supervisor], supply({ workers: [both("w1")] }), {
+      entries: [projectEntry],
+    });
+    const covered = a.requirements.reduce(
+      (n, r) => n + (r.headcountRequired - r.headcountGap.shortfall),
+      0,
+    );
+    expect(covered).toBe(1);
+    expect(a.totalHeadcountShortfall).toBe(1);
+    // The scarcer supervisor slot takes them; the crew line is short.
+    const sup = a.requirements.find((r) => r.requirementKind === "supervisor")!;
+    expect(sup.supervisorGap!.matchedWorkerIds).toEqual(["w1"]);
+    expect(a.requirements.find((r) => r.requirementKind === "crew")!.matchedWorkerIds).toEqual([]);
+  });
+
+  it("two such workers cover both slots; needs that do not overlap may share one worker", () => {
+    const two = assessCapacity([crew, supervisor], supply({ workers: [both("w1"), both("w2")] }), {
+      entries: [projectEntry],
+    });
+    expect(two.totalHeadcountShortfall).toBe(0);
+    const later = entry({ id: "demand:later", startDate: "2026-10-05", endDate: "2026-10-09" });
+    const apart = assessCapacity(
+      [crew, requirement({ id: "demand:later#crew", entryId: "demand:later", headcount: 1 })],
+      supply({ workers: [worker({ workerId: "w1" })] }),
+      { entries: [projectEntry, later] },
+    );
+    expect(apart.totalHeadcountShortfall).toBe(0);
+  });
+
+  it("a proven certificate shortage with a full crew still dates the risk and is critical", () => {
+    const entries = [entry()];
+    const assessment = assessCapacity(
+      [requirement({ headcount: 1, certificates: ["SCC certificate"] })],
+      supply({ workers: [worker({ certificates: [] })] }),
+      { entries },
+    );
+    expect(assessment.requirements[0].headcountGap.shortfall).toBe(0);
+    const timeline = buildGapTimeline(entries, assessment);
+    expect(timeline.riskDate).toBe("2026-08-05");
+    expect(timeline.buckets[0].riskLevel).toBe("critical");
+  });
+
+  it("an unknown-only certificate shortage stays ok and undated", () => {
+    const entries = [entry()];
+    const assessment = assessCapacity(
+      [requirement({ headcount: 1, certificates: ["SCC certificate"] })],
+      supply({ workers: [worker({ certificates: [], certificatesKnown: false })] }),
+      { entries },
+    );
+    const timeline = buildGapTimeline(entries, assessment);
+    expect(timeline.riskDate).toBeNull();
+    expect(timeline.buckets[0].riskLevel).toBe("ok");
+  });
+
+  it("the brigade chosen is the one that could cover the need with its unknown members", () => {
+    const assessment = assessCapacity(
+      [requirement({ headcount: 3, teamShape: "brigade" })],
+      supply({
+        workers: [
+          worker({ workerId: "a1", brigadeIds: ["b-a"] }),
+          worker({ workerId: "a2", brigadeIds: ["b-a"] }),
+          worker({ workerId: "z1", brigadeIds: ["b-z"] }),
+          worker({ workerId: "z2", availabilityStatus: null, brigadeIds: ["b-z"] }),
+          worker({ workerId: "z3", availabilityStatus: null, brigadeIds: ["b-z"] }),
+        ],
+        brigades: [
+          { brigadeId: "b-a", memberWorkerIds: ["a1", "a2"] },
+          { brigadeId: "b-z", memberWorkerIds: ["z1", "z2", "z3"] },
+        ],
+      }),
+      { entries: [entry()] },
+    );
+    const gap = assessment.requirements[0].brigadeGap!;
+    expect(gap.subject).toBe("b-z");
+    expect(gap.matchedWorkerIds).toEqual(["z1"]);
+    expect(gap.unknownWorkerIds).toEqual(["z2", "z3"]);
+    expect(recommendActions(assessment).some((a) => a.type === "form_brigade")).toBe(false);
+  });
+
+  it("on equal potential, the brigade with more confirmed members wins", () => {
+    const assessment = assessCapacity(
+      [requirement({ headcount: 2, teamShape: "brigade" })],
+      supply({
+        workers: [
+          worker({ workerId: "a1", availabilityStatus: null, brigadeIds: ["b-a"] }),
+          worker({ workerId: "a2", availabilityStatus: null, brigadeIds: ["b-a"] }),
+          worker({ workerId: "z1", brigadeIds: ["b-z"] }),
+          worker({ workerId: "z2", availabilityStatus: null, brigadeIds: ["b-z"] }),
+        ],
+        brigades: [
+          { brigadeId: "b-a", memberWorkerIds: ["a1", "a2"] },
+          { brigadeId: "b-z", memberWorkerIds: ["z1", "z2"] },
+        ],
+      }),
+      { entries: [entry()] },
+    );
+    expect(assessment.requirements[0].brigadeGap!.subject).toBe("b-z");
+  });
+
+  it("a fitting worker with unknown availability committed elsewhere is not a transfer candidate", () => {
+    const assessment = assessCapacity(
+      [requirement({ id: "project:p1#crew", entryId: "project:p1", headcount: 1, status: "confirmed" })],
+      supply({
+        workers: [
+          worker({
+            availabilityStatus: null,
+            plannedCommitments: [{ startDate: "2026-08-01", endDate: "2026-08-30", projectId: "p2" }],
+          }),
+        ],
+      }),
+      { entries: [projectEntry] },
+    );
+    const rc = assessment.requirements[0];
+    expect(rc.busyMatchedWorkerIds).toEqual([]);
+    expect(recommendActions(assessment).some((a) => a.type === "transfer_from_project")).toBe(false);
+  });
+});

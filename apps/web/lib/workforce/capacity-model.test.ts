@@ -765,7 +765,9 @@ describe("unknown capacity never hides a proven gap (review round 3)", () => {
     const a = assess([need], supply({ workers: [w] }));
     const r = a.requirements[0];
     expect(r.headcountGap.unknownWorkerIds).toEqual([]);
-    expect(r.busyMatchedWorkerIds).toEqual(["w-booked"]);
+    // Nor a transfer candidate: nobody recorded that they are available once
+    // released from the other work.
+    expect(r.busyMatchedWorkerIds).toEqual([]);
     const types = recommendActions(a).map((x) => x.type);
     expect(types).toContain("create_position");
     expect(types).toContain("engage_staffing_agency");

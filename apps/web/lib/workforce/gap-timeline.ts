@@ -18,7 +18,9 @@
  * bucket (a need cannot be at risk before it begins).
  *
  * Severity and riskDate use the PROVEN shortfall only: what stays short even
- * if every worker whose coverage is unknown covered it (`provenShortfall`).
+ * if every worker whose coverage is unknown covered it (`provenShortfall`),
+ * taken per requirement as the largest over headcount, certificate,
+ * supervisor and skill (`requirementProvenShortfall`).
  * A gap that is only unknown is never "critical" and never dates a risk; it
  * stays in the bucket's `shortfall` (what was read) and in the unknown
  * capacity count (SEP-7).
@@ -104,6 +106,18 @@ export function provenShortfall(g: {
   readonly unknownWorkerIds: readonly string[];
 }): number {
   return Math.max(0, g.shortfall - g.unknownWorkerIds.length);
+}
+
+/** A requirement's largest PROVEN shortage over the dimensions that can stop
+ *  the work: headcount, a certificate, supervision, a skill. A full crew
+ *  without the mandatory certificate is short, not ok. */
+export function requirementProvenShortfall(r: RequirementCapacity): number {
+  return Math.max(
+    provenShortfall(r.headcountGap),
+    ...r.certificateGaps.map(provenShortfall),
+    ...r.skillGaps.map(provenShortfall),
+    r.supervisorGap ? provenShortfall(r.supervisorGap) : 0,
+  );
 }
 
 function riskLevelFor(
@@ -201,8 +215,11 @@ export function buildGapTimeline(
       (s, r) => s + r.headcountGap.shortfall,
       0,
     );
+    // Severity and the risk date read the largest proven shortage of each
+    // requirement (headcount, certificate, supervisor, skill), not headcount
+    // alone: a proven certificate shortage with a full crew is still a risk.
     const proven = inBucket.reduce(
-      (s, r) => s + provenShortfall(r.headcountGap),
+      (s, r) => s + requirementProvenShortfall(r),
       0,
     );
     const missingSkills = [
@@ -226,7 +243,7 @@ export function buildGapTimeline(
       // A need cannot be at risk before it starts: clamp to the earliest
       // need start among the short requirements in this bucket.
       const shortStarts = inBucket
-        .filter((r) => provenShortfall(r.headcountGap) > 0)
+        .filter((r) => requirementProvenShortfall(r) > 0)
         .map((r) => r.needStartDate!)
         .sort();
       const earliestShortStart = shortStarts[0] ?? bucketStart;

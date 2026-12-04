@@ -27,6 +27,9 @@
  *   eligible   available AND free AND fit → counts toward headcount.
  *   busy-fit   fit + available but COMMITTED in the window — surfaced
  *              separately (transfer candidates), never counted as capacity.
+ *              Unknown availability is never a transfer candidate.
+ *   one slot   a worker fills at most one slot among requirements whose
+ *              windows overlap (`allocateSlots`): never crew AND supervisor.
  *
  * Eight gap types are computed per requirement — headcount, hours, skill,
  * certificate, language, supervisor, location, brigade — each with the
@@ -403,9 +406,10 @@ function assessRequirement(
     if (fit && available && free) eligible.push(w.workerId);
     else if (fit && available && !free) busyFit.push(w.workerId);
     // Availability status never recorded, but a known assignment already
-    // overlaps the window: busy on what was read, not unknown.
+    // overlaps the window: busy on what was read, not unknown capacity. Nor
+    // a transfer candidate: moving them only helps when they are known to
+    // be available once released, and nobody recorded that.
     else if (fit && availability === "unknown" && free) unknownAvailability.push(w.workerId);
-    else if (fit && availability === "unknown") busyFit.push(w.workerId);
     else if (
       availability !== "unavailable" &&
       free &&
@@ -594,6 +598,11 @@ function assessRequirement(
     // Members the headcount gap counts as UNKNOWN (fit or availability not
     // decidable) are unknown brigade capacity too — never a proven miss.
     const unknownSet = new Set([...unknownAvailability, ...unknownFit]);
+    // The best brigade is the one that COULD cover the most (confirmed +
+    // unknown members), then the one with more confirmed members: a brigade
+    // whose unknown members might complete it beats one that is proven short.
+    // "Form a brigade" then fires only when no brigade could potentially
+    // cover the need.
     let best: { brigadeId: string; members: string[]; unknown: string[] } | null =
       null;
     for (const b of [...brigades].sort((a, z) =>
@@ -601,11 +610,12 @@ function assessRequirement(
     )) {
       const members = b.memberWorkerIds.filter((id) => eligibleSet.has(id));
       const unknown = b.memberWorkerIds.filter((id) => unknownSet.has(id));
+      const potential = members.length + unknown.length;
+      const bestPotential = best ? best.members.length + best.unknown.length : -1;
       if (
         best === null ||
-        members.length > best.members.length ||
-        (members.length === best.members.length &&
-          unknown.length > best.unknown.length)
+        potential > bestPotential ||
+        (potential === bestPotential && members.length > best.members.length)
       ) {
         best = { brigadeId: b.brigadeId, members, unknown };
       }
@@ -644,6 +654,79 @@ function assessRequirement(
   };
 }
 
+interface SlotDemand {
+  readonly requirementId: string;
+  readonly kind: WorkforceRequirement["kind"];
+  readonly headcount: number;
+  readonly start: string | null;
+  readonly end: string | null;
+  /** Workers who can fill one of this requirement's slots. */
+  readonly candidates: readonly string[];
+}
+
+/** Two needs compete for the same people when their windows overlap. A need
+ *  without a window competes with everything (the cautious reading). */
+function windowsOverlap(a: SlotDemand, b: SlotDemand): boolean {
+  if (a.start === null || b.start === null) return true;
+  return rangesOverlapInclusive(
+    a.start,
+    a.end && a.end >= a.start ? a.end : a.start,
+    b.start,
+    b.end && b.end >= b.start ? b.end : b.start,
+  );
+}
+
+/**
+ * Greedy slot allocation across concurrent requirements. The scarcest
+ * requirement picks first (fewest spare candidates; a supervisor line before
+ * a crew line on a tie, since one missing supervisor can stop the site), and
+ * takes the candidates the fewest other concurrent requirements could use.
+ * Returns, per requirement, the workers ANOTHER overlapping requirement
+ * holds — those never count here. Surplus workers nobody needed stay
+ * available to every requirement.
+ */
+export function allocateSlots(
+  demands: readonly SlotDemand[],
+): Map<string, Set<string>> {
+  const order = [...demands].sort((a, z) => {
+    const slack = (a.candidates.length - a.headcount) - (z.candidates.length - z.headcount);
+    if (slack !== 0) return slack;
+    const sup = Number(z.kind === "supervisor") - Number(a.kind === "supervisor");
+    if (sup !== 0) return sup;
+    return a.requirementId < z.requirementId ? -1 : a.requirementId > z.requirementId ? 1 : 0;
+  });
+  const holder = new Map<string, SlotDemand[]>(); // worker → requirements holding them
+  const held = new Map<string, string[]>(); // requirement → workers it holds
+  for (const d of order) {
+    const taken = (id: string) =>
+      (holder.get(id) ?? []).some((other) => windowsOverlap(other, d));
+    const demandOn = new Map<string, number>();
+    for (const o of demands) {
+      if (o === d || !windowsOverlap(o, d)) continue;
+      for (const id of o.candidates) demandOn.set(id, (demandOn.get(id) ?? 0) + 1);
+    }
+    const free = d.candidates
+      .filter((id) => !taken(id))
+      .sort(
+        (a, z) =>
+          (demandOn.get(a) ?? 0) - (demandOn.get(z) ?? 0) || (a < z ? -1 : a > z ? 1 : 0),
+      );
+    const picked = free.slice(0, Math.max(0, d.headcount));
+    held.set(d.requirementId, picked);
+    for (const id of picked) holder.set(id, [...(holder.get(id) ?? []), d]);
+  }
+  const out = new Map<string, Set<string>>();
+  for (const d of demands) {
+    const elsewhere = new Set<string>();
+    for (const o of demands) {
+      if (o === d || !windowsOverlap(o, d)) continue;
+      for (const id of held.get(o.requirementId) ?? []) elsewhere.add(id);
+    }
+    out.set(d.requirementId, elsewhere);
+  }
+  return out;
+}
+
 /**
  * Assess every non-rejected requirement against the supply. Rejected lines
  * are excluded (a human said no); everything else — including unconfirmed
@@ -674,17 +757,45 @@ export function assessCapacity(
     });
   }
 
-  const assessed = requirements
-    .filter((r) => r.status !== "rejected")
-    .map((r) =>
-      assessRequirement(
-        r,
-        supply.workers,
-        commitmentsByWorker,
-        supply.brigades,
-        entriesById.get(r.entryId),
-      ),
+  const active = requirements.filter((r) => r.status !== "rejected");
+  const assessOne = (
+    r: WorkforceRequirement,
+    workers: readonly WorkerCapacityInput[],
+  ) =>
+    assessRequirement(
+      r,
+      workers,
+      commitmentsByWorker,
+      supply.brigades,
+      entriesById.get(r.entryId),
     );
+
+  // ONE WORKER, ONE SLOT PER WINDOW. Each requirement on its own would count
+  // the same free worker (a project's own assignee is free for every line of
+  // that project): crew AND supervisor covered by one person. A first pass
+  // finds each requirement's candidates; `allocateSlots` hands each worker to
+  // at most one of the requirements whose windows overlap; the second pass
+  // assesses each requirement without the workers held by another one.
+  const firstPass = active.map((r) => assessOne(r, supply.workers));
+  const claimedElsewhere = allocateSlots(
+    firstPass.map((rc) => ({
+      requirementId: rc.requirementId,
+      kind: rc.requirementKind,
+      headcount: rc.headcountRequired,
+      start: rc.needStartDate,
+      end: rc.needEndDate,
+      // A supervisor line's slots are filled by people who can supervise.
+      candidates: rc.supervisorGap?.matchedWorkerIds ?? rc.matchedWorkerIds,
+    })),
+  );
+  const assessed = active.map((r, i) => {
+    const held = claimedElsewhere.get(r.id);
+    if (!held || held.size === 0) return firstPass[i];
+    return assessOne(
+      r,
+      supply.workers.filter((w) => !held.has(w.workerId)),
+    );
+  });
 
   return {
     requirements: assessed,
