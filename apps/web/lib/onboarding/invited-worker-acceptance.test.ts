@@ -246,19 +246,40 @@ describe("a LAPSED link accepts only its OWN invitation, never another one (revi
     });
   }
 
-  it("the link's own invitation, registered in time, is asked for BY ID and accepted by id", async () => {
+  it("the link's own invitation, registered in time, is asked for BY ID and accepted BY ITS TOKEN (review round 7)", async () => {
     lapsedPreview();
     record.mockResolvedValue({ decision: null, invitationId: "own" });
     rpc.mockResolvedValue({ data: true, error: null });
-    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    acceptByToken.mockResolvedValue({ status: "ok", outcome: "accepted" });
     const invited = await resolveInvitedWorkerContext(NEXT);
     expect(rpc).toHaveBeenCalledWith("invitation_registered_in_time_v1", { p_invitation_id: "own" });
     // Never searched for in the capped list (review P2).
     expect(listMine).not.toHaveBeenCalled();
-    expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: "own", workerImplied: true });
+    expect(invited).toMatchObject({
+      inviteToken: null,
+      addressedInvitationId: "own",
+      lapsedLinkToken: TOKEN,
+      workerImplied: true,
+    });
     await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" });
-    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "own" }));
-    expect(acceptByToken).not.toHaveBeenCalled();
+    // The token door re-checks the token hash under the row lock: never the id.
+    expect(acceptByToken).toHaveBeenCalledWith(expect.objectContaining({ token: TOKEN, noticeSurface: "onboarding" }));
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+
+  it("a token rotated between the preview and the accept: the token door answers not_found, nothing by id (review round 7)", async () => {
+    lapsedPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "own" });
+    rpc.mockResolvedValue({ data: true, error: null });
+    acceptByToken.mockResolvedValue({ status: "ok", outcome: "not_found" });
+    const invited = await resolveInvitedWorkerContext(NEXT);
+    const r = await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" });
+    expect(r).toEqual({ kind: "failed", reason: "not_found" });
+    expect(acceptById).not.toHaveBeenCalled();
+    expect(funnel).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ errorCode: "not_found", metadata: expect.objectContaining({ step: "token" }) }),
+    );
   });
 
   it("partner A's lapsed link with partner B's live referral: nothing is accepted, B is not substituted", async () => {
@@ -337,17 +358,28 @@ describe("a SIGN-IN from a specific link considers only that link (review round 
     expect(listMine).not.toHaveBeenCalled();
   });
 
-  it("expired link A, registered in time: only A is accepted, by id", async () => {
+  it("expired link A, registered in time: only A is accepted, BY ITS TOKEN (review round 7)", async () => {
     lapsedPreview();
     record.mockResolvedValue({ decision: null, invitationId: "own-a" });
     rpc.mockResolvedValue({ data: true, error: null });
     mine([{ id: "b", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z" }]);
-    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    acceptByToken.mockResolvedValue({ status: "ok", outcome: "accepted" });
     const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT);
     expect(r.kind).toBe("accepted");
-    expect(acceptById).toHaveBeenCalledTimes(1);
-    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "own-a" }));
+    expect(acceptByToken).toHaveBeenCalledTimes(1);
+    expect(acceptByToken).toHaveBeenCalledWith(expect.objectContaining({ token: TOKEN }));
+    expect(acceptById).not.toHaveBeenCalled();
     expect(listMine).not.toHaveBeenCalled();
+  });
+
+  it("expired link A, token rotated by a renewal since the preview: the sign-in accepts nothing (review round 7)", async () => {
+    lapsedPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "own-a" });
+    rpc.mockResolvedValue({ data: true, error: null });
+    acceptByToken.mockResolvedValue({ status: "ok", outcome: "not_found" });
+    const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT);
+    expect(r).toEqual({ kind: "failed", reason: "not_found" });
+    expect(acceptById).not.toHaveBeenCalled();
   });
 
   it("a LIVE link accepts nothing at sign-in (its page has the button), and B is not taken either", async () => {

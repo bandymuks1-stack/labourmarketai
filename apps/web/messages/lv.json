@@ -8486,5 +8486,17 @@
       "countryLabel": "Valsts",
       "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
     }
+  },
+  "network": {
+    "incoming": {
+      "notices": {
+        "same_partner_already_accepted": "Jūs jau esat pieņēmuši šī partnera ieteikumu."
+      }
+    },
+    "invitePage": {
+      "notices": {
+        "same_partner_already_accepted": "Jūs jau esat pieņēmuši šī partnera ieteikumu."
+      }
+    }
   }
 }

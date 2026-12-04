@@ -46,7 +46,11 @@
 --         every writer does `on conflict do nothing`; the mailbox proof);
 --       - ONLY for a consumer Google address (@gmail.com / @googlemail.com):
 --         the creation of the account's FIRST identity, a Google identity
---         carrying exactly that address, verified (review round 5).
+--         carrying exactly that address, verified (review round 5) - and ONLY
+--         when the account was created on/after the invitation was created
+--         (review round 7: a MISTYPED Gmail address that did not exist at
+--         send time can later be adopted by an older Google account; an
+--         account that existed before the invitation needs the mailbox proof).
 --     The signup (e-mail) identity is NOT a proof (review round 4): it is
 --     created at registration, before the address is confirmed, so a person
 --     who registered before the lapse and first proved the address after it
@@ -61,12 +65,17 @@
 --     existing or previously used address"; an old one "will remain as your
 --     alternate email and no one else can use it. Even if you delete your
 --     Google Account, no one can use your old Google Account email").
---     A RENAME of the Google account to a NEW gmail.com address after the
---     lapse (review round 6) cannot meet an invitation sent before it: the new
---     address must never have existed, so no invitation was ever delivered to
---     it and no other person ever held it - the only person who can ever hold
---     it is this caller. An invitation sent to an address that already existed
---     was sent to its one lifetime holder, the same person. No reliable
+--     A RENAME of a Google account to a NEW gmail.com address (review rounds
+--     6 and 7): the new address never existed before, yet a partner may have
+--     MISTYPED it into an invitation. An account that already existed when
+--     the invitation was created could adopt that address later and revive a
+--     referral meant for someone else, so the Google proof counts only for an
+--     account created on/after the invitation (u.created_at >= i.created_at);
+--     an older account needs the mailbox proof. An account opened after the
+--     invitation under a Gmail address that existed then is that address's
+--     one lifetime holder. RESIDUAL (for the owner): an account opened AFTER
+--     the invitation under another Gmail address and renamed to the mistyped
+--     one is indistinguishable by any stored column. No reliable
 --     column narrows this further: auth.identities.updated_at moves at every
 --     sign-in (identity_data is rewritten), and auth.users.email_confirmed_at
 --     is not documented as re-stamped by a provider-side rename. A Google Workspace domain (whose admin can rename or reissue
@@ -253,9 +262,17 @@ as $$
              -- (as email_is_verified_v1 trusts it). Every other domain - a
              -- Google Workspace domain, any LinkedIn identity - needs the
              -- mailbox proof (email_verifications_v1) from before the lapse.
+             -- ONLY AN ACCOUNT OPENED ON/AFTER THE INVITATION WAS CREATED
+             -- (review round 7): a partner may MISTYPE a Gmail address that
+             -- did not exist when it was sent; a Google account that existed
+             -- before the invitation may adopt that new address later, and
+             -- its identity created_at (older than the lapse) would revive a
+             -- referral meant for someone else. An account that predates the
+             -- invitation needs the mailbox proof above instead.
              (select min(ai.created_at)
                 from auth.identities ai
                where ai.user_id = u.id
+                 and u.created_at >= i.created_at
                  and ai.provider = 'google'
                  and split_part(lower(i.invited_email), '@', 2) in ('gmail.com', 'googlemail.com')
                  and lower(coalesce(ai.identity_data ->> 'email', '')) = lower(i.invited_email)

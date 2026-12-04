@@ -8486,5 +8486,17 @@
       "countryLabel": "Land",
       "errorCountry": "Velg landet der prosjektets sted ligger."
     }
+  },
+  "network": {
+    "incoming": {
+      "notices": {
+        "same_partner_already_accepted": "Du har allerede godtatt en henvisning fra denne partneren."
+      }
+    },
+    "invitePage": {
+      "notices": {
+        "same_partner_already_accepted": "Du har allerede godtatt en henvisning fra denne partneren."
+      }
+    }
   }
 }

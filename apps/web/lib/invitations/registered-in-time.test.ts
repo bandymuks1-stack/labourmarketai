@@ -145,8 +145,14 @@ describe("a lapsed link is not tried", () => {
   it("onboarding and completeOnboarding both resolve ONLY the link's own invitation", () => {
     const resolver = read("lib/onboarding/invited-worker-context.ts");
     expect(resolver).toMatch(
-      /myDecision !== "accepted" && preview\.kind === "ok" && tokenInvitationLapsed\(preview\.preview\)\) \{\s*return resolveLapsedTokenInvitation\(record\?\.invitationId \?\? null, preview\.preview\);/,
+      /myDecision !== "accepted" && preview\.kind === "ok" && tokenInvitationLapsed\(preview\.preview\)\) \{\s*return resolveLapsedTokenInvitation\(inviteToken, record\?\.invitationId \?\? null, preview\.preview\);/,
     );
+    // Review round 7: the lapsed link is accepted through its TOKEN door
+    // (accept_invitation_v2 re-checks the token hash under the row lock),
+    // never by the id read from the preview.
+    expect(resolver).toMatch(/lapsedLinkToken: token,/);
+    expect(resolver).toMatch(/const doorToken = invited\.inviteToken \?\? invited\.lapsedLinkToken \?\? null;/);
+    expect(resolver).toMatch(/token: doorToken as string,/);
     const page = read("app/[locale]/onboarding/page.tsx");
     expect(page).toMatch(
       /myDecision !== "accepted" && preview\.kind === "ok" && tokenInvitationLapsed\(preview\.preview\)\) \{\s*inviteToken = null;\s*tokenLapsed = true;/,
@@ -204,6 +210,11 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     // A provider identity is proof ONLY for a consumer Gmail address, which
     // Google never reassigns (review round 5); LinkedIn and every other
     // domain need the mailbox proof.
+    // Review round 7: the Google proof counts only for an account created
+    // on/after the invitation (a mistyped Gmail address adopted later by an
+    // older account); it is a condition of the Google branch only.
+    expect(helper).toMatch(/where ai\.user_id = u\.id\s+and u\.created_at >= i\.created_at\s+and ai\.provider = 'google'/);
+    expect(helper.match(/u\.created_at >= i\.created_at/g)).toHaveLength(1);
     expect(helper).toMatch(/and ai\.provider = 'google'\s+and split_part\(lower\(i\.invited_email\), '@', 2\) in \('gmail\.com', 'googlemail\.com'\)/);
     expect(helper).not.toMatch(/linkedin_oidc/);
     // The signup (e-mail) identity is NOT mailbox proof (review round 4): it

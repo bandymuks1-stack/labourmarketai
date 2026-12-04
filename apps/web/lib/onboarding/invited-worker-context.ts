@@ -47,6 +47,12 @@ export type InvitedWorkerContext = {
   /** The ADDRESSED invitation's date (my list only; null otherwise). Past it,
    *  the row is on my list only because it is revivable (review round 5). */
   readonly invitationExpiresAt?: string | null;
+  /** A LAPSED LINK's own token, set only when the database found the caller
+   *  registered for that link's invitation in time (review round 7). Its
+   *  acceptance goes through the TOKEN door, which re-reads the token hash
+   *  under the row lock: a renewal that replaced the token in between makes
+   *  the old link answer not_found instead of accepting the renewed row. */
+  readonly lapsedLinkToken?: string | null;
   readonly workerImplied: boolean;
 };
 
@@ -70,7 +76,7 @@ export async function resolveInvitedWorkerContext(
     // context below, so the person still joins as the worker they are and is
     // never offered a second organization of their own.
     if (myDecision !== "accepted" && preview.kind === "ok" && tokenInvitationLapsed(preview.preview)) {
-      return resolveLapsedTokenInvitation(record?.invitationId ?? null, preview.preview);
+      return resolveLapsedTokenInvitation(inviteToken, record?.invitationId ?? null, preview.preview);
     }
     return {
       inviteToken,
@@ -146,16 +152,22 @@ async function resolveAddressedInvitation(): Promise<InvitedWorkerContext> {
  *  directly (`invitation_registered_in_time_v1`), never searched for in a
  *  capped list. Else no invitation at all. */
 async function resolveLapsedTokenInvitation(
+  token: string,
   ownId: string | null,
   preview: { readonly invitationType: string; readonly externalSourceSlug: string | null },
 ): Promise<InvitedWorkerContext> {
   if (ownId && (await invitationRegisteredInTime(ownId))) {
-    return addressedContext({
-      id: ownId,
-      invitationType: preview.invitationType,
-      externalSourceSlug: preview.externalSourceSlug,
-      createdAt: null,
-    });
+    return {
+      ...addressedContext({
+        id: ownId,
+        invitationType: preview.invitationType,
+        externalSourceSlug: preview.externalSourceSlug,
+        createdAt: null,
+      }),
+      // Accepted BY THIS TOKEN, never by the id read from the preview (review
+      // round 7): see `lapsedLinkToken`.
+      lapsedLinkToken: token,
+    };
   }
   return {
     inviteToken: null,
@@ -271,7 +283,11 @@ export async function acceptInvitedInvitation(
     readonly ownLapsedLink?: boolean;
   },
 ): Promise<InvitedAcceptance> {
-  const byToken = invited.inviteToken !== null;
+  // A lapsed link registered in time is accepted through its own TOKEN door
+  // too (review round 7): accept_invitation_v2 locks the row and re-checks the
+  // token hash, so a token rotated since the preview accepts nothing.
+  const doorToken = invited.inviteToken ?? invited.lapsedLinkToken ?? null;
+  const byToken = doorToken !== null;
   if (!byToken && !invited.addressedInvitationId) return { kind: "none" };
   if (
     opts.surface === "login" &&
@@ -283,7 +299,7 @@ export async function acceptInvitedInvitation(
   try {
     const res = byToken
       ? await acceptInvitationAction({
-          token: invited.inviteToken as string,
+          token: doorToken as string,
           locale: opts.locale,
           noticeSurface: opts.surface === "onboarding" ? "onboarding" : "invite_page",
           reviewNotice: null,
