@@ -388,7 +388,10 @@ function assessRequirement(
     );
     if (fit && available && free) eligible.push(w.workerId);
     else if (fit && available && !free) busyFit.push(w.workerId);
-    else if (fit && availability === "unknown") unknownAvailability.push(w.workerId);
+    // Availability status never recorded, but a known assignment already
+    // overlaps the window: busy on what was read, not unknown.
+    else if (fit && availability === "unknown" && free) unknownAvailability.push(w.workerId);
+    else if (fit && availability === "unknown") busyFit.push(w.workerId);
     else if (
       availability !== "unavailable" &&
       free &&
@@ -489,7 +492,7 @@ function assessRequirement(
   // proven miss: they go in `unknownWorkerIds` so the shortfall can be
   // reported with its uncertainty instead of silently absorbing it.
   const languageGaps = requirement.languages.map((need) => {
-    const verdicts = eligibleWorkers.map((w) => {
+    const verdictOf = (w: WorkerCapacityInput) => {
       const stated = w.languages.filter((l) => norm(l.lang) === norm(need.lang));
       if (stated.length === 0) {
         // Nothing stated is a miss only when the languages source answered.
@@ -503,14 +506,23 @@ function assessRequirement(
       if (results.some((r) => r === true)) return { workerId: w.workerId, verdict: true };
       if (results.some((r) => r === null)) return { workerId: w.workerId, verdict: null };
       return { workerId: w.workerId, verdict: false };
-    });
+    };
+    const verdicts = eligibleWorkers.map(verdictOf);
     return gap(
       "language",
       requirement.id,
       need.lang,
       need.onePerTeamSufficient ? 1 : requirement.headcount,
       verdicts.filter((v) => v.verdict === true).map((v) => v.workerId),
-      verdicts.filter((v) => v.verdict === null).map((v) => v.workerId),
+      [
+        ...verdicts.filter((v) => v.verdict === null).map((v) => v.workerId),
+        // Same rule as skills and certificates: a worker the headcount gap
+        // counts as unknown is unknown here too, unless what was read proves
+        // they lack the language.
+        ...headcountUnknownWorkers
+          .filter((w) => verdictOf(w).verdict !== false)
+          .map((w) => w.workerId),
+      ],
     );
   });
 
@@ -540,14 +552,17 @@ function assessRequirement(
           workers
             .filter((w) => {
               const availability = availabilityOf(w, needStart);
-              if (workerCanSupervise(w)) return availability === "unknown";
+              const free = isFree(
+                commitmentsByWorker.get(w.workerId) ?? w.plannedCommitments,
+                needStart,
+                needEnd,
+              );
+              // A known overlapping assignment makes a supervisor busy, not
+              // unknown, even when availability status was never recorded.
+              if (workerCanSupervise(w)) return availability === "unknown" && free;
               return (
                 availability !== "unavailable" &&
-                isFree(
-                  commitmentsByWorker.get(w.workerId) ?? w.plannedCommitments,
-                  needStart,
-                  needEnd,
-                ) &&
+                free &&
                 (w.skillsKnown === false || w.professionsKnown === false)
               );
             })

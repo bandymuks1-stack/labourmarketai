@@ -15,6 +15,7 @@ import {
   type WorkerCapacityInput,
   type WorkforceSupply,
 } from "@/lib/workforce/capacity-model";
+import { recommendActions } from "@/lib/workforce/gap-timeline";
 
 /* ------------------------------------------------------------------ */
 /* Fixtures                                                             */
@@ -750,5 +751,71 @@ describe("privacy: capacity types carry opaque ids only", () => {
     for (const bad of ["email", "phone", "fullName", "name", "displayName", "address"]) {
       expect(seen.has(bad), `output leaks "${bad}"`).toBe(false);
     }
+  });
+});
+
+describe("unknown capacity never hides a proven gap (review round 3)", () => {
+  it("a fitting worker with no availability status but booked for the whole window is busy, not unknown", () => {
+    const need = requirement({ headcount: 2, status: "confirmed", certificates: [], languages: [] });
+    const w = worker({
+      workerId: "w-booked",
+      availabilityStatus: null,
+      plannedCommitments: [{ startDate: "2026-08-01", endDate: "2026-08-20" }],
+    });
+    const a = assess([need], supply({ workers: [w] }));
+    const r = a.requirements[0];
+    expect(r.headcountGap.unknownWorkerIds).toEqual([]);
+    expect(r.busyMatchedWorkerIds).toEqual(["w-booked"]);
+    const types = recommendActions(a).map((x) => x.type);
+    expect(types).toContain("create_position");
+    expect(types).toContain("engage_staffing_agency");
+  });
+
+  it("training is recommended only for a skill PROVEN missing, not one whose coverage is unknown", () => {
+    const need = requirement({
+      headcount: 1,
+      skills: ["formwork", "concrete-pouring", "rebar", "scaffold"],
+      certificates: [],
+      languages: [],
+    });
+    const near = worker({ workerId: "w-near", professions: [], skills: ["formwork"] });
+    const undecided = worker({
+      workerId: "w-fit-unknown",
+      professions: [],
+      skills: [],
+      skillsKnown: false,
+      professionsKnown: false,
+    });
+    const unknownOnly = recommendActions(assess([need], supply({ workers: [near, undecided] })));
+    expect(unknownOnly.map((x) => x.type)).not.toContain("train_existing_worker");
+    const proven = recommendActions(assess([need], supply({ workers: [near] })));
+    expect(proven.map((x) => x.type)).toContain("train_existing_worker");
+  });
+
+  it("language: a headcount-unknown worker is unknown on the language unless what was read proves the miss", () => {
+    const need = requirement({
+      headcount: 2,
+      certificates: [],
+      languages: [{ lang: "de", level: "B1", onePerTeamSufficient: false }],
+    });
+    const speaks = worker({
+      workerId: "w-speaks",
+      professions: [],
+      skills: [],
+      skillsKnown: false,
+      professionsKnown: false,
+    });
+    const silent = worker({
+      workerId: "w-silent",
+      professions: [],
+      skills: [],
+      skillsKnown: false,
+      professionsKnown: false,
+      languages: [],
+    });
+    const r = assess([need], supply({ workers: [speaks, silent] })).requirements[0];
+    expect(r.headcountGap.unknownWorkerIds).toEqual(["w-speaks", "w-silent"]);
+    expect(r.languageGaps[0].matchedWorkerIds).toEqual([]);
+    expect(r.languageGaps[0].unknownWorkerIds).toEqual(["w-speaks"]);
   });
 });

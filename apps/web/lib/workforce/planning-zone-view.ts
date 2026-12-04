@@ -324,6 +324,19 @@ function collectNotes(sources: WorkforceSources): readonly PlanningZoneNoteId[] 
 /* Build                                                                */
 /* ------------------------------------------------------------------ */
 
+/**
+ * What the action panel says when no recommendation was generated: "nothing
+ * needs action" only when nothing is unknown either. With unknown capacity
+ * the honest answer is the unknown-state note, never an all-clear (SEP-7).
+ * `null` = a recommendation exists, so no empty state.
+ */
+export function planningActionEmptyState(
+  view: Pick<PlanningZoneView, "primaryAction" | "totals">,
+): "none" | "unknown" | null {
+  if (view.primaryAction) return null;
+  return view.totals.unknownCapacityWorkers > 0 ? "unknown" : "none";
+}
+
 export function buildPlanningZoneView(
   input: PlanningZoneInput,
 ): PlanningZoneView {

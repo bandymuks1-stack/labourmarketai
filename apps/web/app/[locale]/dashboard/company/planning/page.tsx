@@ -19,6 +19,7 @@ import { OrganizationTodayPanel } from "@/components/app/organization-today-pane
 import { TimeReality } from "@/components/app/work-world/primitives";
 import {
   buildPlanningZoneView,
+  planningActionEmptyState,
   type PlanningZoneEntry,
   type ZoneAction,
 } from "@/lib/workforce/planning-zone-view";
@@ -1095,6 +1096,15 @@ export default async function CompanyWorkforcePlanningPage({
               </div>
             ) : null}
           </>
+        ) : planningActionEmptyState(view) === "unknown" ? (
+          <p
+            className="text-sm text-text-secondary"
+            data-testid="planning-zone-action-unknown"
+          >
+            {t("summary.unknownCapacity", {
+              count: view.totals.unknownCapacityWorkers,
+            })}
+          </p>
         ) : (
           <p className="text-sm text-text-secondary">{t("action.none")}</p>
         )}

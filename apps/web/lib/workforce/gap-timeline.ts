@@ -320,9 +320,11 @@ function recommendForRequirement(
     });
   }
 
-  // Skill gaps with near-miss workers — training beats hiring.
+  // Skill gaps with near-miss workers — training beats hiring. Only a skill
+  // PROVEN missing (the shortfall survives counting every unknown worker as
+  // covering it, the zone's missingSkills rule) is a training reason.
   for (const g of rc.skillGaps) {
-    if (g.shortfall > 0 && rc.nearMissWorkerIds.length > 0) {
+    if (g.shortfall > g.unknownWorkerIds.length && rc.nearMissWorkerIds.length > 0) {
       actions.push({
         type: "train_existing_worker",
         requirementId: rc.requirementId,

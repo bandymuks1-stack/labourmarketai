@@ -15,6 +15,7 @@ import {
   buildPlanningZoneView,
   requirementsForEntry,
   resolveActionTarget,
+  planningActionEmptyState,
 } from "@/lib/workforce/planning-zone-view";
 
 /* ------------------------------------------------------------------ */
@@ -551,5 +552,29 @@ describe("an unassessable person is counted and said, not silently absorbed", ()
     // the headcount dimension's own "cannot tell" — it reaches the same count.
     expect(src).toContain("...r.headcountGap.unknownWorkerIds");
     expect(src).toContain("...(r.supervisorGap?.unknownWorkerIds ?? [])");
+  });
+});
+
+describe("planningActionEmptyState", () => {
+  const totals = (n: number) => ({ unknownCapacityWorkers: n }) as never;
+  it("no recommendation and every fit unknown → the unknown note, not an all-clear", () => {
+    expect(planningActionEmptyState({ primaryAction: null, totals: totals(3) })).toBe("unknown");
+  });
+  it("no recommendation and nothing unknown → nothing needs action", () => {
+    expect(planningActionEmptyState({ primaryAction: null, totals: totals(0) })).toBe("none");
+  });
+  it("the planning page uses it before the all-clear line", () => {
+    const page = readFileSync(
+      join(__dirname, "../../app/[locale]/dashboard/company/planning/page.tsx"),
+      "utf8",
+    );
+    const unknownAt = page.indexOf('planningActionEmptyState(view) === "unknown"');
+    expect(unknownAt).toBeGreaterThan(-1);
+    expect(page.indexOf('t("action.none")')).toBeGreaterThan(unknownAt);
+  });
+  it("a recommendation → no empty state", () => {
+    expect(
+      planningActionEmptyState({ primaryAction: {} as never, totals: totals(3) }),
+    ).toBeNull();
   });
 });
