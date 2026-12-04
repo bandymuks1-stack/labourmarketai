@@ -94,6 +94,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2]
+        rep: [a, b, c]  # TEMP DIAG
     # 45 stopped the walk at test 442 of 452 (2026-11-22, one worker, ~7 min of
     # setup before it): the job was cancelled by its own limit, not by a
     # failure. Room for the whole walk; no test is skipped or shortened.
@@ -324,7 +325,7 @@ jobs:
           MAIL_APP_BASE: http://127.0.0.1:3001
           APP_MAIL_API: http://127.0.0.1:54334
         run: |
-          set -- tests/e2e/zz-team-invite-diag-isolated.spec.ts  # TEMP DIAG
+          if [ "${{ matrix.shard }}" = "1" ]; then set -- $SPEC_1 tests/e2e/zz-team-invite-diag-isolated.spec.ts; else set -- $SPEC_2 $SPEC_P0 tests/e2e/zz-team-invite-diag-isolated.spec.ts; fi  # TEMP DIAG
           pnpm exec playwright test "$@" --reporter=list --trace=off
 
       # One continuous professional history across organizations

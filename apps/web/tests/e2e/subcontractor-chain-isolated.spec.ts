@@ -1,3 +1,4 @@
+import { attachTeamProbe, dumpTeamProbe } from "./team-invite-probe";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 import {
@@ -306,7 +307,11 @@ async function inviteToTeam(co: Page, name: string, address: string, previousLin
   };
   await expect
     .poll(async () => (await fresher()) !== "" || (await typed.isVisible().catch(() => false)), { timeout: 30_000 })
-    .toBe(true);
+    .toBe(true)
+    .catch(async (e) => {
+      await dumpTeamProbe(co, `${name} after add`);
+      throw e;
+    });
   if ((await fresher()) === "") {
     await typed.fill(address);
     await add.click();
@@ -607,6 +612,7 @@ test("CR-0a. employer A, two of its people, and A's crew T with both of them in 
   s.w2Id = await joinByLink(browser, oa, W2, W2_NAME);
   s.wWorker = sql<{ id: string }>(`select id from public.workers where profile_id = ${lit(s.wId)}`)[0]!.id;
 
+  await attachTeamProbe(oa);
   await oa.goto(`${BASE}/en/dashboard/company/people`);
   await expect(oa.getByTestId("team-brigades-panel")).toBeVisible({ timeout: 30_000 });
   await oa.getByTestId("team-create-name").fill(TEAM);
