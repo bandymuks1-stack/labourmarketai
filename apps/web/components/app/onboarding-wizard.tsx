@@ -39,6 +39,7 @@ import {
   draftProfessionsToSave,
   draftRolesToSave,
   nextPathForIntents,
+  onboardingDraftFresh,
   restoredOnboardingDraft,
   type FirstRunIntent,
 } from "@/lib/onboarding/first-run-intent";
@@ -60,7 +61,11 @@ import {
  *  account that is not onboarded, and onboarded_at cannot be cleared by the
  *  account itself (migration 20261204070000). It holds no name and no free
  *  text (step, intents, country, registry slugs). Deliberately not
- *  swept from another page: only this page knows the per-account key. */
+ *  swept from another page: only this page knows the per-account key.
+ *
+ *  EXPIRY (review round 14): the draft carries `savedAt` and is discarded
+ *  on read once it has not been saved for 30 days (`onboardingDraftFresh`),
+ *  so an abandoned draft on a shared browser does not stay indefinitely. */
 const ONBOARDING_DRAFT_KEY = "lm.onboarding.draft.v1";
 /** `professions` is null for a draft saved before it carried them. */
 type OnboardingDraft = { step: 1 | 2; intents: string[]; country: string; professions: string[] | null };
@@ -94,7 +99,11 @@ function readOnboardingDraft(accountKey: string | null): OnboardingDraft | null 
     const { store, key } = onboardingDraftStore(accountKey);
     const raw = store.getItem(key) ?? (accountKey ? adoptLegacyTabDraft(store, key, accountKey) : null);
     if (!raw) return null;
-    const d = JSON.parse(raw) as Partial<OnboardingDraft>;
+    const d = JSON.parse(raw) as Partial<OnboardingDraft> & { savedAt?: unknown };
+    if (!onboardingDraftFresh(d.savedAt, Date.now())) {
+      store.removeItem(key);
+      return null;
+    }
     if (!Array.isArray(d.intents) || (d.step !== 1 && d.step !== 2)) return null;
     return {
       step: d.step,
@@ -113,7 +122,7 @@ function readOnboardingDraft(accountKey: string | null): OnboardingDraft | null 
 function writeOnboardingDraft(accountKey: string | null, d: OnboardingDraft): void {
   try {
     const { store, key } = onboardingDraftStore(accountKey);
-    store.setItem(key, JSON.stringify(d));
+    store.setItem(key, JSON.stringify({ ...d, savedAt: Date.now() }));
   } catch {
     /* storage unavailable: the wizard simply does not remember */
   }

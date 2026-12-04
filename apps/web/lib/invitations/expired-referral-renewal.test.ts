@@ -565,7 +565,7 @@ describe("P6.1 — opened (render) and started (human press) are separate", () =
     expect(branch).toMatch(/href=\{renewedSignInHref\}[\s\S]*data-testid="invite-renew-signin"/);
     expect(branch).not.toMatch(/href=\{signInHref\}/);
     expect(page).toMatch(
-      /const renewedSignInHref = `\/auth\/login\?next=\$\{encodeURIComponent\(`\/\$\{locale\}\/dashboard\/network`\)\}`;/,
+      /const renewedSignInHref = `\/auth\/login\?next=\$\{encodeURIComponent\(`\/\$\{locale\}\/dashboard\/network\?\$\{AFTER_RENEWAL_QUERY\}`\)\}`;/,
     );
     const renewed = page.slice(page.indexOf("const renewedSignInHref"), page.indexOf("const shell"));
     expect(renewed).not.toMatch(/token/);

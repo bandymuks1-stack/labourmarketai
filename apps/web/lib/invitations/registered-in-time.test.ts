@@ -6,6 +6,8 @@ import {
   adoptableLegacyTabDraft,
   draftProfessionsToSave,
   draftRolesToSave,
+  ONBOARDING_DRAFT_TTL_MS,
+  onboardingDraftFresh,
   restoredOnboardingDraft,
 } from "@/lib/onboarding/first-run-intent";
 
@@ -13,6 +15,7 @@ import {
   answeredBySamePartner,
   INCOMING_INVITATIONS_LIMIT,
   inviteTokenFromNextPath,
+  nextIsAfterRenewal,
   nextNamesInviteLink,
   pickAddressedJoinPlatform,
   tokenInvitationLapsed,
@@ -813,5 +816,32 @@ describe("the public header keeps only the neutral owner-decision line (review r
     expect(MIGRATION).not.toMatch(/lifetime holder/);
     expect(MIGRATION).not.toMatch(/Owner-operational risks/);
     expect(MIGRATION).toMatch(/Google branch: owner decision\s+(--\s+)?pending/);
+  });
+});
+
+describe("review round 14: the renewal result page's sign-in marker", () => {
+  it("recognises only the exact query marker", () => {
+    expect(nextIsAfterRenewal("/en/dashboard/network?after=renewal")).toBe(true);
+    expect(nextIsAfterRenewal("/en/dashboard/network?view=x&after=renewal#top")).toBe(true);
+    expect(nextIsAfterRenewal("/en/dashboard/network")).toBe(false);
+    expect(nextIsAfterRenewal("/en/dashboard/network?after=renewals")).toBe(false);
+    expect(nextIsAfterRenewal("/en/dashboard/network#after=renewal")).toBe(false);
+    expect(nextIsAfterRenewal(null)).toBe(false);
+  });
+});
+
+describe("review round 14: an abandoned onboarding draft expires", () => {
+  const NOW = Date.parse("2026-12-04T12:00:00Z");
+  it("is fresh within 30 days of its last save, stale after", () => {
+    expect(ONBOARDING_DRAFT_TTL_MS).toBe(30 * 24 * 60 * 60 * 1000);
+    expect(onboardingDraftFresh(NOW, NOW)).toBe(true);
+    expect(onboardingDraftFresh(NOW - ONBOARDING_DRAFT_TTL_MS, NOW)).toBe(true);
+    expect(onboardingDraftFresh(NOW - ONBOARDING_DRAFT_TTL_MS - 1, NOW)).toBe(false);
+  });
+  it("a draft without a valid timestamp, or dated in the future, is discarded", () => {
+    expect(onboardingDraftFresh(undefined, NOW)).toBe(false);
+    expect(onboardingDraftFresh("2026-12-01", NOW)).toBe(false);
+    expect(onboardingDraftFresh(Number.NaN, NOW)).toBe(false);
+    expect(onboardingDraftFresh(NOW + 60_000, NOW)).toBe(false);
   });
 });

@@ -38,6 +38,14 @@ describe("the onboarding wizard keeps its place", () => {
     expect(page).toMatch(/draftKey=\{draftKey\}/);
   });
 
+  it("an untouched draft expires after 30 days (review round 14, shared browsers)", () => {
+    // Every save stamps savedAt; a read discards (and removes) a stale draft.
+    expect(wizard).toMatch(/store\.setItem\(key, JSON\.stringify\(\{ \.\.\.d, savedAt: Date\.now\(\) \}\)\)/);
+    expect(wizard).toMatch(
+      /if \(!onboardingDraftFresh\(d\.savedAt, Date\.now\(\)\)\) \{\s*store\.removeItem\(key\);\s*return null;/,
+    );
+  });
+
   it("restores once after hydration, only known intents and a listed country", () => {
     // Only known intents: restoredOnboardingDraft filters through isFirstRunIntent
     // (lib/onboarding/first-run-intent.ts), and the invitation wins over the

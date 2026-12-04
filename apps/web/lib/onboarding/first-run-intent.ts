@@ -235,3 +235,24 @@ export function draftRolesToSave(
   if (!opts.skipRoleStep) return { step: current.step, intents: [...current.intents] };
   return saved ? { step: saved.step, intents: [...saved.intents] } : { step: 1, intents: [] };
 }
+
+/**
+ * HOW LONG AN UNTOUCHED ONBOARDING DRAFT IS KEPT (review round 14,
+ * 2026-12-04): 30 days since it was last saved. The draft is saved again
+ * whenever the person opens onboarding, so this measures abandonment, not
+ * age. An abandoned draft on a shared browser does not stay forever. This is
+ * a privacy bound on stored browser data, not an internal authority term.
+ */
+export const ONBOARDING_DRAFT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Is a saved draft still fresh? PURE. `savedAt` is the epoch-ms timestamp the
+ * wizard stores with the draft. A draft without one (written before it was
+ * stored), with a malformed one, or one dated in the future is not fresh -
+ * the caller discards it; the safe direction.
+ */
+export function onboardingDraftFresh(savedAt: unknown, now: number): boolean {
+  if (typeof savedAt !== "number" || !Number.isFinite(savedAt)) return false;
+  const age = now - savedAt;
+  return age >= 0 && age <= ONBOARDING_DRAFT_TTL_MS;
+}

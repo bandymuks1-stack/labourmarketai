@@ -508,6 +508,28 @@ export function nextNamesInviteLink(next: string | null | undefined): boolean {
 }
 
 /**
+ * The query marker the "Send a new link" result page puts on its sign-in
+ * destination (review round 14). Exported so the page and the check cannot
+ * drift apart.
+ */
+export const AFTER_RENEWAL_QUERY = "after=renewal";
+
+/**
+ * Is `next` the sign-in destination of the renewal result page (review round
+ * 14, 2026-12-04)? That page knows no invitation (it reads nothing), so a
+ * sign-in from it carries no invitation identity: nothing may be accepted
+ * automatically, neither at the sign-in retry nor at onboarding. Without this,
+ * the generic retry could accept ANOTHER lapsed referral (B) of the person who
+ * renewed referral A. Pure.
+ */
+export function nextIsAfterRenewal(next: string | null | undefined): boolean {
+  if (!next) return false;
+  const q = next.trim().split("#")[0]?.split("?")[1];
+  if (!q) return false;
+  return q.split("&").includes(AFTER_RENEWAL_QUERY);
+}
+
+/**
  * Whether an addressed invitation CANONICALLY implies worker (person)
  * onboarding, so the first-run role picker is redundant. Deliberately narrow:
  * only an external-source referral of a person (the source's own consent notice

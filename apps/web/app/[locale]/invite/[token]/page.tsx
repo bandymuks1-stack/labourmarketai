@@ -19,6 +19,7 @@ import {
   AGENCY_CLIENT_PROPOSED_ROLE,
   declaredContextItems,
   splitWrittenProfessions,
+  AFTER_RENEWAL_QUERY,
   isAgencyClientInvitation,
   maskEmail,
   tokenInvitationLapsed,
@@ -159,7 +160,9 @@ export default async function InvitePage({
   // so the sign-in never returns to it. It goes to the Network list (an
   // unfinished onboarding is sent on to onboarding by the dashboard), where
   // the renewed invitation is listed by id; the new link reaches the inbox.
-  const renewedSignInHref = `/auth/login?next=${encodeURIComponent(`/${locale}/dashboard/network`)}`;
+  // The marker (review round 14) makes that sign-in accept NOTHING: without
+  // an invitation identity the generic retry could accept another referral.
+  const renewedSignInHref = `/auth/login?next=${encodeURIComponent(`/${locale}/dashboard/network?${AFTER_RENEWAL_QUERY}`)}`;
   const shell = (children: React.ReactNode) => (
     <main
       className="mx-auto flex min-h-screen w-full max-w-lg flex-col justify-center gap-4 px-6 py-10"

@@ -5,6 +5,7 @@ import {
   invitationImpliesWorkerContext,
   invitationJoinsExistingOrganization,
   inviteTokenFromNextPath,
+  nextIsAfterRenewal,
   nextNamesInviteLink,
   pickAddressedJoinPlatform,
   tokenInvitationLapsed,
@@ -106,6 +107,9 @@ export async function resolveInvitedWorkerContext(
   // that came from a specific link never falls back to "the invitation
   // addressed to me" - nothing is resolved instead.
   if (nextNamesInviteLink(nextPath)) return NO_INVITATION;
+  // THE RENEWAL RESULT PAGE's sign-in (review round 14) carries no invitation
+  // identity: nothing is resolved, so nothing is accepted in its place.
+  if (nextIsAfterRenewal(nextPath)) return NO_INVITATION;
   return resolveAddressedInvitation();
 }
 
@@ -379,6 +383,10 @@ export async function retryInvitedAcceptanceAtSignIn(
   nextPath: string | null = null,
 ): Promise<InvitedAcceptance> {
   try {
+    // A sign-in from the renewal result page (review round 14) accepts
+    // nothing: that page carries no invitation identity, and the generic
+    // retry below could otherwise accept another lapsed referral.
+    if (nextIsAfterRenewal(nextPath)) return { kind: "none" };
     if (nextNamesInviteLink(nextPath)) {
       const linkToken = inviteTokenFromNextPath(nextPath);
       if (!linkToken) return { kind: "none" };

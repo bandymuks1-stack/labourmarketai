@@ -545,3 +545,61 @@ describe("review round 5: the explicit link and the revivable retry", () => {
     expect(funnel).not.toHaveBeenCalled();
   });
 });
+
+describe("review round 14: the sign-in from the renewal result page accepts nothing", () => {
+  const AFTER_RENEWAL = "/en/dashboard/network?after=renewal";
+  function lapsedB() {
+    mine([
+      {
+        id: "B",
+        invitationType: "join_platform",
+        externalSourceSlug: "nonstop",
+        createdAt: "2026-10-01T00:00:00Z",
+        expiresAt: "2026-11-01T00:00:00Z",
+      },
+    ]);
+    // The database WOULD find B registered in time: only the marker stops it.
+    rpc.mockResolvedValue({ data: true, error: null });
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    acceptByToken.mockResolvedValue({ status: "ok", outcome: "accepted" });
+  }
+
+  it("another lapsed referral (B) registered in time is never accepted from this path", async () => {
+    lapsedB();
+    expect(await retryInvitedAcceptanceAtSignIn("en", "2025-01-01T00:00:00Z", AFTER_RENEWAL)).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+    expect(acceptByToken).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(listMine).not.toHaveBeenCalled();
+  });
+
+  it("nor a live referral older than the account", async () => {
+    mine([
+      {
+        id: "live",
+        invitationType: "join_platform",
+        externalSourceSlug: "nonstop",
+        createdAt: "2026-10-01T00:00:00Z",
+        expiresAt: "2099-01-01T00:00:00Z",
+      },
+    ]);
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    expect(await retryInvitedAcceptanceAtSignIn("en", "2026-10-02T00:00:00Z", AFTER_RENEWAL)).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+
+  it("an unfinished onboarding reached from it resolves no invitation (nothing accepted at the finish)", async () => {
+    lapsedB();
+    const invited = await resolveInvitedWorkerContext(AFTER_RENEWAL);
+    expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: null, workerImplied: false });
+    expect(await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" })).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+    expect(listMine).not.toHaveBeenCalled();
+  });
+
+  it("the plain Network destination keeps the generic retry (the marker is the only switch)", async () => {
+    lapsedB();
+    const r = await retryInvitedAcceptanceAtSignIn("en", "2025-01-01T00:00:00Z", "/en/dashboard/network");
+    expect(r.kind).toBe("accepted");
+  });
+});
