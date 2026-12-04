@@ -8,7 +8,13 @@ import { createClient } from "@/lib/supabase/client";
 import { forgotPasswordOutcome, mapAuthError } from "@/lib/auth-errors";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 import { RESEND_COOLDOWN_SECONDS } from "@/lib/auth/email-confirm";
-import { readRecentSend, rememberSend, shouldRememberRecovery } from "@/lib/auth/mail-link-guard";
+import {
+  clearPendingSend,
+  markPendingSend,
+  readRecentSend,
+  rememberSend,
+  shouldRememberRecovery,
+} from "@/lib/auth/mail-link-guard";
 
 function isValidEmail(v: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
@@ -59,6 +65,9 @@ export function ForgotPasswordForm() {
       return;
     }
     setStatus("sending");
+    // Written BEFORE the call, so a second tab inside the window skips its own
+    // request; removed again below when the call fails.
+    const pendingAt = markPendingSend("recovery", email, RESEND_COOLDOWN_SECONDS);
     try {
       const supabase = createClient();
       const origin =
@@ -78,6 +87,7 @@ export function ForgotPasswordForm() {
         showSent(outcome);
         return;
       }
+      clearPendingSend("recovery", email, pendingAt);
       setStatus("idle");
       setError(outcome.key === "invalidEmail" ? tErr("invalidEmail") : t("error_generic"));
     }

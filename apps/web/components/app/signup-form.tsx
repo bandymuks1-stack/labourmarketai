@@ -40,6 +40,8 @@ import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 
 import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
 import {
+  clearPendingSend,
+  markPendingSend,
   readRecentSend,
   rememberSend,
   shouldRememberSend,
@@ -184,6 +186,7 @@ export function SignupForm({
     if (cooldown > 0 || resendState === "sending") return;
     setResendState("sending");
     setResendError(null);
+    let resendPendingAt: number | null = null;
     try {
       if (invitation) {
         // The form holds only the masked address; the server resolves the
@@ -198,6 +201,8 @@ export function SignupForm({
           return;
         }
       } else {
+        // Pending BEFORE the call (a second tab skips); removed on failure.
+        resendPendingAt = markPendingSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
         const supabase = createClient();
         const { error: err } = await supabase.auth.resend({
           type: "signup",
@@ -214,11 +219,12 @@ export function SignupForm({
       const info = mapAuthError(e);
       if (info.key === "rateLimited" && info.retryAfterSeconds) {
         // The per-address throttle: a mail went to this address moments ago.
-        // That is the wait, not a failure.
+        // That is the wait, not a failure (the pending record stays).
         setResendState("idle");
         setCooldown(info.retryAfterSeconds);
         return;
       }
+      clearPendingSend("signup", mailAddress(), resendPendingAt);
       setResendError(authErrorMessage(tErr, info));
       setResendState("error");
       if (info.key === "rateLimited") setCooldown(RESEND_COOLDOWN_SECONDS);
@@ -264,6 +270,7 @@ export function SignupForm({
     }
     submittingRef.current = true;
     setStatus("signing");
+    let pendingAt: number | null = null;
     // Registration-started conversion signal (Pre-Advertising Launch
     // Readiness v1) with first-touch campaign attribution. Fires only after
     // client validation passes, so it maps to a genuine signup attempt.
@@ -311,6 +318,9 @@ export function SignupForm({
         );
         return;
       }
+      // Pending BEFORE the call, so a second tab inside the window skips its
+      // own signUp; removed below when no link was mailed.
+      pendingAt = markPendingSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
       const supabase = createClient();
       const { data, error: err } = await supabase.auth.signUp({
         email: email.trim(),
@@ -348,10 +358,12 @@ export function SignupForm({
       if (!data.session) {
         // Remembered only when a link was mailed (lib/auth/mail-link-guard.ts).
         if (shouldRememberSend(outcome)) rememberSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
+        else clearPendingSend("signup", mailAddress(), pendingAt);
         setStatus("check_email");
         setCooldown(RESEND_COOLDOWN_SECONDS);
         return;
       }
+      clearPendingSend("signup", mailAddress(), pendingAt);
       // Confirm email OFF (local stack) → session is live. Mark this session
       // as a fresh signup so the first authed surface emits
       // `signup_completed`, then land on the unified onboarding, propagating
@@ -375,6 +387,7 @@ export function SignupForm({
         setCooldown(throttled.cooldownSeconds);
         return;
       }
+      clearPendingSend("signup", mailAddress(), pendingAt);
       setStatus("error");
       setError(authErrorMessage(tErr, info));
       setErrorKind(

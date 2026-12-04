@@ -5,7 +5,9 @@ import { resolve } from "node:path";
 
 import { forgotPasswordOutcome, mapAuthError } from "@/lib/auth-errors";
 import {
+  isOwnPendingRecord,
   isStaleRecord,
+  pendingRecord,
   mailAddressKey,
   recordExpiryDelayMs,
   secondsLeftForRecentSend,
@@ -121,6 +123,35 @@ describe("forgot password: every sent screen is remembered the same way (no acco
   it("an error screen is not remembered", () => {
     expect(shouldRememberRecovery(forgotPasswordOutcome(mapAuthError({ code: "email_address_invalid" })))).toBe(false);
     expect(shouldRememberRecovery(forgotPasswordOutcome(mapAuthError({ message: "kaboom" })))).toBe(false);
+  });
+});
+
+describe("two tabs racing: the pending record is written before the auth call", () => {
+  it("a second tab inside the window sees the pending record and skips its own request", () => {
+    const raw = pendingRecord("signup", "a@b.co", T0);
+    expect(secondsLeftForRecentSend(raw, "signup", "A@B.co ", T0 + 2_000, 60)).toBe(58);
+    expect(secondsLeftForRecentSend(raw, "signup", "other@b.co", T0 + 2_000, 60)).toBe(0);
+  });
+
+  it("a failed call removes only its own pending record", () => {
+    const own = pendingRecord("recovery", "a@b.co", T0);
+    expect(isOwnPendingRecord(own, "recovery", "a@b.co", T0)).toBe(true);
+    // A later send (this or another tab) rewrote it: kept.
+    expect(isOwnPendingRecord(sentRecord("recovery", "a@b.co", T0 + 500), "recovery", "a@b.co", T0)).toBe(false);
+    expect(isOwnPendingRecord(pendingRecord("recovery", "x@b.co", T0), "recovery", "a@b.co", T0)).toBe(false);
+    expect(isOwnPendingRecord(null, "recovery", "a@b.co", T0)).toBe(false);
+  });
+
+  it("the forms mark pending before the call and clear it on failure", () => {
+    const read = (rel: string) => readFileSync(resolve(__dirname, "../..", rel), "utf8");
+    const forgot = read("components/app/forgot-password-form.tsx");
+    expect(forgot).toMatch(/markPendingSend\("recovery"[\s\S]{0,400}resetPasswordForEmail\(/);
+    expect(forgot).toMatch(/clearPendingSend\("recovery", email, pendingAt\);\s*setStatus\("idle"\)/);
+    const signup = read("components/app/signup-form.tsx");
+    expect(signup).toMatch(/markPendingSend\("signup"[\s\S]{0,200}auth\.signUp\(/);
+    expect(signup).toMatch(/markPendingSend\("signup"[\s\S]{0,200}auth\.resend\(/);
+    expect(signup).toMatch(/clearPendingSend\("signup", mailAddress\(\), pendingAt\);\s*setStatus\("error"\)/);
+    expect(signup).toMatch(/clearPendingSend\("signup", mailAddress\(\), resendPendingAt\);/);
   });
 });
 

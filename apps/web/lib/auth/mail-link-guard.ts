@@ -159,8 +159,12 @@ export function rememberSend(flow: MailFlow, address: string, windowSeconds: num
     // Private mode or blocked storage: the guard is a convenience only.
     return;
   }
-  // Remove the record once the window is over, even if nothing reads it again
-  // (an open tab). Only an expired record is removed: a newer send keeps its own.
+  scheduleExpiry(flow, windowSeconds);
+}
+
+/** Remove the record once the window is over, even if nothing reads it again
+ *  (an open tab). Only an expired record is removed: a newer send keeps its own. */
+function scheduleExpiry(flow: MailFlow, windowSeconds: number): void {
   try {
     if (typeof window !== "undefined") {
       window.setTimeout(() => {
@@ -173,6 +177,53 @@ export function rememberSend(flow: MailFlow, address: string, windowSeconds: num
           // Nothing to do.
         }
       }, recordExpiryDelayMs(windowSeconds));
+    }
+  } catch {
+    // Nothing to do.
+  }
+}
+
+/**
+ * Two tabs racing: the record is written BEFORE the auth call (a "pending"
+ * send), so a second tab submitting inside the window already sees it and
+ * skips its own request. Returns the record's time, the handle
+ * `clearPendingSend` needs when the call then fails (null when storage is
+ * unavailable). A successful send rewrites it with `rememberSend`.
+ */
+export function markPendingSend(flow: MailFlow, address: string, windowSeconds: number): number | null {
+  const at = Date.now();
+  try {
+    const store = storage();
+    if (!store) return null;
+    store.setItem(SENT_KEY_PREFIX + flow, pendingRecord(flow, address, at));
+  } catch {
+    return null;
+  }
+  scheduleExpiry(flow, windowSeconds);
+  return at;
+}
+
+/** The stored form of a pending send: the same record, marked pending. */
+export function pendingRecord(flow: MailFlow, address: string, at: number): string {
+  return JSON.stringify({ k: mailAddressKey(flow, address), at, p: 1 });
+}
+
+/** Whether `raw` is still exactly the pending record this tab wrote (same
+ *  address, same time): only then may a failed call remove it. A record a
+ *  later send (this or another tab) wrote is kept. */
+export function isOwnPendingRecord(raw: string | null, flow: MailFlow, address: string, at: number): boolean {
+  const rec = parseRecord(raw);
+  return !!rec && rec.k === mailAddressKey(flow, address) && rec.at === at;
+}
+
+/** The auth call that was marked pending did not mail a link: remove the
+ *  pending record so the person can retry at once. */
+export function clearPendingSend(flow: MailFlow, address: string, at: number | null): void {
+  if (at === null) return;
+  try {
+    const store = storage();
+    if (store && isOwnPendingRecord(store.getItem(SENT_KEY_PREFIX + flow), flow, address, at)) {
+      store.removeItem(SENT_KEY_PREFIX + flow);
     }
   } catch {
     // Nothing to do.
