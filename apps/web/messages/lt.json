@@ -11904,7 +11904,8 @@
       }
     },
     "day": {
-      "empty": "Šią dieną įrašų nėra."
+      "empty": "Šią dieną įrašų nėra.",
+      "focusMissing": "Atidaryta rezervacija šios dienos nebeužima."
     },
     "year": {
       "hint": "Skaičius rodo, kiek įrašų patenka į tą mėnesį: rezervacijos, projektai, užduotys, darbo įrašai, atostogos ir kiti. Keliems mėnesiams skirtas įrašas skaičiuojamas kiekviename iš jų.",

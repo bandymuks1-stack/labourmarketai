@@ -7,8 +7,11 @@ import {
   firstClash,
   firstClashDay,
   planningFocusItemId,
+  planningFocusMissing,
 } from "@/lib/booking/clash-calendar-href";
 import { settledAfterFailedDecline } from "@/lib/booking/decline-failure";
+import { offerTermsChanged, offerTermsSeen } from "@/lib/booking/offer-terms";
+import { workerRespondBookingSchema } from "@/lib/conversation/worker-schemas";
 
 /**
  * ROW 3.35 ā€” overlap -> warning -> ALTERNATIVES -> override -> audit.
@@ -126,7 +129,7 @@ describe("bookings list: the clash offers its alternatives", () => {
   });
 
   it("links the calendar on the clash's day with the existing label", () => {
-    expect(conflict).toContain("href={bookingClashCalendarHref(startDate, state.clashFrom, state.clashBookingId)}");
+    expect(conflict).toContain("href={bookingClashCalendarHref(startDate ?? null, state.clashFrom, state.clashBookingId)}");
     expect(BUTTONS).toContain('setState({ kind: "conflict", clashFrom: res.clashFrom, clashBookingId: res.clashBookingId })');
     expect(conflict).toContain('t("actions.planning")');
     expect(BUTTONS).toContain("startDate?: string | null;");
@@ -159,7 +162,7 @@ describe("conversation card: the clash offers its alternatives", () => {
   it("keeps the override and adds the calendar and decline", () => {
     expect(conflict).toContain('testId="conversation-booking-accept-anyway"');
     expect(conflict).toContain('data-testid="conversation-booking-conflict-calendar"');
-    expect(conflict).toContain("href={bookingClashCalendarHref(startDate, clashFrom, clashBookingId)}");
+    expect(conflict).toContain("href={bookingClashCalendarHref(startDate ?? null, clashFrom, clashBookingId)}");
     expect(CARD).toContain("setClashFrom(res.clashFrom ?? null)");
     expect(CHAT).toContain("startDate={o.startDate}");
     expect(DASH).toContain("startDate: b.startDate ?? null,");
@@ -179,7 +182,7 @@ describe("conversation card: the clash offers its alternatives", () => {
 
   it("a failed decline (or a failed confirmation step) returns to the clash with the failure said", () => {
     expect(CARD).toContain("settle(labels.errorGeneric);");
-    expect(CARD).toContain("settle(message);");
+    expect(CARD).toContain('if (decision === "declined") await settleDeclineFailure(labels.errorGeneric);');
     expect(conflict).toContain("phase.error ?");
     expect(CARD).not.toMatch(/setPhase\(\{ kind: "error", message: labels\.errorGeneric \}\)/);
   });
@@ -244,8 +247,8 @@ describe("the calendar marks the booking that blocked the offer (?focus=)", () =
   });
 
   const rendered = [
-    { id: `booking:${BLOCKER}`, sourceType: "booking", sourceId: BLOCKER },
-    { id: `task:${OTHER}`, sourceType: "task", sourceId: OTHER },
+    { id: `booking:${BLOCKER}`, sourceType: "booking", sourceId: BLOCKER, status: "accepted" },
+    { id: `task:${OTHER}`, sourceType: "task", sourceId: OTHER, status: "open" },
   ];
 
   it("the page marks only a rendered booking row", () => {
@@ -266,15 +269,15 @@ describe("the calendar marks the booking that blocked the offer (?focus=)", () =
     expect(PLANNING).toContain('aria-current={focused ? "true" : undefined}');
     expect(PLANNING).toContain("{focusedId ? <RevealOnMount targetId={PLANNING_FOCUS_ANCHOR} /> : null}");
     // Nothing is fetched for `focus`: it only ever selects among dayItems.
-    expect(PLANNING.match(/query\.focus/g)?.length).toBe(1);
+    expect(PLANNING.match(/query\.focus/g)?.length).toBe(2);
   });
 
   it("the server returns the clashing booking id and both doors pass it on", () => {
     expect(ACTIONS).toContain('.select("id, start_date, expected_end_date")');
     expect(ACTIONS).toContain("clashBookingId: clash.bookingId");
     expect(EXECUTORS).toContain("clashBookingId: r.clashBookingId");
-    expect(BUTTONS).toContain("bookingClashCalendarHref(startDate, state.clashFrom, state.clashBookingId)");
-    expect(CARD).toContain("bookingClashCalendarHref(startDate, clashFrom, clashBookingId)");
+    expect(BUTTONS).toContain("bookingClashCalendarHref(startDate ?? null, state.clashFrom, state.clashBookingId)");
+    expect(CARD).toContain("bookingClashCalendarHref(startDate ?? null, clashFrom, clashBookingId)");
   });
 });
 
@@ -303,7 +306,123 @@ describe("a failed decline shows the offer's current state when it is no longer 
     expect(BUTTONS).toContain("t(`status.${state.status}`)");
     expect(CARD).toMatch(/async function settleDeclineFailure\(message: string\) \{\s*router\.refresh\(\);/);
     expect(CARD).toContain("settledAfterFailedDecline(await listMyBookings(bookingId), bookingId)");
-    expect(CARD).toContain('if (decision === "declined") await settleDeclineFailure(message);');
+    expect(CARD).toContain('if (decision === "declined") await settleDeclineFailure(labels.errorGeneric);');
     expect(CARD).toContain("tBookingStatus(phase.status)");
+  });
+});
+
+describe("a stale card never answers rescheduled terms (review P2)", () => {
+  const DISPATCH = read("lib/conversation/dispatch.ts");
+  const ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+
+  it("compares the shown dates with the current ones, as ISO days", () => {
+    const seen = offerTermsSeen("2026-12-17", "2027-01-20");
+    expect(offerTermsChanged(seen, { startDate: "2026-12-17", endDate: "2027-01-20" })).toBe(false);
+    expect(offerTermsChanged(seen, { startDate: "2026-12-18", endDate: "2027-01-20" })).toBe(true);
+    expect(offerTermsChanged(seen, { startDate: "2026-12-17", endDate: null })).toBe(true);
+    expect(offerTermsChanged(offerTermsSeen("2026-12-17", null), { startDate: "2026-12-17", endDate: null })).toBe(false);
+    expect(offerTermsChanged(offerTermsSeen("2026-12-17", ""), { startDate: "2026-12-17T00:00:00Z", endDate: undefined })).toBe(false);
+  });
+
+  it("the respond action refuses an answer to terms the card did not show, before any RPC", () => {
+    expect(ACTIONS).toContain('| { kind: "terms-changed" }');
+    expect(ACTIONS).toMatch(
+      /if \(input\.termsSeen && \(await termsChangedSinceSeen\(supabase, input\.bookingId, input\.termsSeen\)\)\) \{\s*return \{ kind: "terms-changed" \};/,
+    );
+    const at = ACTIONS.indexOf("termsChangedSinceSeen(supabase, input.bookingId");
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(ACTIONS.indexOf('rpc("respond_booking_request_v2"'));
+    expect(at).toBeLessThan(ACTIONS.indexOf('rpc("respond_booking_request_v3"'));
+  });
+
+  it("the chat input carries the shown dates; absent stays valid", () => {
+    expect(workerRespondBookingSchema.safeParse({ bookingId: ID, decision: "declined" }).success).toBe(true);
+    expect(
+      workerRespondBookingSchema.safeParse({
+        bookingId: ID,
+        decision: "declined",
+        termsSeen: { startDate: "2026-12-17", endDate: null },
+      }).success,
+    ).toBe(true);
+    expect(
+      workerRespondBookingSchema.safeParse({
+        bookingId: ID,
+        decision: "declined",
+        termsSeen: { startDate: "17.12.2026", endDate: null },
+      }).success,
+    ).toBe(false);
+    expect(EXECUTORS).toContain("...(input.termsSeen ? { termsSeen: input.termsSeen } : {})");
+    expect(EXECUTORS).toContain('if (r.kind === "terms-changed") return { ok: false, code: "stale_confirmation" };');
+  });
+
+  it("the confirmation fingerprint binds the dates, not only the status", () => {
+    expect(DISPATCH).toContain('.select("status, start_date, expected_end_date")');
+    expect(DISPATCH).toMatch(/`booking:\$\{[^`]*start_date[^`]*expected_end_date[^`]*\}`/);
+  });
+
+  it("the bookings list sends the dates it shows and, refused, drops the clash for the refreshed row", () => {
+    expect(PAGE).toContain("endDate={row.expectedEndDate}");
+    expect(BUTTONS).toContain("termsSeen: offerTermsSeen(startDate, endDate)");
+    expect(BUTTONS).toMatch(
+      /if \(res\.kind === "terms-changed"\) \{[^}]*?setAcceptOpen\(false\);\s*setDeclineOpen\(false\);\s*setState\(\{ kind: "terms-changed" \}\);\s*router\.refresh\(\);/,
+    );
+    expect(BUTTONS).toContain('tBooking("errorStale")');
+  });
+
+  it("the conversation card sends the dates in BOTH the prepare and the confirm input", () => {
+    expect(DASH).toContain("endDate: b.expectedEndDate ?? null,");
+    expect(CHAT).toContain("endDate={o.endDate}");
+    expect(CARD).toContain("{ termsSeen: offerTermsSeen(startDate, endDate) }");
+    expect(CARD.match(/\.\.\.termsSeen/g)?.length).toBe(2);
+  });
+
+  it("refused as stale, the card re-reads the offer and leaves the clash for the new terms", () => {
+    const stale = branch(CARD, 'res.code === "stale_confirmation"', "await settleDeclineFailure(labels.errorGeneric)");
+    expect(stale).toContain("router.refresh();");
+    expect(stale).toContain("settledAfterFailedDecline(await listMyBookings(bookingId), bookingId)");
+    expect(stale).toContain("setClashSeen(false);");
+    expect(stale).toContain("setOverlapRefused(false);");
+    expect(stale).toContain('setPhase({ kind: "error", message: labels.errorStale });');
+  });
+});
+
+describe("the calendar marks only a booking that still blocks (review P2)", () => {
+  const BLOCKER = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+  const row = (status: string) => [
+    { id: `booking:${BLOCKER}`, sourceType: "booking", sourceId: BLOCKER, status },
+  ];
+
+  it("an accepted booking row is marked", () => {
+    expect(planningFocusItemId(BLOCKER, row("accepted"))).toBe(`booking:${BLOCKER}`);
+  });
+
+  it("the same id back at proposed (or withdrawn, ended) is not", () => {
+    for (const status of ["proposed", "withdrawn", "declined", "expired"]) {
+      expect(planningFocusItemId(BLOCKER, row(status)), status).toBeNull();
+    }
+  });
+});
+
+describe("an unavailable target is said, not silent (review P3)", () => {
+  const LOCALES = ["da", "de", "en", "lt", "nl", "pl", "ru", "sv", "uk"];
+
+  it("a ?focus= with no accepted row rendered reads as missing", () => {
+    expect(planningFocusMissing("6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b", null)).toBe(true);
+    expect(planningFocusMissing("not-an-id", null)).toBe(true);
+    expect(planningFocusMissing("6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b", "booking:x")).toBe(false);
+    expect(planningFocusMissing(undefined, null)).toBe(false);
+    expect(planningFocusMissing("", null)).toBe(false);
+  });
+
+  it("the day view shows a short note when the target is missing", () => {
+    expect(PLANNING).toContain("const focusMissing = dayItems ? planningFocusMissing(query.focus, focusedId) : false;");
+    expect(PLANNING).toMatch(/\{focusMissing \? \([\s\S]*data-testid="planning-focus-missing"[\s\S]*t\("day\.focusMissing"\)/);
+  });
+
+  it("the note has a text in every catalog that has the planning namespace", () => {
+    for (const loc of LOCALES) {
+      const label = JSON.parse(read(`messages/${loc}.json`)).planning?.day?.focusMissing;
+      expect(typeof label === "string" && label.trim() !== "", loc).toBe(true);
+    }
   });
 });

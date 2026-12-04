@@ -30,6 +30,7 @@ import { sanitizeDemandTitle } from "@/lib/demand/sanitize-demand-title";
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { firstClash, type FirstClash } from "@/lib/booking/clash-calendar-href";
+import { offerTermsChanged, type OfferTermsSeen } from "@/lib/booking/offer-terms";
 
 /**
  * Booking server actions (Stage 6) — the live wiring of the booking-state
@@ -104,6 +105,10 @@ export type BookingActionResult =
   /** The need this proposal belongs to was closed: the database refuses the
    *  accept ('demand_closed', 20261114100000). Declining stays possible. */
   | { kind: "need-closed" }
+  /** 3.35 review — the answer named the dates it was given for (`termsSeen`)
+   *  and the offer's dates are no longer those: the employer rescheduled it
+   *  meanwhile. Nothing was answered; the worker reviews the new terms. */
+  | { kind: "terms-changed" }
   /**
    * The worker ACKNOWLEDGED the clash and the database still refused to
    * record the accept (production 2026-10-25, walk orders-bookings O-5).
@@ -328,7 +333,36 @@ type RespondBookingInput = {
    * same v3 call, the same refusal.
    */
   acknowledgeClash?: boolean;
+  /**
+   * 3.35 review — the dates the answering card showed. When given, the answer
+   * is refused (`terms-changed`) if the offer's current dates differ: a stale
+   * card (a clash card above all) can never answer terms the worker did not
+   * see. Absent → no comparison, the answer behaves as before.
+   */
+  termsSeen?: OfferTermsSeen;
 };
+
+/** Whether the offer's CURRENT dates (read under the worker's own
+ *  permissions) differ from the ones the card showed. An unreadable offer is
+ *  left to the respond RPC, which refuses what the worker may not answer. */
+async function termsChangedSinceSeen(
+  supabase: SupabaseClient,
+  bookingId: string,
+  seen: OfferTermsSeen,
+): Promise<boolean> {
+  try {
+    const { data, error } = await asAny(supabase)
+      .from("booking_requests")
+      .select("start_date, expected_end_date")
+      .eq("id", bookingId)
+      .maybeSingle();
+    if (error || !data) return false;
+    const row = data as { start_date?: string | null; expected_end_date?: string | null };
+    return offerTermsChanged(seen, { startDate: row.start_date ?? null, endDate: row.expected_end_date ?? null });
+  } catch {
+    return false;
+  }
+}
 
 /** At most this many overlapping accepted bookings are read for a clash. */
 const CLASH_READ_CAP = 200;
@@ -397,6 +431,12 @@ async function respondBookingCore(input: RespondBookingInput): Promise<BookingAc
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { kind: "not-authed" };
+
+  // 3.35 review — an answer is for the terms the card showed. Rescheduled
+  // meanwhile: nothing is answered, the worker reviews the new dates.
+  if (input.termsSeen && (await termsChangedSinceSeen(supabase, input.bookingId, input.termsSeen))) {
+    return { kind: "terms-changed" };
+  }
 
   // Reason capture rides ONLY on a decline and ONLY with a valid closed kind.
   const reason =

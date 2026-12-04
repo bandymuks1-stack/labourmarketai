@@ -69,15 +69,28 @@ export function bookingClashCalendarHref(
 
 /**
  * The day view's `?focus=` (3.35): the list id of the rendered booking row it
- * names, or null. Only a well-formed booking id that matches a row ALREADY on
- * the page is honoured — an unknown or foreign id marks nothing and reveals
- * nothing, because the page never reads anything for it.
+ * names, or null. Only a well-formed booking id that matches an ACCEPTED
+ * booking row ALREADY on the page is honoured — only an accepted booking
+ * blocks an offer, so a row that went back to `proposed` (rescheduled under
+ * the same id), or was withdrawn or ended, is not marked. An unknown or
+ * foreign id marks nothing and reveals nothing: the page reads nothing for it.
  */
 export function planningFocusItemId(
   focus: unknown,
-  rendered: readonly { id: string; sourceType: string; sourceId: string }[],
+  rendered: readonly { id: string; sourceType: string; sourceId: string; status: string }[],
 ): string | null {
   if (typeof focus !== "string" || !UUID.test(focus)) return null;
-  const hit = rendered.find((it) => it.sourceType === "booking" && it.sourceId === focus);
+  const hit = rendered.find(
+    (it) => it.sourceType === "booking" && it.sourceId === focus && it.status === "accepted",
+  );
   return hit ? hit.id : null;
+}
+
+/**
+ * True when the day view was opened for a booking (`?focus=`) and no accepted
+ * booking row for it is rendered: the page then says so instead of marking
+ * nothing in silence.
+ */
+export function planningFocusMissing(focus: unknown, focusedId: string | null): boolean {
+  return typeof focus === "string" && focus.trim() !== "" && focusedId === null;
 }

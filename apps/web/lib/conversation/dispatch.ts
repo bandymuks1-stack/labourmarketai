@@ -195,10 +195,12 @@ async function stateFingerprint(
   if (actionId === "worker.respond-booking") {
     const { data } = await supabase
       .from("booking_requests")
-      .select("status")
+      .select("status, start_date, expected_end_date")
       .eq("id", String(input.bookingId))
       .maybeSingle();
-    return `booking:${(data?.status as string) ?? "missing"}`;
+    // 3.35 review — the dates too: a reschedule that keeps the status (an
+    // offer moved while still proposed) also makes a minted token stale.
+    return `booking:${(data?.status as string) ?? "missing"}:${(data?.start_date as string) ?? ""}:${(data?.expected_end_date as string) ?? ""}`;
   }
   if (actionId === "worker.respond-invitation") {
     // Owner contract §4D: THE shared fingerprint (lib/invitations/attention)
