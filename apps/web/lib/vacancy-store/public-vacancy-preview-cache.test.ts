@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * The anonymous job preview is shared across requests for a few minutes
- * (DB load, 2026-12-02): crawlers render the job pages about 61,000 times a
- * day. These tests drive the real reader and count the RPCs that reach the
- * database.
+ * (DB load, 2026-12-02): crawlers render the job pages often (measured in
+ * production; evidence in the private record). These tests drive the real
+ * reader and count the RPCs that reach the database.
  */
 const state = vi.hoisted(() => ({
   calls: [] as string[],
@@ -88,6 +88,35 @@ describe("the anonymous preview is shared across requests", () => {
     state.error = null;
     expect(await getPublicVacancyPreview(ID)).not.toBeNull();
     expect(state.calls).toHaveLength(4);
+  });
+
+  it("an ad far from its own expiry is shared for the window", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+    state.rows = [{ ...ROW, expires_at: "2026-12-02T12:30:00Z" }];
+    await getPublicVacancyPreview(ID);
+    await getPublicVacancyPreview(ID);
+    expect(state.calls).toHaveLength(1);
+    // Far from expiry the window applies; the expiry itself is never exposed.
+    expect(JSON.stringify(await getPublicVacancyPreview(ID))).not.toMatch(/expires/i);
+  });
+
+  it("does not cache an ad that expires inside the window, so it leaves the page on time", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+    state.rows = [{ ...ROW, expires_at: "2026-12-02T12:01:00Z" }];
+    expect(await getPublicVacancyPreview(ID)).not.toBeNull();
+    vi.setSystemTime(new Date("2026-12-02T12:01:01Z"));
+    state.rows = [];
+    expect(await getPublicVacancyPreview(ID)).toBeNull();
+    expect(state.calls).toHaveLength(2);
+  });
+
+  it("does not trust an unreadable expiry", async () => {
+    state.rows = [{ ...ROW, expires_at: "not a date" }];
+    await getPublicVacancyPreview(ID);
+    await getPublicVacancyPreview(ID);
+    expect(state.calls).toHaveLength(2);
   });
 
   it("keeps only the anonymous projection: no title, employer or place", async () => {
