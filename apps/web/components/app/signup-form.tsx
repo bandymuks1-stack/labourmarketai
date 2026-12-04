@@ -39,6 +39,12 @@ import {
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 
 import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
+import {
+  keepVerifierOnFailure,
+  readRecentSend,
+  rememberSend,
+  verifierStoreOf,
+} from "@/lib/auth/mail-link-guard";
 
 function isValidEmail(v: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
@@ -168,6 +174,12 @@ export function SignupForm({
     );
   }
 
+  /** Which address the sent-link guard keys on: the typed one, or for an
+   *  addressed invitation (whose address the browser never holds) its token. */
+  function mailAddress(): string {
+    return invitation ? `invite:${invitation.token}` : email;
+  }
+
   async function resendConfirmation() {
     if (cooldown > 0 || resendState === "sending") return;
     setResendState("sending");
@@ -187,13 +199,22 @@ export function SignupForm({
         }
       } else {
         const supabase = createClient();
-        const { error: err } = await supabase.auth.resend({
-          type: "signup",
-          email: email.trim(),
-          options: { emailRedirectTo: emailRedirectTo() },
-        });
+        const { store, key } = verifierStoreOf(supabase.auth);
+        // A refused resend must not cost the link already in the inbox.
+        const { error: err } = await keepVerifierOnFailure(
+          store,
+          key,
+          () =>
+            supabase.auth.resend({
+              type: "signup",
+              email: email.trim(),
+              options: { emailRedirectTo: emailRedirectTo() },
+            }),
+          (r) => Boolean(r.error),
+        );
         if (err) throw err;
       }
+      rememberSend("signup", mailAddress());
       setResendState("sent");
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (e) {
@@ -239,6 +260,16 @@ export function SignupForm({
     // The intake draft, if this tab has one, is bound to this email only
     // (decision 0024; lib/staffing/worker-intake-draft.ts).
     if (!invitation && nextParam && isWorkerProfileDoorNext(nextPath)) bindWorkerIntakeDraft(email);
+    // This browser was mailed a link for this address moments ago (a reload,
+    // the back button, a second tab): a new request would replace or, if
+    // refused, delete the verifier that link needs here
+    // (lib/auth/mail-link-guard.ts). Show the sent screen with the wait.
+    const recentWait = readRecentSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
+    if (recentWait > 0) {
+      setStatus("check_email");
+      setCooldown(recentWait);
+      return;
+    }
     submittingRef.current = true;
     setStatus("signing");
     // Registration-started conversion signal (Pre-Advertising Launch
@@ -275,6 +306,7 @@ export function SignupForm({
           return;
         }
         if (res.status === "check_email") {
+          rememberSend("signup", mailAddress());
           setStatus("check_email");
           setCooldown(RESEND_COOLDOWN_SECONDS);
           return;
@@ -288,7 +320,8 @@ export function SignupForm({
         return;
       }
       const supabase = createClient();
-      const { data, error: err } = await supabase.auth.signUp({
+      const { store, key } = verifierStoreOf(supabase.auth);
+      const { data, error: err } = await keepVerifierOnFailure(store, key, async () => await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
@@ -305,7 +338,7 @@ export function SignupForm({
           // 120-char cap); when nothing was captured the spread adds nothing.
           data: { locale, ...getFirstTouchAttribution() },
         },
-      });
+      }), (r) => Boolean(r.error));
       if (err) throw err;
       // With "Confirm email" ON, an address that already has an account gets
       // NO error either: Supabase returns a user with an empty identities
@@ -321,6 +354,7 @@ export function SignupForm({
       // this branch the form would redirect to /onboarding, which bounces an
       // unauthenticated user back to /login with no message.
       if (!data.session) {
+        rememberSend("signup", mailAddress());
         setStatus("check_email");
         setCooldown(RESEND_COOLDOWN_SECONDS);
         return;

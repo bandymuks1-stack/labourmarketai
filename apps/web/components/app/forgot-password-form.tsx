@@ -7,6 +7,13 @@ import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { forgotPasswordOutcome, mapAuthError } from "@/lib/auth-errors";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
+import { RESEND_COOLDOWN_SECONDS } from "@/lib/auth/email-confirm";
+import {
+  keepVerifierOnFailure,
+  readRecentSend,
+  rememberSend,
+  verifierStoreOf,
+} from "@/lib/auth/mail-link-guard";
 
 function isValidEmail(v: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
@@ -30,16 +37,30 @@ export function ForgotPasswordForm() {
       setError(t("error_email"));
       return;
     }
+    // A link for this address was sent from this browser moments ago: asking
+    // again would replace, or if refused delete, the verifier that link needs
+    // here (lib/auth/mail-link-guard.ts).
+    if (readRecentSend("recovery", email, RESEND_COOLDOWN_SECONDS) > 0) {
+      setStatus("sent");
+      return;
+    }
     setStatus("sending");
     try {
       const supabase = createClient();
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
-      const { error: err } = await supabase.auth.resetPasswordForEmail(
-        email.trim(),
-        { redirectTo: `${origin}/${locale}/auth/reset-password` },
+      const { store, key } = verifierStoreOf(supabase.auth);
+      const { error: err } = await keepVerifierOnFailure(
+        store,
+        key,
+        () =>
+          supabase.auth.resetPasswordForEmail(email.trim(), {
+            redirectTo: `${origin}/${locale}/auth/reset-password`,
+          }),
+        (r) => Boolean(r.error),
       );
       if (err) throw err;
+      rememberSend("recovery", email);
       setStatus("sent");
     } catch (e) {
       console.error("[forgot-password] resetPasswordForEmail failed:", e);

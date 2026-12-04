@@ -71,14 +71,12 @@ function defaultFilter(
 
 /**
  * What a filter the person TYPED and then left (a tap outside the open panel)
- * unambiguously names: the one row it matched, or the row whose label is
- * exactly the typed words. Anything else is no answer — a guess is never made
- * on the person's behalf.
+ * unambiguously names: the row whose value (a country's ISO code) or label is
+ * exactly the typed words, or the one row it matched. A prefix that several
+ * rows share is no answer: a guess is never made on the person's behalf.
  *
- * Why: production onboarding recorded `country_missing` as its top refusal
- * (2026-11-22..12-03). On a phone a person typed "Lithuania" into the search
- * field and tapped Finish; that tap closed the panel, cleared the words and
- * sent an empty country, so Finish refused — one person pressed it seven times.
+ * Why: on a phone a person typed the country into the search field and tapped
+ * Finish; that tap closed the panel, cleared the words and sent no country.
  */
 export function typedChoice(
   options: readonly DarkListboxOption[],
@@ -88,8 +86,36 @@ export function typedChoice(
   const q = query.trim();
   if (!q) return null;
   const hits = filter(options, q).filter((o) => !o.disabled);
-  if (hits.length === 1) return hits[0];
-  return hits.find((o) => fold(o.label) === fold(q)) ?? null;
+  const key = fold(q);
+  const exact =
+    hits.find((o) => fold(o.value) === key) ?? hits.find((o) => fold(o.label) === key);
+  if (exact) return exact;
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/**
+ * The value a searchable list should hold once the panel closes with words
+ * still in its filter. `null` = leave the value as it is.
+ *
+ * - The words name a row: that row.
+ * - The words name nothing, and the earlier choice is not among what they
+ *   match: the earlier choice is cleared, so the form's own validation asks
+ *   again instead of silently sending a value the person was typing over.
+ * - The words are a prefix the earlier choice shares: it stays.
+ */
+export function valueAfterTypedFilter(
+  options: readonly DarkListboxOption[],
+  query: string,
+  value: string,
+  filter: (options: readonly DarkListboxOption[], query: string) => readonly DarkListboxOption[] = defaultFilter,
+): string | null {
+  const q = query.trim();
+  if (!q) return null;
+  const typed = typedChoice(options, q, filter);
+  if (typed) return typed.value === value ? null : typed.value;
+  if (!value) return null;
+  const stillMatches = filter(options, q).some((o) => o.value === value);
+  return stillMatches ? null : "";
 }
 
 export function DarkListbox({
@@ -189,9 +215,10 @@ export function DarkListbox({
     function onDoc(e: MouseEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         // Words typed into the filter and left are kept when they name exactly
-        // one row (see `typedChoice`); the choice is shown on the field.
-        const typed = searchable ? typedChoice(options, query, filter) : null;
-        if (typed && typed.value !== value) onChange(typed.value);
+        // one row, and never leave an earlier, different choice standing
+        // (see `valueAfterTypedFilter`); the result is shown on the field.
+        const next = searchable ? valueAfterTypedFilter(options, query, value, filter) : null;
+        if (next !== null) onChange(next);
         setOpen(false);
       }
     }
