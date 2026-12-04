@@ -165,6 +165,12 @@ export type InstitutionProgramsRead =
        * never "0 members" (SEP-7, UNKNOWN != ZERO). Callers must check this.
        */
       readonly membersVisible: boolean;
+      /**
+       * The programmes (100) or groups (300) read came back at its bound, so
+       * groups past it are not in `programs`: a view narrowed to waiting
+       * requests may not say "none wait" when it finds none.
+       */
+      readonly listMayBeIncomplete: boolean;
     }
   | { readonly status: "unavailable" };
 
@@ -335,7 +341,11 @@ export async function readInstitutionPrograms(organizationId: string): Promise<I
     const { members } = membersVisible
       ? splitCohortMembers((c.education_cohort_members ?? []) as Array<Record<string, unknown>>, labelByProfile)
       : { members: [] };
-    const { requests } = membersVisible ? splitCohortMembers(requestRows, labelByProfile) : { requests: [] };
+    // The two reads run in parallel: a learner accepted in between is shown once, as a member.
+    const activeIds = new Set(members.filter((m) => m.status === "active").map((m) => m.profileId));
+    const requests = membersVisible
+      ? splitCohortMembers(requestRows, labelByProfile).requests.filter((r) => !activeIds.has(r.profileId))
+      : [];
     const row: CohortRow = {
       id: String(c.id),
       name: String(c.name),
@@ -369,7 +379,9 @@ export async function readInstitutionPrograms(organizationId: string): Promise<I
   );
   const assignable = eligibleLearners(labelByProfile, activeStudentProfileIds);
 
-  return { status: "ok", programs, assignable, membersVisible };
+  const listMayBeIncomplete =
+    programRows.length >= PROGRAMS_READ_LIMIT || ((cohortsRes.data ?? []) as unknown[]).length >= COHORTS_READ_LIMIT;
+  return { status: "ok", programs, assignable, membersVisible, listMayBeIncomplete };
 }
 
 /**

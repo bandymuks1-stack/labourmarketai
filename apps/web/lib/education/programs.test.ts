@@ -649,6 +649,41 @@ describe("the page lists every request the brief counted (own read, not cut by o
     expect(section).toMatch(/\{c\.requestsMayBeIncomplete \? \([\s\S]*?tRoot\("evidenceMedia\.import\.truncated"\)/);
   });
 
+  it("a learner accepted between the two reads is shown once, as a member, not also as waiting", async () => {
+    db.firstGroupRows = [
+      { profile_id: "x", status: "active" },
+      { profile_id: "x", status: "requested" },
+      { profile_id: "y", status: "requested" },
+    ];
+    const c = firstCohort(await read());
+    expect(c.members.map((m) => m.profileId)).toEqual(["x"]);
+    expect(c.requests.map((r) => r.profileId)).toEqual(["y"]);
+  });
+
+  it("a read at its programmes or groups bound never lets the pending view say none wait", async () => {
+    const r = async () => {
+      const res = await read();
+      if (res.status !== "ok") throw new Error("unavailable");
+      return res.listMayBeIncomplete;
+    };
+    db.cohorts = 299;
+    expect(await r()).toBe(false);
+    db.cohorts = 300;
+    expect(await r()).toBe(true);
+    db.cohorts = 1;
+    db.programs = 100;
+    expect(await r()).toBe(true);
+    const section = readFileSync(resolve(__dirname, "../../components/app/institution-programs-section.tsx"), "utf8");
+    const cut = section.indexOf(") : shown.length === 0 && read.listMayBeIncomplete ? (");
+    const none = section.indexOf(") : shown.length === 0 ? (");
+    expect(cut).toBeGreaterThan(-1);
+    expect(none).toBeGreaterThan(cut);
+    expect(section.slice(cut, none)).toContain('tRoot("evidenceMedia.import.truncated")');
+    expect(section.slice(cut, none)).not.toContain("noPendingRequests");
+    // a link to a group past the bound is not called "no longer available"
+    expect(section).toMatch(/\{read\.listMayBeIncomplete \? null : \(\s*<MissingCohortNote/);
+  });
+
   it("a failed request read is unavailable, never 'no requests'; missing columns mean none can exist", async () => {
     db.firstGroupRows = [{ profile_id: "d", status: "requested" }];
     db.requestsError = { code: "XX000" };

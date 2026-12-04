@@ -102,10 +102,13 @@ export async function InstitutionProgramsSection({
           <>
             {/* A link to one group (the brief's door) that this view no longer
                 shows, because the group or its programme was archived since. */}
-            <MissingCohortNote
-              renderedAnchorIds={shown.flatMap((p) => p.cohorts.map((c) => cohortJoinRequestsAnchorId(c.id)))}
-              text={t("groupUnavailable")}
-            />
+            {/* Past the read's bound a group may exist unshown: not "no longer available". */}
+            {read.listMayBeIncomplete ? null : (
+              <MissingCohortNote
+                renderedAnchorIds={shown.flatMap((p) => p.cohorts.map((c) => cohortJoinRequestsAnchorId(c.id)))}
+                text={t("groupUnavailable")}
+              />
+            )}
             {(() => {
               // Adoption nudge: learners already accepted (and eligible) who sit
               // in no cohort while a cohort is still empty. Derived from the
@@ -132,6 +135,11 @@ export async function InstitutionProgramsSection({
               // institution's own decider): the existing access state, never
               // "nothing is waiting" — the requests are not known (decision 0022).
               <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-pending-not-for-role">{t("membersNotForRole")}</p>
+            ) : shown.length === 0 && read.listMayBeIncomplete ? (
+              // The read stopped at its bound: a request may wait in a group past it.
+              <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-pending-incomplete">
+                {tRoot("evidenceMedia.import.truncated")}
+              </p>
             ) : shown.length === 0 ? (
               // `?pending=1` once every request was answered: said, not widened into the whole list.
               <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-no-pending">{t("noPendingRequests")}</p>
