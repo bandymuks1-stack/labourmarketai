@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { bookingClashCalendarHref } from "@/lib/booking/clash-calendar-href";
+import { bookingClashCalendarHref, firstClashDay } from "@/lib/booking/clash-calendar-href";
 
 /**
  * ROW 3.35 — overlap -> warning -> ALTERNATIVES -> override -> audit.
@@ -22,6 +22,8 @@ const CARD = read("components/app/conversation/worker-booking-action.tsx");
 const PAGE = read("app/[locale]/dashboard/bookings/page.tsx");
 const CHAT = read("components/app/conversation/chat/conversation-chat.tsx");
 const DASH = read("app/[locale]/dashboard/page.tsx");
+const ACTIONS = read("lib/booking/booking-actions.ts");
+const EXECUTORS = read("lib/conversation/worker-executors.ts");
 
 describe("the calendar door opens the month of the clash", () => {
   it("uses the calendar's own date parameter for the offered start date", () => {
@@ -30,6 +32,49 @@ describe("the calendar door opens the month of the clash", () => {
   it("falls back to the calendar's current month without a usable date", () => {
     expect(bookingClashCalendarHref(null)).toBe("/dashboard/planning");
     expect(bookingClashCalendarHref("17.12.2026")).toBe("/dashboard/planning");
+  });
+  it("opens the month of the first clashing day when it is known", () => {
+    expect(bookingClashCalendarHref("2026-12-17", "2027-01-15")).toBe("/dashboard/planning?date=2027-01-15");
+    expect(bookingClashCalendarHref("2026-12-17", null)).toBe("/dashboard/planning?date=2026-12-17");
+    expect(bookingClashCalendarHref("2026-12-17", "bad")).toBe("/dashboard/planning?date=2026-12-17");
+  });
+});
+
+describe("the first clashing day is where the overlap starts", () => {
+  const offer = { startDate: "2026-12-17", endDate: "2027-01-20" };
+  it("an offer from 17 Dec to 20 Jan clashing on 15 Jan starts the clash on 15 Jan", () => {
+    expect(firstClashDay(offer, [{ startDate: "2027-01-15", endDate: "2027-01-30" }])).toBe("2027-01-15");
+  });
+  it("a booking that began before the offer clashes from the offer's start", () => {
+    expect(firstClashDay(offer, [{ startDate: "2026-12-01", endDate: "2026-12-20" }])).toBe("2026-12-17");
+  });
+  it("takes the earliest overlap and ignores bookings that do not overlap", () => {
+    expect(
+      firstClashDay(offer, [
+        { startDate: "2027-02-01", endDate: "2027-02-10" },
+        { startDate: "2027-01-18", endDate: null },
+        { startDate: "2027-01-05", endDate: "2027-01-06" },
+        { startDate: "2026-11-01", endDate: "2026-12-16" },
+      ]),
+    ).toBe("2027-01-05");
+  });
+  it("an offer without an end occupies its start day only", () => {
+    expect(firstClashDay({ startDate: "2026-12-17" }, [{ startDate: "2026-12-18" }])).toBeNull();
+    expect(firstClashDay({ startDate: "2026-12-17" }, [{ startDate: "2026-12-10", endDate: "2026-12-17" }])).toBe("2026-12-17");
+  });
+  it("is null without a usable offer start", () => {
+    expect(firstClashDay({ startDate: null }, [{ startDate: "2026-12-18" }])).toBeNull();
+  });
+});
+
+describe("the clash carries its first day from the server", () => {
+  it("the accept's conflict result is enriched with the first clashing day", () => {
+    expect(ACTIONS).toMatch(/clashFrom\?: string;/);
+    expect(ACTIONS).toContain("firstClashDay(");
+    expect(ACTIONS).toMatch(/res\.kind !== "conflict" \|\| input\.decision !== "accepted"/);
+  });
+  it("the conversation executor passes it on", () => {
+    expect(EXECUTORS).toContain("clashFrom: r.clashFrom");
   });
 });
 
@@ -50,20 +95,28 @@ describe("bookings list: the clash offers its alternatives", () => {
   });
 
   it("links the calendar on the clash's month with the existing label", () => {
-    expect(conflict).toContain("href={bookingClashCalendarHref(startDate)}");
+    expect(conflict).toContain("href={bookingClashCalendarHref(startDate, state.clashFrom)}");
+    expect(BUTTONS).toContain('setState({ kind: "conflict", clashFrom: res.clashFrom })');
     expect(conflict).toContain('t("actions.planning")');
     expect(BUTTONS).toContain("startDate?: string | null;");
     expect(PAGE).toContain("startDate={row.startDate}");
   });
 
   it("a clash closes the accept confirmation, so a failed decline shows only the decline form", () => {
-    expect(BUTTONS).toMatch(/setAcceptOpen\(false\);\s*setState\(\{ kind: "conflict" \}\)/);
+    expect(BUTTONS).toMatch(/setAcceptOpen\(false\);\s*setState\(\{ kind: "conflict", clashFrom: res\.clashFrom \}\)/);
   });
 
   it("offers the ordinary decline step, opened only by the person", () => {
     expect(conflict).toContain('data-testid="booking-conflict-decline-open"');
     expect(conflict).toContain("onClick={() => setDeclineOpen(true)}");
     expect(conflict).toContain("declineForm()");
+  });
+
+  it("a failed decline keeps the clash, its calendar link and override, and says it failed", () => {
+    expect(BUTTONS).toMatch(/if \(prior\) setState\(\{ \.\.\.prior, failed \}\)/);
+    expect(BUTTONS).toMatch(/needs-migration"\) \{\s*failWith\("unavailable"\)/);
+    expect(BUTTONS).toMatch(/\} else \{\s*failWith\("error"\);/);
+    expect(conflict).toContain("failedNotice(state.failed)");
   });
 });
 
@@ -73,7 +126,8 @@ describe("conversation card: the clash offers its alternatives", () => {
   it("keeps the override and adds the calendar and decline", () => {
     expect(conflict).toContain('testId="conversation-booking-accept-anyway"');
     expect(conflict).toContain('testId="conversation-booking-conflict-calendar"');
-    expect(conflict).toContain("router.push(bookingClashCalendarHref(startDate))");
+    expect(conflict).toContain("router.push(bookingClashCalendarHref(startDate, clashFrom))");
+    expect(CARD).toContain("setClashFrom(res.clashFrom ?? null)");
     expect(CHAT).toContain("startDate={o.startDate}");
     expect(DASH).toContain("startDate: b.startDate ?? null,");
     expect(conflict).toContain('testId="conversation-booking-conflict-decline"');
@@ -86,6 +140,14 @@ describe("conversation card: the clash offers its alternatives", () => {
 
   it("cancelling a later step returns to the clash, not the plain offer", () => {
     expect(CARD).toMatch(/setClashSeen\(true\);\s*setPhase\(\{ kind: "conflict" \}\)/);
-    expect(CARD).toMatch(/clashSeen\s*\?\s*\{ kind: "conflict" \}/);
+    expect(CARD).toMatch(/else if \(clashSeen\) setPhase\(\{ kind: "conflict"/);
+    expect(CARD).toContain("onClick={() => settle()}");
+  });
+
+  it("a failed decline (or a failed confirmation step) returns to the clash with the failure said", () => {
+    expect(CARD).toContain("settle(labels.errorGeneric);");
+    expect(CARD).toContain("settle(message);");
+    expect(conflict).toContain("phase.error ?");
+    expect(CARD).not.toMatch(/setPhase\(\{ kind: "error", message: labels\.errorGeneric \}\)/);
   });
 });

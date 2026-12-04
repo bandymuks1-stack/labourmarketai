@@ -65,12 +65,15 @@ export function BookingRespondButtons({
          *  overlapped. Undefined on an ordinary accept. */
         acknowledgedClashes?: number;
       }
-    | { kind: "conflict" }
+    /** `clashFrom` — the first clashing day, when the server could read it.
+     *  `failed` — a later decline from here did not land: the clash and its
+     *  choices stay, with the failure said beside them. */
+    | { kind: "conflict"; clashFrom?: string; failed?: "error" | "unavailable" }
     /** The person acknowledged the clash and the database still could not
      *  record the overlapping accept. Terminal for accepting: the
      *  acknowledgement button is NOT shown again, so it cannot loop. */
-    | { kind: "overlap-not-recordable" }
-    | { kind: "need-closed" }
+    | { kind: "overlap-not-recordable"; failed?: "error" | "unavailable" }
+    | { kind: "need-closed"; failed?: "error" | "unavailable" }
     | { kind: "unavailable" }
     | { kind: "error" }
   >({ kind: "idle" });
@@ -81,6 +84,17 @@ export function BookingRespondButtons({
      *  ordinary accept. */
     acknowledgeClash = false,
   ) {
+    // A decline from the clash (or from the other accept-ending answers) that
+    // fails keeps that state: falling back to the plain row would bring the
+    // ordinary accept back, which can only clash again.
+    const prior =
+      state.kind === "conflict" || state.kind === "overlap-not-recordable" || state.kind === "need-closed"
+        ? state
+        : null;
+    const failWith = (failed: "error" | "unavailable") => {
+      if (prior) setState({ ...prior, failed });
+      else setState({ kind: failed });
+    };
     startTransition(async () => {
       const res = await respondBookingAction({
         locale,
@@ -116,7 +130,7 @@ export function BookingRespondButtons({
         // The accept confirmation that led here is done: a later failed
         // decline must not bring it back beside the decline form.
         setAcceptOpen(false);
-        setState({ kind: "conflict" });
+        setState({ kind: "conflict", clashFrom: res.clashFrom });
         router.refresh();
       } else if (res.kind === "overlap-not-recordable") {
         // The acknowledgement was given and still could not be recorded
@@ -134,9 +148,9 @@ export function BookingRespondButtons({
         setState({ kind: "need-closed" });
         router.refresh();
       } else if (res.kind === "needs-migration") {
-        setState({ kind: "unavailable" });
+        failWith("unavailable");
       } else {
-        setState({ kind: "error" });
+        failWith("error");
       }
     });
   }
@@ -202,6 +216,20 @@ export function BookingRespondButtons({
     );
   }
 
+  /** What a failed decline from an accept-ending state says, beside it. */
+  function failedNotice(failed: "error" | "unavailable" | undefined) {
+    if (!failed) return null;
+    return failed === "unavailable" ? (
+      <span className="text-meta text-text-muted" data-testid="booking-decline-failed">
+        {labels.unavailable}
+      </span>
+    ) : (
+      <span className="text-meta text-state-danger" role="alert" data-testid="booking-decline-failed">
+        {labels.error}
+      </span>
+    );
+  }
+
   if (state.kind === "done") {
     return (
       <div className="flex flex-col gap-1">
@@ -246,6 +274,7 @@ export function BookingRespondButtons({
         >
           {t("clash.notRecordable")}
         </span>
+        {failedNotice(state.failed)}
         {declineOpen ? (
           declineForm()
         ) : (
@@ -271,6 +300,7 @@ export function BookingRespondButtons({
         <span className="text-meta text-state-warning" role="status" data-testid="booking-need-closed">
           {t("actions.needClosed")}
         </span>
+        {failedNotice(state.failed)}
         {declineOpen ? (
           declineForm()
         ) : (
@@ -321,7 +351,7 @@ export function BookingRespondButtons({
             chosen for the person. */}
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
           <Link
-            href={bookingClashCalendarHref(startDate)}
+            href={bookingClashCalendarHref(startDate, state.clashFrom)}
             data-testid="booking-conflict-calendar"
             className="inline-flex min-h-11 items-center justify-center rounded-md border border-ink-500 px-3 text-xs font-medium text-text-secondary hover:bg-ink-700"
           >
@@ -342,6 +372,7 @@ export function BookingRespondButtons({
           )}
         </div>
         {declineOpen ? declineForm() : null}
+        {failedNotice(state.failed)}
       </div>
     );
   }

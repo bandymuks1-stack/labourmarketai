@@ -68,12 +68,12 @@ type Phase =
     }
   /** A REAL date clash. Terminal for the PLAIN accept; the person may still
    *  take one separate, explicit decision below (RED #5). */
-  | { kind: "conflict" }
+  | { kind: "conflict"; error?: string }
   /** The person ACKNOWLEDGED the clash and the database still could not
    *  record the overlapping accept (production 2026-10-25). Terminal for
    *  accepting: no accept and no accept-anyway control is offered again, so
    *  the acknowledgement cannot loop. Declining stays possible. */
-  | { kind: "overlap-not-recordable" }
+  | { kind: "overlap-not-recordable"; error?: string }
   | { kind: "error"; message: string };
 
 /**
@@ -119,14 +119,27 @@ export function WorkerBookingAction({
   // Once the plain accept came back as a clash, cancelling a later step
   // returns to the clash and its alternatives, not to the plain offer.
   const [clashSeen, setClashSeen] = useState(false);
+  // 3.35 — the first clashing day the server reported: "View in calendar"
+  // opens that month rather than the offer's start month.
+  const [clashFrom, setClashFrom] = useState<string | null>(null);
   const [pending, start] = useTransition();
+
+  /** Where a cancelled step or a failure returns: once the clash was seen, the
+   *  clash and its choices — never the plain offer, whose accept can only
+   *  clash again. A failure is said beside them. */
+  function settle(error?: string) {
+    if (overlapRefused) setPhase({ kind: "overlap-not-recordable", ...(error ? { error } : {}) });
+    else if (clashSeen) setPhase({ kind: "conflict", ...(error ? { error } : {}) });
+    else if (error) setPhase({ kind: "error", message: error });
+    else setPhase({ kind: "idle" });
+  }
 
   function beginConfirm(
     decision: "accepted" | "declined",
     /** RED #5 — set ONLY by the explicit control in the conflict branch. */
     acknowledgeClash = false,
   ) {
-    setPhase({ kind: "idle" });
+    settle();
     start(async () => {
       const prep = await prepareConfirmationAction("worker.respond-booking", {
         bookingId,
@@ -134,7 +147,7 @@ export function WorkerBookingAction({
         ...(acknowledgeClash ? { acknowledgeClash: true } : {}),
       });
       if (!prep.ok) {
-        setPhase({ kind: "error", message: labels.errorGeneric });
+        settle(labels.errorGeneric);
         return;
       }
       setPhase({ kind: "confirm", decision, token: prep.token, acknowledgeClash });
@@ -172,6 +185,7 @@ export function WorkerBookingAction({
         setClashSeen(true);
         setPhase({ kind: "conflict" });
         router.refresh();
+        setClashFrom(res.clashFrom ?? null);
       } else if (res.code === "overlap_not_recordable") {
         // Its own answer, never the conflict again: that re-offered the same
         // button, which then visibly did nothing.
@@ -182,7 +196,7 @@ export function WorkerBookingAction({
           res.code === "stale_confirmation"
             ? labels.errorStale
             : labels.errorGeneric;
-        setPhase({ kind: "error", message });
+        settle(message);
       }
     });
   }
@@ -200,6 +214,11 @@ export function WorkerBookingAction({
         >
           {tClash("notRecordable")}
         </span>
+        {phase.error ? (
+          <p role="alert" className="text-support text-state-danger" data-testid="conversation-booking-error">
+            {phase.error}
+          </p>
+        ) : null}
         {/* Deliberately no accept and no second acknowledgement here: either
             could only fail the same way. Declining goes through its own
             confirmation. */}
@@ -253,7 +272,7 @@ export function WorkerBookingAction({
             tone="secondary"
             disabled={pending}
             testId="conversation-booking-conflict-calendar"
-            onClick={() => router.push(bookingClashCalendarHref(startDate))}
+            onClick={() => router.push(bookingClashCalendarHref(startDate, clashFrom))}
           >
             {tBookingActions("planning")}
           </ChatAction>
@@ -266,6 +285,11 @@ export function WorkerBookingAction({
             {labels.decline}
           </ChatAction>
         </ChatActionRow>
+        {phase.error ? (
+          <p role="alert" className="text-support text-state-danger" data-testid="conversation-booking-error">
+            {phase.error}
+          </p>
+        ) : null}
       </div>
     );
   }
@@ -348,15 +372,7 @@ export function WorkerBookingAction({
             <ChatAction
               tone="secondary"
               disabled={pending}
-              onClick={() =>
-                setPhase(
-                  overlapRefused
-                    ? { kind: "overlap-not-recordable" }
-                    : clashSeen
-                      ? { kind: "conflict" }
-                      : { kind: "idle" },
-                )
-              }
+              onClick={() => settle()}
             >
               {labels.cancelCta}
             </ChatAction>

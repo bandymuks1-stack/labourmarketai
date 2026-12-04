@@ -29,6 +29,7 @@ import { refuseStaleWorkspace } from "@/lib/company/stale-workspace";
 import { sanitizeDemandTitle } from "@/lib/demand/sanitize-demand-title";
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { firstClashDay } from "@/lib/booking/clash-calendar-href";
 
 /**
  * Booking server actions (Stage 6) — the live wiring of the booking-state
@@ -90,7 +91,13 @@ export type BookingActionResult =
       acknowledgedClashes?: number;
     }
   | { kind: "needs-migration" }
-  | { kind: "conflict" }
+  | {
+      kind: "conflict";
+      /** 3.35 — the first day the offer collides with an already-accepted
+       *  booking, when the worker's own accepted bookings could be read.
+       *  "View in calendar" opens that month, not the offer's start month. */
+      clashFrom?: string;
+    }
   /** The need this proposal belongs to was closed: the database refuses the
    *  accept ('demand_closed', 20261114100000). Declining stays possible. */
   | { kind: "need-closed" }
@@ -300,7 +307,7 @@ export async function proposeBookingAction(
   return { kind: "ok", status: "proposed" };
 }
 
-export async function respondBookingAction(input: {
+type RespondBookingInput = {
   locale: string;
   bookingId: string;
   decision: Extract<BookingStatus, "accepted" | "declined">;
@@ -318,7 +325,52 @@ export async function respondBookingAction(input: {
    * same v3 call, the same refusal.
    */
   acknowledgeClash?: boolean;
-}): Promise<BookingActionResult> {
+};
+
+/**
+ * 3.35 — the first day this offer collides with one of the worker's
+ * already-accepted bookings, read under the worker's own permissions (the
+ * same rows the bookings list shows them). Null when the offer or the
+ * accepted bookings cannot be read; the calendar then opens the offer's
+ * start month. Read-only, and never turns the conflict into anything else.
+ */
+async function clashFromFor(supabase: SupabaseClient, bookingId: string): Promise<string | null> {
+  try {
+    const { data: offer } = await asAny(supabase)
+      .from("booking_requests")
+      .select("worker_id, start_date, expected_end_date")
+      .eq("id", bookingId)
+      .maybeSingle();
+    const o = (offer ?? null) as
+      | { worker_id?: string | null; start_date?: string | null; expected_end_date?: string | null }
+      | null;
+    if (!o?.worker_id || !o.start_date) return null;
+    const { data: rows } = await asAny(supabase)
+      .from("booking_requests")
+      .select("start_date, expected_end_date")
+      .eq("worker_id", o.worker_id)
+      .eq("status", "accepted")
+      .neq("id", bookingId)
+      .lte("start_date", o.expected_end_date ?? o.start_date)
+      .limit(200);
+    const accepted = ((rows ?? []) as { start_date?: string | null; expected_end_date?: string | null }[]).map(
+      (r) => ({ startDate: r.start_date ?? null, endDate: r.expected_end_date ?? null }),
+    );
+    return firstClashDay({ startDate: o.start_date, endDate: o.expected_end_date ?? null }, accepted);
+  } catch {
+    return null;
+  }
+}
+
+export async function respondBookingAction(input: RespondBookingInput): Promise<BookingActionResult> {
+  const res = await respondBookingCore(input);
+  if (res.kind !== "conflict" || input.decision !== "accepted") return res;
+  const supabase = await createClient();
+  const clashFrom = await clashFromFor(supabase, input.bookingId);
+  return clashFrom ? { kind: "conflict", clashFrom } : res;
+}
+
+async function respondBookingCore(input: RespondBookingInput): Promise<BookingActionResult> {
   const supabase = await createClient();
   const {
     data: { user },
