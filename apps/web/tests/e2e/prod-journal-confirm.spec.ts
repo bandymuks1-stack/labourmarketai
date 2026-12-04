@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { bearerOf, qaApi } from "./prod-qa-api";
@@ -34,8 +34,12 @@ import { answerNoProjectIfAsked, chooseWorkContextIfAsked } from "./worklog-cont
  * learning page closes PENDING suggestions whose journal entry was already
  * superseded or deleted (close_stale_learning_review_items, limited to
  * organizations the caller manages: the synthetic cast's QA-SYNTHETIC
- * organizations). With no pending suggestion the step SKIPS as unproven; a
- * pending suggestion that exists while the door does not appear FAILS.
+ * organizations). With no pending suggestion the step is unproven; a pending
+ * suggestion without a door FAILS when the brief has room (fewer than three
+ * lines) or shows only lines ranked below the learning line, and is unproven
+ * when a full brief of higher-ranked lines held it back. 2b only records its
+ * verdict; 3b reports it after step 3, so a brief failure never skips the
+ * Living CV confirmation.
  *
  * ── 2b SEEDING (owner / coordinator, once; NOT done by this walk or by agents)
  *
@@ -237,51 +241,134 @@ test("2. the employer finds it in the review queue and approves it", async ({ br
   await close();
 });
 
-test("2b (11.9). a pending learning suggestion is reached from the owner's brief and read, not decided", async ({ browser }) => {
+/**
+ * The brief's own priority order (lib/conversation/opening-brief.ts,
+ * loadEmployerOpeningBrief): the message keys pushed BEFORE the learning
+ * review line. At most three lines are shown, so only lines of these keys
+ * may hold it back from a full brief (the #3929 J-2d rule).
+ */
+const BRIEF_SOURCE = readFileSync(resolve(__dirname, "..", "..", "lib", "conversation", "opening-brief.ts"), "utf8");
+const LT_CHAT = (JSON.parse(readFileSync(resolve(__dirname, "..", "..", "messages", "lt.json"), "utf8")) as {
+  conversation: { chat: Record<string, string> };
+}).conversation.chat;
+
+function keysRankedBefore(key: string): string[] {
+  const body = BRIEF_SOURCE.slice(BRIEF_SOURCE.indexOf("export async function loadEmployerOpeningBrief"));
+  const keys = [...body.matchAll(/lines\.push\(\s*t\("(\w+)"/g)].map((m) => m[1]!);
+  const at = keys.indexOf(key);
+  expect(at, `${key} is a line of the employer brief`).toBeGreaterThan(-1);
+  return keys.slice(0, at);
+}
+
+/** The fixed words of a message (each plural branch and the text around it), placeholders removed. */
+function fixedFragments(message: string): string[] {
+  const branches = [...message.matchAll(/(?:zero|one|two|few|many|other|=\d+)\s*\{([^{}]*)\}/g)].map((m) => m[1]!);
+  const outer = message.replace(/\{\w+,\s*plural,(?:[^{}]|\{[^{}]*\})*\}/g, "#");
+  return [...branches, outer]
+    .map((text) => text.split(/#|\{[^{}]*\}/).map((f) => f.trim()).sort((x, y) => y.length - x.length)[0] ?? "")
+    .filter((f) => f.length >= 8);
+}
+
+const outranksLearningReview = (line: string): boolean =>
+  keysRankedBefore("briefEmployerLearningReview").some((k) => fixedFragments(LT_CHAT[k] ?? "").some((f) => line.includes(f)));
+
+/**
+ * 2b's verdict, judged in 3b. Serial mode skips every later test after a
+ * failure, so a brief-presentation failure here must not stop step 3 (the
+ * worker's confirmation on the Living CV) from being proven: 2b records,
+ * 3b reports.
+ */
+let learningVerdict: { kind: "proven" } | { kind: "not-proven"; why: string } | { kind: "failed"; error: unknown } | null =
+  null;
+
+test("2b (11.9). a pending learning suggestion is reached from the owner's brief and read, not decided (verdict in 3b)", async ({ browser }) => {
   const { page, close } = await as(browser, "owner");
-  await page.goto("/lt/dashboard");
-  await workspace(page, "QA-SYNTHETIC Alfa");
-  await page.goto("/lt/dashboard");
-  const door = page.getByTestId("chat-chip-link:/dashboard/learning").filter({ visible: true }).first();
-  const offered = await door
-    .waitFor({ state: "visible", timeout: 30_000 })
-    .then(() => true)
-    .catch(() => false);
-  test.info().annotations.push({ type: "evidence", description: `learning review door offered: ${offered}` });
-  if (!offered) {
-    // Absence or timeout? The brief offers the door when the owner can see a
-    // pending suggestion (the same RLS read, no organization filter). Read
-    // that with the owner's own token: a pending suggestion without a door is
-    // a failure, not an unproven step.
-    const res = await qaApi("/rest/v1/learning_review_queue?select=id&status=eq.pending&limit=1", bearerOf("owner"));
-    expect(res.status, "learning queue answered").toBe(200);
-    const pendingSeen = ((await res.json()) as unknown[]).length;
+  try {
+    await page.goto("/lt/dashboard");
+    await workspace(page, "QA-SYNTHETIC Alfa");
+    await page.goto("/lt/dashboard");
+    const door = page.getByTestId("chat-chip-link:/dashboard/learning").filter({ visible: true }).first();
+    const offered = await door
+      .waitFor({ state: "visible", timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    test.info().annotations.push({ type: "evidence", description: `learning review door offered: ${offered}` });
+    if (!offered) {
+      // Absence or timeout? The brief offers the door when the owner can see a
+      // pending suggestion (the same RLS read, no organization filter). Read
+      // that with the owner's own token.
+      const res = await qaApi("/rest/v1/learning_review_queue?select=id&status=eq.pending&limit=1", bearerOf("owner"));
+      expect(res.status, "learning queue answered").toBe(200);
+      const pendingSeen = ((await res.json()) as unknown[]).length;
+      if (pendingSeen === 0) {
+        learningVerdict = {
+          kind: "not-proven",
+          why: "11.9 NOT PROVEN by this run: no pending learning suggestion in Alfa (see 2b SEEDING in the header)",
+        };
+        return;
+      }
+      // A suggestion waits and no door: the brief shows at most three lines in
+      // its own order, so the line may be held back by a FULL brief. The company
+      // home renders the same employer brief as deterministic lines.
+      await page.goto("/lt/dashboard/company");
+      const attention = page.locator('[data-testid="company-home-attention"]:visible').first();
+      await expect(attention).toBeVisible({ timeout: 60_000 });
+      await expect(
+        attention
+          .locator(
+            '[data-testid="company-home-attention-line"], [data-testid="company-home-attention-none"], [data-testid="company-home-attention-unavailable"]',
+          )
+          .first(),
+      ).toBeVisible({ timeout: 45_000 });
+      await expect(attention.getByTestId("company-home-attention-unavailable"), "the brief read failed").toHaveCount(0);
+      const lines = await attention.getByTestId("company-home-attention-line").allInnerTexts();
+      const above = lines.filter(outranksLearningReview);
+      test.info().annotations.push({
+        type: "evidence",
+        description: `brief lines: ${lines.length}, ranked before the learning line: ${above.length}`,
+      });
+      if (lines.length < 3) {
+        throw new Error(`a pending learning suggestion exists, the brief has room (${lines.length} line(s)) and offered no door`);
+      }
+      if (above.length === 0) {
+        throw new Error(`a pending learning suggestion exists and every one of the ${lines.length} brief lines ranks below it, yet no door`);
+      }
+      learningVerdict = {
+        kind: "not-proven",
+        why: `11.9 NOT PROVEN by this run: the brief is full (${lines.length} lines, ${above.length} ranked before the learning line) and held the door back`,
+      };
+      return;
+    }
+    await door.click();
+    await expect(page).toHaveURL(/\/lt\/dashboard\/learning(?:[?#].*)?$/, { timeout: 30_000 });
+    const main = page.getByRole("main"); // hidden streaming holder, see step 1
+    await expect(main.getByTestId("learning-page")).toBeVisible({ timeout: 30_000 });
+    // The door promised a pending suggestion, so the queue is not empty.
+    await expect(main.getByTestId("learning-empty")).toHaveCount(0);
+    // Only a PENDING row counts: the queue also lists decided history. A
+    // pending, actionable row is the one carrying its decision controls.
+    const rows = main
+      .getByTestId("learning-review-row")
+      .filter({ has: page.locator('[data-testid^="learning-item-actions-"]') });
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    const n = await rows.count();
+    test.info().annotations.push({ type: "evidence", description: `pending learning review rows: ${n}` });
+    // Each row says WHAT is suggested and ABOUT WHAT, and links the journal
+    // context before any decision (never a blind approve).
+    const first = rows.first();
+    await expect(first.getByTestId("learning-item-kind")).not.toHaveText("");
+    await expect(first.getByTestId("learning-item-subject")).not.toHaveText("");
+    // The context link is the review inbox itself: the product links no
+    // entry id here (components/app/learning-review-section.tsx renders a
+    // plain /dashboard/inbox link for every row), so the walk can only check
+    // that it leads to the review context, not to this suggestion's entry.
+    await expect(first.getByTestId("learning-review-context-link")).toHaveAttribute("href", /\/dashboard\/inbox$/);
+    learningVerdict = { kind: "proven" };
+  } catch (error) {
+    learningVerdict = { kind: "failed", error };
+  } finally {
     await close();
-    expect(pendingSeen, "a pending learning suggestion exists, but the brief did not offer the door within 30 s").toBe(0);
-    test.skip(true, "11.9 NOT PROVEN by this run: no pending learning suggestion in Alfa (see 2b SEEDING in the header)");
-    return;
   }
-  await door.click();
-  await expect(page).toHaveURL(/\/lt\/dashboard\/learning(?:[?#].*)?$/, { timeout: 30_000 });
-  const main = page.getByRole("main"); // hidden streaming holder, see step 1
-  await expect(main.getByTestId("learning-page")).toBeVisible({ timeout: 30_000 });
-  // The door promised a pending suggestion, so the queue is not empty.
-  await expect(main.getByTestId("learning-empty")).toHaveCount(0);
-  // Only a PENDING row counts: the queue also lists decided history. A
-  // pending, actionable row is the one carrying its decision controls.
-  const rows = main
-    .getByTestId("learning-review-row")
-    .filter({ has: page.locator('[data-testid^="learning-item-actions-"]') });
-  await expect(rows.first()).toBeVisible({ timeout: 30_000 });
-  const n = await rows.count();
-  test.info().annotations.push({ type: "evidence", description: `pending learning review rows: ${n}` });
-  // Each row says WHAT is suggested and ABOUT WHAT, and links the journal
-  // context before any decision (never a blind approve).
-  const first = rows.first();
-  await expect(first.getByTestId("learning-item-kind")).not.toHaveText("");
-  await expect(first.getByTestId("learning-item-subject")).not.toHaveText("");
-  await expect(first.getByTestId("learning-review-context-link")).toHaveAttribute("href", /\/dashboard\/inbox/);
-  await close();
 });
 
 test("3. the worker sees it confirmed; trust rises, the hours do not", async ({ browser }) => {
@@ -303,4 +390,10 @@ test("3. the worker sees it confirmed; trust rises, the hours do not", async ({ 
   expect(after.journalEntries).toBe(declared!.journalEntries);
   await expect(main.getByTestId("work-in-numbers")).toBeVisible({ timeout: 30_000 });
   await close();
+});
+
+test("3b (11.9 verdict). the learning-review step's result, reported after the Living CV confirmation was proven", async () => {
+  expect(learningVerdict, "2b ran").not.toBeNull();
+  if (learningVerdict?.kind === "failed") throw learningVerdict.error;
+  test.skip(learningVerdict?.kind === "not-proven", learningVerdict?.kind === "not-proven" ? learningVerdict.why : "");
 });

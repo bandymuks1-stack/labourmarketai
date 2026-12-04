@@ -123,6 +123,122 @@ let workerId = "";
 let alternativesSeen: { count: number; includesAssigned: boolean; swapButtons: number } | null = null;
 /** When E-6 began: a receipt created since then is this run's keep. */
 let e6StartedAt = "";
+/** Who the owner's own REST reads found free on B's dates, read beside the
+ *  notice in E-6 (independent of the list the product rendered). */
+let freeByRest: FreeColleagues | null = null;
+/** The ACTIVE assignment of the worker on project B that E-6's keep is about. */
+let assignmentB = "";
+
+type FreeColleagues = { status: "ok"; free: number } | { status: "unknown"; why: string };
+
+/** A dated hold overlaps the project window [START, END]; an undated one is
+ *  not "free" (the reservation rule reports it as a gap, never as clear). */
+function holdsWindow(start: string | null | undefined, end: string | null | undefined): boolean {
+  if (!start) return true;
+  return start <= END && (end ?? start) >= START;
+}
+
+/**
+ * THE ALTERNATIVES, MEASURED INDEPENDENTLY. Which of the owner's roster
+ * colleagues (not the clashing worker) are confirmed free across project B's
+ * window, read with the owner's own token over the same sources and the same
+ * rule as `findWorkersFreeInWindow` (lib/planning/worker-reservation.ts):
+ * accepted bookings, active project assignments on their project's dates
+ * (project B itself excluded), active team assignments (task- or object-level
+ * ones are undated, so they hold the person), planned work windows, approved
+ * or completed business trips, approved absences. An undated hold is never
+ * free. Conservative on purpose: a shift pattern is read as its whole window,
+ * so this can only under-count the free, never invent one; any unread source
+ * makes the answer unknown, and unknown never fails the walk.
+ */
+async function freeColleaguesByRest(): Promise<FreeColleagues> {
+  const token = bearerOf("owner");
+  const read = async <T,>(path: `/${string}`): Promise<T[] | null> => {
+    const res = await qaApi(path, token);
+    return res.status === 200 ? ((await res.json()) as T[]) : null;
+  };
+  const roster = await read<{ workers: { id: string; profile_id: string | null } | null }>(
+    "/rest/v1/company_workers?select=workers!inner(id,profile_id)&status=eq.active&limit=500",
+  );
+  if (!roster) return { status: "unknown", why: "roster unread" };
+  const profileOf = new Map<string, string>();
+  for (const r of roster) {
+    const w = r.workers;
+    if (w?.profile_id && w.id !== workerId && w.profile_id !== workerProfileId) profileOf.set(w.id, w.profile_id);
+  }
+  if (profileOf.size === 0) return { status: "ok", free: 0 };
+  const ids = [...profileOf.keys()].join(",");
+  const busy = new Set<string>();
+
+  const bookings = await read<{ worker_id: string; start_date: string | null; expected_end_date: string | null }>(
+    `/rest/v1/booking_requests?select=worker_id,start_date,expected_end_date&worker_id=in.(${ids})&status=eq.accepted&limit=500`,
+  );
+  if (!bookings) return { status: "unknown", why: "bookings unread" };
+  for (const b of bookings) if (holdsWindow(b.start_date, b.expected_end_date)) busy.add(b.worker_id);
+
+  const projectHolds: { workerId: string; projectId: string }[] = [];
+  const assigned = await read<{ worker_id: string; project_id: string }>(
+    `/rest/v1/project_worker_assignments?select=worker_id,project_id&worker_id=in.(${ids})&status=eq.active&limit=500`,
+  );
+  if (!assigned) return { status: "unknown", why: "assignments unread" };
+  for (const a of assigned) projectHolds.push({ workerId: a.worker_id, projectId: a.project_id });
+
+  const teams = await read<{ id: string; project_id: string; work_object_id: string | null; task_id: string | null }>(
+    "/rest/v1/team_assignments?select=id,project_id,work_object_id,task_id&ended_at=is.null&limit=500",
+  );
+  if (!teams) return { status: "unknown", why: "team assignments unread" };
+  if (teams.length > 0) {
+    const res = await qaApi("/rest/v1/rpc/list_team_assignment_members_v1", token, {
+      method: "POST",
+      body: { p_assignment_ids: teams.map((t) => t.id) },
+    });
+    if (res.status !== 200) return { status: "unknown", why: "team members unread" };
+    const byId = new Map(teams.map((t) => [t.id, t]));
+    for (const m of (await res.json()) as { assignment_id: string; worker_id: string | null }[]) {
+      const t = byId.get(m.assignment_id);
+      if (!t || !m.worker_id || !profileOf.has(m.worker_id)) continue;
+      if (t.work_object_id || t.task_id) busy.add(m.worker_id);
+      else projectHolds.push({ workerId: m.worker_id, projectId: t.project_id });
+    }
+  }
+  const held = projectHolds.filter((h) => h.projectId.toLowerCase() !== projectB.toLowerCase());
+  if (held.length > 0) {
+    const pids = [...new Set(held.map((h) => h.projectId))].join(",");
+    const projects = await read<{ id: string; start_date: string | null; end_date: string | null }>(
+      `/rest/v1/projects?select=id,start_date,end_date&id=in.(${pids})&limit=500`,
+    );
+    if (!projects) return { status: "unknown", why: "projects unread" };
+    const dates = new Map(projects.map((p) => [p.id, p]));
+    for (const h of held) {
+      const p = dates.get(h.projectId);
+      if (holdsWindow(p?.start_date ?? null, p?.end_date ?? null)) busy.add(h.workerId);
+    }
+  }
+
+  const plans = await read<{ worker_id: string; start_date: string | null; end_date: string | null }>(
+    `/rest/v1/work_plan_entries?select=worker_id,start_date,end_date&worker_id=in.(${ids})&status=eq.planned&limit=500`,
+  );
+  if (!plans) return { status: "unknown", why: "planned work unread" };
+  for (const p of plans) if (holdsWindow(p.start_date, p.end_date)) busy.add(p.worker_id);
+
+  const workerOfProfile = new Map([...profileOf].map(([w, p]) => [p, w]));
+  const trips = await read<{ profile_id: string; date_from: string | null; date_to: string | null }>(
+    `/rest/v1/business_trips?select=profile_id,date_from,date_to&profile_id=in.(${[...profileOf.values()].join(",")})&status=in.(approved,completed)&limit=500`,
+  );
+  if (!trips) return { status: "unknown", why: "trips unread" };
+  for (const t of trips) {
+    const w = workerOfProfile.get(t.profile_id);
+    if (w && holdsWindow(t.date_from, t.date_to)) busy.add(w);
+  }
+
+  const absences = await read<{ worker_id: string; start_date: string | null; end_date: string | null }>(
+    `/rest/v1/worker_absence_scheduling?select=worker_id,start_date,end_date&worker_id=in.(${ids})&status=eq.approved&limit=500`,
+  );
+  if (!absences) return { status: "unknown", why: "absences unread" };
+  for (const a of absences) if (holdsWindow(a.start_date, a.end_date)) busy.add(a.worker_id);
+
+  return { status: "ok", free: [...profileOf.keys()].filter((id) => !busy.has(id)).length };
+}
 let workerProfileId = "";
 let projectA = "";
 let projectB = "";
@@ -404,9 +520,14 @@ test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and le
   } else {
     alternativesSeen = { count: 0, includesAssigned: false, swapButtons: 0 };
   }
+  // Read now, beside the notice: who is free on B's dates is decided by the
+  // owner's own reads, never inferred from the list the product rendered.
+  freeByRest = await freeColleaguesByRest();
   test.info().annotations.push({
     type: "evidence",
-    description: `alternatives listed on the clash: ${alternativesSeen.count}`,
+    description: `alternatives listed on the clash: ${alternativesSeen.count}; free colleagues by REST: ${
+      freeByRest.status === "ok" ? freeByRest.free : `unknown (${freeByRest.why})`
+    }`,
   });
   await reason.selectOption("agreed_with_worker");
   await inMain(page).getByTestId("assign-reservation-keep").last().click();
@@ -414,6 +535,16 @@ test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and le
   const failed = inMain(page).getByTestId("assign-reservation-keep-failed");
   await expect(decided.or(failed)).toBeVisible({ timeout: 30_000 });
   expect(await failed.isVisible(), "the keep decision was recorded").toBe(false);
+
+  // The assignment this keep is about: the worker's ACTIVE row on B.
+  const asg = await qaApi(
+    `/rest/v1/project_worker_assignments?select=id&project_id=eq.${projectB}&worker_id=eq.${workerId}&status=eq.active`,
+    bearerOf("owner"),
+  );
+  expect(asg.status, "assignment answered").toBe(200);
+  const asgRows = (await asg.json()) as { id: string }[];
+  expect(asgRows.length, "one active assignment on B for this worker").toBe(1);
+  assignmentB = asgRows[0]!.id;
 
   // The receipt exists and the owner (who manages B) can read it.
   const res = await qaApi(
@@ -431,34 +562,56 @@ test("E-6b (3.35). the same clash offered colleagues free on those dates, and th
   // → override (E-6: kept knowingly) → audit (here: the receipt carries the
   // reason the owner picked). Nothing is written in this step.
   expect(alternativesSeen, "E-6 did not reach the clash notice").not.toBeNull();
-  test.skip(
-    alternativesSeen!.count === 0,
-    "3.35 NOT PROVEN by this run: no Alfa colleague was confirmed free on project B's dates, so no alternatives were listed",
-  );
+  expect(freeByRest, "E-6 read who is free").not.toBeNull();
+  expect(assignmentB, "E-6 found the assignment on B").not.toBe("");
+  if (alternativesSeen!.count === 0) {
+    // An empty list is only "nobody is free" when the owner's own reads agree.
+    if (freeByRest!.status === "ok") {
+      expect(
+        freeByRest!.free,
+        "colleagues are free on project B's dates by the owner's own reads, but the clash listed no alternatives",
+      ).toBe(0);
+    }
+    test.skip(
+      true,
+      freeByRest!.status === "ok"
+        ? "3.35 NOT PROVEN by this run: no colleague is free on project B's dates (owner's own reads agree), so no alternatives were listed"
+        : `3.35 NOT PROVEN by this run: no alternatives listed and who is free could not be read (${freeByRest!.why})`,
+    );
+  }
   expect(alternativesSeen!.includesAssigned, "the person who clashes is offered as their own alternative").toBe(false);
   expect(alternativesSeen!.swapButtons, "every listed colleague can be assigned instead").toBe(alternativesSeen!.count);
   // The audit: the receipt for E-6's keep names the clash with A and the
   // reason the owner picked. Receipts are immutable and idempotent per
   // assignment + decider + clash + reason, so a same-day rerun gets the
   // EXISTING receipt back (created on the earlier run) instead of a new one.
-  // Accept either a receipt created since E-6 began, or one on this
-  // assignment that matches this keep exactly: the owner as decider, the
-  // reason picked, and a clash with project A inside the project window.
+  // Every receipt counted is bound to THIS run's keep: the CURRENT active
+  // assignment on B (read in E-6), the owner as decider, the reason picked,
+  // and a clash with project A over exactly this run's window (A and B both
+  // run START..END, so the overlap is that window, day for day). An older
+  // receipt on other dates or another assignment is never a replay of this.
   // A read with the owner's own token.
   const ownerToken = bearerOf("owner");
   const ownerId = JSON.parse(Buffer.from(ownerToken.split(".")[1], "base64url").toString("utf8")).sub as string;
   const res = await qaApi(
-    `/rest/v1/commitment_override_receipts?select=reason_code,collisions,decided_by,created_at&project_id=eq.${projectB}&worker_id=eq.${workerId}`,
+    `/rest/v1/commitment_override_receipts?select=assignment_id,reason_code,collisions,decided_by,created_at&project_id=eq.${projectB}&worker_id=eq.${workerId}`,
     ownerToken,
   );
   expect(res.status, "receipts answered").toBe(200);
   type Collision = { kind?: string; sourceId?: string; overlapStart?: string; overlapEnd?: string };
-  const rows = (await res.json()) as { reason_code: string | null; collisions: Collision[]; decided_by: string | null; created_at: string }[];
+  const rows = (await res.json()) as {
+    assignment_id: string;
+    reason_code: string | null;
+    collisions: Collision[];
+    decided_by: string | null;
+    created_at: string;
+  }[];
   const matchesKeep = (r: (typeof rows)[number]) =>
+    r.assignment_id === assignmentB &&
     r.reason_code === "agreed_with_worker" &&
     r.decided_by === ownerId &&
     r.collisions.some(
-      (c) => c.sourceId === projectA.toLowerCase() && !!c.overlapStart && !!c.overlapEnd && c.overlapStart <= END && c.overlapEnd >= START,
+      (c) => c.sourceId === projectA.toLowerCase() && c.overlapStart === START && c.overlapEnd === END,
     );
   const since = Date.parse(e6StartedAt);
   const fresh = rows.filter((r) => Date.parse(r.created_at) >= since);
