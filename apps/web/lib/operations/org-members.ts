@@ -1,6 +1,7 @@
 import "server-only";
 import { countedOnce, type CorrectionChainRow } from "@/lib/journal/counted-once";
 import { createClient } from "@/lib/supabase/server";
+import { workerDisplayNamesByProfile } from "@/lib/operations/member-display-names";
 
 /**
  * Read model for the owner's canonical org-members panel (Phase 2). All reads
@@ -34,6 +35,10 @@ export const MEMBERSHIP_SLUGS = [
   // is applied; until then the RPC answers `not_a_member_engagement`, which
   // the panel already renders honestly.
   "student",
+  // Practice in a company (migration 20261012170000): an `intern` engagement is
+  // journal_reviewable — the host signs off the practice through this same
+  // audited review toggle, so the host's panel must list it.
+  "intern",
 ] as const;
 
 /** The engagement slugs `review_journal_entry` accepts as a reviewer. */
@@ -136,14 +141,54 @@ export async function getOrgMembersData(
   // W9 slice 1 widened this from employee-only: the manager engagements are the
   // ones that actually carry manages_organization() authority, so they have to
   // be visible before they can be revoked.
-  const { data: ecRows } = await supabase
-    .from("engagement_contexts")
-    .select(
-      "id, profile_id, relationship_slug, journal_review_enabled, profiles(full_name, email)",
-    )
-    .eq("organization_id", orgId)
-    .in("relationship_slug", [...MEMBERSHIP_SLUGS])
-    .eq("status", "active");
+  //
+  // ONE STAGE (perf 2026-10-23): the members, the reviewable-relationship
+  // catalog, the legacy roster links and the governance memberships each need
+  // only the organization, so they are read together instead of one after
+  // another (the People page's longest chain). Same queries, same handling of
+  // each answer below.
+  const [
+    { data: ecRows },
+    { data: rtRows, error: rtError },
+    { data: linkRows },
+    { data: membershipRows },
+  ] = await Promise.all([
+    supabase
+      .from("engagement_contexts")
+      .select(
+        "id, profile_id, relationship_slug, journal_review_enabled, profiles(full_name, email)",
+      )
+      .eq("organization_id", orgId)
+      .in("relationship_slug", [...MEMBERSHIP_SLUGS])
+      .eq("status", "active"),
+    // Which relationships may carry journal review — read from the catalog the
+    // RPC itself consults. Unreadable → employee only (the previous rule), so a
+    // failed read never offers a control the RPC would refuse.
+    // (`journal_reviewable` is newer than the generated types — untyped read.)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any).from("relationship_types").select("slug").eq("journal_reviewable", true),
+    // Addable: workers already linked via the legacy invite/accept flow whose
+    // profile is not yet a canonical org member. Company roster only: legacy
+    // `agency_workers` is not API-exposed (no SELECT grant, Model A retired) —
+    // see lib/guards/agency-workers-not-api-exposed.test.ts.
+    kind === "company"
+      ? supabase
+          .from("company_workers")
+          .select("worker_id, workers(profile_id, display_name, profiles(full_name, email))")
+          .eq("status", "active")
+      : Promise.resolve({ data: [] }),
+    // R-4 GREEN: governance members who can see the queue but cannot confirm.
+    // Read under the membership SELECT policy (an active org member reads the
+    // organization's memberships); compared against the engagement rows below.
+    // Bounded: an organization's managing memberships are a short list.
+    supabase
+      .from("company_memberships")
+      .select("profile_id, role, profiles(full_name, email)")
+      .eq("organization_id", orgId)
+      .eq("status", "active")
+      .in("role", [...GOVERNANCE_ROLES])
+      .limit(100),
+  ]);
 
   // An owner cannot read another person's `profiles` row, so a member's name
   // came back "—" (production walk 2026-09-28). Fill only those from the
@@ -152,26 +197,7 @@ export async function getOrgMembersData(
   const unnamed = (ecRows ?? [])
     .filter((r) => profName(r.profiles) === "—" && r.profile_id)
     .map((r) => r.profile_id as string);
-  const displayByProfile = new Map<string, string>();
-  if (unnamed.length > 0) {
-    const { data: wRows } = await supabase
-      .from("workers")
-      .select("profile_id, display_name")
-      .in("profile_id", unnamed);
-    for (const w of (wRows ?? []) as { profile_id: string | null; display_name: string | null }[]) {
-      const d = w.display_name?.trim();
-      if (w.profile_id && d) displayByProfile.set(w.profile_id, d);
-    }
-  }
-  // Which relationships may carry journal review — read from the catalog the
-  // RPC itself consults. Unreadable → employee only (the previous rule), so a
-  // failed read never offers a control the RPC would refuse.
-  // (`journal_reviewable` is newer than the generated types — untyped read.)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: rtRows, error: rtError } = await (supabase as any)
-    .from("relationship_types")
-    .select("slug")
-    .eq("journal_reviewable", true);
+  const displayByProfile = await workerDisplayNamesByProfile(supabase, unnamed);
   const reviewableSlugs = new Set<string>(
     rtError || !rtRows ? ["employee"] : (rtRows as { slug: string }[]).map((r) => r.slug),
   );
@@ -192,13 +218,8 @@ export async function getOrgMembersData(
     (ecRows ?? []).map((r) => r.profile_id).filter((v): v is string => Boolean(v)),
   );
 
-  // Addable: workers already linked via the legacy invite/accept flow whose
-  // profile is not yet a canonical org member.
-  const linkTable = kind === "company" ? "company_workers" : "agency_workers";
-  const { data: linkRows } = await supabase
-    .from(linkTable)
-    .select("worker_id, workers(profile_id, display_name, profiles(full_name, email))")
-    .eq("status", "active");
+  // Addable: legacy roster links (read above) whose profile is not yet a
+  // canonical org member.
   const addable: AddableWorker[] = (linkRows ?? [])
     .map((r) => {
       const w = (Array.isArray(r.workers) ? r.workers[0] : r.workers) as
@@ -216,23 +237,14 @@ export async function getOrgMembersData(
     })
     .filter((x): x is AddableWorker => x !== null);
 
-  // R-4 GREEN: governance members who can see the queue but cannot confirm.
-  // Read under the membership SELECT policy (an active org member reads the
-  // organization's memberships); compared against the engagement rows read
-  // above. Bounded: an organization's managing memberships are a short list.
+  // R-4 GREEN: governance members (read above) who can see the queue but
+  // cannot confirm, compared against the engagement rows.
   const reviewerProfileIds = new Set(
     (ecRows ?? [])
       .filter((r) => REVIEWER_SLUGS.has(String(r.relationship_slug ?? "")))
       .map((r) => r.profile_id)
       .filter((v): v is string => Boolean(v)),
   );
-  const { data: membershipRows } = await supabase
-    .from("company_memberships")
-    .select("profile_id, role, profiles(full_name, email)")
-    .eq("organization_id", orgId)
-    .eq("status", "active")
-    .in("role", [...GOVERNANCE_ROLES])
-    .limit(100);
   const governanceWithoutReviewer: GovernanceWithoutReviewer[] = (membershipRows ?? [])
     .map((r) => {
       const profileId = (r.profile_id as string | null) ?? null;
@@ -274,13 +286,65 @@ export async function countWorkersWithUnconfirmableWork(
   days = 30,
 ): Promise<number | null> {
   const supabase = await createClient();
+  const selection = await readReviewableRelationships(supabase);
+  if (!selection) return null;
+  return (await readRecordedOffEngagementIds(supabase, orgId, selection, days))?.size ?? null;
+}
+
+type CallerClient = Awaited<ReturnType<typeof createClient>>;
+
+const REVIEW_MEMBER_COLUMNS = "id, profile_id, relationship_slug, journal_review_enabled, profiles(full_name, email)";
+const REVIEW_MEMBER_PAGE = 500;
+
+function otherActiveEmployees<T extends string>(
+  supabase: CallerClient,
+  orgId: string,
+  viewerId: string,
+  columns: T,
+  options?: { head: true; count: "exact" },
+) {
+  return supabase.from("engagement_contexts").select(columns, options)
+    .eq("organization_id", orgId).eq("status", "active").eq("relationship_slug", "employee")
+    .or(`profile_id.is.null,profile_id.neq.${viewerId}`);
+}
+
+/** The approval facts count the same other active employees that the focused list uses. */
+export async function readOtherEmployeeApprovalCounts(supabase: CallerClient, orgId: string, viewerId: string) {
+  const head = () => otherActiveEmployees(supabase, orgId, viewerId, "id", { head: true, count: "exact" });
+  const [total, off] = await Promise.all([head(), head().not("journal_review_enabled", "is", true)]);
+  if (total.error || off.error || total.count === null || off.count === null || off.count > total.count) return null;
+  return { total: total.count, reviewOff: off.count };
+}
+
+async function readOtherEmployeesWithoutReview(supabase: CallerClient, orgId: string, viewerId: string) {
+  const rows = [];
+  for (let start = 0; ; start += REVIEW_MEMBER_PAGE) {
+    const { data, error } = await otherActiveEmployees(supabase, orgId, viewerId, REVIEW_MEMBER_COLUMNS)
+      .not("journal_review_enabled", "is", true)
+      .order("id", { ascending: true }).range(start, start + REVIEW_MEMBER_PAGE - 1);
+    if (error || !data) return null;
+    rows.push(...data);
+    if (data.length < REVIEW_MEMBER_PAGE) return rows;
+  }
+}
+
+async function readReviewableRelationships(supabase: CallerClient): Promise<string[] | null> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: rtRows, error: rtError } = await (supabase as any)
     .from("relationship_types")
     .select("slug")
     .eq("journal_reviewable", true);
-  const reviewable: string[] =
-    rtError || !rtRows ? ["employee"] : (rtRows as { slug: string }[]).map((r) => r.slug);
+  return rtError || !rtRows ? null : (rtRows as { slug: string }[]).map((r) => r.slug);
+}
+
+/** Shared authoritative population behind the recorded-work count and list. */
+async function readRecordedOffEngagementIds(
+  supabase: CallerClient,
+  orgId: string,
+  reviewable: readonly string[],
+  days = 30,
+): Promise<Set<string> | null> {
+  if (reviewable.length === 0) return new Set();
   const { data: ecs, error: ecError } = await supabase
     .from("engagement_contexts")
     .select("id")
@@ -290,7 +354,7 @@ export async function countWorkersWithUnconfirmableWork(
     .in("relationship_slug", reviewable);
   if (ecError) return null;
   const ids = (ecs ?? []).map((e) => e.id as string);
-  if (ids.length === 0) return 0;
+  if (ids.length === 0) return new Set();
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
   const { data: entries, error: entryError } = await supabase
     .from("journal_entries")
@@ -299,6 +363,8 @@ export async function countWorkersWithUnconfirmableWork(
     .is("superseded_by", null)
     .is("deleted_at", null)
     .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(1000);
   if (entryError) return null;
   // Counted once per correction chain (counted-once.ts). This figure is a
@@ -309,5 +375,55 @@ export async function countWorkersWithUnconfirmableWork(
     countedOnce((entries ?? []) as unknown as (CorrectionChainRow & { engagement_context_id: string })[]).map(
       (e) => e.engagement_context_id,
     ),
-  ).size;
+  );
+}
+
+/** Only the already-admitted organization is passed here by its People page. */
+export async function readOrgMemberReviewSelection(
+  orgId: string,
+  mode: "off" | "recorded",
+): Promise<{ kind: "ready"; members: OrgMember[] } | { kind: "unavailable" } | { kind: "unreadable" }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { kind: "unavailable" };
+  // Match the existing review toggle's authority and the organization-wide
+  // read. A self-only engagement read cannot truthfully produce an empty list.
+  const manager = await supabase.rpc("manages_organization", { org: orgId });
+  if (manager.data !== true) {
+    const admin = await supabase.rpc("is_admin");
+    if (admin.data !== true) {
+      return { kind: manager.error || admin.error ? "unreadable" : "unavailable" };
+    }
+  }
+
+  const reviewable = await readReviewableRelationships(supabase);
+  if (!reviewable) return { kind: "unreadable" };
+  const recordedIds = mode === "recorded" ? await readRecordedOffEngagementIds(supabase, orgId, reviewable) : null;
+  if (mode === "recorded" && !recordedIds) return { kind: "unreadable" };
+  if (recordedIds?.size === 0) return { kind: "ready", members: [] };
+
+  const recorded = recordedIds ? await supabase.from("engagement_contexts").select(REVIEW_MEMBER_COLUMNS)
+    .eq("organization_id", orgId).eq("status", "active")
+    .in("id", [...recordedIds]).eq("journal_review_enabled", false).in("relationship_slug", reviewable) : null;
+  const selected = recordedIds
+    ? recorded?.error ? null : recorded?.data
+    : await readOtherEmployeesWithoutReview(supabase, orgId, user.id);
+  if (!selected) return { kind: "unreadable" };
+  const rows = recordedIds ? selected.filter((row) => recordedIds.has(row.id)) : selected;
+  const profiles = rows.map((row) => row.profile_id).filter((id): id is string => Boolean(id));
+  const display = await workerDisplayNamesByProfile(supabase, profiles);
+  const members = rows.map((row) => {
+    const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+    const name = nameOf(profile ?? null);
+    return {
+      engagementId: row.id,
+      profileId: row.profile_id,
+      name: name === "—" ? display.get(row.profile_id ?? "") ?? name : name,
+      role: row.relationship_slug,
+      reviewEnabled: false,
+      reviewable: reviewable.includes(row.relationship_slug),
+      isRegisteredOwner: false,
+    };
+  });
+  return { kind: "ready", members };
 }

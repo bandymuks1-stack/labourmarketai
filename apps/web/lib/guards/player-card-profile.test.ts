@@ -84,12 +84,8 @@ describe("3. journal-derived skills show their evidence basis", () => {
 });
 
 describe("4. no fake verified labels", () => {
-  it("the showcase renders the CANONICAL card with a visible not-a-real-person line (owner audit §3.7)", () => {
-    const showcase = read("components/marketing/player-card-showcase.tsx");
-    // Landing = product: the SAME WorkerPlayerCard, never the FUT concept.
-    expect(showcase).toMatch(/WorkerPlayerCard/);
-    expect(showcase).not.toMatch(/<PlayerCard\b/);
-    expect(showcase).toMatch(/conceptNote/);
+  it("the public sample showcase is gone; the not-a-real-person copy stays in every locale for any labelled example", () => {
+    expect(() => read("components/marketing/player-card-showcase.tsx")).toThrow();
     for (const [locale, needle] of [
       ["en", "not a real person"],
       ["lt", "ne realus asmuo"],
@@ -143,7 +139,9 @@ describe("5. empty profile gets honest next actions (never a percentage)", () =>
     // `#cv-availability` since 2026-09-19, so the pillar names that anchor.
     expect(hub).toMatch(/workCard: "#cv-availability",/);
     expect(hub).not.toContain("/dashboard?result=player-card");
-    expect(hub).toMatch(/profile-hub-opportunities-link/);
+    // The page header's "Man tinkamos galimybės" is the one opportunities link;
+    // the hub's repeat of it was removed (coordinator decision 2026-11-22).
+    expect(hub).not.toMatch(/profile-hub-opportunities-link/);
     // The deep-link target is real: the profile page renders the one work
     // editor at that anchor, and the player-card result renders the same
     // component (one editor, two mounts of it — not two editors).

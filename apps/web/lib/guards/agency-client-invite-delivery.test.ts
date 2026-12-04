@@ -96,7 +96,19 @@ describe("1. the client invitation is delivered through the one invitation primi
     const ADMIN_RPC_ONLY = new Set([
       "lib/invitations/public-preview.ts",
       "lib/invitations/external-referral-receive.ts",
+      // 2026-10-27: the owner's by-hand reprocess — three service_role-only RPCs, no table read.
+      "lib/invitations/external-referral-reprocess-run.ts",
       "lib/invitations/signup-bridge.ts",
+      // 2026-11-13 (owner P0 invitation delivery reliability): keeps why a send failed — one
+      // service_role-only RPC, record_invitation_delivery_attempt_v1; no table read or write.
+      "lib/invitations/delivery-attempts.ts",
+      // 2026-11-13: the scheduled retry of confirmed-temporary partner referral failures — only
+      // service_role-only RPCs (candidates, reissue, mark, record, dead letter, health); no table.
+      "lib/invitations/delivery-retry-run.ts",
+      // 2026-11-30 (P3): "send a new link" on an expired partner invitation — the partner path
+      // of resend_invitation_v1, get_invitation_signup_context_v1 (via signup-bridge) and
+      // mark_external_referral_delivery_v1; service_role-only RPCs, no table read or write.
+      "lib/invitations/expired-referral-renewal.ts",
     ]);
     for (const rel of [...walk("lib/invitations"), ...walk("lib/agency")]) {
       const src = stripTs(read(rel));
@@ -271,9 +283,9 @@ describe("4. the bridge's spine signals are state-derived, mapped and localized"
 
   it("exist, route to the door whose action clears them, and badge no primary tab", () => {
     const byId = new Map(SPINE_SIGNALS.map((s) => [s.id, s]));
-    expect(byId.get("pending-connection-invites")?.href).toBe("/dashboard/company/partners");
-    expect(byId.get("shared-requests-awaiting-offer")?.href).toBe("/dashboard/company/partners");
-    expect(byId.get("open-candidate-offers")?.href).toBe("/dashboard/company/scouting");
+    expect(byId.get("pending-connection-invites")?.href).toBe("/dashboard/company/partners#pending-connection-invites");
+    expect(byId.get("shared-requests-awaiting-offer")?.href).toBe("/dashboard/company/partners?view=awaiting-offer#shared-requests-awaiting-offer");
+    expect(byId.get("open-candidate-offers")?.href).toBe("/dashboard/company/scouting?pendingOffers=candidates");
     for (const id of IDS) expect(byId.get(id)?.featureKey, id).toBeUndefined();
   });
 
@@ -304,8 +316,8 @@ describe("4. the bridge's spine signals are state-derived, mapped and localized"
     // with the placement read: a declined / ended placement re-opens the need
     expect(READS).toMatch(/countSharesAwaitingOffer\(shared, progress, placements\)/);
     expect(READS).toMatch(/countPendingConnectionInvites\(invites\)/);
-    expect(READS).toMatch(/countOpenCandidateOffersForClient\(company\.row\.id\)/);
-    // A head count on the client's own offers, never rows.
+    expect(READS).toMatch(/readPendingCandidateOffersForClient\(company\.row\.id\)/);
+    // Start with the bounded index of the active client's own offered rows.
     expect(READS).toMatch(/\.eq\("client_company_id", clientCompanyId\)\s*\.eq\("status", "offered"\)/);
   });
 

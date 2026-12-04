@@ -1,3 +1,5 @@
+import { ClipboardList } from "lucide-react";
+import { OrganizationDoorsServer } from "@/components/app/organization/organization-doors-server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
@@ -33,10 +35,7 @@ import {
   workloadHasSignal,
 } from "@/lib/planning/workload-model";
 import { getMyJournalWorkHours } from "@/lib/timesheets/timesheets";
-import {
-  isTimesheetNotice,
-  type TimesheetNotice,
-} from "@/lib/timesheets/timesheets-model";
+import { isTimesheetNotice } from "@/lib/timesheets/timesheets-model";
 import { TimesheetsSection } from "./timesheets-section";
 import { TimeReality } from "@/components/app/work-world/primitives";
 import { temporalReality } from "@/lib/planning/temporal-reality";
@@ -46,6 +45,36 @@ import { WorkDay } from "@/components/app/planning/work-day";
 import { buildWorkRhythm, compactHours } from "@/lib/planning/work-rhythm";
 import { createUtcFormatter } from "@/lib/time/display";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
+import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
+import { PageBack } from "@/components/app/premium/page-back";
+import { PremiumActionCard } from "@/components/ui/premium-action-card";
+import { PLANNING_PATH, TIMESHEETS_PATH, planningOriginParams } from "@/lib/planning/timesheets-navigation";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+type PlanningPageProps = {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{
+    source?: string;
+    view?: string;
+    date?: string;
+    ts?: string;
+    section?: string;
+  }>;
+};
+
+const TIMESHEET_HASH = { timesheets: "timesheets" };
+
+function selectedTimesheets({ section, ts }: Awaited<PlanningPageProps["searchParams"]>) {
+  const notice = typeof ts === "string" && isTimesheetNotice(ts) ? ts : null;
+  return { selected: section === "timesheets" || notice !== null, notice };
+}
+
+export async function generateMetadata(props: PlanningPageProps) {
+  const { selected } = selectedTimesheets(await props.searchParams);
+  return dashboardPageMetadata("/dashboard/planning", selected ? "timesheets.title" : "planning.title")(props);
+}
+
 
 /**
  * THE canonical calendar (core-network area C) — one planning surface over
@@ -73,7 +102,7 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
 export const dynamic = "force-dynamic";
 
 /**
- * Toolbar control base. `min-h-[2.75rem]` is the product's 44px touch minimum —
+ * Toolbar control base. Both dimensions use the 44px touch minimum —
  * the same value the feedback trigger is pinned to and the one an external
  * tester measured this toolbar failing.
  *
@@ -85,7 +114,7 @@ export const dynamic = "force-dynamic";
  * rather than on something recoverable.
  */
 const CHIP_BASE =
-  "inline-flex min-h-[2.75rem] items-center rounded-md border px-3 py-1.5 font-mono text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+  "inline-flex min-h-[2.75rem] min-w-[2.75rem] items-center justify-center rounded-md border px-3 py-1.5 font-mono text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 const CHIP_ACTIVE = "border-brand-blue text-brand-blue";
 const CHIP_IDLE = "border-ink-500 text-text-secondary hover:border-brand-blue";
 
@@ -106,7 +135,7 @@ const SOURCE_TONE: Record<PlanningSourceType, string> = {
   plan: "border-brand-blue/40 text-brand-blue",
 };
 
-/** Canonical href — omits defaults so the clean URL stays canonical. */
+/** Preserve an explicitly selected view while navigating dates and sources. */
 function planningHref(opts: {
   view?: PlanningView;
   date?: string | null;
@@ -114,36 +143,36 @@ function planningHref(opts: {
   today: string;
 }): string {
   const params = new URLSearchParams();
-  if (opts.view && opts.view !== "agenda") params.set("view", opts.view);
+  if (opts.view) params.set("view", opts.view);
   if (opts.date && opts.date !== opts.today) params.set("date", opts.date);
   if (opts.source) params.set("source", opts.source);
   const qs = params.toString();
   return qs ? `/dashboard/planning?${qs}` : "/dashboard/planning";
 }
 
-export default async function PlanningPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string }>;
-  searchParams: Promise<{
-    source?: string;
-    view?: string;
-    date?: string;
-    ts?: string;
-  }>;
-}) {
+export default async function PlanningPage({ params, searchParams }: PlanningPageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const {
-    source: rawSource,
-    view: rawView,
-    date: rawDate,
-    ts: rawTs,
-  } = await searchParams;
-  const tsNotice: TimesheetNotice | null =
-    rawTs && isTimesheetNotice(rawTs) ? rawTs : null;
+  const query = await searchParams;
+  const { source: rawSource, view: rawView, date: rawDate } = query;
+  const t = await getTranslations("planning");
+  const { selected, notice } = selectedTimesheets(query);
+  const calendarOrigin = planningOriginParams(query).toString();
+  if (selected) {
+    return (
+      <div className="flex flex-col gap-6" id="timesheets" data-testid="planning-timesheets-view">
+        <PageBack
+          href={calendarOrigin ? PLANNING_PATH + "?" + calendarOrigin : PLANNING_PATH}
+          prefetch={false}
+          data-testid="planning-timesheets-back"
+        >
+          {t("title")}
+        </PageBack>
+        <TimesheetsSection locale={locale} notice={notice} calendarOrigin={calendarOrigin} />
+      </div>
+    );
+  }
   const sourceFilter = isPlanningSourceType(rawSource) ? rawSource : null;
   // The MONTH grid is the first view (owner production walk 2026-09-28: the
   // calendar the owner found good was the journal's month grid — hours on the
@@ -153,7 +182,7 @@ export default async function PlanningPage({
   const anchor = parseIsoDay(rawDate) ?? today;
   const range = visibleRange(view, anchor);
 
-  const t = await getTranslations("planning");
+  const tDoors = await getTranslations("organizationDoors");
   // Un-namespaced translator for the source-native status keys the items
   // carry (bookings.status.*, tasks.status.*, planning.*Status.*).
   const tAll = await getTranslations();
@@ -186,9 +215,7 @@ export default async function PlanningPage({
 
   const header = (
     <header>
-      <h1 className="font-display text-title font-bold tracking-tightest text-text-primary">
-        {t("title")}
-      </h1>
+      <PageTitle>{t("title")}</PageTitle>
     </header>
   );
 
@@ -252,7 +279,10 @@ export default async function PlanningPage({
     year: "numeric",
   });
   const monthOnlyFmt = createUtcFormatter(locale, { month: "long" });
-  const stripFmt = createUtcFormatter(locale, { weekday: "narrow" });
+  // "short", not "narrow": narrow LT weekdays read "P A T K P Š S" (two P,
+  // Š/S) and differed from the journal calendar's "PR AN TR…" — one
+  // calendar grammar across the product (production audit 2026-10-25).
+  const stripFmt = createUtcFormatter(locale, { weekday: "short" });
   const utc = (dayIso: string) => new Date(`${dayIso}T00:00:00Z`);
   const fmtDay = (dayIso: string) => dayFmt(dayIso) ?? "";
   const fmtShort = (dayIso: string) => shortFmt(dayIso) ?? "";
@@ -534,7 +564,23 @@ export default async function PlanningPage({
 
   return (
     <div className="flex flex-col gap-6" data-testid="planning-page">
+      {/* The calendar is one of the organization's doors: the strip stays in
+          view here too (carousel spec N7a). It renders nothing outside an
+          organization context, so a person's own calendar is unchanged. */}
+      <OrganizationDoorsServer ariaLabel={tDoors("label")} />
       {header}
+      {query.ts === undefined && (
+        <HashTabRedirect tabByAnchor={TIMESHEET_HASH} current="calendar" param="section" />
+      )}
+      <div className="w-full sm:max-w-sm">
+        <PremiumActionCard
+          href={calendarOrigin ? TIMESHEETS_PATH + "&" + calendarOrigin : TIMESHEETS_PATH}
+          label={tAll("timesheets.title")}
+          icon={ClipboardList}
+          prefetch={false}
+          testId="planning-timesheets-link"
+        />
+      </div>
 
       <SourceNotes sources={result.sources} t={t} />
 
@@ -598,7 +644,7 @@ export default async function PlanningPage({
           className="ml-auto flex items-center gap-2"
           data-testid="planning-date-picker"
         >
-          {view !== "agenda" ? <input type="hidden" name="view" value={view} /> : null}
+          <input type="hidden" name="view" value={view} />
           {sourceFilter ? <input type="hidden" name="source" value={sourceFilter} /> : null}
           <label className="sr-only" htmlFor="planning-date-input">
             {t("nav.dateLabel")}
@@ -896,10 +942,11 @@ export default async function PlanningPage({
 
       {/* ---------------- YEAR ---------------- */}
       {yearCells ? (
-        <section
-          className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4"
-          data-testid="planning-year-view"
-        >
+        <section className="flex flex-col gap-2" data-testid="planning-year-view">
+          <p className="text-xs leading-relaxed text-text-secondary" data-testid="planning-year-hint">
+            {t("year.hint")}
+          </p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
           {yearCells.map((m) => (
             <Link
               key={m.month}
@@ -926,6 +973,7 @@ export default async function PlanningPage({
               </span>
             </Link>
           ))}
+          </div>
         </section>
       ) : null}
 
@@ -1059,22 +1107,6 @@ export default async function PlanningPage({
         <EmptyState t={t} sourceFilter={sourceFilter} />
       ) : null}
 
-      {/* ---------------- TIMESHEETS (#timesheets) ----------------
-          Folded, never removed (§1.5): open by default only when a timesheet
-          action just returned a notice, so its result is not hidden. */}
-      <details
-        id="timesheets"
-        open={tsNotice !== null}
-        className="group rounded-md border border-ink-600"
-        data-testid="planning-timesheets-fold"
-      >
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium text-text-primary">
-          {tAll("timesheets.title")}
-        </summary>
-        <div className="border-t border-ink-600 p-4">
-          <TimesheetsSection locale={locale} notice={tsNotice} />
-        </div>
-      </details>
     </div>
   );
 }

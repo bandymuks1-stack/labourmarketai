@@ -1,100 +1,100 @@
 {
-  "audienceEyebrow": "For the whole labour market",
+  "audienceEyebrow": "For hele arbejdsmarkedet",
   "audienceTitle": "One work profile — whoever you are in the market",
   "audienceSubcopy": "Workers and job seekers, freelancers and the self-employed, students and new entrants, career changers, employers, agencies and project owners. Construction is one of many sectors here — not the limit.",
   "aWorkers": "Workers",
-  "aJobseekers": "Job seekers",
+  "aJobseekers": "Jobsøgende",
   "aFreelancers": "Freelancers & self-employed",
-  "aStudents": "Students & new entrants",
-  "aChangers": "Career changers",
+  "aStudents": "Studerende og nyuddannede",
+  "aChangers": "Karriereskiftere",
   "aEmployers": "Employers",
   "aAgencies": "Agencies & recruiters",
-  "aClients": "Clients & project owners",
-  "pillarsEyebrow": "Why it matters now",
+  "aClients": "Kunder og projektejere",
+  "pillarsEyebrow": "Hvorfor det betyder noget nu",
   "pillarsTitle": "Your future depends on what the market can actually see",
-  "p1Title": "Don't let your skills stay invisible",
-  "p1Body": "A static CV hides most of what you can do. Build a real, evolving profile from your real daily work instead.",
-  "p2Title": "Evidence, not guesswork",
-  "p2Body": "Show ability across clear levels — self-declared, journal-supported, document-supported, and confirmed — so it reads as proof, not a claim.",
-  "p3Title": "Built for a market that changes fast",
-  "p3Body": "The skills employers need keep shifting. A profile that grows with your work keeps you visible as the market moves.",
-  "p4Title": "Employers shouldn't guess from a weak CV",
-  "p4Body": "Companies and agencies describe a real need and compare people by evidence, availability, language and country — not a one-page guess.",
+  "p1Title": "Lad ikke dine færdigheder forblive usynlige",
+  "p1Body": "Et statisk CV skjuler det meste af, hvad du kan. Opbyg i stedet en reel profil i udvikling ud fra dit reelle daglige arbejde.",
+  "p2Title": "Dokumentation, ikke gætværk",
+  "p2Body": "Vis dine evner på tydelige niveauer — selvangivet, underbygget af journal, underbygget af dokumenter og bekræftet — så det læses som bevis, ikke som en påstand.",
+  "p3Title": "Bygget til et marked i hurtig forandring",
+  "p3Body": "De færdigheder, arbejdsgivere har brug for, ændrer sig hele tiden. En profil, der vokser med dit arbejde, holder dig synlig, mens markedet bevæger sig.",
+  "p4Title": "Arbejdsgivere bør ikke gætte ud fra et svagt CV",
+  "p4Body": "Virksomheder og bureauer beskriver et reelt behov og sammenligner personer efter dokumentation, tilgængelighed, sprog og land — ikke et gæt på én side.",
   "workerPathTitle": "Start your work profile",
   "workerPathBody": "Describe your skills, add a Work Journal entry, and see which skills your own words support. Grow it into a CV and professional profile over time.",
   "workerPathCta": "Start your profile",
   "employerPathTitle": "Describe a real need — stop guessing",
   "employerPathBody": "Tell us the work you need done and compare candidates by declared skills, evidence level, availability, language and country before you reach out.",
   "employerPathCta": "For companies & agencies",
-  "evidenceEyebrow": "Grounded in real labour-market evidence",
-  "evidenceTitle": "The market is changing faster than a CV",
-  "evidenceSubcopy": "Public statistics from official EU sources on why visible skills, proof and mobility matter. Every card links to its source with a figure date and region.",
+  "evidenceEyebrow": "Baseret på reel dokumentation fra arbejdsmarkedet",
+  "evidenceTitle": "Markedet ændrer sig hurtigere end et CV",
+  "evidenceSubcopy": "Offentlig statistik fra officielle EU-kilder om, hvorfor synlige færdigheder, bevis og mobilitet betyder noget. Hvert kort linker til sin kilde med tallets dato og region.",
   "fieldSource": "Source",
-  "fieldFigureDate": "Figure date",
-  "fieldLastChecked": "Last checked",
+  "fieldFigureDate": "Tallets dato",
+  "fieldLastChecked": "Senest kontrolleret",
   "claimStatistic": "Statistic",
   "claimTrend": "Trend",
   "claimForecast": "Forecast",
-  "claimShortage": "Shortage signal",
-  "claimSkills": "Skills signal",
+  "claimShortage": "Mangelsignal",
+  "claimSkills": "Færdighedssignal",
   "illustrativeSample": "Illustrative sample — concept data, not live platform figures yet.",
-  "evidenceDisclaimer": "[EN] Each claim links to its official public source with the figure date and region. Figures are transcribed from published reports (last verified on the date shown on each card), not a live data feed — always verify against the linked source for the authoritative, latest number.",
+  "evidenceDisclaimer": "Hver påstand linker til sin officielle offentlige kilde med tallets dato og region. Tallene er gengivet fra offentliggjorte rapporter (senest verificeret på den dato, der vises på hvert kort), ikke et live datafeed — kontrollér altid med den linkede kilde for det autoritative, nyeste tal.",
   "sourceLabel": {
-    "eurostat": "[EN] Eurostat source",
-    "eures": "[EN] EURES / European Labour Authority source",
-    "cedefop": "[EN] Cedefop source",
-    "eurofound": "[EN] Eurofound source",
-    "oecd": "[EN] OECD source",
-    "ilo": "[EN] ILO source",
-    "ec": "[EN] European Commission source"
+    "eurostat": "Kilde: Eurostat",
+    "eures": "Kilde: EURES / Den Europæiske Arbejdsmarkedsmyndighed",
+    "cedefop": "Kilde: Cedefop",
+    "eurofound": "Kilde: Eurofound",
+    "oecd": "Kilde: OECD",
+    "ilo": "Kilde: ILO",
+    "ec": "Kilde: Europa-Kommissionen"
   },
   "evidence": {
     "employment-participation": {
-      "title": "[EN] Employment is at a record high — competition for skills is tight",
-      "summary": "[EN] Eurostat reports the EU employment rate for people aged 20–64 reached 75.8% in 2024 — the highest since the series began in 2009 (and rising above 76% in 2025). A tight market makes visible, evidenced skills more valuable, not less.",
-      "figureDate": "[EN] 2024 annual",
-      "region": "[EN] EU",
-      "unit": "[EN] % employed (age 20–64), 2024",
-      "methodNote": "[EN] Eurostat Labour Force Survey, EU employment rate age 20–64, 2024 annual (published Apr 2025); highest since the 2009 series start."
+      "title": "Beskæftigelsen er rekordhøj — konkurrencen om færdigheder er hård",
+      "summary": "Eurostat oplyser, at EU's beskæftigelsesfrekvens for 20–64-årige nåede 75,8 % i 2024 — det højeste siden seriens start i 2009 (og over 76 % i 2025). Et stramt marked gør synlige, dokumenterede færdigheder mere værdifulde, ikke mindre.",
+      "figureDate": "2024, årstal",
+      "region": "EU",
+      "unit": "% i beskæftigelse (20–64 år), 2024",
+      "methodNote": "Eurostats arbejdskraftundersøgelse, EU's beskæftigelsesfrekvens for 20–64-årige, 2024, årstal (offentliggjort apr. 2025); det højeste siden seriens start i 2009."
     },
     "shortage-occupations": {
-      "title": "[EN] Shortages span the whole labour market",
-      "summary": "[EN] The EURES / European Labour Authority report on labour shortages & surpluses lists long-standing shortages in healthcare, construction and hospitality, plus highly-skilled gaps in engineering and IT, and — in the 2024 edition — transport and storage (drivers, mobile-plant operators). The gap is economy-wide, not one sector.",
-      "figureDate": "[EN] 2024 report (published Jun 2025)",
-      "region": "[EN] EU / EEA + Norway, Iceland, Switzerland",
-      "methodNote": "[EN] EURES Report on labour shortages and surpluses 2024; shortage occupations are listed per country at the source."
+      "title": "Mangel findes på hele arbejdsmarkedet",
+      "summary": "EURES / Den Europæiske Arbejdsmarkedsmyndigheds rapport om mangel og overskud af arbejdskraft nævner langvarig mangel inden for sundhed, byggeri og hotel og restauration samt mangel på højt kvalificerede inden for ingeniørarbejde og IT og — i 2024-udgaven — transport og lager (chauffører, førere af mobile maskiner). Manglen omfatter hele økonomien, ikke én sektor.",
+      "figureDate": "Rapport for 2024 (offentliggjort jun. 2025)",
+      "region": "EU / EØS + Norge, Island, Schweiz",
+      "methodNote": "EURES-rapport om mangel og overskud af arbejdskraft 2024; mangelerhverv er opført pr. land i kilden."
     },
     "skills-mismatch": {
-      "title": "[EN] Almost half of employers can't find the right skills",
-      "summary": "[EN] A European Commission Eurobarometer survey found 46% of EU SMEs found it difficult or very difficult to find staff with the right skills over the past two years — rising to about 70% among SMEs that actually hired. It is a matching problem, not only a supply problem.",
-      "figureDate": "[EN] 2024 Eurobarometer (SME skills)",
-      "region": "[EN] EU",
-      "unit": "[EN] % of SMEs (≈70% of those hiring)",
-      "methodNote": "[EN] European Commission Eurobarometer on SMEs and skill shortages, 2024: 46% of SMEs found it (very) difficult to find rightly-skilled staff in the prior 24 months; ~70% among SMEs that hired."
+      "title": "Næsten halvdelen af arbejdsgiverne kan ikke finde de rette færdigheder",
+      "summary": "En Eurobarometer-undersøgelse fra Europa-Kommissionen viste, at 46 % af SMV'er i EU havde svært eller meget svært ved at finde medarbejdere med de rette færdigheder i de seneste to år — stigende til ca. 70 % blandt SMV'er, der faktisk ansatte. Det er et matchningsproblem, ikke kun et udbudsproblem.",
+      "figureDate": "Eurobarometer 2024 (SMV-færdigheder)",
+      "region": "EU",
+      "unit": "% af SMV'er (≈70 % af dem, der ansætter)",
+      "methodNote": "Europa-Kommissionens Eurobarometer om SMV'er og mangel på færdigheder, 2024: 46 % af SMV'er havde (meget) svært ved at finde medarbejdere med de rette færdigheder i de foregående 24 måneder; ~70 % blandt SMV'er, der ansatte."
     },
     "digital-skills-demand": {
-      "title": "[EN] The skills jobs need are shifting to digital",
-      "summary": "[EN] Cedefop's analysis points to nearly 9 in 10 jobs requiring digital skills, while only about 55.6% of EU adults have at least basic digital skills. The skills profile of many jobs is changing faster than a static CV can show.",
-      "figureDate": "[EN] Cedefop Skills Forecast / digital-skills analysis (2024)",
-      "region": "[EN] EU",
-      "unit": "[EN] % of EU adults with basic digital skills",
-      "methodNote": "[EN] Cedefop, 'Digital skills ambitions in action' / Skills Forecast (2024): ~9/10 jobs will require digital skills; ~55.6% of EU adults have at least basic digital skills."
+      "title": "De færdigheder, job kræver, bliver mere digitale",
+      "summary": "Cedefops analyse peger på, at næsten 9 ud af 10 job kræver digitale færdigheder, mens kun ca. 55,6 % af voksne i EU har mindst basale digitale færdigheder. Mange jobs færdighedsprofil ændrer sig hurtigere, end et statisk CV kan vise.",
+      "figureDate": "Cedefop Skills Forecast / analyse af digitale færdigheder (2024)",
+      "region": "EU",
+      "unit": "% af voksne i EU med basale digitale færdigheder",
+      "methodNote": "Cedefop, 'Digital skills ambitions in action' / Skills Forecast (2024): ~9/10 job vil kræve digitale færdigheder; ~55,6 % af voksne i EU har mindst basale digitale færdigheder."
     },
     "demographic-pressure": {
-      "title": "[EN] The working-age population is shrinking",
-      "summary": "[EN] Eurostat population projections show 22 of the 27 EU countries are expected to see their working-age (20–64) population decline by 2050, with the old-age dependency ratio rising substantially. Retaining, re-skilling and matching workers to need becomes structurally more important.",
-      "figureDate": "[EN] Eurostat population projections (2024 base)",
-      "region": "[EN] EU",
-      "unit": "[EN] EU countries with working-age decline by 2050",
-      "methodNote": "[EN] Eurostat population projections / 'Old-age dependency growing across EU regions' (Oct 2025): 22 of 27 EU countries projected to see working-age (20–64) population decline by 2050."
+      "title": "Befolkningen i den erhvervsaktive alder skrumper",
+      "summary": "Eurostats befolkningsfremskrivninger viser, at 22 af de 27 EU-lande forventes at få en faldende befolkning i den erhvervsaktive alder (20–64) frem mod 2050, mens forsørgerbyrden for ældre stiger betydeligt. At fastholde, omskole og matche arbejdstagere med behov bliver strukturelt vigtigere.",
+      "figureDate": "Eurostats befolkningsfremskrivninger (basisår 2024)",
+      "region": "EU",
+      "unit": "EU-lande med fald i den erhvervsaktive alder frem mod 2050",
+      "methodNote": "Eurostats befolkningsfremskrivninger / 'Old-age dependency growing across EU regions' (okt. 2025): 22 af 27 EU-lande forventes at få en faldende befolkning i den erhvervsaktive alder (20–64) frem mod 2050."
     },
     "labour-mobility": {
-      "title": "[EN] Cross-border mobility helps balance shortages",
-      "summary": "[EN] The European Commission's Annual Report on Intra-EU Labour Mobility shows about 10.1 million EU citizens of working age work in another member state and roughly 1.83 million are cross-border workers — and movers' employment rate (78%) exceeds nationals' (76%). Relevant for a Baltic & Northern European market where people work across borders.",
-      "figureDate": "[EN] 2024 edition (published Feb 2025)",
-      "region": "[EN] EU / EEA",
-      "unit": "[EN] cross-border workers (10.1M work abroad)",
-      "methodNote": "[EN] EC Annual Report on Intra-EU Labour Mobility 2024 (data 2022–2023): ~10.1M working-age EU citizens work abroad; ~1.83M cross-border workers; movers' employment rate 78% vs 76% for nationals."
+      "title": "Grænseoverskridende mobilitet hjælper med at udligne mangel",
+      "summary": "Europa-Kommissionens årsrapport om arbejdskraftens mobilitet inden for EU viser, at ca. 10,1 millioner EU-borgere i den erhvervsaktive alder arbejder i en anden medlemsstat, og at ca. 1,83 millioner er grænsearbejdere — og at de mobiles beskæftigelsesfrekvens (78 %) overstiger landets egne borgeres (76 %). Relevant for et baltisk og nordeuropæisk marked, hvor folk arbejder på tværs af grænser.",
+      "figureDate": "2024-udgaven (offentliggjort feb. 2025)",
+      "region": "EU / EØS",
+      "unit": "grænsearbejdere (10,1 mio. arbejder i udlandet)",
+      "methodNote": "Europa-Kommissionens årsrapport om arbejdskraftens mobilitet inden for EU 2024 (data 2022–2023): ~10,1 mio. EU-borgere i den erhvervsaktive alder arbejder i udlandet; ~1,83 mio. grænsearbejdere; de mobiles beskæftigelsesfrekvens 78 % mod 76 % for landets egne borgere."
     }
   },
   "countryNames": {
@@ -116,46 +116,80 @@
     "CH": "Switzerland",
     "US": "USA"
   },
-  "countryIndexEyebrow": "Labour markets by country",
-  "countryIndexTitle": "Source-backed evidence for the markets we serve",
-  "countryIndexSubcopy": "Baltic & Northern European labour markets. Live pages start with the Baltic core; each figure links to its official source. Open markets now also include Georgia, Belgium, France, Spain, Austria and Switzerland.",
-  "countryComingSoon": "Coming soon",
+  "countryIndexEyebrow": "Arbejdsmarkeder efter land",
+  "countryIndexTitle": "Kildebaseret dokumentation for de markeder, vi betjener",
+  "countryIndexSubcopy": "Baltiske og nordeuropæiske arbejdsmarkeder. Live-sider starter med den baltiske kerne; hvert tal linker til sin officielle kilde. Åbne markeder omfatter nu også Georgien, Belgien, Frankrig, Spanien, Østrig og Schweiz. Deres markedssider er endnu ikke offentliggjort.",
+  "countryComingSoon": "Ingen side endnu",
   "countryView": "View",
-  "countryBackToIndex": "All countries",
-  "countryWorkerFraming": "For workers: visible, evidenced skills and mobility matter more where demand is tight.",
-  "countryEmployerFraming": "For employers: describe the real need and compare people by evidence — not a weak CV.",
+  "countryJobAds": "Jobopslag",
+  "countryBackToIndex": "Alle lande",
+  "countryWorkerFraming": "For arbejdstagere: synlige, dokumenterede færdigheder og mobilitet betyder mere, hvor efterspørgslen er stram.",
+  "countryEmployerFraming": "For arbejdsgivere: beskriv det reelle behov, og sammenlign personer efter dokumentation — ikke et svagt CV.",
   "countryEvidence": {
     "LT": {
-      "intro": "Lithuania — the home market. Source-backed signals for workers and employers.",
+      "intro": "Litauen — hjemmemarkedet. Kildebaserede signaler for arbejdstagere og arbejdsgivere.",
       "shortages": {
-        "title": "Shortages concentrated in trades and operators",
-        "summary": "EURES reporting places Lithuania's shortage occupations in stationary plant & machine operators, building and related trades, and food-processing, woodworking and craft trades — alongside the EU-wide gaps in healthcare, IT and transport."
+        "title": "Mangel koncentreret inden for håndværk og maskinførere",
+        "summary": "Ifølge EURES findes Litauens mangelerhverv blandt operatører af stationære anlæg og maskiner, bygge- og beslægtede håndværk samt fødevareforarbejdning, træbearbejdning og håndværksfag — ud over de EU-dækkende mangler inden for sundhed, IT og transport."
       },
       "digital-skills": {
-        "title": "Digital skills demand is rising",
-        "summary": "Cedefop's Skills Forecast points to growing demand for digital and higher-level skills across occupations, including in Lithuania."
+        "title": "Efterspørgslen efter digitale færdigheder stiger",
+        "summary": "Cedefops Skills Forecast peger på stigende efterspørgsel efter digitale og højere færdigheder på tværs af erhverv, også i Litauen."
       }
     },
     "LV": {
-      "intro": "Latvia — source-backed signals for workers and employers.",
+      "intro": "Letland — kildebaserede signaler for arbejdstagere og arbejdsgivere.",
       "surplus": {
-        "title": "A more surplus-leaning market",
-        "summary": "In the EURES 2024 reporting Latvia stands out among the Baltics with notable worker surpluses in several occupations — a different dynamic from Lithuania and Estonia."
+        "title": "Et marked med mere overskud",
+        "summary": "I EURES' rapportering for 2024 skiller Letland sig ud blandt de baltiske lande med et markant overskud af arbejdskraft i flere erhverv — en anden dynamik end i Litauen og Estland."
       },
       "digital-skills": {
-        "title": "Digital skills demand is rising",
-        "summary": "Cedefop's Skills Forecast points to growing demand for digital and higher-level skills across occupations, including in Latvia."
+        "title": "Efterspørgslen efter digitale færdigheder stiger",
+        "summary": "Cedefops Skills Forecast peger på stigende efterspørgsel efter digitale og højere færdigheder på tværs af erhverv, også i Letland."
       }
     },
     "EE": {
-      "intro": "Estonia — source-backed signals for workers and employers.",
+      "intro": "Estland — kildebaserede signaler for arbejdstagere og arbejdsgivere.",
       "balanced": {
-        "title": "A relatively balanced market",
-        "summary": "EURES 2024 reporting describes Estonia's labour market as relatively more balanced than many EURES countries, with the EU-wide pressures in healthcare, IT and transport still present."
+        "title": "Et relativt balanceret marked",
+        "summary": "EURES' rapportering for 2024 beskriver Estlands arbejdsmarked som relativt mere balanceret end mange EURES-landes, mens det EU-dækkende pres inden for sundhed, IT og transport stadig er til stede."
       },
       "digital-skills": {
-        "title": "Digital skills demand is rising",
-        "summary": "Cedefop's Skills Forecast points to growing demand for digital and higher-level skills across occupations, including in Estonia."
+        "title": "Efterspørgslen efter digitale færdigheder stiger",
+        "summary": "Cedefops Skills Forecast peger på stigende efterspørgsel efter digitale og højere færdigheder på tværs af erhverv, også i Estland."
+      }
+    },
+    "PL": {
+      "intro": "Polen — et prioriteret marked. Kildebaserede signaler for arbejdstagere og arbejdsgivere.",
+      "shortages": {
+        "title": "Mangel inden for byggefag, chauffører og faglært produktion",
+        "summary": "Ifølge EURES findes Polens mangelerhverv inden for bygge- og beslægtede håndværk, chauffører af tunge køretøjer og transport samt faglært produktion og svejsning — ud over de EU-dækkende mangler inden for sundhed og IT."
+      },
+      "digital-skills": {
+        "title": "Efterspørgslen efter digitale færdigheder stiger",
+        "summary": "Cedefops Skills Forecast peger på stigende efterspørgsel efter digitale og højere færdigheder på tværs af erhverv, også i Polen."
+      }
+    },
+    "DE": {
+      "intro": "Tyskland — et prioriteret marked. Kildebaserede signaler for arbejdstagere og arbejdsgivere.",
+      "shortages": {
+        "title": "Bred mangel inden for pleje, håndværk, IT og ingeniørarbejde",
+        "summary": "Ifølge EURES har Tyskland en af EU's bredeste mangelprofiler — sundheds- og plejeerhverv, faglært byggeri, el- og mekatronikfag, IT og ingeniørarbejde."
+      },
+      "digital-skills": {
+        "title": "Efterspørgslen efter digitale færdigheder stiger",
+        "summary": "Cedefops Skills Forecast peger på stigende efterspørgsel efter digitale og højere færdigheder på tværs af erhverv, også i Tyskland."
+      }
+    },
+    "NL": {
+      "intro": "Nederlandene — et prioriteret marked. Kildebaserede signaler for arbejdstagere og arbejdsgivere.",
+      "shortages": {
+        "title": "Et stramt marked med mangel inden for teknik, pleje og IT",
+        "summary": "Ifølge EURES hører Nederlandene til EU's strammeste arbejdsmarkeder med mangel inden for tekniske fag og ingeniørfag, sundhed og pleje, uddannelse og IT."
+      },
+      "digital-skills": {
+        "title": "Efterspørgslen efter digitale færdigheder stiger",
+        "summary": "Cedefops Skills Forecast peger på stigende efterspørgsel efter digitale og højere færdigheder på tværs af erhverv, også i Nederlandene."
       }
     }
   }

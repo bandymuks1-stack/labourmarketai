@@ -19,6 +19,10 @@ import {
 } from "@/lib/communication/attachment-model";
 import { isContactAuthority, type ContactAuthority } from "@/lib/communication/contact-authority";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  purgeConversationAttachmentCdn,
+  readConversationAttachmentPaths,
+} from "@/lib/communication/attachment-cdn-purge";
 import { emitMessageReceivedNotifications } from "@/lib/notifications/event-emitters";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -39,6 +43,8 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
  * contact gate held (see ./contact-authority.ts). No authority, no other
  * participant, no source stamp, no row.
  */
+
+const TEAM_OFFER_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The caller: its own RLS-scoped client and its authenticated id. */
 export type CommunicationCaller = {
@@ -64,7 +70,11 @@ export type CommunicationErrorCode =
   | "rate_limited"
   /** §8.2 abuse cap: the safety count could not be read — write refused
    *  (default-closed; a failed check is never a bypass path). */
-  | "rate_check_unavailable";
+  | "rate_check_unavailable"
+  /** Participant management: only the thread's creator or a platform admin. */
+  | "not_authorized"
+  /** Participant management: the thread already holds the creator + 20 people. */
+  | "participant_cap";
 
 const SUBJECT_MAX = 240;
 const BODY_MIN = 1;
@@ -246,7 +256,7 @@ export async function createConversationCore(
     return {
       ok: false,
       code: "insert_failed",
-      message: `Pokalbio sukurti nepavyko: ${insertConv.error?.message ?? "nežinoma klaida"}`,
+      message: "Pokalbio sukurti nepavyko. Bandykite dar kartą.",
     };
   }
   const conversationId = insertConv.data.id as string;
@@ -276,18 +286,225 @@ export async function createConversationCore(
     return {
       ok: false,
       code: "insert_failed",
-      message: `Pokalbio dalyviai nepridėti: ${insertPart.error?.message ?? "nežinoma klaida"}`,
+      message: "Pokalbio dalyvių pridėti nepavyko. Bandykite dar kartą.",
     };
   }
 
   return { ok: true, data: { id: conversationId } };
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Map a participant RPC's raised reason to the tagged result. */
+function participantRpcFailure(error: { code?: string; message?: string } | null): {
+  ok: false;
+  code: CommunicationErrorCode;
+  message: string;
+} {
+  const msg = error?.message ?? "";
+  if (/not_authorized/.test(msg)) {
+    return { ok: false, code: "not_authorized", message: "Dalyvius keisti gali tik pokalbio kūrėjas arba administratorius." };
+  }
+  if (/participant_cap/.test(msg)) {
+    return { ok: false, code: "participant_cap", message: `Per daug dalyvių (daugiausia ${MAX_PARTICIPANTS}).` };
+  }
+  if (/conversation_not_found/.test(msg)) {
+    return { ok: false, code: "conversation_not_found", message: "Pokalbis nerastas." };
+  }
+  if (/participant_not_found|invalid_input|cannot_revoke_creator/.test(msg)) {
+    return { ok: false, code: "invalid_input", message: "Netinkamas dalyvis." };
+  }
+  // The function is absent (migration not applied yet): an honest state.
+  if (error?.code === "PGRST202" || error?.code === "42883") {
+    return { ok: false, code: "rpc_unavailable", message: "Dalyvių keitimas dar neįjungtas šioje aplinkoje." };
+  }
+  return { ok: false, code: "update_failed", message: "Dalyvių pakeisti nepavyko. Bandykite dar kartą." };
+}
+
+/**
+ * Add people to an EXISTING thread (owner approval 2026-11-30). The same rules
+ * as `createConversationCore`, for a thread that already has a history:
+ *   - each person needs their OWN ContactAuthority — proof the §8.1 contact
+ *     gate held for the caller and that person (minted only by the gate
+ *     module, see ./direct-conversation-core.ts); default-closed, checked
+ *     before any read or write;
+ *   - only the thread's creator or a platform admin; the same cap (creator +
+ *     20 live people);
+ *   - the write is the server's: `add_conversation_participant_v1`
+ *     (20261130080000, service_role only), which re-checks creator-or-admin
+ *     and the cap in SQL, re-activates a removed person, and writes the
+ *     audit row. The new person reads only what is written from the moment
+ *     they are added (visible_from); earlier messages and files stay closed.
+ */
+export async function addConversationParticipantsCore(
+  caller: CommunicationCaller,
+  input: {
+    conversationId: string;
+    participantProfileIds: readonly string[];
+    /** The caller's real admin signal (deriveIsAdmin), resolved server-side. */
+    callerIsAdmin: boolean;
+  },
+  authorities: ReadonlyMap<string, ContactAuthority>,
+): Promise<CommunicationResult<{ added: string[]; readded: string[]; already: string[] }>> {
+  const ids = [...new Set((input.participantProfileIds ?? []).filter((id) => UUID.test(id ?? "")))].filter(
+    (id) => id !== caller.userId,
+  );
+  if (!UUID.test(input.conversationId ?? "") || ids.length === 0) {
+    return { ok: false, code: "invalid_input", message: "Netinkamas dalyvis." };
+  }
+  if (ids.length > MAX_PARTICIPANTS) {
+    return { ok: false, code: "participant_cap", message: `Per daug dalyvių (daugiausia ${MAX_PARTICIPANTS}).` };
+  }
+  // §8.1 AUTHORITY GATE — one proof per person, before ANY read or write.
+  if (!ids.every((id) => isContactAuthority(authorities.get(id)))) {
+    return {
+      ok: false,
+      code: "no_permission",
+      message: "Nėra ryšio, leidžiančio pridėti šį asmenį.",
+    };
+  }
+
+  const conv = await asAny(caller.supabase)
+    .from("conversations")
+    .select("id, created_by")
+    .eq("id", input.conversationId)
+    .maybeSingle();
+  if (conv.error || !conv.data) {
+    return { ok: false, code: "conversation_not_found", message: "Pokalbis nerastas." };
+  }
+  if (conv.data.created_by !== caller.userId && !input.callerIsAdmin) {
+    return participantRpcFailure({ message: "not_authorized" });
+  }
+
+  const live = await asAny(caller.supabase)
+    .from("conversation_participants")
+    .select("profile_id")
+    .eq("conversation_id", input.conversationId)
+    .is("revoked_at", null);
+  if (live.error) {
+    return { ok: false, code: "update_failed", message: "Dalyvių patikrinti nepavyko. Bandykite dar kartą." };
+  }
+  const liveIds = new Set(((live.data ?? []) as { profile_id: string }[]).map((r) => r.profile_id));
+  const newcomers = ids.filter((id) => !liveIds.has(id));
+  if (liveIds.size + newcomers.length > MAX_PARTICIPANTS + 1) {
+    return participantRpcFailure({ message: "participant_cap" });
+  }
+
+  const added: string[] = [];
+  const readded: string[] = [];
+  const already: string[] = [];
+  for (const id of ids) {
+    const { data, error } = await asAny(createAdminClient()).rpc("add_conversation_participant_v1", {
+      p_actor: caller.userId,
+      p_conversation_id: input.conversationId,
+      p_profile_id: id,
+    });
+    if (error) {
+      console.error("[communication] add participant failed:", error.code ?? "unknown");
+      return participantRpcFailure(error);
+    }
+    if (data === "readded") readded.push(id);
+    else if (data === "already_participant") already.push(id);
+    else added.push(id);
+  }
+  return { ok: true, data: { added, readded, already } };
+}
+
+/**
+ * Remove a person from a thread: the existing `revoke_conversation_participant`
+ * RPC (20260612170000) under the CALLER's own session — creator or admin only,
+ * an UPDATE (never a delete), audited. The removed person loses the thread,
+ * its messages and files at once; the history stays. After the database
+ * accepted the removal, the storage CDN copies of the thread's files are
+ * purged (`attachment-cdn-purge.ts`), so a direct Storage call by the removed
+ * person stops being served from the edge; repeating the removal retries it.
+ */
+export async function removeConversationParticipantCore(
+  caller: CommunicationCaller,
+  input: { conversationId: string; profileId: string },
+): Promise<CommunicationResult<{ status: "ok" | "already_revoked" }>> {
+  if (!UUID.test(input.conversationId ?? "") || !UUID.test(input.profileId ?? "")) {
+    return { ok: false, code: "invalid_input", message: "Netinkamas dalyvis." };
+  }
+  const { data, error } = await asAny(caller.supabase).rpc("revoke_conversation_participant", {
+    p_conversation_id: input.conversationId,
+    p_profile_id: input.profileId,
+  });
+  if (error) {
+    console.error("[communication] remove participant failed:", error.code ?? "unknown");
+    return participantRpcFailure(error);
+  }
+  const answer = { ok: true as const, data: { status: data === "already_revoked" ? ("already_revoked" as const) : ("ok" as const) } };
+  // The grant is already gone. The thread's file paths are read with the
+  // CALLER's session: the service role has no grant on the attachments table,
+  // so a service-client read is refused (42501) and nothing would be purged.
+  // The caller (the creator or a platform admin; the database allows no one
+  // else) still reads every file after the revoke. The read never throws.
+  const read = await readConversationAttachmentPaths(caller.supabase, input.conversationId);
+  if (!read) {
+    console.error("[communication] attachment CDN purge error: paths not read");
+    return answer;
+  }
+  // The purge (service key, Storage only) runs in the background so the
+  // removal answers at once; its outcome is logged (counts only), never fatal.
+  void Promise.resolve()
+    .then(() => purgeConversationAttachmentCdn(input.conversationId, read))
+    .then((r) => {
+      if (r.status === "partial" || r.status === "error") {
+        console.error(`[communication] attachment CDN purge ${r.status}: purged ${r.purged}, failed ${r.failed}`);
+      }
+    })
+    .catch(() => {
+      console.error("[communication] attachment CDN purge failed to start");
+    });
+  return answer;
+}
+
+/**
+ * The people a new message may alert: participants whose grant is still
+ * live. A revoked participant (`revoked_at` set) can no longer open the
+ * thread under RLS (`is_conversation_participant`), so a bell row, e-mail or
+ * push to them would leak that the thread is still active and link to a page
+ * they cannot read. Co-participants CAN see revoked rows
+ * (`conversation_participants_select`), which is why the filter lives here.
+ * Pure.
+ */
+export function activeParticipantIds(
+  rows: readonly { profile_id?: string | null; revoked_at?: string | null }[],
+): string[] {
+  return rows
+    .filter((r) => r.revoked_at == null)
+    .map((r) => r.profile_id)
+    .filter((id): id is string => typeof id === "string" && id.length > 0);
+}
+
+/** Is this person still a live participant of the thread, as the sender's
+ *  session sees it right now? False when it cannot be read. */
+export async function isLiveParticipant(
+  supabase: SupabaseClient,
+  conversationId: string,
+  profileId: string,
+): Promise<boolean> {
+  try {
+    const { data, error } = await asAny(supabase)
+      .from("conversation_participants")
+      .select("profile_id")
+      .eq("conversation_id", conversationId)
+      .eq("profile_id", profileId)
+      .is("revoked_at", null)
+      .maybeSingle();
+    return !error && !!data;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Read the thread's participants under the SENDER's own session
  * (`conversation_participants_select` admits co-participants; service_role
- * holds no grant here) and hand them to the durable emitter. Best-effort by
- * design: any failure is a console line, never an error to the sender.
+ * holds no grant here) and hand the still-live ones to the durable emitter.
+ * Best-effort by design: any failure is a console line, never an error to
+ * the sender.
  */
 async function notifyOtherParticipants(
   supabase: SupabaseClient,
@@ -297,19 +514,26 @@ async function notifyOtherParticipants(
   try {
     const { data, error } = await asAny(supabase)
       .from("conversation_participants")
-      .select("profile_id")
-      .eq("conversation_id", conversationId);
+      .select("profile_id, revoked_at")
+      .eq("conversation_id", conversationId)
+      .is("revoked_at", null);
     if (error) {
       console.warn("[communication] notify: participants unreadable:", error.code ?? "unknown");
       return;
     }
-    const participantProfileIds = ((data ?? []) as { profile_id?: string | null }[])
-      .map((r) => r.profile_id)
-      .filter((id): id is string => typeof id === "string" && id.length > 0);
+    const participantProfileIds = activeParticipantIds(
+      (data ?? []) as { profile_id?: string | null; revoked_at?: string | null }[],
+    );
     await emitMessageReceivedNotifications({
       conversationId,
       authorProfileId: authorId,
       participantProfileIds,
+      // Asked again right before each channel: a removal that lands between
+      // the read above and a delivery stops the remaining channels. Under the
+      // sender's session, so a sender who was removed meanwhile sees no live
+      // row and alerts nobody. Unreadable = not eligible (fail closed).
+      isStillParticipant: (profileId) =>
+        isLiveParticipant(supabase, conversationId, profileId),
     });
   } catch {
     console.warn("[communication] notify: emit threw");
@@ -327,10 +551,21 @@ export async function sendMessageCore(
    *  Georgian). Must be a communication locale; anything else falls back to
    *  the UI-locale rule below. Never a guessed code. */
   originalLanguage?: string | null;
+  /** What to store when no language was declared. `ui_locale` (the web
+   *  composer, which shows the author the language it will stamp) keeps the
+   *  UI-locale rule below; `unknown` (an assistant door, whose locale is only
+   *  the request's UI hint) stores NULL. Default `ui_locale`. */
+  languageFallback?: "ui_locale" | "unknown";
   /** Already-uploaded attachment descriptors (blobs live in the private
    *  bucket under `<conversationId>/<uid>/…`). Registered via the
    *  SECURITY DEFINER RPC after the message insert. */
   attachments?: ConversationAttachmentInput[];
+  /** The brigade / organization offer this message is about (B2B thread opened
+   *  from an offer). ADVISORY from the client: the database guard
+   *  (20261012180000) accepts it only when the author is a party of the offer
+   *  and the other side is in this thread; a refused label sends the message
+   *  without it, never drops the message. */
+  teamOfferId?: string | null;
 }): Promise<CommunicationResult<{ id: string; attachmentsFailed: number }>> {
   const supabase = caller.supabase;
   const user = { id: caller.userId };
@@ -416,9 +651,11 @@ export async function sendMessageCore(
     typeof input.originalLanguage === "string" ? input.originalLanguage.trim().toLowerCase() : "";
   const originalLanguage = (communicationLocales as readonly string[]).includes(declared)
     ? declared
-    : (communicationLocales as readonly string[]).includes(input.locale)
+    : input.languageFallback !== "unknown" &&
+        (communicationLocales as readonly string[]).includes(input.locale)
       ? input.locale
       : null;
+  const teamOfferId = typeof input.teamOfferId === "string" && TEAM_OFFER_UUID.test(input.teamOfferId) ? input.teamOfferId : null;
   let result = await asAny(supabase)
     .from("conversation_messages")
     .insert({
@@ -426,9 +663,24 @@ export async function sendMessageCore(
       author_id: user.id,
       body,
       original_language: originalLanguage,
+      ...(teamOfferId ? { team_offer_id: teamOfferId } : {}),
     })
     .select("id")
     .single();
+  // The offer label is refused by the database guard (not a party / the offer
+  // is not between this thread's sides): the MESSAGE still goes out, unlabelled.
+  if (teamOfferId && /team_offer_label_refused/.test(result.error?.message ?? "")) {
+    result = await asAny(supabase)
+      .from("conversation_messages")
+      .insert({
+        conversation_id: input.conversationId,
+        author_id: user.id,
+        body,
+        original_language: originalLanguage,
+      })
+      .select("id")
+      .single();
+  }
   if (result.error?.code === "42703" || /original_language/.test(result.error?.message ?? "")) {
     result = await asAny(supabase)
       .from("conversation_messages")
@@ -466,7 +718,7 @@ export async function sendMessageCore(
     return {
       ok: false,
       code: "insert_failed",
-      message: `Žinutės išsiųsti nepavyko: ${msg || "nežinoma klaida"}`,
+      message: "Žinutės išsiųsti nepavyko. Bandykite dar kartą.",
     };
   }
 
@@ -513,13 +765,10 @@ export async function sendMessageCore(
     },
   });
 
-  // Bump conversation.updated_at so the thread list sorts correctly.
-  // updated_at is owner-side (RLS allows the creator to update; others
-  // get a no-op). We deliberately don't error out if this fails.
-  await asAny(supabase)
-    .from("conversations")
-    .update({ updated_at: new Date().toISOString() })
-    .eq("id", input.conversationId);
+  // The thread's last activity (conversations.updated_at) is moved by the
+  // database on every message insert (20261020171000). The client-side update
+  // that stood here always failed: `authenticated` holds no UPDATE on
+  // conversations, so every thread list sorted by creation time.
 
   // DURABLE NOTIFICATION (message_received): the message is persisted, so tell
   // the OTHER participants - coalesced per thread per window, never the
@@ -530,3 +779,15 @@ export async function sendMessageCore(
   return { ok: true, data: { id: result.data.id as string, attachmentsFailed } };
 }
 
+/**
+ * The same "new message" notification for a message written through another
+ * canonical door: the work-instruction RPCs and the worker's clarification
+ * reply (MSG-3). One emitter for every message insert; never a second one.
+ */
+export async function notifyNewMessageRecipients(
+  supabase: SupabaseClient,
+  authorId: string,
+  conversationId: string,
+): Promise<void> {
+  await notifyOtherParticipants(supabase, authorId, conversationId);
+}

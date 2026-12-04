@@ -37,6 +37,7 @@ const ZERO: SpineCounts = {
   pendingConnectionInvites: 0,
   sharedRequestsAwaitingOffer: 0,
   openCandidateOffers: 0,
+  openTeamOffers: 0,
 };
 
 describe("spine assembly is count-gated (never fabricates attention)", () => {
@@ -59,6 +60,7 @@ describe("spine assembly is count-gated (never fabricates attention)", () => {
       pendingConnectionInvites: 10,
       sharedRequestsAwaitingOffer: 11,
       openCandidateOffers: 12,
+      openTeamOffers: 12,
     };
     const rows = buildSpineNotifications(all, "worker");
     expect(rows.map((r) => r.id).sort()).toEqual(
@@ -81,7 +83,7 @@ describe("spine assembly is count-gated (never fabricates attention)", () => {
       id: "pending-invitations",
       type: "pending_invitations",
       count: 2,
-      href: "/dashboard",
+      href: "/dashboard/network?view=pending-invitations",
     });
   });
 
@@ -99,7 +101,7 @@ describe("spine assembly is count-gated (never fabricates attention)", () => {
       count: 3,
       // The invitee's OWN surface: they hold no membership yet, so the
       // inviting organization's gated Settings door cannot clear it.
-      href: "/dashboard/start",
+      href: "/dashboard/start#membership-invitations",
     });
     // No nav badge: the hub is not a primary-nav tab.
     expect(SPINE_SIGNALS.find((s) => s.id === "pending-membership-invitations")?.featureKey).toBeUndefined();
@@ -138,10 +140,32 @@ describe("signal catalogue integrity", () => {
   });
 });
 
+describe("focused derived destinations", () => {
+  it("opens the exact queue or view for each worker and employer signal", () => {
+    expect(Object.fromEntries(SPINE_SIGNALS.map(({ id, href }) => [id, href]))).toMatchObject({
+      "pending-invitations": "/dashboard/network?view=pending-invitations",
+      "pending-membership-invitations": "/dashboard/start#membership-invitations",
+      "pending-connection-invites": "/dashboard/company/partners#pending-connection-invites",
+      "shared-requests-awaiting-offer": "/dashboard/company/partners?view=awaiting-offer#shared-requests-awaiting-offer",
+      "unread-messages": "/dashboard/communication?view=unread",
+      "incoming-service-requests": "/dashboard/service-requests?view=incoming-pending",
+      "service-request-responses": "/dashboard/service-requests?view=responses",
+      "pending-bookings": "/dashboard/bookings?view=incoming-pending",
+      "booking-responses": "/dashboard/bookings?view=responses",
+      "open-task-attention": "/dashboard/tasks?view=attention",
+      "pending-absence-reviews": "/dashboard/absences?view=pending#pending-absence-reviews",
+    });
+    expect(read("components/app/absence-panel.tsx")).toContain('id="pending-absence-reviews"');
+    expect(read("app/[locale]/dashboard/network/page.tsx")).toContain('data-testid="network-pending-invitations"');
+    expect(read("app/[locale]/dashboard/communication/page.tsx")).toContain('inboxQuery().in("id", ids)');
+  });
+});
+
 describe("every spine row routes to a page that really exists", () => {
   for (const s of SPINE_SIGNALS) {
     it(`${s.id} → ${s.href}`, () => {
-      const rel = join("app", "[locale]", ...s.href.split("/").filter(Boolean));
+      const { pathname } = new URL(s.href, "https://example.test");
+      const rel = join("app", "[locale]", ...pathname.split("/").filter(Boolean));
       expect(
         existsSync(join(ROOT, rel, "page.tsx")),
         `${s.href} must be a real page (${rel}/page.tsx)`,
@@ -255,7 +279,8 @@ describe("bell, badges and layout consume the one spine source", () => {
   // source, derived (never hardcoded) notifications, a bell that is
   // never permanently empty, both nav surfaces badged from the spine.
   it("layout streams the spine inside the auth shell (never omits it)", () => {
-    expect(LAYOUT).toMatch(/<Suspense fallback=\{null\}>\s*<SpineStream/);
+    // keyed by the workspace (2026-10-21) so a switch never waits for the badges
+    expect(LAYOUT).toMatch(/<Suspense key=\{workspace\.activeWorkspaceId\} fallback=\{null\}>\s*<SpineStream/);
     // The audit's original defect: a permanently-empty bell.
     expect(LAYOUT).not.toMatch(/notifications:\s*\[\]/);
   });
@@ -268,35 +293,37 @@ describe("bell, badges and layout consume the one spine source", () => {
   });
 
   it("the header actually renders the bell", () => {
-    expect(LAYOUT).toMatch(/<NotificationPanel \/>/);
+    // THE ONE header renders the bell on every dashboard route (the operator
+    // console's private header, which mounted its own, retired 2026-10-25).
+    const header = read("components/app/conversation/chat/conversation-header.tsx");
+    expect(header).toMatch(/<NotificationPanel \/>/);
+    expect(read("components/app/dashboard-chrome.tsx")).toMatch(/<ConversationHeader/);
+    // ...and its nav reads the SAME streamed spine badges as every nav surface.
+    expect(header).toMatch(/const badges = auth\?\.badges \?\? \{\}/);
   });
 
-  it("BOTH nav surfaces (desktop tabs + mobile bottom nav) read the spine badges", () => {
-    const tabs = read("components/app/dashboard-tabs.tsx");
-    const bottom = read("components/app/bottom-nav.tsx");
-    for (const src of [tabs, bottom]) {
-      expect(src).toMatch(/badges: spineBadges \} = useAuth\(\)/);
-      expect(src).toMatch(/badges = badges \?\? \(spineBadges/);
-    }
+  it("the ONE nav surface reads the spine badges on every width", () => {
+    // RE-ANCHORED 2026-10-25: the desktop tabs and the phone bar were retired
+    // with the one header; its bar, More menu and phone sheet all badge from
+    // the same streamed spine.
+    const header = read("components/app/conversation/chat/conversation-header.tsx");
+    expect(header).toMatch(/const badges = auth\?\.badges \?\? \{\}/);
+    expect(header).toMatch(/badgeOf=\{badgeOf\}/);
   });
 
   it("nav badges carry ONLY tabs whose surface clears the signal", () => {
     // Doctrine (spine.ts): a badge that cannot clear is permanent noise.
     // Control room PR B generalized the derivation: a tab is badged ONLY
-    // when a spine signal declares that tab's featureKey. Today exactly two
-    // signals do — unread messages (clears by reading the thread) and
-    // pending invitations (clears via the overview accept/decline card).
-    // Adding another featureKey is a conscious catalogue change, so this
-    // pin must be updated with it.
+    // when a spine signal declares that tab's featureKey. The personal
+    // inbox can clear unread messages by opening the thread. The Overview
+    // tab no longer badges pending invitations: both invitation systems
+    // are now cleared together in the focused Network view.
     const spine = read("lib/notifications/spine.ts");
     expect(spine).toMatch(/if \(!s\.featureKey\) continue;/);
     const badged = SPINE_SIGNALS.filter((s) => s.featureKey)
       .map((s) => `${s.id}→${s.featureKey}`)
       .sort();
-    expect(badged).toEqual([
-      "pending-invitations→overview",
-      "unread-messages→communication",
-    ]);
+    expect(badged).toEqual(["unread-messages→communication"]);
   });
 
   it("panel empty state renders localized copy, never a hardcoded string", () => {

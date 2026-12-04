@@ -86,6 +86,9 @@ describe("company executors delegate only — canonical modules, no DB access (P
       "@/lib/demand/demand-drafts-actions", // §17 canonical intake (draft)
       "@/lib/demand/demand-lifecycle-actions", // §19 confirm + close/reopen
       "@/lib/demand/demand-lifecycle", // result TYPE only
+      // The ONE pure mapper to structured_v2 (no IO), shared with the MCP
+      // confirm so the two doors cannot drift apart (F7 / AI-2).
+      "@/lib/demand/structured-demand-v2",
       "@/lib/scouting/scouting-actions",
       "@/lib/communication/request-worker-conversation",
       "@/lib/booking/booking-actions",
@@ -100,6 +103,10 @@ describe("company executors delegate only — canonical modules, no DB access (P
       // does (M-P0-3). Reads only; the write stays in the canonical action.
       "@/lib/company/actions",
       "@/lib/company/employer-company-context",
+      // 2026-10-11 — the receiver's answer to a brigade / company offer: the
+      // SAME server action the scouting page's buttons call (thin; the RPC
+      // respond_team_demand_offer_v1 decides authority). No DB access here.
+      "@/lib/company/team-offer-actions",
       // Owner program 2026-09-23 (CASE 3/4/12) — added CONSCIOUSLY: the ONE
       // organization-rename domain core. It composes the canonical name writer
       // (`saveCompanySetup` → `save_company_setup_v3`, the settings form's own

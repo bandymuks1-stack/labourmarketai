@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/Button";
+import { HomeRetry } from "@/components/app/home/home-retry";
 import {
   cancelAbsenceAction,
   requestAbsenceAction,
@@ -17,24 +18,22 @@ import {
   type ManagerAbsencesData,
   type MyAbsencesData,
 } from "@/lib/leave/absences-model";
+import { StatusChip, type StatusChipVariant } from "@/components/app/status-chip";
 
-const STATUS_TONE: Record<AbsenceStatus, string> = {
-  requested: "border-state-warning/40 text-state-warning",
-  approved: "border-state-success/40 text-state-success",
-  rejected: "border-state-danger/40 text-state-danger",
-  cancelled: "border-ink-500 text-text-muted",
+/** Absence status -> the one StatusChip pattern (word + shape, semantic tokens). */
+const STATUS_VARIANT: Record<AbsenceStatus, StatusChipVariant> = {
+  requested: "waiting",
+  approved: "success",
+  rejected: "danger",
+  cancelled: "neutral",
 };
 
-function StatusChip({ status, label }: { status: AbsenceStatus; label: string }) {
-  return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${STATUS_TONE[status]}`}>
-      {label}
-    </span>
-  );
+function AbsenceStatusChip({ status, label }: { status: AbsenceStatus; label: string }) {
+  return <StatusChip variant={STATUS_VARIANT[status]}>{label}</StatusChip>;
 }
 
 /** Worker: request an absence + see own requests. */
-export function MyAbsencesPanel({ data }: { data: MyAbsencesData }) {
+export function MyAbsencesPanel({ data, showRequestForm = true }: { data: MyAbsencesData; showRequestForm?: boolean }) {
   const router = useRouter();
   const t = useTranslations("absences");
   const [pending, startTransition] = useTransition();
@@ -101,7 +100,7 @@ export function MyAbsencesPanel({ data }: { data: MyAbsencesData }) {
                 <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3">
                   <span className="text-sm text-text-primary">{t(`types.${a.absenceType}`)}</span>
                   <span className="font-mono text-meta text-text-muted">{a.startDate} → {a.endDate}{a.halfDay ? ` · ${t("halfDay")}` : ""}</span>
-                  <StatusChip status={a.status} label={t(`statuses.${a.status}`)} />
+                  <AbsenceStatusChip status={a.status} label={t(`statuses.${a.status}`)} />
                   {(a.status === "requested" || a.status === "approved") && (
                     <button type="button" onClick={() => cancel(a.id)} disabled={pending}
                       className="ml-auto rounded-md border border-ink-500 px-2 py-1 text-meta text-text-muted hover:border-state-danger hover:text-state-danger"
@@ -114,7 +113,7 @@ export function MyAbsencesPanel({ data }: { data: MyAbsencesData }) {
             </ul>
           )}
 
-          <div className="flex flex-col gap-2 border-t border-ink-600 pt-3">
+          {showRequestForm && <div className="flex flex-col gap-2 border-t border-ink-600 pt-3">
             <span className="font-mono text-meta uppercase tracking-label text-text-muted">{t("requestHeading")}</span>
             <div className="flex flex-wrap items-center gap-2">
               <select aria-label={t("typeLabel")} value={absenceType} disabled={pending}
@@ -139,7 +138,7 @@ export function MyAbsencesPanel({ data }: { data: MyAbsencesData }) {
                 {pending ? t("saving") : t("requestButton")}
               </Button>
             </div>
-          </div>
+          </div>}
         </>
       )}
       {msg && <p className="text-xs text-text-secondary" data-testid="absences-msg">{msg}</p>}
@@ -160,37 +159,51 @@ export type AbsenceAdvisory = {
 export function ManagerAbsencesPanel({
   data,
   advisories = {},
+  retryLabels,
+  focused = false,
 }: {
   data: ManagerAbsencesData;
   advisories?: Record<string, AbsenceAdvisory>;
+  retryLabels: { label: string; pendingLabel: string };
+  focused?: boolean;
 }) {
   const router = useRouter();
   const t = useTranslations("absences");
+  const tNotice = useTranslations("auth.notifications");
   const [pending, startTransition] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
+  const [resolvedId, setResolvedId] = useState<string | null>(null);
 
   function review(id: string, decision: "approved" | "rejected") {
     setMsg(null);
     startTransition(async () => {
       const res = await reviewAbsenceAction({ absenceId: id, decision });
       setMsg(res.ok ? t(`outcome.${decision}`) : t(`outcome.${res.code}`));
-      router.refresh();
+      if (res.ok && focused) setResolvedId(id);
+      else router.refresh();
     });
   }
 
   return (
-    <section className="card-border flex flex-col gap-4 p-5" data-testid="manager-absences-panel">
+    <section id="pending-absence-reviews" className="card-border flex scroll-mt-20 flex-col gap-4 p-5" data-testid="manager-absences-panel">
       <header className="flex flex-col gap-1">
         <h2 className="font-display text-lg font-semibold text-text-primary">{t("managerTitle")}</h2>
         <p className="text-meta leading-relaxed text-text-muted">{t("managerNote")}</p>
       </header>
       {!data.applied ? (
-        <p className="text-sm text-text-muted" data-testid="manager-absences-preapply">{t("preApply")}</p>
+        data.readFailed ? (
+          <div className="flex flex-wrap items-center gap-2" role="status" data-testid="manager-absences-read-failed">
+            <p className="text-sm text-text-secondary">{tNotice("recordReadFailed")}</p>
+            <HomeRetry {...retryLabels} testid="manager-absences-retry" />
+          </div>
+        ) : (
+          <p className="text-sm text-text-muted" data-testid="manager-absences-preapply">{t("preApply")}</p>
+        )
       ) : data.pending.length === 0 ? (
         <p className="text-sm text-text-secondary" data-testid="manager-absences-empty">{t("managerEmpty")}</p>
       ) : (
         <ul className="flex flex-col gap-2" data-testid="manager-absences-list">
-          {data.pending.map((a) => (
+          {data.pending.filter((a) => a.id !== resolvedId).map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-md border border-ink-600 bg-ink-800/40 p-3" data-testid="manager-absence-row">
               <span className="text-sm font-semibold text-text-primary">{a.workerName ?? t("unknownWorker")}</span>
               <span className="text-sm text-text-secondary">{t(`types.${a.absenceType}`)}</span>
@@ -221,7 +234,7 @@ export function ManagerAbsencesPanel({
           ))}
         </ul>
       )}
-      {msg && <p className="text-xs text-text-secondary" data-testid="manager-absences-msg">{msg}</p>}
+      {msg && <p role="status" className="text-xs text-text-secondary" data-testid="manager-absences-msg">{msg}</p>}
     </section>
   );
 }

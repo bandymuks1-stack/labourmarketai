@@ -1,6 +1,9 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { TrendingUp } from "lucide-react";
+import { toActiveLocale } from "@/lib/i18n/config";
 
 import { Card } from "@/components/ui/Card";
+import { SectionHead } from "@/components/app/premium/section-head";
 import { Link } from "@/lib/i18n/navigation";
 import {
   readPublicVacancySupplyCounts,
@@ -28,12 +31,17 @@ import {
 export async function PublicDemandSection({
   professionSlug = null,
   audience,
+  heading = "h2",
 }: {
   readonly professionSlug?: string | null;
   readonly audience: "agency" | "institution";
+  readonly heading?: "h1" | "h2";
 }) {
   const t = await getTranslations("publicDemand");
   const tProf = await getTranslations("professions");
+  const locale = toActiveLocale(await getLocale());
+  // Counts are formatted for the reader ("49 169", not "49169").
+  const n = (value: number) => new Intl.NumberFormat(locale).format(value);
   const [counts, previews] = await Promise.all([
     readPublicVacancySupplyCounts().catch(() => null),
     searchPublicVacancyPreviews({ query: null, professionSlug, page: 1 }).catch(() => null),
@@ -46,14 +54,7 @@ export async function PublicDemandSection({
   return (
     <Card compact>
       <section className="flex flex-col gap-3" data-testid={`public-demand-${audience}`} aria-labelledby="public-demand-title">
-        <header className="flex flex-col gap-1">
-          <h2 id="public-demand-title" className="font-display text-base font-semibold text-text-primary">
-            {t("title")}
-          </h2>
-          <p className="text-xs leading-relaxed text-text-secondary">
-            {audience === "agency" ? t("subtitleAgency") : t("subtitleInstitution")}
-          </p>
-        </header>
+        <SectionHead as={heading} id="public-demand-title" icon={TrendingUp} title={t("title")} />
 
         {!ok ? (
           <p className="text-xs text-text-muted" data-testid="public-demand-unavailable">{t("unavailable")}</p>
@@ -61,14 +62,14 @@ export async function PublicDemandSection({
           <>
             <ul className="flex flex-wrap gap-2 text-xs" data-testid="public-demand-counts">
               <li className="rounded-full border border-brand-blue/40 bg-brand-blue/10 px-2.5 py-1 text-text-primary">
-                {t("active", { count: counts.activeVacancies })}
+                {t("active", { count: n(counts.activeVacancies) })}
               </li>
               <li className="rounded-full border border-ink-500 bg-ink-800 px-2.5 py-1 text-text-secondary">
-                {t("employers", { count: counts.distinctEmployers })}
+                {t("employers", { count: n(counts.distinctEmployers) })}
               </li>
               {professionSlug ? (
                 <li className="rounded-full border border-ink-500 bg-ink-800 px-2.5 py-1 text-text-secondary">
-                  {t("filtered", { profession: professionLabel(professionSlug) ?? professionSlug, count: previews.totalCount })}
+                  {t("filtered", { profession: professionLabel(professionSlug) ?? professionSlug, count: n(previews.totalCount) })}
                 </li>
               ) : null}
             </ul>
@@ -77,20 +78,20 @@ export async function PublicDemandSection({
             ) : (
               <ul className="flex flex-col divide-y divide-ink-600" data-testid="public-demand-list">
                 {previews.vacancies.slice(0, 5).map((v) => (
-                  <li key={v.id} className="flex items-center justify-between gap-3 py-1.5 text-xs">
-                    <Link href={`/jobs/${v.id}`} className="min-w-0 truncate text-text-primary hover:underline">
+                  <li key={v.id} className="flex items-center gap-3 text-xs">
+                    <Link href={`/jobs/${v.id}`} className="block min-w-0 truncate py-3.5 leading-4 text-text-primary hover:underline">
                       {professionLabel(v.professionSlug) ?? v.occupation ?? "—"}
                       {v.positions && v.positions > 1 ? ` · ×${v.positions}` : ""}
                     </Link>
-                    <span className="shrink-0 font-mono text-meta uppercase tracking-label text-text-muted">
-                      {v.employmentForm ?? ""}
-                    </span>
+                    {/* No contract-type chip here: the panel printed the raw source
+                        value ("UNKNOWN", "PERMANENT") untranslated (agency walk
+                        2026-10-08). The job page names it in the reader's language. */}
                   </li>
                 ))}
               </ul>
             )}
             <p className="text-meta leading-relaxed text-text-muted">{t("provenance")}</p>
-            <Link href="/jobs" className="text-xs text-brand-blue hover:underline" data-testid="public-demand-open-board">
+            <Link href="/jobs" className="inline-flex min-h-11 w-fit items-center text-xs text-brand-blue hover:underline" data-testid="public-demand-open-board">
               {t("openBoard")} →
             </Link>
           </>

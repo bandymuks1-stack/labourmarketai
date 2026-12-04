@@ -1,6 +1,8 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { readHeldProfileRoles } from "@/lib/auth/profile-roles";
@@ -9,6 +11,13 @@ import {
   acceptInvitationAction,
   declineInvitationAction,
 } from "@/lib/invitations/actions";
+import {
+  renewExpiredReferral,
+  renewalDeps,
+} from "@/lib/invitations/expired-referral-renewal";
+import { clientKeyFromHeaders, rateLimit } from "@/lib/security/rate-limit";
+import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
+import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import {
   acceptedDestination,
   agencyClientLanding,
@@ -68,7 +77,10 @@ export async function acceptInviteFormAction(formData: FormData): Promise<void> 
   const proposedRole = String(formData.get("proposedRole") ?? "") || null;
   if (!token) redirect(`/${locale}/dashboard`);
 
-  const result = await acceptInvitationAction({ token, locale });
+  // The page puts REVIEW_NOTICE_VERSION in the form only when it showed the
+  // review sentence; the action forwards nothing but that exact version.
+  const reviewNotice = String(formData.get("reviewNotice") ?? "") || null;
+  const result = await acceptInvitationAction({ token, locale, noticeSurface: "invite_page", reviewNotice });
   if (result.status === "not-authed") {
     redirect(loginNext(locale, token));
   }
@@ -124,4 +136,58 @@ export async function declineInviteFormAction(formData: FormData): Promise<void>
       result.status === "ok" ? result.outcome : "error",
     )}`,
   );
+}
+
+/**
+ * P6.1 (2026-11-30): THE PERSON PRESSED "Register" or "Sign in" on the
+ * logged-out invite page. The landing's server render already records
+ * `invitation_opened` — and a mail scanner's prefetch renders it too. A scanner
+ * GETs links; it does not submit forms. This POST is therefore the funnel's
+ * `invitation_started`: a human action, recorded server-side exactly like the
+ * opened event (same pipe, no token, no id, no address), then the SAME
+ * redirect the two links made, with the invitation kept in `next`.
+ */
+export async function startInviteFormAction(formData: FormData): Promise<void> {
+  const token = String(formData.get("token") ?? "");
+  const locale = toActiveLocale(String(formData.get("locale") ?? ""));
+  const door = String(formData.get("door") ?? "") === "login" ? "login" : "signup";
+  if (!token) redirect(`/${locale}/auth/${door}`);
+  emitServerFunnelEvent(FUNNEL_EVENTS.invitationStarted, {
+    source: "invitations",
+    route: "/invite",
+    metadata: { surface: "invite_page", step: door, success: true },
+  });
+  redirect(`/${locale}/auth/${door}?next=${encodeURIComponent(invitePath(locale, token))}`);
+}
+
+/** A brake on one client hammering the button; the database's own limits
+ *  (once per 24 h, three per row) are the real ones. */
+const RENEW_RATE = { name: "invite-renew", limit: 5, windowMs: 60 * 60 * 1000 } as const;
+
+/**
+ * P3 (2026-11-30): "Send a new link" on an EXPIRED partner invitation. The
+ * mail goes only to the invited address (the database's), at most once per
+ * 24 h and three times per row; the old link stops working. Whatever happened
+ * — renewed, refused, rate-limited, unknown token — the person lands on the
+ * SAME notice, so the page says nothing about an address or an account.
+ * The renewal itself runs AFTER the response (owner B, 2026-12-01): a mailed
+ * renewal is slower than a refusal, and the response time must not tell the
+ * holder of the link (a partner too) whether the address has an account.
+ */
+export async function renewInviteFormAction(formData: FormData): Promise<void> {
+  const token = String(formData.get("token") ?? "");
+  const locale = toActiveLocale(String(formData.get("locale") ?? ""));
+  const done = `${invitePath(locale, token)}?notice=renew_requested`;
+  if (!token) redirect(`/${locale}/auth/signup`);
+  const limited = rateLimit({ ...RENEW_RATE, key: clientKeyFromHeaders(await headers()) }).limited;
+  if (!limited) {
+    after(async () => {
+      try {
+        await renewExpiredReferral({ token, locale }, renewalDeps());
+      } catch {
+        // Nothing about the outcome reaches the page.
+      }
+    });
+  }
+  redirect(done);
 }

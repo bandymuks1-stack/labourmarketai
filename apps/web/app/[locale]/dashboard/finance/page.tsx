@@ -1,3 +1,4 @@
+import { chipLinkClassName } from "@/components/ui/Chip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
@@ -5,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
-import { callerCompanyId, listManagedProjects } from "@/lib/projects/projects";
+import { listManagedProjects } from "@/lib/projects/projects";
+import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import {
   createFinanceRecordAction,
   setFinanceRecordStatusAction,
@@ -22,6 +24,7 @@ import {
   FINANCE_RECORD_TYPES,
   FINANCE_TITLE_MAX,
   FINANCE_TITLE_MIN,
+  canLinkFinanceToCompany,
   deriveFinanceSummary,
   formatCentsAsEur,
   isOverdueRecord,
@@ -35,6 +38,12 @@ import { ProcurementSection } from "./procurement-section";
 import { TripsSection } from "./trips-section";
 import type { ProcurementNotice } from "@/lib/procurement/procurement-model";
 import type { TripNotice } from "@/lib/trips/trips-model";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/finance");
+
 
 /**
  * Operational finance records (control room PR I, capability gap map §9) —
@@ -175,10 +184,6 @@ const TRANSITIONS: Record<
   cancelled: [{ action: "reopen", to: "draft" }],
 };
 
-const CHIP_BASE =
-  "inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 font-mono text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
-const CHIP_ACTIVE = "border-brand-blue text-brand-blue";
-const CHIP_IDLE = "border-ink-500 text-text-secondary hover:border-brand-blue";
 
 function financeHref(opts: {
   type?: FinanceRecordType | null;
@@ -226,16 +231,19 @@ export default async function FinancePage({
 
   const t = await getTranslations("finance");
 
-  const result = await listMyFinanceRecords();
+  // ONE workspace (decision 0024): the active company's records plus the
+  // person's own company-less ones — the same scope the CSV export uses.
+  const employer = await resolveEmployerCompanyContext();
+  const workspaceCompanyId = employer.kind === "ok" ? employer.companyId : null;
+  const activeOrganizationId = employer.kind === "ok" ? employer.organizationId : null;
+  const result = await listMyFinanceRecords({ companyId: workspaceCompanyId });
 
   const header = (
     <header className="flex flex-col gap-1">
-      <p className="font-mono text-meta uppercase tracking-label text-brand-orange">
+      <p className="font-mono text-meta uppercase tracking-label text-text-muted">
         {t("eyebrow")}
       </p>
-      <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
-        {t("title")}
-      </h1>
+      <PageTitle>{t("title")}</PageTitle>
       <p className="text-sm text-text-secondary">{t("intro")}</p>
     </header>
   );
@@ -281,16 +289,25 @@ export default async function FinancePage({
           locale={locale}
           notice={procNotice}
           financeRecords={[]}
+          activeOrganizationId={activeOrganizationId}
         />
-        <TripsSection locale={locale} notice={tripNotice} financeRecords={[]} />
+        <TripsSection
+          locale={locale}
+          notice={tripNotice}
+          financeRecords={[]}
+          activeOrganizationId={activeOrganizationId}
+        />
       </div>
     );
   }
 
-  const [managedProjects, companyId] = await Promise.all([
-    listManagedProjects(),
-    callerCompanyId(),
-  ]);
+  const managedProjects = await listManagedProjects();
+  // The company link is offered only when the database would accept it
+  // (finance_company_authority_v1: owner / admin / creator, never a
+  // manager) — a manager used to get a pre-ticked box whose save could only
+  // answer "not allowed".
+  const companyId =
+    employer.kind === "ok" && canLinkFinanceToCompany(employer) ? employer.companyId : null;
 
   const now = new Date();
   const records = result.records;
@@ -357,6 +374,8 @@ export default async function FinancePage({
       <li
         className="flex flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/30 p-3"
         data-testid={`finance-record-${record.id}`}
+        data-status={record.status}
+        data-company-linked={record.companyId ? "true" : "false"}
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
@@ -660,7 +679,7 @@ export default async function FinancePage({
           href={financeHref({ status: statusFilter }) as "/dashboard"}
           aria-current={typeFilter === null ? "true" : undefined}
           data-testid="finance-filter-type-all"
-          className={`${CHIP_BASE} ${typeFilter === null ? CHIP_ACTIVE : CHIP_IDLE}`}
+          className={chipLinkClassName(typeFilter === null)}
         >
           {t("filters.allTypes")}
         </Link>
@@ -670,7 +689,7 @@ export default async function FinancePage({
             href={financeHref({ type, status: statusFilter }) as "/dashboard"}
             aria-current={typeFilter === type ? "true" : undefined}
             data-testid={`finance-filter-type-${type}`}
-            className={`${CHIP_BASE} ${typeFilter === type ? CHIP_ACTIVE : CHIP_IDLE}`}
+            className={chipLinkClassName(typeFilter === type)}
           >
             {t(`type.${type}`)}
           </Link>
@@ -688,7 +707,7 @@ export default async function FinancePage({
           href={financeHref({ type: typeFilter }) as "/dashboard"}
           aria-current={statusFilter === null ? "true" : undefined}
           data-testid="finance-filter-status-all"
-          className={`${CHIP_BASE} ${statusFilter === null ? CHIP_ACTIVE : CHIP_IDLE}`}
+          className={chipLinkClassName(statusFilter === null)}
         >
           {t("filters.allStatuses")}
         </Link>
@@ -698,7 +717,7 @@ export default async function FinancePage({
             href={financeHref({ type: typeFilter, status }) as "/dashboard"}
             aria-current={statusFilter === status ? "true" : undefined}
             data-testid={`finance-filter-status-${status}`}
-            className={`${CHIP_BASE} ${statusFilter === status ? CHIP_ACTIVE : CHIP_IDLE}`}
+            className={chipLinkClassName(statusFilter === status)}
           >
             {status === "overdue"
               ? t("filters.overdue")
@@ -873,11 +892,13 @@ export default async function FinancePage({
         locale={locale}
         notice={procNotice}
         financeRecords={records}
+        activeOrganizationId={activeOrganizationId}
       />
       <TripsSection
         locale={locale}
         notice={tripNotice}
         financeRecords={records}
+        activeOrganizationId={activeOrganizationId}
       />
     </div>
   );

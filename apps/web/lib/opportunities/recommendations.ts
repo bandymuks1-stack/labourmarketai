@@ -3,7 +3,11 @@ import "server-only";
 import { cache } from "react";
 
 import { createClient } from "@/lib/supabase/server";
-import { loadWorkerOpportunities, type OpportunityCard } from "./load-worker-opportunities";
+import {
+  loadWorkerOpportunities,
+  loadWorkerPlatformDemand,
+  type OpportunityCard,
+} from "./load-worker-opportunities";
 import type {
   ExternalOpportunityCardV1,
   ExternalVacanciesResultV1,
@@ -103,7 +107,7 @@ const loadRecommendationsResult = cache(
     } = await supabase.auth.getUser();
     if (!user) return { kind: "no-worker" };
 
-    const seenResult = await readMyOpportunitySeen(supabase, user.id);
+    const seenResult = await readMyOpportunitySeen(supabase, user.id, board.opportunities.map(({ need }) => need.id));
     const seen = toSeenState(seenResult);
     const all = deriveJobRecommendations(board.opportunities, seen, Date.now());
     // The board read already fetched the worker's own interest rows; indexing
@@ -137,6 +141,37 @@ const loadRecommendationsResult = cache(
     };
   },
 );
+
+/** The bell and its destination use the same unseen recommendations.
+ * The platform reader skips public ads and already applies the worker's
+ * visibility rules. Limit the seen lookup to this bounded board so a worker
+ * with many historic markers cannot lose older markers to a row limit. */
+export const loadUnseenRecommendations = cache(async (): Promise<
+  { kind: "ready"; matches: readonly JobRecommendation[] } | { kind: "unavailable" }
+> => {
+  const board = await loadWorkerPlatformDemand();
+  if (board.kind !== "ready" || board.needsDataAccess) return { kind: "unavailable" };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { kind: "unavailable" };
+  const seen = toSeenState(await readMyOpportunitySeen(
+    supabase,
+    user.id,
+    board.opportunities.map(({ need }) => need.id),
+  ));
+  if (!seen.available) return { kind: "unavailable" };
+  return {
+    kind: "ready",
+    matches: deriveJobRecommendations(board.opportunities, seen, Date.now()).filter((match) => match.unseen),
+  };
+});
+
+export async function loadUnseenRecommendationCount(): Promise<number> {
+  const result = await loadUnseenRecommendations();
+  return result.kind === "ready" ? result.matches.length : 0;
+}
 
 const DEFAULT_LIMIT = 3;
 

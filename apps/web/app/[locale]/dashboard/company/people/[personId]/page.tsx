@@ -1,15 +1,24 @@
 import { notFound } from "next/navigation";
+import { PageTitle } from "@/components/app/premium/page-title";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
-import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { requireCompanyOrHistoryGrant } from "@/lib/organization-evidence/history-read-access";
 import { Card } from "@/components/ui/Card";
 import { SemanticIcon } from "@/components/app/semantic-icon";
 import { PersonImportedHistory } from "@/components/app/people/person-imported-history";
+import { CvComparison } from "@/components/app/organization/cv-comparison";
 import { PersonHistorySummaryBlock } from "@/components/app/organization/person-history-summary";
+import { EvidenceMediaStrip } from "@/components/app/evidence-media-strip";
+import { LinkedDocuments } from "@/components/app/linked-documents";
 import { HistoricalPersonProfileBlock } from "@/components/app/organization/historical-person-profile";
 import { loadCompanyPerson } from "@/lib/organization-evidence/company-person-read";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/company/people/[personId]");
+
 
 export const dynamic = "force-dynamic";
 
@@ -36,22 +45,35 @@ export const dynamic = "force-dynamic";
  */
 export default async function CompanyPersonHistoryPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; personId: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale, personId } = await params;
   setRequestLocale(locale);
-  await requireRoleOrRedirect(locale, "company");
+  const access = await requireCompanyOrHistoryGrant(locale);
+  const sp = (await searchParams) ?? {};
+  const org = typeof sp.org === "string" && sp.org.trim() !== "" ? sp.org.trim() : null;
+  // A history READ grant (20261124053000) sees the recorded history only: no
+  // link to the person's own profile, no photos, no documents, and the way
+  // back is the company history, the one other page the grant opens.
+  const readGrant = access === "grant";
 
   const t = await getTranslations("companyPerson");
   const tRel = await getTranslations("evidenceImport.relationship");
+  const tLinked = await getTranslations("linkedDocuments");
 
-  const load = await loadCompanyPerson(locale, personId);
+  const load = await loadCompanyPerson(locale, personId, org);
   if (load.kind === "hidden" || load.kind === "not-found") notFound();
 
   const back = (
     <Link
-      href={"/dashboard/company/people" as "/dashboard"}
+      href={
+        (readGrant
+          ? `/dashboard/company/history${org ? `?org=${encodeURIComponent(org)}` : ""}`
+          : "/dashboard/company/people") as "/dashboard"
+      }
       className="inline-flex w-fit items-center gap-1.5 text-sm text-text-secondary hover:text-text-primary"
       data-testid="company-person-back"
     >
@@ -74,6 +96,14 @@ export default async function CompanyPersonHistoryPage({
   }
 
   const { person, organizationName } = load;
+  // What the card may SAY about the account link: "linked" only on the person's
+  // own confirmation (the open-profile link has the same rule). An older row
+  // marked linked without it reads as a link that still awaits the person.
+  const claimState = person.linkedWorkerId
+    ? "linked"
+    : person.linkState === "linked"
+      ? "link_proposed"
+      : person.linkState;
   const relationship = person.relationshipKind
     ? tRel.has(person.relationshipKind)
       ? tRel(person.relationshipKind)
@@ -90,9 +120,7 @@ export default async function CompanyPersonHistoryPage({
       {back}
       <header className="flex flex-col gap-2">
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">{t("eyebrow")}</p>
-        <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary" data-testid="company-person-name">
-          {person.name || "—"}
-        </h1>
+        <PageTitle data-testid="company-person-name">{person.name || "—"}</PageTitle>
         {relationship ? (
           <p className="text-sm text-text-secondary" data-testid="company-person-relationship">
             {relationship}
@@ -106,9 +134,9 @@ export default async function CompanyPersonHistoryPage({
           <span>{t("provenance", { name: organizationName })}</span>
         </p>
         {/* THE CLAIM STATUS — information, never a gate on the history. */}
-        <p className="text-sm text-text-secondary" data-testid="company-person-claim" data-link-state={person.linkState}>
-          {t(`claim.${person.linkState}` as never)}
-          {person.linkedWorkerId ? (
+        <p className="text-sm text-text-secondary" data-testid="company-person-claim" data-link-state={claimState}>
+          {t(`claim.${claimState}` as never)}
+          {person.linkedWorkerId && !readGrant ? (
             <>
               {" "}
               <Link
@@ -131,6 +159,17 @@ export default async function CompanyPersonHistoryPage({
 
       <PersonHistorySummaryBlock summary={load.summary} signals={load.signals} locale={locale} />
 
+      {/* THE SAME PERSON, TWO CVs — the organization's own view of the
+          history it recorded (not the person's public profile). */}
+      <CvComparison
+        personName={person.name || "—"}
+        relationship={relationship}
+        organizationName={organizationName}
+        summary={load.summary}
+        signals={load.signals}
+        locale={locale}
+      />
+
       {/* THE LIVING PROFILE - Work Intelligence, the Living CV's organization
           history and the fit to this organization's own needs, built from the
           same history before any claim (decision 0020). */}
@@ -144,6 +183,24 @@ export default async function CompanyPersonHistoryPage({
         showEmpty
         locale={locale}
       />
+
+      {/* Photos the organization supplied for this person, by their stated anchor. */}
+      {readGrant ? null : (
+        <EvidenceMediaStrip locale={locale} anchor={{ kind: "person", organizationPersonId: person.id }} />
+      )}
+
+      {/* Register documents linked to the person's WORKER record. Documents attach to a worker,
+          so this exists only once the roster record is linked - said, not hidden. */}
+      {readGrant ? null : person.linkedWorkerId ? (
+        <LinkedDocuments
+          organizationId={load.organizationId}
+          scope={{ kind: "worker", workerId: person.linkedWorkerId }}
+        />
+      ) : (
+        <p className="text-meta text-text-muted" data-testid="linked-documents-not-linked">
+          {tLinked("personNotLinked")}
+        </p>
+      )}
     </div>
   );
 }

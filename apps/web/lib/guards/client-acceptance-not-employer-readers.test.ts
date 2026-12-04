@@ -79,7 +79,7 @@ describe("reader: player card own confirmations count", () => {
   it("is filtered to employer-path rows (static pin; the function is private)", () => {
     const src = read("lib/player-card/player-card.ts");
     const fn = src.slice(src.indexOf("async function ownConfirmationsCount"));
-    expect(fn.slice(0, fn.indexOf("\n}\n"))).toContain(".or(EMPLOYER_BASIS_OR_FILTER)");
+    expect(fn.slice(0, fn.indexOf("\n}\n"))).toContain("countConfirmedEntries(");
   });
 });
 
@@ -104,17 +104,27 @@ describe("reader: capability evidence (independently confirmed entries)", () => 
 
 describe("static pins for readers whose queries are inside large functions", () => {
   const cases: [string, string, RegExp][] = [
-    ["matching workbench confirmation count", "lib/admin/matching-workbench.ts", /select\("entry_id, confirmation_scope"\)[\s\S]{0,400}withoutCounterpartyRows/],
-    ["agency pool confirmation count", "lib/agency/pool.ts", /select\("entry_id, confirmation_scope"\)[\s\S]{0,400}withoutCounterpartyRows/],
+    ["matching workbench confirmation count", "lib/admin/matching-workbench.ts", /confirmedEntriesByWorker\(entryRows\)/],
+    ["agency pool confirmation count", "lib/agency/pool.ts", /confirmedEntriesByWorker\(entries\)/],
     ["capability registry journal.list confirmations", "lib/capabilities/registry.ts", /confirmations: withoutCounterpartyRows\(e\.journal_entry_confirmations\)\.length/],
     ["task evidence confirmedAt", "lib/journal/task-evidence.ts", /journal_entry_confirmations\(confirmation_scope, created_at, confirmer_id\)[\s\S]{0,12000}isConfirmedEntry\(confirmations/],
-    ["weekly intelligence confirmedCount", "lib/worker/weekly-intelligence.ts", /select\("entry_id, confirmation_scope, created_at, confirmer_id"\)[\s\S]{0,900}countConfirmedEntries/],
   ];
   for (const [name, file, rx] of cases) {
     it(`${name} filters counterparty rows`, () => {
       expect(read(file)).toMatch(rx);
     });
   }
+
+  it("weekly intelligence feeds independently approved employer rows into the confirmed count", () => {
+    const source = read("lib/worker/weekly-intelligence.ts");
+    const start = source.indexOf("async function readOwnWeeklyJournalFacts(");
+    const end = source.indexOf("export const getWeeklyPersonalIntelligence", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const weekly = source.slice(start, end);
+    expect(weekly).toMatch(/\.from\("journal_entry_confirmations"\)\s*\.select\("entry_id, confirmation_scope, created_at, confirmer_id", completeCoverage \? \{ count: "exact" \} : undefined\)/);
+    expect(weekly).toMatch(/confirmedCount = countConfirmedEntries\([\s\S]{0,240}journal_entry_confirmations: byEntry\.get\(e\.id\)[\s\S]{0,90}subjectProfileId,/);
+  });
 });
 
 describe("readers that derive through the shared review derivation are employer-only by construction", () => {
@@ -143,7 +153,15 @@ describe("readers that derive through the shared review derivation are employer-
 
 describe("readers that are SAFE as written (pinned so they stay safe)", () => {
   it("skill confidence counts only action 'confirm' (a client row's action is client_accept)", () => {
-    expect(read("lib/journal/confirm-actions.ts")).toMatch(/if \(action !== "confirm"\) continue;/);
+    // R-5 (2026-10-08): the confidence reader moved into the SECURITY DEFINER
+    // door; it counts only employer-path 'confirm' rows and never a counterparty row.
+    const sql = readFileSync(
+      join(REPO, "supabase/migrations/20261008120000_manager_approval_skill_confidence_v1.sql"),
+      "utf8",
+    );
+    expect(sql).toMatch(/confirmation_scope ->> 'action' = 'confirm'/);
+    expect(sql).toMatch(/#>> '\{authority,basis\}', 'employer'\) <> 'counterparty'/);
+    expect(read("lib/journal/confirm-actions.ts")).not.toMatch(/from("journal_entry_confirmations")/);
   });
   it("manager evidence counts only action 'confirm' of the caller's own rows", () => {
     expect(read("lib/operations/manager-evidence.ts")).toMatch(/action === "confirm"/);

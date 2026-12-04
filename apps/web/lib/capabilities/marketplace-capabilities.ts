@@ -12,6 +12,7 @@ import {
   type ShortlistWriteResult,
 } from "@/lib/scouting/scouting";
 import { isSyntheticFixtureLabel } from "@/lib/qa/synthetic-fixture";
+import { workerReachable } from "@/lib/visibility/discoverable-workers";
 import type { ExecResult } from "@/lib/conversation/executor-contract";
 
 import {
@@ -20,6 +21,7 @@ import {
 } from "./confirmable";
 import type { CapabilityCaller, CapabilityDescriptor } from "./contract";
 import { demandContextRefusal } from "./employer-context-refusal";
+import { demandsOfWorkspaceFilter } from "@/lib/demand/demand-org-scope";
 
 /**
  * MARKETPLACE — the meeting of a need and the people who could meet it, for
@@ -214,7 +216,7 @@ async function readNeed(
     .from("customer_requests")
     .select("id, title, status, profile_id")
     .eq("id", requestId)
-    .or(`profile_id.eq.${caller.userId},organization_id.eq.${organizationId}`)
+    .or(demandsOfWorkspaceFilter(caller.userId, organizationId))
     .maybeSingle();
   return (data as { id: string; title: string | null; status: string | null; profile_id: string } | null) ?? null;
 }
@@ -269,15 +271,30 @@ function makeShortlistPair(op: ShortlistOp): [CapabilityDescriptor, CapabilityDe
   const confirmId = `shortlist.${op}_confirm`;
   const confirmInput = fields.extend({ confirmationToken: z.string().min(10) });
 
-  /** What the write will be, in the core's vocabulary. */
+  /** What the write will be, in the core's vocabulary: an absent note KEEPS
+   *  the stored one, an explicit `null` CLEARS it — the chat's own rule
+   *  (`setShortlistCore`). MCP used to turn `null` into "keep", so a client
+   *  asking to clear a note kept it (AI-1 sweep, 2026-11-23). */
   const intended = (d: Record<string, unknown>): { status: ShortlistStatus; note: string | null | undefined } =>
     op === "add"
-      ? { status: ((d.status as ShortlistStatus | undefined) ?? "saved"), note: (d.note as string | null | undefined) ?? undefined }
+      ? {
+          status: ((d.status as ShortlistStatus | undefined) ?? "saved"),
+          note: d.note === null ? null : ((d.note as string | undefined) ?? undefined),
+        }
       : { status: "not_fit", note: d.reason as string };
 
+  /** The token binds "keep", "clear" and "set" as DIFFERENT drafts — the
+   *  operation is its own field, so no note text can stand in for "keep". */
   const normalized = (d: Record<string, unknown>) => {
     const i = intended(d);
-    return { requestId: d.requestId, workerId: d.workerId, status: i.status, note: i.note ?? null };
+    const noteChange: "keep" | "clear" | "set" = i.note === undefined ? "keep" : i.note === null ? "clear" : "set";
+    return {
+      requestId: d.requestId,
+      workerId: d.workerId,
+      status: i.status,
+      noteChange,
+      note: i.note ?? null,
+    };
   };
 
   /** Everything the draft checks, re-checked at confirm. */
@@ -298,14 +315,10 @@ function makeShortlistPair(op: ShortlistOp): [CapabilityDescriptor, CapabilityDe
       return { ok: false, result: shortlistWriteFailure({ kind: "not-owner" }) };
     }
     if (need.status === "closed") return { ok: false, result: shortlistWriteFailure({ kind: "closed" }) };
-    // The person must be someone this caller may SEE (can_view_worker) — a
-    // shortlist is never a way to reach a person discovery does not admit.
-    const { data: worker } = await asAny(caller.supabase)
-      .from("workers")
-      .select("id")
-      .eq("id", d.workerId as string)
-      .maybeSingle();
-    if (!worker) {
+    // The person must be someone this caller may SEE — related (the row) or found through the
+    // employer-visibility consent (the anonymous projection). A shortlist is never a way to reach
+    // a person discovery does not admit.
+    if (!(await workerReachable(caller.supabase, d.workerId as string))) {
       return { ok: false, result: { ok: false, code: "not_found", message: "No such candidate visible to this organization." } };
     }
     const own = await readShortlist(caller, need.id, d.workerId as string);
@@ -349,7 +362,15 @@ function makeShortlistPair(op: ShortlistOp): [CapabilityDescriptor, CapabilityDe
       return {
         ok: true,
         data: {
-          preview: { actingFor: pre.employerName, need: pre.need, workerId: n.workerId, decision: n.status, note: n.note },
+          preview: {
+            actingFor: pre.employerName,
+            need: pre.need,
+            workerId: n.workerId,
+            decision: n.status,
+            // What happens to the stored note, in plain terms.
+            note: n.note,
+            noteChange: n.noteChange,
+          },
           confirmationToken: token,
           note: `Nothing was written. Confirming requires ${confirmId} with this exact input and token.`,
         },
@@ -380,7 +401,7 @@ function makeShortlistPair(op: ShortlistOp): [CapabilityDescriptor, CapabilityDe
       const pre = await precheck(caller, rest);
       if (!pre.ok) return pre.result;
       const n = normalized(rest);
-      const verdict = verifyCapabilityConfirmation({
+      const verdict = await verifyCapabilityConfirmation({
         actionId: confirmId,
         token: confirmationToken,
         input: n,

@@ -88,9 +88,12 @@ describe("6. the worker's first screen is the conversation opening with ŠIANDIE
     expect(page).toMatch(/openingContext=\{workerToday \? <TodayScreen\b/);
     const screen = read("components", "app", "today", "today-screen.tsx");
     const header = screen.indexOf('data-testid="today-header"');
-    const next = screen.indexOf('data-testid="today-next"');
+    // The header comes first; the WAITING region (which holds the ONE next
+    // action, `today-next`) is mounted right after it (four-region home, D1).
+    const waiting = screen.indexOf("<HomeWaiting");
     expect(header).toBeGreaterThan(-1);
-    expect(next).toBeGreaterThan(header);
+    expect(waiting).toBeGreaterThan(header);
+    expect(read("components", "app", "home", "home-regions.tsx")).toContain('data-testid="today-next"');
     // No welcome card, no first sentence of its own.
     expect(screen).not.toMatch(/PersonalWorkspaceIntro|openingBrief|starterChips/);
   });
@@ -184,8 +187,9 @@ describe("5. a profession outside both catalogues still reaches the form, honest
     expect(handler).toMatch(/openForm\("worker\.add-work-history", undefined, undefined, \{ title: stated\.label \}\)/);
     // Nothing is persisted from the sentence itself.
     expect(handler).not.toMatch(/dispatch|execute|\.from\(/);
-    // An unreadable sentence degrades to the honest menu, never to a guess.
-    expect(handler).toMatch(/if \(!stated\) \{\s*assistant\(fallbackText, starterChips\);/);
+    // An unreadable sentence asks ONE question, never a guess and never the
+    // generic menu (owner order 2026-11-24, decision 0034 rule 3).
+    expect(handler).toMatch(/if \(!stated\) \{\s*askToClarify\(t\("professionAsk"\)\);/);
   });
 
   it("'esu buhalteris, ieškau darbo' reads the profession BEFORE the search runs (G-A1)", () => {

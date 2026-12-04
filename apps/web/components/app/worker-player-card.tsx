@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 
 import type { WorkerPlayerCard as WorkerPlayerCardData } from "@/lib/player-card/player-card";
+import { statedIsoText } from "@/lib/cv/period-dates";
 import { CountUp } from "@/components/app/today/count-up";
 import { SkillIcon } from "@/components/app/today/skill-icon";
 import { ReadinessRing } from "@/components/app/readiness-ring";
@@ -22,6 +23,7 @@ import {
   type HistoryTimelineLabels,
 } from "@/components/app/player-card/work-history-timeline";
 import { deriveWorkHistoryTimeline } from "@/lib/player-card/evidence-visuals";
+import { shownWorkHistory } from "@/lib/player-card/work-history-model";
 import {
   deriveWorkerReadiness,
   missingReadinessPillars,
@@ -31,11 +33,11 @@ import { buildPlayerCardMinimum } from "@/lib/identity/player-card-minimum";
 import { ProvenanceEdge, ProvenanceLine } from "@/components/app/provenance/provenance-edge";
 import type { ProvenanceClass } from "@/lib/evidence/provenance";
 import { cn } from "@/lib/utils";
+import { INSTRUCTION_ATTENTION_HREF } from "@/lib/instructions/instruction-destinations";
 import { Link } from "@/lib/i18n/navigation";
 import { IdentityStage, type IdentityFact } from "@/components/app/player-card/identity-stage";
 import { PlayerCardModes } from "@/components/app/player-card/player-card-modes";
 import type { PlayerCardMode } from "@/lib/player-card/card-modes";
-import { buildCardWorld } from "@/lib/player-card/card-world";
 
 /**
  * Worker player-card — the premium scouting card (TASK 07 slice
@@ -58,16 +60,6 @@ import { buildCardWorld } from "@/lib/player-card/card-world";
  */
 
 export interface PlayerCardLabels {
-  /** The person's spatial world (premium gate 2026-09-29) — its own words
-   *  and the NEXT directions the adjacency engine derives from evidence.
-   *  Optional: a caller without it gets the card without the world. */
-  world?: {
-    sceneLabel: string;
-    empty: string;
-    emptyNext: string;
-    allDetails: string;
-    directions: { id: string; label: string; detail: string | null; shared: number }[];
-  };
   /** Identity stage: EVERY profession's display name, primary-first (0/1/N). */
   professionNames: string[];
   /** Organizations of the CURRENT engagements only. */
@@ -111,6 +103,7 @@ export interface PlayerCardLabels {
   attentionLabel: string;
   attentionHint: string;
   attentionZero: string;
+  attentionUnavailable: string;
   workCardLabel: string;
   workCardConfirmed: string;
   workCardPending: string;
@@ -324,7 +317,10 @@ export function WorkerPlayerCard({
    * name where the work happened carries no information, so it is dropped;
    * the section disappears entirely when none of them can.
    */
-  const namedHistory = card.workHistory.filter(
+  // The card's display bound, applied here at render time: the model holds
+  // the whole history (decision 0025), the card shows its newest rows.
+  const shownHistory = shownWorkHistory(card.workHistory);
+  const namedHistory = shownHistory.filter(
     (h) => (h.organizationName ?? h.title ?? "").trim().length > 0,
   );
   /**
@@ -332,7 +328,7 @@ export function WorkerPlayerCard({
    * SAME rows the text list uses, so the picture and the list can never
    * disagree; the deriver is pure and unit-tested.
    */
-  const historyTimeline = deriveWorkHistoryTimeline(card.workHistory, new Date());
+  const historyTimeline = deriveWorkHistoryTimeline(shownHistory, new Date());
   /**
    * Premium self-check (owner post-deploy review): the card used to print the
    * work history twice — once as a text list and, after this stage, once as a
@@ -514,10 +510,10 @@ export function WorkerPlayerCard({
           />
           <Stat
             testid="player-card-attention"
-            value={String(card.attentionInstructions)}
+            value={card.attentionInstructions === null ? "—" : String(card.attentionInstructions)}
             label={labels.attentionLabel}
-            hint={card.attentionInstructions === 0 ? labels.attentionZero : labels.attentionHint}
-            href="/dashboard/communication"
+            hint={card.attentionInstructions === null ? labels.attentionUnavailable : card.attentionInstructions === 0 ? labels.attentionZero : labels.attentionHint}
+            href={INSTRUCTION_ATTENTION_HREF}
             inert={sample}
           />
         </div>
@@ -545,8 +541,12 @@ export function WorkerPlayerCard({
                   </span>
                   {h.startedAt ? (
                     <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                      {h.startedAt}
-                      {h.current ? ` — ${labels.workHistoryCurrent}` : h.endedAt ? ` — ${h.endedAt}` : ""}
+                      {h.organizationName ? h.startedAt : statedIsoText(h.startedAt, "start")}
+                      {h.current
+                        ? ` — ${labels.workHistoryCurrent}`
+                        : h.endedAt
+                          ? ` — ${h.organizationName ? h.endedAt : statedIsoText(h.endedAt, "end")}`
+                          : ""}
                     </span>
                   ) : null}
                   {labels.visuals.history.hoursById?.[h.id] ? (
@@ -724,7 +724,7 @@ export function WorkerPlayerCard({
     );
   const secWorkDoor = door("/dashboard/planning?view=week", "player-card-work-calendar", labels.modes.doorCalendar);
   const secRecordsDoor = door("/dashboard/journal#journal-entries", "player-card-records-journal", labels.modes.doorJournal);
-  const secHistoryDoor = door("/cv#cv-work-history", "player-card-history-cv", labels.modes.doorCv);
+  const secHistoryDoor = door("/cv?tab=experience#cv-work-history", "player-card-history-cv", labels.modes.doorCv);
   const secNextDoor = sample ? null : (
     <Link
       href={"/dashboard/opportunities" as "/dashboard"}
@@ -734,57 +734,6 @@ export function WorkerPlayerCard({
       {labels.modes.nextOpportunities} →
     </Link>
   );
-
-  // THE PERSON'S WORLD — the same rows the sections below state, placed in
-  // space (premium gate 2026-09-29). Built only when the caller gave the
-  // world its words; plain data, it crosses into the client scene.
-  const world = labels.world
-    ? buildCardWorld({
-        person: {
-          name,
-          initials: identity.initials,
-          avatarUrl: identity.avatarUrl,
-          professions:
-            labels.professionNames.length > 0
-              ? labels.professionNames
-              : labels.professionName
-                ? [labels.professionName]
-                : [],
-          confirmedEdge: card.provenance.class === "EMPLOYER_CONFIRMED",
-          currentWork: labels.currentWork,
-          currentWorkLabel: labels.currentWorkLabel,
-          // A fact with no value is simply not drawn (never a "0" or a placeholder).
-          facts: labels.identityFacts.flatMap((f) => (f.value ? [{ value: f.value, label: f.label }] : [])),
-          provenance: { label: labels.provenance.label, text: labels.provenance.text },
-        },
-        professionSlug: card.professionSlug,
-        modeLabels: {
-          work: labels.modes.work,
-          skills: labels.modes.skills,
-          evidence: labels.modes.evidence,
-          history: labels.modes.history,
-          next: labels.modes.next,
-        },
-        currentWork: labels.currentWork,
-        skillBars: card.skillEvidence,
-        skillNames: labels.visuals.skills.skillNames,
-        skillEntryLabels: labels.visuals.skills.entryLabels,
-        noEvidence: labels.visuals.skills.noEvidence,
-        tierLabels: labels.visuals.skills.tierLabels,
-        months: card.evidenceTimeline,
-        monthLabels: labels.visuals.evidence.monthLabels,
-        lanes: historyTimeline.lanes,
-        laneDetails: labels.visuals.history.laneDetails,
-        currentLabel: labels.visuals.history.current,
-        directions: labels.world.directions,
-        words: {
-          sceneLabel: labels.world.sceneLabel,
-          empty: labels.world.empty,
-          emptyNext: labels.world.emptyNext,
-          allDetails: labels.world.allDetails,
-        },
-      })
-    : null;
 
   return (
     <section
@@ -806,9 +755,8 @@ export function WorkerPlayerCard({
             mode brings forward the sections that answer it, under the SAME
             identity stage. Server-rendered slots; the switcher reads nothing. */}
       <PlayerCardModes
-        world={world}
         // ── THE PERSON: the identity stage — name, EVERY profession, where
-        // they work now and the journal's own figures, under the world. The
+        // they work now and the journal's own figures, under the card. The
         // provenance edge stays THIS card's (gold only when derived from a
         // real confirmation, P6); the words sit under the name.
         stage={

@@ -23,7 +23,11 @@ const HAS = HAS_LOCAL_STACK && !!process.env.SUPABASE_TEST_URL;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 const PASSWORD = "Pw-fixes-qa-1!";
-const TAG = process.env.FIX_TAG ?? randomBytes(3).toString("hex");
+/** The run tag lives in DATA, never in a test title: Playwright re-imports this file in every worker and finds
+ *  tests by title, so a title carrying a fresh random tag is "not found in the worker". Writing the tag back to
+ *  process.env also hands the collecting process's tag to the workers it forks (CLI runs collect in-process),
+ *  so all steps share one run. */
+const TAG = (process.env.FIX_TAG ??= randomBytes(3).toString("hex"));
 const TMP = resolve(process.cwd(), "../../.tmp");
 const SHOTS = resolve(TMP, "shots");
 const STATE_FILE = resolve(TMP, `fixes-${TAG}.json`);
@@ -233,9 +237,10 @@ const bodyText = async (page: Page) => (await page.locator("body").innerText()).
 
 test.describe.configure({ mode: "serial", timeout: 900_000 });
 
-test.describe(`INTEGRATED FIXES (tag ${TAG})`, () => {
+test.describe("INTEGRATED FIXES", () => {
   test.skip(!HAS, "local Supabase env absent - run with the local stack env (see header)");
   test.beforeAll(() => {
+    console.log(`[integrated fixes] run tag ${TAG} (re-run one step with FIX_TAG=${TAG})`);
     loadState();
   });
   test.afterAll(async () => {
@@ -441,14 +446,20 @@ test.describe(`INTEGRATED FIXES (tag ${TAG})`, () => {
   // =========================================================================
   // B4 - CHAT/MCP KEEP + TEAM TOOLS (#2146 / #2149) through /api/mcp with real JWTs
   // =========================================================================
-  test("B4a. tools/list: 76 tools, version 0.1.0+t76.be37fbb5, the team/keep tools are published", async () => {
+  test("B4a. tools/list: the published version names its own tool count, the team/keep tools are published", async () => {
     const jwt = await acctJwt("bo");
     const init = await mcp(jwt, "initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "qf", version: "1" } });
-    expect(init.text).toContain("0.1.0+t76.be37fbb5");
+    // The catalogue grew from the 76 tools pinned here (t76.be37fbb5) to 229 by
+    // #2336, and grows again with every tool. The invariant is the version's
+    // own contract (lib/mcp/toolset.ts: `0.1.0+t<count>.<schema hash>`): the
+    // count it announces is the count tools/list publishes.
+    const version = /"version":"(0\.1\.0\+t(\d+)\.[0-9a-f]{8})"/.exec(init.text);
+    expect(version, init.text.slice(0, 400)).not.toBeNull();
     const list = await mcp(jwt, "tools/list", {});
     const parsed = JSON.parse(list.text.replace(/^data: /m, "").trim().split("\n").find((l) => l.startsWith("{"))!);
     const names: string[] = parsed.result.tools.map((t: { name: string }) => t.name);
-    expect(names).toHaveLength(76);
+    expect(names).toHaveLength(Number(version![2]));
+    expect(new Set(names).size, "no tool is published twice").toBe(names.length);
     for (const t of ["team_assignment_create_draft", "team_assignment_create_confirm", "team_assignment_replace_draft", "team_assignment_replace_confirm", "team_assignment_end_draft", "team_assignment_end_confirm", "assignment_keep_draft", "assignment_keep_confirm"]) expect(names.includes(t), t).toBe(true);
   });
 
@@ -761,6 +772,7 @@ test.describe(`INTEGRATED FIXES (tag ${TAG})`, () => {
       await go(boPage, "/en/dashboard/inbox", '[data-testid="inbox-summary"]');
       out.inbox = confirmLines(await bodyText(boPage)).join(" | ");
       await go(boPage, "/en/dashboard/reports");
+      await boPage.getByRole("main").locator('a[href$="?view=journal"]').click();
       out.reports = confirmLines(await bodyText(boPage)).join(" | ");
       await go(tm3Page, "/en/cv", '[data-testid="cv-skills"]');
       out.cvConfirmed = await tm3Page.getByTestId("cv-confirmed-work").count();
@@ -1055,11 +1067,11 @@ test.describe(`INTEGRATED FIXES (tag ${TAG})`, () => {
     await go(page, "/en/dashboard/listings", '[data-testid="market-actor-filter"], main h1');
     const row = page.locator("li, article, tr").filter({ hasText: nm("b8 removable") }).first();
     await expect(row).toBeVisible({ timeout: 120_000 });
-    await row.getByRole("button", { name: /^(Remove|Delete)$/i }).first().click();
-    await expect(page.getByTestId(`listing-remove-confirm-${id}`)).toBeVisible();
+    await row.getByTestId(`listing-remove-${id}`).click();
+    await expect(page.getByTestId(`listing-remove-${id}-yes`)).toBeVisible();
     await page.waitForTimeout(1_000);
     expect(await rows(`marketplace_listings?id=eq.${id}&select=id`), "one click does not delete").toHaveLength(1);
-    await page.getByTestId(`listing-remove-confirm-${id}`).click();
+    await page.getByTestId(`listing-remove-${id}-yes`).click();
     await expect.poll(async () => (await rows(`marketplace_listings?id=eq.${id}&select=id`)).length, { timeout: 60_000 }).toBe(0);
     void ind;
   });
@@ -1155,13 +1167,14 @@ test.describe(`INTEGRATED FIXES (tag ${TAG})`, () => {
     const txt = await bodyText(page);
     await shot(page, "b9-history");
     save({ B9_HISTORY_SNIP: txt.slice(0, 800) });
-    // the page states the period aggregates as ONE separate figure per place (800 + 165 = 965 h period total) and says they are never added to single days
+    // The place still states its period aggregates as ONE figure (800 + 165 = 965 h period total).
     expect(txt).toMatch(/965 h period total/);
-    expect(txt).toMatch(/never added to single days/i);
     expect(txt).toMatch(/14\.5 h/);
-    // day hours of the org = this person's 14.5 + the G4 roster person's 8 h imported day (when G4 ran in this tag)
+    // ONE organization total, every hour once (decision 0025, #3773): every day record, plus the
+    // July period (no recorded day of this person inside it). The Jan-Jun period holds the March
+    // days, so it may summarise them and is NOT added.
     const g4 = (await rows<{ hours: number }>(`organization_evidence_records?organization_id=eq.${S.BO_ORG}&activity_date=not.is.null&select=hours`)).reduce((s2, r) => s2 + Number(r.hours), 0);
-    expect(txt).toMatch(new RegExp(`${g4} h\\s+Hours on single days`));
+    await expect(page.getByTestId("business-history-overview")).toHaveAttribute("data-hours", String(g4 + 165));
     // NEVER a figure that sums a day with a period (14.5 + 965 = 979.5; 8 + 800; ...) - on ANY section of the page, incl. 'Who performed this work?'
     for (const wrong of ["979.5", "979,5", "814.5", "814,5", "808", "973", "987.5", "987,5"]) expect(txt, `a summed figure ${wrong} must not appear`).not.toContain(wrong);
     // SQL truth for Part C
@@ -1228,6 +1241,7 @@ test.describe(`INTEGRATED FIXES (tag ${TAG})`, () => {
     const owner = await loginUi(browser, "bo");
     await pickOrg(owner, S.BO_ORG);
     await go(owner, "/en/dashboard/reports");
+    await owner.getByRole("main").locator('a[href$="?view=tasks"]').click();
     const rt = await bodyText(owner);
     await shot(owner, "b9-reports");
     expect(rt).toMatch(/Your tasks/);
@@ -1431,6 +1445,7 @@ test.describe(`INTEGRATED FIXES (tag ${TAG})`, () => {
     const page = await loginUi(browser, "bo");
     await pickOrg(page, S.BO_ORG);
     await go(page, "/en/dashboard/reports");
+    await page.getByRole("main").locator('a[href$="?view=projects"]').click();
     const t = await bodyText(page);
     await shot(page, "c-r8-reports");
     save({ C_R8: { by, total: all.length, snippet: (/.{0,100}\b1\d\d\b.{0,100}/.exec(t)?.[0] ?? "") } });

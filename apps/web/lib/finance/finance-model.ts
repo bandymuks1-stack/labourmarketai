@@ -1,4 +1,4 @@
-import { csvCell } from "@/lib/projects/operations-report";
+import { csvExportCell } from "@/lib/projects/operations-report";
 
 /**
  * Pure operational-finance model (control room PR I, capability gap map §9) —
@@ -22,6 +22,8 @@ import { csvCell } from "@/lib/projects/operations-report";
  * cancelled and needs no cron. All money math is integer cents — no floats,
  * no parseFloat, no toFixed (guard-pinned).
  */
+
+import { minorToDecimalString } from "@/lib/finance/invoice-currency";
 
 export const FINANCE_RECORD_TYPES = [
   "invoice_issued",
@@ -284,12 +286,18 @@ export const ZERO_FINANCE_SUMMARY: FinanceSummary = {
 /** Derive every summary total from a bounded record list (pure, cents-only).
  *  Sums are REAL — computed from the caller's own RLS rows, never estimated. */
 export function deriveFinanceSummary(
-  records: readonly Pick<
+  records: readonly (Pick<
     FinanceRecord,
     "recordType" | "status" | "amountCents" | "dueDate" | "projectId"
-  >[],
+  > & { readonly currency?: string })[],
   now: Date,
 ): FinanceSummary {
+  // A summary adds amounts. Amounts in different currencies are NEVER added: the legacy register is
+  // single-currency (EUR) by construction, and anything else is a programming error, not a total.
+  const currencies = new Set(records.map((r) => r.currency).filter((c): c is string => typeof c === "string"));
+  if (currencies.size > 1) {
+    throw new Error("deriveFinanceSummary: refusing to sum across currencies (" + [...currencies].sort().join(",") + ")");
+  }
   let issuedInvoiceCents = 0;
   let receivedInvoiceCents = 0;
   let expenseCents = 0;
@@ -384,10 +392,10 @@ export function buildFinanceCsvRow(record: FinanceRecord, now: Date): string[] {
     isOverdueRecord(record, now) ? "yes" : "no",
     record.title,
     record.counterpartyName,
-    formatCentsAsEur(record.amountCents),
+    minorToDecimalString(record.amountCents, record.currency),
     record.currency,
     record.invoiceNumber ?? "",
-    record.vatAmountCents === null ? "" : formatCentsAsEur(record.vatAmountCents),
+    record.vatAmountCents === null ? "" : minorToDecimalString(record.vatAmountCents, record.currency),
     record.approvalStatus ?? "",
     record.orgDocumentId ? "yes" : "",
     record.tripId ?? "",
@@ -401,7 +409,7 @@ export function buildFinanceCsvRow(record: FinanceRecord, now: Date): string[] {
 }
 
 function csvRow(cells: string[]): string {
-  return cells.map(csvCell).join(",");
+  return cells.map(csvExportCell).join(",");
 }
 
 /** Build the full CSV string for a finance export. No rows produce a
@@ -429,4 +437,60 @@ export function financeStatusLabelKey(status: FinanceRecordStatus): string {
 
 export function financeTypeLabelKey(type: FinanceRecordType): string {
   return `finance.type.${type}`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Workspace scope (decision 0024: one organization's context never    */
+/* shows in another)                                                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The workspace a finance read answers for. `companyId` is the ACTIVE
+ * workspace's company (server-resolved), or null when the person is in a
+ * personal / non-employer workspace.
+ */
+export type FinanceWorkspaceScope = {
+  readonly userId: string;
+  readonly companyId: string | null;
+};
+
+const FINANCE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * PostgREST `or` filter for the records of ONE workspace: the active
+ * company's records, plus the caller's own records that carry no company.
+ * RLS still decides what is readable at all; this only stops a person who
+ * governs two organizations from seeing (and exporting) both in one place.
+ * Returns null for a malformed id — the caller then reads nothing.
+ */
+export function financeWorkspaceOrFilter(scope: FinanceWorkspaceScope): string | null {
+  if (!FINANCE_UUID_RE.test(scope.userId)) return null;
+  const personal = `and(company_id.is.null,created_by.eq.${scope.userId})`;
+  if (scope.companyId === null) return personal;
+  if (!FINANCE_UUID_RE.test(scope.companyId)) return null;
+  return `company_id.eq.${scope.companyId},${personal}`;
+}
+
+/** The same rule for one record (pure; the in-memory mirror of the filter). */
+export function recordInFinanceWorkspace(
+  record: { readonly companyId: string | null; readonly createdBy: string },
+  scope: FinanceWorkspaceScope,
+): boolean {
+  if (record.companyId === null) return record.createdBy === scope.userId;
+  return scope.companyId !== null && record.companyId === scope.companyId;
+}
+
+/**
+ * Whether the caller may link a finance record to the workspace company —
+ * the app-side mirror of `finance_company_authority_v1` (a creator whose
+ * governance was not ended, or an ACTIVE owner/admin membership; managers
+ * deliberately excluded). The form offers the company link only when the
+ * database would accept it, so a manager is never handed a pre-ticked box
+ * that can only end in "not allowed".
+ */
+export function canLinkFinanceToCompany(ctx: {
+  readonly role: string;
+  readonly isCreator?: boolean;
+}): boolean {
+  return ctx.role === "owner" || ctx.role === "admin" || ctx.isCreator === true;
 }

@@ -59,6 +59,7 @@ export function OrgMembersPanel({
   labels,
   viewerIsRegisteredOwner = false,
   governanceWithoutReviewer = [],
+  reviewOnly = false,
 }: {
   orgId: string;
   members: OrgMember[];
@@ -68,6 +69,7 @@ export function OrgMembersPanel({
    *  the control is not drawn for anyone else. */
   viewerIsRegisteredOwner?: boolean;
   governanceWithoutReviewer?: GovernanceWithoutReviewer[];
+  reviewOnly?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -128,12 +130,12 @@ export function OrgMembersPanel({
 
   return (
     <section className="card-border flex flex-col gap-4 p-5" data-testid="org-members-panel">
-      <header className="flex flex-col gap-1">
+      {!reviewOnly && <header className="flex flex-col gap-1">
         <h2 className="font-display text-lg font-semibold text-text-primary">
           {labels.title}
         </h2>
         <p className="text-sm text-text-secondary">{labels.intro}</p>
-      </header>
+      </header>}
 
       {members.length === 0 ? (
         <p className="text-sm text-text-muted">{labels.noMembers}</p>
@@ -144,6 +146,8 @@ export function OrgMembersPanel({
               key={m.engagementId}
               className="flex flex-col gap-2 rounded-md border border-ink-600 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
               data-testid={`org-member-${m.engagementId}`}
+              data-role={m.role}
+              data-review={m.reviewEnabled ? "on" : "off"}
             >
               <span className="flex flex-wrap items-center gap-2 text-sm text-text-primary">
                 <span
@@ -167,7 +171,7 @@ export function OrgMembersPanel({
                 {/* WRITE — a team member opens the ONE conversation with a
                     colleague (the §8.1 gate verifies the shared team under
                     the caller's own RLS; nothing is sent from here). */}
-                {m.profileId && !(viewerIsRegisteredOwner && m.isRegisteredOwner) && (
+                {!reviewOnly && m.profileId && !(viewerIsRegisteredOwner && m.isRegisteredOwner) && (
                   <MessageButton profileId={m.profileId} labelKey="messageWorker" />
                 )}
                 {/* Journal review is offered exactly where the RPC accepts it
@@ -178,6 +182,7 @@ export function OrgMembersPanel({
                     type="button"
                     size="sm"
                     variant={m.reviewEnabled ? "ghost" : "primary"}
+                    className="min-h-11"
                     disabled={pending}
                     onClick={() => toggleReview(m.engagementId, !m.reviewEnabled)}
                     data-testid={`toggle-review-${m.engagementId}`}
@@ -185,7 +190,7 @@ export function OrgMembersPanel({
                     {m.reviewEnabled ? labels.disable : labels.enable}
                   </Button>
                 )}
-                {m.isRegisteredOwner ? (
+                {reviewOnly ? null : m.isRegisteredOwner ? (
                   <span
                     className="text-meta text-text-muted"
                     data-testid={`org-member-owner-locked-${m.engagementId}`}
@@ -253,7 +258,7 @@ export function OrgMembersPanel({
         </ul>
       )}
 
-      <div className="flex flex-col gap-2 border-t border-ink-600 pt-3">
+      {!reviewOnly && <div className="flex flex-col gap-2 border-t border-ink-600 pt-3">
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
           {labels.addTitle}
         </p>
@@ -287,9 +292,9 @@ export function OrgMembersPanel({
             </Button>
           </div>
         )}
-      </div>
+      </div>}
 
-      {viewerIsRegisteredOwner && governanceWithoutReviewer.length > 0 ? (
+      {!reviewOnly && viewerIsRegisteredOwner && governanceWithoutReviewer.length > 0 ? (
         <div
           className="flex flex-col gap-2 border-t border-ink-600 pt-3"
           data-testid="org-confirmation-authority"

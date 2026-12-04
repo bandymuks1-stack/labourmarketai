@@ -44,6 +44,7 @@ import {
   listMyTasks,
   listMyTeamTasks,
   listProjectTasks,
+  readLinkedWorkTask,
   type MyTasksResult,
 } from "@/lib/tasks/tasks";
 import {
@@ -87,6 +88,13 @@ import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-co
 import { listOrganizationMembers } from "@/lib/company/memberships";
 import { createUtcFormatter } from "@/lib/time/display";
 import { taskAnchorId } from "@/lib/projects/stage-gantt";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { PageBack } from "@/components/app/premium/page-back";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/tasks", "tasks.title");
+
 
 /**
  * Work tasks (control room PR D, capability gap map §3) — the role-aware
@@ -188,6 +196,12 @@ function tasksHref(opts: {
   return qs ? `/dashboard/tasks?${qs}` : "/dashboard/tasks";
 }
 
+/** Swallow a rejection for an unused early read only; awaiting `p` still rejects. */
+function quiet<T>(p: Promise<T>): Promise<T> {
+  p.catch(() => {});
+  return p;
+}
+
 export default async function TasksPage({
   params,
   searchParams,
@@ -204,22 +218,26 @@ export default async function TasksPage({
     reservation?: string;
     rtask?: string;
     /** Deep link from the project timeline / planning: highlight this task. */
-    task?: string;
+    task?: string | string[];
+    /** Deep link from a project's first step: open the create form. */
+    create?: string;
   }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
 
   const sp = await searchParams;
-  const view: "my" | "board" = sp.view === "board" ? "board" : "my";
+  const attentionOnly = sp.view === "attention" && sp.task === undefined;
+  const view = attentionOnly ? "attention" : sp.view === "board" ? "board" : "my";
+  const now = new Date();
   const projectFilter =
-    sp.project && UUID_RX.test(sp.project) ? sp.project : null;
+    !attentionOnly && sp.project && UUID_RX.test(sp.project) ? sp.project : null;
   const stageFilter =
     projectFilter && sp.stage && (sp.stage === "none" || UUID_RX.test(sp.stage))
       ? sp.stage
       : null;
   const showClosed = sp.closed === "1";
-  const highlightTaskId = sp.task && UUID_RX.test(sp.task) ? sp.task : null;
+  const highlightTaskId = typeof sp.task === "string" && UUID_RX.test(sp.task) ? sp.task.toLowerCase() : null;
   const notice = sp.notice && NOTICES.has(sp.notice) ? sp.notice : null;
 
   const t = await getTranslations("tasks");
@@ -238,10 +256,37 @@ export default async function TasksPage({
     sp.advisory === "blockers_open" && /^\d{1,2}$/.test(sp.n ?? "")
       ? Number(sp.n)
       : 0;
-  const reservationAdvisory =
+  // Every read below that does not need another read's result starts NOW,
+  // in one wave, under the same session and RLS as before. They used to run
+  // one after another (up to nine serial round trips before the first byte).
+  // Each early promise gets a no-op catch only so an unused one never leaves
+  // an unhandled rejection; the later `await` still sees the same value or
+  // error as before.
+  const reservationRead = quiet(
     isTaskReservationAdvisory(sp.reservation) && sp.rtask && UUID_RX.test(sp.rtask)
-      ? await checkTaskAssignmentReservation(supabase, sp.rtask)
-      : null;
+      ? checkTaskAssignmentReservation(supabase, sp.rtask)
+      : Promise.resolve(null),
+  );
+  const teamContextsRead = quiet(readMyTeamWorkContexts(supabase));
+  // The caller's own worker id, then the two reads that need it, together.
+  const ownWorkerReads = quiet(
+    getOwnWorkerId().then((ownWorkerId) =>
+      ownWorkerId
+        ? Promise.all([
+            readIndependentOrganizationsByProject(supabase, ownWorkerId),
+            readOwnedWorkspaceIds(supabase, ownWorkerId),
+          ])
+        : ([new Map<string, string[]>(), []] as [Map<string, string[]>, string[]]),
+    ),
+  );
+  const employerCtxRead = quiet(resolveEmployerCompanyContext());
+  // Assign-to-other picker data starts the moment the active workspace is known.
+  const membersReadP = quiet(
+    employerCtxRead.then((ctx) => (ctx.kind === "ok" ? listOrganizationMembers(ctx.organizationId) : null)),
+  );
+  const linkableEntriesRead = quiet(listWorkerLinkableEntries());
+  const approvalDefinitionsRead = quiet(listTaskApprovalDefinitions());
+  const reservationAdvisory = await reservationRead;
   const reservationLabels: ReservationLabels = {
     reservationCollidesTitle: tRes("collidesTitle"),
     reservationNotBlocking: tRes("notBlocking"),
@@ -268,23 +313,23 @@ export default async function TasksPage({
     teamTasksRead,
   ] =
     await Promise.all([
-      listMyTasks(),
+      listMyTasks(attentionOnly ? now : undefined),
       projectFilter
         ? listProjectTasks(projectFilter)
         : Promise.resolve<MyTasksResult | null>(null),
       listManagedProjects(),
       listVisibleActiveObjects(),
-      resolveEmployerCompanyContext(),
+      employerCtxRead,
       // Tasks reached through a team that is ACTIVELY assigned to the task or
       // its work object (20261003150700) - shown with a visible "via team" tag.
-      listMyTeamTasks(),
+      attentionOnly ? Promise.resolve({ tasks: [], viaTeamByTask: new Map<string, string>() }) : listMyTeamTasks(),
     ]);
   const viaTeamByTask = teamTasksRead.viaTeamByTask;
   // Team organizations through which the caller reaches each project (their own
   // contexts, resolved by the database): a team member's journal entry carries
   // the TEAM's organization, which is a legitimate evidence context for the task.
   const teamOrgsByProject = new Map<string, string[]>();
-  for (const c of await readMyTeamWorkContexts(await createClient())) {
+  for (const c of await teamContextsRead) {
     const list = teamOrgsByProject.get(c.project_id) ?? [];
     if (!list.includes(c.team_org_id)) list.push(c.team_org_id);
     teamOrgsByProject.set(c.project_id, list);
@@ -293,17 +338,20 @@ export default async function TasksPage({
   // project as an independent provider (active person assignment): an entry
   // journaled from that workspace is a legitimate evidence context too. The
   // link RPC stays the final authority.
-  const ownWorkerId = await getOwnWorkerId();
-  const independentOrgsByProject = ownWorkerId
-    ? await readIndependentOrganizationsByProject(await createClient(), ownWorkerId)
-    : new Map<string, string[]>();
-  const ownWorkspaceIds = ownWorkerId
-    ? await readOwnedWorkspaceIds(await createClient(), ownWorkerId)
-    : [];
+  const [independentOrgsByProject, ownWorkspaceIds] = await ownWorkerReads;
   const myOwnTaskIds = new Set(
     myResult.status === "ok" ? myResult.tasks.map((task) => task.id) : [],
   );
   const teamOnlyTasks = teamTasksRead.tasks.filter((task) => !myOwnTaskIds.has(task.id));
+  const taskAlreadyListed = highlightTaskId !== null && (
+    myOwnTaskIds.has(highlightTaskId) ||
+    teamOnlyTasks.some((task) => task.id === highlightTaskId) ||
+    (projectResult?.status === "ok" && projectResult.tasks.some((task) => task.id === highlightTaskId))
+  );
+  const linkedResult = meId && highlightTaskId && !taskAlreadyListed
+    ? await readLinkedWorkTask(supabase, highlightTaskId, projectFilter)
+    : null;
+  const linkedTask = linkedResult?.status === "ok" ? linkedResult.tasks[0] : undefined;
 
   // Train D — archived filtering: completed projects accept no new tasks;
   // the pickers only offer active work.
@@ -315,10 +363,7 @@ export default async function TasksPage({
   // Assign-to-other picker data: the ACTIVE workspace's live members.
   // Rendered only for tasks of projects in that same organization, so a
   // multi-org manager never sees the wrong roster offered.
-  const membersRead =
-    employerCtx.kind === "ok"
-      ? await listOrganizationMembers(employerCtx.organizationId)
-      : null;
+  const membersRead = await membersReadP;
   const orgMembers =
     membersRead && membersRead.kind === "ok"
       ? membersRead.members
@@ -339,6 +384,7 @@ export default async function TasksPage({
   // Dependencies + history for every listed task — one bounded read.
   const listedIds = [
     ...new Set([
+      ...(linkedTask ? [linkedTask.id] : []),
       ...(myResult.status === "ok" ? myResult.tasks.map((t) => t.id) : []),
       ...teamOnlyTasks.map((t) => t.id),
       ...(projectResult && projectResult.status === "ok"
@@ -346,7 +392,9 @@ export default async function TasksPage({
         : []),
     ]),
   ];
-  const collaboration = await getTaskCollaboration(listedIds);
+  // Collaboration, stages and the evidence wave need only the listed tasks:
+  // they start together below (they used to be three serial waves).
+  const collaborationRead = quiet(getTaskCollaboration(listedIds));
 
   // PROJECT → STAGE → TASK → SUBTASK structure. Shown ONLY when the
   // stage/subtask columns were actually readable (honest degradation: before
@@ -359,6 +407,7 @@ export default async function TasksPage({
   const allTasks: WorkTask[] = [
     ...new Map(
       [
+        ...(linkedTask ? [linkedTask] : []),
         ...(myResult.status === "ok" ? myResult.tasks : []),
         ...teamOnlyTasks,
         ...(projectResult && projectResult.status === "ok"
@@ -367,8 +416,8 @@ export default async function TasksPage({
       ].map((task) => [task.id, task] as const),
     ).values(),
   ];
-  const stagesByProject = structure
-    ? await listStagesForProjects([
+  const stagesRead = structure
+    ? listStagesForProjects([
         ...new Set(
           [
             ...allTasks.map((task) => task.projectId),
@@ -376,34 +425,36 @@ export default async function TasksPage({
           ].filter((p): p is string => typeof p === "string"),
         ),
       ])
-    : {};
-  const stageNameById = new Map(
-    Object.values(stagesByProject)
-      .flat()
-      .map((s) => [s.id, s.name] as const),
-  );
-
+    : Promise.resolve<Awaited<ReturnType<typeof listStagesForProjects>>>({});
   // Evidence for every listed task + the caller's own attachable journal
   // entries — two bounded reads for the whole page, never per card.
   const [
+    collaboration,
+    stagesByProject,
     evidence,
     linkableEntries,
     approvals,
     approvalDefinitions,
     taskOrganizations,
   ] = await Promise.all([
+    collaborationRead,
+    stagesRead,
     getTaskEvidenceByTask(listedIds),
-    listWorkerLinkableEntries(),
+    linkableEntriesRead,
     // Chain step B: a task's approval is a NORMAL workflow instance
     // (context_entity_type='work_task'). No task-specific approval store.
     getTaskApprovalStates(listedIds),
-    listTaskApprovalDefinitions(),
+    approvalDefinitionsRead,
     // A task may only travel through a flow of its OWN organization.
     getTaskOrganizations(listedIds),
   ]);
+  const stageNameById = new Map(
+    Object.values(stagesByProject)
+      .flat()
+      .map((s) => [s.id, s.name] as const),
+  );
 
   const dateFmt = createUtcFormatter(locale, { dateStyle: "medium" });
-  const now = new Date();
 
   /* ---------------------------------------------------------------- */
   /* Shared render helpers (server-side, pure presentation)            */
@@ -419,8 +470,8 @@ export default async function TasksPage({
     return (
       <>
         <input type="hidden" name="locale" value={locale} />
-        {view === "board" ? (
-          <input type="hidden" name="view" value="board" />
+        {view !== "my" ? (
+          <input type="hidden" name="view" value={view} />
         ) : null}
         {projectFilter ? (
           <input type="hidden" name="project" value={projectFilter} />
@@ -1263,14 +1314,39 @@ export default async function TasksPage({
 
   const header = (
     <header className="flex flex-col gap-1">
-      <p className="font-mono text-meta uppercase tracking-label text-brand-orange">
+      <p className="font-mono text-meta uppercase tracking-label text-text-muted">
         {t("eyebrow")}
       </p>
-      <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
-        {t("title")}
-      </h1>
+      <PageTitle>{t("title")}</PageTitle>
       <p className="text-sm text-text-secondary">{t("intro")}</p>
     </header>
+  );
+  const outcomeNotices = (
+    <>
+      {notice ? (
+        <p role="status"
+          className={`rounded-md border px-3 py-2 text-sm ${
+            notice === "created" || notice === "updated"
+              ? "border-state-success/50 bg-state-success/10 text-state-success"
+              : "border-state-warning/50 bg-state-warning/10 text-text-primary"
+          }`}
+          data-testid={`tasks-notice-${notice}`}>
+          {t(`notice.${notice}`)}
+        </p>
+      ) : null}
+      {blockersOpenAdvisory > 0 ? (
+        <p role="status" className="rounded-md border border-state-warning/50 bg-state-warning/10 px-3 py-2 text-sm text-text-primary"
+          data-testid="tasks-advisory-blockers-open">
+          {t("advisory.blockersOpen", { n: blockersOpenAdvisory })}
+        </p>
+      ) : null}
+      {reservationAdvisory && reservationAdvisory.state !== "clear" ? (
+        <div className="flex flex-col gap-1" data-testid="tasks-advisory-reservation">
+          <p className="text-xs text-text-muted">{t("advisory.reservationLead")}</p>
+          <ReservationNotice verdict={reservationAdvisory} labels={reservationLabels} />
+        </div>
+      ) : null}
+    </>
   );
 
   if (myResult.status === "not-authed") {
@@ -1300,14 +1376,20 @@ export default async function TasksPage({
     );
   }
 
-  const myTasks = [...myResult.tasks, ...teamOnlyTasks];
-  const openTasks = myTasks.filter((task) => isOpen(task.status));
-  const closedTasks = myTasks.filter((task) => !isOpen(task.status));
-  // A deep link (?task=) that targets a FINISHED task reveals the closed
-  // group, otherwise the link would land on a page that does not show it.
-  const closedVisible =
-    showClosed ||
-    (highlightTaskId !== null && closedTasks.some((task) => task.id === highlightTaskId));
+  const myTasks = [...(linkedTask ? [linkedTask] : []), ...myResult.tasks, ...teamOnlyTasks];
+
+  if (attentionOnly) {
+    const activity = await getTranslations("activityCentre");
+    return (
+      <div className="flex flex-col gap-4" data-testid="tasks-page">
+        <PageBack href="/dashboard/tasks" prefetch={false}>{t("title")}</PageBack>
+        <PageTitle>{activity("filters.attention")}</PageTitle>
+        {outcomeNotices}
+        {myResult.error ? <p role="status">{t("loadError")}</p>
+          : <TaskList tasks={myResult.tasks} emptyLabel={activity("allClear")} testid="tasks-attention" />}
+      </div>
+    );
+  }
 
   /* PROJECT → STAGE → TASK → SUBTASK view of the project-filtered list.
      WBS numbers are DERIVED (lib/projects/wbs.ts), never stored, and only
@@ -1327,6 +1409,36 @@ export default async function TasksPage({
     structure && projectFilter
       ? deriveWbs(projectStageList, projectTaskList)
       : null;
+
+  // ONE CARD PER TASK. The project section above already renders these rows;
+  // the my-tasks list and the board must not draw the same card again (two
+  // sets of Start/Complete actions, a duplicated #task-<id> anchor and label
+  // ids — measured by the production project walk, 2026-10-22). The set is
+  // what the project section ACTUALLY shows (stage filter included), so a
+  // task outside it stays in my list. `myTasks` stays whole: the dependency
+  // picker reads it.
+  const shownInProject = new Set<string>(
+    !projectFilter || !projectResult || projectResult.status !== "ok"
+      ? []
+      : structure && wbs && projectResult.tasks.length > 0
+        ? [
+            ...wbs.stages
+              .filter((g) => stageFilter === null || stageFilter === g.stageId)
+              .flatMap((g) => flattenWbs(g.roots).map((n) => n.task.id)),
+            ...(stageFilter === null || stageFilter === "none"
+              ? flattenWbs(wbs.unstaged).map((n) => n.task.id)
+              : []),
+          ]
+        : projectResult.tasks.map((task) => task.id),
+  );
+  const listedMyTasks = myTasks.filter((task) => !shownInProject.has(task.id));
+  const openTasks = listedMyTasks.filter((task) => isOpen(task.status));
+  const closedTasks = listedMyTasks.filter((task) => !isOpen(task.status));
+  // A deep link (?task=) that targets a FINISHED task reveals the closed
+  // group, otherwise the link would land on a page that does not show it.
+  const closedVisible =
+    showClosed ||
+    (highlightTaskId !== null && closedTasks.some((task) => task.id === highlightTaskId));
 
   const evidenceRollup: Readonly<Record<string, StageEvidenceRollup>> =
     evidence.status === "ok"
@@ -1476,38 +1588,13 @@ export default async function TasksPage({
     <div className="flex flex-col gap-6" data-testid="tasks-page">
       {header}
 
-      {notice ? (
-        <p
-          role="status"
-          className={`rounded-md border px-3 py-2 text-sm ${
-            notice === "created" || notice === "updated"
-              ? "border-state-success/50 bg-state-success/10 text-state-success"
-              : "border-state-warning/50 bg-state-warning/10 text-text-primary"
-          }`}
-          data-testid={`tasks-notice-${notice}`}
-        >
-          {t(`notice.${notice}`)}
-        </p>
-      ) : null}
+      {outcomeNotices}
 
-      {blockersOpenAdvisory > 0 ? (
-        <p
-          role="status"
-          className="rounded-md border border-state-warning/50 bg-state-warning/10 px-3 py-2 text-sm text-text-primary"
-          data-testid="tasks-advisory-blockers-open"
-        >
-          {t("advisory.blockersOpen", { n: blockersOpenAdvisory })}
+      {linkedResult && !linkedTask && notice !== "not_found" ? (
+        <p role="status" data-testid="task-link-unavailable"
+          className="rounded-md border border-ink-600 px-3 py-2 text-sm text-text-secondary">
+          {t(linkedResult.status === "ok" && !linkedResult.error ? "notice.not_found" : "loadError")}
         </p>
-      ) : null}
-
-      {reservationAdvisory && reservationAdvisory.state !== "clear" ? (
-        <div className="flex flex-col gap-1" data-testid="tasks-advisory-reservation">
-          <p className="text-xs text-text-muted">{t("advisory.reservationLead")}</p>
-          <ReservationNotice
-            verdict={reservationAdvisory}
-            labels={reservationLabels}
-          />
-        </div>
       ) : null}
 
       {/* Internal-only honesty note — a task contacts nobody. */}
@@ -1560,7 +1647,9 @@ export default async function TasksPage({
           disclosure so the OPEN TASKS lead the page — the ~10-field form no
           longer pushes the task list below the fold. Same form, same action. */}
       <details
-        className="group rounded-md border border-ink-500 bg-ink-800/30"
+        id="tasks-create"
+        open={sp.create === "1" ? true : undefined}
+        className="group scroll-mt-24 rounded-md border border-ink-500 bg-ink-800/30"
         data-testid="tasks-create"
       >
         <summary className="flex cursor-pointer list-none items-center gap-2 p-4 font-display text-lg font-semibold tracking-tight text-text-primary [&::-webkit-details-marker]:hidden">
@@ -1757,7 +1846,7 @@ export default async function TasksPage({
           data-testid="tasks-board"
         >
           {BOARD_COLUMNS.map((status) => {
-            const column = myTasks.filter((task) => task.status === status);
+            const column = listedMyTasks.filter((task) => task.status === status);
             return (
               <section
                 key={status}
@@ -1782,7 +1871,7 @@ export default async function TasksPage({
       ) : (
         /* My tasks — open groups by status; done/cancelled behind a link. */
         <section className="flex flex-col gap-4" data-testid="tasks-my">
-          {openTasks.length === 0 ? (
+          {!myTasks.some((task) => isOpen(task.status)) ? (
             <p
               className="rounded-md border border-dashed border-ink-500 p-5 text-sm text-text-secondary"
               data-testid="tasks-my-empty"

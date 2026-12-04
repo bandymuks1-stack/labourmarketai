@@ -3,6 +3,10 @@
 import { useActionState } from "react";
 
 import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { Link } from "@/lib/i18n/navigation";
 import {
   cancelMembershipInviteAction,
   changeMembershipRoleAction,
@@ -56,8 +60,29 @@ export type MembersSectionLabels = {
   /** Owner/admin control: grant / withdraw invitation management. */
   readonly grantInvitations: string;
   readonly withdrawInvitations: string;
+  /** Shown under a `no_such_user` refusal: what the person CAN do instead. */
+  readonly noAccountHint: string;
+  readonly noAccountCta: string;
   readonly outcomes: Record<string, string>;
 };
+
+/**
+ * Where a person WITHOUT an account is invited: the canonical invite panel,
+ * opened on arrival with "join my organisation" pre-selected. A membership
+ * role needs an existing account (the command answers `no_such_user`); before
+ * 2026-10-24 that refusal was the only thing shown — a dead end next to a
+ * working invitation link one page away (local UX review, row 1.9).
+ */
+export const NO_ACCOUNT_INVITE_HREF =
+  "/dashboard/network?invite=1&type=join_organization#network-invite";
+
+/** The same door, bound to the organization the membership invite was for —
+ *  an administrator of several organizations must not land on another one
+ *  (the invite panel otherwise preselects the first organization). */
+export function noAccountInviteHref(organizationId: string | null): string {
+  if (!organizationId) return NO_ACCOUNT_INVITE_HREF;
+  return `/dashboard/network?invite=1&type=join_organization&org=${encodeURIComponent(organizationId)}#network-invite`;
+}
 
 function outcomeText(
   labels: MembersSectionLabels,
@@ -80,9 +105,12 @@ export function OrganizationMembersSection({
   members,
   myRole,
   myProfileId,
+  organizationId,
   labels,
 }: {
   members: readonly OrganizationMember[];
+  /** The organization these members belong to (the active workspace). */
+  organizationId: string | null;
   myRole: MembershipRole | null;
   myProfileId: string;
   labels: MembersSectionLabels;
@@ -172,14 +200,16 @@ export function OrganizationMembersSection({
                     <DisplayedWorkspaceField />
                     <input type="hidden" name="intent" value="cancel" />
                     <input type="hidden" name="membershipId" value={m.membershipId} />
-                    <button
+                    <Button
                       type="submit"
+                      variant="ghost"
+                      size="sm"
                       disabled={rowPending}
-                      className="text-xs text-text-secondary underline-offset-2 hover:underline"
+                      className="min-h-11"
                       data-testid={`org-member-cancel-${m.membershipId}`}
                     >
                       {labels.cancelInvite}
-                    </button>
+                    </Button>
                   </form>
                 )}
 
@@ -192,11 +222,11 @@ export function OrganizationMembersSection({
                       <label className="sr-only" htmlFor={`role-${m.membershipId}`}>
                         {labels.inviteRole}
                       </label>
-                      <select
+                      <Select
                         id={`role-${m.membershipId}`}
                         name="role"
                         defaultValue={m.role}
-                        className="rounded-md border border-ink-500 bg-ink-700 px-2 py-1 text-xs text-text-primary"
+                        className="w-auto max-sm:min-h-11 max-sm:text-base"
                         data-testid={`org-member-role-select-${m.membershipId}`}
                       >
                         {inviteRoles.map((r) => (
@@ -204,15 +234,17 @@ export function OrganizationMembersSection({
                             {labels.roleLabels[r]}
                           </option>
                         ))}
-                      </select>
-                      <button
+                      </Select>
+                      <Button
                         type="submit"
+                        variant="secondary"
+                        size="sm"
                         disabled={rowPending}
-                        className="text-xs text-brand-blue underline-offset-2 hover:underline disabled:opacity-50"
+                        className="min-h-11"
                         data-testid={`org-member-role-save-${m.membershipId}`}
                       >
                         OK
-                      </button>
+                      </Button>
                     </form>
                     {m.role !== "owner" && m.role !== "admin" && (
                       <form action={rowAction}>
@@ -224,30 +256,34 @@ export function OrganizationMembersSection({
                           name="enabled"
                           value={m.managesInvitations ? "false" : "true"}
                         />
-                        <button
+                        <Button
                           type="submit"
+                          variant="ghost"
+                          size="sm"
                           disabled={rowPending}
-                          className="text-xs text-brand-blue underline-offset-2 hover:underline disabled:opacity-50"
+                          className="min-h-11"
                           data-testid={`org-member-invitations-${m.membershipId}`}
                         >
                           {m.managesInvitations
                             ? labels.withdrawInvitations
                             : labels.grantInvitations}
-                        </button>
+                        </Button>
                       </form>
                     )}
                     <form action={rowAction}>
                       <DisplayedWorkspaceField />
                       <input type="hidden" name="intent" value="revoke" />
                       <input type="hidden" name="membershipId" value={m.membershipId} />
-                      <button
+                      <Button
                         type="submit"
+                        variant="ghost"
+                        size="sm"
                         disabled={rowPending}
-                        className="text-xs text-state-danger underline-offset-2 hover:underline disabled:opacity-50"
+                        className="min-h-11 !text-state-danger"
                         data-testid={`org-member-revoke-${m.membershipId}`}
                       >
                         {labels.revoke}
-                      </button>
+                      </Button>
                     </form>
                   </>
                 )}
@@ -256,14 +292,16 @@ export function OrganizationMembersSection({
                   <form action={rowAction}>
                     <DisplayedWorkspaceField />
                     <input type="hidden" name="intent" value="leave" />
-                    <button
+                    <Button
                       type="submit"
+                      variant="ghost"
+                      size="sm"
                       disabled={rowPending}
-                      className="text-xs text-text-secondary underline-offset-2 hover:underline"
+                      className="min-h-11"
                       data-testid="org-member-leave"
                     >
                       {labels.leave}
-                    </button>
+                    </Button>
                   </form>
                 )}
               </li>
@@ -294,12 +332,12 @@ export function OrganizationMembersSection({
               >
                 {labels.inviteEmail}
               </label>
-              <input
+              <Input
                 id="membership-invite-email"
                 name="email"
                 type="email"
                 required
-                className="rounded-md border border-ink-500 bg-ink-700 px-3 py-2 text-sm text-text-primary"
+                className="max-sm:min-h-11 max-sm:text-base"
                 data-testid="org-members-invite-email"
               />
             </div>
@@ -310,11 +348,11 @@ export function OrganizationMembersSection({
               >
                 {labels.inviteRole}
               </label>
-              <select
+              <Select
                 id="membership-invite-role"
                 name="role"
                 defaultValue="member"
-                className="rounded-md border border-ink-500 bg-ink-700 px-3 py-2 text-sm text-text-primary"
+                className="max-sm:min-h-11 max-sm:text-base"
                 data-testid="org-members-invite-role"
               >
                 {inviteRoles.map((r) => (
@@ -322,16 +360,18 @@ export function OrganizationMembersSection({
                     {labels.roleLabels[r]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              size="sm"
               disabled={invitePending}
-              className="rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-text-on-brand disabled:opacity-50"
+              className="min-h-11"
               data-testid="org-members-invite-submit"
             >
               {labels.inviteSubmit}
-            </button>
+            </Button>
           </form>
         )}
         {inviteMessage && (
@@ -343,6 +383,23 @@ export function OrganizationMembersSection({
             {inviteMessage}
           </p>
         )}
+        {inviteState && !inviteState.ok && inviteState.code === "no_such_user" ? (
+          <div
+            className="flex flex-col gap-2 rounded-md border border-brand-blue/40 bg-brand-blue/5 p-3"
+            data-testid="org-members-invite-no-account"
+          >
+            <p className="text-xs leading-relaxed text-text-secondary">
+              {labels.noAccountHint}
+            </p>
+            <Link
+              href={noAccountInviteHref(organizationId) as "/dashboard"}
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/40 px-4 text-sm font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
+              data-testid="org-members-invite-no-account-cta"
+            >
+              {labels.noAccountCta} →
+            </Link>
+          </div>
+        ) : null}
       </div>
     </Card>
   );

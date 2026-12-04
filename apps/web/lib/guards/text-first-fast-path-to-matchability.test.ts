@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { professionsNamedInText } from "@/lib/onboarding/landing-handoff";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * FAST PATH TO MATCHABILITY (owner command 2026-09-17 §7).
@@ -63,11 +64,16 @@ describe("the text-first flow offers the direction, records it first, and never 
 
   it("records the chosen direction BEFORE saving claims and promoting, by slug through a server action", () => {
     const set = flow.indexOf("setPrimaryProfessionBySlug(chosenProfession)");
-    const save = flow.indexOf("saveProfileSkillClaimsAction(confirmedClaims)");
-    const promote = flow.indexOf("promoteConfirmedClaimsAction(confirmedClaims)");
+    const save = flow.indexOf("cvProposals.saveConfirmed(confirmedClaims)");
+    const promote = flow.indexOf("cvProposals.promote(saved)");
     expect(set).toBeGreaterThan(-1);
     expect(set).toBeLessThan(save);
     expect(save).toBeLessThan(promote);
+    // CV-18 / G-10: the save and the promotion run through the shared
+    // CV-import proposal state; each is exactly the named server action.
+    const hook = read("components", "app", "use-cv-import-proposals.ts");
+    expect(hook).toMatch(/const saveConfirmed = [\s\S]{0,300}await saveProfileSkillClaimsAction\(/);
+    expect(hook).toMatch(/const promote = [\s\S]{0,200}promoteConfirmedClaimsAction\(/);
     const action = read("lib", "worker", "actions.ts");
     expect(action).toMatch(/export async function setPrimaryProfessionBySlug\(slug: string\)/);
     // Resolved server-side against the ACTIVE catalogue; an unknown slug is a no-op.
@@ -79,7 +85,7 @@ describe("the text-first flow offers the direction, records it first, and never 
   it("says when nothing became a catalogued skill and no direction exists — with the next step", () => {
     expect(flow).toContain('data-testid="profile-text-flow-needs-direction"');
     expect(flow).toContain('href="#profile-edit"');
-    for (const locale of ["lt", "en", "ru", "de", "nl"]) {
+    for (const locale of activeLocales) {
       const m = JSON.parse(read("messages", `${locale}.json`)) as {
         skills: { textFirst: Record<string, string> };
       };

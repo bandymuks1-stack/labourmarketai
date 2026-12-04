@@ -15,6 +15,7 @@
  */
 import { conceptTerms } from "./concept-resolution/term-sources";
 import { foldText, boundedEditDistance } from "./normalize";
+import { classifySkillSlug } from "@/lib/skills/skill-groups";
 
 export type SkillConfidence = "high" | "medium" | "low";
 export type SkillMatchVia = "exact" | "synonym" | "fuzzy";
@@ -205,6 +206,118 @@ function originalWordFor(
  * ordered strongest-evidence-first (exact > synonym > fuzzy, then longer match,
  * then slug). One entry per slug (its best tier wins).
  */
+/**
+ * Workplace-context guard for warehouse-operations (walk 2026-10-11). The
+ * warehouse needles are PLACE words in every pack ("sandėlyje", "warehouse",
+ * "w magazynie"/"magazynowej", "im Lager", "magazijn"…). "Vakar dirbau
+ * sandėlyje 7 valandas" is warehouse work, but "Wczoraj malowałem ściany w hali
+ * magazynowej" is painting that happened in a warehouse — it put "Prace
+ * magazynowe" on the painter's CV. Owner rule: a wrong signal is worse than
+ * none. When ANOTHER, non-logistics trade explains the sentence and no
+ * warehouse WORK word is present, the place is context, not a competence.
+ */
+const LOGISTICS_SLUGS: ReadonlySet<string> = new Set([
+  "warehouse-operations",
+  "order-picking",
+  "barcode-scanning",
+  "pallet-handling",
+  "stock-taking",
+  "delivery-driving",
+  "cargo-transport",
+  "forklift-operation",
+  "packaging",
+  "loading-unloading",
+  "inventory-management",
+]);
+/** Warehouse WORK (folded, all packs' languages): the role noun or an activity. */
+const WAREHOUSE_WORK_RE =
+  /sandelinink|kladovsch|кладовщ|складск|magazynier|lagerist|lagermitarbeit|lagerarbe|magazijnmedewerk|warehouse (work|operativ|assistant|associate)|lagermedarbe|lagerarbejd|lagerarbeid|laotoo|varastotyo|noliktavas darb|inventor|inventur|inventar|инвентар|komplektav|kompletow|комплект|picking|pick(ed)? orders|sortav|sortow|sortier|sorteer|sorter|сортир|krov|разгруз|загруз|rozladow|zaladow|unload|load(ed|ing) (truck|goods|pallet)/;
+
+/** True when warehouse-operations rests on a PLACE word while another trade
+ *  explains the work. Input must be FOLDED text. */
+export function isWarehousePlaceOnlyContext(
+  foldedText: string,
+  recognizedSlugs: Iterable<string>,
+): boolean {
+  const otherTrade = [...recognizedSlugs].some((s) => !LOGISTICS_SLUGS.has(s));
+  return otherTrade && !WAREHOUSE_WORK_RE.test(foldedText);
+}
+
+/**
+ * SHORT TERMS ARE WHOLE WORDS (owner P0 2026-11-24, historical person card).
+ * The matcher looks for a term ANYWHERE in the text, which is right for
+ * stems ("suvirin…", "plytel…") and wrong for two- and three-letter
+ * abbreviations: the welding synonym "tig" sits inside Dutch "bevestiging"
+ * (fastening), "vochtig" (damp), "voorzichtig" (careful), "regelmatige",
+ * "handmatige", so Dutch construction timesheets read as welding. A SYNONYM of this length (an
+ * abbreviation: "tig", "mig") matches only as a whole word. Short EXACT stems
+ * ("daz…" for dažiau) are deliberate prefixes and keep matching inside words.
+ */
+const WHOLE_WORD_MAX_LEN = 3;
+
+/**
+ * Single words that are a different word inside another language's
+ * compound: DE "kochte" (cooked) sits inside NL "aangekochte" / "gekochte"
+ * (bought). Matched only as a whole word, so the German verb keeps working
+ * on its own ("Kochte täglich frische Gerichte") and the Dutch purchase never
+ * reads as cooking (Codex P2 on #3774).
+ */
+const WHOLE_WORD_TERMS: ReadonlySet<string> = new Set(["kochte"].map((t) => foldText(t).trim()));
+
+/**
+ * A KITCHEN NAMED ON CONSTRUCTION WORK IS THE ROOM, NOT COOKING (owner P0
+ * 2026-11-24, decision 0023: fix the wrong label, never disable inference).
+ * "Dirbau virtuvėje" stays cooking — the owner's mandatory phrase lists pin it
+ * for hospitality. But production showed "Maisto gaminimas" on almost every
+ * place card of a Dutch construction worker: "keuken" and its compounds
+ * (keukenkasten, keukenvloer, keukenmontage…) are the room being tiled, fitted
+ * or plastered. A cooking reading whose ONLY evidence is a kitchen place word
+ * is dropped when another, non-hospitality trade explains the text, or when the
+ * kitchen word is fused with a building element ("keukenvloer"). Cooking said
+ * as an act or a role ("kookte", "als kok", "gaminau maistą", "повар") always
+ * stays.
+ */
+const KITCHEN_PLACE_TERMS: ReadonlySet<string> = new Set(
+  [
+    "keuken",
+    "kitchen",
+    "кухн",
+    "virtuv",
+    "w kuchni",
+    "in der kuche",
+    "in der küche",
+    "i køkkenet",
+    "på kjøkkenet",
+    "i köket",
+    "keittiössä",
+  ].map((t) => foldText(t).trim()),
+);
+const HOSPITALITY_SLUGS: ReadonlySet<string> = new Set([
+  "cooking",
+  "kitchen-help",
+  "dishwashing",
+  "waiting-tables",
+  "bartending",
+  "baking",
+  "food-preparation",
+  "catering",
+  "cleaning-services",
+]);
+/** A kitchen stem fused with a building element: the object of construction. */
+const KITCHEN_BUILDING_COMPOUND_RE =
+  /(keuken|kitchen|kuchn|virtuv)(kast|vloer|plafond|muur|wand|paneel|deur|montage|stopcontact|apparatuur|meubilair|blad|tegel|raam|unit|cabinet|floor|wall|ceiling|wiring|install|fit)/;
+
+export function isKitchenPlaceOnlyCooking(
+  foldedText: string,
+  cookingTerms: Iterable<string>,
+  firmSlugs: Iterable<string>,
+): boolean {
+  const terms = [...cookingTerms];
+  if (terms.length === 0 || !terms.every((t) => KITCHEN_PLACE_TERMS.has(t))) return false;
+  const otherTrade = [...firmSlugs].some((s) => !HOSPITALITY_SLUGS.has(s));
+  return otherTrade || KITCHEN_BUILDING_COMPOUND_RE.test(foldedText);
+}
+
 export function recognizeSkills(
   text: string,
   limit: number = RECOGNITION_LIMIT,
@@ -217,11 +330,20 @@ export function recognizeSkills(
   // best tier per slug
   const best = new Map<
     string,
-    { via: SkillMatchVia; len: number; matchedText: string }
+    { via: SkillMatchVia; len: number; matchedText: string; term?: string }
   >();
+  // Every exact/synonym term that matched, per slug — the kitchen guard below
+  // asks whether ANY of them is more than a place.
+  const matchedTerms = new Map<string, Set<string>>();
 
   for (const t of TERMS) {
     if (!folded.includes(t.term)) continue;
+    if (
+      ((t.via === "synonym" && t.len <= WHOLE_WORD_MAX_LEN) || WHOLE_WORD_TERMS.has(t.term)) &&
+      !foldedTokens.includes(t.term)
+    )
+      continue;
+    (matchedTerms.get(t.slug) ?? matchedTerms.set(t.slug, new Set()).get(t.slug)!).add(t.term);
     const prior = best.get(t.slug);
     const better =
       !prior ||
@@ -229,7 +351,7 @@ export function recognizeSkills(
       (VIA_RANK[t.via] === VIA_RANK[prior.via] && t.len > prior.len);
     if (better) {
       const word = originalWordFor(originalTokens, foldedTokens, t.term);
-      best.set(t.slug, { via: t.via, len: t.len, matchedText: word ?? t.term });
+      best.set(t.slug, { via: t.via, len: t.len, matchedText: word ?? t.term, term: t.term });
     }
   }
 
@@ -271,6 +393,43 @@ export function recognizeSkills(
   // because a power tool was named (e.g. "naudojau elektrinius įrankius").
   if (best.has("electrical-install") && isPowerToolOnlyElectricalContext(folded)) {
     best.delete("electrical-install");
+  }
+
+  // Workplace guard: drop a warehouse-operations suggestion that exists only
+  // because the work happened IN a warehouse (e.g. "malowałem ściany w hali
+  // magazynowej").
+  // Only a FIRM other trade explains the work — a low-confidence fuzzy hit
+  // ("pakket" ≈ "parket") never takes a warehouse worker's skill away.
+  // A cooking reading resting only on a kitchen PLACE word is itself a place,
+  // not a trade, so it never removes warehouse work ("Stored kitchen supplies
+  // in the warehouse"); the kitchen guard below then judges it (Codex P2 on
+  // #3798: no circular suppression).
+  const cookingTerms = [...(matchedTerms.get("cooking") ?? [])];
+  const placeOnlyCooking =
+    best.has("cooking") && cookingTerms.length > 0 && cookingTerms.every((t) => KITCHEN_PLACE_TERMS.has(t));
+  const firm = [...best.entries()]
+    .filter(([slug, b]) => b.via !== "fuzzy" && !(slug === "cooking" && placeOnlyCooking))
+    .map(([slug]) => slug);
+  if (best.has("warehouse-operations") && isWarehousePlaceOnlyContext(folded, firm)) {
+    best.delete("warehouse-operations");
+  }
+
+  // Kitchen-place guard (see isKitchenPlaceOnlyCooking). It runs AFTER the
+  // other context guards, so a reading they removed (flooring dropped by the
+  // cleaning guard) never counts as a competing trade, and only a skill that
+  // establishes a trade counts — not a transferable one like teamwork
+  // (Codex P2 on #3774).
+  if (best.has("cooking")) {
+    const firmOthers = [...best.entries()]
+      .filter(([slug, b]) => slug !== "cooking" && b.via !== "fuzzy")
+      .map(([slug]) => slug)
+      .filter((slug) => {
+        const group = classifySkillSlug(slug);
+        return group === "specific" || group === "profession";
+      });
+    if (isKitchenPlaceOnlyCooking(folded, matchedTerms.get("cooking") ?? [], firmOthers)) {
+      best.delete("cooking");
+    }
   }
 
   const list: RecognizedSkill[] = [...best.entries()].map(([slug, b]) => ({

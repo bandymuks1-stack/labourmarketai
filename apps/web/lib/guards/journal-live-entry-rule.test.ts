@@ -114,6 +114,8 @@ describe("trust-signals — the number that reaches the Verified CV", () => {
         b.eq = () => b;
         b.is = () => b;
         b.limit = () => b;
+        b.order = () => b;
+        b.range = () => Promise.resolve({ data: null, error: { message: "boom" }, count: null });
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         b.then = (ok: any) =>
           Promise.resolve({ data: null, error: { message: "boom" }, count: null }).then(ok);
@@ -239,9 +241,6 @@ const SEES_EVERY_ROW: Record<string, string> = {
   // row they are about to change.
   "lib/journal/journal-write-core.ts":
     "append/correct path — it writes the very rows the rule later filters",
-  "lib/journal/confirm-actions.ts": "writer path; its presented count uses the helper",
-  "lib/journal/review-actions.ts":
-    "writer — records a manager's review against one entry addressed by id",
   "lib/journal/journal-entry-skills-actions.ts": "writer — links skills to a specific entry",
   "lib/journal/skill-pipeline.ts": "ownership lookup of one entry by id before writing",
 

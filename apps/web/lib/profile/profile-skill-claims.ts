@@ -19,6 +19,7 @@ import { createClient } from "@/lib/supabase/server";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import {
+  cleanClaimLabel,
   extractProfileSkillClaims,
   normalizeClaimLabel,
   type SkillClaimSuggestion,
@@ -36,7 +37,6 @@ export type ProfileSkillClaimRow = {
   updated_at: string;
 };
 
-const MAX_LABEL_LEN = 80;
 const MAX_CLAIMS_PER_SAVE = 12;
 
 function table(supabase: SupabaseClient) {
@@ -48,10 +48,6 @@ function table(supabase: SupabaseClient) {
       from: (name: string) => ReturnType<SupabaseClient["from"]>;
     }
   ).from("profile_skill_claims");
-}
-
-function cleanLabel(input: string): string {
-  return input.trim().replace(/\s+/g, " ").slice(0, MAX_LABEL_LEN);
 }
 
 /**
@@ -106,7 +102,7 @@ export async function saveProfileSkillClaims(
   if (!user) throw new Error("Not authenticated");
 
   const cleaned = labels
-    .map(cleanLabel)
+    .map(cleanClaimLabel)
     .filter((l) => l.length > 0)
     .slice(0, MAX_CLAIMS_PER_SAVE);
   if (cleaned.length === 0) return listProfileSkillClaims();

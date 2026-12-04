@@ -9,6 +9,15 @@ import {
   ServiceOfferingsSection,
   type ServiceOfferingsLabels,
 } from "@/components/app/service-offerings-section";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
+import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/services", "serviceOfferings.pageTitle");
+
 
 /**
  * Services — provider-owned service offerings (W8 Phase 1). Authenticated
@@ -35,8 +44,23 @@ export default async function ServicesPage({
 
   const t = await getTranslations("serviceOfferings");
   const result = await listOwnServiceOfferings();
-  const needsMigration = result.kind === "needs-migration";
+  // A failed read degrades to the same calm "not available" state as an
+  // unapplied migration — never to "you have no offerings" (audit 2026-10-16).
+  const needsMigration = result.kind === "needs-migration" || result.kind === "unavailable";
   const rows = result.kind === "ok" ? result.rows : [];
+  const closedSupported = result.kind === "ok" && result.closedSupported === true;
+  // "What we offer" is where a provider (an agency, a subcontractor) looks
+  // for work to offer on: the open needs it may offer ITSELF against are the
+  // same form the People door carries, for the same authority (owner/admin;
+  // the database re-checks). A person without an organization sees no form.
+  const employerCtx = await resolveEmployerCompanyContext();
+  const canOfferOrganization =
+    employerCtx.kind === "ok" &&
+    projectOrganizationAuthority({
+      role: employerCtx.role,
+      isCreator: employerCtx.isCreator,
+      invitationDelegate: employerCtx.invitationDelegate,
+    }).canManageInvitations;
 
   const labels: ServiceOfferingsLabels = {
     title: t("title"),
@@ -54,45 +78,39 @@ export default async function ServicesPage({
     formCountryLabel: t("form.countryLabel"),
     formCountryPlaceholder: t("form.countryPlaceholder"),
     formRemoteLabel: t("form.remoteLabel"),
+    formPublicLabel: t("form.publicLabel"),
+    formPublicHint: t("form.publicHint"),
+    publicAudience: t("publicAudience"),
+    memberAudience: t("memberAudience"),
     formRateLabel: t("form.rateLabel"),
-    formRatePlaceholder: t("form.ratePlaceholder"),
     formRateHint: t("form.rateHint"),
     save: t("save"),
     saving: t("saving"),
     cancel: t("cancel"),
     edit: t("edit"),
-    remove: t("remove"),
-    activate: t("activate"),
-    pause: t("pause"),
     errorTitleRequired: t("errorTitleRequired"),
     errorCountry: t("errorCountry"),
     errorGeneric: t("errorGeneric"),
+    errorHasRequests: t("errorHasRequests"),
     remoteBadge: t("remoteBadge"),
-    status: {
-      draft: t("status.draft"),
-      active: t("status.active"),
-      paused: t("status.paused"),
-    },
-    discoverability: {
-      draft: t("discoverability.draft"),
-      active: t("discoverability.active"),
-      paused: t("discoverability.paused"),
-    },
   };
 
   return (
     <div className="flex flex-col gap-4" data-testid="services-page">
       <header className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-bold tracking-tightest text-text-primary">
-          {t("pageTitle")}
-        </h1>
+        <PageTitle>{t("pageTitle")}</PageTitle>
         <p className="text-sm leading-relaxed text-text-secondary">{t("pageLead")}</p>
       </header>
       <ServiceOfferingsSection
         initialRows={rows}
         needsMigration={needsMigration}
+        closedSupported={closedSupported}
+        publicSearchSupported={result.kind === "ok" && result.publicSearchSupported === true}
         labels={labels}
       />
+      {canOfferOrganization && employerCtx.kind === "ok" ? (
+        <TeamDemandOfferForm teamId={employerCtx.organizationId} memberCount={0} kind="organization" />
+      ) : null}
       {/* Cross-link to the other half of the loop — where requests for these
           services arrive and are answered. Quiet, secondary affordance. */}
       <Link

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { timesheetNoticeHref } from "@/lib/planning/timesheets-navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
   TIMESHEET_REOPEN_NOTE_MAX,
@@ -58,11 +59,11 @@ const UUID_RX =
 const LOCALE_RX = /^[a-z]{2}$/;
 const DAY_RX = /^\d{4}-\d{2}-\d{2}$/;
 
-type FormContext = { locale: string };
+type FormContext = { locale: string; formData: FormData };
 
 function readContext(formData: FormData): FormContext {
   const rawLocale = String(formData.get("locale") ?? "lt");
-  return { locale: LOCALE_RX.test(rawLocale) ? rawLocale : "lt" };
+  return { locale: LOCALE_RX.test(rawLocale) ? rawLocale : "lt", formData };
 }
 
 const SUCCESS_NOTICES: readonly TimesheetNotice[] = [
@@ -79,7 +80,7 @@ function finish(ctx: FormContext, notice: TimesheetNotice): never {
   if ((SUCCESS_NOTICES as readonly string[]).includes(notice)) {
     revalidatePath("/", "layout");
   }
-  redirect(`/${ctx.locale}/dashboard/planning?ts=${notice}#timesheets`);
+  redirect(`/${ctx.locale}${timesheetNoticeHref(notice, ctx.formData)}`);
 }
 
 function noticeForRpcError(error: { code?: string }): TimesheetNotice {
@@ -179,12 +180,13 @@ export async function submitTimesheetAction(formData: FormData): Promise<void> {
   // honest-degradation seam. No template → no submit, clearly said.
   const defRes = await asAny(supabase)
     .from("workflow_definitions")
-    .select("id, workflow_definition_versions(id, published_at)")
+    .select("id, workflow_definition_versions!inner(id, published_at)")
     .eq("organization_id", sheet.organization_id)
     .eq("context_entity_type", "timesheet")
     .eq("is_active", true)
     .order("created_at", { ascending: false })
-    .limit(5);
+    .not("workflow_definition_versions.published_at", "is", null)
+    .limit(1);
   if (defRes.error) {
     finish(
       ctx,
@@ -244,7 +246,7 @@ export async function submitTimesheetAction(formData: FormData): Promise<void> {
           p_instance_id: instanceId,
           p_reason: "timesheet submit failed",
         })
-        .catch(() => undefined);
+        .then(() => undefined, () => undefined);
     }
     if (submitRes.error) finish(ctx, noticeForRpcError(submitRes.error));
     finish(ctx, timesheetNoticeForOutcome(String(submitOutcome ?? "error")));
@@ -341,12 +343,13 @@ export async function installTimesheetApprovalPackAction(
   // answer honestly.
   const defRes = await asAny(supabase)
     .from("workflow_definitions")
-    .select("id, workflow_definition_versions(id, published_at)")
+    .select("id, workflow_definition_versions!inner(id, published_at)")
     .eq("organization_id", organizationId)
     .eq("context_entity_type", "timesheet")
     .eq("is_active", true)
     .order("created_at", { ascending: false })
-    .limit(5);
+    .not("workflow_definition_versions.published_at", "is", null)
+    .limit(1);
   if (defRes.error) finish(ctx, noticeForRpcError(defRes.error));
   type DefRow = {
     workflow_definition_versions: { published_at: string | null }[] | null;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * A WORKER MUST BE ABLE TO SEARCH IN THEIR OWN LANGUAGE.
@@ -18,7 +19,7 @@ import { join } from "node:path";
 
 const WEB = join(__dirname, "..", "..");
 const read = (...p: string[]) => readFileSync(join(WEB, ...p), "utf8");
-const ACTIVE_LOCALES = ["en", "lt", "ru", "nl", "de"] as const;
+const ACTIVE_LOCALES = activeLocales;
 const BOARD = ["app", "[locale]", "(marketing)", "jobs", "page.tsx"] as const;
 
 describe("the board passes the profession filter it always could have", () => {
@@ -136,8 +137,11 @@ describe("publisher text is marked with the language it is written in", () => {
       "utf8",
     );
     expect(page).toContain("preview.sourceLanguage");
-    const marked = page.match(/lang=\{sourceLang\}/g) ?? [];
-    expect(marked.length, "title, occupation and description").toBe(3);
+    expect(page).toMatch(/<p\b[^>]*lang=\{sourceLang\}[^>]*>\s*\{publicOccupation\}/);
+    expect(page).toMatch(/<p\b[^>]*lang=\{sourceLang\}[^>]*>\s*\{member\.descriptionRaw\}/);
+    // The heading can also be a localized catalogue or generic name. Its
+    // rendered text and language are exercised in public-vacancy-localization.
+    expect(page).toMatch(/<h1\b[^>]*lang=\{[^}]+\? sourceLang : undefined\}/);
   });
 
   it("OUR text is not mislabelled as the publisher's language", () => {

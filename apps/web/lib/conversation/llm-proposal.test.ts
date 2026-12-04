@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 import { conversationIntentEntry, conversationIntentInputSchema, conversationIntentOutputSchema } from "@/lib/ai/registry/agents/conversation-intent";
 import { AI_EGRESS_GRANTS, egressPermitted } from "@/lib/ai/runtime/data-egress";
@@ -62,6 +62,35 @@ describe("the proposer is confined to the product's existing intents", () => {
     // The kind is REQUIRED — a v1-shaped answer must not silently pass as an
     // action, because v1 could not tell an action from a name.
     expect(ok({ intent: "who-available", alternatives: [] })).toBe(false);
+    // MULTI-STEP (2026-10-14): an action MAY carry an ordered plan of 2–3
+    // catalogue ids with the person's own words — strict, bounded.
+    expect(ok({ kind: "action", intent: "figures", steps: [{ intent: "figures", words: "my week" }, { intent: "projects" }] })).toBe(true);
+    expect(ok({ kind: "action", intent: "figures", steps: [{ intent: "figures" }] })).toBe(false);
+    expect(ok({ kind: "action", intent: "figures", steps: [{ intent: "a" }, { intent: "b" }, { intent: "c" }, { intent: "d" }] })).toBe(false);
+    expect(ok({ kind: "action", intent: "figures", steps: [{ intent: "figures", run: true }, { intent: "projects" }] })).toBe(false);
+  });
+
+  it("EMPTY IS ABSENT: null fields and an empty plan are 'not given', nothing else widens (Cloudflare Gemma 4, 2026-11-22)", () => {
+    // Verbatim replies from @cf/google/gemma-4-26b-a4b-it to ONE real
+    // production request; three failed the strict schema before this change.
+    const replies = [
+      '{"suggestion":true,"agent":"conversation_intent","confidence":"medium","evidence_refs":[],"missing_information":["work","order","company"],"needs_human_review":false,"blocked_claims":[],"data":{"kind":"action","intent":"offer-capacity","alternatives":["offer-value"],"steps":[]}}',
+      '{"suggestion":true,"agent":"conversation_intent","confidence":"medium","evidence_refs":[],"missing_information":["project","order","company"],"needs_human_review":false,"blocked_claims":[],"data":{"kind":"action","intent":"offer-capacity","alternatives":["offer-value"],"reference":null}}',
+      '{"suggestion":true,"agent":"conversation_intent","confidence":"medium","evidence_refs":[],"missing_information":["order","company"],"needs_human_review":false,"blocked_claims":[],"data":{"kind":"action","intent":"offer-capacity","alternatives":["offer-value"],"reference":"[[0]] tik [[1]] užsakymu iš [[2]]","steps":[]}}',
+      '{"suggestion":true,"agent":"conversation_intent","confidence":"high","evidence_refs":[],"missing_information":["skill","order","company"],"needs_human_review":false,"blocked_claims":[],"data":{"kind":"question","reference":"[[0]] [[1]] [[2]]"}}',
+    ];
+    for (const r of replies) expect(conversationIntentOutputSchema.safeParse(JSON.parse(r)).success, r).toBe(true);
+
+    const base = { suggestion: true, agent: "conversation_intent", confidence: "high", evidence_refs: [], missing_information: [], needs_human_review: false, blocked_claims: [] };
+    const ok = (data: unknown) => conversationIntentOutputSchema.safeParse({ ...base, data }).success;
+    expect(ok({ kind: "unsupported", intent: null, alternatives: null, reference: null, steps: null })).toBe(true);
+    expect(ok({ kind: "action", intent: "figures", steps: [] })).toBe(true);
+    // Still strict where it matters.
+    expect(ok({ kind: "action", intent: "figures", steps: [{ intent: "figures" }] })).toBe(false);
+    expect(ok({ kind: "action", intent: "", steps: [] })).toBe(false);
+    expect(ok({ kind: "question", reference: "" })).toBe(false);
+    expect(ok({ kind: "action", intent: "figures", answer: null })).toBe(false);
+    expect(ok({ kind: null })).toBe(false);
   });
 
   it("the server action re-validates against the registry, needs a signed-in user, is rate-limited, and never writes or dispatches", () => {
@@ -121,7 +150,8 @@ describe("the runtime side: one task, one grant, least privilege", () => {
   it("the grant table holds exactly the owner's dated, sourced, task-scoped Gemini grant", () => {
     // 2026-09-17 (RED-2): a second Gemini row exists for `translate_message`;
     // it is pinned in lib/guards/ai-data-egress.test.ts. THIS row is unchanged.
-    expect(AI_EGRESS_GRANTS).toHaveLength(2);
+    // 2026-11-22: a third row, Cloudflare for this same task (free-tier-chain.test.ts).
+    expect(AI_EGRESS_GRANTS).toHaveLength(3);
     const g = AI_EGRESS_GRANTS[0];
     expect(g.provider).toBe("gemini");
     expect(g.maxSensitivity).toBe("SENSITIVE_FREE_TEXT");
@@ -132,6 +162,12 @@ describe("the runtime side: one task, one grant, least privilege", () => {
   });
 
   it("the grant opens the gate for THAT task only — every other personal task stays refused for Gemini", () => {
+    // Pinned with the paid-tier confirmation set; the closed default is pinned
+    // in lib/guards/ai-data-egress.test.ts (owner 2026-10-15).
+    process.env.AI_GEMINI_PAID_TIER_CONFIRMED = "1";
+    onTestFinished(() => {
+      delete process.env.AI_GEMINI_PAID_TIER_CONFIRMED;
+    });
     expect(egressPermitted(GEMINI, "SENSITIVE_FREE_TEXT", AI_EGRESS_GRANTS, "propose_conversation_intent").permitted).toBe(true);
     expect(egressPermitted(GEMINI, "PERSONAL", AI_EGRESS_GRANTS, "extract_cv").permitted).toBe(false);
     expect(egressPermitted(GEMINI, "PERSONAL", AI_EGRESS_GRANTS, "normalize_work_scope").permitted).toBe(false);
@@ -169,7 +205,8 @@ describe("the chat: deterministic first, the proposer only for unknown, the same
     expect(goalAt).toBeLessThan(propose);
     // The window grew with the widening: the answer is now a switch over the
     // typed union rather than one ternary.
-    const flow = CHAT.slice(propose - 2600, propose + 2200);
+    // Widened again 2026-10-14 for the `plan` case (multi-step).
+    const flow = CHAT.slice(propose - 2600, propose + 3600);
     expect(flow).toContain('if (intent !== "unknown") {');
     expect(flow).toContain("dispatchIntent(intent, handlers, withTyping, fallback)");
     // THE WIDENING (2026-09-10): the answer is a typed union, so a message
@@ -183,6 +220,11 @@ describe("the chat: deterministic first, the proposer only for unknown, the same
     expect(flow).toContain('case "question":');
     expect(flow).toContain("handleQuestion(res.text, res.reference)");
     expect(flow).toContain('case "clarification":');
+    // MULTI-STEP (2026-10-14): a plan runs its FIRST step through the same
+    // dispatchIntent and offers the rest as ordered taps — never all at once.
+    expect(flow).toContain('case "plan":');
+    expect(flow).toContain("dispatchIntent(res.steps[0].intent, handlers, withTyping, fallback)");
+    expect(flow).toContain("run: (step) => dispatchIntent(step, handlers, withTyping, fallback)");
     // Anything else still lands on the honest existing fallback.
     expect(flow).toContain('dispatchIntent("unknown", handlers, withTyping, fallback)');
     // never a second router, never a model call from the client

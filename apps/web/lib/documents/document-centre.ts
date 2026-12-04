@@ -1,6 +1,6 @@
 import "server-only";
 
-import { COUNTED_ONCE_READ_CAP, countedOnceTotal } from "@/lib/journal/counted-once-count";
+import { countedOnceTotal, readCountedRows } from "@/lib/journal/counted-once-count";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
@@ -115,16 +115,19 @@ async function getOwnWorkerId(
 async function readVerificationByDocument(
   supabase: SupabaseClient,
   workerId: string,
+  documentId?: string,
 ): Promise<ReadonlyMap<
   string,
   { verification: DocumentVerificationState; verifiedAt: string | null }
 > | null> {
   try {
-    const { data, error } = await asAny(supabase)
+    const query = asAny(supabase)
       .from("worker_documents")
       .select("id, verification, verified_at")
-      .eq("worker_id", workerId)
-      .limit(DOC_CENTRE_VERIFICATION_READ_LIMIT);
+      .eq("worker_id", workerId);
+    const { data, error } = documentId
+      ? await query.eq("id", documentId).limit(1)
+      : await query.limit(DOC_CENTRE_VERIFICATION_READ_LIMIT);
     if (error) return null; // 42703 column absent, or any other failure
     const map = new Map<
       string,
@@ -197,15 +200,17 @@ async function readOwnJournalProofCounts(
 ): Promise<WorkProofSummary> {
   try {
     const [entriesRes, photosRes] = await Promise.all([
-      asAny(supabase)
-        .from("journal_entries")
-        // id + correction_of so a corrected-and-resubmitted entry counts ONCE
-        // (counted-once-count.ts) — a head count cannot de-duplicate.
-        .select("id, correction_of")
-        .eq("worker_id", workerId)
-        .is("deleted_at", null)
-        .is("superseded_by", null)
-        .limit(COUNTED_ONCE_READ_CAP),
+      readCountedRows(() =>
+        asAny(supabase)
+          .from("journal_entries")
+          // id + correction_of so a corrected-and-resubmitted entry counts ONCE
+          // (counted-once-count.ts) — a head count cannot de-duplicate.
+          .select("id, correction_of")
+          .eq("worker_id", workerId)
+          .is("deleted_at", null)
+          .is("superseded_by", null)
+          .order("id", { ascending: true }),
+      ),
       asAny(supabase)
         .from("journal_entry_photos")
         .select("id, journal_entries!inner(worker_id, deleted_at, superseded_by)", {
@@ -230,14 +235,14 @@ async function readOwnJournalProofCounts(
 }
 
 /** Compose the worker view. Every source degrades independently. */
-export async function getWorkerDocumentCentre(): Promise<WorkerDocumentCentre> {
+export async function getWorkerDocumentCentre(documentId?: string): Promise<WorkerDocumentCentre> {
   const supabase = await createClient();
   const [readiness, workerId] = await Promise.all([
-    listMyDocuments(),
+    documentId ? listMyDocuments(documentId) : listMyDocuments(),
     getOwnWorkerId(supabase),
   ]);
 
-  const workProof = workerId
+  const workProof = workerId && !documentId
     ? await readOwnJournalProofCounts(supabase, workerId)
     : NO_COUNTS;
 
@@ -251,7 +256,7 @@ export async function getWorkerDocumentCentre(): Promise<WorkerDocumentCentre> {
 
   const verification =
     workerId !== null
-      ? await readVerificationByDocument(supabase, workerId)
+      ? await readVerificationByDocument(supabase, workerId, documentId)
       : null;
 
   // History (append-only events) is read ONLY to tell revoked from rejected;

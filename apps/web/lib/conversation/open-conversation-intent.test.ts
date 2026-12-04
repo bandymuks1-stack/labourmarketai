@@ -50,7 +50,9 @@ describe("'write to / open a conversation with <person>' opens the one conversat
 describe("the chat has no message logic of its own", () => {
   it("resolves who through the conversation door, opens through it, and only navigates", () => {
     expect(CHAT).toMatch(/from "@\/lib\/communication\/chat-open-conversation"/);
-    expect(CHAT).toMatch(/findConversationPeople\(sentence\)/);
+    // The sentence itself, plus (2026-11-22) whether it named nobody, so the
+    // door lists the person's own counterparts to choose from.
+    expect(CHAT).toMatch(/findConversationPeople\(sentence, \{ listWhenUnnamed: isBareContactRequest\(sentence\) \}\)/);
     expect(CHAT).toMatch(/openConversationWith\(\{/);
     const block = CHAT.slice(
       CHAT.indexOf("const openConversationTarget = useCallback("),
@@ -69,7 +71,10 @@ describe("the employer brief counts the company's unread, not the person's whole
   it("uses the organization-scoped unread read", () => {
     const brief = readFileSync(join(WEB, "lib", "conversation", "opening-brief.ts"), "utf8");
     const employer = brief.slice(brief.indexOf("export async function loadEmployerOpeningBrief"));
-    expect(employer).toMatch(/getUnreadConversationIdsForOrganization\(ctx\.companyId\)/);
+    // The ORGANIZATION id: every filter in organization-scope.ts is organization_id
+    // (2026-10-20: the companies.id passed before matched nothing — the count was always 0).
+    expect(employer).toMatch(/getUnreadConversationIdsForOrganization\(ctx\.organizationId\)/);
+    expect(employer).not.toMatch(/getUnreadConversationIdsForOrganization\(ctx\.companyId\)/);
     expect(employer).not.toMatch(/getUnreadConversationCount\(\)/);
   });
 });

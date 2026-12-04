@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isCanonicallyRedirected } from "./canonical-redirects";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * Agency Direction A guard (owner decision, 2026-07-05).
@@ -66,7 +67,8 @@ describe("staffing-agency mode is a typed view on the company room", () => {
     // detour is unnecessary here.
     // The three actions are the organization's doors (IA 2026-09-16).
     expect(companyPage).toMatch(/\/dashboard\/company\/people#company-team/);
-    expect(companyPage).toMatch(/\/dashboard\/company\/needs#demand-intake/);
+    // "Offer workers" opens the needs page in OFFER mode (button = action).
+    expect(companyPage).toMatch(/\/dashboard\/company\/needs\?audience=offer#demand-intake/);
     expect(companyPage).toMatch(/\/dashboard\/company\/scouting/);
   });
 
@@ -80,6 +82,12 @@ describe("staffing-agency mode is a typed view on the company room", () => {
     );
     const agencyImports =
       companyPage.match(/@\/lib\/agency\/[a-z-]+/g) ?? [];
+    // This is the canonical bridge's placement-aware predicate, shared with
+    // the attention count. Only its named pure import serves this pane.
+    const bridgeModel = companyPage.match(/import\s+([^;]+?)\s+from "@\/lib\/agency\/bridge-model"/g);
+    expect(bridgeModel).toEqual(['import { sharedNeedsAwaitingWorker } from "@/lib/agency/bridge-model"']);
+    expect(companyPage).toMatch(/const awaitingOfferIds = awaitingOfferOnly\s*\? new Set\(sharedNeedsAwaitingWorker\(bridgeShared, bridgeProgress, delegatedPlacements\)/);
+    expect(companyPage).toMatch(/visibleShared[\s\S]*?row\.status !== "closed" && row\.status !== "draft" && awaitingOfferIds\.delete\(row\.requestId\)/);
     for (const imp of agencyImports) {
       expect([
         "@/lib/agency/clients",
@@ -87,6 +95,7 @@ describe("staffing-agency mode is a typed view on the company room", () => {
         "@/lib/agency/clients-actions",
         // real two-subject bridge (issue #859) — read service imported by the page
         "@/lib/agency/bridge-read",
+        "@/lib/agency/bridge-model",
         // the agency's delegated demand + placement lifecycle (owner 2026-09-28)
         "@/lib/agency/delegation-read",
       ]).toContain(imp);
@@ -137,7 +146,7 @@ describe("route-truth-map ratchet honoured", () => {
 });
 
 describe("agency-mode copy: present (en/lt/ru), honest, no old terminology", () => {
-  for (const locale of ["en", "lt", "ru"] as const) {
+  for (const locale of activeLocales) {
     const json = JSON.parse(read(`messages/${locale}.json`)) as {
       roleDashboards?: { company?: { agencyMode?: Record<string, unknown> } };
     };

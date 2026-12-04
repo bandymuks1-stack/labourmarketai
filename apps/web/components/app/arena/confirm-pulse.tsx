@@ -1,10 +1,17 @@
 import { getTranslations } from "next-intl/server";
 import { ClipboardCheck, CheckCircle2 } from "lucide-react";
 
+import { getActiveOrganizationContext } from "@/lib/company/active-organization";
 import { Link } from "@/lib/i18n/navigation";
+import { loadOrganizationApprovals } from "@/lib/company/organization-today-view";
+import { quickConfirmEntryView } from "@/lib/journal/quick-confirm-model";
 import { countReviewablePendingEntries } from "@/lib/journal/reviewable-count";
 import { countCounterpartyToDecide } from "@/lib/journal/counterparty-to-decide-count";
+import { QuickConfirmQueue } from "@/components/app/quick-confirm-queue";
 import { CountUp } from "@/components/app/today/count-up";
+import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
+import { membersWithoutReviewHref, organizationQueueHref, ownUnconfirmedJournalHref, REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 
 /**
  * ARENA confirm pulse (TASK 07 slice 2) — the S3.5 one-tap confirm queue
@@ -15,76 +22,53 @@ import { CountUp } from "@/components/app/today/count-up";
  * (DESIGN_SOUL §2 — Kito žingsnio + Ramybės testai).
  */
 export async function ConfirmPulse() {
-  const pending = await countReviewablePendingEntries();
   // A DIFFERENT job (decision 0018): entries submitted to the caller as a
-  // client. Its own line and label - never added to the employer count.
-  const clientToDecide = await countCounterpartyToDecide();
-  const t = await getTranslations("projects.pulse");
+  // client. Its own line and label - never added to the employer count. The
+  // two queues are independent reads, so they are asked together (perf
+  // 2026-10-23), each keeping its own unknown-is-not-zero answer.
+  const [pending, clientToDecide, t, context] = await Promise.all([
+    countReviewablePendingEntries(),
+    countCounterpartyToDecide(),
+    getTranslations("projects.pulse"),
+    getActiveOrganizationContext(),
+  ]);
 
   return (
     <section
       className="card-border glow-hover flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 p-5"
       data-testid="arena-confirm-pulse"
     >
-      {pending === null ? (
-        // UNKNOWN IS NOT ZERO (SEP-7): a failed queue read is never the calm
-        // "nothing waits" state - it says it could not be read.
-        <>
-          <ClipboardCheck className="h-5 w-5 shrink-0 text-text-muted" aria-hidden />
-          <span
-            className="min-w-0 flex-1 text-sm leading-relaxed text-text-secondary"
-            data-testid="confirm-pulse-unread"
-          >
-            {t("unreadable")}
-          </span>
-          <Link
-            href={"/dashboard/inbox/quick" as "/dashboard"}
-            data-testid="confirm-pulse-cta"
-            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-md border border-ink-500 px-4 py-2.5 text-sm font-medium text-text-secondary transition-colors duration-fast hover:bg-ink-700 sm:w-auto sm:justify-start"
-          >
-            {t("zeroCta")} →
-          </Link>
-        </>
-      ) : pending > 0 ? (
-        <>
-          <span className="flex items-center gap-3">
-            <ClipboardCheck className="h-6 w-6 shrink-0 text-state-warning" aria-hidden />
-            <CountUp
-              text={String(pending)}
-              className="font-mono text-3xl font-bold tracking-tightest text-text-primary"
-            />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-display text-base font-semibold text-text-primary">
-              {t("pendingTitle", { n: pending })}
+      <Link
+        href={organizationQueueHref(context.activeOrganizationId) as "/dashboard"}
+        prefetch={false}
+        data-testid="confirm-pulse-cta"
+        className="group flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-3 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue"
+      >
+        {pending !== null && pending > 0 ? (
+          <>
+            <span className="flex items-center gap-3">
+              <ClipboardCheck className="h-6 w-6 shrink-0 text-state-warning" aria-hidden />
+              <CountUp text={String(pending)} className="font-mono text-3xl font-bold tracking-tightest text-text-primary" />
             </span>
-            <span className="block text-xs leading-relaxed text-text-secondary">
-              {t("pendingBody")}
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-base font-semibold text-text-primary">{t("pendingTitle", { n: pending })}</span>
+              <span className="block text-xs leading-relaxed text-text-secondary">{t("pendingBody")}</span>
             </span>
-          </span>
-          <Link
-            href={"/dashboard/inbox/quick" as "/dashboard"}
-            data-testid="confirm-pulse-cta"
-            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-md bg-gradient-cta px-5 py-3 text-sm font-semibold text-text-on-brand transition-transform duration-fast ease-out hover:-translate-y-0.5 sm:w-auto sm:justify-start"
-          >
-            {t("cta")} →
-          </Link>
-        </>
-      ) : (
-        <>
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-state-success" aria-hidden />
-          <span className="min-w-0 flex-1 text-sm leading-relaxed text-text-secondary">
-            {t("zero")}
-          </span>
-          <Link
-            href={"/dashboard/inbox/quick" as "/dashboard"}
-            data-testid="confirm-pulse-cta"
-            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-md border border-ink-500 px-4 py-2.5 text-sm font-medium text-text-secondary transition-colors duration-fast hover:bg-ink-700 sm:w-auto sm:justify-start"
-          >
-            {t("zeroCta")} →
-          </Link>
-        </>
-      )}
+            <span className="rounded-md bg-gradient-cta px-5 py-3 text-sm font-semibold text-text-on-brand">{t("cta")} →</span>
+          </>
+        ) : (
+          <>
+            {pending === null
+              ? <ClipboardCheck className="h-5 w-5 shrink-0 text-text-muted" aria-hidden />
+              : <CheckCircle2 className="h-5 w-5 shrink-0 text-state-success" aria-hidden />}
+            <span className="min-w-0 flex-1 text-sm leading-relaxed text-text-secondary"
+              data-testid={pending === null ? "confirm-pulse-unread" : undefined}>
+              {pending === null ? t("unreadable") : t("zero")}
+            </span>
+            <span className="text-sm font-medium text-brand-blue group-hover:underline">{t("zeroCta")} →</span>
+          </>
+        )}
+      </Link>
       {clientToDecide !== null && clientToDecide > 0 ? (
         <Link
           href={"/dashboard/inbox/counterparty" as "/dashboard"}
@@ -98,5 +82,105 @@ export async function ConfirmPulse() {
         </Link>
       ) : null}
     </section>
+  );
+}
+
+const ON_THE_CARD = 3;
+
+/**
+ * WORK WAITING FOR APPROVAL, on the organization's first screen (owner P0 2026-11-07:
+ * a director could not find how to approve hours). The oldest entries are approved
+ * right here, on the same cards and through the same writes as the quick queue, whose
+ * RPCs decide who may approve. The rest are one tap away. When nothing waits, the card
+ * says why, including the two reasons that look like a missing feature.
+ */
+export async function OrganizationApprovalsCard() {
+  // The one approvals view model (ORG-6): the today view shows the same count of the
+  // same rows. The active organization is already resolved by the layout.
+  const context = await getActiveOrganizationContext();
+  const [{ approvals: view }, clientToDecide, t, tToday, tPulse, tSkill, tUnit] = await Promise.all([
+    loadOrganizationApprovals({ organizationId: context.activeOrganizationId, exceptions: false }),
+    countCounterpartyToDecide(),
+    getTranslations("companyModel.approvals"),
+    getTranslations("companyModel.today"),
+    getTranslations("projects.pulse"),
+    getTranslations("skillNames"),
+    getTranslations("productivityUnits"),
+  ]);
+  const reason = view.reason;
+  const waiting = view.waiting ?? 0;
+  const queueHref = organizationQueueHref(context.activeOrganizationId) as "/dashboard";
+  const entries = view.cards.slice(0, ON_THE_CARD).map((e) => quickConfirmEntryView(e, tSkill, tUnit));
+  const lineLink = "inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline";
+
+  return (
+    <Card className="flex flex-col gap-3" data-testid="organization-approvals" data-state={view.state}>
+      {view.state !== "not-reviewer" && <h3 className="font-display text-base font-semibold text-text-primary" data-testid="organization-approvals-title">
+        <Link href={queueHref} prefetch={false} className="flex min-h-11 items-center justify-between gap-2 rounded-md hover:underline">
+        {view.waiting === null ? t("titleUnknown") : t("title", { n: waiting })}
+          <span aria-hidden>→</span>
+        </Link>
+      </h3>}
+      {view.state === "not-reviewer" ? (
+        <Notice testId="organization-approvals-not-reviewer"
+          title={<h3 data-testid="organization-approvals-title">{tToday("reviewTitle")}</h3>}
+          destination={{ href: REVIEW_ACCESS_HELP, label: tToday("reviewHelp"), testId: "approval-notice-link" }}>
+          {tToday("notReviewer")}
+        </Notice>
+      ) : view.state === "unreadable" ? (
+        <>
+          <p className="text-sm leading-relaxed text-text-secondary" data-testid="organization-approvals-unread">
+            {tPulse("unreadable")}
+          </p>
+          <Link href={queueHref} className={lineLink}>
+            {tPulse("zeroCta")} →
+          </Link>
+        </>
+      ) : (
+        <>
+          {/* Stays mounted when the last entry is approved, so its receipt survives. */}
+          <QuickConfirmQueue
+            entries={entries}
+            todays={[]}
+            exceptions={{}}
+            // Nothing waits: the title already says "0" (decisions 0032 and
+            // 0034 — no sentence that repeats or explains it).
+            empty={false}
+          />
+          {waiting > entries.length ? (
+            <Link href={queueHref} className={lineLink} data-testid="organization-approvals-all">
+              {t("seeAll", { n: waiting })} →
+            </Link>
+          ) : null}
+        </>
+      )}
+      {reason.noEmployees && view.state === "empty" ? (
+        <Link href={"/dashboard/company/people" as "/dashboard"} className={`${lineLink} inline-flex min-h-11 items-center`} data-testid="organization-approvals-people">
+          {t("people")} →
+        </Link>
+      ) : null}
+      {view.state !== "not-reviewer" && reason.reviewOff ? (
+        <Link href={membersWithoutReviewHref(context.activeOrganizationId, "off") as "/dashboard"} prefetch={false}
+          className="flex min-h-11 flex-col justify-center gap-1 rounded-md hover:underline" data-testid="organization-approvals-review-off">
+          <span className="text-sm leading-relaxed text-text-secondary">
+            {t("reviewOff", { off: reason.reviewOff.reviewOff, total: reason.reviewOff.total })}
+          </span>
+          <span className="text-sm font-medium text-brand-blue" data-testid="organization-approvals-enable">
+            {t("enable")} →
+          </span>
+        </Link>
+      ) : null}
+      {reason.ownUnconfirmed > 0 && context.activeOrganizationId ? (
+        <Link href={ownUnconfirmedJournalHref(context.activeOrganizationId) as "/dashboard"} prefetch={false}
+          className="flex min-h-11 items-center text-sm leading-relaxed text-brand-blue hover:underline" data-testid="organization-approvals-own">
+          {t(reason.otherReviewer === true ? "own" : reason.otherReviewer === false ? "ownAlone" : "ownUnknown", { n: reason.ownUnconfirmed })}
+        </Link>
+      ) : null}
+      {clientToDecide !== null && clientToDecide > 0 ? (
+        <Link href={"/dashboard/inbox/counterparty" as "/dashboard"} className={lineLink} data-testid="organization-approvals-client">
+          {tPulse("clientTitle", { n: clientToDecide })} →
+        </Link>
+      ) : null}
+    </Card>
   );
 }

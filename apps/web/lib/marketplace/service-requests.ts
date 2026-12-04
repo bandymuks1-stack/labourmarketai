@@ -109,7 +109,7 @@ export async function listDiscoverableOfferings(
   let query = asAny(ctx.supabase)
     .from("service_offerings")
     .select(
-      "id, title, description, category_slug, location_country, remote, rate_text, provider_id, created_at",
+      "id, title, description, category_slug, location_country, remote, rate_text, created_at",
     )
     .eq("status", "active")
     .neq("provider_id", ctx.userId);
@@ -119,7 +119,7 @@ export async function listDiscoverableOfferings(
     .limit(DISCOVERY_READ_LIMIT);
   if (error) {
     if (isAbsent(error)) return { kind: "needs-migration" };
-    return { kind: "ok", rows: [] };
+    return { kind: "unavailable" };
   }
   const rows: DiscoverableOfferingRow[] = ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     id: String(r.id),
@@ -129,7 +129,6 @@ export async function listDiscoverableOfferings(
     locationCountry: (r.location_country as string | null) ?? null,
     remote: r.remote === true,
     rateText: (r.rate_text as string | null) ?? null,
-    providerId: String(r.provider_id ?? ""),
     createdAt: String(r.created_at ?? ""),
   }));
   // QA-labelled rows never reach real people (owner order 2026-10-01): discovery
@@ -142,7 +141,7 @@ export async function listDiscoverableOfferings(
 }
 
 /** The caller's own outgoing requests (buyer status view). */
-export async function listOutgoingRequests(): Promise<OutgoingListResult> {
+async function readOutgoingRequests(): Promise<OutgoingListResult> {
   const ctx = await uid();
   if (!ctx) return { kind: "not-authed" };
   const { data, error } = await asAny(ctx.supabase)
@@ -154,7 +153,8 @@ export async function listOutgoingRequests(): Promise<OutgoingListResult> {
     .order("created_at", { ascending: false });
   if (error) {
     if (isAbsent(error)) return { kind: "needs-migration" };
-    return { kind: "ok", rows: [] };
+    console.error("[service-requests] outgoing read failed:", error.code ?? "unknown");
+    return { kind: "error" };
   }
   const rows: OutgoingRequestRow[] = ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     id: String(r.id),
@@ -170,7 +170,7 @@ export async function listOutgoingRequests(): Promise<OutgoingListResult> {
 }
 
 /** Requests addressed to the caller's offerings (provider inbox). */
-export async function listIncomingRequests(): Promise<IncomingListResult> {
+async function readIncomingRequests(): Promise<IncomingListResult> {
   const ctx = await uid();
   if (!ctx) return { kind: "not-authed" };
   const { data, error } = await asAny(ctx.supabase)
@@ -182,7 +182,8 @@ export async function listIncomingRequests(): Promise<IncomingListResult> {
     .order("created_at", { ascending: false });
   if (error) {
     if (isAbsent(error)) return { kind: "needs-migration" };
-    return { kind: "ok", rows: [] };
+    console.error("[service-requests] incoming read failed:", error.code ?? "unknown");
+    return { kind: "error" };
   }
   const baseRows = ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     id: String(r.id),
@@ -377,4 +378,41 @@ export async function markServiceRequestsSeen(): Promise<void> {
   } catch {
     // rollout-safe: absent RPC / transient error → no-op
   }
+}
+
+/**
+ * Request-scoped (React `cache`), the same pattern as `listMyBookings`: the
+ * notification spine's pending count and its "new since seen" count both read
+ * the provider inbox on EVERY dashboard page, and each read is two round trips
+ * (the rows + the requester-identity RPC). Production 2026-10-15: the pooled
+ * PostgREST connections queue, so a duplicate read costs every other read on
+ * the page. A new navigation always re-reads.
+ */
+const readIncomingOnce = cache(readIncomingRequests);
+const readOutgoingOnce = cache(readOutgoingRequests);
+
+/** The caller's own outgoing requests (buyer status view). */
+export async function listOutgoingRequests(): Promise<OutgoingListResult> {
+  return readOutgoingOnce();
+}
+
+/** Requests addressed to the caller's offerings (provider inbox). */
+export async function listIncomingRequests(): Promise<IncomingListResult> {
+  return readIncomingOnce();
+}
+
+/** Only the accepting provider can use a request to prepare a proposal. */
+export async function getAcceptedServiceRequestForProposal(
+  requestId: string,
+): Promise<{ id: string; offeringTitle: string | null } | null> {
+  const ctx = await uid();
+  if (!ctx) return null;
+  const { data, error } = await asAny(ctx.supabase)
+    .from("service_offering_requests")
+    .select("id, service_offerings(title)")
+    .eq("id", requestId)
+    .eq("provider_id", ctx.userId)
+    .eq("status", "accepted")
+    .maybeSingle();
+  return error || !data ? null : { id: data.id, offeringTitle: offeringTitle(data) };
 }

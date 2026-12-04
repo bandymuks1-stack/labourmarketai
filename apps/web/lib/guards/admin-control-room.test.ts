@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * Admin Owner/Operations Control Room guard (admin-control-room-map-visual-v1).
@@ -22,21 +23,20 @@ const ROOT = join(__dirname, "..", "..");
 const read = (rel: string): string => readFileSync(join(ROOT, rel), "utf8");
 const page = read("app/[locale]/dashboard/admin/page.tsx");
 
-describe("admin home is a grouped control room, not a flat tile grid", () => {
-  it("opens with what waits for an operator decision, then the grouped control areas", () => {
+describe("admin console keeps its overview and groups addressable", () => {
+  it("keeps the platform summary and decisions on the overview view", () => {
     // Owner directive 2026-09-16: the KPI band is gone — a number lives on
     // the queue it counts, and the platform's size is one sentence.
     expect(page).toMatch(/data-testid="admin-attention"/);
     expect(page).toMatch(/data-testid="admin-platform-summary"/);
     expect(page).not.toMatch(/data-testid="admin-overview-kpis"/);
-    expect(page).toMatch(/data-testid="admin-control-areas"/);
-    // The old flat hub of equal chips is gone.
+    expect(page).toMatch(/testId="admin-control-areas"/);
+    expect(page).toMatch(/testId="admin-area-functions"/);
     expect(page).not.toMatch(/data-testid="admin-tools-hub"/);
   });
 
   it("groups surfaces by real operational purpose", () => {
-    // The control areas render `data-testid={`admin-area-${g.key}`}` from a
-    // groups array; assert each purpose-group key is defined.
+    // The directory keeps the named purpose groups.
     expect(page).toMatch(/admin-area-/);
     for (const g of [
       "companies",
@@ -85,7 +85,7 @@ describe("admin control-area links all resolve to real pages (no dead links)", (
       const rel = join(
         "app",
         "[locale]",
-        href.replace(/^\//, ""),
+        new URL(href, "https://example.test").pathname.slice(1),
         "page.tsx",
       );
       expect(existsSync(join(ROOT, rel)), `missing page for ${href}`).toBe(true);
@@ -119,7 +119,7 @@ describe("admin-visible operational copy carries no internal sprint/build jargon
     /миграц/i,
   ];
 
-  for (const loc of ["en", "lt", "ru"] as const) {
+  for (const loc of activeLocales) {
     const msg = JSON.parse(read(`messages/${loc}.json`));
     for (const ns of OPERATIONAL_NS) {
       if (!msg[ns]) continue;

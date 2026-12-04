@@ -33,6 +33,8 @@ import {
   type VacancyFieldOrigin,
 } from "./vacancy-contract";
 
+import { isPublisherOccupationOutsideCatalogue } from "./publisher-occupation-conflicts";
+
 export interface VacancyCategorizationInput {
   readonly titleRaw: string;
   readonly descriptionRaw: string;
@@ -84,8 +86,15 @@ export function categorizeVacancy(
   //    systematic mistags from exactly this — hundreds of nurse/retail ads
   //    tagged cook or driver by their body text. A title is short and, when
   //    it names a profession, names THIS ad's profession.
+  //    Not when the publisher's label names an occupation the catalogue
+  //    positively knows it lacks (production 2026-10-26: "Systemadministratör"
+  //    ads titled "Administratör" fell back to office_administrator, one to
+  //    receptionist). The publisher already said what the job is; a title
+  //    guess would contradict it.
+  const knownOutside =
+    fromOccupation === null && isPublisherOccupationOutsideCatalogue(occupation);
   const fromTitle =
-    fromOccupation ?? (title.length > 0 ? detectNeedProfession(title) : null);
+    fromOccupation ?? (!knownOutside && title.length > 0 ? detectNeedProfession(title) : null);
   const professionSlug = fromTitle;
 
   // 3. The shared derivation over the ad's own words — for SKILLS only.

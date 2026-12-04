@@ -1,7 +1,9 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
+import { countryDisplayName } from "@/lib/location/country-model";
 import type { CredentialValidityState } from "@/lib/documents/credential-validity";
 
 import { Link } from "@/lib/i18n/navigation";
+import { getSessionProfile } from "@/lib/auth/session-profile";
 import { createClient } from "@/lib/supabase/server";
 import { readMyPreferredCountries } from "@/lib/documents/my-countries";
 import {
@@ -10,6 +12,7 @@ import {
 } from "@/lib/config/documents";
 import {
   computeCountryReadiness,
+  documentReadinessScope,
   type DerivedDocumentStatus,
 } from "@/lib/documents/readiness";
 import { unmatchableRequirementRows } from "@/lib/country-readiness/requirement-rows";
@@ -26,6 +29,7 @@ import {
   inventoryHref,
   parseInventoryFilters,
   type DocumentVerificationState,
+  type CentreDocumentRow,
 } from "@/lib/documents/document-centre-model";
 import { WorkerDocumentVerifyRequestButton } from "@/components/app/worker-document-verify-request-button";
 import { WorkerDocumentFileSlot } from "@/components/app/worker-document-file-slot";
@@ -34,7 +38,10 @@ import { DocumentAckInbox } from "@/components/app/document-ack-inbox";
 import { OrgDocumentsRegister } from "@/components/app/org-documents-register";
 import { TrainingRegister } from "@/components/app/training-register";
 import { OwnRecognitionsBlock } from "@/components/app/own-recognitions-block";
-import { getWorkerDocumentFiles } from "@/lib/documents/document-files";
+import { getWorkerDocumentFiles, type WorkerDocumentFilesResult } from "@/lib/documents/document-files";
+import { parseDocumentNoticeTarget } from "@/lib/documents/document-notice-target";
+import { recordRecoveryNotice } from "@/components/app/access-refusal-notice";
+import { PageBack } from "@/components/app/premium/page-back";
 import { parseOrgRegisterFilters } from "@/lib/documents/document-file-model";
 import { getDocsConsent } from "@/lib/documents/consent-actions";
 import { DocsConsentToggle } from "@/components/app/docs-consent-toggle";
@@ -46,6 +53,12 @@ import {
   type WorkerCountryReadinessStatus,
 } from "@/lib/readiness/worker-readiness";
 import type { Role } from "@/lib/auth/actions";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/documents", "documents.title");
+
 
 /**
  * "Mano dokumentai" — the document & work-proof centre (control room PR H,
@@ -184,6 +197,9 @@ export default async function WorkerDocumentsPage({
     type?: string;
     status?: string;
     docNotice?: string;
+    ack?: string;
+    workerDocument?: string;
+    orgDocument?: string;
     /* Org register (delta v1) filter axes — searchParams only, no route. */
     regStatus?: string;
     regDirection?: string;
@@ -202,10 +218,6 @@ export default async function WorkerDocumentsPage({
   const t = await getTranslations("documents");
   const tc = await getTranslations("documentCentre");
   const tf = await getTranslations("documentFiles");
-  // Reused, not duplicated: the requirement explanations already live in
-  // the countryReadiness namespace, keyed by the requirement's own
-  // explanationKey, in every locale that has the matrix.
-  const tcr = await getTranslations("countryReadiness");
 
   // Role branch (page-level active_role read, the overview's pattern): org
   // sessions get the consent-gated aggregate view — a worker document row
@@ -214,17 +226,62 @@ export default async function WorkerDocumentsPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  let activeRole: Role | null = null;
-  if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("active_role")
-      .eq("id", user.id)
-      .single();
-    activeRole = (profile?.active_role as Role | null) ?? null;
-  }
+  // The layout already read this row through the ONE request-cached reader;
+  // re-reading it here was one more serial round trip per page view.
+  const activeRole: Role | null = user
+    ? (((await getSessionProfile()).profile?.active_role as Role | null) ?? null)
+    : null;
 
   const sp = await searchParams;
+
+  const target = parseDocumentNoticeTarget(sp);
+  if (target) {
+    const title = target.kind === "document_acknowledgement"
+      ? tf("ackInbox.title")
+      : target.kind === "org_document"
+        ? (await getTranslations("orgDocuments"))("title")
+        : t("list.title");
+    const organizationRole = activeRole !== null && ORG_ROLES.has(activeRole);
+    const id = user ? target.id : null;
+    let panel;
+    if (id && target.kind === "document_acknowledgement") {
+      panel = <DocumentAckInbox locale={locale} ackId={id} />;
+    } else if (id && target.kind === "org_document" && organizationRole) {
+      panel = <OrgDocumentsRegister locale={locale} documentId={id} />;
+    } else if (id && target.kind === "worker_document" && !organizationRole) {
+      const { inventory } = await getWorkerDocumentCentre(id);
+      if (inventory.kind === "error") panel = await recordRecoveryNotice("read-failed", t("error"));
+      if (inventory.kind === "needs-migration" || inventory.kind === "disabled") {
+        panel = await recordRecoveryNotice("not-ready", t("needsMigration"));
+      }
+      const document = inventory.kind === "ok" ? inventory.documents.find((row) => row.id === id) : null;
+      if (inventory.kind === "ok" && document) {
+        const fileState = await getWorkerDocumentFiles([id], { focused: true });
+        panel = (
+          <ul className="flex flex-col gap-2">
+            <WorkerDocumentInventoryRow d={document} locale={locale} t={t} tc={tc}
+              verificationAvailable={inventory.verificationAvailable} fileState={fileState} />
+          </ul>
+        );
+      }
+    }
+
+    return (
+      <div className="flex flex-col gap-4" data-testid="documents-notice-target">
+        <header className="flex flex-col gap-2">
+          <PageBack href="/dashboard/documents" prefetch={false}>{t("title")}</PageBack>
+          <PageTitle>{title}</PageTitle>
+        </header>
+        <DocNoticeBanner notice={sp.docNotice} tf={tf} />
+        {panel ?? await recordRecoveryNotice("unavailable")}
+      </div>
+    );
+  }
+
+  // Reused, not duplicated: the requirement explanations already live in
+  // the countryReadiness namespace, keyed by the requirement's own
+  // explanationKey, in every locale that has the matrix.
+  const tcr = await getTranslations("countryReadiness");
 
   if (activeRole && ORG_ROLES.has(activeRole)) {
     const org = await getOrgDocumentCentre();
@@ -323,9 +380,15 @@ export default async function WorkerDocumentsPage({
   // constant so the disabled branch issues exactly the queries it issued
   // before (today the constant is `true`, so that arm is unreachable; guarding
   // it keeps this change semantics-preserving if it is ever flipped).
-  const [centre, docsConsent] = await Promise.all([
+  //
+  // The person's preferred countries (below) depend only on the session too,
+  // so they start in the same batch instead of as a further serial stage.
+  const [centre, docsConsent, myCountries] = await Promise.all([
     getWorkerDocumentCentre(),
     DOCUMENTS_READINESS_ENABLED ? getDocsConsent() : Promise.resolve(null),
+    DOCUMENTS_READINESS_ENABLED && user
+      ? readMyPreferredCountries(user.id)
+      : Promise.resolve([] as string[]),
   ]);
 
   if (!DOCUMENTS_READINESS_ENABLED) {
@@ -359,7 +422,7 @@ export default async function WorkerDocumentsPage({
   // (workers.preferred_countries, owner-scoped by RLS) lead the chip row. It
   // only orders the chips and selects nothing: a preference is not a right
   // to work, and the checklist still appears only after the person picks.
-  const myCountries = user ? await readMyPreferredCountries(user.id) : [];
+  // (Read in the batch above.)
   const orderedCountries = [
     ...DOCUMENT_COUNTRIES.filter((c) => myCountries.includes(c)),
     ...DOCUMENT_COUNTRIES.filter((c) => !myCountries.includes(c)),
@@ -570,99 +633,8 @@ export default async function WorkerDocumentsPage({
             ) : (
               <ul className="flex flex-col gap-2">
                 {visibleDocuments.map((d) => (
-                  <li
-                    key={d.id}
-                    className="card-border glow-hover rise-in flex flex-wrap items-center justify-between gap-2 p-3"
-                    data-status={d.derivedStatus}
-                  >
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <span className="text-sm font-semibold text-text-primary">
-                        {t(`types.${d.documentTypeSlug}` as never)}
-                        {d.country ? ` · ${d.country}` : ""}
-                      </span>
-                      {d.validUntil ? (
-                        <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                          {t("fields.validUntil")}: {d.validUntil}
-                        </span>
-                      ) : null}
-                      {/* Train E1: the reviewer's decision date is a fact of
-                          the history; shown as a date, never as a score. */}
-                      {d.verifiedAt ? (
-                        <span
-                          className="font-mono text-meta uppercase tracking-label text-text-muted"
-                          data-testid="doc-centre-reviewed-on"
-                        >
-                          {tc("validity.reviewedOn", { date: d.verifiedAt.slice(0, 10) })}
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {/* Train E1 — CURRENT validity, derived by the pure rule
-                          (lib/documents/credential-validity) from the stored
-                          row + the append-only history. Rendered only when the
-                          verification axis is readable; the stored verification
-                          below stays VERBATIM next to it — current state and
-                          history are shown apart, never merged. */}
-                      {d.validity ? (
-                        <span
-                          className={`rounded-sm border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${VALIDITY_TONE[d.validity.state]}`}
-                          data-testid="doc-centre-validity"
-                          data-validity={d.validity.state}
-                        >
-                          {tc(`validity.${d.validity.state}`)}
-                        </span>
-                      ) : null}
-                      {/* Verification VERBATIM — rendered only when the axis
-                          is really readable; no claim otherwise. */}
-                      {inv.verificationAvailable && d.verification ? (
-                        <span
-                          className={`rounded-sm border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${VERIFICATION_TONE[d.verification]}`}
-                          data-testid="doc-centre-verification"
-                          data-verification={d.verification}
-                        >
-                          {tc(`verification.${d.verification}`)}
-                        </span>
-                      ) : null}
-                      <span
-                        className={`rounded-sm border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${STATUS_TONE[d.derivedStatus]}`}
-                      >
-                        {t(`status.${d.derivedStatus}` as never)}
-                      </span>
-                      {/* Worker-side "send for verification" — the first
-                          link of the approval chain (RPC 20260613100200
-                          finally gets its caller). Rendered only for
-                          eligible rows: stored ready + unverified/rejected
-                          on a readable verification axis. */}
-                      {inv.verificationAvailable && canRequestVerification(d) ? (
-                        <WorkerDocumentVerifyRequestButton
-                          locale={locale}
-                          documentId={d.id}
-                          labels={{
-                            submit: tc("verifyRequest.submit"),
-                            sent: tc("verifyRequest.sent"),
-                            notReady: tc("verifyRequest.notReady"),
-                            unavailable: tc("verifyRequest.unavailable"),
-                            error: tc("verifyRequest.error"),
-                          }}
-                        />
-                      ) : null}
-                    </div>
-                    {/* Document & Evidence Engine v1 — REAL per-document
-                        file controls, rendered ONLY when the file layer
-                        actually answered in this environment. */}
-                    {fileState.available ? (
-                      <WorkerDocumentFileSlot
-                        locale={locale}
-                        workerDocumentId={d.id}
-                        info={
-                          fileState.byDocument.get(d.id) ?? {
-                            current: null,
-                            versionCount: 0,
-                          }
-                        }
-                      />
-                    ) : null}
-                  </li>
+                  <WorkerDocumentInventoryRow key={d.id} d={d} locale={locale} t={t} tc={tc}
+                    verificationAvailable={inv.verificationAvailable} fileState={fileState} />
                 ))}
               </ul>
             )}
@@ -707,7 +679,11 @@ export default async function WorkerDocumentsPage({
               statusOptions={(["ready", "missing", "blocked"] as const).map(
                 (s) => [s, t(`status.${s}` as never)] as const,
               )}
-              countryOptions={DOCUMENT_COUNTRIES}
+              // Named, not printed as an ISO code: the same reader the chat's
+              // document form uses, falling back to the code.
+              countryOptions={DOCUMENT_COUNTRIES.map(
+                (code) => [code, countryDisplayName(code, locale) || code] as const,
+              )}
             />
           </section>
 
@@ -813,6 +789,17 @@ export default async function WorkerDocumentsPage({
                     <p className="text-meta text-text-muted">
                       {t("scopeNote")}
                     </p>
+                    {/* Base country not stated: whether this work would be a
+                        POSTING is unknown, so the posting papers are not
+                        listed as missing — and the page says why. */}
+                    {!inv.readiness.homeCountry ? (
+                      <p
+                        className="text-meta text-text-muted"
+                        data-testid="documents-posting-needs-base"
+                      >
+                        {t("country.postingNeedsBase")}
+                      </p>
+                    ) : null}
 
                     {/* REQUIREMENTS THAT APPLY AND CANNOT BE CHECKED FROM
                         DOCUMENTS. `matrixRequirementRows` keys on a document
@@ -825,9 +812,11 @@ export default async function WorkerDocumentsPage({
                         folded into the status above — this list changes no
                         count and no overall verdict. */}
                     {(() => {
+                      // The SAME scope the checklist above was built in:
+                      // posting-only rules only across a known border.
                       const unmatchable = unmatchableRequirementRows(
                         country,
-                        "worker_posted",
+                        documentReadinessScope(country, inv.readiness.homeCountry),
                       );
                       if (unmatchable.length === 0) return null;
                       return (
@@ -938,9 +927,9 @@ export default async function WorkerDocumentsPage({
       <DocsConsentToggle current={docsConsent} />
 
       {/* WAGON 9 (area 17) — Lithuanian-master jurisdiction/document
-          guidance. LT locale renders the full draft registry; other locales
-          see only the "being prepared from the Lithuanian master" notice
-          (owner correction 2026-07-05). */}
+          guidance. LT locale renders the full registry; other locales see
+          only the "available in Lithuanian only" notice (owner correction
+          2026-07-05). */}
       <LtDocumentGuidance locale={locale} />
     </div>
   );
@@ -1051,15 +1040,122 @@ function WorkProofExports({
   );
 }
 
+function WorkerDocumentInventoryRow({
+  d, locale, t, tc, verificationAvailable, fileState,
+}: {
+  d: CentreDocumentRow;
+  locale: string;
+  t: Awaited<ReturnType<typeof getTranslations>>;
+  tc: Awaited<ReturnType<typeof getTranslations>>;
+  verificationAvailable: boolean;
+  fileState: WorkerDocumentFilesResult;
+}) {
+  return (
+    <li
+      className="card-border glow-hover rise-in flex flex-wrap items-center justify-between gap-2 p-3"
+      data-testid="doc-centre-item"
+      data-type={d.documentTypeSlug}
+      data-country={d.country ?? ""}
+      data-status={d.derivedStatus}
+    >
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-sm font-semibold text-text-primary">
+          {t(`types.${d.documentTypeSlug}` as never)}
+          {d.country ? ` · ${d.country}` : ""}
+        </span>
+        {d.validUntil ? (
+          <span className="font-mono text-meta uppercase tracking-label text-text-muted">
+            {t("fields.validUntil")}: {d.validUntil}
+          </span>
+        ) : null}
+        {/* Train E1: the reviewer's decision date is a fact of
+            the history; shown as a date, never as a score. */}
+        {d.verifiedAt ? (
+          <span
+            className="font-mono text-meta uppercase tracking-label text-text-muted"
+            data-testid="doc-centre-reviewed-on"
+          >
+            {tc("validity.reviewedOn", { date: d.verifiedAt.slice(0, 10) })}
+          </span>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {/* Train E1 — CURRENT validity, derived by the pure rule
+            (lib/documents/credential-validity) from the stored
+            row + the append-only history. Rendered only when the
+            verification axis is readable; the stored verification
+            below stays VERBATIM next to it — current state and
+            history are shown apart, never merged. */}
+        {d.validity ? (
+          <span
+            className={`rounded-sm border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${VALIDITY_TONE[d.validity.state]}`}
+            data-testid="doc-centre-validity"
+            data-validity={d.validity.state}
+          >
+            {tc(`validity.${d.validity.state}`)}
+          </span>
+        ) : null}
+        {/* Verification VERBATIM — rendered only when the axis
+            is really readable; no claim otherwise. */}
+        {verificationAvailable && d.verification ? (
+          <span
+            className={`rounded-sm border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${VERIFICATION_TONE[d.verification]}`}
+            data-testid="doc-centre-verification"
+            data-verification={d.verification}
+          >
+            {tc(`verification.${d.verification}`)}
+          </span>
+        ) : null}
+        <span
+          className={`rounded-sm border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${STATUS_TONE[d.derivedStatus]}`}
+        >
+          {t(`status.${d.derivedStatus}` as never)}
+        </span>
+        {/* Worker-side "send for verification" — the first
+            link of the approval chain (RPC 20260613100200
+            finally gets its caller). Rendered only for
+            eligible rows: stored ready + unverified/rejected
+            on a readable verification axis. */}
+        {verificationAvailable && canRequestVerification(d) ? (
+          <WorkerDocumentVerifyRequestButton
+            locale={locale}
+            documentId={d.id}
+            labels={{
+              submit: tc("verifyRequest.submit"),
+              sent: tc("verifyRequest.sent"),
+              notReady: tc("verifyRequest.notReady"),
+              unavailable: tc("verifyRequest.unavailable"),
+              error: tc("verifyRequest.error"),
+            }}
+          />
+        ) : null}
+      </div>
+      {/* Document & Evidence Engine v1 — REAL per-document
+          file controls, rendered ONLY when the file layer
+          actually answered in this environment. */}
+      {fileState.available ? (
+        <WorkerDocumentFileSlot
+          locale={locale}
+          workerDocumentId={d.id}
+          info={
+            fileState.byDocument.get(d.id) ?? {
+              current: null,
+              versionCount: 0,
+            }
+          }
+        />
+      ) : null}
+    </li>
+  );
+}
+
 function Header({ t }: { t: Awaited<ReturnType<typeof getTranslations>> }) {
   return (
     <header className="flex flex-col gap-1">
-      <p className="font-mono text-meta uppercase tracking-label text-brand-orange">
+      <p className="font-mono text-meta uppercase tracking-label text-text-muted">
         {t("eyebrow")}
       </p>
-      <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
-        {t("title")}
-      </h1>
+      <PageTitle>{t("title")}</PageTitle>
       <p className="text-sm text-text-secondary">{t("subtitle")}</p>
     </header>
   );

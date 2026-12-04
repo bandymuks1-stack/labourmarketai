@@ -138,6 +138,8 @@ export const SKILL_HINTS_LT: SkillHintRow[] = [
         "кладка стен",
         "кладку стен",
         "кладкой стен",
+        "клал стен",
+        "клали стен",
         "кирпич",
       ],
     },
@@ -1470,10 +1472,24 @@ export const SKILL_HINTS_LT: SkillHintRow[] = [
       needles: [
         "blockwork",
         "block laying",
+        // EN / RU sentences the UX review of 2026-10-24 typed (row 8.2): "laid a
+        // block wall" and "клал стену из блоков" carried their hours as "kind
+        // of work not recognised" while the LT "mūrijau blokelių sieną" read.
+        "block wall",
+        "blockwall",
+        "laid a block",
+        "laid block",
+        "laying block",
+        "concrete block",
         "blokeli",
         "газоблок",
         "пеноблок",
         "клал блок",
+        "из блоков",
+        "из блока",
+        "блочную стен",
+        "кладка блок",
+        "кладку блок",
       ],
     },
     {
@@ -1984,8 +2000,10 @@ export const CONSTRUCTION_SKILL_HINT_SLUGS: ReadonlySet<string> = new Set(
 
 /** Lowercase substrings that map a free-text mention to a profession slug.
  *  RU needles ride the same rows (see SKILL_HINTS_LT note). Construction
- *  professions are one family among many — universal rows sit below them. */
-export const PROFESSION_HINTS_LT: { slug: string; needles: string[] }[] = [
+ *  professions are one family among many — universal rows sit below them.
+ *  `notWhen`: substrings that, when present, mean the row's needle is part of
+ *  ANOTHER occupation's compound — the row does not match (no guess). */
+export const PROFESSION_HINTS_LT: { slug: string; needles: string[]; notWhen?: string[] }[] = [
   // Swedish needles (2026-08-14, worker-acquisition readiness loop) target the
   // Arbetsförmedlingen OCCUPATION LABELS — a closed publisher vocabulary —
   // and were derived from the measured production label distribution, never
@@ -2180,7 +2198,42 @@ export const PROFESSION_HINTS_LT: { slug: string; needles: string[] }[] = [
       "programmerare",
     ],
   },
-  { slug: "office_administrator", needles: ["administrator", "администратор"] },
+  {
+    slug: "office_administrator",
+    needles: ["administrator", "администратор"],
+    // "administrator" inside an IT compound is a different occupation:
+    // production /lt/jobs 2026-10-25 headed NAV "Systemadministrator" ads
+    // "Biuro administratorius". The catalogue has no IT-operations
+    // profession, so these stay unrecognized rather than mislabelled.
+    notWhen: [
+      "systemadministrat",
+      "system administrat",
+      "sysadmin",
+      "systemadministratör",
+      "nettverksadministrat",
+      "netzwerkadministrat",
+      "network administrat",
+      "nätverksadministrat",
+      "netwerkbeheer",
+      "databaseadministrat",
+      "datenbankadministrat",
+      "database administrat",
+      "databasadministrat",
+      "it-administrat",
+      "it administrat",
+      "системный администратор",
+      "системного администратора",
+      "администратор баз",
+      "сетевой администратор",
+      "sistemų administrat",
+      "sistemu administrat",
+      "tinklo administrat",
+      "duomenų bazių administrat",
+      "administrator systemów",
+      "administrator sieci",
+      "administrator baz",
+    ],
+  },
   {
     slug: "gardener",
     needles: [
@@ -3148,4 +3201,30 @@ export const ACTIVITY_HINTS_EN: typeof ACTIVITY_HINTS_LT = [
     label: "Cashier / retail",
     needles: ["cashier", "store", "retail", "shop"],
   },
+];
+
+/**
+ * DECLARED TRADE FIELDS ONLY (Nonstop referral P2, 2026-12-01) — English and
+ * French trade nouns and partner codes, read ONLY where a person or a partner
+ * filled in a trade field (`resolveDeclaredProfession`), together with
+ * PROFESSION_HINTS_LT. Deliberately NOT part of PROFESSION_HINTS_LT: that
+ * lexicon also reads vacancy titles and free prose, where these substrings
+ * misfire ("tekstiler"/"ventiler" → tiler, the company "Carpenter" in a
+ * Swedish title, French "collaborer"/"élaborer" → laborer). A partner code is
+ * read with `_` folded to a space (`site_labourer` → "site labourer").
+ * Absent on purpose: scaffolder, installer, finishing worker (no registry
+ * trade; "finishing" spans plasterer, painter and tiler) and "tiler" (the
+ * partner's `tiler` is a registry code and resolves directly).
+ */
+export const DECLARED_TRADE_HINTS: { slug: string; needles: string[]; notWhen?: string[] }[] = [
+  { slug: "general_laborer", needles: ["labourer", "laborer", "groundwork"], notWhen: ["elaborer", "collaborer"] },
+  { slug: "heavy_equipment_operator", needles: ["excavator"] },
+  { slug: "carpenter", needles: ["carpenter"] },
+  { slug: "rebar_worker", needles: ["reinforcement worker", "rebar", "steel fixer"] },
+  { slug: "production_worker", needles: ["industrial worker", "factory worker", "production worker"] },
+  { slug: "electrician", needles: ["electrician", "electricien"] },
+  { slug: "welder", needles: ["welder"] },
+  { slug: "plumber", needles: ["plumber"] },
+  { slug: "drywaller", needles: ["drywall"] },
+  { slug: "roofer", needles: ["roofer"] },
 ];

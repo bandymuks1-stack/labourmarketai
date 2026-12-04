@@ -1,6 +1,7 @@
 "use client";
 
 import { asksAboutAWeek } from "@/lib/planning/week-question";
+import { projectTitleFromSentence } from "@/lib/conversation/project-title-from-sentence";
 import { cardModeFromText } from "@/lib/player-card/card-mode-from-text";
 import type { PlayerCardMode } from "@/lib/player-card/card-modes";
 import {
@@ -52,19 +53,30 @@ import {
 import { loadEducationWorkspaceForChat } from "@/lib/conversation/education-workspace";
 import { loadEducationAnswerForChat } from "@/lib/conversation/education-answers";
 import {
-  educationQuestionKind,
+  educationModeFromText,
   isEducationQuestionKind,
   type EducationQuestionKind,
 } from "@/lib/conversation/education-question";
+import { readStatedProgress, type StatedProgress } from "@/lib/conversation/progress-status-phrase";
 import { loadAgencyBridgeForChat } from "@/lib/conversation/agency-workspace";
 import { loadClientOffersForChat } from "@/lib/conversation/client-offers";
+import { openTeamOfferThreadForChat } from "@/lib/company/team-offer-conversation";
+import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
+import { listDiscoverableOfferings } from "@/lib/marketplace/service-requests";
 import { loadClientBridgeForChat } from "@/lib/conversation/client-bridge";
 import { loadDocumentFormOptionsForChat } from "@/lib/conversation/documents-form";
 import { guessDocumentType } from "@/lib/conversation/document-type-guess";
 import { readMyCvState } from "@/lib/conversation/cv-state-server";
 import { readCapabilityAnswer } from "@/lib/conversation/capability-answer-server";
 import { aiStateMessageKey, understand } from "@/lib/conversation/utterance-understanding";
-import { matchWorkspacesByName } from "@/lib/conversation/workspace-reference";
+import { asksForPersonalWorkspace, matchWorkspacesByName } from "@/lib/conversation/workspace-reference";
+import {
+  crossSpaceRequest,
+  ORGANIZATION_HISTORY_PATH,
+  PERSONAL_TARGET_PATH,
+  type CrossSpaceDecision,
+  type PersonalTarget,
+} from "@/lib/conversation/cross-space";
 import { readRenameTarget } from "@/lib/conversation/organization-rename-phrase";
 import { readRenameTargetForChat } from "@/lib/conversation/organization-rename-chat";
 import {
@@ -93,6 +105,7 @@ import {
   advanceGoal,
   classifyTurn,
   EVIDENCE_BEARING_INTENTS,
+  GOAL_BEARING_INTENTS,
   declineOutstandingOffers,
   goalSentence,
   noteOffered,
@@ -133,6 +146,7 @@ import type { AgencyChatRosterWorker } from "@/lib/conversation/agency-workspace
 import { STARTER_CAP, personStarters, type StarterChipSpec } from "@/lib/conversation/starters";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
+import { NEED_DOOR_HREF } from "@/lib/company/need-door";
 import type { BaseIdentity } from "@/lib/config/roles";
 import { useRouter } from "@/lib/i18n/navigation";
 import {
@@ -140,12 +154,15 @@ import {
   fold,
   isAvailabilityChangeRequest,
   isExplicitJournalRequest,
+  isBareContactRequest,
   prewarmIntentRouter,
 } from "@/lib/conversation/intent-router";
 import {
   dispatchIntent,
   type IntentHandlers,
+  type RoutedIntent,
 } from "@/lib/conversation/intent-registry";
+import type { PlanStep } from "@/lib/conversation/intent-plan";
 import { workspaceDisplayLabels, type WorkspaceInfo } from "@/lib/company/organization-switch";
 import { extractWorkLog, journalDraftReadiness } from "@/lib/conversation/worklog-extract";
 import { VOICE_TRANSCRIPT_DRAFT_KEY } from "@/lib/voice/constants";
@@ -177,16 +194,17 @@ import {
 import { ChatMessageReply } from "@/components/app/conversation/chat-message-reply";
 import { ChatPhotoStrip } from "@/components/app/conversation/chat-photo-strip";
 import { readRecentPhotosForChat } from "@/lib/conversation/evidence-photos";
+import { readWhatChangedForChat } from "@/lib/conversation/what-changed";
+import { ChatTraceStrip } from "@/components/app/conversation/chat-trace-strip";
 import { DiscoverabilityConsent } from "@/components/app/discoverability-consent";
 import { loadEmployerVisibilityForChat } from "@/lib/conversation/employer-visibility-chat";
 import { EMPLOYER_VISIBILITY_HREF } from "@/lib/privacy/employer-visibility";
 import { WorkerInvitationAction } from "@/components/app/conversation/worker-invitation-action";
+import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { loadCriteriaSummaryForChat, loadWorkCardPrefillForChat } from "@/lib/conversation/criteria-summary";
 import { loadProfileSummaryForChat } from "@/lib/conversation/profile-summary";
-import {
-  appendAssistantTurn,
-  loadAssistantThread,
-} from "@/lib/assistant/transcript";
+import { loadAssistantThread } from "@/lib/assistant/transcript";
+import { postTranscriptTurn } from "@/lib/assistant/transcript-client";
 import { WorldStateProvider } from "@/components/app/world-state/world-state-provider";
 import { ContextPanel } from "@/components/app/world-state/context-panel";
 import { useResultParam } from "@/components/app/workspace/use-result-param";
@@ -239,6 +257,7 @@ import { PersonalWorkspaceIntro } from "@/components/app/workspace/personal-work
 import type { PersonalWorkspaceIntro as PersonalWorkspaceIntroModel } from "@/lib/workspace/personal-workspace-intro";
 import type { PersonalWorkspaceLabels } from "@/lib/workspace/personal-workspace-labels";
 import { personCalendarDay } from "@/lib/time/person-calendar-day";
+import { assistantJournalDay, GOAL_ACROSS_PAGES_KEY, GOAL_ACROSS_PAGES_TTL_MS } from "@/lib/journal/assistant-day";
 
 /* The work-log card opens only after a log-work sentence. It is the one path
  * on Home into the browser Supabase client (photo upload) and its zod schemas
@@ -271,28 +290,31 @@ function PersonalWorkspaceIntroStream({
   return <PersonalWorkspaceIntro intro={intro} labels={labels} onAction={onAction} />;
 }
 
+/** The S2 block's place while its slow readiness read streams (home CLS P0,
+ *  2026-10-26). It used to be `fallback={null}`: the block (a compact card,
+ *  ~250–300 px) then appeared out of nothing above the greeting and pushed
+ *  the greeting and the centred composer down. The page hands a payload ONLY
+ *  when the block can render at all (`personalIntroMayShow`, decided from
+ *  facts it already holds), so this reservation is drawn only where a block
+ *  is genuinely coming — never a placeholder for something that cannot. */
+function PersonalWorkspaceIntroPending() {
+  return (
+    <div
+      aria-hidden
+      data-testid="personal-workspace-intro-pending"
+      className="min-h-64 rounded-card border border-ink-600/70 bg-ink-800/40 p-4"
+    >
+      <SkeletonText lines={4} />
+    </div>
+  );
+}
+
 /**
  * An e-mail address the person already typed in the sentence ("pakviesk
  * klientą jonas@imone.lt"). Chat-first rule: never ask for a fact the sentence
  * already carries — it pre-fills the ONE field and the person only confirms.
  * Shape gate only; the canonical validators stay authoritative server-side.
  */
-/** Which of the institution's commands a "programmes" sentence asks for —
- *  create / cohort / assign, else a plain list. Folded, five locales. */
-function educationModeFromText(text: string): "list" | "create" | "cohort" | "assign" | EducationQuestionKind {
-  const q = (text ?? "").toLowerCase();
-  // Window 6 (lane C): a lecturer's QUESTION about students (outcomes, who
-  // fits, what skills are missing, where to do practice) is answered from the
-  // institution's real reads — never routed to the owner's own worker answer.
-  const question = educationQuestionKind(q);
-  if (question) return question;
-  if (/priskir|assign|zuweis|toewijz|назнач|zapisz/.test(q)) return "assign";
-  const creates = /sukur|kurti|prid[eė]|nauj|create|new|add|erstell|anleg|maak|nieuw|создать|создай|нов/.test(q);
-  if (creates && /grup|kohort|cohort|groep|gruppe|групп|поток|когорт/.test(q)) return "cohort";
-  if (creates) return "create";
-  return "list";
-}
-
 function extractEmail(sentence: string): string | null {
   const m = sentence.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
   return m ? m[0].toLowerCase() : null;
@@ -561,6 +583,14 @@ export type ChatLabels = {
   offerAccepted: string;
   offerDeclined: string;
   offerDecisionFailed: string;
+  teamOffersIntro: string;
+  teamOfferStatusAgreed: string;
+  chipTeamOfferAgree: string;
+  chipTeamOfferThread: string;
+  chipOfferOurs: string;
+  teamOfferAgreed: string;
+  teamOfferDeclined: string;
+  teamOfferThreadFailed: string;
   documentAddIntro: string;
   documentAddDone: string;
   documentAddUnavailable: string;
@@ -687,6 +717,7 @@ export type ChatLabels = {
   eduCohortCreated: string;
   eduAssignNoCohort: string;
   eduAssignNoLearners: string;
+  eduMembersNotForRole: string;
   eduAssignDone: string;
   eduNotInstitution: string;
   eduUnavailable: string;
@@ -833,6 +864,18 @@ function daysUntil(iso: string): number {
  */
 /** Session-storage slot carrying the sentence that needed another workspace. */
 const CONTINUE_AFTER_SWITCH_KEY = "lm.chat.continueAfterSwitch";
+/** Where a goal waits while the chat is unmounted by a page switch, and for how long. */
+// GOAL_ACROSS_PAGES_KEY / _TTL_MS live in lib/journal/assistant-day.ts: the
+// header's journal button reads the same kept goal (one-tap journal).
+/** Requests only an organisation can answer, carried across a workspace
+ *  switch even when no goal is running (see `goalContinuation`). */
+const CONTINUES_ACROSS_SWITCH: ReadonlySet<ConversationIntent> = new Set<ConversationIntent>([
+  "candidates",
+  "find-workers",
+  "offer-team",
+  "offer-capacity",
+  "find-partners",
+]);
 
 function referrerIsOurOwnDoor(): boolean {
   try {
@@ -866,6 +909,8 @@ export function ConversationChat({
   mobile = false,
   personalIntroPayload = null,
   openingContext = null,
+  openingNavigation,
+  openingContextWide = false,
   accessNotice = null,
   countryLabels,
   agencyWorkspace = false,
@@ -914,6 +959,11 @@ export function ConversationChat({
    *  home stays ONE conversation for every identity. When present it wins
    *  over the S2 payload — the page hands only one of the two. */
   openingContext?: ReactNode;
+  /** Role-aware action cards for homes whose own opening does not include them. */
+  openingNavigation?: ReactNode;
+  /** The opening context is a full working home that uses the desktop width
+   *  (the worker's four regions) rather than a chat-width block. */
+  openingContextWide?: boolean;
   /** One line explaining why this home is the screen the person got, when a
    *  role gate sent them here. Server-resolved and already localized, so the
    *  internal `needs_<role>_role` token never crosses into the client bundle.
@@ -1058,6 +1108,8 @@ export function ConversationChat({
   /** AI-workspace copy (W4) — explanations, workflow answers, chip labels. */
   const tAi = useTranslations("workspace.ai");
   const tRelationships = useTranslations("relationshipTypes");
+  const tInvitePage = useTranslations("network.invitePage");
+  const tMarket = useTranslations("marketplace");
   /** The AI's hand on World State, published by the bridge inside the provider. */
   const worldRef = useRef<AiWorldStateHandle | null>(null);
   const auth = useAuthOptional();
@@ -1186,20 +1238,47 @@ export function ConversationChat({
    * through the hash-chaining RPC. Fire-and-forget: a failed append never
    * blocks the visible conversation and never fabricates a success.
    */
-  const transcriptRef = useRef<{ conversationId: string | null; enabled: boolean }>({
+  // ONE ordered chain for every transcript write (production walk 2026-10-12):
+  // turns typed before the thread finished loading used to be dropped, and a
+  // question and its answer appended concurrently before the first
+  // conversation existed could open TWO threads. The chain starts with the
+  // load, so early turns wait for it, and each append waits for the previous
+  // one, so the first append creates the thread and the rest reuse it.
+  const transcriptRef = useRef<{ conversationId: string | null; enabled: boolean; chain: Promise<void> }>({
     conversationId: null,
     enabled: false,
+    chain: Promise.resolve(),
   });
+  // MULTI-STEP PLAN (owner 2026-10-14 §4): the steps still to run, in order,
+  // with the handlers of the sentence that produced them. Each next step runs
+  // only when the person taps it — a human in the loop for every step.
+  const planRef = useRef<{
+    steps: readonly PlanStep[];
+    total: number;
+    run: (intent: RoutedIntent) => void;
+  } | null>(null);
   // The router compiles its patterns on first use; build them in idle slices
   // once the conversation is on screen so the first sentence finds them ready.
   useEffect(() => prewarmIntentRouter(), []);
   useEffect(() => {
     if (script) return; // design preview: never touches real persistence
     let cancelled = false;
-    loadAssistantThread()
+    const loading = loadAssistantThread();
+    // The load only supplies a conversation-id HINT now; appends no longer
+    // wait for it (the server resolves the thread itself — see persistTurn).
+    loading.then(
+      (res) => {
+        if (!res.available) return;
+        if (transcriptRef.current.conversationId === null) {
+          transcriptRef.current.conversationId = res.conversationId;
+        }
+        transcriptRef.current.enabled = true;
+      },
+      () => undefined,
+    );
+    loading
       .then((res) => {
         if (cancelled || !res.available) return;
-        transcriptRef.current = { conversationId: res.conversationId, enabled: true };
         if (res.messages.length > 0) {
           // ChatGPT-style history model: earlier turns arrive as ONE collapsed
           // block above the active conversation — never an unbounded dump.
@@ -1208,6 +1287,7 @@ export function ConversationChat({
           setItems((prev) => [
             {
               id: nid(),
+              history: true,
               embed: (
                 <HistoryBlock
                   messages={restored}
@@ -1238,22 +1318,25 @@ export function ConversationChat({
 
   const persistTurn = useCallback(
     (role: "user" | "assistant", text: string) => {
-      const t = transcriptRef.current;
-      if (!t.enabled || !text.trim()) return;
-      appendAssistantTurn({
-        conversationId: t.conversationId,
-        role,
-        text,
-        language: locale,
-      })
-        .then((res) => {
-          if (res.available) transcriptRef.current.conversationId = res.conversationId;
+      if (script || !text.trim()) return;
+      const tr = transcriptRef.current;
+      // P0 2026-10-14: the append used to be a server action, and Next.js runs
+      // a page's server actions one at a time — it queued behind every other
+      // action the chat fires, so a message sent just before the person
+      // closed or left the page was never written. A keepalive fetch to the
+      // transcript route runs beside that queue and is finished by the
+      // browser even after unload. The chain still orders the appends, so a
+      // question is always written before its answer.
+      tr.chain = tr.chain
+        .then(async () => {
+          const saved = await postTranscriptTurn({ conversationId: tr.conversationId, role, text, language: locale });
+          if (saved) tr.conversationId = saved;
         })
         .catch(() => {
           /* degraded — nothing claimed */
         });
     },
-    [locale],
+    [locale, script],
   );
 
   const pushMessage = useCallback((message: ChatMessage) => {
@@ -1267,6 +1350,12 @@ export function ConversationChat({
    *  thing — prod walk 2026-09-04: "Kas turėtų jame dirbti?" and its chips
    *  sat under the open project sheet and could not be tapped. */
   const [chipsPostedAt, setChipsPostedAt] = useState<number | null>(null);
+  /** The moment the OPENING BRIEF posted its chips. Kept apart from
+   *  `chipsPostedAt`: the brief is not an answer about what the sheet shows,
+   *  so it may close a sheet that opened on its own (a pending invitation) but
+   *  never a result or selection the person asked for — sharing the stamp
+   *  collapsed every `?result=` deep link on a phone (QA 2026-10-16). */
+  const [briefChipsPostedAt, setBriefChipsPostedAt] = useState<number | null>(null);
 
   /**
    * THE ACTIVE CONVERSATION GOAL (owner P0 §1/§5, 2026-09-06).
@@ -1278,6 +1367,77 @@ export function ConversationChat({
    * visual action must not destroy the goal a sentence set.
    */
   const goalRef = useRef<ConversationGoal | null>(null);
+  /** The last sentence the router dispatched, with its intent (see `goalContinuation`). */
+  const lastRoutedRef = useRef<{ intent: ConversationIntent; text: string } | null>(null);
+
+  /**
+   * THE GOAL SURVIVES A PAGE SWITCH (owner P1 2026-11-22). Leaving home for
+   * the journal or the board unmounts this chat, and the goal lived only in
+   * `goalRef`: "Užpildyk vakarykštį darbo žurnalą", a look at the journal,
+   * back, "6 valandas" — and the six hours were filed today. The goal is kept
+   * in this TAB's session storage when the chat unmounts and taken back by the
+   * next chat of the SAME person in the SAME workspace within 30 minutes. It
+   * is the short-term conversation state only (decision 0024): the person's
+   * own words for the goal, never a fact, never sent anywhere; a different
+   * person, workspace or a stale entry is dropped, never replayed.
+   */
+  const goalOwnerKey = `${auth0?.user?.id ?? ""}:${auth0?.activeWorkspaceId ?? ""}`;
+  useEffect(() => {
+    if (!auth0?.user?.id) return;
+    try {
+      const raw = window.sessionStorage.getItem(GOAL_ACROSS_PAGES_KEY);
+      if (raw) {
+        window.sessionStorage.removeItem(GOAL_ACROSS_PAGES_KEY);
+        const kept = JSON.parse(raw) as { owner?: unknown; at?: unknown; goal?: ConversationGoal | null };
+        if (
+          kept.owner === goalOwnerKey &&
+          typeof kept.at === "number" &&
+          Date.now() - kept.at < GOAL_ACROSS_PAGES_TTL_MS &&
+          kept.goal &&
+          goalRef.current === null
+        ) {
+          goalRef.current = kept.goal;
+        }
+      }
+    } catch {
+      /* storage unavailable or malformed: start without the goal */
+    }
+    const keep = () => {
+      try {
+        if (goalRef.current) {
+          window.sessionStorage.setItem(
+            GOAL_ACROSS_PAGES_KEY,
+            JSON.stringify({ owner: goalOwnerKey, at: Date.now(), goal: goalRef.current }),
+          );
+        }
+      } catch {
+        /* storage unavailable: the goal is simply not kept */
+      }
+    };
+    // The unmount cleanup only runs on an in-app navigation. When the
+    // DOCUMENT goes — a link that loads a page, a reload, an address typed,
+    // the phone discarding the tab — React never unmounts, so the goal was
+    // lost on exactly those switches (signup-isolated PG, 2026-11-22: the
+    // six hours were filed today). `pagehide` is the one event every browser
+    // fires then; the same keep, same key, same owner check on the way back.
+    // Back from the back/forward cache this chat still holds its goal, so the
+    // kept copy is retired: a goal finished here must not be revived later.
+    const back = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      try {
+        window.sessionStorage.removeItem(GOAL_ACROSS_PAGES_KEY);
+      } catch {
+        /* storage unavailable: nothing was kept */
+      }
+    };
+    window.addEventListener("pagehide", keep);
+    window.addEventListener("pageshow", back);
+    return () => {
+      window.removeEventListener("pagehide", keep);
+      window.removeEventListener("pageshow", back);
+      keep();
+    };
+  }, [auth0?.user?.id, goalOwnerKey]);
 
   const assistant = useCallback(
     (text: string, chips?: ChoiceChip[]) => {
@@ -1393,6 +1553,47 @@ export function ConversationChat({
     [assistant, clarifyDoor],
   );
 
+  /**
+   * NEVER THE GENERIC MENU (owner order 2026-11-24, decision 0034 rule 3).
+   * An organization action asked where no workspace can do it is said as
+   * such, with the ONE door that makes it possible; a personal read asked in
+   * an organization offers the switch. The greeting's starter row is not an
+   * answer to a request.
+   */
+  const answerNeedsOrganization = useCallback(
+    () =>
+      assistant(t("needsOrganization"), [
+        { id: "link:/dashboard/start/company", label: labels.chipCreateOrganization },
+      ]),
+    [assistant, labels.chipCreateOrganization, t],
+  );
+  const answerPersonalOnly = useCallback(() => {
+    const personal = (auth?.workspaces ?? []).find((w) => w.kind === "personal");
+    assistant(
+      t("personalOnlyInCompany"),
+      personal ? [{ id: `ws:${personal.id}`, label: t("workspacePersonal") }] : undefined,
+    );
+  }, [assistant, auth?.workspaces, t]);
+
+  /**
+   * "Which state?" with the three states as the answer (Codex P2 on #3783):
+   * the question alone could not be answered — the next sentence lost the
+   * task or stage it was about. Each chip re-runs the SAME handler on the
+   * SAME sentence with the state picked; nothing is written by the question.
+   */
+  const pendingStatusRef = useRef<{ kind: "task" | "stage"; sentence: string } | null>(null);
+  const askStatus = useCallback(
+    (kind: "task" | "stage", sentence: string) => {
+      pendingStatusRef.current = { kind, sentence };
+      assistant(t(kind === "task" ? "taskStatusAsk" : "stageStatusAsk"), [
+        { id: "pstatus:in_progress", label: t("chipStatusStarted") },
+        { id: "pstatus:done", label: t("chipStatusDone") },
+        { id: "pstatus:blocked", label: t("chipStatusBlocked") },
+      ]);
+    },
+    [assistant, t],
+  );
+
   const openForm = useCallback(
     (
       // A registered action id, or a spec BUILT for this turn (the agency
@@ -1414,6 +1615,15 @@ export function ConversationChat({
         const actionId = spec.actionId;
         const isEmployer =
           actionId.startsWith("company.") || actionId.startsWith("agency.");
+        // The chat's demand intake rendered (activation audit 2026-10-26 §2):
+        // the same `demand_form_viewed` the Needs door's intake sends, with
+        // the chat as its surface — whichever chip or sentence opened it.
+        if (actionId === "company.create-demand") {
+          trackFunnel(FUNNEL_EVENTS.demandFormViewed, {
+            surface: "chat",
+            role_context: "company",
+          });
+        }
         const render = (values?: Record<string, string | boolean>) => pushEmbed(
           <InlineActionForm
             spec={spec}
@@ -1534,10 +1744,10 @@ export function ConversationChat({
         })
         .catch(() => {
           setTyping(false);
-          assistant(fallbackText, starterChips);
+          assistant(t("readFailed"));
         });
     },
-    [assistant, pushMessage, locale, searchChips, starterChips, fallbackText, tAi],
+    [assistant, pushMessage, locale, searchChips, tAi, t],
   );
 
   /**
@@ -1584,9 +1794,9 @@ export function ConversationChat({
       })
       .catch(() => {
         setTyping(false);
-        assistant(fallbackText, starterChips);
+        assistant(t("readFailed"));
       });
-  }, [assistant, searchChips, starterChips, fallbackText]);
+  }, [assistant, searchChips, t]);
 
   /**
    * "Ieškau darbo" starts a DIALOGUE, not a verdict (owner audit P0.5). The
@@ -1701,10 +1911,10 @@ export function ConversationChat({
         })
         .catch(() => {
           setTyping(false);
-          if (!opts?.quiet) assistant(fallbackText, starterChips);
+          if (!opts?.quiet) assistant(t("readFailed"));
         });
     },
-    [pushMessage, assistant, starterChips, profileChips, fallbackText, tSummary],
+    [pushMessage, assistant, starterChips, profileChips, tSummary, t],
   );
   startProfileSummaryRef.current = startProfileSummary;
 
@@ -1780,7 +1990,7 @@ export function ConversationChat({
         // The brief asks with chips like any assistant() turn, so the phone
         // sheet (auto-opened for a pending invitation) yields to it the same
         // way instead of staying over the home.
-        if (brief.chips.length > 0) setChipsPostedAt(Date.now());
+        if (brief.chips.length > 0) setBriefChipsPostedAt(Date.now());
       })
       .catch(() => {
         /* the greeting stands on its own — never a fabricated brief */
@@ -1817,9 +2027,9 @@ export function ConversationChat({
       })
       .catch(() => {
         setTyping(false);
-        assistant(fallbackText, starterChips);
+        assistant(t("readFailed"));
       });
-  }, [assistant, starterChips, fallbackText, labels.chipPrefs, labels.chipJobs]);
+  }, [assistant, starterChips, labels.chipPrefs, labels.chipJobs, t]);
 
   /**
    * THE PLAYER CARD OPENS IN THE PANEL (W3 row 1).
@@ -2195,7 +2405,9 @@ export function ConversationChat({
       .then((res) => {
         setTyping(false);
         if (res.kind === "no-company-context") {
-          assistant(labels.candidatesNoCompany);
+          // The organisations as `ws:` chips: picking one switches and the
+          // same request continues there (`goalContinuation`).
+          assistant(labels.candidatesNoCompany, workspaceChipsRef.current);
           return;
         }
         if (res.kind === "blocked") {
@@ -2315,12 +2527,13 @@ export function ConversationChat({
    * re-validates.
    */
   const performContextSwitch = useCallback(
-    (workspace: WorkspaceInfo, continueSentence?: string) => {
+    (workspace: WorkspaceInfo, continueSentence?: string, thenOpen?: string) => {
       // The chip's own label: an unnamed organization says so, never "".
       const displayName =
         workspace.kind === "personal" ? t("switchContextPersonal") : workspaceLabelOf(workspace);
       if (auth?.activeWorkspaceId === workspace.id) {
-        assistant(t("switchContextAlready", { name: displayName }));
+        if (thenOpen) router.push(thenOpen);
+        else assistant(t("switchContextAlready", { name: displayName }));
         return;
       }
       // THE SAME TASK CONTINUES ACROSS THE SWITCH (owner 2026-10-01). The
@@ -2352,6 +2565,9 @@ export function ConversationChat({
               ? t("switchContextDone", { name: displayName })
               : t("switchContextFailed"),
           );
+          // SWITCH AND OPEN (decision 0034 rule 3): the page asked for lives in
+          // the space just entered; it opens only once the server accepted.
+          if (accepted && thenOpen) router.push(thenOpen);
           if (!accepted && continueSentence) {
             try {
               window.sessionStorage.removeItem(CONTINUE_AFTER_SWITCH_KEY);
@@ -2365,8 +2581,83 @@ export function ConversationChat({
           assistant(t("switchContextFailed"));
         });
     },
-    [assistant, auth, t, workspaceLabelOf],
+    [assistant, auth, router, t, workspaceLabelOf],
   );
+
+  /**
+   * A REQUEST THAT BELONGS TO THE OTHER SPACE (decision 0034 rule 3, owner P0
+   * 2026-11-24). One short line and ONE action that switches through the
+   * same server-validated switch and opens the target; or, when it is not
+   * clear whose thing is meant, ONE question with the real options. Never the
+   * other space's generic menu (see `lib/conversation/cross-space.ts`).
+   */
+  const pendingCrossSpaceSentenceRef = useRef("");
+  const presentCrossSpace = useCallback(
+    (decision: NonNullable<CrossSpaceDecision>, sentence: string) => {
+      const workspaces = auth?.workspaces ?? [];
+      const openChip = (target: PersonalTarget): ChoiceChip =>
+        workspaces.some((w) => w.kind === "personal")
+          ? { id: `xs:${target}`, label: t(`crossSpace.open.${target}`) }
+          : { id: `link:${PERSONAL_TARGET_PATH[target]}`, label: t(`crossSpace.open.${target}`) };
+      if (decision.kind === "to-personal") {
+        assistant(t(`crossSpace.personal.${decision.target}`), [openChip(decision.target)]);
+        return;
+      }
+      if (decision.kind === "organization-history") {
+        assistant(t("crossSpace.organizationHistory"), [
+          { id: `link:${ORGANIZATION_HISTORY_PATH}`, label: t("crossSpace.openOrganizationHistory") },
+        ]);
+        return;
+      }
+      if (decision.kind === "ask-whose-cv") {
+        assistant(t("crossSpace.askWhoseCv"), [
+          openChip("cv"),
+          { id: "candidates", label: labels.chipCandidates },
+        ]);
+        return;
+      }
+      const organizations = workspaces.filter((w) => w.kind !== "personal");
+      pendingCrossSpaceSentenceRef.current = sentence;
+      if (organizations.length === 1) {
+        const name = workspaceLabelOf(organizations[0]);
+        assistant(t("crossSpace.organization", { name }), [
+          { id: `xso:${organizations[0].id}`, label: t("crossSpace.switchTo", { name }) },
+        ]);
+        return;
+      }
+      assistant(
+        t("crossSpace.whichOrganization"),
+        organizations.map((w) => ({ id: `xso:${w.id}`, label: workspaceLabelOf(w) })),
+      );
+    },
+    [assistant, auth, labels.chipCandidates, t, workspaceLabelOf],
+  );
+
+  /**
+   * THE GOAL RIDES ACROSS A WORKSPACE SWITCH (owner P1 2026-11-21).
+   *
+   * The switch remounts this chat, and the goal lived only in this instance's
+   * `goalRef`: "Man reikia penkių darbuotojų" said in the personal space,
+   * then the company picked from a chip, landed on the company's greeting with
+   * the five workers forgotten. The words that built the goal are handed to
+   * the SAME one-shot continuation `performContextSwitch` already carries for
+   * the partner request, and re-run through the one router in the new
+   * workspace — where the server-resolved context decides what they can do.
+   * Only a goal-bearing goal with words is carried; nothing is executed by
+   * the hand-off itself (a write still opens its confirm card).
+   */
+  const goalContinuation = useCallback((): string | undefined => {
+    const goal = goalRef.current;
+    if (goal && GOAL_BEARING_INTENTS.has(goal.intent) && goal.said.length > 0) {
+      return goalSentence(goal, "") || undefined;
+    }
+    // A request that only an organisation can answer, said just before the
+    // switch ("Surask kandidatus", "Noriu pasiūlyti savo komandą"): it is
+    // no running goal, but it IS what the switch is for.
+    const last = lastRoutedRef.current;
+    if (last && CONTINUES_ACROSS_SWITCH.has(last.intent)) return last.text;
+    return undefined;
+  }, []);
 
   /**
    * FIND BUSINESS PARTNERS (owner 2026-10-01) — what the company context
@@ -2375,13 +2666,41 @@ export function ConversationChat({
    * hands over those doors and builds nothing of its own.
    */
   const pendingPartnersSentenceRef = useRef("");
-  const showPartnerDoors = useCallback(() => {
+  const showPartnerDoorsOnly = useCallback(() => {
     assistant(t("findPartnersDoors"), [
       { id: "link:/dashboard/service-requests", label: t("chipPartnersServices") },
       { id: "link:/dashboard/listings", label: t("chipPartnersListings") },
       { id: "link:/dashboard/company/partners", label: t("chipPartnersRelations") },
     ]);
   }, [assistant, t]);
+  const showPartnerDoors = useCallback(() => {
+    // REAL RESULTS FIRST (owner P1 2026-11-22): "Ieškau subrangovų" answered
+    // with three doors and no provider. The active services other providers
+    // publish are read through the SAME read `service_offering.discover` and
+    // the marketplace page use (RLS: active rows of others only, QA rows
+    // hidden) and listed in their own words; the doors follow. A failed or
+    // unavailable read says nothing it does not know — the doors still come.
+    setTyping(true);
+    listDiscoverableOfferings()
+      .then((res) => {
+        setTyping(false);
+        if (res.kind !== "ok") return;
+        if (res.rows.length === 0) {
+          assistant(tMarket("discoverEmpty"));
+          return;
+        }
+        assistant(
+          [
+            tMarket("discoverHeading"),
+            ...res.rows
+              .slice(0, 5)
+              .map((r) => [`• ${r.title}`, r.locationCountry, r.rateText].filter(Boolean).join(" · ")),
+          ].join("\n"),
+        );
+      })
+      .catch(() => setTyping(false))
+      .finally(() => showPartnerDoorsOnly());
+  }, [assistant, tMarket, showPartnerDoorsOnly]);
 
   /**
    * "Noriu rasti partnerių savo verslui" — a BUSINESS request, never a job
@@ -2455,7 +2774,9 @@ export function ConversationChat({
   const startOpenConversation = useCallback(
     (sentence: string) => {
       setTyping(true);
-      findConversationPeople(sentence)
+      // Nobody named ("Padėk susisiekti"): ASK which of the person's own
+      // counterparts they mean — never open or send anything on a guess.
+      findConversationPeople(sentence, { listWhenUnnamed: isBareContactRequest(sentence) })
         .then((res) => {
           setTyping(false);
           if (res.status === "none") {
@@ -2508,14 +2829,17 @@ export function ConversationChat({
         withTyping(() => assistant(t("switchContextUnavailable")));
         return;
       }
-      const folded = fold(text);
-      // "asmenin…" / "personal" / "личн…" / "persoonlijk…" / "persönlich…"
-      // (folded: persönlich → personlich) — the personal space by name.
-      const wantsPersonal = ["asmenin", "personal", "личн", "persoonlijk", "personlich"].some(
-        (hint) => folded.includes(hint),
-      );
       const organizations = workspaces.filter(
         (w) => w.kind === "organization" && w.name.trim() !== "",
+      );
+      // "asmenin…" / "personal" / "личн…" / "persoonlijk…" / "persönlich…" /
+      // "personlig" / "privat" — the personal space by name. One reader
+      // (`asksForPersonalWorkspace`); a hint inside one of the person's own
+      // organization names is that organization, never the personal space.
+      const wantsPersonal = asksForPersonalWorkspace(
+        text,
+        fold,
+        organizations.map((w) => w.name),
       );
       let target: WorkspaceInfo | undefined = wantsPersonal
         ? workspaces.find((w) => w.kind === "personal")
@@ -3192,6 +3516,42 @@ export function ConversationChat({
     [assistant, locale, labels.offerAccepted, labels.offerDeclined, labels.offerDecisionFailed, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext],
   );
 
+  /** The receiver's answer to a brigade / company offer — the same confirmed
+   *  canonical action as the scouting page's buttons (2026-10-11). */
+  const runTeamOfferDecision = useCallback(
+    (offerId: string, decision: "accepted" | "declined") => {
+      setTyping(true);
+      const input = { offerId, decision };
+      prepareConfirmationAction("company.respond-team-offer", input)
+        .then((prep) => {
+          if (!prep.ok) {
+            setTyping(false);
+            assistant(labels.offerDecisionFailed);
+            return;
+          }
+          return dispatchWorkerAction("company.respond-team-offer", input, {
+            locale,
+            confirmationToken: prep.token,
+            expectedWorkspaceId,
+          }).then((res) => {
+            if (answeredStaleContext(res)) return;
+            setTyping(false);
+            assistant(
+              res.ok ? (decision === "accepted" ? labels.teamOfferAgreed : labels.teamOfferDeclined) : labels.offerDecisionFailed,
+              res.ok && decision === "accepted"
+                ? [{ id: `team-offer-thread:${offerId}`, label: labels.chipTeamOfferThread }]
+                : [{ id: "candidates", label: labels.chipCandidates }],
+            );
+          });
+        })
+        .catch(() => {
+          setTyping(false);
+          assistant(labels.offerDecisionFailed);
+        });
+    },
+    [assistant, locale, labels.teamOfferAgreed, labels.teamOfferDeclined, labels.offerDecisionFailed, labels.chipTeamOfferThread, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext],
+  );
+
   /**
    * MESSAGES IN THE CONVERSATION (owner audit §8.1). The chat reads the real
    * inbox (same RLS-scoped reads the messages page uses), shows only the
@@ -3226,6 +3586,9 @@ export function ConversationChat({
           locale={locale}
           title={role ? `${who} · ${role}` : who}
           subtitle={[inv.projectTitle, inv.personalMessage].filter(Boolean).join(" · ") || null}
+          reviewNoticeText={
+            showsStaffReviewNotice(inv) ? tInvitePage("reviewNotice", { organization: inv.organizationName ?? "" }) : null
+          }
           labels={{
             accept: labels.invAccept,
             later: labels.invLater,
@@ -3242,7 +3605,7 @@ export function ConversationChat({
         />,
       );
     },
-    [pushEmbed, locale, labels, tRelationships],
+    [pushEmbed, locale, labels, tRelationships, tInvitePage],
   );
 
   /**
@@ -3377,6 +3740,35 @@ export function ConversationChat({
         setTyping(false);
         // A failed read says it could not check — never that nothing is stored.
         assistant(t("photosUnavailable"), chips);
+      });
+  }, [assistant, pushEmbed, locale, labels.navJournal, t]);
+  /**
+   * "KAS PASIKEITĖ?" (Future Experience A, owner 2026-10-14) — the ONE
+   * consequence trace read back in the thread: what the person did → what
+   * changed → what it opened, worded by the same function the home uses.
+   * Honest states: `none` = the reads answered and nothing changed in the
+   * window; `unknown` / a thrown read = could not check (never "nothing").
+   */
+  const startWhatChanged = useCallback(() => {
+    setTyping(true);
+    const chips = [{ id: "link:/dashboard/journal#journal-entries", label: labels.navJournal }];
+    readWhatChangedForChat({ locale })
+      .then((res) => {
+        setTyping(false);
+        if (res.kind === "unknown") {
+          assistant(t("whatChangedUnavailable"), chips);
+          return;
+        }
+        if (res.kind === "none") {
+          assistant(res.partial ? `${t("whatChangedNone")} ${res.partial}` : t("whatChangedNone"), chips);
+          return;
+        }
+        assistant(t("whatChangedIntro", { count: res.items.length }), chips);
+        pushEmbed(<ChatTraceStrip items={res.items} partial={res.partial} />);
+      })
+      .catch(() => {
+        setTyping(false);
+        assistant(t("whatChangedUnavailable"), chips);
       });
   }, [assistant, pushEmbed, locale, labels.navJournal, t]);
   /**
@@ -3645,7 +4037,7 @@ export function ConversationChat({
                   },
           );
           assistant(
-            `${res.text}\n\n${labels.calendarHint}`,
+            res.text,
             chips.length > 0 ? chips : undefined,
           );
           // The panel holds the CURRENT visual plan while the thread keeps
@@ -3702,6 +4094,9 @@ export function ConversationChat({
         .map((w) => ({ id: `ws:${w.id}`, label: workspaceLabelOf(w) })),
     [auth?.workspaces, workspaceLabelOf],
   );
+  /** Late-bound copy for callbacks declared above this point. */
+  const workspaceChipsRef = useRef<ChoiceChip[]>([]);
+  workspaceChipsRef.current = workspaceChips;
 
   const openProposeForm = useCallback(
     (shareId: string) => {
@@ -3818,10 +4213,10 @@ export function ConversationChat({
       } else if (canActAsEmployer && workspaceChips.length > 0) {
         withTyping(() => assistant(labels.agencySwitchHint, workspaceChips));
       } else {
-        withTyping(() => assistant(fallbackText, starterChips));
+        withTyping(() => answerNeedsOrganization());
       }
     },
-    [identity, canActAsEmployer, workspaceChips, startAgencyBridge, withTyping, assistant, labels.agencySwitchHint, fallbackText, starterChips],
+    [identity, canActAsEmployer, workspaceChips, startAgencyBridge, withTyping, assistant, labels.agencySwitchHint, answerNeedsOrganization],
   );
 
   /** "Noriu pakviesti klientą" / "pakviesk darbuotoją": the ONE missing fact
@@ -3837,17 +4232,19 @@ export function ConversationChat({
         if (canActAsEmployer && workspaceChips.length > 0) {
           assistant(labels.agencySwitchHint, workspaceChips);
         } else {
-          assistant(fallbackText, starterChips);
+          answerNeedsOrganization();
         }
         return;
       }
       const city = structureValueStatement(sentence).city ?? "";
+      const title = projectTitleFromSentence(sentence) ?? "";
+      const prefill = { ...(title ? { title } : {}), ...(city ? { city } : {}) };
       assistant(labels.projectCreateIntro);
       openForm(
         "company.create-project",
         undefined,
         undefined,
-        city ? { city } : undefined,
+        title || city ? prefill : undefined,
         // PROJECT AFTER CREATION (owner contract §11 seed): the new project
         // opens in the panel — its real (empty) roster and the assignment
         // controls — so people are assigned right where the project was
@@ -3860,7 +4257,7 @@ export function ConversationChat({
         },
       );
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels.agencySwitchHint, labels.projectCreateIntro, labels.projectCreatedNext, fallbackText, starterChips, openForm],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels.agencySwitchHint, labels.projectCreateIntro, labels.projectCreatedNext, openForm, answerNeedsOrganization],
   );
 
   /** PROGRESS (§11): a stage moved to a real status — the SAME token-confirmed
@@ -3994,7 +4391,7 @@ export function ConversationChat({
     (sentence: string, picked?: { workerProfileId: string; fromProjectId: string }) => {
       if (identity !== "company") {
         if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-        else assistant(fallbackText, starterChips);
+        else answerNeedsOrganization();
         return;
       }
       setTyping(true);
@@ -4039,7 +4436,7 @@ export function ConversationChat({
           assistant(labels.projectsUnavailable);
         });
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips, t, runMoveWhatIf],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels, t, runMoveWhatIf, answerNeedsOrganization],
   );
 
   /** "Kokius kandidatus pasiūlė agentūra?" — the offers on the company's OWN
@@ -4085,7 +4482,7 @@ export function ConversationChat({
   const startClientBridge = useCallback(() => {
     if (identity !== "company") {
       if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-      else assistant(fallbackText, starterChips);
+      else answerNeedsOrganization();
       return;
     }
     setTyping(true);
@@ -4127,12 +4524,12 @@ export function ConversationChat({
           { id: "link:/dashboard/company/partners", label: labels.chipCompanyHub },
         ]);
       });
-  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips]);
+  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization]);
 
   const startClientOffers = useCallback(() => {
     if (identity !== "company") {
       if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-      else assistant(fallbackText, starterChips);
+      else answerNeedsOrganization();
       return;
     }
     if (agencyWorkspace) {
@@ -4147,24 +4544,46 @@ export function ConversationChat({
           assistant(labels.agencyUnavailable, [{ id: "candidates", label: labels.chipCandidates }]);
           return;
         }
-        if (res.offers.length === 0) {
-          assistant(labels.clientOffersNone, [{ id: "candidates", label: labels.chipCandidates }]);
+        if (res.offers.length === 0 && res.teamOffers.length === 0) {
+          assistant(labels.clientOffersNone, [
+            { id: "candidates", label: labels.chipCandidates },
+            { id: "team-offer-mine", label: labels.chipOfferOurs },
+          ]);
           return;
         }
         const lines = res.offers.map((o) => `• ${o.demandTitle} — ${o.agencyName}${o.note ? ` · ${o.note}` : ""}`);
-        assistant(
-          [labels.clientOffersIntro, ...lines].join("\n"),
-          res.offers.slice(0, 3).flatMap((o) => [
+        // Brigades / companies offered against the same needs (2026-10-11):
+        // team-level only. Agreeing is agreed in principle; "write" opens the
+        // negotiation thread with the person who made the offer.
+        const teamLines = res.teamOffers.map(
+          (o) =>
+            `• ${o.demandTitle} — ${o.teamName}${o.status === "offered" ? "" : ` · ${labels.teamOfferStatusAgreed}`}`,
+        );
+        const text = [
+          ...(lines.length > 0 ? [labels.clientOffersIntro, ...lines] : []),
+          ...(teamLines.length > 0 ? [labels.teamOffersIntro, ...teamLines] : []),
+        ].join("\n");
+        assistant(text, [
+          ...res.offers.slice(0, 3).flatMap((o) => [
             { id: `offer-accept:${o.offerId}`, label: `${labels.chipOfferAccept}: ${o.demandTitle}` },
             { id: `offer-decline:${o.offerId}`, label: `${labels.chipOfferDecline}: ${o.demandTitle}` },
           ]),
-        );
+          ...res.teamOffers.slice(0, 3).flatMap((o) => [
+            ...(o.status === "offered"
+              ? [
+                  { id: `team-offer-agree:${o.offerId}`, label: `${labels.chipTeamOfferAgree}: ${o.teamName}` },
+                  { id: `team-offer-decline:${o.offerId}`, label: `${labels.chipOfferDecline}: ${o.teamName}` },
+                ]
+              : []),
+            { id: `team-offer-thread:${o.offerId}:${o.requestId}`, label: `${labels.chipTeamOfferThread}: ${o.teamName}` },
+          ]),
+        ]);
       })
       .catch(() => {
         setTyping(false);
         assistant(labels.agencyUnavailable, [{ id: "candidates", label: labels.chipCandidates }]);
       });
-  }, [identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, fallbackText, starterChips]);
+  }, [identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, answerNeedsOrganization]);
 
   /** "Turiu naują A1 iki 2027-03" — a document RECORDED by sentence (owner
    *  contract §12/§14). The form is built from the canonical catalogues per
@@ -4363,7 +4782,7 @@ export function ConversationChat({
     (sentence: string) => {
       if (identity !== "company") {
         if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-        else assistant(fallbackText, starterChips);
+        else answerNeedsOrganization();
         return;
       }
       setTyping(true);
@@ -4401,7 +4820,7 @@ export function ConversationChat({
           assistant(labels.projectsUnavailable);
         });
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels.agencySwitchHint, labels.taskCreateIntro, labels.taskCreatedNext, labels.chipTasks, labels.projectsUnavailable, fallbackText, starterChips, openForm],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels.agencySwitchHint, labels.taskCreateIntro, labels.taskCreatedNext, labels.chipTasks, labels.projectsUnavailable, openForm, answerNeedsOrganization],
   );
 
   /** CAPACITY (§11): "kas laisvas šią savaitę?" — the company's roster against
@@ -4424,7 +4843,7 @@ export function ConversationChat({
     (sentence: string) => {
       if (identity !== "company") {
         if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-        else assistant(fallbackText, starterChips);
+        else answerNeedsOrganization();
         return;
       }
       setTyping(true);
@@ -4474,7 +4893,7 @@ export function ConversationChat({
           assistant(labels.confirmUnavailable);
         });
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization],
   );
 
   /** The confirmation writes over the ONE dispatcher (confirm = important tier,
@@ -4654,12 +5073,12 @@ export function ConversationChat({
     (sentence: string) => {
       if (identity !== "company") {
         if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-        else assistant(fallbackText, starterChips);
+        else answerNeedsOrganization();
         return;
       }
       runProjectReadiness(null, sentence);
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels.agencySwitchHint, fallbackText, starterChips, runProjectReadiness],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels.agencySwitchHint, runProjectReadiness, answerNeedsOrganization],
   );
 
   /** §14 WORK PERFORMED → RESULT: a task moved to a real status — the SAME
@@ -4715,13 +5134,17 @@ export function ConversationChat({
    *  and, for a company, its projects'): one match runs it, several ask with
    *  one chip each, none is said honestly. Both identities. */
   const startTaskStatus = useCallback(
-    (sentence: string) => {
+    (sentence: string, picked?: StatedProgress) => {
       const lower = sentence.toLowerCase();
-      const status: WorkTaskStatus = /u[zž]strig|blokuot|sustoj|blocked|stuck|blockiert|geblokkeerd|vastgelopen|заблок|застрял|zablok/.test(lower)
-        ? "blocked"
-        : /prad[eė]|prasid[eė]|start|begonnen|angefangen|начал|rozpocz/.test(lower)
-          ? "in_progress"
-          : "done";
+      // The state the sentence SAYS — never a default. A sentence that names a
+      // task and states no state ("Was ist mit der Aufgabe Malen?") writes
+      // nothing: it used to be recorded as done. The question offers the three
+      // states; a tap runs THIS handler again on the SAME sentence.
+      const status: WorkTaskStatus | null = picked ?? readStatedProgress(sentence, "task");
+      if (status === null) {
+        askStatus("task", sentence);
+        return;
+      }
       setTyping(true);
       loadOpenTasksForChat()
         .then((res) => {
@@ -4750,7 +5173,7 @@ export function ConversationChat({
           assistant(labels.taskUnavailable);
         });
     },
-    [identity, assistant, labels, runTaskStatus],
+    [identity, assistant, labels, runTaskStatus, askStatus],
   );
 
   /** "Kuris projektas rizikoje?" (§11 / §16): every live project with the SAME
@@ -4761,7 +5184,7 @@ export function ConversationChat({
   const startProjectRisk = useCallback(() => {
     if (identity !== "company") {
       if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-      else assistant(fallbackText, starterChips);
+      else answerNeedsOrganization();
       return;
     }
     setTyping(true);
@@ -4806,12 +5229,12 @@ export function ConversationChat({
         setTyping(false);
         assistant(labels.riskUnavailable, [{ id: "projects", label: labels.chipProjects }]);
       });
-  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips]);
+  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization]);
 
   const startWhoAvailable = useCallback((sentence = "") => {
     if (identity !== "company") {
       if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-      else assistant(fallbackText, starterChips);
+      else answerNeedsOrganization();
       return;
     }
     setTyping(true);
@@ -4875,24 +5298,26 @@ export function ConversationChat({
         setTyping(false);
         assistant(labels.capacityUnavailable, [{ id: "projects", label: labels.chipProjects }]);
       });
-  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips]);
+  }, [identity, canActAsEmployer, workspaceChips, assistant, labels, answerNeedsOrganization]);
 
   /** "Etapas pamatai baigtas" — the status the sentence names, resolved
    *  against the company's REAL stages: one match runs it, several ask with
    *  one chip each, none is said honestly. Company identity only. */
   const startStageStatus = useCallback(
-    (sentence: string) => {
+    (sentence: string, picked?: StatedProgress) => {
       if (identity !== "company") {
         if (canActAsEmployer && workspaceChips.length > 0) assistant(labels.agencySwitchHint, workspaceChips);
-        else assistant(fallbackText, starterChips);
+        else answerNeedsOrganization();
         return;
       }
       const lower = sentence.toLowerCase();
-      const status: StageStatus = /u[zž]strig|blokuot|sustoj|blocked|stuck|blockiert|geblokkeerd|vastgelopen|заблок|застрял/.test(lower)
-        ? "blocked"
-        : /prad[eė]|prasid[eė]|start|begonnen|angefangen|начал/.test(lower)
-          ? "in_progress"
-          : "done";
+      // The state the sentence SAYS — never a default. "Erkläre die Etappe
+      // Fundament" is a question; a stage is not marked done by one.
+      const status: StageStatus | null = picked ?? readStatedProgress(sentence, "stage");
+      if (status === null) {
+        askStatus("stage", sentence);
+        return;
+      }
       setTyping(true);
       loadCompanyStagesForChat()
         .then((res) => {
@@ -4919,7 +5344,7 @@ export function ConversationChat({
           assistant(labels.projectsUnavailable);
         });
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips, runStageStatus],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels, runStageStatus, answerNeedsOrganization, askStatus],
   );
 
   const startAgencyInvite = useCallback(
@@ -4929,7 +5354,7 @@ export function ConversationChat({
         if (canActAsEmployer && workspaceChips.length > 0) {
           assistant(labels.agencySwitchHint, workspaceChips);
         } else {
-          assistant(fallbackText, starterChips);
+          answerNeedsOrganization();
         }
         return;
       }
@@ -4968,7 +5393,7 @@ export function ConversationChat({
         },
       );
     },
-    [identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, fallbackText, starterChips, roleContextNow, openForm, agencyFollowup],
+    [identity, canActAsEmployer, workspaceChips, agencyWorkspace, assistant, labels, roleContextNow, openForm, agencyFollowup, answerNeedsOrganization],
   );
 
   /**
@@ -4998,7 +5423,7 @@ export function ConversationChat({
         if (canActAsEmployer && workspaceChips.length > 0) {
           assistant(labels.agencySwitchHint, workspaceChips);
         } else {
-          assistant(fallbackText, starterChips);
+          answerNeedsOrganization();
         }
         return;
       }
@@ -5022,7 +5447,7 @@ export function ConversationChat({
           ),
       );
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips, roleContextNow, openForm, educationFollowup],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels, roleContextNow, openForm, educationFollowup, answerNeedsOrganization],
   );
 
   const runEducationProgrammes = useCallback(
@@ -5031,7 +5456,7 @@ export function ConversationChat({
         if (canActAsEmployer && workspaceChips.length > 0) {
           assistant(labels.agencySwitchHint, workspaceChips);
         } else {
-          assistant(fallbackText, starterChips);
+          answerNeedsOrganization();
         }
         return;
       }
@@ -5056,7 +5481,7 @@ export function ConversationChat({
             }
             if (res.kind !== "ok") {
               assistant(res.line, [
-                { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
               ]);
               return;
             }
@@ -5065,7 +5490,7 @@ export function ConversationChat({
           .catch(() => {
             setTyping(false);
             assistant(labels.eduUnavailable, [
-              { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+              { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
             ]);
           });
         return;
@@ -5106,7 +5531,7 @@ export function ConversationChat({
           }
           if (res.kind !== "ok") {
             assistant(labels.eduUnavailable, [
-              { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+              { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
             ]);
             return;
           }
@@ -5136,6 +5561,14 @@ export function ConversationChat({
             );
             if (cohorts.length === 0) {
               assistant(labels.eduAssignNoCohort, [{ id: "edu:cohort", label: labels.chipCreateCohort }]);
+              return;
+            }
+            // J-12: only the institution's own owner/admin/manager changes
+            // membership — say so instead of "no learners yet".
+            if (!res.membersVisible) {
+              assistant(labels.eduMembersNotForRole, [
+                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
+              ]);
               return;
             }
             if (res.assignable.length === 0) {
@@ -5171,11 +5604,11 @@ export function ConversationChat({
         .catch(() => {
           setTyping(false);
           assistant(labels.eduUnavailable, [
-            { id: "link:/dashboard/company/education#institution-programs-title", label: labels.chipProgrammes },
+            { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
           ]);
         });
     },
-    [identity, canActAsEmployer, workspaceChips, assistant, labels, fallbackText, starterChips, openForm, educationFollowup, educationChips, roleContextNow],
+    [identity, canActAsEmployer, workspaceChips, assistant, labels, openForm, educationFollowup, educationChips, roleContextNow, answerNeedsOrganization],
   );
   const runEducationProgrammesRef = useRef(runEducationProgrammes);
   runEducationProgrammesRef.current = runEducationProgrammes;
@@ -5333,6 +5766,17 @@ export function ConversationChat({
     (chip: ChoiceChip) => {
       if (runPinChip(chip.id)) return;
       noteUsage(chip.id, chip.label);
+      // A "describe a need" door was tapped — the starter chip, the follow-up
+      // after a saved need, or the employer bridge's link to the Needs door.
+      // Same event and the same bounded surface as every other need door
+      // (`lib/company/need-door.ts`); the form's own view is counted in
+      // `openForm`.
+      if (chip.id.split("?")[0] === "f:company.create-demand" || chip.id === `link:${NEED_DOOR_HREF}`) {
+        trackFunnel(FUNNEL_EVENTS.companyDemandActionClicked, {
+          surface: "chat",
+          role_context: "company",
+        });
+      }
       // PERSONAL ACTS ARE NOT COMPANY ACTS (owner 2026-10-01). The CV, the
       // personal profile and the person's own work log belong to the PERSON;
       // in a company workspace the chip says so and offers the personal space
@@ -5351,6 +5795,25 @@ export function ConversationChat({
       // pinnable ref, so noteUsage above records nothing for it).
       if (chip.id.startsWith("attach-file:")) {
         attachChoiceRef.current(chip);
+        return;
+      }
+      // The next step of a plan the person's own sentence asked for. Runs the
+      // SAME handler that sentence would have run; a write step only opens
+      // its confirm card.
+      if (chip.id.startsWith("plan-step:")) {
+        const plan = planRef.current;
+        const next = plan?.steps[0];
+        if (!plan || !next || `plan-step:${next.intent}` !== chip.id) return;
+        user(chip.label);
+        const rest = plan.steps.slice(1);
+        planRef.current = rest.length > 0 ? { ...plan, steps: rest } : null;
+        plan.run(next.intent);
+        if (rest.length > 0) {
+          const n = plan.total - rest.length + 1;
+          assistant(t("planNextOffer"), [
+            { id: `plan-step:${rest[0].intent}`, label: rest[0].label ?? t("planStep", { n, count: plan.total }) },
+          ]);
+        }
         return;
       }
       switch (chip.id) {
@@ -5593,7 +6056,37 @@ export function ConversationChat({
             );
             if (target) {
               user(chip.label);
-              performContextSwitch(target);
+              // The goal in flight continues in the workspace picked.
+              performContextSwitch(target, goalContinuation());
+            }
+          } else if (chip.id.startsWith("xs:")) {
+            // Switch to the personal space and open the person's own thing
+            // there (decision 0034 rule 3). Only the target's NAME rides on the
+            // chip; the path comes from the fixed map, never from input.
+            const target = chip.id.slice(3) as PersonalTarget;
+            const personal = (auth?.workspaces ?? []).find((w) => w.kind === "personal");
+            const path = PERSONAL_TARGET_PATH[target];
+            if (personal && path) {
+              user(chip.label);
+              performContextSwitch(personal, undefined, path);
+            }
+          } else if (chip.id.startsWith("xso:")) {
+            // An organization request said in the personal space: switch to the
+            // organization picked, then continue the SAME sentence there.
+            const target = (auth?.workspaces ?? []).find((w) => w.id === chip.id.slice(4));
+            if (target) {
+              user(chip.label);
+              performContextSwitch(target, pendingCrossSpaceSentenceRef.current || undefined);
+            }
+          } else if (chip.id.startsWith("pstatus:")) {
+            // The state picked for the task or stage the question was about.
+            const picked = chip.id.slice(8) as StatedProgress;
+            const pending = pendingStatusRef.current;
+            if (pending && (picked === "in_progress" || picked === "done" || picked === "blocked")) {
+              pendingStatusRef.current = null;
+              user(chip.label);
+              if (pending.kind === "task") startTaskStatus(pending.sentence, picked);
+              else startStageStatus(pending.sentence, picked);
             }
           } else if (chip.id.startsWith("oc:")) {
             // "Which Jonas?" — the chip carries an id and nothing else; the
@@ -5712,6 +6205,39 @@ export function ConversationChat({
             const [, workerProfileId, fromProjectId, toProjectId] = chip.id.split(":");
             user(chip.label);
             runMoveCommit(workerProfileId, fromProjectId, toProjectId);
+          } else if (chip.id.startsWith("team-offer-agree:") || chip.id.startsWith("team-offer-decline:")) {
+            // A brigade / company offer: the chip carries the offer id only;
+            // the RPC re-checks that the caller receives the need.
+            user(chip.label);
+            runTeamOfferDecision(
+              chip.id.slice(chip.id.indexOf(":") + 1),
+              chip.id.startsWith("team-offer-agree:") ? "accepted" : "declined",
+            );
+          } else if (chip.id.startsWith("team-offer-thread:")) {
+            // The negotiation thread of one offer — the same server gate as
+            // the scouting page's "Message" button; null = nothing opens.
+            const [, offerId, requestId] = chip.id.split(":");
+            user(chip.label);
+            setTyping(true);
+            openTeamOfferThreadForChat({ offerId, requestId: requestId ?? null, locale })
+              .then(({ route }) => {
+                setTyping(false);
+                if (!route) {
+                  assistant(labels.teamOfferThreadFailed);
+                  return;
+                }
+                // `route` carries the locale; the localized router adds its own.
+                router.push(route.replace(/^\/[a-z]{2}(?=\/)/, "") as "/dashboard");
+              })
+              .catch(() => {
+                setTyping(false);
+                assistant(labels.teamOfferThreadFailed);
+              });
+          } else if (chip.id === "team-offer-mine") {
+            // Offering OUR brigade / company is done on the people page, where
+            // the offer form lives (the chat never grows a duplicate of it).
+            user(chip.label);
+            router.push("/dashboard/company/people" as "/dashboard");
           } else if (chip.id.startsWith("offer-accept:") || chip.id.startsWith("offer-decline:")) {
             // The client's decision: the chip carries the offer id and nothing
             // else; the RPC re-checks the demand is theirs and the offer open.
@@ -5789,7 +6315,7 @@ export function ConversationChat({
           }
       }
     },
-    [identity, t, labels, user, assistant, withTyping, pushEmbed, openForm, bookingOffers, bookingLabels, renderOfferCards, locale, starterChips,runEducationProgrammes, runPinChip, noteUsage, startPlayerCard, startAddDocument, startInvitations, startFindWork, startProfileSummary, startWorkLog, startAgenda, startEmployerCandidates, startProjects, startEngagements, runAssignWorker, runKeepAssignment, runMoveWhatIf, runMoveCommit, startMoveWorker, router, auth, performContextSwitch, openConversationTarget, runAgencyRead, openProposeForm, startCapabilities],
+    [identity, t, labels, user, assistant, withTyping, pushEmbed, openForm, bookingOffers, bookingLabels, renderOfferCards, locale, starterChips,runEducationProgrammes, runPinChip, noteUsage, startPlayerCard, startAddDocument, startInvitations, startFindWork, startProfileSummary, startWorkLog, startAgenda, startEmployerCandidates, startProjects, startEngagements, runAssignWorker, runKeepAssignment, runMoveWhatIf, runMoveCommit, startMoveWorker, router, auth, performContextSwitch, goalContinuation, openConversationTarget, runAgencyRead, openProposeForm, startCapabilities],
   );
   handleChipRef.current = handleChip;
 
@@ -5955,7 +6481,13 @@ export function ConversationChat({
       else if (v.workType) parts.push(workTypeLabels[v.workType] ?? v.workType);
       if (v.subject === "goods" && v.quantity) parts.push(v.quantity.raw);
       if (v.headcount !== null) {
-        parts.push(t("valueIntent.people", { count: v.headcount }));
+        // Teams of a stated size read back as both: "12 žmonių (3 brigados po 4)".
+        const people = t("valueIntent.people", { count: v.headcount });
+        parts.push(
+          v.teamCount != null && v.perTeamSize != null
+            ? `${people} (${t("valueIntent.teams", { teams: v.teamCount, perTeam: v.perTeamSize })})`
+            : people,
+        );
       }
       if (v.window) {
         if (v.window.kind === "days_count") {
@@ -6018,6 +6550,13 @@ export function ConversationChat({
       if (v.workType) out.workType = v.workType;
       if (v.country) out.country = v.country;
       if (v.headcount !== null) out.teamSize = String(v.headcount);
+      // Teams of a stated size ride the form state unrendered, like the work
+      // type: the executor stores them in `structured_v2.team` only while the
+      // number of workers still equals teams × size.
+      if (v.teamCount != null && v.perTeamSize != null) {
+        out.teamCount = String(v.teamCount);
+        out.perTeamSize = String(v.perTeamSize);
+      }
       if (v.window) {
         if (v.window.kind === "from_date" && v.window.startIso) {
           out.startDate = v.window.startIso;
@@ -6059,11 +6598,13 @@ export function ConversationChat({
         : null;
       const questions = v.missing
         .filter(
-          (m): m is "location" | "window" | "quantity" | "headcount" =>
+          (m): m is "location" | "window" | "quantity" | "headcount" | "team_size" =>
             m === "location" ||
             m === "window" ||
             m === "quantity" ||
-            m === "headcount",
+            m === "headcount" ||
+            // Teams named without a size or as a range: ask about the teams.
+            m === "team_size",
         )
         .map((m) => t(`valueIntent.ask.${m}` as Parameters<typeof t>[0]));
 
@@ -6094,9 +6635,14 @@ export function ConversationChat({
           assistant(
             [
               understood,
-              verdict.listingKind === "rental"
-                ? t("valueIntent.goodsListableRental")
-                : t("valueIntent.goodsListable"),
+              // review of #2434: a goods subject (produce, handmade, household,
+              // other) is not a "work-related resource" — say Goods.
+              typeof verdict.listingCategory === "string" &&
+              verdict.listingCategory.startsWith("goods_")
+                ? t("valueIntent.goodsListableGoods")
+                : verdict.listingKind === "rental"
+                  ? t("valueIntent.goodsListableRental")
+                  : t("valueIntent.goodsListable"),
               ...questions,
             ]
               .filter((l): l is string => Boolean(l))
@@ -6111,8 +6657,10 @@ export function ConversationChat({
           return;
         }
         if (verdict?.kind === "LEGAL_CHECK_REQUIRED") {
-          // Food/produce: name plainly WHAT would have to be checked, then
-          // the channel truth — no approved produce channel, nothing saved.
+          // Food/produce: name plainly WHAT has to be checked, then the
+          // channel truth — the goods board accepts a draft and asks for the
+          // legal acknowledgement on publish (audit 2026-10-16, M-1). Nothing
+          // is saved here; the chip opens the board.
           assistant(
             [
               understood,
@@ -6121,20 +6669,17 @@ export function ConversationChat({
             ]
               .filter((l): l is string => Boolean(l))
               .join("\n"),
+            [
+              {
+                id: "link:/dashboard/listings",
+                label: t("valueIntent.chipListings"),
+              },
+            ],
           );
           return;
         }
-        if (
-          verdict?.kind === "CHANNEL_RESTRICTED" &&
-          verdict.reasonKey === "category_not_supported"
-        ) {
-          assistant(
-            [understood, t("valueIntent.goodsCategoryUnsupported")]
-              .filter((l): l is string => Boolean(l))
-              .join("\n"),
-          );
-          return;
-        }
+        // (The former category_not_supported branch is gone: since M-1 the
+        // marketplace channel never emits it for a lawful goods statement.)
         // NEEDS_MORE_INFORMATION → the unclear branch below asks for it.
       }
 
@@ -6203,6 +6748,10 @@ export function ConversationChat({
       ) {
         if (understood) assistant(understood);
         assistant(labels.employerBridgeHint, [
+          // The person's organizations first: picking one switches, and the
+          // goal in flight continues there (`goalContinuation`), so the need
+          // form opens with what was already said. Then the page door.
+          ...workspaceChips,
           {
             id: "link:/dashboard/company/needs#demand-intake",
             label: labels.chipNeedWorkers,
@@ -6230,6 +6779,7 @@ export function ConversationChat({
       labels.chipJobs,
       labels.employerBridgeHint,
       labels.chipNeedWorkers,
+      workspaceChips,
       openForm,
       starterChips,
     ],
@@ -6605,7 +7155,7 @@ export function ConversationChat({
           }
           const stated = readProfessionStatement(text);
           if (!stated) {
-            assistant(fallbackText, starterChips);
+            askToClarify(t("professionAsk"));
             return;
           }
           const inCatalogue = Boolean(stated.professionSlug && tProfessions.has(stated.professionSlug));
@@ -6749,7 +7299,7 @@ export function ConversationChat({
         },
         savedOpportunities: () => {
           if (identity === "company") {
-            assistant(fallbackText, starterChips);
+            answerPersonalOnly();
             return;
           }
           setTyping(true);
@@ -7059,6 +7609,30 @@ export function ConversationChat({
          * `kind = 'agency_offer'`. One intake, one schema, one confirmation
          * token, one executor — the door was the only thing missing.
          */
+        /**
+         * "NORIU PASIŪLYTI SAVO KOMANDĄ" (owner P1 2026-11-22) — the ONE
+         * team-offer flow, in the conversation: the organisation offers itself
+         * against an open need (`TeamDemandOfferForm`, kind "organization", the
+         * form the people page carries). It writes nothing until its own
+         * button; `offer_team_to_demand_v1` re-checks who may offer.
+         */
+        offerTeam: () => {
+          const orgId = auth?.activeOrganizationId;
+          if (identity === "company" && orgId) {
+            pushEmbed(<TeamDemandOfferForm teamId={orgId} memberCount={0} kind="organization" defaultOpen />);
+            return;
+          }
+          if (canActAsEmployer && workspaceChips.length > 0) {
+            withTyping(() => assistant(t("offerCapacity.needsCompany"), workspaceChips));
+            return;
+          }
+          withTyping(() =>
+            assistant(t("offerCapacity.personalSpace"), [
+              { id: "f:company.create-organization", label: labels.chipCreateOrganization },
+              { id: "link:/dashboard/services", label: t("valueIntent.chipServices") },
+            ]),
+          );
+        },
         offerCapacity: () => {
           if (identity === "company") {
             openForm(
@@ -7097,8 +7671,12 @@ export function ConversationChat({
           } else if (canActAsEmployer) {
             // They ARE an employer, just not in that workspace right now.
             // Say so and hand them the door rather than pretending not to
-            // understand a sentence the product understood perfectly.
+            // understand a sentence the product understood perfectly. The
+            // door is the company itself first: picking it switches and the
+            // SAME sentence continues there (`goalContinuation`), so the need
+            // form opens with what was already said — five stays five.
             assistant(labels.employerBridgeHint, [
+              ...workspaceChips,
               {
                 id: "link:/dashboard/company/needs#demand-intake",
                 label: labels.chipNeedWorkers,
@@ -7235,7 +7813,7 @@ export function ConversationChat({
               { id: "link:/dashboard/company", label: labels.chipCompanyHub },
             ]);
           } else {
-            assistant(fallbackText, starterChips);
+            answerNeedsOrganization();
           }
         },
         // "Sukurk įmonės profilį" — START an organization. Routes to the ONE
@@ -7296,11 +7874,11 @@ export function ConversationChat({
             },
           ]),
         // "Parodyk mano tabelį" — the timesheet documents live under the
-        // planning page's #timesheets anchor; same one-canonical-surface rule.
+        // planning page's dedicated timesheets view.
         timesheets: () =>
           assistant(labels.adminRouteHint, [
             {
-              id: "link:/dashboard/planning#timesheets",
+              id: "link:/dashboard/planning?section=timesheets",
               label: labels.timesheetsChip,
             },
           ]),
@@ -7506,6 +8084,7 @@ export function ConversationChat({
         invitations: () => startInvitations(),
         // The stored work photos, shown back (issue #1689, defect G).
         evidencePhotos: () => startEvidencePhotos(),
+        whatChanged: () => startWhatChanged(),
         // "Kas mato mano profilį?" — state first, then the existing consent.
         employerVisibility: () => startEmployerVisibility(),
         // ACCEPT BY SENTENCE (launch completion 2026-09-20): the one waiting
@@ -7566,6 +8145,16 @@ export function ConversationChat({
       // NOT UNDERSTOOD → one clarifying question + the ONE context-derived
       // door, never the greeting's starter row (see `askToClarify`).
       const fallback = () => askToClarify(t("notUnderstood"));
+      // EVERY routed request passes the space check first (decision 0034 rule
+      // 3): a request for the OTHER space is said as such, never answered
+      // with this space's menu or a different object.
+      const hasOrganization = (auth?.workspaces ?? []).some((w) => w.kind !== "personal");
+      const crossSpaceAnswered = (routed: Parameters<typeof dispatchIntent>[0]): boolean => {
+        const cross = crossSpaceRequest({ intent: routed, text, identity, hasOrganization });
+        if (!cross) return false;
+        withTyping(() => presentCrossSpace(cross, text));
+        return true;
+      };
       // The model half could not answer because of ITS state (not switched
       // on, allowance spent, a vendor fault, too many requests) — said as
       // that state, never as "I did not understand you" (owner 2026-09-23).
@@ -7596,6 +8185,8 @@ export function ConversationChat({
       }
 
       if (intent !== "unknown") {
+        if (crossSpaceAnswered(intent)) return;
+        lastRoutedRef.current = { intent, text };
         routedTextRef.current = text;
         dispatchIntent(intent, handlers, withTyping, fallback);
         // THE DAY'S WORK INSIDE A LONGER MESSAGE (2026-09-29): "Esu
@@ -7637,8 +8228,29 @@ export function ConversationChat({
             switch (res.kind) {
               case "intent":
                 trackResolution(res.intent, "llm");
+                if (crossSpaceAnswered(res.intent)) return;
                 dispatchIntent(res.intent, handlers, withTyping, fallback);
                 return;
+              case "plan": {
+                // ONE SENTENCE, SEVERAL STEPS, IN ORDER (owner 2026-10-14 §4).
+                // The first step runs now; each next one is offered and runs
+                // when tapped. Every step is an existing handler; a write is
+                // only ever the last step and only opens its confirm card.
+                trackResolution(res.steps[0].intent, "llm");
+                if (crossSpaceAnswered(res.steps[0].intent)) return;
+                const total = res.steps.length;
+                const rest = res.steps.slice(1);
+                planRef.current = {
+                  steps: rest,
+                  total,
+                  run: (step) => dispatchIntent(step, handlers, withTyping, fallback),
+                };
+                assistant(t("planIntro", { count: total }), [
+                  { id: `plan-step:${rest[0].intent}`, label: rest[0].label ?? t("planStep", { n: 2, count: total }) },
+                ]);
+                dispatchIntent(res.steps[0].intent, handlers, withTyping, fallback);
+                return;
+              }
               case "reference":
                 // Resolve against the caller's own world — never an operation.
                 trackResolution("unknown", "llm");
@@ -7681,7 +8293,7 @@ export function ConversationChat({
           askToClarify(t("answerFailed"));
         });
     },
-    [noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization],
+    [presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly],
   );
 
   /**
@@ -7977,7 +8589,12 @@ export function ConversationChat({
         className={`flex flex-col bg-ink-900 ${mobile ? "h-full" : "h-[100dvh]"}`}
         data-testid="conversation-chat"
       >
-        <ConversationHeader title={labels.headerTitle} nav={nav} mobile={mobile} />
+        <ConversationHeader
+          title={labels.headerTitle}
+          nav={nav}
+          mobile={mobile}
+          journalDay={() => assistantJournalDay(goalRef.current, todayIso())}
+        />
         {/* Directly under the one top bar, above everything the person came
             here to do: the answer to "why am I on this screen?" has to arrive
             before they start reading the conversation, not after. */}
@@ -8007,6 +8624,7 @@ export function ConversationChat({
             <ConversationThread
               items={items}
               typing={typing}
+              introWide={(Boolean(openingNavigation) || (Boolean(openingContext) && openingContextWide)) && !script}
               /* "Mano erdvė" (S2). It sits INSIDE the opening composition, so
                  the workspace still opens as a conversation: the block, the
                  greeting and the composer are one centred first screen, and
@@ -8016,17 +8634,18 @@ export function ConversationChat({
               intro={
                 openingContext && !script ? (
                   openingContext
-                ) : personalIntroPayload && !script ? (
-                  /* Invisible boundary (#1011): the intro's slow readiness
-                     reads stream in AFTER the shell — the opening composition
-                     renders immediately and the block appears when known,
-                     exactly like the layout's SpineStream. */
-                  <Suspense fallback={null}>
-                    <PersonalWorkspaceIntroStream
-                      payload={personalIntroPayload}
-                      onAction={handlePanelChip}
-                    />
-                  </Suspense>
+                ) : !script && (openingNavigation || personalIntroPayload) ? (
+                  <>
+                    {openingNavigation}
+                    {personalIntroPayload && (
+                      <Suspense fallback={<PersonalWorkspaceIntroPending />}>
+                        <PersonalWorkspaceIntroStream
+                          payload={personalIntroPayload}
+                          onAction={handlePanelChip}
+                        />
+                      </Suspense>
+                    )}
+                  </>
                 ) : undefined
               }
               handlers={{
@@ -8049,7 +8668,7 @@ export function ConversationChat({
               // sticky bar below takes over instead, so the composer is on
               // screen at every width from the first frame.
               composer={
-                openingContext ? undefined : (
+                openingContext || openingNavigation ? undefined : (
                   <Composer
                     variant="inline"
                     placeholder={labels.composerPlaceholder}
@@ -8068,7 +8687,7 @@ export function ConversationChat({
                 )
               }
             />
-            {opening && !openingContext ? null : (
+            {opening && !openingContext && !openingNavigation ? null : (
               <Composer
                 placeholder={labels.composerPlaceholder}
                 attachLabel={labels.attach}
@@ -8097,6 +8716,7 @@ export function ConversationChat({
             wide={panelWide}
             full={resultFull}
             chipsPostedAt={chipsPostedAt}
+            briefChipsPostedAt={briefChipsPostedAt}
             onCloseResult={closeResult}
             // Two different verbs, two different callbacks: the station door
             // navigates and says where; "full screen" expands in place.

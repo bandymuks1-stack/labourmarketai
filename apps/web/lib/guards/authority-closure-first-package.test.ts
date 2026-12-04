@@ -58,6 +58,268 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261007100000_",
       "20261007120000_",
       "20261007130000_",
+      "20261007180000_",
+      "20261008120000_",
+      // 2026-10-12 practice-in-company relationship row (data-only, GREEN).
+      "20261012170000_",
+      "20261012180000_",
+      "20261012190000_",
+      // 2026-10-13 single-use confirmation tokens (RED by GRANT, needs-human-gate).
+      "20261013120000_",
+      // 2026-10-13 monitor integrity rule v2 (RED by SECURITY DEFINER replace, needs-human-gate).
+      "20261013140000_",
+      // 2026-10-13 notification type for a roster history-link offer (strict CHECK superset).
+      "20261013200000_",
+      // 2026-10-14 historical consolidation ledger + package (RED, needs-human-gate).
+      "20261014090000_",
+      "20261014090100_",
+      // 2026-10-14 brigade disband v1 (RED, needs-human-gate, NOT applied).
+      "20261014190000_",
+      // 2026-10-08 owner-approved work-plan scope extension (roster + engagement).
+      "20261007140000_",
+      // 2026-10-08 E6 (brigade offer against a demand): owner-approved RED, separate hand-off RPC.
+      "20261007150000_",
+      // 2026-10-08 (#2191, owner-approved RED): unshare withdraws live agency offers.
+      "20261008090000_",
+      // 2026-10-08 (#2195, owner-approved RED): company-side recognitions read, subject + current engagement only.
+      "20261007210000_",
+      // 2026-10-08 (RED by GRANT): SELECT on five RLS tables whose policies were unreachable.
+      "20261008210000_",
+      // 2026-10-11 (RED by SECURITY DEFINER replace, needs-human-gate): supply offer negotiation: organization offers, versioned terms, need titles; RED by SECURITY DEFINER replace, needs-human-gate.
+      "20261011200000_",
+      // 2026-10-11 (RED by SECURITY DEFINER + RLS policy, needs-human-gate): absence authority for engagement employees.
+      "20261011160000_",
+      // 2026-10-12 (RED, needs-human-gate): service_role-only aggregate product metrics.
+      "20261012090000_",
+      // 2026-10-12 (RED, needs-human-gate): Chat First transcript per person + workspace.
+      "20261012100000_",
+      // 2026-10-12 (owner-approved RED): party-gated offer thread read + service_role notification reads.
+      "20261012110000_",
+      "20261012120000_",
+      // 2026-10-11 (RED by SECURITY DEFINER replace, needs-human-gate): free-text job search without the per-row ICU ilike.
+      "20261011090000_",
+      // 2026-10-18 (RED, needs-human-gate): worker identity split.
+      "20261018160000_",
+      // 2026-10-19 (RED, needs-human-gate): an open account deletion request pauses discoverability.
+      "20261019070000_",
+      // 2026-10-19 (RED, needs-human-gate): automated GDPR account erasure (executor v3).
+      "20261019140000_",
+      // 2026-10-19: two NOT NULL author columns of the erasure registry are severed, not nulled.
+      "20261019150000_",
+      // 2026-10-19 (RED): the person writes their own employer-facing summary (PER-2).
+      "20261019160000_",
+      // 2026-10-19: Ukrainian as a worker and requirement language.
+      "20261019170000_",
+      // 2026-10-19: forward fix — the language save RPC accepts uk.
+      "20261019180000_",
+      // 2026-10-19 incident fix: the erasure sentinel is banned until a finite date.
+      "20261019190000_",
+      // 2026-10-19: the worker board finds a need's company through its organization.
+      "20261019200000_",
+      // 2026-10-19: B2B-9 — the project manager reads the brigade's hours on the project.
+      "20261019210000_",
+      // 2026-10-19: B2B-9 review fixes (notes, late corrections, admins).
+      "20261019220000_",
+      // 2026-10-20: one demand-company rule for five functions.
+      "20261020010000_",
+      // 2026-10-20: review fix — an org-less need resolves to no company.
+      "20261020015000_",
+      // 2026-10-20: My Space pins table restored (reads answered 404).
+      "20261020020000_",
+      // 2026-10-20: review fix — a pin label carries its language (doctrine §2.3).
+      "20261020025000_",
+      // 2026-10-20: pin label language widened to the communication set.
+      "20261020025900_",
+      "20261020080000_",
+      "20261020100000_",
+      "20261020170000_",
+      "20261020171000_",
+      "20261020172000_",
+      "20261020173000_",
+      "20261020174000_",
+      "20261021090000_",
+      // 2026-10-21: B2B — an edited brigade entry keeps its hours for the buyer; the buyer reads the hired team names.
+      "20261021091000_",
+      "20261021092000_",
+      // 2026-10-21 (RED, needs-human-gate): interest co-managers, worker interest writes, booking proposals.
+      "20261021095000_",
+      "20261021095100_",
+      "20261021095200_",
+      // 2026-10-21 (RED, needs-human-gate): org rights — membership end closes owner authority; invitations follow org authority.
+      "20261021093000_",
+      "20261021094000_",
+      // 2026-10-21 (RED, owner-approved #2613): a brigade whose only offer is on a closed need can be disbanded.
+      "20261021120000_",
+      // 2026-10-21 (RED, needs-human-gate): stale booking proposals expire daily (system function + pg_cron).
+      "20261021130000_",
+      // 2026-10-22 (RED by SECURITY DEFINER + GRANT, needs-human-gate): aggregate counts for the Agentai OS capability readback route.
+      "20261022150000_",
+      // 2026-10-21: skill confirmation withdrawal phase B (cross-party
+      // standing read door; RED, needs-human-gate, NOT applied).
+      "20261021095500_",
+      // 2026-10-23, renumbered 2026-11-30 from 20261023120000 (never applied) (RED by GRANT/REVOKE + billing, needs-human-gate): Stripe Tax evidence table.
+      "20261130090000_",
+      // 2026-10-23 (RED, needs-human-gate, NOT applied): CAL-8 shift patterns
+      // (one nullable column on work_plan_entries + create_work_plan_entry_v2).
+      "20261023160000_",
+      // 2026-10-23 (RED, needs-human-gate, NOT applied): COM-3 web push channel
+      // (web_push_subscriptions + register command + push opt-in channel value).
+      "20261023171500_",
+      // 2026-10-23 (RED by GRANT, needs-human-gate, NOT applied): runtime stall sampler evidence table.
+      "20261023190000_",
+      // 2026-10-23 (RED, needs-human-gate, NOT applied): journal evidence integrity v1
+      // (server-side hash chain + immutable evidence; renumbered from 20261016190000).
+      "20261023132610_",
+      // 2026-10-24 (GREEN strict superset): one market lifecycle contract —
+      // closed_outcome on customer_requests + service_offerings, services closed.
+      "20261024090000_",
+      // 2026-10-25 (RED, owner-gated, APPLIED): Vivat Rex + Labour Market AI business-history period bounds.
+      "20261025120000_",
+      // 2026-10-25 (RED, owner-gated, APPLIED): employer party labels for Vivat Rex records.
+      "20261025140000_",
+      // 2026-10-25 (GREEN, additive indexes): importer/admin vacancy reads stop walking the heap.
+      "20261025180000_",
+      // 2026-10-25 (RED draft, needs-human-gate, NOT applied): clash_acknowledged marker completes RED #5.
+      "20261025190000_",
+      // 2026-10-27 (RED, needs-human-gate, NOT applied): reissue one unsent partner referral.
+      // 2026-10-27 (RED, owner-approved, APPLIED ledger 20261027193124): reissue one unsent partner referral.
+      "20261027120000_",
+      // 2026-10-27 (RED, needs-human-gate, NOT applied): invitations-for-me read carries the partner source.
+      "20261027231000_",
+      // 2026-10-28 (RED, owner-approved, APPLIED ledger 20261028044705): candidates v2 flags already-mailed addresses.
+      "20261027210000_",
+      // 2026-10-28 (RED, owner-approved, APPLIED ledger 20261028081810): address lock + send reservation in the referral reissue.
+      "20261028070000_",
+      // 2026-10-28 (RED, owner-approved, APPLIED ledger 20261028091725): recovery counts only this reservation's ledger row.
+      "20261028090000_",
+      // 2026-10-28 (RED, owner-approved, APPLIED ledger 20261028161106): synthetic QA needs out of the three cross-org demand readers.
+      "20261028123000_",
+      // 2026-10-29 (RED, owner-approved, APPLIED ledger 20261029180012): the worker reader projects the need's required skills as catalogue slugs.
+      "20261029190000_",
+      // 2026-11-02 (RED-1 J-13, needs-human-gate, NOT applied): accepted service request → proposal link.
+      "20261102154500_",
+      // 2026-11-02 (RED draft #2959, NOT applied): J-12 learner join requests on the existing cohort membership row.
+      "20261102160000_",
+      // 2026-11-03 (RED draft, NOT applied): J-12 follow-up — set_education_cohort_member_v1 refuses request rows.
+      "20261103090000_",
+      // 2026-11-03 (RED, owner-approved, APPLIED ledger 20261103170942): work-plan scope predicate made internal only (client EXECUTE revoked).
+      "20261103120000_",
+      // 2026-11-03 (RED, owner-approved, APPLIED ledger 20261103171024): agency docs readiness reads the live agency roster.
+      "20261103130000_",
+      // 2026-11-03 (RED, owner-approved, APPLIED ledger 20261103171134): agency client records follow owns_company.
+      "20261103140000_",
+      // 2026-11-03 (RED, owner-approved, APPLIED ledger 20261103193811 / 20261103193911): pg_trgm + the job search trigram index; the index was rolled back the same day (ledger 20261103194208).
+      "20261103171000_",
+      "20261103171100_",
+      "20261103171300_",
+      "20261104160000_",
+      "20261105100000_",
+      "20261105100100_",
+      "20261104160100_",
+      // #3111: one CV statement once; RED draft, not applied.
+      "20261106090000_",
+      // 2026-11-09 holder-cancelled account deletion (holder cancels own account-deletion request + 30-day grace + row lock; RED draft #3172, needs-human-gate, NOT applied).
+      "20261109120000_",
+      // 2026-11-10 company-need intake keeps the visitor's locale (one-line RPC re-create; RED draft #3195, needs-human-gate, NOT applied).
+      "20261110140000_",
+      // 2026-11-10 partner registration Slice 1: company takeover invitation, two-operator decision, link (RED draft #3211, needs-human-gate, NOT applied).
+      "20261110190000_",
+      // 20261111230000 (offer_notification_types_v1: B2B offer notification types, strict CHECK superset, no grant; draft #3227, NOT applied).
+      "20261111230000_",
+      // 20261112213100 (team_offer_counterpart_v1: gated SECURITY DEFINER recipient of a team offer; RED draft, needs-human-gate, NOT applied).
+      "20261112213100_",
+      // 2026-11-13 owner P0 invitation delivery reliability: codes-only send diagnostics, retry /
+      // dead-letter / bounce fields (RED draft #3318, needs-human-gate, NOT applied).
+      "20261113190000_",
+      // 2026-11-14 a closed need refuses a new proposal or a first accept (DB trigger; RED draft, needs-human-gate, NOT applied).
+      "20261114100000_",
+      // 2026-11-14 owner decision: NEW/ACTIVE counts for five platform groups, aggregate only
+      // (SECURITY DEFINER + GRANT; RED draft, needs-human-gate, NOT applied).
+      "20261114120000_",
+      // 2026-11-14 owner decision (invitation 862a91f4 NO RESEND): one service_role-only aggregate count of
+      // owner-registered historical unknown outcomes (SECURITY DEFINER + GRANT; RED draft, needs-human-gate, NOT applied).
+      "20261114150000_",
+      // 2026-11-15 owner decision: a learner's journal is read by the organization only while the learning
+      // link is active and review is on (one RLS policy replaced; RED draft, needs-human-gate, NOT applied).
+      "20261115120000_",
+      // 2026-11-17 owner decision: a former employer keeps the journal recorded during the employment and
+      // nothing new, and can no longer change it (RLS + three SECURITY DEFINER bodies; RED draft, needs-human-gate, NOT applied).
+      "20261118164500_",
+      // 2026-11-20 owner approval: the two #3474 chain fixes (a correction moves into an ended context only when
+      // it corrects that context's record; the chain root walk is cycle-safe, no depth cap). Two SECURITY DEFINER
+      // bodies; RED draft, needs-human-gate, NOT applied.
+      "20261120190000_",
+      // 2026-11-22 owner request: a confirmed account deletion is erased within one month of receipt (GDPR
+      // Art. 12(3)); two SECURITY DEFINER bodies + one helper. Owner-approved, APPLIED ledger 20261124052729.
+      "20261122190500_",
+      // 2026-11-23 owner P0 #3679 (duplication audit SEC-1/2/4): three bypassed v1 doors revoked from
+      // authenticated (REVOKE only; RED draft, needs-human-gate, NOT applied).
+      "20261123060000_",
+      // Separate HIRE-5 relationship trigger, RED; owner decision and apply still pending.
+      "20261123113700_",
+      // 2026-11-24 owner request: time-boxed read-only history grant (RED draft, NOT applied).
+      "20261124053000_",
+      // 2026-11-25 separate public personal service search draft: explicit owner opt-in,
+      // two public readers; RED, needs-human-gate, NOT APPLIED. Not part of the 20261006 closure package.
+      "20261125133404_",
+      // Separate owner-approved source-label projection, outside the 20261006 closure package.
+      "20261127120000_public_vacancy_source_labels_v1.sql",
+      // Independent report-scheduling extension, not part of this historical closure package.
+      "20261127163000_timesheet_schedules_v1.sql",
+      "20261127180000_timesheet_schedule_privacy_v1.sql",
+      // Exact owner-approved booking protection, applied before the overlap marker.
+      "20261128080150_booking_hire_interval_support_v1.sql",
+      // #3301 reply moderation is independent of the 2026-10-06 authority closure.
+      "20261128142955_experience_reply_moderation_atomic_v1.sql",
+      // 2026-11-29 START €95: one-row plans data UPDATE, independent of the 2026-10-06 closure.
+      "20261129124056_plans_start_95_v1.sql",
+      // 2026-11-30 owner approval: chat participants added later read only from when they are added;
+      // the service-only add RPC. RED draft, needs-human-gate, NOT applied.
+      "20261130080000_conversation_participant_add_and_visible_from_v1.sql",
+      // 2026-11-30 Nonstop partner referrals (#3885): retry/reprocess reads that keep the partner's link,
+      // the reservation release and the signup-confirmation mailbox proof (owner decision 2026-12-01),
+      // then a one-off acceptance repair. Independent of the 2026-10-06 closure. RED draft, needs-human-gate,
+      // NOT applied.
+      "20261130210000_external_referral_link_and_reservation_v1.sql",
+      "20261130210100_nonstop_referral_acceptance_repair_v1.sql",
+      // 2026-11-22 owner order: a privacy request is never shared with an agency (one SECURITY DEFINER body;
+      // RED draft, needs-human-gate, NOT applied).
+      "20261122180000_",
+      // 2026-11-22 owner decision: a demoted owner loses owner rights at once (SECURITY DEFINER bodies + four
+      // narrowed company/agency policies; RED draft, needs-human-gate, NOT applied).
+      "20261122140000_",
+      // 2026-11-21 owner P0 security directive: sign-up role allow-list, admin grant guard, manager grant needs an
+      // accepted governance membership; journal lineage guard and manager-labelled metrics. SECURITY DEFINER bodies,
+      // a trigger and one policy; RED draft, needs-human-gate, NOT applied.
+      "20261121100000_",
+      "20261121100100_",
+      // 2026-11-21 owner P0 security (B): access arms follow ended governance membership; the invited person
+      // sees who invited them. RED draft, needs-human-gate, NOT applied.
+      "20261121100200_",
+      "20261121100300_",
+      // 2026-11-18 COMM-1 profiles.communication_locale (renamed from 20260920122000; RED draft, needs-human-gate, NOT applied).
+      "20261118100100_",
+      // 2026-11-04 autovacuum v2 for public_vacancies (storage parameters only; RED draft by owner instruction).
+      "20261104060000_",
+      // #2913 restored six production-applied migrations byte-exact (owner option 2, 2026-11-01): historical restorations dated after the package, not pending work of it.
+      "20261007155339_",
+      "20261015193211_",
+      "20261020040457_",
+      "20261025045152_",
+      "20261025050302_",
+      // 2026-11-18 (RED, needs-human-gate, NOT applied): registry 11.8 — assign_training_v1 admits the four
+      // owner-decided groups (members, interns, learners, invited external people) while their link is active.
+      "20261118143000_",
+      // 2026-11-22 owner decision (open agency board): the open-need readers name no client; v2 adds the
+      // need's facts. Two SECURITY DEFINER bodies replaced + one new reader; draft, NOT applied.
+      "20261122170000_",
+      // 2026-12-01 Nonstop partner referrals (#3887): expired-link renewal, new-referral address guard,
+      // retry candidates exemption. Independent of the 2026-10-06 closure. RED draft, needs-human-gate,
+      // NOT applied.
+      "20261201061500_external_referral_renewal_v1.sql",
+      // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read (list_my_referral_context_v1).
+      // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261201090000_referral_declared_context_to_profile_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),
@@ -155,7 +417,9 @@ describe("F-1 - conversation creation: the server decides, the database refuses 
   it("in the core, the service client is used ONLY to add the OTHER participants, after the authority gate", () => {
     const core = strip(rd("lib/communication/communication-core.ts", APP));
     const uses = core.match(/createAdminClient\(\)/g) ?? [];
-    expect(uses).toHaveLength(1);
+    // Two since 20261130080000: the creation insert, and the add to an EXISTING
+    // thread (addConversationParticipantsCore), pinned in the test below.
+    expect(uses).toHaveLength(2);
     expect(core.indexOf("isContactAuthority(authority)")).toBeGreaterThan(-1);
     expect(core.indexOf("!isContactAuthority(authority)")).toBeLessThan(core.indexOf("createAdminClient()"));
     expect(core).toMatch(/createAdminClient\(\)\)\s*\.from\("conversation_participants"\)/);
@@ -176,6 +440,19 @@ describe("F-1 - conversation creation: the server decides, the database refuses 
       const body = strip(rd(`supabase/migrations/${f}.sql`));
       expect(body, f).not.toMatch(/grant [^;]*on (table )?public\.(conversations|conversation_messages)\b[^;]*to service_role/);
     }
+  });
+  it("the second service-client use is ONE call of the service-only add RPC, after a per-person authority check", () => {
+    const core = strip(rd("lib/communication/communication-core.ts", APP));
+    const at = core.lastIndexOf("createAdminClient()");
+    const call = core.slice(at, core.indexOf("});", at));
+    expect(call).toMatch(/^createAdminClient\(\)\)\.rpc\("add_conversation_participant_v1", \{/);
+    expect(call).not.toMatch(/\.(from|select|insert|update|delete|upsert)\(/);
+    const gate = core.indexOf("ids.every((id) => isContactAuthority(authorities.get(id)))");
+    expect(gate).toBeGreaterThan(-1);
+    expect(gate).toBeLessThan(at);
+    const sql = strip(rd("supabase/migrations/20261130080000_conversation_participant_add_and_visible_from_v1.sql"));
+    expect(sql).toMatch(/grant execute on function public\.add_conversation_participant_v1\(uuid, uuid, uuid\) to service_role;/);
+    expect(sql).not.toMatch(/grant [^;]*on (table )?public\.conversation[a-z_]*\b[^;]*to service_role/);
   });
 });
 
@@ -228,8 +505,9 @@ describe("F-8 - lmc_* money functions: server-only; flags are a kill switch, not
     }
   });
 
-  it("the two authenticated-callable money functions are exactly the ones the app calls, and the app calls no other lmc_ RPC", () => {
+  it("the app calls exactly the allowlisted lmc_ RPCs: the authenticated admin grant + three service-role callers in lib/lmc", () => {
     const callers = new Set<string>();
+    const callerFiles = new Map<string, Set<string>>(); // rpc -> files
     const walk = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         const p = resolve(dir, e.name);
@@ -237,15 +515,45 @@ describe("F-8 - lmc_* money functions: server-only; flags are a kill switch, not
           if (["node_modules", ".next", "tests", ".evidence", "guards"].includes(e.name)) continue;
           walk(p);
         } else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name) && !p.endsWith("types.ts")) {
-          for (const m of readFileSync(p, "utf8").matchAll(/\.rpc\(\s*["'](lmc_\w+)["']/g)) callers.add(m[1]);
+          for (const m of readFileSync(p, "utf8").matchAll(/\.rpc\(\s*["'](lmc_\w+)["']/g)) {
+            callers.add(m[1]);
+            const files = callerFiles.get(m[1]) ?? new Set<string>();
+            files.add(p.slice(APP.length + 1).replace(/\\/g, "/"));
+            callerFiles.set(m[1], files);
+          }
         }
       }
     };
     walk(resolve(APP, "lib"));
     walk(resolve(APP, "app"));
     walk(resolve(APP, "components"));
-    // admin grant = authenticated admin (in-body is_admin); compensate = service client
-    expect([...callers].sort()).toEqual(["lmc_admin_grant_v1", "lmc_compensate_spend_v1"]);
+    // admin grant = authenticated admin (in-body is_admin); compensate = service client.
+    // 2026-10-21 (LMC Wagon 2, owner order "build and test the purchase, spend
+    // and ledger flows behind the flags, leave them OFF"): lib/lmc/wallet.ts
+    // wraps lmc_record_purchase_v1 + lmc_spend_v1 on the service client, each
+    // behind its TS kill-switch (lib/guards/lmc-wallet-flags-off.test.ts).
+    expect([...callers].sort()).toEqual([
+      "lmc_admin_grant_v1",
+      "lmc_compensate_spend_v1",
+      "lmc_record_purchase_v1",
+      "lmc_spend_v1",
+    ]);
+    // The three server-only money RPCs are reached from exactly one module
+    // each, inside lib/lmc, and that module holds the service-role client —
+    // they are revoked from authenticated, so a user-session caller would be
+    // a dead path or (worse) a sign the revoke was undone.
+    const SERVICE_ROLE_CALLERS: Record<string, string> = {
+      lmc_compensate_spend_v1: "lib/lmc/compensation.ts",
+      lmc_record_purchase_v1: "lib/lmc/wallet.ts",
+      lmc_spend_v1: "lib/lmc/wallet.ts",
+    };
+    for (const [fn, file] of Object.entries(SERVICE_ROLE_CALLERS)) {
+      expect(SERVER_ONLY).toContain(fn);
+      expect([...(callerFiles.get(fn) ?? [])], fn).toEqual([file]);
+      const src = readFileSync(resolve(APP, file), "utf8");
+      expect(src.trimStart().startsWith('import "server-only";'), file).toBe(true);
+      expect(src, file).toMatch(/createAdminClient\(\)/);
+    }
   });
 
   it("FUTURE-PROOF: every lmc_* function defined anywhere is server-only, an allowlisted authenticated function, or a trigger", () => {

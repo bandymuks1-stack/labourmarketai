@@ -474,6 +474,179 @@ export const PRODUCT_SURFACES: readonly SurfaceDeclaration[] = [
     newRelationshipIsEnough: true,
     worldStateCanControlIt: false,
   },
+  // Public personal-service entry points extend the existing service/request
+  // model. These declarations record product intent, not migration approval
+  // or production proof. The pre-auth workspace answers remain honestly false.
+  {
+    id: "/services",
+    kind: "screen",
+    originAxiom: "A-04",
+    purpose:
+      "Let an anonymous visitor search and filter personal service offerings whose authors explicitly selected public search, using only the bounded public projection.",
+    whyNotChat:
+      "The owner requires real results before registration. A direct, addressable search with URL filters serves a visitor before they enter the authenticated conversation; it does not replace that conversation or its service capabilities.",
+    whyNotExistingComponent:
+      "The existing service-request discovery lives inside the authenticated dashboard and serves its member audience. This public entry reuses the same offerings and shared UI primitives with a separate explicit-public reader; opening the member page would require registration before any result.",
+    owner:
+      "Product / service discovery — owner request 2026-11-25: real search results before mandatory registration.",
+    ownsAction: null,
+
+    worldElement: "market_world_map",
+    whyNotExistingElement:
+      "It extends the existing job entity: entity-model.ts already maps job to job_demands, marketplace_listings and service_offerings. It adds a public doorway, not another entity type or service store.",
+    chatIntegration:
+      "The authenticated assistant keeps the existing service_offering.discover and service_request capabilities. Public browsing dispatches no AI action; a result links to its exact service page, whose request action preserves that destination through login.",
+    avatarEffect:
+      "None from browsing: the public reader changes no profile, availability, skills or avatar state.",
+    mapEffect:
+      "None from this page: it does not render or update the World Map, so reflectedOnMap remains false.",
+    journalRelation:
+      "A service offering is declared supply, not evidence of completed work. Public search creates no journal entry and changes no professional history.",
+
+    pillar: "world_map",
+    objectType: "job",
+    registeredInObjectModel: true,
+    hasTimeline: true, // existing offering creation/update times and expiry
+    hasHistory: true, // prospective audit_logs facts after the draft migration; no reconstructed past
+    addableWithoutMapChange: true,
+
+    changesWorldState: false,
+    reflectedOnMap: false,
+    aiControlled: false,
+    usableWithoutLeavingWorkspace: false,
+    needsNoNewPage: false,
+
+    usesEntity: true,
+    needsNewEntityType: false,
+    registrationIsEnough: true,
+    createsNewRole: false,
+    createsNewRelationship: false,
+    aiCanWorkWithIt: true, // the existing service entity, not this public page
+
+    newBehaviorIsEnough: true,
+    newRelationshipIsEnough: true,
+    worldStateCanControlIt: false,
+  },
+  {
+    id: "/services/[id]",
+    kind: "screen",
+    originAxiom: "A-04",
+    purpose:
+      "Give one explicitly public personal service its own address, show the same public facts to every visitor, and require login only when the visitor requests the service.",
+    whyNotChat:
+      "A shared service URL must open the actual offering before registration. Requiring a conversation first would lose the exact object the visitor came to inspect.",
+    whyNotExistingComponent:
+      "The existing member service-request page is a discovery and inbox surface, not a public per-offering address. This page reuses the public reader, shared presentation and PersonServiceRequestButton instead of duplicating the request workflow.",
+    owner:
+      "Product / service discovery — owner request 2026-11-25: real search results before mandatory registration.",
+    ownsAction: null, // requestServiceOffering remains the one request owner
+
+    worldElement: "market_world_map",
+    whyNotExistingElement:
+      "It addresses one service_offerings row of the existing job entity already used by /services; no organization, provider-identity or second service model is introduced.",
+    chatIntegration:
+      "Login returns to this exact service URL. The authenticated action reuses requestServiceOffering and the existing request inbox; the assistant's canonical service capabilities remain unchanged.",
+    avatarEffect:
+      "The detail read changes no avatar. Any subsequent request belongs to the existing authenticated service-request workflow, not to a new public state store.",
+    mapEffect:
+      "None: the public detail is not a World Map selection or rendering and does not claim to be one.",
+    journalRelation:
+      "The offer remains declared supply. Reading it or requesting it does not manufacture completed-work evidence or a journal entry.",
+
+    pillar: "world_map",
+    objectType: "job",
+    registeredInObjectModel: true,
+    hasTimeline: true,
+    hasHistory: true, // atomic create/change/delete history after apply, not old content versions
+    addableWithoutMapChange: true,
+
+    changesWorldState: false,
+    reflectedOnMap: false,
+    aiControlled: false,
+    usableWithoutLeavingWorkspace: false,
+    needsNoNewPage: false,
+
+    usesEntity: true,
+    needsNewEntityType: false,
+    registrationIsEnough: true,
+    createsNewRole: false,
+    createsNewRelationship: false,
+    aiCanWorkWithIt: true,
+
+    newBehaviorIsEnough: true,
+    newRelationshipIsEnough: true,
+    worldStateCanControlIt: false,
+  },
+  {
+    // WORKER ACQUISITION GUIDES — owner P0 2026-11-09 (global worker
+    // acquisition SEO/GEO). One page per country and per profession × country
+    // where the profession has a true, country-specific note, in the
+    // language the worker searches in (RU under /ru, TR under /en with a
+    // Turkish body). Pre-auth, like /jobs and /create-cv: the five World-State
+    // answers are honestly "no" for an anonymous reader arriving from search.
+    id: "/work-abroad/[guide]",
+    kind: "screen",
+    originAxiom: "A-04",
+    purpose:
+      "A country or profession × country guide for a worker already living in Europe, in their own search language: who may work there, what is needed on site, official sources, and the existing free worker sign-up and public job board as the next step.",
+    whyNotChat:
+      "The audience is an anonymous person arriving from a search engine or an AI answer, before any account, conversation or World State exists. After sign-up the AI-first workspace owns the journey.",
+    whyNotExistingComponent:
+      "/work-abroad is one overview with no per-country or per-profession facts and stays the hub that links every guide. /labour-market/[country] shows market evidence, not work rights or site requirements. /questions publishes one question in all six UI locales from HUMAN_APPROVED answers, while a guide is ONE content language that may have no UI locale (Turkish). This route adds no intake, no board and no second CV — its CTAs are the existing /auth/signup and /jobs.",
+    owner:
+      "Product owner — AGENT TASK LabourMarket.ai Global Worker Acquisition SEO/GEO, P0 (2026-11-09), Phase B",
+    ownsAction: null,
+
+    worldElement: "market_world_map",
+    whyNotExistingElement:
+      "Same element as /jobs: the public, pre-auth view of the market by country and profession. No new element is introduced.",
+    chatIntegration:
+      "One-way at the pre-auth boundary: the sign-up CTA carries ?next=/dashboard/profile, so the visitor resumes in the workspace where the assistant drives the profile, journal and opportunities.",
+    avatarEffect:
+      "None until the visitor creates an account; the page writes nothing and stores no personal data.",
+    mapEffect: "None — recorded honestly rather than invented.",
+    journalRelation:
+      "It explains that recorded real work becomes evidence; the page itself writes no journal entry.",
+
+    pillar: "world_map",
+    objectType: "job",
+    registeredInObjectModel: true,
+    hasTimeline: true,
+    hasHistory: true,
+    addableWithoutMapChange: true,
+
+    changesWorldState: false,
+    reflectedOnMap: false,
+    aiControlled: false,
+    usableWithoutLeavingWorkspace: false,
+    needsNoNewPage: false,
+
+    usesEntity: true,
+    needsNewEntityType: false,
+    registrationIsEnough: true,
+    createsNewRole: false,
+    createsNewRelationship: false,
+    aiCanWorkWithIt: true,
+
+    newBehaviorIsEnough: true,
+    newRelationshipIsEnough: true,
+    worldStateCanControlIt: false,
+
+    distinctSurface: {
+      userJob:
+        "A worker already in Europe searching 'работа электриком в Германии' or 'Almanya'da inşaat işi' learns whether and how they may work there, then registers free.",
+      graphEdge:
+        "SUPPLY ↔ JURISDICTIONS ↔ MOBILITY ↔ DEMAND: the pre-auth edge from a person's search intent (profession + country) to the supply side of the graph, which no public surface serves per country and profession.",
+      whyReuseDamages:
+        "Folding the guides into /work-abroad would put ten countries and two languages on one URL (no per-intent page for search or AI answers); folding them into /questions would force a Turkish page to exist in six UI locales or be HUMAN_APPROVED without a human, both false.",
+      evidence: [
+        "docs/program/FUNCTION_REGISTER.md LNG-4: lt/en/ru/nl/de/pl routed; Turkish and Ukrainian readers end on /en",
+        "lib/i18n/unsupported-language.ts ACQUISITION_ONLY_LANGUAGES lists tr and uk as acquisition-copy languages with no UI catalog",
+      ],
+      ownerRuling:
+        "Owner task 2026-11-09 (P0): 'Implement and publish the first high-quality Russian and Turkish worker acquisition pages, using the existing localization system' and 'Each indexable page must provide distinct, useful information, correct localization and a meaningful registration path.'",
+    },
+  },
   {
     id: "components/marketing/public-vacancy-card.tsx",
     kind: "persistent_card",
@@ -1763,6 +1936,117 @@ export const PRODUCT_SURFACES: readonly SurfaceDeclaration[] = [
     },
   },
 
+  // OWNER APPROVAL 2026-11-03, verbatim (given to the coordinator in its own
+  // session): "Patvirtinu #2828 komponento `premium-action-card` registravimą
+  // kaip atskiro veiksmų pasirinkimo paviršiaus pagal A-09 taisyklę. Tai nėra
+  // leidimas kurti papildomų dubliuojančių kortelių sistemų."
+  {
+    id: "components/ui/premium-action-card.tsx",
+    kind: "persistent_card",
+    originAxiom: "A-09",
+    purpose:
+      "The one action-choice tile: on a page where a person chooses what to do next (projects, bookings, service requests) each tile is a link to a real destination, with one primary action per screen.",
+    whyNotChat:
+      "Choosing among a page's next steps is a glance at a few labelled doors; a chat reply cannot hold a stable, tappable set of destinations with one marked primary and the current one marked, and the conversation remains available beside it for anything typed.",
+    whyNotExistingComponent:
+      "It REPLACES the audit-PR8 ActionCard (deleted in #2828; bookings and service-requests moved onto this tile's list layout), so there is exactly one action-choice primitive. It never replaces PersonIdentityCard, the Player Card, the vacancy card or the capability card — those present an entity's state, this only chooses an action — and the guard premium-action-card.test.ts forbids any second ActionCard / ActionTile / ActionDeck export.",
+    owner: "Product owner - design direction A (2026-11-03), owner approval of #2828 the same day",
+    ownsAction: null,
+
+    worldElement: "work_journal",
+    whyNotExistingElement:
+      "No new world element: every tile links to an existing surface (a project, the journal, bookings, service requests) that already owns its action; the tile holds no data and decides nothing.",
+    chatIntegration:
+      "Every destination a tile links to is reachable from the conversation through the command registry / MCP capabilities; the tile is a shortcut to the same doors, not a separate path.",
+    avatarEffect: "None - recorded honestly; a navigation choice changes no state of the person.",
+    mapEffect: "None - recorded as reflectedOnMap: false rather than invented.",
+    journalRelation:
+      "Indirect: some tiles lead to the Work Journal or its project context; the tile itself reads and writes nothing.",
+
+    pillar: "work_journal",
+    objectType: "worker",
+    registeredInObjectModel: true,
+    hasTimeline: true,
+    hasHistory: true,
+    addableWithoutMapChange: true,
+
+    changesWorldState: false,
+    reflectedOnMap: false,
+    aiControlled: true,
+    usableWithoutLeavingWorkspace: true,
+    needsNoNewPage: true,
+
+    usesEntity: true,
+    needsNewEntityType: false,
+    registrationIsEnough: true,
+    createsNewRole: false,
+    createsNewRelationship: false,
+    aiCanWorkWithIt: true,
+
+    newBehaviorIsEnough: true,
+    newRelationshipIsEnough: true,
+    worldStateCanControlIt: false,
+
+    distinctSurface: {
+      userJob:
+        "A person on a work page (their projects, bookings or service requests) picks the next thing to do from a small set of labelled destinations, with the one main action made obvious.",
+      graphEdge:
+        "PERSON - next ACTION on an existing node (project, journal, booking, service request); a presentation of doors the graph already has, not a new edge and not an entity view.",
+      whyReuseDamages:
+        "Reusing an entity card (identity, Player Card, vacancy, capability) for navigation would make a door look like a record and blur 'this is a person / job' with 'go here'; keeping two action-card families (the old ActionCard beside this tile) would give the same job two looks, which the owner's ruling forbids.",
+      evidence: [
+        "apps/web/components/ui/premium-action-card.tsx: link-only tile, one emphasis=\"primary\" per screen, aria-current for the current place, 44 px targets, no motion under prefers-reduced-motion",
+        "apps/web/lib/guards/premium-action-card.test.ts: no other component may export an ActionCard / ActionTile / ActionDeck (the audit-PR8 ActionCard is deleted, no exception)",
+        "#2828 comments 6604167149 and 6609654286: current vs proposed at 390 and 1440 px, light and dark, tilt removed (hover is a 1 px lift), bookings and service-requests on the list layout",
+      ],
+      ownerRuling:
+        "Owner approval 2026-11-03 (coordinator session): register `premium-action-card` as a distinct action-choice surface under A-09; explicitly not a licence for additional duplicate card systems; design direction A, one primary action per screen, no 3D tilt, accessibility kept.",
+    },
+  },
+
+  {
+    id: "/navigation/[section]",
+    kind: "screen",
+    originAxiom: "A-14",
+    purpose: "Choose an existing public category and follow a link to one of its functions, from a standalone readable screen.",
+    whyNotChat: "Visitors can browse before signing in and can follow these links with a keyboard or without client-side scripting.",
+    whyNotExistingComponent: "The existing SiteNav, GoalNavigation and cards render the directory. A separate address removes the previous page from the document and provides native history.",
+    owner: "Product owner, platform navigation instruction 2026-11-28",
+    ownsAction: null,
+    worldElement: "market_world_map",
+    whyNotExistingElement: "Uses existing public worker, vacancy, organization and service destinations. The directory owns no records.",
+    chatIntegration: "The existing assistant link still opens the public question box or the authenticated workspace. Nothing in this directory dispatches an assistant action.",
+    avatarEffect: "Following a category link does not alter an account, profile or any recorded work.",
+    mapEffect: "Navigation changes the browser location only. It does not alter any map object.",
+    journalRelation: "The directory does not read or write a journal. Signed-in work continues at existing authorized destinations.",
+    pillar: "world_map",
+    objectType: "job",
+    registeredInObjectModel: true,
+    hasTimeline: true,
+    hasHistory: true,
+    addableWithoutMapChange: true,
+    changesWorldState: false,
+    reflectedOnMap: false,
+    aiControlled: false,
+    usableWithoutLeavingWorkspace: false,
+    needsNoNewPage: false,
+    usesEntity: false,
+    needsNewEntityType: false,
+    registrationIsEnough: true,
+    createsNewRole: false,
+    createsNewRelationship: false,
+    aiCanWorkWithIt: false,
+    newBehaviorIsEnough: true,
+    newRelationshipIsEnough: true,
+    worldStateCanControlIt: false,
+    distinctSurface: {
+      userJob: "Choose where to find work, recruit or obtain services without unrelated page content underneath.",
+      graphEdge: "Existing paths from workers and organizations to vacancies, requests and work opportunities.",
+      whyReuseDamages: "An inline menu on pricing leaves the pricing page in the focus and reading order; the same cards on their own route solve that problem.",
+      evidence: ["apps/web/tests/e2e/premium-nav.spec.ts and apps/web/tests/e2e/mobile-marketing-nav.spec.ts exercise the public directories and return navigation."],
+      ownerRuling: "The owner requires a standalone screen for the selected category and only its functions, using existing navigation components.",
+    },
+  },
 ] as const;
 
 /**
