@@ -1,9 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Link } from "@/lib/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { proposeBookingAction, type BookingActionResult } from "@/lib/booking/booking-actions";
@@ -15,6 +14,8 @@ import {
 } from "@/lib/booking/propose-outcome";
 import { SAVE_TIMEOUT_MS, withTimeout } from "@/lib/async/with-timeout";
 import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
+import { PlanLimitLink } from "@/components/app/plan-limit-link";
+import { clearTabDraft, readTabDraft, writeTabDraft } from "@/lib/drafts/tab-draft";
 
 /**
  * Company "propose booking" for a shortlisted, contactable candidate (Stage 6).
@@ -79,6 +80,22 @@ export function ProposeBookingButton({
   // Only the LATEST send may set the state: a late answer to an earlier,
   // timed-out send must not overwrite a newer attempt's outcome.
   const attempt = useRef(0);
+
+  // Following the plan link leaves this page; the typed date and note are
+  // kept as a tab draft (lib/drafts/tab-draft.ts) for this need, worker and
+  // workspace, and the form reopens with them on return. Never a record.
+  const draftSurface = `propose-booking:${variant}:${requestId}:${workerId}`;
+  const draftOwner = `workspace:${expectedWorkspaceId ?? ""}`;
+  useEffect(() => {
+    const kept = readTabDraft(draftSurface, draftOwner);
+    if (!kept) return;
+    clearTabDraft(draftSurface);
+    setStartDate(kept.startDate ?? "");
+    setNote(kept.note ?? "");
+    setOpen(true);
+    // once, on arrival
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Every send ends in a visible state and frees the button — never a
   // "Siunčiama…" that outlives the request (UX run 2026-10-24, row 5.13).
@@ -203,9 +220,11 @@ export function ProposeBookingButton({
       ) : state === "not_entitled" ? (
         <span className="text-meta text-state-amber" data-testid="propose-booking-not-entitled">
           {labels.notEntitled}
-          <Link href="/dashboard/account#account-plan" className="ms-1 font-medium text-brand-blue underline-offset-2 hover:underline" data-testid="propose-booking-plan-link">
-            {tPropose("seePlan")}
-          </Link>
+          <PlanLimitLink
+            workspaceId={expectedWorkspaceId}
+            testId="propose-booking-plan-link"
+            onNavigate={() => writeTabDraft(draftSurface, draftOwner, { startDate, note })}
+          />
         </span>
       ) : state === "rate_limited" ? (
         // Bounded request budget reached (Wagon 1) — honest limit note.

@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/lib/i18n/navigation";
+import { useRouter } from "@/lib/i18n/navigation";
+import { PlanLimitLink } from "@/components/app/plan-limit-link";
 import {
   type FieldSpec,
   type FormState,
@@ -275,9 +276,7 @@ export function InlineActionForm({
         <p role="alert" aria-live="polite" className="text-support text-state-danger" data-testid="inline-action-error">
           {phase.message}
           {phase.planLink ? (
-            <Link href="/dashboard/account#account-plan" className="ms-1 font-medium text-brand-blue underline-offset-2 hover:underline" data-testid="inline-action-plan-link">
-              {t("bookings.propose.seePlan")}
-            </Link>
+            <PlanLimitLink workspaceId={expectedWorkspaceId} testId="inline-action-plan-link" />
           ) : null}
         </p>
       )}

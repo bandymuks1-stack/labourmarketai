@@ -46,6 +46,9 @@ import { readCommunicationLocale } from "@/lib/i18n/communication-locale";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
+import { Notice } from "@/components/ui/Notice";
+import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -68,7 +71,7 @@ export default async function AccountPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ billing?: string; apps?: string; pilot_pass?: string; pilot_pass_refused?: string }>;
+  searchParams: Promise<{ billing?: string; apps?: string; pilot_pass?: string; pilot_pass_refused?: string; org?: string }>;
 }) {
   const { locale } = await params;
   // Native-nav `?billing=` return feedback (same idiom as planning's plain
@@ -76,7 +79,11 @@ export default async function AccountPage({
   // `?billing=test_success` / `portal_return`, and until now nothing read it.
   // `?apps=revoked|error` — the Connected Apps disconnect action's return
   // feedback (same idiom); anything else is ignored.
-  const { billing, apps, pilot_pass, pilot_pass_refused } = await searchParams;
+  // `?org=` — a plan-limit refusal names the organization that refused
+  // (components/app/plan-limit-link.tsx). The plan below is the ACTIVE
+  // workspace's; when that is another organization, the page offers the
+  // existing membership-checked switch instead of showing the wrong plan.
+  const { billing, apps, pilot_pass, pilot_pass_refused, org } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("auth.dashboard");
   const tRoot = await getTranslations();
@@ -174,6 +181,12 @@ export default async function AccountPage({
   // Live billing is configured → the "payments not active yet" copy would
   // contradict the real order control below. Same gate as /pricing.
   const billingWorkspace = (await resolveBillingSubject()).subject;
+  const planWorkspace = org ? await getWorkspaceContext() : null;
+  const planTarget = planWorkspace?.workspaces.find(
+    (w) => w.kind === "organization" && w.id === org && w.id !== planWorkspace.activeWorkspaceId,
+  ) ?? null;
+  const tReview = planTarget ? await getTranslations("companyModel.today") : null;
+  const tOpenWorkspace = planTarget ? await getTranslations("companyWorkHistory.business.workspace") : null;
   const billingLive = isStripeActive(
     getBillingConfigFor(billingWorkspace?.type === "organization" ? billingWorkspace.id : null),
   );
@@ -207,6 +220,16 @@ export default async function AccountPage({
           billing pilot. */}
       <DetailsHashOpener targetId="account-plan" />
       <Fold id="account-plan" title={tRoot("accountPlan.title")} testId="account-plan-fold" defaultOpen={billingLive}>
+        {planTarget && tReview && tOpenWorkspace ? (
+          <Notice
+            testId="account-plan-workspace-changed"
+            action={<OpenWorkspaceButton organizationId={planTarget.id}
+              label={planTarget.name ? tOpenWorkspace("open", { name: planTarget.name }) : tReview("openWorkspace")}
+              pendingLabel={tOpenWorkspace("opening")} errorLabel={tOpenWorkspace("error")} />}
+          >
+            {tReview("workspaceChanged")}
+          </Notice>
+        ) : null}
         {/* Honest payment readiness — payments are not active yet (billing
             disabled). No pay-now, no subscription-active, no paid unlock. */}
         {!billingLive && (
