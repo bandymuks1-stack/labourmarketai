@@ -81,6 +81,9 @@ export interface WorkforceSources {
   readonly professions: WorkforceSourceState;
   readonly languages: WorkforceSourceState;
   readonly certificates: WorkforceSourceState;
+  /** Confirmed Living-CV skill claims (`profile_skill_claims`) — a second
+   *  skill source; when it does not answer, skills are unknown too. */
+  readonly claims: WorkforceSourceState;
   readonly brigades: WorkforceSourceState;
 }
 
@@ -480,21 +483,35 @@ async function readWorkerCertificates(
   };
 }
 
-async function readConfirmedClaims(
+export async function readConfirmedClaims(
   supabase: SupabaseClient,
   profileIds: readonly string[],
-): Promise<{ byProfile: Map<string, string[]>; counts: Map<string, number> }> {
+): Promise<{
+  state: WorkforceSourceState;
+  byProfile: Map<string, string[]>;
+  counts: Map<string, number>;
+}> {
   const byProfile = new Map<string, string[]>();
   const counts = new Map<string, number>();
-  if (profileIds.length === 0) return { byProfile, counts };
+  if (profileIds.length === 0) {
+    return { state: { status: "ok", count: 0 }, byProfile, counts };
+  }
   const res = await asAny(supabase)
     .from("profile_skill_claims")
     .select("profile_id, normalized_label, status")
     .in("profile_id", [...profileIds])
     .eq("status", "confirmed")
     .limit(WORKER_DETAIL_READ_LIMIT);
-  if (res.error) return { byProfile, counts }; // claims are additive — degrade silently into fewer skills
+  // Claims add skills, so a claims read that did not answer (or was cut off
+  // at its bound) leaves skills unknown — never a proven miss (SEP-7).
+  if (res.error) {
+    if (isMigrationMissingCode(res.error.code)) {
+      return { state: { status: "needs-migration", count: 0 }, byProfile, counts };
+    }
+    return { state: { status: "error", count: 0 }, byProfile, counts };
+  }
   type Row = { profile_id: string | null; normalized_label: string | null };
+  let count = 0;
   for (const r of (res.data ?? []) as Row[]) {
     if (!r.profile_id) continue;
     counts.set(r.profile_id, (counts.get(r.profile_id) ?? 0) + 1);
@@ -502,8 +519,13 @@ async function readConfirmedClaims(
     const list = byProfile.get(r.profile_id) ?? [];
     list.push(r.normalized_label);
     byProfile.set(r.profile_id, list);
+    count += 1;
   }
-  return { byProfile, counts };
+  return {
+    state: { status: "ok", count, truncated: readHitBound(res.data) },
+    byProfile,
+    counts,
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -556,6 +578,17 @@ async function readBrigades(
  */
 export function sourceComplete(state: WorkforceSourceState): boolean {
   return state.status === "ok" && state.truncated !== true;
+}
+
+/**
+ * A worker's skills come from two reads — `worker_skills` and confirmed
+ * `profile_skill_claims` — so the skill answer is whole only when BOTH are.
+ */
+export function skillsComplete(
+  skills: WorkforceSourceState,
+  claims: WorkforceSourceState,
+): boolean {
+  return sourceComplete(skills) && sourceComplete(claims);
 }
 
 /** True when a bounded worker detail read returned as many raw rows as its
@@ -658,7 +691,7 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
       confirmedWorkHistoryCount: w.profile_id
         ? claims.counts.get(w.profile_id) ?? 0
         : 0,
-      skillsKnown: sourceComplete(skillsRead.state),
+      skillsKnown: skillsComplete(skillsRead.state, claims.state),
       professionsKnown: sourceComplete(professionsRead.state),
       certificatesKnown: sourceComplete(certificatesRead.state),
       languagesKnown: sourceComplete(languagesRead.state),
@@ -694,6 +727,7 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
       professions: professionsRead.state,
       languages: languagesRead.state,
       certificates: certificatesRead.state,
+      claims: claims.state,
       brigades: brigadeRead.state,
     },
   };

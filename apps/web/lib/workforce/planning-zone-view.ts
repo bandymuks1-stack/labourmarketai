@@ -307,6 +307,7 @@ function collectNotes(sources: WorkforceSources): readonly PlanningZoneNoteId[] 
       sources.professions,
       sources.languages,
       sources.certificates,
+      sources.claims,
       sources.brigades,
     ] as const
   ).some((s) => s.status === "error");

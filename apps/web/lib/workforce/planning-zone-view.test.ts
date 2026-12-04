@@ -41,6 +41,7 @@ function sources(over: Partial<WorkforceSources> = {}): WorkforceSources {
     professions: OK,
     languages: OK,
     certificates: OK,
+    claims: OK,
     brigades: OK,
     ...over,
   };

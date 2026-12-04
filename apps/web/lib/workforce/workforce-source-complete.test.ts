@@ -9,7 +9,13 @@ vi.mock("@/lib/projects/assigned-people", () => ({
 }));
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { readWorkerSkills, sourceComplete } from "@/lib/workforce/workforce";
+import {
+  readConfirmedClaims,
+  readWorkerSkills,
+  skillsComplete,
+  sourceComplete,
+  type WorkforceSourceState,
+} from "@/lib/workforce/workforce";
 
 /**
  * A worker detail source is complete only when the database returned FEWER
@@ -17,11 +23,15 @@ import { readWorkerSkills, sourceComplete } from "@/lib/workforce/workforce";
  * (no slug, no worker id), so judging on `count` would let a cut-off read with
  * dropped rows look complete and turn missing rows into proven misses (SEP-7).
  */
-function clientReturning(rows: unknown[]): SupabaseClient {
+function clientReturning(
+  rows: unknown[] | null,
+  error: { code?: string; message: string } | null = null,
+): SupabaseClient {
   const q = {
     select: () => q,
     in: () => q,
-    limit: async () => ({ data: rows, error: null }),
+    eq: () => q,
+    limit: async () => ({ data: rows, error }),
   };
   return { from: () => q } as unknown as SupabaseClient;
 }
@@ -51,5 +61,65 @@ describe("worker detail completeness is judged on raw rows", () => {
   it("an errored or unprovisioned source is never complete", () => {
     expect(sourceComplete({ status: "error", count: 0 })).toBe(false);
     expect(sourceComplete({ status: "needs-migration", count: 0 })).toBe(false);
+  });
+});
+
+/**
+ * Confirmed Living-CV claims are the second skill source. A worker whose only
+ * matching skill is a confirmed claim must read as UNKNOWN when the claims
+ * read did not answer or was cut off — never as a proven miss (SEP-7,
+ * decision 0022).
+ */
+describe("skills are known only when the claims read is complete too", () => {
+  const OK: WorkforceSourceState = { status: "ok", count: 3, truncated: false };
+
+  it("a claims read error leaves skills unknown", async () => {
+    const read = await readConfirmedClaims(
+      clientReturning(null, { code: "XX000", message: "boom" }),
+      ["p1"],
+    );
+    expect(read.state.status).toBe("error");
+    expect(read.byProfile.size).toBe(0);
+    expect(skillsComplete(OK, read.state)).toBe(false);
+  });
+
+  it("a missing claims table is not a complete answer either", async () => {
+    const read = await readConfirmedClaims(
+      clientReturning(null, { code: "42P01", message: "relation does not exist" }),
+      ["p1"],
+    );
+    expect(read.state.status).toBe("needs-migration");
+    expect(skillsComplete(OK, read.state)).toBe(false);
+  });
+
+  it("a claims read cut off at its bound leaves skills unknown", async () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => ({
+      profile_id: "p1",
+      normalized_label: i % 2 === 0 ? `claim-${i}` : null,
+    }));
+    const read = await readConfirmedClaims(clientReturning(rows), ["p1"]);
+    expect(read.state.truncated).toBe(true);
+    expect(skillsComplete(OK, read.state)).toBe(false);
+  });
+
+  it("a clean claims read keeps the skill answer unchanged", async () => {
+    const read = await readConfirmedClaims(
+      clientReturning([
+        { profile_id: "p1", normalized_label: "formwork" },
+        { profile_id: "p1", normalized_label: null },
+      ]),
+      ["p1"],
+    );
+    expect(read.state).toEqual({ status: "ok", count: 1, truncated: false });
+    expect(read.byProfile.get("p1")).toEqual(["formwork"]);
+    expect(read.counts.get("p1")).toBe(2);
+    expect(skillsComplete(OK, read.state)).toBe(true);
+    // The skills read still decides on its own.
+    expect(skillsComplete({ status: "error", count: 0 }, read.state)).toBe(false);
+  });
+
+  it("no profiles to read is a complete (empty) answer", async () => {
+    const read = await readConfirmedClaims(clientReturning([]), []);
+    expect(sourceComplete(read.state)).toBe(true);
   });
 });
