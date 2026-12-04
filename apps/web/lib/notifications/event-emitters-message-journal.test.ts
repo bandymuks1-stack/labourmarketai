@@ -48,6 +48,16 @@ function fakeAdmin() {
           state.inserts.push(payload);
           return { error: null };
         },
+        // ON CONFLICT DO NOTHING + returning, as the emit sends it: a repeat returns no row.
+        upsert: (payload: Insert) => ({
+          select: async () => {
+            const key = `${payload.recipient_profile_id}|${payload.dedupe_key}`;
+            if (state.seen.has(key)) return { data: [], error: null };
+            state.seen.add(key);
+            state.inserts.push(payload);
+            return { data: [{ id: "x" }], error: null };
+          },
+        }),
       };
     },
   };
