@@ -227,8 +227,7 @@ test("DIAG. create a team and invite two people, repeatedly", async ({ browser }
       console.log(`ok ${step}`);
       if (i === 0 && name === W2_NAME) {
         const timeline = await co.evaluate(() => (window as unknown as { __diag: string[] }).__diag ?? []);
-        console.log(["PASS-SAMPLE iter 0", ...timeline.slice(-40), "network:", ...net.slice(-40)].join("
-  "));
+        console.log(["PASS-SAMPLE iter 0", ...timeline.slice(-40), "network:", ...net.slice(-40)].join(" || "));
       }
     }
   }
