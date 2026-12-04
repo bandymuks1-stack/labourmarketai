@@ -58,3 +58,26 @@ export function runInJob(job, cmd, args, timeoutMs) {
     }
   });
 }
+
+/**
+ * A counting pool of `max` slots. `take()` returns that slot's release function
+ * (safe to call more than once) or null when every slot is taken.
+ */
+export function createSlots(max) {
+  let inUse = 0;
+  return {
+    full: () => inUse >= max,
+    inUse: () => inUse,
+    take() {
+      if (inUse >= max) return null;
+      inUse += 1;
+      let held = true;
+      return () => {
+        if (held) {
+          held = false;
+          inUse -= 1;
+        }
+      };
+    },
+  };
+}

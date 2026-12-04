@@ -20,7 +20,7 @@
 // remembered until it expires); the byte cap in the token can only LOWER the
 // service cap; the subject is opaque (no profile id leaves the web app).
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 export const TOKEN_PREFIX = "v1";
 /** A token may not live longer than this, whatever its `exp` claims. */
@@ -152,4 +152,13 @@ export function cacheTtlSeconds(raw) {
   const n = Number(raw);
   if (!Number.isFinite(n) || n <= 0) return CACHE_TTL_DEFAULT_S;
   return Math.min(Math.floor(n), CACHE_TTL_HARD_MAX_S);
+}
+
+/**
+ * Idempotency-cache key. Everything that changes the transcript is in it: the
+ * same audio under the same client key but another recognition language is a
+ * different result and must never be served from the cache.
+ */
+export function idempotencyCacheKey(idem, lang, bodySha) {
+  return createHash("sha256").update(`${idem}:${lang}:${bodySha}`).digest("hex");
 }

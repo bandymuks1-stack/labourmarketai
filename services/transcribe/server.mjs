@@ -27,12 +27,14 @@
 //     sends X-Idempotency-Key (the web app never does), and is TTL-BOUNDED
 //     (default 600 s, hard max 3600 s), purged at start-up and every minute
 //   - per-subject rate limit for tokens, global limit for the master bearer
-//   - at most MAX_CONCURRENT_JOBS (default 1) requests in flight; the rest get 503 busy.
-//     A slot frees only after its subprocesses exited; a closed client kills them (job.mjs)
+//   - at most MAX_CONCURRENT_JOBS (default 1) engine jobs; the rest get 503 busy. A job
+//     slot is taken only AFTER the body was fully received (a slow uploader never blocks
+//     others) and frees only after its subprocesses exited; a closed client kills them (job.mjs)
+//   - at most MAX_CONCURRENT_UPLOADS bodies buffered at once (RAM bound), the rest 503 busy
 
 import { createServer } from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { mkdir, mkdtemp, readFile, writeFile, rm, readdir, stat, open } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile, rm, readdir, stat, statfs, open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -41,10 +43,11 @@ import {
   createReplayGuard,
   createSubjectLimiter,
   effectiveByteCap,
+  idempotencyCacheKey,
   parseAllowedOrigins,
   verifyUploadToken,
 } from "./upload-auth.mjs";
-import { createJob, runInJob } from "./job.mjs";
+import { createJob, createSlots, runInJob } from "./job.mjs";
 
 const PORT = Number(process.env.PORT || 8085);
 const TOKEN = process.env.TRANSCRIBE_TOKEN || "";
@@ -65,8 +68,17 @@ const CACHE_TTL_S = cacheTtlSeconds(process.env.IDEMPOTENCY_CACHE_TTL_SECONDS);
 const ALLOWED_ORIGINS = parseAllowedOrigins(process.env.ALLOWED_ORIGINS);
 // Concurrent transcription jobs (default 1: the memory cap fits one `medium` job).
 const MAX_CONCURRENT_JOBS = Math.max(1, Number(process.env.MAX_CONCURRENT_JOBS || 1) || 1);
+// Bodies being received are buffered in RAM before a job slot is taken; bound how many.
+const MAX_CONCURRENT_UPLOADS = Math.max(1, Number(process.env.MAX_CONCURRENT_UPLOADS || 4) || 4);
 const BUSY_RETRY_AFTER_S = 30;
-let jobsInFlight = 0;
+const jobSlots = createSlots(MAX_CONCURRENT_JOBS);
+const uploadSlots = createSlots(MAX_CONCURRENT_UPLOADS);
+// /tmp one job needs: the upload plus its decoded 16 kHz mono 16-bit PCM (capped at MAX + 1 s).
+const TMP_BYTES_PER_JOB = MAX_BODY_BYTES + (MAX_DURATION_S + 1) * 32_000;
+// Node's requestTimeout bounds RECEIVING the request (headers + body), not the work after
+// it. It must outlast the browser's upload budget (VOICE_UPLOAD_SEND_TIMEOUT_MS, 600 s in
+// apps/web/lib/voice/upload-client.ts), or a slow but legitimate upload is cut with a 408.
+const UPLOAD_RECEIVE_TIMEOUT_MS = 660_000;
 
 const ALLOWED_MIME = new Set([
   "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-wav",
@@ -190,31 +202,36 @@ async function handleTranscribe(req, res) {
 
   // One engine job at a time by default: a `medium` model needs ~2.8 GB, so two
   // parallel jobs inside the 3 GiB container cap would be OOM-killed. A busy
-  // service answers 503 + Retry-After at once (before the token is consumed or
-  // the body is read) instead of queueing past the proxy and browser budgets.
-  if (jobsInFlight >= MAX_CONCURRENT_JOBS) {
+  // service answers 503 + Retry-After instead of queueing past the proxy and
+  // browser budgets. This early refusal HOLDS nothing (the token is not consumed,
+  // the body not read); the job slot itself is taken only once the body is in.
+  const busy = () => {
     drainBounded(req, MAX_BODY_BYTES); // same reason as the 413 below: a readable answer, not a reset
     return json(res, 503, { error: "busy, retry shortly", code: "busy" }, { ...cors.headers, "retry-after": String(BUSY_RETRY_AFTER_S) });
-  }
-  jobsInFlight += 1;
+  };
+  if (jobSlots.full()) return busy();
   // The slot is freed only once no subprocess (ffmpeg, ffprobe, whisper) of this
   // job is alive: when the answer is flushed (every `run` settles only after its
   // child EXITED, and the answer comes after them) or when the handler ends. A
   // client that closes the tab does NOT free it: the close kills the running
   // subprocesses and the handler's end frees the slot after they exited.
   const job = createJob();
-  let held = true;
-  const release = () => { if (held) { held = false; jobsInFlight -= 1; } };
+  let release = () => {};
+  const takeJobSlot = () => {
+    const r = jobSlots.take();
+    if (r) release = r;
+    return Boolean(r);
+  };
   res.once("finish", () => { if (job.children.size === 0) release(); });
   res.once("close", () => { if (!res.writableFinished) job.abort(); });
   try {
-    return await transcribeAuthenticated(req, auth, reply, (cmd, args, ms) => runInJob(job, cmd, args, ms));
+    return await transcribeAuthenticated(req, auth, reply, busy, takeJobSlot, (cmd, args, ms) => runInJob(job, cmd, args, ms));
   } finally {
     release();
   }
 }
 
-async function transcribeAuthenticated(req, auth, reply, run) {
+async function transcribeAuthenticated(req, auth, reply, busy, takeJobSlot, run) {
   if (auth.kind === "token") {
     if (subjectLimiter.hit(auth.claims.sub)) return reply(429, { error: "rate limited", code: "rate_limited" });
     if (!replayGuard.consume(auth.claims)) return reply(401, { error: "token already used", code: "token_used" });
@@ -244,16 +261,23 @@ async function transcribeAuthenticated(req, auth, reply, run) {
     return reply(413, { error: "body too large", code: "too_large" });
   }
 
+  // Receiving the body holds an UPLOAD slot (a RAM bound), never the job slot.
+  const releaseUpload = uploadSlots.take();
+  if (!releaseUpload) return busy();
   let body;
   try {
     body = await readBody(req, cap);
   } catch (e) {
     return reply(413, { error: "body too large", code: "too_large" });
+  } finally {
+    releaseUpload();
   }
   if (body.length < 128) return reply(400, { error: "empty audio", code: "empty" });
 
   const bodySha = createHash("sha256").update(body).digest("hex");
-  const cacheKey = idem ? createHash("sha256").update(`${idem}:${bodySha}`).digest("hex") : null;
+  // Everything that changes the output is in the key: the same audio in another
+  // recognition language is a different transcript.
+  const cacheKey = idem ? idempotencyCacheKey(idem, lang, bodySha) : null;
   if (cacheKey) {
     // One handle for both the age check and the read: stat-then-read on the
     // path is a check/use race (CodeQL js/file-system-race). fstat on the open
@@ -277,6 +301,9 @@ async function transcribeAuthenticated(req, auth, reply, run) {
       if (handle) await handle.close().catch(() => {});
     }
   }
+
+  // The body is fully in: only now take the engine job slot (a cache hit above needs none).
+  if (!takeJobSlot()) return busy();
 
   const started = Date.now();
   // mkdtemp creates a fresh, unpredictable directory owned by this process
@@ -361,8 +388,23 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.requestTimeout = WHISPER_TIMEOUT_MS + 120_000;
+server.requestTimeout = UPLOAD_RECEIVE_TIMEOUT_MS;
 server.headersTimeout = 30_000;
+
+// /tmp is a RAM-backed tmpfs in production sized per job (docker-compose.prod.yml,
+// TRANSCRIBE_TMPFS_SIZE = 64m x MAX_CONCURRENT_JOBS). A /tmp too small for the
+// configured concurrency would fail jobs with ENOSPC mid-request: refuse to start.
+try {
+  const fs = await statfs(tmpdir());
+  const total = Number(fs.blocks) * Number(fs.bsize);
+  if (total > 0 && total < MAX_CONCURRENT_JOBS * TMP_BYTES_PER_JOB) {
+    console.error(
+      `[transcribe] FATAL: temp dir holds ${total} bytes; ${MAX_CONCURRENT_JOBS} job(s) need ${MAX_CONCURRENT_JOBS * TMP_BYTES_PER_JOB}. Raise TRANSCRIBE_TMPFS_SIZE or lower MAX_CONCURRENT_JOBS.`,
+    );
+    process.exit(1);
+  }
+} catch { /* statfs unavailable: nothing to check */ }
+
 server.listen(PORT, () => {
   console.log(`[transcribe] listening on :${PORT} origins=${ALLOWED_ORIGINS.length} cacheTtlS=${CACHE_TTL_S}`);
   cachePrune();

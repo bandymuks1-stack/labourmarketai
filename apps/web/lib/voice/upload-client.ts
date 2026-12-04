@@ -52,7 +52,9 @@ export const VOICE_UPLOAD_TIMEOUT_MS = 420_000;
 
 /**
  * The upload phase alone: 25 MiB in 600 s needs about 350 kbit/s upstream, so
- * only a stalled or extremely slow connection reaches it.
+ * only a stalled or extremely slow connection reaches it. The service accepts a
+ * request body for longer (UPLOAD_RECEIVE_TIMEOUT_MS in services/transcribe/server.mjs),
+ * so the browser, not the server, is the one that gives up on a slow upload.
  */
 export const VOICE_UPLOAD_SEND_TIMEOUT_MS = 600_000;
 

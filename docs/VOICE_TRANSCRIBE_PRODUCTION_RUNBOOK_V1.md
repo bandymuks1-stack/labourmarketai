@@ -30,8 +30,11 @@ check free RAM first (`free -m`): the web app and its zero-downtime swap twin sh
 the machine, and the container's memory cap (`TRANSCRIBE_MEMORY`, default 3g) must
 fit beside them. The service runs one transcription at a time (`MAX_CONCURRENT_JOBS`,
 default 1); a second upload while one is running gets `503 busy` with `Retry-After: 30`
-and the app shows "try again shortly". Raise it only together with `TRANSCRIBE_MEMORY`
-(about one model working set per job). Measure the real-time factor before relying on
+and the app shows "try again shortly". The slot is taken only once an upload has fully
+arrived, so a slow uploader never blocks others (at most `MAX_CONCURRENT_UPLOADS`, default 4,
+bodies are received at once). Raise `MAX_CONCURRENT_JOBS` only together with
+`TRANSCRIBE_MEMORY` (about one model working set per job) and `TRANSCRIBE_TMPFS_SIZE`
+(64m per job; the service refuses to start when /tmp is too small). Measure the real-time factor before relying on
 10 minutes (below).
 
 ## Option A (preferred): the production VPS, no Caddy

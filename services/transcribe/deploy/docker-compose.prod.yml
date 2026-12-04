@@ -27,7 +27,8 @@ services:
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-10}
       # One whisper job at a time: `medium` needs ~2.8 GB, so two parallel jobs would
       # be OOM-killed inside the memory cap below. A busy service answers 503 + Retry-After.
-      # Raise only together with TRANSCRIBE_MEMORY (about one model working set per job).
+      # Raise only together with TRANSCRIBE_MEMORY (about one model working set per job)
+      # and TRANSCRIBE_TMPFS_SIZE (64m per job, below).
       MAX_CONCURRENT_JOBS: ${MAX_CONCURRENT_JOBS:-1}
       IDEMPOTENCY_CACHE_TTL_SECONDS: ${IDEMPOTENCY_CACHE_TTL_SECONDS:-600}
       # The root filesystem is read-only; the cache lives on the private tmpfs.
@@ -42,10 +43,12 @@ services:
     read_only: true
     tmpfs:
       # uid 10001 is the image's non-root `transcribe` user. tmpfs is RAM charged to
-      # the memory cap, so it is sized explicitly: one job holds the upload (<= 25 MiB)
+      # the memory cap, so it is sized PER JOB: one job holds the upload (<= 25 MiB)
       # plus its decoded 16 kHz mono PCM, which ffmpeg caps at MAX_DURATION_SECONDS + 1
       # (<= ~19 MB at 600 s), plus the small transcript-only idempotency cache.
-      - /tmp:uid=10001,gid=10001,mode=0700,size=64m
+      # Formula: TRANSCRIBE_TMPFS_SIZE = 64m x MAX_CONCURRENT_JOBS (e.g. 128m for 2 jobs).
+      # The service refuses to start when /tmp is smaller than the jobs need (server.mjs).
+      - /tmp:uid=10001,gid=10001,mode=0700,size=${TRANSCRIBE_TMPFS_SIZE:-64m}
 
   caddy:
     profiles: ["standalone-tls"]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createJob, runInJob } from "../../../../services/transcribe/job.mjs";
+import { createJob, createSlots, runInJob } from "../../../../services/transcribe/job.mjs";
 
 /**
  * services/transcribe/job.mjs: the service frees its single job slot only after
@@ -43,5 +43,21 @@ describe("transcription job subprocesses", () => {
 
   it("a missing binary rejects without hanging", async () => {
     await expect(runInJob(createJob(), "definitely-not-installed-bin", [], 1_000)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+});
+
+describe("transcription slot pool", () => {
+  it("refuses beyond max, and a double release frees only one slot", () => {
+    const pool = createSlots(1);
+    const release = pool.take();
+    expect(release).not.toBeNull();
+    expect(pool.full()).toBe(true);
+    expect(pool.take()).toBeNull();
+    release?.();
+    release?.();
+    expect(pool.inUse()).toBe(0);
+    const a = pool.take();
+    expect(a).not.toBeNull();
+    expect(pool.take()).toBeNull();
   });
 });

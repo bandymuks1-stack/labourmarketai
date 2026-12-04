@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { VOICE_UPLOAD_TIMEOUT_MS } from "../voice/upload-client";
+import { VOICE_UPLOAD_SEND_TIMEOUT_MS, VOICE_UPLOAD_TIMEOUT_MS } from "../voice/upload-client";
 
 /**
  * The production deploy bundle for services/transcribe (COM-6). It must keep
@@ -46,14 +46,32 @@ describe("transcribe production bundle", () => {
     expect(compose).not.toMatch(/TRANSCRIBE_TOKEN:\s*[0-9a-f]{32,}/i);
   });
 
-  it("sizes the RAM-backed /tmp and caps the decoded PCM before the duration check", () => {
-    expect(compose).toMatch(/- \/tmp:uid=10001,gid=10001,mode=0700,size=64m/);
+  it("sizes the RAM-backed /tmp per job and caps the decoded PCM before the duration check", () => {
     const server = readFileSync(join(DEPLOY, "..", "server.mjs"), "utf8");
     const ffmpeg = server.match(/run\("ffmpeg", \[[^\]]*\]/)?.[0] ?? "";
     expect(ffmpeg).toContain('"-t", String(MAX_DURATION_S + 1)');
-    // upload (25 MiB) + PCM at 16 kHz mono 16-bit for MAX + 1 s must fit the tmpfs
+    // upload (25 MiB) + PCM at 16 kHz mono 16-bit for MAX + 1 s, per job
     const maxS = Number(compose.match(/MAX_DURATION_SECONDS: \$\{MAX_DURATION_SECONDS:-(\d+)\}/)?.[1]);
-    expect(25 * 1024 * 1024 + (maxS + 1) * 32_000).toBeLessThan(64 * 1024 * 1024);
+    const perJob = 25 * 1024 * 1024 + (maxS + 1) * 32_000;
+    expect(perJob).toBeLessThan(64 * 1024 * 1024);
+    // the tmpfs size is configurable and its default covers the default job count
+    const tmpfsMiB = Number(compose.match(/mode=0700,size=\$\{TRANSCRIBE_TMPFS_SIZE:-(\d+)m\}/)?.[1]);
+    const jobs = Number(compose.match(/MAX_CONCURRENT_JOBS: \$\{MAX_CONCURRENT_JOBS:-(\d+)\}/)?.[1]);
+    expect(tmpfsMiB * 1024 * 1024).toBeGreaterThanOrEqual(jobs * perJob);
+    expect(compose).toContain("TRANSCRIBE_TMPFS_SIZE = 64m x MAX_CONCURRENT_JOBS");
+    // and the service itself refuses a /tmp too small for the configured concurrency
+    expect(server).toContain("const TMP_BYTES_PER_JOB = MAX_BODY_BYTES + (MAX_DURATION_S + 1) * 32_000;");
+    expect(server).toContain("total < MAX_CONCURRENT_JOBS * TMP_BYTES_PER_JOB");
+  });
+
+  it("takes the job slot only after the body is fully received (a slow uploader blocks nobody)", () => {
+    const server = readFileSync(join(DEPLOY, "..", "server.mjs"), "utf8");
+    const read = server.indexOf("body = await readBody(req, cap);");
+    const take = server.indexOf("if (!takeJobSlot()) return busy();");
+    expect(read).toBeGreaterThan(0);
+    expect(take).toBeGreaterThan(read);
+    expect(server.slice(0, read)).not.toMatch(/takeJobSlot\(\)/);
+    expect(server.match(/jobSlots\.take\(\)/g)).toHaveLength(1);
   });
 
   it("holds the job slot until the subprocesses exit and kills them when the client leaves", () => {
@@ -113,6 +131,13 @@ describe("transcribe production bundle", () => {
     expect(VOICE_UPLOAD_TIMEOUT_MS / 1000).toBeGreaterThan(Math.max(nginxS, caddyS));
   });
 
+  it("the service keeps receiving a body for longer than the browser's upload budget", () => {
+    const server = readFileSync(join(DEPLOY, "..", "server.mjs"), "utf8");
+    const receiveMs = Number(server.match(/const UPLOAD_RECEIVE_TIMEOUT_MS = (\d[\d_]*);/)?.[1].replace(/_/g, ""));
+    expect(server).toContain("server.requestTimeout = UPLOAD_RECEIVE_TIMEOUT_MS;");
+    expect(receiveMs).toBeGreaterThan(VOICE_UPLOAD_SEND_TIMEOUT_MS);
+  });
+
   it("both proxies admit at least the service's 25 MiB body, so the service answers the 413", () => {
     const cap = 25 * 1024 * 1024;
     const caddy = read("Caddyfile").match(/max_size (\d+)MiB/);
@@ -134,6 +159,14 @@ describe("transcribe production bundle", () => {
     expect(js).toContain('if (!audioFile)');
     expect(js).toContain('r.status === 400 && firstCode === "undecodable"');
     expect(js).not.toContain("r.status !== 401 && r.status !== 403");
+  });
+
+  it("verify-live waits for the real transcript longer than the service's worst case (not fetch's 300 s)", () => {
+    const js = read("verify-live.mjs");
+    const ms = Number(js.match(/const LONG_REQUEST_TIMEOUT_MS = (\d[\d_]*);/)?.[1].replace(/_/g, ""));
+    // ffmpeg 60 s + ffprobe 20 s + whisper 300 s
+    expect(ms).toBeGreaterThan(380_000);
+    expect(js).toContain("await postLong(");
   });
 
   it("the runbook never asks the operator to type the signing secret", () => {
