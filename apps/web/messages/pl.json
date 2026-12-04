@@ -12010,7 +12010,8 @@
       }
     },
     "skills": {
-      "title": "Brakujące umiejętności"
+      "title": "Brakujące umiejętności",
+      "unknownTitle": "Pokrycie umiejętności nieznane"
     },
     "action": {
       "title": "Zalecany następny krok",

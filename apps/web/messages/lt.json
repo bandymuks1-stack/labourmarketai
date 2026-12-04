@@ -12010,7 +12010,8 @@
       }
     },
     "skills": {
-      "title": "Trūkstami įgūdžiai"
+      "title": "Trūkstami įgūdžiai",
+      "unknownTitle": "Įgūdžių padengimas nežinomas"
     },
     "action": {
       "title": "Rekomenduojamas kitas žingsnis",

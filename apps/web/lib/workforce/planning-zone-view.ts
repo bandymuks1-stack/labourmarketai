@@ -177,8 +177,13 @@ export interface PlanningZoneView {
      */
     readonly unknownCapacityWorkers: number;
   };
-  /** Skill slugs with a non-zero shortfall anywhere in the assessment. */
+  /** Skill slugs PROVEN short somewhere in the assessment: the shortfall
+   *  remains even if every worker whose coverage is unknown had the skill. */
   readonly missingSkills: readonly string[];
+  /** Skill slugs short on what was read but NOT proven missing: workers
+   *  whose coverage could not be determined might close the gap (SEP-7).
+   *  Never also in `missingSkills`. */
+  readonly unknownSkills: readonly string[];
   readonly risk: {
     readonly level: GapRiskLevel;
     readonly riskDate: string | null;
@@ -492,14 +497,26 @@ export function buildPlanningZoneView(
     ]),
   ).size;
 
+  // A skill gap is a proven miss only when the shortfall survives counting
+  // every unknown worker as covering it; otherwise it is unknown, not
+  // missing — an unread source must never read as "nobody has it".
+  const skillGapsShort = assessment.requirements.flatMap((r) =>
+    r.skillGaps.filter((g) => g.shortfall > 0 && g.subject !== null),
+  );
   const missingSkills = [
     ...new Set(
-      assessment.requirements.flatMap((r) =>
-        r.skillGaps
-          .filter((g) => g.shortfall > 0)
-          .map((g) => g.subject)
-          .filter((s): s is string => s !== null),
-      ),
+      skillGapsShort
+        .filter((g) => g.shortfall > g.unknownWorkerIds.length)
+        .map((g) => g.subject as string),
+    ),
+  ].sort();
+  const missingSet = new Set(missingSkills);
+  const unknownSkills = [
+    ...new Set(
+      skillGapsShort
+        .filter((g) => g.shortfall <= g.unknownWorkerIds.length)
+        .map((g) => g.subject as string)
+        .filter((s) => !missingSet.has(s)),
     ),
   ].sort();
 
@@ -551,6 +568,7 @@ export function buildPlanningZoneView(
       unknownCapacityWorkers: unknownWorkerCount,
     },
     missingSkills,
+    unknownSkills,
     risk: {
       level: worstRisk(timeline.buckets.map((b) => b.riskLevel)),
       riskDate: timeline.riskDate,

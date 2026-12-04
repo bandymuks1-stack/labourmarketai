@@ -451,8 +451,9 @@ async function readWorkerCertificates(
 ): Promise<{ state: WorkforceSourceState; byWorker: Map<string, string[]> }> {
   const byWorker = new Map<string, string[]>();
   if (workerIds.length === 0) return { state: { status: "ok", count: 0 }, byWorker };
-  // RLS may show the manager only a subset of worker documents — the count
-  // is honest about what THIS caller can actually see.
+  // RLS shows worker_documents only to the worker and to admins, so for a
+  // manager this read is per-worker incomplete; getWorkforce marks those
+  // workers' certificates unknown (ownerOnlySourceVisible).
   const res = await asAny(supabase)
     .from("worker_documents")
     .select("worker_id, document_type_slug, status")
@@ -591,6 +592,36 @@ export function skillsComplete(
   return sourceComplete(skills) && sourceComplete(claims);
 }
 
+/**
+ * Two worker detail sources are readable ONLY by the worker themself or a
+ * platform admin (RLS, verified on production 2026-12-04):
+ * `worker_documents` (certificates) and `profile_skill_claims` (confirmed
+ * skill claims). A company manager reading them for an employee gets an
+ * empty answer that says nothing about the employee, so that worker's
+ * certificate and skill answers are unknown for this caller — never a
+ * proven miss (SEP-7). Readable sources (worker_skills, worker_professions,
+ * worker_languages use can_view_worker) are unaffected.
+ */
+export function ownerOnlySourceVisible(input: {
+  readonly callerId: string;
+  readonly callerIsAdmin: boolean;
+  readonly workerProfileId: string | null;
+}): boolean {
+  if (input.callerIsAdmin) return true;
+  return input.workerProfileId !== null && input.workerProfileId === input.callerId;
+}
+
+/** Whether the caller is a platform admin. Unreadable = not admin, the
+ *  cautious reading: owner-only sources then count as not visible. */
+async function readCallerIsAdmin(supabase: SupabaseClient): Promise<boolean> {
+  try {
+    const { data, error } = await asAny(supabase).rpc("is_admin");
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
 /** True when a bounded worker detail read returned as many raw rows as its
  *  bound allows — the read may have been cut off. */
 export function readHitBound(rows: readonly unknown[] | null | undefined): boolean {
@@ -615,10 +646,11 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
   } = await supabase.auth.getUser();
   if (!user) return { status: "not-authed" };
 
-  const [demand, project, brigadeRead] = await Promise.all([
+  const [demand, project, brigadeRead, callerIsAdmin] = await Promise.all([
     readDemandInputs(supabase, user.id),
     readProjectInputs(supabase, user.id),
     readBrigades(supabase),
+    readCallerIsAdmin(supabase),
   ]);
 
   const projectDates = new Map(
@@ -666,6 +698,14 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
   }
 
   const workers: WorkerCapacityInput[] = workersRead.rows.map((w) => {
+    // worker_documents and profile_skill_claims are owner/admin-only under
+    // RLS: for anyone else's worker an empty read is "not visible to this
+    // caller", never "has none".
+    const ownerOnlyVisible = ownerOnlySourceVisible({
+      callerId: user.id,
+      callerIsAdmin,
+      workerProfileId: w.profile_id,
+    });
     const claimSkills = w.profile_id
       ? claims.byProfile.get(w.profile_id) ?? []
       : [];
@@ -691,9 +731,9 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
       confirmedWorkHistoryCount: w.profile_id
         ? claims.counts.get(w.profile_id) ?? 0
         : 0,
-      skillsKnown: skillsComplete(skillsRead.state, claims.state),
+      skillsKnown: skillsComplete(skillsRead.state, claims.state) && ownerOnlyVisible,
       professionsKnown: sourceComplete(professionsRead.state),
-      certificatesKnown: sourceComplete(certificatesRead.state),
+      certificatesKnown: sourceComplete(certificatesRead.state) && ownerOnlyVisible,
       languagesKnown: sourceComplete(languagesRead.state),
     };
   });

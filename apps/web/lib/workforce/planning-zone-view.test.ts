@@ -231,6 +231,41 @@ describe("month buckets + capacity numbers", () => {
     expect(view.totals.shortfallHours).toBe(480);
   });
 
+  it("a skill nobody could be checked for is UNKNOWN, not missing", () => {
+    // Three electricians fill the headcount, but the skills source did not
+    // answer: each could have the skill, so the gap is not proven.
+    const unread = (id: string) =>
+      worker({ workerId: id, skills: [], skillsKnown: false });
+    const view = build({
+      entries: [demandEntry()],
+      workers: [unread("w1"), unread("w2"), unread("w3")],
+    });
+    expect(view.missingSkills).toEqual([]);
+    expect(view.unknownSkills).toEqual(["electrical-install"]);
+  });
+
+  it("a shortfall larger than the unknown workers is still a proven miss", () => {
+    const view = build({
+      entries: [demandEntry()],
+      workers: [worker({ workerId: "w1", skills: [], skillsKnown: false })],
+    });
+    expect(view.missingSkills).toEqual(["electrical-install"]);
+    expect(view.unknownSkills).toEqual([]);
+  });
+
+  it("with the skills source read, an absent skill is missing, never unknown", () => {
+    const view = build({
+      entries: [demandEntry()],
+      workers: [
+        worker({ workerId: "w1", skills: [] }),
+        worker({ workerId: "w2", skills: [] }),
+        worker({ workerId: "w3", skills: [] }),
+      ],
+    });
+    expect(view.missingSkills).toEqual(["electrical-install"]);
+    expect(view.unknownSkills).toEqual([]);
+  });
+
   it("bar percentages stay within 0–100", () => {
     const view = build({
       entries: [demandEntry({ teamSize: 1 })],

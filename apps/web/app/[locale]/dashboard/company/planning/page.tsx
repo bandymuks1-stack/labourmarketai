@@ -998,6 +998,34 @@ export default async function CompanyWorkforcePlanningPage({
         </section>
       ) : null}
 
+      {/* Skills whose coverage could not be determined — unknown, never
+          shown as missing (SEP-7). */}
+      {view.unknownSkills.length > 0 ? (
+        <section
+          className="flex flex-col gap-2"
+          data-testid="planning-zone-skills-unknown"
+        >
+          <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
+            {t("skills.unknownTitle")}
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {view.unknownSkills.slice(0, 12).map((skill) => (
+              <span
+                key={skill}
+                className={`${CHIP_BASE} border-ink-500 text-text-muted`}
+              >
+                {skill}
+              </span>
+            ))}
+            {view.unknownSkills.length > 12 ? (
+              <span className={`${CHIP_BASE} border-ink-500 text-text-muted`}>
+                +{view.unknownSkills.length - 12}
+              </span>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
       {/* Recommendation — VISIBLY a suggestion (owner directive), never a
           command. The TOP recommendation is the ONE primary CTA; further
           recommendations are a quiet text list, and the equal-validity

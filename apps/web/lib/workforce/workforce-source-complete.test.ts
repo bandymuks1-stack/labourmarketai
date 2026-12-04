@@ -10,6 +10,7 @@ vi.mock("@/lib/projects/assigned-people", () => ({
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  ownerOnlySourceVisible,
   readConfirmedClaims,
   readWorkerSkills,
   skillsComplete,
@@ -121,5 +122,27 @@ describe("skills are known only when the claims read is complete too", () => {
   it("no profiles to read is a complete (empty) answer", async () => {
     const read = await readConfirmedClaims(clientReturning([]), []);
     expect(sourceComplete(read.state)).toBe(true);
+  });
+});
+
+/**
+ * worker_documents and profile_skill_claims are owner/admin-only under RLS.
+ * A company manager assessing an employee who holds a valid certificate
+ * reads NOTHING for them — that must be unknown, never a certificate miss.
+ */
+describe("owner-only sources are unknown for someone else's worker", () => {
+  it("a manager cannot see an employee's documents or claims", () => {
+    expect(
+      ownerOnlySourceVisible({ callerId: "manager", callerIsAdmin: false, workerProfileId: "employee" }),
+    ).toBe(false);
+  });
+  it("a worker without a profile is not visible to a non-admin", () => {
+    expect(
+      ownerOnlySourceVisible({ callerId: "manager", callerIsAdmin: false, workerProfileId: null }),
+    ).toBe(false);
+  });
+  it("the worker themself and a platform admin see them", () => {
+    expect(ownerOnlySourceVisible({ callerId: "p1", callerIsAdmin: false, workerProfileId: "p1" })).toBe(true);
+    expect(ownerOnlySourceVisible({ callerId: "admin", callerIsAdmin: true, workerProfileId: "p1" })).toBe(true);
   });
 });
