@@ -1,9 +1,15 @@
-# Production stack for ONE always-on Linux VM (any KVM VPS, Oracle Always Free
-# ARM, an already-paid host with spare capacity). Caddy terminates TLS with an
-# automatic Let's Encrypt certificate; the transcription container is NOT
-# published on the host at all (only Caddy's 80/443 are).
+# Production stack for the transcription service. DEFERRED (owner decision
+# 2026-10-08): do not deploy or purchase anything until the owner decides.
 #
+# Default (production VPS, behind the existing nginx that already owns 80/443):
+# the container is published ONLY on the loopback interface; nginx terminates
+# TLS and proxies the two API paths to it (docs/VOICE_TRANSCRIBE_PRODUCTION_RUNBOOK_V1.md).
 #   cd services/transcribe/deploy && sh bootstrap.sh && docker compose -f docker-compose.prod.yml up -d --build
+#
+# Separate dedicated host ONLY (nothing else on 80/443): add the Caddy TLS front
+# with the profile below. NEVER enable this profile on the production VPS:
+# Caddy would try to bind 80/443, which nginx already holds.
+#   docker compose -f docker-compose.prod.yml --profile standalone-tls up -d --build
 services:
   transcribe:
     build:
@@ -20,17 +26,22 @@ services:
       WHISPER_TIMEOUT_MS: ${WHISPER_TIMEOUT_MS:-300000}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-10}
       IDEMPOTENCY_CACHE_TTL_SECONDS: ${IDEMPOTENCY_CACHE_TTL_SECONDS:-600}
-    expose:
-      - "8085"
+      # The root filesystem is read-only; the cache lives on the private tmpfs.
+      IDEMPOTENCY_CACHE_DIR: /tmp/idem
+    ports:
+      # Loopback only: reachable from the host's nginx, never from the internet.
+      - "127.0.0.1:${TRANSCRIBE_HOST_PORT:-8085}:8085"
     deploy:
       resources:
         limits:
           memory: ${TRANSCRIBE_MEMORY:-3g}
     read_only: true
     tmpfs:
-      - /tmp
+      # uid 10001 is the image's non-root `transcribe` user.
+      - /tmp:uid=10001,gid=10001,mode=0700
 
   caddy:
+    profiles: ["standalone-tls"]
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on:

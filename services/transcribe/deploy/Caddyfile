@@ -1,6 +1,5 @@
 # Only the transcription API is proxied; everything else is a 404.
 {$TRANSCRIBE_HOSTNAME} {
-	encode off
 	request_body {
 		max_size 26MB
 	}

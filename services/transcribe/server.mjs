@@ -286,9 +286,18 @@ async function handleTranscribe(req, res) {
       processingMs: Date.now() - started,
     };
     if (cacheKey) {
-      await mkdir(CACHE_DIR, { recursive: true, mode: 0o700 });
-      await writeFile(join(CACHE_DIR, cacheKey), JSON.stringify(result)).catch(() => {});
-      cachePrune();
+      // The cache is an optimisation: an unwritable directory (e.g. a read-only
+      // root filesystem without IDEMPOTENCY_CACHE_DIR on tmpfs) must never turn a
+      // finished transcript into a 500. Log once per failure, without the path's contents.
+      try {
+        await mkdir(CACHE_DIR, { recursive: true, mode: 0o700 });
+        await writeFile(join(CACHE_DIR, cacheKey), JSON.stringify(result));
+        cachePrune();
+      } catch (e) {
+        console.error(
+          `[transcribe] idempotency cache unavailable (code=${e?.code ?? "?"}); set IDEMPOTENCY_CACHE_DIR to a writable private directory. Transcript returned uncached.`,
+        );
+      }
     }
     console.log(`[transcribe] ok kind=${auth.kind} bytes=${body.length} durS=${result.durationSeconds} ms=${result.processingMs}`);
     return reply(200, result);

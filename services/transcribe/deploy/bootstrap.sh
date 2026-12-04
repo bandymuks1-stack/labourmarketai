@@ -12,5 +12,6 @@ umask 077
   echo "TRANSCRIBE_HOSTNAME=${TRANSCRIBE_HOSTNAME}"
   echo "ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://labourmarket.ai}"
   echo "WHISPER_MODEL=${WHISPER_MODEL:-small}"
+  echo "TRANSCRIBE_HOST_PORT=${TRANSCRIBE_HOST_PORT:-8085}"
 } > .env
 echo ".env created (token generated, not shown)"

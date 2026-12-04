@@ -1,42 +1,89 @@
-# Voice transcription: production runbook (V1, 2026-10-08)
+# Voice transcription: production runbook (V1, 2026-10-08; host section revised 2026-12-04)
 
 DEFERRED (owner decision 2026-10-08): production transcription is a later implementation stage. Do not deploy or purchase a service now, and do not treat the missing host as a current product failure. This runbook is kept for that later stage.
 
 Status: the voice journal's contract is built and tested (`docs/VOICE_DOOR_ADAPTER_V1.md`,
-`services/transcribe`). What is missing is an always-on HTTPS host. Without
-`VOICE_TRANSCRIBE_URL` + `VOICE_TRANSCRIBE_TOKEN` on Vercel Production the voice
-surface shows its honest not-configured state (capability COM-6).
+`services/transcribe`). What is missing is an always-on HTTPS transcription host.
+Production now runs on the VPS behind nginx (`ops/vps/labourmarket.ai.nginx.conf`,
+which holds ports 80/443); its environment lives in `/root/lm-prod/env` and is changed
+only with `ops/vps/lm-env-set.sh`. Without `VOICE_TRANSCRIBE_URL` +
+`VOICE_TRANSCRIBE_TOKEN` in that environment the voice surface shows its honest
+not-configured state (capability COM-6). (On 2026-10-08 both were absent from the
+then-production Vercel environment; their presence on the VPS has not been checked
+by this PR.)
 
 ## Option analysis (cost for the EXISTING contract)
 
 | Option | Fits the contract? | Cost | Verdict |
 |---|---|---|---|
-| Vercel Functions / Sandbox | No. No ffmpeg or whisper binary, ephemeral filesystem, model reload per call, 300 s budget; direct browser upload of up to 25 MB is the contract and the host must be one long-lived origin. | usage billed | Rejected |
+| Serverless functions (Vercel Functions / Sandbox) | No. No ffmpeg or whisper binary, ephemeral filesystem, model reload per call, 300 s budget; direct browser upload of up to 25 MB is the contract and the host must be one long-lived origin. | usage billed | Rejected |
 | Supabase Edge Functions | No. ~2 s CPU, 150 MB memory. | n/a | Rejected |
 | In-browser wasm whisper | Changes the contract (no server transcript, no replay/rate/caps). Owner said do not redesign. | $0 | Rejected |
 | Hosted STT API | Violates "audio never leaves our infrastructure" and the no-new-paid-AI rule. | per minute | Rejected |
 | Free third-party container hosts (HF Spaces, etc.) | Audio leaves our control, sleeps when idle. | $0 | Rejected |
-| **Existing paid Hostinger KVM VPS with spare capacity** | Yes. Always-on Linux, Docker, own IP. | **$0 incremental** | **Preferred** |
-| Oracle Cloud Always Free (ARM, up to 4 OCPU / 24 GB) | Yes (whisper.cpp builds on arm64). Needs a new account with card verification. | $0 | Fallback |
-| Any new paid VPS | Yes. | ~EUR 4-8 per month | Last resort |
+| **The production VPS, behind its existing nginx** | Yes, if it has spare RAM/CPU (see Hardware). Container on loopback only, nginx in front. | **$0 incremental** | **Preferred** |
+| A separate dedicated host (Oracle Cloud Always Free ARM, or a new small VPS) | Yes (whisper.cpp builds on arm64). Uses the bundled Caddy TLS front. | $0 / ~EUR 4-8 per month | Fallback |
 
 Hardware: model `small` needs ~1.2 GB RAM working set and 2 or more vCPU. For
-Lithuanian quality use `medium` (about 2.8 GB RAM, slower). Measure the real-time
-factor on the chosen host before relying on 10 minutes (see below).
+Lithuanian quality use `medium` (about 2.8 GB RAM, slower). On the production VPS
+check free RAM first (`free -m`): the web app and its zero-downtime swap twin share
+the machine, and the container's memory cap (`TRANSCRIBE_MEMORY`, default 3g) must
+fit beside them. Measure the real-time factor before relying on 10 minutes (below).
 
-## One-step-list for the owner (existing VPS)
+## Option A (preferred): the production VPS, no Caddy
 
-1. DNS: add an `A` record `transcribe.labourmarket.ai` pointing at the VPS IP (Vercel DNS if the zone lives there).
-   Free alternative with no DNS change: use `<ip-with-dashes>.sslip.io` as the hostname.
-2. On the VM (Docker + compose plugin installed, ports 80/443 free):
+nginx already owns 80/443 there, so the bundled Caddy service is NOT started (it sits
+behind the `standalone-tls` compose profile; enabling it on this host would fail to
+bind or take the site down). The transcription container is published only on
+`127.0.0.1:${TRANSCRIBE_HOST_PORT:-8085}`; nginx terminates TLS for a separate
+hostname and proxies only `/healthz` and `/v1/transcribe` to it.
+
+1. Check the loopback port is free: `ss -ltn | grep ':8085 '` (empty). Otherwise pick
+   another port, export `TRANSCRIBE_HOST_PORT=<port>` before `bootstrap.sh`, and change
+   the two `proxy_pass` lines in the nginx file.
+2. DNS: an `A` record `transcribe.labourmarket.ai` pointing at the VPS IP (see TLS below
+   for proxied versus DNS-only).
+3. On the VPS (Docker + compose plugin installed):
    ```sh
    git clone https://github.com/bandymuks1-stack/labourmarketai.git && cd labourmarketai/services/transcribe/deploy
    export TRANSCRIBE_HOSTNAME=transcribe.labourmarket.ai
    sh bootstrap.sh                               # writes .env with a CSPRNG token (not printed)
-   docker compose -f docker-compose.prod.yml up -d --build   # first build downloads whisper.cpp + model
+   docker compose -f docker-compose.prod.yml up -d --build   # no profile: transcribe only, loopback only
+   curl -fsS http://127.0.0.1:8085/healthz       # local health before any public door
    ```
-3. Hand the token to the agent through the owner channel only (read it on the VM from `deploy/.env`; never paste it in chat or commit it).
-4. Agent sets Vercel Production env `VOICE_TRANSCRIBE_URL=https://<hostname>` and `VOICE_TRANSCRIBE_TOKEN`, redeploys.
+4. nginx: install `services/transcribe/deploy/transcribe.labourmarket.ai.nginx.conf`
+   as `/etc/nginx/conf.d/domains/transcribe.conf`, place the certificate at the paths it
+   names, then `nginx -t && systemctl reload nginx`.
+5. Web app environment, one owner-approved step per variable, on the VPS:
+   ```sh
+   printf '%s' 'https://transcribe.labourmarket.ai' | sh /root/lm-prod/bin/lm-env-set.sh VOICE_TRANSCRIBE_URL
+   sh /root/lm-prod/bin/lm-env-set.sh VOICE_TRANSCRIBE_TOKEN --from-file <600 file holding the token> --restart
+   ```
+   The token is read on the VPS from `deploy/.env`; it never goes through chat, argv
+   or a commit. `--from-file` shreds the copy after reading it.
+
+### TLS and the Cloudflare edge timeout
+
+The main site sits behind a proxied Cloudflare record with an Origin CA certificate.
+For the transcription host either:
+
+- **DNS-only record (recommended)**: the request goes straight to nginx, so the
+  330 s `proxy_read_timeout` holds for long recordings. Issue a Let's Encrypt
+  certificate with the HTTP-01 webroot the vhost already serves
+  (`/var/www/letsencrypt`) and point `ssl_certificate*` at it.
+- **Proxied record**: reuse an Origin CA certificate that covers
+  `transcribe.labourmarket.ai`, but Cloudflare closes a request that gets no response
+  within 100 s. Then lower `MAX_DURATION_SECONDS` (service env) and `VOICE_MAX_SECONDS`
+  (`apps/web/lib/voice/constants.ts`, a code change) until the measured processing time stays well under 100 s.
+
+## Option B: a separate dedicated host
+
+Only on a host where nothing else uses 80/443. Same steps 2-3 and 5 as Option A, but
+start the stack with the Caddy TLS front (automatic Let's Encrypt certificate):
+```sh
+docker compose -f docker-compose.prod.yml --profile standalone-tls up -d --build
+```
+Free hostname alternative with no DNS change: `<ip-with-dashes>.sslip.io`.
 
 ## What gets verified afterwards (technical proof, no human mic)
 
@@ -60,5 +107,7 @@ advertise 10 minutes before this is measured.
 
 ## Rollback
 
-Remove the two Vercel env vars (voice returns to its honest unavailable state), or
-`docker compose -f docker-compose.prod.yml down` on the VM.
+`sh /root/lm-prod/bin/lm-env-set.sh VOICE_TRANSCRIBE_URL --unset` and the same for
+`VOICE_TRANSCRIBE_TOKEN` with `--restart` (voice returns to its honest unavailable
+state); remove `/etc/nginx/conf.d/domains/transcribe.conf` and reload nginx; then
+`docker compose -f docker-compose.prod.yml down` in the deploy folder.

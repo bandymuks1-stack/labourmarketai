@@ -12,10 +12,30 @@ const read = (f: string) => readFileSync(join(DEPLOY, f), "utf8").replace(/\r/g,
 describe("transcribe production bundle", () => {
   const compose = read("docker-compose.prod.yml");
 
-  it("publishes only Caddy 80/443; the transcribe container is not published", () => {
-    expect(compose).toMatch(/ports:\s*\n\s*- "80:80"\s*\n\s*- "443:443"/);
-    expect(compose).not.toMatch(/8085:8085/);
-    expect(compose).toContain("expose:");
+  it("publishes the transcribe container on loopback only (nginx on the VPS is the public door)", () => {
+    expect(compose).toContain('- "127.0.0.1:${TRANSCRIBE_HOST_PORT:-8085}:8085"');
+    expect(compose).not.toMatch(/- "(0\.0\.0\.0:)?8085:8085"/);
+  });
+
+  it("Caddy (80/443) is opt-in only, never started by default on the production VPS", () => {
+    const at = compose.indexOf("\n  caddy:\n");
+    expect(at).toBeGreaterThan(0);
+    expect(compose.slice(at)).toMatch(/^\n  caddy:\n    profiles: \["standalone-tls"\]/);
+    expect(compose.slice(0, at)).not.toMatch(/"(80|443):(80|443)"/);
+  });
+
+  it("the read-only container keeps its idempotency cache on the private tmpfs", () => {
+    expect(compose).toContain("IDEMPOTENCY_CACHE_DIR: /tmp/idem");
+    expect(compose).toContain("- /tmp:uid=10001,gid=10001,mode=0700");
+  });
+
+  it("the nginx vhost proxies only the two API paths to loopback and 404s the rest", () => {
+    const ng = read("transcribe.labourmarket.ai.nginx.conf");
+    expect(ng).toContain("location = /healthz");
+    expect(ng).toContain("location = /v1/transcribe");
+    expect(ng).toContain("location / { return 404; }");
+    expect(ng.match(/proxy_pass http:\/\/127\.0\.0\.1:8085;/g)).toHaveLength(2);
+    expect(ng).toContain("NOT ACTIVE");
   });
 
   it("requires the token and hostname from .env, with no inline secret", () => {
@@ -34,6 +54,8 @@ describe("transcribe production bundle", () => {
     const caddy = read("Caddyfile");
     expect(caddy).toContain("/healthz /v1/transcribe");
     expect(caddy).toContain("respond 404");
+    // `encode` takes encoder names (gzip, zstd); `encode off` is not valid Caddy config.
+    expect(caddy).not.toMatch(/^\s*encode\s+off/m);
   });
 
   it("bootstrap generates the token with a CSPRNG into a 600 file and never echoes it", () => {

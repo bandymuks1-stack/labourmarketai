@@ -99,7 +99,8 @@ smaller model, or lower `VOICE_MAX_SECONDS`. The 413 `too_long` check and the
 
 ### Web app wiring (after deploy)
 
-Set in the web app environment (Vercel):
+Set in the production web app environment on the VPS, one variable per owner-approved
+step, with `ops/vps/lm-env-set.sh` (never in chat, argv or Vercel):
 - `VOICE_TRANSCRIBE_URL=https://transcribe.<host>` (server-only, no NEXT_PUBLIC)
 - `VOICE_TRANSCRIBE_TOKEN=<same secret>` (server-only)
 
