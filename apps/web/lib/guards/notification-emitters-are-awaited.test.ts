@@ -21,7 +21,9 @@ import { join } from "node:path";
  *
  * APPROVED READ-TIME EXCEPTIONS (deliberately detached, comment-documented at
  * each site): the two document_expiring emitters and the weekly_digest
- * emitter. They fire on READ/render paths where an await taxes every page
+ * emitter. (The org document_expiring emitter detaches as a WHOLE but awaits
+ * each insert inside its detached block: its post-insert re-check needs the
+ * stored row's id, 2026-12-04.) They fire on READ/render paths where an await taxes every page
  * load, and unlike a write-path event they SELF-HEAL: the fact is re-derived
  * on every visit and the store's UNIQUE (recipient, dedupe_key) keeps it
  * exactly-once, so a killed insert is retried next visit rather than lost.
@@ -97,12 +99,13 @@ describe("the emitters themselves await the insert (event-emitters.ts)", () => {
   const emitters = read("lib", "notifications", "event-emitters.ts");
 
   it("write-path emitters ride the awaited insert, not the background wrapper", () => {
-    // Exactly the three approved READ-TIME emitters may still detach their
-    // insert: emitWorkerDocumentExpiringNotifications,
-    // emitOrgDocumentExpiringNotifications, maybeEmitWeeklyDigestInBackground.
+    // Only the approved READ-TIME emitters may still detach their insert:
+    // emitWorkerDocumentExpiringNotifications and
+    // maybeEmitWeeklyDigestInBackground. emitOrgDocumentExpiringNotifications
+    // is detached as a whole but awaits its inserts (post-insert re-check).
     const calls = emitters.match(/emitNotificationEventInBackground\(/g) ?? [];
-    expect(calls).toHaveLength(3);
-    // ...and all three live in the read-time section at the bottom — no
+    expect(calls).toHaveLength(2);
+    // ...and both live in the read-time section at the bottom — no
     // write-path emitter above it detaches.
     const readTimeStart = emitters.indexOf(
       "export function emitWorkerDocumentExpiringNotifications",

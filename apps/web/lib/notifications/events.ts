@@ -645,7 +645,9 @@ export function resetNotificationStoreWriteBlock(): void {
 }
 
 export type NotificationWriteOutcome =
-  | { readonly kind: "written" }
+  /** `id` = the stored row's id when the store returned it (a caller that
+   *  must withdraw the row again — a failed post-insert re-check — needs it). */
+  | { readonly kind: "written"; readonly id?: string }
   | { readonly kind: "duplicate" }
   | { readonly kind: "feature_unavailable" }
   /** Store present, writer unprivileged (42501) — skipped, not retried. */
@@ -704,7 +706,9 @@ export async function emitNotificationEvent(
       )
       .select("id");
     if (!error) {
-      return Array.isArray(data) && data.length === 0 ? { kind: "duplicate" } : { kind: "written" };
+      if (Array.isArray(data) && data.length === 0) return { kind: "duplicate" };
+      const id = Array.isArray(data) ? (data[0] as { id?: unknown } | undefined)?.id : undefined;
+      return typeof id === "string" ? { kind: "written", id } : { kind: "written" };
     }
     // Not expected with DO NOTHING; kept so a 23505 can never read as a failure.
     if (error.code === UNIQUE_VIOLATION) return { kind: "duplicate" };

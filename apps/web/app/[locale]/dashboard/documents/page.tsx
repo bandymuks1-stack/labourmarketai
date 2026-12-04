@@ -255,7 +255,11 @@ export default async function WorkerDocumentsPage({
     // A register entry opened from a notice that names its organization
     // (`?org=`) while ANOTHER workspace is active: the register reads the
     // active workspace, so offer to open the entry's own workspace (the
-    // people / inbox pattern) instead of answering "unavailable".
+    // people / inbox pattern) instead of answering "unavailable". Not switched
+    // automatically: a render cannot write the workspace cookie (only the
+    // membership-checked switch action can), and opening a link must not
+    // change state. OpenWorkspaceButton is that action in one click, and the
+    // same URL then renders the entry.
     const noticeOrg = id && target.kind === "org_document" ? parseDocumentNoticeOrganization(sp) : null;
     if (noticeOrg) {
       const workspace = await getWorkspaceContext();

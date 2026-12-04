@@ -12,6 +12,7 @@ import {
   EARLIER_KEY_CHANGE_MARGIN_MS,
   earlierKeyCoversCurrentEnd,
   expiryWindowOpens,
+  canOpenOrgDocumentInApp,
   memberCanReadOrgDocument,
   orgDocumentRecheckVerdict,
 } from "./event-emitters";
@@ -272,9 +273,37 @@ describe("insert-time re-check of an organization reminder", () => {
     expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, status: "archived" }, memberRole: "owner" })).toBe("ineligible");
     expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: null, memberRole: "owner" })).toBe("ineligible");
   });
-  it("the responsible person is eligible without a membership", () => {
+  it("the responsible person WITHOUT a membership reads under RLS but cannot open it in the app: no bell", () => {
     expect(
       orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p" }, memberRole: undefined }),
+    ).toBe("ineligible");
+  });
+  it("the responsible person with a register-opening role is eligible on a classified entry", () => {
+    expect(
+      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p" }, memberRole: "manager" }),
     ).toBe("eligible");
+  });
+  it("a `member` is blocked by the register's role gate even as the responsible person", () => {
+    expect(
+      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p", classification: "standard" }, memberRole: "member" }),
+    ).toBe("ineligible");
+  });
+});
+
+describe("canOpenOrgDocumentInApp: membership + register role gate + read access", () => {
+  const base = { recipient: "p", responsibleProfileId: null, classification: "standard" } as const;
+  it("follows the employer-surface gate the register uses", () => {
+    expect(canOpenOrgDocumentInApp({ ...base, role: undefined })).toBe(false);
+    expect(canOpenOrgDocumentInApp({ ...base, role: "member" })).toBe(false);
+    expect(canOpenOrgDocumentInApp({ ...base, role: "manager" })).toBe(true);
+    expect(canOpenOrgDocumentInApp({ ...base, role: "external_manager" })).toBe(true);
+    expect(canOpenOrgDocumentInApp({ ...base, role: "not-a-role" })).toBe(false);
+  });
+  it("still needs read access: a manager cannot open a classified entry unless responsible", () => {
+    expect(canOpenOrgDocumentInApp({ ...base, role: "manager", classification: "classified" })).toBe(false);
+    expect(
+      canOpenOrgDocumentInApp({ ...base, role: "manager", classification: "classified", responsibleProfileId: "p" }),
+    ).toBe(true);
+    expect(canOpenOrgDocumentInApp({ ...base, role: "admin", classification: "classified" })).toBe(true);
   });
 });

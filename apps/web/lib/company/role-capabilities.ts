@@ -124,3 +124,14 @@ export function isGovernanceRole(value: string | null | undefined): value is Gov
 export function isEmployerSurfaceRole(role: GovernanceRole): boolean {
   return role !== "member";
 }
+
+/**
+ * Does an ACTIVE membership with this raw role open the employer surfaces
+ * (the organization's register among them)? The same two checks the
+ * employer-company resolver applies to the caller's own membership row:
+ * a governance role, and not `member`. For callers that hold a role string
+ * read from `company_memberships` rather than a resolved context.
+ */
+export function membershipOpensEmployerSurface(role: string | null | undefined): boolean {
+  return isGovernanceRole(role) && isEmployerSurfaceRole(role);
+}
