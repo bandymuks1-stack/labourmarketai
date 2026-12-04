@@ -48,12 +48,16 @@ describe("a team offer reaches the receiving company", () => {
       { id: "draft", status: "draft" },
       { id: "unreadable", status: "submitted" },
     ], truncated: false });
-    fixture.rpc.mockImplementation(async (_, { p_request_id: id }) =>
-      id === "unreadable"
+    // Before the batch door is applied it answers "missing function", and
+    // each need is read on its own through the same per-id receiver read.
+    fixture.rpc.mockImplementation(async (fn, args) =>
+      fn === "list_team_offers_for_requests_v1"
+        ? { error: { code: "PGRST202" } }
+        : args.p_request_id === "unreadable"
         ? { error: { code: "42501" } }
         : { data: [
-            { offer_id: `${id}-waiting`, team_org_id: "team", status: "offered" },
-            { offer_id: `${id}-handled`, team_org_id: "team", status: "accepted" },
+            { offer_id: `${args.p_request_id}-waiting`, team_org_id: "team", status: "offered" },
+            { offer_id: `${args.p_request_id}-handled`, team_org_id: "team", status: "accepted" },
           ] });
     const result = await readPendingTeamOffers();
     expect(result.unreadable).toBe(true);
@@ -61,9 +65,43 @@ describe("a team offer reaches the receiving company", () => {
       ["first", ["first-waiting"]],
       ["colleague", ["colleague-waiting"]],
     ]);
-    expect(fixture.rpc.mock.calls).toEqual(["first", "colleague", "unreadable"].map((id) => [
-      "list_team_offers_for_request_v2", { p_request_id: id },
-    ]));
+    expect(fixture.rpc.mock.calls).toEqual([
+      ["list_team_offers_for_requests_v1", { p_request_ids: ["first", "colleague", "unreadable"] }],
+      ...["first", "colleague", "unreadable"].map((id) => ["list_team_offers_for_request_v2", { p_request_id: id }]),
+    ]);
+  });
+
+  it("reads every need in ONE batch call once the door is applied, with the same groups", async () => {
+    fixture.rpc.mockReset();
+    fixture.demands.mockResolvedValue({ rows: [
+      { id: "first", status: "submitted" },
+      { id: "colleague", status: "submitted" },
+      { id: "quiet", status: "submitted" },
+    ], truncated: false });
+    fixture.rpc.mockResolvedValue({ data: ["first", "colleague"].flatMap((id) => [
+      { request_id: id, offer_id: `${id}-waiting`, team_org_id: "team", status: "offered" },
+      { request_id: id, offer_id: `${id}-handled`, team_org_id: "team", status: "accepted" },
+    ]) });
+    const result = await readPendingTeamOffers();
+    expect(result).toEqual({
+      groups: [
+        expect.objectContaining({ demand: expect.objectContaining({ id: "first" }) }),
+        expect.objectContaining({ demand: expect.objectContaining({ id: "colleague" }) }),
+      ],
+      unreadable: false,
+    });
+    expect(result.groups.map(({ offers }) => offers.map((row) => row.offerId))).toEqual([["first-waiting"], ["colleague-waiting"]]);
+    expect(fixture.rpc.mock.calls).toEqual([
+      ["list_team_offers_for_requests_v1", { p_request_ids: ["first", "colleague", "quiet"] }],
+    ]);
+  });
+
+  it("a failed batch read is unreadable for every need, never an empty answer", async () => {
+    fixture.rpc.mockReset();
+    fixture.demands.mockResolvedValue({ rows: [{ id: "first", status: "submitted" }], truncated: false });
+    fixture.rpc.mockResolvedValue({ error: { code: "57014" } });
+    expect(await readPendingTeamOffers()).toEqual({ groups: [], unreadable: true });
+    expect(fixture.rpc).toHaveBeenCalledTimes(1);
   });
 
   it("does not show a false empty when the eligible needs exceed the scan bound", async () => {
@@ -74,7 +112,9 @@ describe("a team offer reaches the receiving company", () => {
       truncated: false,
     });
     expect(await readPendingTeamOffers()).toEqual({ groups: [], unreadable: true });
-    expect(fixture.rpc).toHaveBeenCalledTimes(20);
+    // The 20 scanned needs go in ONE batch call (the 21st makes it incomplete).
+    expect(fixture.rpc).toHaveBeenCalledTimes(1);
+    expect(fixture.rpc.mock.calls[0]?.[1]).toEqual({ p_request_ids: Array.from({ length: 20 }, (_, n) => String(n)) });
   });
 
   it("keeps the pane incomplete when the existing company-demand list was capped", async () => {

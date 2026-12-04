@@ -5,7 +5,7 @@ import "server-only";
 import { listOfferedCandidatesForRequest } from "@/lib/agency/bridge-read";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { listCompanyDemands } from "@/lib/scouting/scouting";
-import { listReceivedOffers } from "@/lib/company/team-offer";
+import { listReceivedOffersMany } from "@/lib/company/team-offer";
 
 import {
   CLIENT_OFFERS_CHAT_LIMIT,
@@ -82,10 +82,13 @@ export async function loadClientOffersForChat(): Promise<ClientOffersChatResult>
 async function readTeamOffersPerDemand(
   scanned: readonly { id: string; title: string }[],
 ): Promise<ClientChatTeamOffer[][]> {
+  // ONE batch read for every scanned need (perf 2026-12-02); each need gets
+  // exactly what the per-id read gives, and falls back to it until applied.
+  const many = await listReceivedOffersMany(scanned.map((d) => d.id));
   return Promise.all(
     scanned.map(async (d) => {
-      const r = await listReceivedOffers(d.id);
-      if (r.status !== "ok") return [];
+      const r = many.get(d.id);
+      if (!r || r.status !== "ok") return [];
       return r.rows.flatMap<ClientChatTeamOffer>((o) =>
         o.status === "offered" || o.status === "accepted" || o.status === "assigned"
           ? [{
