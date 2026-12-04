@@ -64,6 +64,7 @@ const cohortRow = (page: Page) => page.locator('li[data-testid^="cohort-"]', { h
 
 let cohortId = "";
 let learnerId = "";
+let programId = "";
 
 test.afterAll(async () => {
   if (!ENABLED || !cohortId) return;
@@ -104,7 +105,7 @@ test("J-1. the institution makes a group and opens it for learners' requests", a
   const program = page.locator('[data-testid^="program-"]', { hasText: PROGRAM }).first();
   await expect(program, "the learning-practice programme exists (walk learning-practice creates it)").toBeVisible({ timeout: 30_000 });
   const form = program.locator('[data-testid^="create-cohort-form-"]').first();
-  const programId = (await form.getAttribute("data-testid"))!.replace("create-cohort-form-", "");
+  programId = (await form.getAttribute("data-testid"))!.replace("create-cohort-form-", "");
   await page.getByTestId(`cohort-name-${programId}`).fill(COHORT);
   await page.getByTestId(`cohort-create-${programId}`).click();
   await expect(form.getByTestId("program-form-saved")).toBeVisible({ timeout: 15_000 }).catch(() => undefined);
@@ -182,37 +183,74 @@ test("J-2c. callers without authority over the group are refused and read no req
   expect(await still.json(), "the request is still pending after the refused attempts").toEqual([{ status: "requested" }]);
 });
 
-test("J-2d (11.2). the institution's brief names the waiting request and its door leads to the group (read only)", async ({ browser }) => {
-  // #3928: the request now waits WITH a prompt. Proof needs a pending request:
-  // read the learner's own row first (the same read J-2c ends with).
-  const own = await qaApi(`/rest/v1/education_cohort_members?cohort_id=eq.${cohortId}&select=status`, bearerOf("worker2"));
-  const status = own.ok ? ((await own.json()) as Array<{ status: string }>)[0]?.status : undefined;
-  test.skip(status !== "requested", `NOT PROVEN: no request is pending (learner row: ${status ?? "none"})`);
+/**
+ * The number the institution's brief must name: every `requested` row in the
+ * institution's live groups of live programmes, read as the institution's
+ * owner with the same order and limits as the product (lib/education/programs.ts
+ * readActivePrograms + readCohorts). Also returns whether THIS run's request is
+ * one of them.
+ */
+async function pendingRequestsOfAlfa(): Promise<{ count: number; includesThisRun: boolean }> {
+  const owner = bearerOf("owner");
+  const read = async <T>(path: `/${string}`): Promise<T[]> => {
+    const r = await qaApi(path, owner);
+    expect(r.ok, `owner read ${path.split("?")[0]}`).toBe(true);
+    return (await r.json()) as T[];
+  };
+  const [prog] = await read<{ organization_id: string }>(`/rest/v1/education_programs?id=eq.${programId}&select=organization_id`);
+  expect(prog?.organization_id, "the programme's organisation is readable").toBeTruthy();
+  const programs = await read<{ id: string }>(
+    `/rest/v1/education_programs?organization_id=eq.${prog!.organization_id}&archived_at=is.null&select=id&order=created_at.asc&limit=100`,
+  );
+  const cohorts = await read<{ id: string }>(
+    `/rest/v1/education_cohorts?program_id=in.(${programs.map((p) => p.id).join(",")})&archived_at=is.null&select=id&order=created_at.asc&limit=300`,
+  );
+  const requests = await read<{ cohort_id: string; profile_id: string }>(
+    `/rest/v1/education_cohort_members?cohort_id=in.(${cohorts.map((c) => c.id).join(",")})&status=eq.requested&select=cohort_id,profile_id`,
+  );
+  return {
+    count: requests.length,
+    includesThisRun: requests.some((r) => r.cohort_id === cohortId && r.profile_id === learnerId),
+  };
+}
+
+test("J-2d (11.2). the institution's brief names the waiting requests and its door leads to this run's request (read only)", async ({ browser }) => {
+  // #3928: the request now waits WITH a prompt. J-2c ends with this run's request pending.
+  expect(programId, "J-1 found the programme").not.toBe("");
+  const expected = await pendingRequestsOfAlfa();
+  expect(expected.includesThisRun, "this run's request is pending for Alfa").toBe(true);
 
   const { page, close } = await as(browser, "owner");
   await page.goto("/lt/dashboard");
   await workspace(page, ALFA);
-  await page.goto("/lt/dashboard");
-  const main = page.getByRole("main");
-  // The brief is the assistant's first message: at most three lines, the most
-  // blocking first. A full brief can hold this line back, so its absence is
-  // NOT PROVEN, never a pass.
-  const line = main.getByText(/prašym\S* prisijungti prie grupės laukia/).first();
-  const shown = await line
-    .waitFor({ state: "visible", timeout: 45_000 })
-    .then(() => true)
-    .catch(() => false);
-  test.info().annotations.push({ type: "evidence", description: `join-request brief line shown: ${shown}` });
-  if (!shown) {
+  // The company home renders the SAME employer brief (loadEmployerOpeningBrief)
+  // as deterministic lines, so whether the brief is full is observable here.
+  await page.goto("/lt/dashboard/company");
+  // The visible copy: while the brief streams in, React can briefly hold a second one
+  // (recognition-chain-isolated I-7 met the same).
+  const attention = page.locator('[data-testid="company-home-attention"]:visible').first();
+  await expect(attention).toBeVisible({ timeout: 60_000 });
+  // Wait until the brief has decided: lines, all clear, or unavailable.
+  await expect(
+    attention.locator('[data-testid="company-home-attention-line"], [data-testid="company-home-attention-none"], [data-testid="company-home-attention-unavailable"]').first(),
+  ).toBeVisible({ timeout: 45_000 });
+  await expect(attention.getByTestId("company-home-attention-unavailable"), "the brief read failed").toHaveCount(0);
+  const lines = await attention.getByTestId("company-home-attention-line").allInnerTexts();
+  const line = lines.find((l) => /prašym\S* prisijungti prie grupės laukia/.test(l));
+  test.info().annotations.push({ type: "evidence", description: `brief lines: ${lines.length}; join-request line: ${line ?? "absent"}; expected count ${expected.count}` });
+  if (!line) {
+    // At most three lines, the most blocking first: only a FULL brief may hold this line back.
     await close();
-    test.skip(true, "NOT PROVEN: the brief did not show the join-request line (no line, or a full three-line brief)");
-    return;
+    test.skip(lines.length >= 3, `NOT PROVEN: the brief is full (${lines.length} lines) and held the join-request line back`);
+    throw new Error(`the brief has ${lines.length} line(s) and no join-request line although ${expected.count} request(s) wait`);
   }
-  const door = main.getByTestId("chat-chip-link:/dashboard/company/education?view=programs#institution-programs-title").last();
+  expect(Number(line.match(/(\d+)\s*prašym/)?.[1]), "the brief names exactly the pending requests, this run's included").toBe(expected.count);
+
+  // The door leads to the page where the requests are decided, and to THIS run's request.
+  const door = attention.locator('a[href*="/dashboard/company/education?view=programs#institution-programs-title"]').first();
   await expect(door).toBeVisible({ timeout: 30_000 });
   await door.click();
   await page.waitForURL(/\/dashboard\/company\/education\?view=programs/, { timeout: 30_000 });
-  // The door leads to where the request is decided; nothing is decided here.
   await expect(page.getByTestId(`cohort-join-request-${cohortId}-${learnerId}`)).toBeVisible({ timeout: 30_000 });
   await close();
 });
