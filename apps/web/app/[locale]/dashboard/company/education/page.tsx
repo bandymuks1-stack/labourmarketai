@@ -67,11 +67,34 @@ export default async function CompanyEducationPage({
   // nothing of the other workspace and offers the switch. Anyone else, and any
   // link without `?org=`, meets the unchanged role gate.
   const requestedOrg = Array.isArray(org) ? org[0] : org;
-  if (!workspaceGovernsOrganization(await getWorkspaceContext(), requestedOrg)) {
-    await requireRoleOrRedirect(locale, "company");
-  }
   const t = await getTranslations("organizationDoors.pages.education");
   const tLearners = await getTranslations("roleDashboards.company.learners");
+  const workspaceUnavailable = async () => {
+    const review = await getTranslations("companyModel.today");
+    const tRoot = await getTranslations();
+    // The lawful next step: home, where the workspace switcher lists the
+    // workspaces this account still has.
+    return (
+      <Notice
+        title={<PageTitle>{t("title")}</PageTitle>}
+        testId="education-workspace-unavailable"
+        destination={{ href: "/dashboard", label: tRoot("common.backHome"), testId: "education-workspace-home" }}
+      >
+        {review("workspaceUnavailable")}
+      </Notice>
+    );
+  };
+  const workspace = await getWorkspaceContext();
+  if (!workspaceGovernsOrganization(workspace, requestedOrg)) {
+    // The workspace gate runs FIRST for a `?org=` link: an institution that is
+    // no longer among the person's workspaces (their only membership revoked
+    // since the link was made) is the existing unavailable message, never the
+    // role redirect.
+    if (org !== undefined && educationWorkspaceGate(org, null, workspace.workspaces).kind === "unavailable") {
+      return workspaceUnavailable();
+    }
+    await requireRoleOrRedirect(locale, "company");
+  }
 
   const employerCtx = await resolveEmployerCompanyContext();
   // READ access (any governance role the resolver accepted).
@@ -90,17 +113,10 @@ export default async function CompanyEducationPage({
   // another one's programmes: the existing workspace-changed notice with its
   // switch button, or the existing unavailable message (people, inbox).
   if (org !== undefined) {
-    const workspace = await getWorkspaceContext();
     const gate = educationWorkspaceGate(org, capabilityOrgId, workspace.workspaces, workspace.activeWorkspaceId);
     if (gate.kind !== "render") {
+      if (gate.kind === "unavailable") return workspaceUnavailable();
       const review = await getTranslations("companyModel.today");
-      if (gate.kind === "unavailable") {
-        return (
-          <Notice title={<PageTitle>{t("title")}</PageTitle>} testId="education-workspace-unavailable">
-            {review("workspaceUnavailable")}
-          </Notice>
-        );
-      }
       const open = await getTranslations("companyWorkHistory.business.workspace");
       return (
         <Notice

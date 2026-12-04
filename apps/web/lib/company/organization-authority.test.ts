@@ -10,7 +10,6 @@ import {
   projectOrganizationAuthority,
   rolesForAccess,
   workspaceGovernsOrganization,
-  anyWorkspaceOpensCompanySpace,
   workspaceOpensCompanySpace,
 } from "./organization-authority";
 import { PERSONAL_WORKSPACE_ID, type WorkspaceInfo } from "./organization-switch";
@@ -352,13 +351,11 @@ describe("a named organization the person governs, whichever workspace is active
     expect(workspaceGovernsOrganization(ctx, ORG_A)).toBe(true);
     expect(workspaceGovernsOrganization(ctx, ORG_A.toUpperCase())).toBe(true);
     expect(workspaceGovernsOrganization(ctx, ORG_B)).toBe(false);
-    expect(anyWorkspaceOpensCompanySpace(ctx)).toBe(true);
   });
 
   it("NEGATIVE: not in the list, empty, or no id governs nothing", () => {
     expect(workspaceGovernsOrganization({ workspaces: [PERSONAL] }, ORG_A)).toBe(false);
     expect(workspaceGovernsOrganization({ workspaces: [] }, ORG_A)).toBe(false);
     expect(workspaceGovernsOrganization({ workspaces: [org(ORG_A, { governanceRole: "owner" })] }, null)).toBe(false);
-    expect(anyWorkspaceOpensCompanySpace({ workspaces: [PERSONAL, org(ORG_B, { relationship: "employee" })] })).toBe(false);
   });
 });

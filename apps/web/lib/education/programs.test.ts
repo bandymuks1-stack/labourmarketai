@@ -1,8 +1,52 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { eligibleLearners, isMissingSchemaCode } from "./programs";
+
+/**
+ * A database that honours the limits it is asked for, as PostgREST does: the
+ * programmes and groups reads return at most their `.limit(n)`, each group's
+ * membership list at most its `referencedTable` limit.
+ */
+const db = vi.hoisted(() => ({
+  programs: 0,
+  cohorts: 0,
+  membersInFirstGroup: 1,
+  limits: [] as Array<{ table: string; n: number; referencedTable?: string }>,
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    rpc: async () => ({ data: true, error: null }),
+    from: (table: string) => {
+      let top = Infinity;
+      let embedded = Infinity;
+      const builder: Record<string, unknown> = {};
+      for (const m of ["select", "eq", "is", "in", "order", "not"]) builder[m] = () => builder;
+      builder.limit = (n: number, opts?: { referencedTable?: string }) => {
+        db.limits.push({ table, n, referencedTable: opts?.referencedTable });
+        if (opts?.referencedTable) embedded = n;
+        else top = n;
+        return builder;
+      };
+      builder.then = (resolve: (v: unknown) => void) => {
+        if (table === "education_programs") {
+          resolve({ data: Array.from({ length: Math.min(db.programs, top) }, (_, i) => ({ id: `p${i}` })), error: null });
+          return;
+        }
+        const groups = Array.from({ length: Math.min(db.cohorts, top) }, (_, i) => ({
+          id: `c${i}`,
+          education_cohort_members: Array.from(
+            { length: Math.min(i === 0 ? db.membersInFirstGroup : 0, embedded) },
+            (_, j) => ({ status: j === 0 ? "requested" : "active" }),
+          ),
+        }));
+        resolve({ data: groups, error: null });
+      };
+      return builder;
+    },
+  }),
+}));
 
 /**
  * WHAT THIS PROTECTS.
@@ -120,11 +164,13 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
     });
   });
 
-  it("a group whose membership list reached the 1,000-row API cap makes the count unknown", async () => {
+  it("a group whose membership list came back with MORE than the 1,000-row bound makes the count unknown", async () => {
     const { membershipReadMayBeCut } = await import("@/lib/education/programs");
     const rows = (n: number) => Array.from({ length: n }, () => ({ status: "requested" }));
     expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: rows(999) }])).toBe(false);
-    expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: rows(1000) }])).toBe(true);
+    // exactly the bound is a complete read (the count asks for one row more)
+    expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: rows(1000) }])).toBe(false);
+    expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: rows(1001) }])).toBe(true);
     expect(membershipReadMayBeCut([{ id: "c1", education_cohort_members: null }])).toBe(false);
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
@@ -166,15 +212,14 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
     expect(cohortJoinRequestsAnchorId("c1")).toBe("cohort-join-requests-c1");
   });
 
-  it("a read that reached its bound is not a count (unknown, never a partial number shown as exact)", async () => {
+  it("a read that came back with MORE than its bound is not a count (unknown, never a partial number shown as exact)", async () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const src = readFileSync(join(__dirname, "programs.ts"), "utf8");
     const fn = src.slice(src.indexOf("export async function readOpenCohortJoinRequests"));
-    expect(fn).toMatch(/programIds\.length >= PROGRAMS_READ_LIMIT\) return null/);
-    expect(fn).toMatch(/cohorts\.length >= COHORTS_READ_LIMIT\) return null/);
-    expect(src).toContain(".limit(PROGRAMS_READ_LIMIT)");
-    expect(src).toContain(".limit(COHORTS_READ_LIMIT)");
+    expect(fn).toMatch(/programIds\.length > PROGRAMS_READ_LIMIT\) return null/);
+    expect(fn).toMatch(/cohorts\.length > COHORTS_READ_LIMIT\) return null/);
+    expect(fn).not.toMatch(/>= (PROGRAMS|COHORTS)_READ_LIMIT/);
   });
 
   it("the brief says it only for a known count above zero, with the programmes door", async () => {
@@ -311,7 +356,7 @@ describe("the brief's count reads no learner data", () => {
     expect(src).toContain('const JOIN_REQUEST_COUNT_COLUMNS = "id, education_cohort_members(status)";');
     const fn = src.slice(src.indexOf("export async function readOpenCohortJoinRequests"));
     expect(fn).toContain("readCohorts(supabase, programIds, JOIN_REQUEST_COUNT_COLUMNS)");
-    expect(src).toContain("if (narrowColumns) return query(narrowColumns);");
+    expect(src).toContain("return query(narrowColumns, COHORTS_READ_LIMIT + 1)");
     // negative control: the page's own read still selects the names it shows
     const page = src.slice(src.indexOf("export async function readInstitutionPrograms"), src.indexOf("export async function readOpenCohortJoinRequests"));
     expect(page).toMatch(/readCohorts\(supabase, programIds\)/);
@@ -322,18 +367,16 @@ describe("the brief's count reads no learner data", () => {
 describe("an invited manager's ?org= link reaches the workspace gate", () => {
   it("the page asks whether the person governs the named org BEFORE the role gate", () => {
     const page = readFileSync(resolve(__dirname, "../../app/[locale]/dashboard/company/education/page.tsx"), "utf8");
-    const govern = page.indexOf("if (!workspaceGovernsOrganization(await getWorkspaceContext(), requestedOrg)) {");
+    const govern = page.indexOf("if (!workspaceGovernsOrganization(workspace, requestedOrg)) {");
     const role = page.indexOf('await requireRoleOrRedirect(locale, "company");');
     expect(govern).toBeGreaterThan(-1);
     expect(role).toBeGreaterThan(govern);
     expect(page.indexOf("educationWorkspaceGate(org, capabilityOrgId")).toBeGreaterThan(role);
   });
 
-  it("the layout lets only the education path through, only for someone who governs an organization", () => {
+  it("the layout lets only the education path through; the page decides", () => {
     const layout = readFileSync(resolve(__dirname, "../../app/[locale]/dashboard/layout.tsx"), "utf8");
-    expect(layout).toMatch(
-      /const educationOrgLinkPage =\s*companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH && anyWorkspaceOpensCompanySpace\(workspace\);/,
-    );
+    expect(layout).toMatch(/const educationOrgLinkPage = companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH;/);
     expect(layout).toContain("&& !historyGrantPage && !educationOrgLinkPage)");
   });
 });
@@ -359,5 +402,95 @@ describe("the pending filter never hides connected learners from the empty-state
     const section = readFileSync(resolve(__dirname, "../../components/app/institution-programs-section.tsx"), "utf8");
     expect(section).toContain("programActiveMemberIds(read.programs.find((full) => full.id === p.id) ?? p)");
     expect(section).not.toMatch(/const memberIds = new Set\(p\.cohorts/);
+  });
+});
+
+describe("the brief's count at exactly its bounds (one row past each bound is read)", () => {
+  beforeEach(() => {
+    db.programs = 1;
+    db.cohorts = 1;
+    db.membersInFirstGroup = 1;
+    db.limits.length = 0;
+  });
+  const count = async () => (await import("@/lib/education/programs")).readOpenCohortJoinRequests("org-1");
+
+  it("the 100th programme still gives the count; the 101st makes it unknown", async () => {
+    db.programs = 100;
+    expect(await count()).toEqual({ count: 1, cohortId: "c0" });
+    expect(db.limits).toContainEqual({ table: "education_programs", n: 101, referencedTable: undefined });
+    db.programs = 101;
+    expect(await count()).toBeNull();
+  });
+
+  it("the 300th group still gives the count; the 301st makes it unknown", async () => {
+    db.cohorts = 300;
+    expect(await count()).toEqual({ count: 1, cohortId: "c0" });
+    expect(db.limits).toContainEqual({ table: "education_cohorts", n: 301, referencedTable: undefined });
+    db.cohorts = 301;
+    expect(await count()).toBeNull();
+  });
+
+  it("a group with 1,000 membership rows still gives the count; 1,001 makes it unknown", async () => {
+    db.membersInFirstGroup = 1000;
+    expect(await count()).toEqual({ count: 1, cohortId: "c0" });
+    expect(db.limits).toContainEqual({ table: "education_cohorts", n: 1001, referencedTable: "education_cohort_members" });
+    db.membersInFirstGroup = 1001;
+    expect(await count()).toBeNull();
+  });
+
+  it("the page's own read keeps its bounds (100 programmes, 300 groups)", () => {
+    const src = readFileSync(resolve(__dirname, "programs.ts"), "utf8");
+    expect(src).toContain("limit: number = PROGRAMS_READ_LIMIT,");
+    expect(src).toContain("const query = (columns: string, limit = COHORTS_READ_LIMIT) =>");
+    const page = src.slice(src.indexOf("export async function readInstitutionPrograms"), src.indexOf("export async function readOpenCohortJoinRequests"));
+    expect(page).not.toContain("_READ_LIMIT + 1");
+  });
+});
+
+describe("the request queue never reads denied access as empty (decision 0022)", () => {
+  const section = readFileSync(resolve(__dirname, "../../components/app/institution-programs-section.tsx"), "utf8");
+
+  it("?pending=1 for someone who cannot read the queue shows the access state before any empty state", () => {
+    const denied = section.indexOf(") : pendingOnly && !read.membersVisible ? (");
+    const empty = section.indexOf(") : shown.length === 0 ? (");
+    expect(denied).toBeGreaterThan(-1);
+    expect(empty).toBeGreaterThan(denied);
+    expect(section.slice(denied, empty)).toContain('data-testid="institution-programs-pending-not-for-role">{t("membersNotForRole")}');
+    expect(section.slice(denied, empty)).not.toContain("noPendingRequests");
+  });
+
+  it("a group's empty request list says nothing waits, only to the decider who can read it", () => {
+    const anchor = section.indexOf("<div id={cohortJoinRequestsAnchorId(c.id)}");
+    const close = section.indexOf("</div>", anchor);
+    const wrapper = section.slice(anchor, close);
+    expect(wrapper).toMatch(/\) : read\.membersVisible \? \([\s\S]*?data-testid=\{`cohort-join-requests-none-\$\{c\.id\}`\}>\s*\{t\("noPendingRequests"\)\}/);
+  });
+});
+
+describe("a ?org= link to an institution that is no longer the person's (revoked membership)", () => {
+  const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+  it("the gate, asked before anything renders, calls it unavailable", async () => {
+    const { educationWorkspaceGate } = await import("@/lib/education/programs");
+    expect(educationWorkspaceGate(A, null, [{ kind: "personal", id: "me" }])).toEqual({ kind: "unavailable" });
+    // still one of theirs: not this branch (the role gate and the later gate decide)
+    expect(educationWorkspaceGate(A, null, [{ kind: "organization", id: A }])).toEqual({ kind: "changed", organizationId: A });
+  });
+
+  it("the page shows the unavailable message with the way home BEFORE the role redirect", () => {
+    const page = readFileSync(resolve(__dirname, "../../app/[locale]/dashboard/company/education/page.tsx"), "utf8");
+    const govern = page.indexOf("if (!workspaceGovernsOrganization(workspace, requestedOrg)) {");
+    const unavailable = page.indexOf('if (org !== undefined && educationWorkspaceGate(org, null, workspace.workspaces).kind === "unavailable") {');
+    const role = page.indexOf('await requireRoleOrRedirect(locale, "company");');
+    expect(govern).toBeGreaterThan(-1);
+    expect(unavailable).toBeGreaterThan(govern);
+    expect(role).toBeGreaterThan(unavailable);
+    expect(page.slice(unavailable, role)).toContain("return workspaceUnavailable();");
+    expect(page).toContain('destination={{ href: "/dashboard", label: tRoot("common.backHome"), testId: "education-workspace-home" }}');
+  });
+
+  it("the layout leaves the education path to the page, so it cannot redirect first", () => {
+    const layout = readFileSync(resolve(__dirname, "../../app/[locale]/dashboard/layout.tsx"), "utf8");
+    expect(layout).toMatch(/const educationOrgLinkPage = companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH;/);
   });
 });
