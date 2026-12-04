@@ -6633,6 +6633,7 @@
     },
     "myProjectsTitle": "Meine Projekte",
     "myProjectsEmpty": "Sie sind noch keinem Projekt zugewiesen. Sobald ein Unternehmen Sie zuweist, erscheint das Projekt hier.",
+    "myProjectsUnavailable": "Ihre Projekte konnten gerade nicht gelesen werden.",
     "myProjectsHow": "Ein Projekt erscheint hier, sobald ein Unternehmen Sie ihm zuweist oder Sie eine Einladung annehmen. Ihre eigene Arbeitshistorie gehört Ihnen bereits – mit oder ohne Projekt.",
     "myProjectsNext": "Was Sie jetzt tun können",
     "assignmentActive": "Aktiv",
@@ -7168,7 +7169,8 @@
       "buyer": "Meine Anfragen",
       "buyerNote": "Kundendaten speichern und Anfragen an einem Ort behalten"
     },
-    "loopReadFailed": "Ihre Anfragen konnten nicht geladen werden — die Liste ist möglicherweise unvollständig. Laden Sie die Seite neu."
+    "loopReadFailed": "Ihre Anfragen konnten nicht geladen werden — die Liste ist möglicherweise unvollständig. Laden Sie die Seite neu.",
+    "requestProfileNote": "Der Anbieter sieht Ihren Namen und Ihr Berufsprofil (Beruf, Fähigkeiten, Sprachen, Qualifikationen, Zertifikate, Dokumente, Berufserfahrung und Verfügbarkeit), nie Ihre Telefonnummer, E-Mail oder Adresse."
   },
   "learning": {
     "pageTitle": "Lernen & Überprüfung",
@@ -7378,7 +7380,8 @@
     },
     "sections": {
       "unread": "Ungelesen",
-      "earlier": "Früher"
+      "earlier": "Früher",
+      "unreadUnknown": "Welche Unterhaltungen neue Nachrichten haben, konnte gerade nicht geprüft werden."
     },
     "priority": {
       "awaitingYou": "Wartet auf Ihre Antwort",
@@ -10262,6 +10265,7 @@
       "privateHint": "Das Speichern ist privat in Ihrem Konto — das Unternehmen sieht nie, wer seine Anzeige gespeichert hat.",
       "sectionTitle": "Gespeicherte Chancen",
       "noLongerOpen": "Früher gespeichert, aber auf dem Board nicht mehr offen: {count}",
+      "unreadable": "Ihre gespeicherten Stellenanzeigen konnten gerade nicht geladen werden.",
       "error": "Ihre gespeicherte Liste konnte nicht aktualisiert werden. Bitte erneut versuchen."
     },
     "recent": {
@@ -10502,7 +10506,7 @@
       "contacted": "Vom Unternehmen markiert: kontaktiert",
       "contactEmployer": "Arbeitgeber anschreiben",
       "contactError": "Gespräch konnte nicht geöffnet werden. Bitte erneut versuchen.",
-      "identityConsent": "Wenn Sie sich bewerben, sieht der Arbeitgeber dieser Stelle Ihren Namen und Ihr Profilfoto."
+      "identityConsent": "Wenn Sie sich bewerben, sieht der Arbeitgeber Ihren Namen, Ihr Profilfoto und Ihr Berufsprofil: Beruf, Fähigkeiten, Sprachen, Qualifikationen, Zertifikate, Dokumente, Berufserfahrung und Verfügbarkeit. Telefon, E-Mail und Adresse werden nie angezeigt."
     },
     "companyVerified": "Verifiziertes Unternehmen",
     "structured": {
@@ -20052,7 +20056,8 @@
     },
     "threadContext": "Zum Angebot: {subject}",
     "messageAbout": "Betrifft Angebot: {subject}",
-    "threadContextShared": "Alle Angebote zwischen Ihnen werden in diesem einen Gespräch besprochen; es wurde für das obige geöffnet."
+    "threadContextShared": "Alle Angebote zwischen Ihnen werden in diesem einen Gespräch besprochen; es wurde für das obige geöffnet.",
+    "profileDisclosure": "Der Inhaber des Bedarfs sieht das Berufsprofil Ihrer Organisation und die Größe der Kolonne. Lebensläufe und Kontaktdaten der Mitglieder werden nicht geteilt."
   },
   "teamAssignment": {
     "title": "Teams in diesem Projekt",
