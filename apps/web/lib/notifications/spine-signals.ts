@@ -16,6 +16,7 @@
 import type { Role } from "@/lib/auth/actions";
 import type { Notification } from "@/lib/auth/context";
 import type { FeatureKey } from "@/lib/config/feature-availability";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 /** Counts the spine consumes — each one loaded by a per-surface helper that
  *  returns 0 on any missing-data state (rollout-safe, never fabricates). */
@@ -115,6 +116,10 @@ export interface SpineSignalDef {
    *  the nav tab and the module card then carry the same real count the
    *  bell shows. A signal without a featureKey badges no tab. */
   readonly featureKey?: FeatureKey;
+  /** The count is the ACTIVE organization's: the href names it (`?org=`,
+   *  lib/navigation/workspace-href.ts) so a click after a switch elsewhere
+   *  says so instead of showing another organization's list. */
+  readonly orgScoped?: true;
   readonly count: (c: SpineCounts) => number;
 }
 
@@ -166,6 +171,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // what clears it. No featureKey: partners is a door inside the company
     // workspace, not a primary-nav tab (the badge stays on the company card).
     href: "/dashboard/company/partners#pending-connection-invites",
+    orgScoped: true,
     count: (c) => c.pendingConnectionInvites,
   },
   {
@@ -208,6 +214,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // that ended, makes it wait again — `sharedNeedsAwaitingWorker`). No featureKey,
     // same reasoning as the connection invites above.
     href: "/dashboard/company/partners?view=awaiting-offer#shared-requests-awaiting-offer",
+    orgScoped: true,
     count: (c) => c.sharedRequestsAwaitingOffer,
   },
   {
@@ -218,6 +225,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // scouting page clears it. No featureKey: scouting is a door inside the
     // company workspace.
     href: "/dashboard/company/scouting?pendingOffers=candidates",
+    orgScoped: true,
     count: (c) => c.openCandidateOffers,
   },
   {
@@ -226,6 +234,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // A brigade offered itself as one unit against one of this company's
     // needs. The focused scouting view shows all still offered rows.
     href: "/dashboard/company/scouting?pendingOffers=teams",
+    orgScoped: true,
     count: (c) => c.openTeamOffers,
   },
   {
@@ -247,6 +256,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // above passive news; no featureKey because absences is a module card,
     // not a primary-nav tab, so the badge stays card-level.
     href: "/dashboard/absences?view=pending#pending-absence-reviews",
+    orgScoped: true,
     count: (c) => c.pendingAbsenceReviews ?? 0,
   },
   {
@@ -269,6 +279,8 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
 export function buildSpineNotifications(
   counts: SpineCounts,
   role: Role,
+  /** The workspace the counts were read in (an org id or the personal sentinel). */
+  workspaceId: string | null = null,
 ): Notification[] {
   return SPINE_SIGNALS.flatMap((s) => {
     const count = s.count(counts);
@@ -282,7 +294,7 @@ export function buildSpineNotifications(
         read_at: null,
         created_at: "",
         count,
-        href: s.href,
+        href: s.orgScoped ? workspaceHref(s.href, workspaceId) : s.href,
       },
     ];
   });

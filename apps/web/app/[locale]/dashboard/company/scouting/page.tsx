@@ -6,6 +6,7 @@ import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
 import { readOrganizationCapabilitiesState } from "@/lib/organizations/capability-read";
 import { EmployerContextNotice } from "@/components/app/employer-context-notice";
 import { NeedDoorLink } from "@/components/app/need-door-link";
@@ -163,13 +164,15 @@ export default async function CompanyScoutingPage({
     pendingOffers?: string;
     offerNotice?: string | string[];
     offer?: string | string[];
+    /** The organization a notice was sent for (lib/navigation/workspace-href.ts). */
+    org?: string | string[];
     skill?: string;
     country?: string;
     available?: string;
   }>;
 }) {
   const { locale } = await params;
-  const { request, interestNotice, needs, pendingOffers, offerNotice, offer, ...rawFilterParams } = await searchParams;
+  const { request, interestNotice, needs, pendingOffers, offerNotice, offer, org, ...rawFilterParams } = await searchParams;
   // On a phone the need picker shows the first few needs and the chosen one;
   // "Show all" opens the rest (design audit 2026-11-22: 14 needs took ~750 px).
   const PICKER_VISIBLE = 5;
@@ -191,9 +194,21 @@ export default async function CompanyScoutingPage({
   const employerContext = await resolveEmployerCompanyContext();
   if (interestNotice === undefined && offerNotice !== undefined) {
     return <OfferNoticePanel employer={employerContext} surface="scouting" rawKind={offerNotice}
-      rawOfferId={offer} rawRequestId={request} backLabel={t("title")} />;
+      rawOfferId={offer} rawRequestId={request} rawOrganizationId={org} backLabel={t("title")} />;
   }
+  // An interest notice sent for ANOTHER of the person's organizations: the
+  // signal lives there. Say so and offer it, before any "no company" or
+  // "not available" answer (audit 2026-12-04 P2).
+  const interestElsewhere = interestNotice !== undefined ? await linkedWorkspaceNotice(org) : null;
   if (employerContext.kind !== "ok") {
+    if (interestElsewhere) {
+      return (
+        <section id="scouting-interest-notice" className="mx-auto flex w-full max-w-content scroll-mt-20 flex-col gap-4" data-testid="scouting-interest-notice">
+          <PageTitle>{t("title")}</PageTitle>
+          {interestElsewhere}
+        </section>
+      );
+    }
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-6">
         <header className="flex flex-col gap-1">
@@ -252,7 +267,7 @@ export default async function CompanyScoutingPage({
               </>
             )}
           </Card>
-        ) : (
+        ) : interestElsewhere ?? (
           <div className="flex flex-col items-start gap-2">
             <p role="status" className="text-sm text-text-secondary">{t("ack.notAvailable")}</p>
             <Link href={`/${locale}/dashboard/communication`} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-recovery">

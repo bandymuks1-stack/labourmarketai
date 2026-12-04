@@ -45,8 +45,8 @@ import {
 } from "@/lib/documents/document-notice-target";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { activeRoleOpensOrgRegister } from "@/lib/company/role-capabilities";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
-import { Notice } from "@/components/ui/Notice";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { recordRecoveryNotice } from "@/components/app/access-refusal-notice";
 import { PageBack } from "@/components/app/premium/page-back";
 import { parseOrgRegisterFilters } from "@/lib/documents/document-file-model";
@@ -264,16 +264,9 @@ export default async function WorkerDocumentsPage({
       const workspace = await getWorkspaceContext();
       const owning = workspace.workspaces.find((w) => w.kind === "organization" && w.id === noticeOrg);
       if (owning && owning.id !== workspace.activeWorkspaceId) {
-        const [review, open] = await Promise.all([
-          getTranslations("companyModel.today"),
-          getTranslations("companyWorkHistory.business.workspace"),
-        ]);
         panel = (
-          <Notice testId="documents-notice-workspace-changed"
-            action={<OpenWorkspaceButton organizationId={owning.id} label={review("openWorkspace")}
-              pendingLabel={open("opening")} errorLabel={open("error")} />}>
-            {review("workspaceChanged")}
-          </Notice>
+          <WorkspaceChangedNotice state="changed" organizationId={owning.id}
+            labels={await workspaceNoticeLabels()} testId="documents-notice-workspace-changed" />
         );
       }
     }

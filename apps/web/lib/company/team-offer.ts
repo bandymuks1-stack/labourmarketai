@@ -84,6 +84,24 @@ async function authed(): Promise<{ supabase: SupabaseClient; userId: string } | 
  */
 const teamOfferCounterpart = resolveTeamOfferCounterpart;
 
+/** The organization a notification is FOR, read under the caller's own
+ *  session (a link target only). Null on any failure: the link is then
+ *  unbound, as before — never a reason to fail the write. */
+async function offerNotificationOrganization(
+  supabase: SupabaseClient,
+  table: "customer_requests" | "team_demand_offers",
+  column: "organization_id" | "team_org_id",
+  id: string,
+): Promise<string | null> {
+  try {
+    const { data } = await asAny(supabase).from(table).select(column).eq("id", id).maybeSingle();
+    const value = (data as Record<string, unknown> | null)?.[column];
+    return typeof value === "string" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 async function readRows<T>(
   rpc: string,
   args: Record<string, unknown>,
@@ -251,6 +269,8 @@ export async function offerTeamToDemand(input: {
       requestId: input.requestId,
       recipientProfileId: await teamOfferCounterpart(parsed.offerId, ctx.userId, "offered"),
       actorProfileId: ctx.userId,
+      // The need's workspace (null when unreadable): the owner's bell names it.
+      organizationId: await offerNotificationOrganization(ctx.supabase, "customer_requests", "organization_id", input.requestId),
     });
   }
   return { status: "ok", ...parsed };
@@ -298,6 +318,8 @@ export async function respondToTeamOffer(input: {
         recipientProfileId: await teamOfferCounterpart(input.offerId, ctx.userId, data),
         actorProfileId: ctx.userId,
         decision: data,
+        // The offering team's workspace: its bell names it.
+        organizationId: await offerNotificationOrganization(ctx.supabase, "team_demand_offers", "team_org_id", input.offerId),
       });
     }
     return { status: "ok", outcome: data };

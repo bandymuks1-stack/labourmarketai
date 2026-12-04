@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import {
   JournalInboxEntry,
   type InboxEntry,
@@ -49,7 +50,7 @@ export default async function InboxPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ outside?: string | string[]; coverage?: string }>;
+  searchParams?: Promise<{ org?: string | string[]; outside?: string | string[]; coverage?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -65,20 +66,22 @@ export default async function InboxPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
   const filters = await searchParams;
-  const outside = filters?.outside;
+  // `?org=` is the one workspace param (lib/navigation/workspace-href.ts);
+  // `?outside=` is its older alias.
+  const outside = filters?.org ?? filters?.outside;
   const unassignedOnly = filters?.coverage === "unassigned" && outside === undefined;
   const focused = unassignedOnly || outside !== undefined;
   const workspace = focused ? await getWorkspaceContext() : null;
   const review = focused ? await getTranslations("companyModel.today") : null;
   if (outside !== undefined && workspace && review) {
     const target = workspace.workspaces.find((w) => w.kind === "organization" && w.id === outside);
-    if (!target) return <Notice title={<h1>{review("otherPending")}</h1>}
-      destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("workspaceUnavailable")}</Notice>;
-    if (target.id !== workspace.activeWorkspaceId) {
-      const tOpen = await getTranslations("companyWorkHistory.business.workspace");
-    return <Notice title={<h1>{review("otherPending")}</h1>}
-      action={<OpenWorkspaceButton organizationId={target.id} label={review("openWorkspace")}
-        pendingLabel={tOpen("opening")} errorLabel={tOpen("error")} />}>{review("workspaceChanged")}</Notice>;
+    if (!target || target.id !== workspace.activeWorkspaceId) {
+      const labels = await workspaceNoticeLabels();
+      return target
+        ? <WorkspaceChangedNotice state="changed" organizationId={target.id} labels={labels}
+            title={<h1>{review("otherPending")}</h1>} />
+        : <WorkspaceChangedNotice state="unavailable" labels={labels} title={<h1>{review("otherPending")}</h1>}
+            unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;
     }
   }
 

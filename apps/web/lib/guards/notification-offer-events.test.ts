@@ -160,7 +160,7 @@ describe("(a) recipient scope", () => {
     // Candidate received: the offer row, its request, that request's owner.
     const submit = bridge.slice(bridge.indexOf("export async function submitOfferAction"));
     expect(submit).toContain('.from("agency_candidate_offers").select("request_id").eq("id", offerId)');
-    expect(submit).toContain('.from("customer_requests").select("profile_id").eq("id", requestId)');
+    expect(submit).toContain('.from("customer_requests").select("profile_id, organization_id").eq("id", requestId)');
     // Candidate answered: the offer's own `created_by`.
     const respond = bridge.slice(bridge.indexOf("export async function respondCandidateOfferAction"));
     expect(respond).toContain('.from("agency_candidate_offers").select("created_by").eq("id", offerId)');

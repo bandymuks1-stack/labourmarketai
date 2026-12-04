@@ -51,7 +51,8 @@ import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { Notice } from "@/components/ui/Notice";
 import { HomeRetry } from "@/components/app/home/home-retry";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
@@ -225,6 +226,7 @@ export default async function AccountPage({
   const planReadFailed = planNotice === "read-failed";
   const tReview = planElsewhere ? await getTranslations("companyModel.today") : null;
   const tOpenWorkspace = planTarget ? await getTranslations("companyWorkHistory.business.workspace") : null;
+  const planNoticeLabels = planTarget ? await workspaceNoticeLabels() : null;
   const tBillingRead = planReadFailed ? await getTranslations("accountBilling.refresh") : null;
   const tRetry = planReadFailed ? await getTranslations("homeRegions") : null;
   // The named organization IS the billing subject: its plan is shown
@@ -266,15 +268,10 @@ export default async function AccountPage({
       <DetailsHashOpener targetId="account-plan" />
       <Fold id="account-plan" title={tRoot("accountPlan.title")} testId="account-plan-fold" defaultOpen={billingLive}>
         {planElsewhere && tReview ? (
-          planTarget && tOpenWorkspace ? (
-            <Notice
+          planTarget && tOpenWorkspace && planNoticeLabels ? (
+            <WorkspaceChangedNotice state="changed" organizationId={planTarget.id} labels={planNoticeLabels}
               testId="account-plan-workspace-changed"
-              action={<OpenWorkspaceButton organizationId={planTarget.id}
-                label={planTarget.name ? tOpenWorkspace("open", { name: planTarget.name }) : tReview("openWorkspace")}
-                pendingLabel={tOpenWorkspace("opening")} errorLabel={tOpenWorkspace("error")} />}
-            >
-              {tReview("workspaceChanged")}
-            </Notice>
+              openLabel={planTarget.name ? tOpenWorkspace("open", { name: planTarget.name }) : undefined} />
           ) : planReadFailed && tBillingRead && tRetry ? (
             // The check itself failed: try again, never "unavailable". The retry
             // re-runs the server reads (router.refresh) — a link to this same

@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 
+import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+
 import {
   applyConsolidationGroupAction,
   type ConsolidationApplyResult,
@@ -27,6 +29,7 @@ export function HistoricalConsolidationApplyForm({
   return (
     <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="group" value={groupKey} />
+      <DisplayedWorkspaceField />
       <span className="flex flex-wrap items-center gap-3">
         {needsDecision ? (
           <label className="inline-flex items-center gap-2 text-meta text-text-secondary">

@@ -70,10 +70,10 @@ export default async function CompanyPartnersPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ notice?: string; view?: string; offerNotice?: string | string[]; offer?: string | string[] }>;
+  searchParams: Promise<{ notice?: string; view?: string; offerNotice?: string | string[]; offer?: string | string[]; org?: string | string[] }>;
 }) {
   const { locale } = await params;
-  const { notice, view, offerNotice, offer } = await searchParams;
+  const { notice, view, offerNotice, offer, org } = await searchParams;
   const awaitingOfferOnly = view === "awaiting-offer";
   const safeNotice = notice && NOTICES.has(notice) ? notice : null;
   setRequestLocale(locale);
@@ -108,7 +108,7 @@ export default async function CompanyPartnersPage({
   const companyRow =
     companyProfile && companyProfile.kind === "ok" ? companyProfile.row : null;
   if (offerNotice !== undefined && !companyRow) {
-    return <OfferNoticePanel employer={null} surface="partners" rawKind={offerNotice}
+    return <OfferNoticePanel employer={null} surface="partners" rawKind={offerNotice} rawOrganizationId={org}
       rawOfferId={offer} backLabel={t("title")} />;
   }
   if (!companyRow) {
@@ -130,7 +130,7 @@ export default async function CompanyPartnersPage({
   );
   if (offerNotice !== undefined) {
     return <OfferNoticePanel employer={isStaffingAgency ? employerCtx : null}
-      surface="partners" rawKind={offerNotice} rawOfferId={offer} backLabel={t("title")} />;
+      surface="partners" rawKind={offerNotice} rawOfferId={offer} rawOrganizationId={org} backLabel={t("title")} />;
   }
   // ORG-2: also a client unless agency-ONLY (a staffing type that did not
   // declare the employer role); every other organization buys people too.

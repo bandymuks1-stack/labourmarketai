@@ -367,6 +367,9 @@ export async function expressInterestCore(
         ownerProfileId: owner.kind === "owner" ? owner.profileId : null,
         actorProfileId: caller.userId,
         country: (visibleRow.country as string | null) ?? null,
+        // The need's organization when the board row carries it (the bell
+        // link then names the owner's workspace); absent → unbound, as before.
+        ...(typeof visibleRow.organization_id === "string" ? { organizationId: visibleRow.organization_id } : {}),
       });
     }
   } else {

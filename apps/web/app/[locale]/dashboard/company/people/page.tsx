@@ -56,7 +56,8 @@ import { OrganizationRosterSection } from "@/components/app/organization-roster-
 import { WorkerReadinessSummary } from "@/components/app/worker-readiness-summary";
 import { ManagerEvidenceCard } from "@/components/app/manager-evidence-card";
 import { OrgMembersPanel } from "@/components/app/org-members-panel";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { LifecycleSection } from "../lifecycle-section";
 import { CompanyNoProfileGuide } from "@/components/app/company-next-actions";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -76,22 +77,16 @@ const PEOPLE_HREF = "/dashboard/company/people";
 const MEMBERS_LINK = "?view=members#org-members";
 
 async function ReviewWorkspaceRecovery({ organizationId, title }: { organizationId: string | null; title: string }) {
-  const review = await getTranslations("companyModel.today");
+  const [review, labels] = await Promise.all([getTranslations("companyModel.today"), workspaceNoticeLabels()]);
   const workspaces = organizationId ? (await getWorkspaceContext()).workspaces : [];
   const target = workspaces.find((workspace) => workspace.kind === "organization"
     && workspace.companyBound === true && workspace.id === organizationId);
-  if (!target) {
-    return <Notice title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-unavailable"
-      destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("workspaceUnavailable")}</Notice>;
-  }
-  const open = await getTranslations("companyWorkHistory.business.workspace");
-  return (
-    <Notice title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-changed"
-      action={<OpenWorkspaceButton organizationId={target.id} label={review("openWorkspace")}
-        pendingLabel={open("opening")} errorLabel={open("error")} />}>
-      {review("workspaceChanged")}
-    </Notice>
-  );
+  return target
+    ? <WorkspaceChangedNotice state="changed" organizationId={target.id} labels={labels}
+        title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-changed" />
+    : <WorkspaceChangedNotice state="unavailable" labels={labels} title={<PageTitle>{title}</PageTitle>}
+        testId="member-review-workspace-unavailable"
+        unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;
 }
 
 async function MemberReviewStation({ organizationId, mode, title }: {
@@ -154,10 +149,13 @@ export default async function CompanyPeoplePage({
 
   const employerCtx = await resolveEmployerCompanyContext();
   if (sp.offerNotice !== undefined) {
-    return <OfferNoticePanel employer={employerCtx} surface="people" rawKind={sp.offerNotice}
+    return <OfferNoticePanel employer={employerCtx} surface="people" rawKind={sp.offerNotice} rawOrganizationId={sp.org}
       rawOfferId={sp.offer} backLabel={t("title")} />;
   }
-  const reviewedOrganizationId = isUuid(sp.organization) ? sp.organization.toLowerCase() : null;
+  // `?org=` is the one workspace param (lib/navigation/workspace-href.ts);
+  // `?organization=` is its older alias.
+  const reviewedParam = sp.org ?? sp.organization;
+  const reviewedOrganizationId = isUuid(reviewedParam) ? reviewedParam.toLowerCase() : null;
   const reviewTitle = reviewMode === "off" ? (await getTranslations("orgMembers"))("reviewOff")
     : reviewMode === "recorded" ? (await getTranslations("roleDashboards.company.decisions"))("reviewOff") : null;
   if (reviewMode && reviewTitle && (!reviewedOrganizationId || employerCtx.kind !== "ok"

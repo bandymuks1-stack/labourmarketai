@@ -34,6 +34,8 @@ import { hasLiveHistoryReadGrant } from "@/lib/organization-evidence/history-rea
 import type { SwitchableOrganization } from "@/lib/company/organization-switch";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { StaleBuildRecovery } from "@/components/app/stale-build-recovery";
+import { WorkspaceLinkGuard } from "@/components/app/organization/workspace-link-guard";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import DashboardSectionLoading from "./loading";
 import { createClient } from "@/lib/supabase/server";
 
@@ -268,12 +270,13 @@ export default async function DashboardLayout({
   // The active organization's declared capabilities name the education area
   // in the header (UX_GAPS I-1). Request-cached: the organization pages read
   // the same rows in the same render. Read beside the labels, not after them.
-  const [tChat, tMenu, activeOrganizationCapabilities] = await Promise.all([
+  const [tChat, tMenu, activeOrganizationCapabilities, workspaceLinkLabels] = await Promise.all([
     getTranslations("conversation.chat"),
     getTranslations(),
     activeOrganizationId
       ? readOrganizationCapabilities(activeOrganizationId)
       : Promise.resolve<readonly string[]>([]),
+    workspaceNoticeLabels(),
   ]);
   const nav: ConversationNavLabels = {
     chat: tChat("navChat"),
@@ -315,7 +318,7 @@ export default async function DashboardLayout({
             cache miss, showing "Switching…". A NEW boundary may show its
             fallback, so the switch commits at once and the bell fills in. */}
         <Suspense key={workspace.activeWorkspaceId} fallback={null}>
-          <SpineStream activeRole={activeRole} />
+          <SpineStream activeRole={activeRole} workspaceId={workspace.activeWorkspaceId} />
         </Suspense>
         <SessionTelemetry />
         {/* A page from the build before a deploy reloads once instead of
@@ -337,6 +340,16 @@ export default async function DashboardLayout({
         }}>
           <Suspense fallback={<DashboardSectionLoading />}>
             <DashboardChrome nav={nav} headerTitle={tChat("headerTitle")}>
+              {/* A link that names its workspace (`?org=`) opened while
+                  another one is active says so, once, above the page. Its own
+                  boundary: it reads the search params on the client. */}
+              <Suspense fallback={null}>
+                <WorkspaceLinkGuard
+                  workspaces={workspace.workspaces.map((w) => ({ id: w.id, kind: w.kind, name: w.name }))}
+                  activeWorkspaceId={workspace.activeWorkspaceId}
+                  labels={workspaceLinkLabels}
+                />
+              </Suspense>
               {/* Keep the page's existing workspace-switch boundary inside the header. */}
               <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
                 {children}

@@ -21,6 +21,9 @@ import {
 import { getUnreadConversationCount } from "@/lib/communication/unread";
 import { getUnreadConversationIdsForOrganization } from "@/lib/communication/organization-scope";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
+import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { getPendingIncomingBookingCount } from "@/lib/booking/booking-actions";
 import { loadOwnRecentConfirmations } from "@/lib/journal/own-recent-confirmations";
 import { getOwnWorkerId } from "@/lib/projects/worker-project-access";
@@ -385,6 +388,18 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     seenChip.add(id);
     chips.push({ id, label });
   };
+  // EVERY DOOR NAMES THE WORKSPACE ITS COUNT WAS READ IN (owner 2026-12-04).
+  // The counts below are the active organization's; a bare path opened after
+  // a switch elsewhere (another tab, a phone, MCP) would show another
+  // organization's list under this sentence. `org=` lets the destination say
+  // so and offer this workspace (lib/navigation/workspace-href.ts).
+  let linkWorkspaceId: string | null = null;
+  try {
+    linkWorkspaceId = (await getWorkspaceContext()).activeWorkspaceId;
+  } catch {
+    /* unbound links — the destination reads the active workspace, as before */
+  }
+  const addLink = (path: string, label: string) => addChip(`link:${workspaceHref(path, linkWorkspaceId)}`, label);
 
   // 0 ── ATTENTION for the workspace's OTHER capabilities (owner contract
   // 2026-09-04 §4D: "client has not confirmed", "offer awaiting decision",
@@ -443,7 +458,9 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const learners = await readInstitutionLearners(ws.organizationId);
       if (learners.status === "ok" && learners.counts.pending > 0 && lines.length < MAX_LINES) {
         lines.push(t("briefEduLearnerInvitesPending", { count: learners.counts.pending }));
-        addChip("link:/dashboard/network?invite=1&type=join_organization&relationship=student", t("chipInviteStudent"));
+        // The institution the line counted, never the oldest owned organization
+        // the invite panel would otherwise preselect (audit 2026-12-04 P1).
+        addChip(`link:${learnerInviteHref(ws.organizationId)}`, t("chipInviteStudent"));
       }
     }
     // Agency offers on the company's OWN demands still awaiting the client's
@@ -481,7 +498,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const answered = await getBookingResponsesNewCount({ fallbackDays: 14 });
       if (answered > 0) {
         lines.push(t("briefEmployerBookingResponses", { count: answered }));
-        addChip("link:/dashboard/bookings", t("chipEmployerBookings"));
+        addLink("/dashboard/bookings", t("chipEmployerBookings"));
       }
     }
   } catch {
@@ -494,7 +511,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     const queue = await fetchQuickReviewQueue();
     if (queue.length > 0) {
       lines.push(t("briefEmployerJournalReviews", { count: queue.length }));
-      addChip("link:/dashboard/inbox", t("chipEmployerInbox"));
+      addLink("/dashboard/inbox", t("chipEmployerInbox"));
     }
   } catch {
     /* no line — a failed read never invents a queue */
@@ -519,7 +536,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
         lines.push(t("briefEmployerLearningReview", { count: waiting }));
         // The door exists ONLY in this N>0 state, so it is never empty
         // navigation: the review page then has real items to show.
-        addChip("link:/dashboard/learning", t("chipEmployerLearningReview"));
+        addLink("/dashboard/learning", t("chipEmployerLearningReview"));
       }
     }
   } catch {
@@ -532,7 +549,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     const pending = await getManagerPendingAbsences();
     if (pending.applied && pending.pending.length > 0 && lines.length < MAX_LINES) {
       lines.push(t("briefEmployerPendingAbsences", { count: pending.pending.length }));
-      addChip("link:/dashboard/absences", t("chipEmployerAbsences"));
+      addLink("/dashboard/absences", t("chipEmployerAbsences"));
     }
   } catch {
     /* no line */
@@ -549,7 +566,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const absent = absentOn(todayIso, availability.unavailability);
       if (absent.length > 0) {
         lines.push(t("briefEmployerAbsentToday", { count: absent.length }));
-        addChip("link:/dashboard/absences", t("chipEmployerAbsences"));
+        addLink("/dashboard/absences", t("chipEmployerAbsences"));
       }
     }
   } catch {
@@ -570,7 +587,7 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
           : 0;
       if (unread > 0) {
         lines.push(t("briefUnreadMessages", { count: unread }));
-        addChip("link:/dashboard/communication", t("navMessages"));
+        addLink("/dashboard/communication", t("navMessages"));
       }
     }
   } catch {

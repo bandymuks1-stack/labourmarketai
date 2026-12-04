@@ -381,14 +381,17 @@ export async function submitOfferAction(
     const { data: offerRow } = await rpc(supabase).from("agency_candidate_offers").select("request_id").eq("id", offerId).maybeSingle();
     const requestId = (offerRow as { request_id?: string } | null)?.request_id ?? null;
     const { data: need } = requestId
-      ? await rpc(supabase).from("customer_requests").select("profile_id").eq("id", requestId).maybeSingle()
+      ? await rpc(supabase).from("customer_requests").select("profile_id, organization_id").eq("id", requestId).maybeSingle()
       : { data: null };
+    const needRow = need as { profile_id?: string | null; organization_id?: string | null } | null;
     await emitOfferReceivedNotification({
       kind: "candidate",
       offerId,
       requestId,
-      recipientProfileId: (need as { profile_id?: string | null } | null)?.profile_id ?? null,
+      recipientProfileId: needRow?.profile_id ?? null,
       actorProfileId: user.id,
+      // The client's workspace the need belongs to: the bell names it.
+      organizationId: needRow?.organization_id ?? null,
     });
   }
   revalidatePath("/[locale]/dashboard/company", "page");

@@ -22,7 +22,8 @@ import { FilterBar } from "@/components/ui/FilterBar";
 import { Label } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
 import { getActiveOrganizationContext, getWorkspaceContext } from "@/lib/company/active-organization";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { fetchBatchExceptions } from "@/lib/journal/batch-review";
 import { createClient } from "@/lib/supabase/server";
 import { utcDayKey, utcTodayKey } from "@/lib/time/display";
@@ -43,7 +44,7 @@ export default async function QuickConfirmPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ project?: string | string[]; organization?: string | string[] }>;
+  searchParams?: Promise<{ project?: string | string[]; org?: string | string[]; organization?: string | string[] }>;
 }) {
   const { locale } = await params;
   const sp = (await searchParams) ?? {};
@@ -59,19 +60,19 @@ export default async function QuickConfirmPage({
   if (!user) redirect(`/${locale}/auth/login`);
 
   const scope = reviewScopeOf((await getActiveOrganizationContext()).activeOrganizationId);
-  if (sp.organization !== undefined && (scope.kind !== "organization" || scope.organizationId !== sp.organization)) {
-    const review = await getTranslations("companyModel.today");
-    const target = (await getWorkspaceContext()).workspaces.find((w) => w.kind === "organization" && w.id === sp.organization);
-    if (!target) {
-      return <Notice title={<h1>{review("reviewTitle")}</h1>}
-        destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("workspaceUnavailable")}</Notice>;
-    }
-    const tOpen = await getTranslations("companyWorkHistory.business.workspace");
-    return <Notice title={<h1>{review("reviewTitle")}</h1>}
-      action={<OpenWorkspaceButton organizationId={target.id} label={review("openWorkspace")}
-        pendingLabel={tOpen("opening")} errorLabel={tOpen("error")} />}>{review("workspaceChanged")}</Notice>;
+  // `?org=` is the one workspace param (lib/navigation/workspace-href.ts);
+  // `?organization=` is its older alias.
+  const named = sp.org ?? sp.organization;
+  if (named !== undefined && (scope.kind !== "organization" || scope.organizationId !== named)) {
+    const [review, labels] = await Promise.all([getTranslations("companyModel.today"), workspaceNoticeLabels()]);
+    const target = (await getWorkspaceContext()).workspaces.find((w) => w.kind === "organization" && w.id === named);
+    return target
+      ? <WorkspaceChangedNotice state="changed" organizationId={target.id} labels={labels}
+          title={<h1>{review("reviewTitle")}</h1>} />
+      : <WorkspaceChangedNotice state="unavailable" labels={labels} title={<h1>{review("reviewTitle")}</h1>}
+          unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;
   }
-  if (sp.organization && scope.kind === "organization") {
+  if (named && scope.kind === "organization") {
     const allowed = await readerReviewsOrganization(supabase, user.id, scope.organizationId);
     if (allowed === false) {
       const review = await getTranslations("companyModel.today");
@@ -183,7 +184,7 @@ export default async function QuickConfirmPage({
           filters={
             <div className="flex min-w-0 flex-col gap-1 max-sm:w-full">
               <Label htmlFor="quick-project">{t("inbox.quick.projectFilterLabel")}</Label>
-              {typeof sp.organization === "string" && <input type="hidden" name="organization" value={sp.organization} />}
+              {typeof named === "string" && <input type="hidden" name="organization" value={named} />}
               <Select
                 id="quick-project"
                 name="project"
