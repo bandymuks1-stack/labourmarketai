@@ -73,7 +73,7 @@ describe("both expiry emitters use the period and respect the earlier key", () =
   it("the organization emitter reaches only ACTIVE members (a creator who left hears nothing)", () => {
     const org = src.slice(src.indexOf("export function emitOrgDocumentExpiringNotifications"));
     expect(org).toContain("const roles = await activeOrganizationMemberRoles(");
-    expect(org).toContain("!memberCanReadOrgDocument({");
+    expect(org).toContain("pickOrgDocumentExpiryRecipient(row, roles)");
     const helper = src.slice(src.indexOf("async function activeOrganizationMemberRoles"));
     expect(helper).toContain('.from("company_memberships")');
     expect(helper).toContain('.eq("status", "active")');

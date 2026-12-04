@@ -98,6 +98,32 @@ describe("organization expiry bell", () => {
     expect(emitted.map((e) => e.recipientProfileId)).toEqual(["admin"]);
   });
 
+  it("a responsible person who LEFT falls back to the active owner who created the entry", async () => {
+    tables.org_documents = {
+      data: [{ id: "d1", expires_on: inDays(10), responsible_profile_id: "left", created_by: "owner", updated_at: ago(500), classification: "classified" }],
+      error: null,
+    };
+    tables.company_memberships = { data: [{ profile_id: "owner", role: "owner" }], error: null };
+    await run();
+    expect(emitted.map((e) => e.recipientProfileId)).toEqual(["owner"]);
+  });
+
+  it("an eligible responsible person still gets the reminder, not the creator", async () => {
+    tables.org_documents = {
+      data: [{ id: "d1", expires_on: inDays(10), responsible_profile_id: "resp", created_by: "owner", updated_at: ago(500), classification: "classified" }],
+      error: null,
+    };
+    tables.company_memberships = {
+      data: [
+        { profile_id: "resp", role: "member" },
+        { profile_id: "owner", role: "owner" },
+      ],
+      error: null,
+    };
+    await run();
+    expect(emitted.map((e) => e.recipientProfileId)).toEqual(["resp"]);
+  });
+
   it("an unreadable membership read notifies nobody (fail-closed)", async () => {
     tables.org_documents = {
       data: [{ id: "d1", expires_on: inDays(10), responsible_profile_id: "p", created_by: "p", updated_at: ago(500), classification: "standard" }],

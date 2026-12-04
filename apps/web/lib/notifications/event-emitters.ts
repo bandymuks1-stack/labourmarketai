@@ -1581,6 +1581,32 @@ export function memberCanReadOrgDocument(input: {
   return input.classification === "standard";
 }
 
+/** The first eligible reader of an expiring register entry: its responsible
+ *  person, else its creator. `null` = nobody may hear about it. */
+export function pickOrgDocumentExpiryRecipient(
+  row: {
+    readonly responsible_profile_id: string | null;
+    readonly created_by: string | null;
+    readonly classification: string | null;
+  },
+  roles: ReadonlyMap<string, string>,
+): string | null {
+  for (const candidate of [row.responsible_profile_id, row.created_by]) {
+    if (
+      candidate &&
+      memberCanReadOrgDocument({
+        recipient: candidate,
+        role: roles.get(candidate),
+        responsibleProfileId: row.responsible_profile_id,
+        classification: row.classification,
+      })
+    ) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 /** The instant a date-only validity end enters the expiry window. */
 export function expiryWindowOpens(dateOnly: string): number {
   return new Date(`${dateOnly}T23:59:59Z`).getTime() - DOCUMENT_EXPIRING_WINDOW_DAYS * 24 * 60 * 60 * 1000;
@@ -1696,24 +1722,17 @@ export function emitOrgDocumentExpiringNotifications(
       // after the entry was classified, hears nothing (same rule as the
       // entry's read policy — memberCanReadOrgDocument). One read for the
       // whole register; unreadable = nobody (fail-closed).
+      // A responsible person who left (or cannot read the entry) falls back
+      // to the creator — the audience an entry without a responsible person
+      // has — so a departure never silences the reminder for everyone.
       const roles = await activeOrganizationMemberRoles(
         admin,
         organizationId,
-        rows.map((row) => row.responsible_profile_id ?? row.created_by),
+        rows.flatMap((row) => [row.responsible_profile_id, row.created_by]),
       );
       for (const row of rows) {
-        const recipient = row.responsible_profile_id ?? row.created_by;
-        if (
-          !recipient ||
-          !memberCanReadOrgDocument({
-            recipient,
-            role: roles.get(recipient),
-            responsibleProfileId: row.responsible_profile_id,
-            classification: row.classification,
-          })
-        ) {
-          continue;
-        }
+        const recipient = pickOrgDocumentExpiryRecipient(row, roles);
+        if (!recipient) continue;
         let allowed = allowedByRecipient.get(recipient);
         if (allowed === undefined) {
           allowed = resolveChannelEnabled(
