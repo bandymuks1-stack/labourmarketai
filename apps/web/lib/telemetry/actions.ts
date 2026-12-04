@@ -11,6 +11,7 @@ import {
   telemetryOriginFromEnv,
 } from "./production-host";
 import { firstTouchFromUserMetadata } from "./first-touch-user-metadata";
+import { SIGNUP_COMPLETED_DROPPED_KEYS } from "./signup-completed-canonical";
 
 /**
  * Pilot telemetry server action — single entry point for any client-side
@@ -310,25 +311,34 @@ export async function recordTelemetryEvent(
     const rpcAny = (supabase as any).rpc.bind(supabase) as (
       fn: string,
       args: Record<string, unknown>,
-    ) => Promise<{ data: unknown; error: { message?: string } | null }>;
+    ) => Promise<{ data: unknown; error: { message?: string; code?: string } | null }>;
     const consent = input.analyticsConsent === "granted" ? "granted" : "none";
+    // No caller-supplied organization attribution on a registration (Codex
+    // P2): the recorder drops these keys too; the server derives it if ever.
+    const signupMetadata = Object.fromEntries(
+      Object.entries(sanitizedMetadata).filter(([k]) => !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k)),
+    );
     const { data: outcome, error: rpcError } = await rpcAny("record_signup_completed_v1", {
       p_consent: consent,
       p_route: route,
       p_locale: locale,
       p_app_version: stampedAppVersion || appVersion,
-      p_metadata: sanitizedMetadata,
+      p_metadata: signupMetadata,
       p_attribution:
         consent === "granted" && input.omitAccountCampaign !== true
           ? firstTouchFromUserMetadata(input.firstTouchFallback ?? null)
           : {},
     });
     if (rpcError) {
-      console.error("[pilot-events] signup_completed recorder failed:", rpcError.message);
+      console.error("[pilot-events] signup_completed recorder failed:", rpcError.code, rpcError.message);
+      // The error code rides in the message so the caller can classify it
+      // precisely (lib/telemetry/signup-completed.ts): a missing recorder
+      // (PGRST202 / 42883, the app deployed before the migration) is
+      // retryable, never a final refusal.
       return {
         ok: false,
         code: "insert_failed",
-        message: `pilot_events insert rejected: ${rpcError.message ?? "unknown"}`,
+        message: `pilot_events insert rejected: [${String(rpcError.code ?? "unknown").slice(0, 16)}] ${rpcError.message ?? "unknown"}`,
       };
     }
     if (outcome === "recorded" || outcome === "exists" || outcome === "attribution_filled") {

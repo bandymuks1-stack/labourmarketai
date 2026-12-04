@@ -44,6 +44,14 @@
  * So the retry below and the later-visit repair are safe: a second attempt
  * answers "exists".
  *
+ * ROLLOUT (Codex P2). The app deploys FIRST, the migration follows: the
+ * migration refuses the old browser writer, so the other order would lose
+ * the completions of the gap. Until the migration is applied the recorder is
+ * missing (PGRST202 / 42883); that is a RETRYABLE failure here
+ * ({@link isRetryableSignupCompletedFailure}): nothing is written and the
+ * later-visit repair stays pending, then records the completion (dated at
+ * onboarding) once the migration is in, inside the 7-day window.
+ *
  * ATTRIBUTION. The account record's first-touch campaign wins; when it has
  * none (an OAuth sign-up whose metadata copy was lost), the browser's own
  * first-touch record, sent only after an explicit yes, is the fallback. A
@@ -114,13 +122,28 @@ export function isWithinSignupRecordWindow(
   return age >= -60_000 && age <= SIGNUP_RECORD_WINDOW_DAYS * 86_400_000;
 }
 
-/** Pure: may a failed write be tried once more? Only a transport or server
- *  failure (or a timeout). A final answer of the recorder
- *  (`signup_completed_skipped | _refused | _not_onboarded`) or a local origin
- *  is final. */
+/** The recorder's closed-set answers that are FINAL (lib/telemetry/actions.ts
+ *  turns them into `signup_completed_<answer>`), and the trigger's one
+ *  explicit refusal (P0001 `signup_completed_refused`). A whole token only:
+ *  `record_signup_completed_v1` (the function's name in a PostgREST
+ *  "function not found" message) is NOT an answer. */
+const FINAL_SIGNUP_ANSWER = /(?:^|[^a-z0-9_])signup_completed_(?:skipped|refused|not_onboarded)(?![a-z0-9_])/i;
+/** A duplicate of the once-per-account row: already counted, final. */
+const DUPLICATE_ROW = /\b23505\b|duplicate key/i;
+
+/** Pure: may a failed write be tried again (now, or by the later-visit
+ *  repair)? Classified PRECISELY (Codex P2): only the recorder's explicit
+ *  final answers, the trigger's explicit refusal and a duplicate are final.
+ *  Everything else is retryable: a transport failure, a timeout, a server
+ *  error, and above all the recorder function MISSING (PostgREST PGRST202,
+ *  Postgres 42883). The app is deployed BEFORE the migration (APPLY ORDER in
+ *  migration 20261204150000); in that gap a completion must stay pending for
+ *  the repair, never be settled as refused. A local origin is final. */
 export function isRetryableSignupCompletedFailure(result: RecordPilotEventResult): boolean {
   if (result.ok || result.code !== "insert_failed") return false;
-  return !/signup_completed_|duplicate key|23505/i.test(result.message);
+  if (FINAL_SIGNUP_ANSWER.test(result.message)) return false;
+  if (DUPLICATE_ROW.test(result.message)) return false;
+  return true;
 }
 
 /** recorded = the row was written; refused = the database (or the local

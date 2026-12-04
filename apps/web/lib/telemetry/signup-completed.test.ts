@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
+import { isSyntheticViewer } from "@/lib/qa/synthetic-fixture";
 import type { RecordPilotEventResult } from "./actions";
+import { SIGNUP_COMPLETED_DROPPED_KEYS } from "./signup-completed-canonical";
 import {
   SIGNUP_COMPLETED_SOURCE,
   SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS,
@@ -14,6 +16,26 @@ import {
   recordSignupCompleted,
   shouldRecordSignupCompleted,
 } from "./signup-completed";
+
+// The later-visit repair's IO (behaviour test below): the account read and
+// the recorder call. Every other test here passes its own `record`.
+const repairIo = vi.hoisted(() => ({
+  onboardedAt: null as string | null,
+  recorder: null as null | (() => Promise<unknown>),
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: { id: "acct-r", email: "someone@example.test", app_metadata: {} } } }) },
+    from: () => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => ({ data: { onboarded_at: repairIo.onboardedAt }, error: null }) }),
+      }),
+    }),
+  }),
+}));
+vi.mock("./server-funnel", () => ({
+  recordServerFunnelEvent: () => repairIo.recorder!(),
+}));
 
 const WEB = resolve(__dirname, "..", "..");
 const REPO = resolve(WEB, "..", "..");
@@ -91,6 +113,30 @@ describe("isRetryableSignupCompletedFailure", () => {
       expect(isRetryableSignupCompletedFailure(fail(m))).toBe(false);
     }
   });
+  it("retries a MISSING recorder (PGRST202 / 42883): the app is deployed before the migration (Codex P2)", () => {
+    for (const m of [
+      "pilot_events insert rejected: [PGRST202] Could not find the function public.record_signup_completed_v1(p_app_version, p_attribution, p_consent, p_locale, p_metadata, p_route) in the schema cache",
+      "pilot_events insert rejected: [42883] function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) does not exist",
+      "pilot_events insert rejected: [unknown] record_signup_completed_v1 failed",
+      "pilot_events insert rejected: [57014] canceling statement due to statement timeout",
+      "signup_completed_unknown",
+    ]) {
+      expect(isRetryableSignupCompletedFailure(fail(m))).toBe(true);
+    }
+  });
+  it("final only on the recorder's explicit answers, the trigger's explicit refusal, or a duplicate", () => {
+    for (const m of [
+      "signup_completed_skipped",
+      "signup_completed_refused",
+      "signup_completed_not_onboarded",
+      "pilot_events insert rejected: [P0001] signup_completed_refused",
+      "pilot_events insert rejected: [23505] duplicate key value violates unique constraint",
+    ]) {
+      expect(isRetryableSignupCompletedFailure(fail(m))).toBe(false);
+    }
+    // A word that only STARTS like an answer is not one.
+    expect(isRetryableSignupCompletedFailure(fail("signup_completed_refused_v2 missing"))).toBe(true);
+  });
   it("never retries a refused local origin, nor a success", () => {
     expect(isRetryableSignupCompletedFailure(fail("local", "non_production_origin"))).toBe(false);
     expect(isRetryableSignupCompletedFailure(ok)).toBe(false);
@@ -149,6 +195,13 @@ describe("recordSignupCompleted", () => {
     const record = vi.fn().mockResolvedValue(fail("signup_completed_refused"));
     await expect(recordSignupCompleted(person, false, "granted", { record })).resolves.toBe("refused");
     expect(record).toHaveBeenCalledTimes(1);
+  });
+  it("a missing recorder leaves the completion PENDING (failed, retried), never refused (Codex P2)", async () => {
+    const missing = vi.fn().mockResolvedValue(
+      fail("pilot_events insert rejected: [PGRST202] Could not find the function public.record_signup_completed_v1 in the schema cache"),
+    );
+    await expect(recordSignupCompleted(person, false, "granted", { record: missing })).resolves.toBe("failed");
+    expect(missing).toHaveBeenCalledTimes(2);
   });
   it("never throws, so onboarding cannot fail on telemetry", async () => {
     const record = vi.fn().mockRejectedValue(new Error("boom"));
@@ -347,9 +400,14 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
       actionsSrc.indexOf("]);", actionsSrc.indexOf("const ALLOWED_METADATA_KEYS = new Set<string>([")),
     );
     const appKeys = [...block.matchAll(/^\s*"([a-z_]+)",/gm)].map((k) => k[1]);
-    // The server decides these three itself; every other app key is the SQL list.
+    // The server decides these three itself, and the organization keys are
+    // never taken from a caller (Codex P2); every other app key is the SQL list.
     const decided = ["surface", "preview_host", "deploy_env"];
-    expect(sqlKeys).toEqual(appKeys.filter((k) => !decided.includes(k!)).sort());
+    expect([...SIGNUP_COMPLETED_DROPPED_KEYS].sort()).toEqual(["billing_subject", "org_role", "organization_id"]);
+    expect(sqlKeys).toEqual(
+      appKeys.filter((k) => !decided.includes(k!) && !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k!)).sort(),
+    );
+    for (const k of SIGNUP_COMPLETED_DROPPED_KEYS) expect(recorder).not.toContain(`'${k}'`);
     expect(recorder).toMatch(/left\(v_val #>> '\{\}', 200\)/);
     expect(recorder).toMatch(/jsonb_typeof\(v_val\) in \('number', 'boolean'\)/);
     expect(recorder).toMatch(/in \('deterministic', 'goal', 'llm'\)/);
@@ -380,14 +438,56 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(code).not.toMatch(/\b(create|alter|drop)\s+policy\b/i);
     expect(code).not.toMatch(/\bon\s+(table\s+)?public\.pilot_events\s+(to|from)\b/i);
   });
-  it("the SQL reader counts ACCOUNTS (first COUNTABLE production row), not rows (Codex P2)", () => {
-    expect(code).toMatch(
-      /'signup_completed_7d',\s+\(select count\(\*\) from \(select sc\.profile_id, min\(sc\.created_at\) as first_at from public\.pilot_events sc where sc\.event_name = 'signup_completed' and sc\.profile_id is not null and public\.pilot_event_environment_v1\(sc\.metadata\) = 'production' and \(sc\.session_id = 'server:signup' or \(sc\.session_id not like 'server:signup%' and exists \(select 1 from public\.profiles op where op\.id = sc\.profile_id and op\.onboarded_at is not null\)\)\) group by sc\.profile_id\) sc1 where sc1\.first_at > now\(\) - interval '7 days'\)/,
+  it("the SQL reader counts ACCOUNTS: the canonical row first, else an onboarded legacy row; synthetic excluded (Codex P2)", () => {
+    expect(code).toContain(
+      "'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) as first_at from public.pilot_events sc where sc.event_name = 'signup_completed' and sc.profile_id is not null and public.pilot_event_environment_v1(sc.metadata) = 'production' and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),",
     );
     expect(code).not.toMatch(/count\(\*\) from events where event_name = 'signup_completed'/);
   });
   it("declares the dependency on #4003 (onboarded_at server-controlled) and the apply order", () => {
     expect(sql).toMatch(/PR #4003's migration 20261204070000 first/);
+  });
+  it("rollout order: the APP deploys first, then the migration; the gap stays pending for the repair (Codex P2)", () => {
+    expect(sql).toMatch(/2\. THE APP DEPLOY FIRST \(merge of this PR, deploy-vps\), THEN\s+--\s+3\. this migration\./);
+    expect(sql).toMatch(/PGRST202 \/ 42883/);
+    expect(sql).toMatch(/So apply this migration within 7 days of the deploy\./);
+    expect(read(join(WEB, "lib", "telemetry", "signup-completed.ts"))).toMatch(/ROLLOUT \(Codex P2\)\. The app deploys FIRST/);
+  });
+  it("synthetic QA accounts: the SQL rule IS the app's isSyntheticViewer, used by the recorder and the reader (Codex P2)", () => {
+    const fn = code.slice(
+      code.indexOf("create or replace function public.is_synthetic_qa_account_v1"),
+      code.indexOf("comment on function public.is_synthetic_qa_account_v1"),
+    );
+    expect(fn).toMatch(/immutable/);
+    expect(fn).toContain("coalesce(p_app_metadata -> 'qa_synthetic' = 'true'::jsonb, false)");
+    const m = /coalesce\(p_email, ''\) ~\* '([^']+)'/.exec(fn);
+    expect(m).not.toBeNull();
+    // The SQL pattern, run as the app's case-insensitive regex, agrees with
+    // isSyntheticViewer on every address (and the marker) below.
+    const sqlRule = (email: string, meta: Record<string, unknown>) =>
+      meta.qa_synthetic === true || new RegExp(m![1]!, "i").test(email);
+    const fixture = read(join(WEB, "lib", "qa", "synthetic-fixture.ts"));
+    expect(fixture).toContain(`/${m![1]}/i.test(user.email ?? "")`);
+    for (const [email, meta] of [
+      ["qa.walk@labourmarket.ai", {}],
+      ["QA.Invited@LabourMarket.ai", {}],
+      ["qa-x@labourmarket.ai", {}],
+      ["worker.qa@labourmarket.ai", {}],
+      ["qa.walk@labourmarket.ai.evil.test", {}],
+      ["someone@example.test", { qa_synthetic: true }],
+      ["someone@example.test", { qa_synthetic: "true" }],
+      ["someone@example.test", {}],
+    ] as const) {
+      expect(sqlRule(email, meta)).toBe(isSyntheticViewer({ email, app_metadata: meta }));
+    }
+    for (const role of ["public", "anon", "authenticated"]) {
+      expect(sql).toContain(`revoke all on function public.is_synthetic_qa_account_v1(text, jsonb) from ${role};`);
+    }
+    // The recorder skips before any read of the profile; the reader excludes.
+    const skip = recorder.indexOf("public.is_synthetic_qa_account_v1(u.email, u.raw_app_meta_data)");
+    expect(skip).toBeGreaterThan(recorder.indexOf("if v_uid is null then"));
+    expect(skip).toBeLessThan(recorder.indexOf("from public.profiles"));
+    expect(recorder.slice(skip, skip + 120)).toMatch(/return 'skipped';/);
   });
   it("ships an exact rollback and the regression and dedupe tests, wired into CI", () => {
     const down = read(ROLLBACK);
@@ -396,6 +496,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(down).toMatch(/drop function if exists public\.pilot_events_signup_completed_guard\(\);/);
     expect(down).toMatch(/drop index if exists public\.uq_pilot_events_signup_completed_once;/);
     expect(down).toMatch(/drop function if exists public\.pilot_event_environment_v1\(jsonb\);/);
+    expect(down).toMatch(/drop function if exists public\.is_synthetic_qa_account_v1\(text, jsonb\);/);
     // The reader is restored VERBATIM from 20261013140000.
     const v2 = read(join(REPO, "supabase", "migrations", "20261013140000_ops_product_metrics_staff_acceptance_v2.sql"));
     const body = (t: string) => t.slice(t.indexOf("create or replace function public.ops_product_metrics_v1()"), t.indexOf("$$;", t.indexOf("create or replace function public.ops_product_metrics_v1()")) + 3);
@@ -410,9 +511,13 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(regression).toMatch(/C17\. METADATA IS REBUILT BY THE RECORDER/);
     expect(regression).toMatch(/C18\. ENVIRONMENT is one-way/);
     expect(regression).toMatch(/C19\. Apply order/);
+    expect(regression).toMatch(/C20\. SYNTHETIC QA accounts never count/);
+    expect(regression).toMatch(/C21\. A canonical row wins over an earlier legacy arrival/);
+    expect(regression).toMatch(/'organization_id', '5c0e0000/);
     expect(read(DEDUPE_BEFORE)).toMatch(/^begin;$/m);
     expect(read(DEDUPE_AFTER).trimEnd()).toMatch(/rollback;$/);
     expect(read(DEDUPE_AFTER)).toMatch(/D3\. The readers/);
+    expect(read(DEDUPE_AFTER)).toMatch(/D4\. The same account once it HAS finished onboarding/);
     const workflow = read(join(REPO, ".github", "workflows", "signup-isolated.yml"));
     expect(workflow).toContain("supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql");
     expect(workflow).toMatch(
@@ -441,6 +546,13 @@ describe("telemetry actions route signup_completed to the recorder only", () => 
     expect(actionsSrc).toContain('const consent = input.analyticsConsent === "granted" ? "granted" : "none";');
     expect(actionsSrc).toContain("firstTouchFromUserMetadata(input.firstTouchFallback ?? null)");
   });
+  it("sends no organization attribution with the registration, and the error code for precise retry (Codex P2)", () => {
+    const route = actionsSrc.slice(actionsSrc.indexOf('if (eventName === "signup_completed") {'), actionsSrc.indexOf('await fromAny("pilot_events").insert('));
+    expect(route).toContain("filter(([k]) => !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k))");
+    expect(route).toContain("p_metadata: signupMetadata,");
+    expect(route).not.toContain("p_metadata: sanitizedMetadata");
+    expect(route).toContain('message: `pilot_events insert rejected: [${String(rpcError.code ?? "unknown").slice(0, 16)}]');
+  });
 });
 
 describe("parseFirstTouchField", () => {
@@ -450,5 +562,28 @@ describe("parseFirstTouchField", () => {
     for (const bad of [null, undefined, "", "x", "[]", "1", [1], 5, "x".repeat(2049)]) {
       expect(parseFirstTouchField(bad)).toBeNull();
     }
+  });
+});
+
+describe("rollout gap: the app deployed, the migration not yet applied (Codex P2)", () => {
+  it("the later-visit repair stays PENDING while the recorder is missing, and settles once it answers", async () => {
+    const { repairSignupCompleted } = await import("./signup-completed-actions");
+    repairIo.onboardedAt = new Date(Date.now() - 86_400_000).toISOString();
+    const missing = vi.fn().mockResolvedValue(
+      fail("pilot_events insert rejected: [PGRST202] Could not find the function public.record_signup_completed_v1 in the schema cache"),
+    );
+    repairIo.recorder = missing;
+    await expect(repairSignupCompleted("granted")).resolves.toBe("retry");
+    expect(missing).toHaveBeenCalledTimes(2);
+    // The migration is applied: the next visit records it.
+    repairIo.recorder = vi.fn().mockResolvedValue(ok);
+    await expect(repairSignupCompleted("granted")).resolves.toBe("done");
+    // An explicit final answer settles too; a refused consent asks nothing.
+    repairIo.recorder = vi.fn().mockResolvedValue(fail("signup_completed_refused"));
+    await expect(repairSignupCompleted("granted")).resolves.toBe("done");
+    const untouched = vi.fn();
+    repairIo.recorder = untouched;
+    await expect(repairSignupCompleted("refused")).resolves.toBe("done");
+    expect(untouched).not.toHaveBeenCalled();
   });
 });

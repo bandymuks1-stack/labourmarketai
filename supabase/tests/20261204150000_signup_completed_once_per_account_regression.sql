@@ -3,7 +3,8 @@
 --
 -- Runs ONLY on a throwaway local database (the isolated CI job,
 -- .github/workflows/signup-isolated.yml): `psql -v ON_ERROR_STOP=1 -f`.
--- Every row it writes is synthetic (fixed test ids, `@local.test` addresses)
+-- Every row it writes is synthetic (fixed test ids, `@local.test` addresses,
+-- and one `qa.*@labourmarket.ai` QA address for the synthetic-account case)
 -- and the whole run is one transaction that is ROLLED BACK at the end, so
 -- nothing it writes survives. Never point this at production.
 --
@@ -27,6 +28,9 @@ begin;
 --   …c1 e-mail, NEVER onboarded, one legacy browser row (arrival only)
 --   …c2 e-mail, onboarded now                   (metadata allowlist)
 --   …c3 e-mail, onboarded now                   (server-only environment setting)
+--   …d1 SYNTHETIC (app_metadata.qa_synthetic), onboarded now, a canonical row
+--   …d2 SYNTHETIC (qa.*@labourmarket.ai), onboarded 3 days ago, a legacy row
+--   …d3 e-mail, onboarded now, a legacy ARRIVAL row 10 days ago (canonical wins)
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
    email_confirmed_at, created_at, updated_at,
@@ -40,12 +44,33 @@ select '00000000-0000-0000-0000-000000000000',
        'authenticated', 'authenticated', 'signup-once.' || n || '@local.test', '',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3']) as n;
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','d3']) as n;
+-- The two synthetic QA identities, by marker and by address (isSyntheticViewer).
+insert into auth.users
+  (instance_id, id, aud, role, email, encrypted_password,
+   email_confirmed_at, created_at, updated_at,
+   raw_app_meta_data, raw_user_meta_data,
+   confirmation_token, recovery_token, email_change,
+   email_change_token_new, email_change_token_current,
+   phone_change, phone_change_token, reauthentication_token,
+   email_change_confirm_status, is_sso_user)
+values
+  ('00000000-0000-0000-0000-000000000000', '5c0e0000-0000-4000-8000-0000000000d1',
+   'authenticated', 'authenticated', 'signup-once.d1@local.test', '', now(), now(), now(),
+   '{"provider":"email","providers":["email"],"qa_synthetic":true}'::jsonb,
+   '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false),
+  ('00000000-0000-0000-0000-000000000000', '5c0e0000-0000-4000-8000-0000000000d2',
+   'authenticated', 'authenticated', 'qa.walk-d2@labourmarket.ai', '', now(), now(), now(),
+   '{"provider":"email","providers":["email"]}'::jsonb,
+   '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false);
 
 -- The sign-up trigger creates the profile shells; make sure they exist.
 insert into public.profiles (id, email)
 select ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid, 'signup-once.' || n || '@local.test'
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3']) as n
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','d1','d3']) as n
+on conflict (id) do nothing;
+insert into public.profiles (id, email)
+values ('5c0e0000-0000-4000-8000-0000000000d2', 'qa.walk-d2@labourmarket.ai')
 on conflict (id) do nothing;
 
 -- First identities: the oldest one decides the surface label.
@@ -53,7 +78,7 @@ insert into auth.identities (id, user_id, provider_id, provider, identity_data, 
 select gen_random_uuid(), ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
        '5c0e0000-0000-4000-8000-0000000000' || n, 'email',
        jsonb_build_object('sub', '5c0e0000-0000-4000-8000-0000000000' || n), now(), now(), now()
-  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3']) as n;
+  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','d1','d2','d3']) as n;
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at, last_sign_in_at)
 values
   (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a1', 'g-1', 'google',
@@ -68,7 +93,10 @@ update public.profiles set onboarded_at = now()
  where id in ('5c0e0000-0000-4000-8000-0000000000a1', '5c0e0000-0000-4000-8000-0000000000a4',
               '5c0e0000-0000-4000-8000-0000000000a5', '5c0e0000-0000-4000-8000-0000000000a7',
               '5c0e0000-0000-4000-8000-0000000000a8', '5c0e0000-0000-4000-8000-0000000000a9',
-              '5c0e0000-0000-4000-8000-0000000000c2', '5c0e0000-0000-4000-8000-0000000000c3');
+              '5c0e0000-0000-4000-8000-0000000000c2', '5c0e0000-0000-4000-8000-0000000000c3',
+              '5c0e0000-0000-4000-8000-0000000000d1', '5c0e0000-0000-4000-8000-0000000000d3');
+update public.profiles set onboarded_at = now() - interval '3 days'
+ where id = '5c0e0000-0000-4000-8000-0000000000d2';
 update public.profiles set onboarded_at = now() - interval '8 days'
  where id = '5c0e0000-0000-4000-8000-0000000000a3';
 update public.profiles set onboarded_at = now() - interval '2 days'
@@ -96,7 +124,15 @@ values
    'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '2 days'),
   -- …b9: a relabelled duplicate never counts either.
   ('5c0e0000-0000-4000-8000-0000000000b9', 'server:signup:dup', '/onboarding', 'en',
-   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '20 days');
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '20 days'),
+  -- …d3: arrived at onboarding 10 days ago (old browser event), finished now.
+  ('5c0e0000-0000-4000-8000-0000000000d3', 'legacy-arrival-d3', '/onboarding', 'en',
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '10 days'),
+  -- …d1 / d2: synthetic QA accounts with a countable-looking row each.
+  ('5c0e0000-0000-4000-8000-0000000000d1', 'server:signup', '/onboarding', 'en',
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now()),
+  ('5c0e0000-0000-4000-8000-0000000000d2', 'legacy-tab-d2', '/onboarding', 'en',
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '3 days');
 set local session_replication_role = origin;
 
 -- ── Helpers: the person's own session (RLS applies) ───────────────────
@@ -144,18 +180,23 @@ create or replace function pg_temp.rows_of(p_uid uuid) returns int language sql 
    where profile_id = p_uid and event_name = 'signup_completed' $$;
 
 -- THE READING (the migration's header and ops_product_metrics_v1): one per
--- account, the earliest COUNTABLE production row = the canonical row, or a
--- legacy row of an account whose onboarded_at is set.
+-- account, synthetic QA accounts excluded; an account WITH a canonical
+-- production row counts at that row (its legacy rows ignored), an account
+-- WITHOUT one at its earliest legacy production row, only if onboarded.
 create or replace function pg_temp.first_counted() returns table (profile_id uuid, first_at timestamptz)
 language sql as $$
-  select sc.profile_id, min(sc.created_at)
-    from public.pilot_events sc
-   where sc.event_name = 'signup_completed' and sc.profile_id is not null
-     and public.pilot_event_environment_v1(sc.metadata) = 'production'
-     and (sc.session_id = 'server:signup'
-          or (sc.session_id not like 'server:signup%'
-              and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null)))
-   group by sc.profile_id $$;
+  select f.profile_id, f.first_at from (
+    select sc.profile_id,
+           coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'),
+                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%'
+                      and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) as first_at
+      from public.pilot_events sc
+     where sc.event_name = 'signup_completed' and sc.profile_id is not null
+       and public.pilot_event_environment_v1(sc.metadata) = 'production'
+       and not exists (select 1 from auth.users su where su.id = sc.profile_id
+                         and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data))
+     group by sc.profile_id) f
+   where f.first_at is not null $$;
 
 -- ── C1. Onboarded now: recorded once; server label, server time, surface ─
 do $$
@@ -416,6 +457,9 @@ begin
       'trace', jsonb_build_array(1, 2),             -- array: dropped
       'resolution', 'made-up',                      -- outside the closed set
       'surface', 'facebook',                        -- server decides
+      'organization_id', '5c0e0000-0000-4000-8000-0000000000ff', -- never from a caller
+      'org_role', 'owner',                          -- never from a caller
+      'billing_subject', 'organization',            -- never from a caller
       'deploy_env', 'production'));
   if v_res <> 'recorded' then raise exception 'FAIL C17: %', v_res; end if;
   select metadata into v_meta from public.pilot_events
@@ -424,13 +468,14 @@ begin
      or (v_meta ->> 'candidate_count')::int <> 3 or (v_meta ->> 'success')::boolean is not true then
     raise exception 'FAIL C17: allowlisted values lost: %', v_meta;
   end if;
-  if v_meta ?| array['email', 'full_name', 'intent', 'trace', 'resolution', 'preview_host'] then
+  if v_meta ?| array['email', 'full_name', 'intent', 'trace', 'resolution', 'preview_host',
+                     'organization_id', 'org_role', 'billing_subject'] then
     raise exception 'FAIL C17: a key outside the allowlist survived: %', v_meta;
   end if;
   if v_meta ->> 'surface' is distinct from 'email' or v_meta ->> 'deploy_env' <> 'production' then
     raise exception 'FAIL C17: server keys not decided by the server: %', v_meta;
   end if;
-  raise notice 'PASS C17 metadata rebuilt from the allowlist; junk, nested and server keys stripped';
+  raise notice 'PASS C17 metadata rebuilt from the allowlist; junk, nested, server and organization keys stripped';
 end $$;
 
 -- ── C18. ENVIRONMENT is one-way; the server-only setting wins ─────────
@@ -457,19 +502,69 @@ begin
   raise notice 'PASS C18 environment one-way: the server-only setting keeps a production claim out of production';
 end $$;
 
+-- ── C20. SYNTHETIC QA accounts never count (Codex P2) ─────────────────
+--   The recorder skips them (marker or address) and writes nothing; the
+--   readers exclude the rows they already have.
+do $$
+declare v_res text;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000d1', 'granted', '{}'::jsonb);
+  if v_res <> 'skipped' then raise exception 'FAIL C20: qa_synthetic account answered %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000d2', 'granted', '{}'::jsonb);
+  if v_res <> 'skipped' then raise exception 'FAIL C20: qa.* address answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000d1') <> 1
+     or pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000d2') <> 1 then
+    raise exception 'FAIL C20: the recorder wrote a synthetic row';
+  end if;
+  if exists (select 1 from pg_temp.first_counted()
+              where profile_id in ('5c0e0000-0000-4000-8000-0000000000d1', '5c0e0000-0000-4000-8000-0000000000d2')) then
+    raise exception 'FAIL C20: a synthetic account counts';
+  end if;
+  -- The rule itself: the app's isSyntheticViewer, case-insensitive.
+  if not public.is_synthetic_qa_account_v1('QA.Walk@LabourMarket.ai', '{}'::jsonb)
+     or not public.is_synthetic_qa_account_v1('someone@local.test', '{"qa_synthetic":true}'::jsonb)
+     or public.is_synthetic_qa_account_v1('someone@local.test', '{"qa_synthetic":"true"}'::jsonb)
+     or public.is_synthetic_qa_account_v1('worker.qa@labourmarket.ai', '{}'::jsonb)
+     or public.is_synthetic_qa_account_v1(null, null) then
+    raise exception 'FAIL C20: is_synthetic_qa_account_v1 differs from the app rule';
+  end if;
+  if has_function_privilege('anon', 'public.is_synthetic_qa_account_v1(text, jsonb)', 'execute')
+     or has_function_privilege('authenticated', 'public.is_synthetic_qa_account_v1(text, jsonb)', 'execute') then
+    raise exception 'FAIL C20: a client role may execute the synthetic helper';
+  end if;
+  raise notice 'PASS C20 synthetic QA accounts: recorder skips, readers exclude';
+end $$;
+
+-- ── C21. A canonical row wins over an earlier legacy arrival (Codex P2) ─
+--   d3 arrived 10 days ago (legacy row, outside the 7-day window) and
+--   finished now: the completion is counted, at the canonical row.
+do $$
+declare v_res text; v_at timestamptz;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000d3', 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C21: %', v_res; end if;
+  select first_at into v_at from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000d3';
+  if v_at is distinct from (select onboarded_at from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000d3') then
+    raise exception 'FAIL C21: counted at % (want the canonical row at onboarded_at)', v_at;
+  end if;
+  if v_at <= now() - interval '7 days' then raise exception 'FAIL C21: the legacy arrival hid the completion'; end if;
+  raise notice 'PASS C21 canonical row counted, the earlier legacy arrival ignored';
+end $$;
+
 -- ── C16. THE READERS count one per account (Codex P2 #2, #3) ──────────
---   Countable = the canonical row, or a legacy row of an account that DID
---   finish onboarding; a relabelled duplicate never. Fixture (production):
---   a1 a4 a5 a6 a7 a8 a9 c2 (canonical) and b9 (three legacy rows, the
---   first 3 days ago, onboarded) = 9 accounts in 7 days; c1 (legacy row,
---   never onboarded) and c3 (non-production) do not count.
+--   Counted = the canonical row (legacy rows then ignored), else a legacy
+--   row of an account that DID finish onboarding; a relabelled duplicate
+--   never; a synthetic QA account never. Fixture (production):
+--   a1 a4 a5 a6 a7 a8 a9 c2 d3 (canonical) and b9 (three legacy rows, the
+--   first 3 days ago, onboarded) = 10 accounts in 7 days; c1 (legacy row,
+--   never onboarded), c3 (non-production), d1 and d2 (synthetic) do not.
 do $$
 declare v_7d int; v_b9 int; v_36h int; v_ops jsonb; v_ref int;
 begin
   select count(*) into v_7d from pg_temp.first_counted() f
    where f.profile_id::text like '5c0e0000-0000-4000-8000-0000000000%'
      and f.first_at > now() - interval '7 days';
-  if v_7d <> 9 then raise exception 'FAIL C16: 7-day accounts % (want 9)', v_7d; end if;
+  if v_7d <> 10 then raise exception 'FAIL C16: 7-day accounts % (want 10)', v_7d; end if;
   if exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000c1') then
     raise exception 'FAIL C16: a person who never finished onboarding counts';
   end if;
@@ -487,7 +582,9 @@ begin
   if v_36h <> 0 then raise exception 'FAIL C16: a duplicate counted in a later window'; end if;
   -- ops_product_metrics_v1 carries the same definition…
   if (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
-       not like '%sc.session_id = ''server:signup'' or (sc.session_id not like ''server:signup%%'' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) group by sc.profile_id) sc1 where sc1.first_at > now() - interval ''7 days''%' then
+       not like '%coalesce(min(sc.created_at) filter (where sc.session_id = ''server:signup''), min(sc.created_at) filter (where sc.session_id not like ''server:signup%%'' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) as first_at%'
+     or (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
+       not like '%and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval ''7 days''%' then
     raise exception 'FAIL C16: ops_product_metrics_v1 does not count countable accounts';
   end if;
   -- …and, where its sources exist (the full local stack), returns it.

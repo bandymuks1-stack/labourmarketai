@@ -1,12 +1,13 @@
 -- Rollback for 20261204150000_signup_completed_once_per_account.sql
--- Removes the recorder, the insert guard, the unique index and the
--- environment helper, and restores ops_product_metrics_v1 to the
+-- Removes the recorder, the insert guard, the unique index, the
+-- environment helper and the synthetic-account helper, and restores ops_product_metrics_v1 to the
 -- 20261013140000 body VERBATIM (md5 1c73da29de1863deefc64c1677afe098).
 -- No data is removed: signup_completed rows already written stay, and any row
 -- the migration's dedupe step relabelled keeps
 -- `session_id = 'server:signup:dup'` (it was a duplicate; the label keeps it
 -- distinguishable). After this rollback the app's recorder call
--- (record_signup_completed_v1) answers PGRST202 and records nothing; roll the
+-- (record_signup_completed_v1) answers PGRST202 ("function not found"), which the app treats as
+-- retryable: it records nothing and leaves the later-visit repair pending; roll the
 -- app back together with this rollback if signup_completed must be recorded
 -- by the old browser path again.
 -- PR #4003's onboarded_at write guard (trg_profiles_onboarded_at_keep), the
@@ -203,5 +204,6 @@ comment on function public.ops_product_metrics_v1() is
   'Aggregate product metrics (numbers only, REAL/TEST/INTERNAL split). service_role only. Owner programme 2026-10-12.';
 
 drop function if exists public.pilot_event_environment_v1(jsonb);
+drop function if exists public.is_synthetic_qa_account_v1(text, jsonb);
 
 commit;

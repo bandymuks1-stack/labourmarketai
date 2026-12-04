@@ -4,6 +4,7 @@ import {
   CAMPAIGN_MAX_ROWS,
   FUNNEL_MAX_ROWS,
   FUNNEL_READ_EVENTS,
+  buildSignupReadContext,
   getAcquisitionFunnel,
   summariseFunnel,
 } from "@/lib/admin/conversion-funnel";
@@ -294,6 +295,50 @@ describe("signup_completed: one completed registration counts once (owner 2026-1
     ];
     expect(tile(summariseFunnel(rows, new Set(), finished("acct-6")))).toBe(1);
     expect(tile(summariseFunnel(rows, new Set(), finished()))).toBe(1);
+  });
+  it("a canonical row wins: the legacy arrival is ignored, the completion's campaign is credited (Codex P2)", () => {
+    const arrival = { ...signup("acct-7", "2026-12-01T00:00:00Z", "l"), metadata: campaign("arrival", "x") };
+    const done = signup("acct-7", "2026-12-02T00:00:00Z", "m", "server:signup");
+    const out = summariseFunnel([arrival, done], new Set(), finished("acct-7"));
+    expect(out.campaigns.find((c) => c.campaign === "arrival")).toBeUndefined();
+    expect(tile(out)).toBe(1);
+  });
+  it("a canonical row BEFORE the window: the account's in-window legacy row never counts", () => {
+    const legacy = signup("acct-8", "2026-12-02T00:00:00Z", "n");
+    const ctx = { countedBefore: new Set(["acct-8"]), onboarded: new Set(["acct-8"]), canonical: new Set(["acct-8"]) };
+    expect(tile(summariseFunnel([legacy], new Set(), ctx))).toBe(0);
+    // Even without countedBefore, a known canonical row makes the legacy row uncountable.
+    expect(tile(summariseFunnel([legacy], new Set(), { ...ctx, countedBefore: new Set<string>() }))).toBe(0);
+  });
+  it("buildSignupReadContext: a legacy arrival BEFORE the window never hides a canonical completion inside it (Codex P2)", () => {
+    const before = [signup("acct-9", "2026-11-01T00:00:00Z", "o")];
+    const inWindow = [signup("acct-9", "2026-12-02T00:00:00Z", "p", "server:signup")];
+    const ctx = buildSignupReadContext(inWindow, before, new Set(["acct-9"]));
+    expect(ctx.countedBefore.has("acct-9")).toBe(false);
+    expect(tile(summariseFunnel(inWindow, new Set(), ctx))).toBe(1);
+  });
+  it("buildSignupReadContext: no canonical row anywhere, a legacy row of a finished onboarding before the window counts then", () => {
+    const before = [signup("acct-10", "2026-11-01T00:00:00Z", "q")];
+    const inWindow = [signup("acct-10", "2026-12-02T00:00:00Z", "r")];
+    const ctx = buildSignupReadContext(inWindow, before, new Set(["acct-10"]));
+    expect(ctx.countedBefore.has("acct-10")).toBe(true);
+    expect(tile(summariseFunnel(inWindow, new Set(), ctx))).toBe(0);
+    // Not onboarded: never counted, before or inside.
+    const none = buildSignupReadContext(inWindow, before, new Set());
+    expect(none.countedBefore.has("acct-10")).toBe(false);
+    expect(tile(summariseFunnel(inWindow, new Set(), none))).toBe(0);
+  });
+  it("buildSignupReadContext: a canonical row before the window is counted then, and marks the account canonical", () => {
+    const before = [signup("acct-11", "2026-11-01T00:00:00Z", "s", "server:signup")];
+    const ctx = buildSignupReadContext([], before, new Set());
+    expect(ctx.countedBefore.has("acct-11")).toBe(true);
+    expect(ctx.canonical?.has("acct-11")).toBe(true);
+  });
+  it("buildSignupReadContext: a PREVIEW canonical row decides nothing (the population rule)", () => {
+    const before = [{ ...signup("acct-12", "2026-11-01T00:00:00Z", "t", "server:signup"), metadata: { deploy_env: "preview" } }];
+    const ctx = buildSignupReadContext([], before, new Set(["acct-12"]));
+    expect(ctx.countedBefore.has("acct-12")).toBe(false);
+    expect(ctx.canonical?.has("acct-12")).toBe(false);
   });
   it("a failed signup lookup makes the number UNKNOWN, never a silent over-count (Codex P2)", () => {
     const out = summariseFunnel(

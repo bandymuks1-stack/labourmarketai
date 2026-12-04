@@ -13,6 +13,7 @@ import {
 } from "@/lib/analytics/population";
 import {
   EMPTY_SIGNUP_CONTEXT,
+  accountsWithCanonicalSignupRow,
   canonicalSignupCompletedRows,
   isCountableSignupCompletedRow,
   type SignupCompletedReadContext,
@@ -417,7 +418,7 @@ export type AcquisitionFunnel = {
   signupCompletedKnown: boolean;
 };
 
-type FunnelRow = {
+export type FunnelRow = {
   event_name: string;
   metadata: Record<string, unknown> | null;
   /** Set server-side from `auth.getUser()`; NULL for anonymous events. */
@@ -517,8 +518,13 @@ const SIGNUP_LOOKUP_ROW_CAP = 1000;
  * cannot carry, read for the accounts that have a `signup_completed` row:
  *   - `onboarded`: accounts whose onboarding is complete — only their legacy
  *     (browser-path) rows count;
- *   - `countedBefore`: accounts with a COUNTABLE row BEFORE the window — they
- *     were counted then, so their rows inside it do not count again.
+ *   - `canonical`: accounts with a canonical row BEFORE the window — their
+ *     legacy rows never count (the canonical row is the completion);
+ *   - `countedBefore`: accounts whose COUNTED completion lies BEFORE the
+ *     window (their canonical row, or, with no canonical row anywhere, a
+ *     legacy row of a finished onboarding) — counted then, so their rows
+ *     inside it do not count again. A legacy arrival before the window never
+ *     hides a canonical completion inside it (Codex P2).
  * Read in pages of 100 accounts, the same population rule applied.
  *
  * Any failed or capped read returns NULL: the report then states the
@@ -540,7 +546,7 @@ async function readSignupContext(
     ),
   ];
   const onboarded = new Set<string>();
-  const countedBefore = new Set<string>();
+  const before: FunnelRow[] = [];
   try {
     for (let i = 0; i < accounts.length; i += SIGNUP_LOOKUP_PAGE) {
       const page = accounts.slice(i, i + SIGNUP_LOOKUP_PAGE);
@@ -568,17 +574,39 @@ async function readSignupContext(
       const got = (data ?? []) as FunnelRow[];
       // At the cap, accounts may be missing from what came back: unknown.
       if (got.length >= SIGNUP_LOOKUP_ROW_CAP) return null;
-      for (const r of got) {
-        if (!r.profile_id) continue;
-        if (!isCountableSignupCompletedRow({ ...r, event_name: FUNNEL_EVENTS.signupCompleted }, onboarded)) continue;
-        const kind = classifyEvent({ profileId: r.profile_id, metadata: r.metadata }, adminProfileIds);
-        if (isBusinessFunnelCountable(kind)) countedBefore.add(r.profile_id);
-      }
+      for (const r of got) before.push({ ...r, event_name: FUNNEL_EVENTS.signupCompleted });
     }
   } catch {
     return null;
   }
-  return { countedBefore, onboarded };
+  return buildSignupReadContext(rows, before, onboarded, adminProfileIds);
+}
+
+/**
+ * Pure: the read context from the window's rows and the rows BEFORE it, the
+ * population rule applied to both (only business-countable rows decide).
+ * An account with a canonical row is counted at it, wherever it lies; only
+ * an account with no canonical row at all is counted at a legacy row.
+ */
+export function buildSignupReadContext(
+  windowRows: readonly FunnelRow[],
+  beforeRows: readonly FunnelRow[],
+  onboarded: ReadonlySet<string>,
+  adminProfileIds: ReadonlySet<string> = new Set<string>(),
+): SignupCompletedReadContext {
+  const countable = (r: FunnelRow) =>
+    !!r.profile_id &&
+    r.event_name === FUNNEL_EVENTS.signupCompleted &&
+    isBusinessFunnelCountable(classifyEvent({ profileId: r.profile_id, metadata: r.metadata }, adminProfileIds));
+  const win = windowRows.filter(countable);
+  const prior = beforeRows.filter(countable);
+  const canonicalBefore = accountsWithCanonicalSignupRow(prior);
+  const canonicalAnywhere = new Set<string>([...canonicalBefore, ...accountsWithCanonicalSignupRow(win)]);
+  const countedBefore = new Set<string>();
+  for (const r of prior) {
+    if (isCountableSignupCompletedRow(r, onboarded, canonicalAnywhere)) countedBefore.add(r.profile_id as string);
+  }
+  return { countedBefore, onboarded, canonical: canonicalBefore };
 }
 
 /**

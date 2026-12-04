@@ -61,13 +61,15 @@ do $$
 declare v_n int; v_first timestamptz; v_kept timestamptz;
 begin
   select count(*), min(f.first_at) into v_n, v_first from (
-    select sc.profile_id, min(sc.created_at) as first_at
+    select sc.profile_id,
+           coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'),
+                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%'
+                      and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) as first_at
       from public.pilot_events sc
      where sc.event_name = 'signup_completed' and sc.profile_id = '5c0e0000-0000-4000-8000-0000000000b1'
        and public.pilot_event_environment_v1(sc.metadata) = 'production'
-       and (sc.session_id = 'server:signup'
-            or (sc.session_id not like 'server:signup%'
-                and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null)))
+       and not exists (select 1 from auth.users su where su.id = sc.profile_id
+                         and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data))
      group by sc.profile_id) f
    where f.first_at > now() - interval '30 days';
   if v_n <> 1 then raise exception 'FAIL D3: the duplicated account counts %', v_n; end if;
@@ -76,6 +78,35 @@ begin
      and public.pilot_event_environment_v1(metadata) = 'production';
   if v_first <> v_kept then raise exception 'FAIL D3: counted at % (want the canonical row %)', v_first, v_kept; end if;
   raise notice 'PASS D3 the duplicated account reports 1, at its canonical row';
+end $$;
+
+-- ── D4. The same account once it HAS finished onboarding (Codex P2): its
+--        legacy row (9 days ago, an arrival) is still ignored, because a
+--        canonical row exists; the completion is counted at that row, once.
+do $$
+declare v_n int; v_first timestamptz; v_kept timestamptz;
+begin
+  update public.profiles set onboarded_at = now() - interval '3 minutes'
+   where id = '5c0e0000-0000-4000-8000-0000000000b1';
+  select count(*), min(f.first_at) into v_n, v_first from (
+    select sc.profile_id,
+           coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'),
+                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%'
+                      and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) as first_at
+      from public.pilot_events sc
+     where sc.event_name = 'signup_completed' and sc.profile_id = '5c0e0000-0000-4000-8000-0000000000b1'
+       and public.pilot_event_environment_v1(sc.metadata) = 'production'
+       and not exists (select 1 from auth.users su where su.id = sc.profile_id
+                         and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data))
+     group by sc.profile_id) f;
+  select created_at into v_kept from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000b1' and session_id = 'server:signup'
+     and public.pilot_event_environment_v1(metadata) = 'production';
+  if v_n <> 1 or v_first <> v_kept then
+    raise exception 'FAIL D4: counted % at % (want 1 at the canonical row %)', v_n, v_first, v_kept;
+  end if;
+  if v_first < now() - interval '7 days' then raise exception 'FAIL D4: the legacy arrival moved the count'; end if;
+  raise notice 'PASS D4 onboarded account: canonical row counted, legacy arrival ignored';
 end $$;
 
 rollback;

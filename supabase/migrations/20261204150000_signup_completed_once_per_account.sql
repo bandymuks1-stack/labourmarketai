@@ -23,9 +23,13 @@
 -- ONLY for an account whose `profiles.onboarded_at` is set. A relabelled
 -- duplicate ('server:signup:dup') never counts.
 -- THE READING (SQL here and lib/telemetry/signup-completed-canonical.ts):
--- ONE completion per account, at the earliest of its COUNTABLE production
--- rows = the canonical row, or a legacy row of an account that did finish
--- onboarding. Why the legacy rows of finished accounts still count: no
+-- ONE completion per account, synthetic QA accounts excluded:
+--   - an account WITH a canonical production row counts at that row's date
+--     (its completion); its legacy rows are ignored, so an early arrival row
+--     can never hide or move a real completion (Codex P2);
+--   - an account WITHOUT a canonical row counts at its earliest legacy
+--     production row, and only when its `profiles.onboarded_at` is set.
+-- Why the legacy rows of finished accounts still count: no
 -- canonical row can be written for a past completion (the consent of that
 -- moment is not known on the server), so dropping them would empty every
 -- past week; keeping them, at their own date, keeps past weeks exactly as
@@ -40,11 +44,18 @@
 --      user can neither set, change nor clear it). The recorder trusts
 --      onboarded_at as "the moment onboarding completed" and dates the row by
 --      it, so THIS MIGRATION REFUSES TO APPLY WITHOUT THAT TRIGGER.
---   2. This migration.
---   3. Then the app deploy (merge). Until the migration is applied the app's
---      recorder call answers PGRST202 and records nothing (no row is better
---      than an uncounted duplicate); the later-visit repair fills it in within
---      7 days of onboarding once the migration is applied.
+--   2. THE APP DEPLOY FIRST (merge of this PR, deploy-vps), THEN
+--   3. this migration. Never the other way round: step 5 refuses every insert
+--      the old app's browser writer makes, so a migration applied while the
+--      old app still runs would lose the completions of that gap with no
+--      repair. The new app tolerates the recorder's absence: until this
+--      migration is applied its recorder call answers "function not found"
+--      (PGRST202 / 42883), which the app classifies as RETRYABLE
+--      (lib/telemetry/signup-completed.ts isRetryableSignupCompletedFailure),
+--      writes nothing and leaves the later-visit repair pending; once this
+--      migration is applied, that repair records every completion of the gap
+--      that is still inside the 7-day window, dated at its onboarded_at.
+--      So apply this migration within 7 days of the deploy.
 --
 -- WHAT THIS MIGRATION DOES (no table, column, policy or grant on
 -- pilot_events changes; no row is removed):
@@ -55,7 +66,7 @@
 --   0. GUARD: `ops_product_metrics_v1` must still be the body production runs
 --      (md5 1c73da29de1863deefc64c1677afe098 =
 --      20261013140000_ops_product_metrics_staff_acceptance_v2.sql, or this
---      migration's own body md5 58d3d99ae11652af7ec4a11b8b41a24f on a re-run); otherwise
+--      migration's own body md5 85489ab26fed81008f1339e75cefc28e on a re-run); otherwise
 --      the whole migration stops before changing anything.
 --   1. `pilot_event_environment_v1(metadata)` — IMMUTABLE, pure: 'production'
 --      unless the row carries `deploy_env` <> 'production' or
@@ -74,6 +85,8 @@
 --      account (auth.uid(); there is no account parameter, so no oracle):
 --        - consent: anything but the exact word 'granted' → 'skipped', and
 --          nothing is read or written (see CONSENT below);
+--        - a synthetic QA account (SYNTHETIC below) → 'skipped', nothing
+--          written;
 --        - onboarding completed within the last 7 days → else 'refused' /
 --          'not_onboarded';
 --        - METADATA IS REBUILT HERE, never taken as sent: the app's metadata
@@ -82,7 +95,10 @@
 --          ≤ 200 chars, `resolution` a closed set, the whole object ≤ 2048
 --          bytes (else only the environment keys are kept); every other key
 --          is stripped. `surface` and the environment keys are never taken
---          from the caller (see ENVIRONMENT below);
+--          from the caller (see ENVIRONMENT below), and neither is any
+--          organization attribution (`organization_id`, `org_role`,
+--          `billing_subject`): a registration is the person's own, and if an
+--          organization is ever attributed to it, the server derives it;
 --        - an existing canonical row in the same environment → 'exists'; if
 --          that row carries NO campaign key at all, the campaign keys of this
 --          call fill it ('attribution_filled'). A row that has attribution is
@@ -104,9 +120,19 @@
 --      For the recorder's own insert it keeps created_at inside
 --      [now() - 7 days, now()].
 --   6. READER: `ops_product_metrics_v1.signup_completed_7d` counts ACCOUNTS
---      whose first COUNTABLE production signup_completed row (see LEGACY
---      ROWS) is in the last 7 days (was: every row). Every other metric is
---      byte-identical.
+--      whose COUNTED completion (THE READING above: the canonical row's
+--      date, else the earliest legacy row of an onboarded account) is in the
+--      last 7 days (was: every row), synthetic QA accounts excluded. Every
+--      other metric is byte-identical.
+--   7. `is_synthetic_qa_account_v1(email, app_metadata)` — IMMUTABLE, pure,
+--      no client role: the app's synthetic QA identity rule in SQL.
+--
+-- SYNTHETIC. Production walks create and onboard QA accounts; a walk must
+-- not change the statistics. The rule is the app's own isSyntheticViewer
+-- (lib/qa/synthetic-fixture.ts): `app_metadata.qa_synthetic` is boolean
+-- true, or the e-mail matches `^qa.[^@]*@labourmarket.ai$` (case-insensitive),
+-- the same pattern, pinned equal by lib/telemetry/signup-completed.test.ts.
+-- The recorder skips such an account and the 7-day reader excludes it.
 --
 -- ENVIRONMENT. All deployments share this one project and one API, and
 -- nothing a caller sends through it can prove which deployment called, so
@@ -154,7 +180,7 @@
 -- Regression: supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql
 --   and the dedupe case (…_dedupe_before.sql, then this file, then …_dedupe_after.sql).
 -- ROLLBACK: supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql
---   (drops trigger, recorder, guard, helper and index; restores the
+--   (drops trigger, recorder, guard, both helpers and index; restores the
 --   20261013140000 ops_product_metrics_v1 body verbatim; rows already written
 --   stay, relabelled duplicates keep their 'server:signup:dup' label).
 -- ════════════════════════════════════════════════════════════════════════
@@ -183,9 +209,9 @@ begin
   select md5(p.prosrc) into v_md5
     from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname = 'ops_product_metrics_v1';
-  -- 1c73…: the 20261013140000 body (production 2026-12-04); 58d3…: this
+  -- 1c73…: the 20261013140000 body (production 2026-12-04); 8548…: this
   -- migration's own body (a re-run, e.g. the isolated dedupe case).
-  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '58d3d99ae11652af7ec4a11b8b41a24f') then
+  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '85489ab26fed81008f1339e75cefc28e') then
     raise exception 'ops_product_metrics_v1 drifted (md5 %), expected 1c73da29de1863deefc64c1677afe098; migration stopped', v_md5;
   end if;
 end
@@ -213,6 +239,27 @@ comment on function public.pilot_event_environment_v1(jsonb) is
 revoke all on function public.pilot_event_environment_v1(jsonb) from public;
 revoke all on function public.pilot_event_environment_v1(jsonb) from anon;
 revoke all on function public.pilot_event_environment_v1(jsonb) from authenticated;
+
+-- 7 (created before its two users, the recorder and the reader).
+-- The app's synthetic QA identity rule (lib/qa/synthetic-fixture.ts
+-- isSyntheticViewer), the same marker and the same pattern.
+create or replace function public.is_synthetic_qa_account_v1(p_email text, p_app_metadata jsonb)
+returns boolean
+language sql
+immutable
+parallel safe
+set search_path = pg_catalog
+as $$
+  select coalesce(p_app_metadata -> 'qa_synthetic' = 'true'::jsonb, false)
+      or coalesce(p_email, '') ~* '^qa.[^@]*@labourmarket.ai$'
+$$;
+
+comment on function public.is_synthetic_qa_account_v1(text, jsonb) is
+  'Synthetic QA identity (app_metadata.qa_synthetic = true, or a qa.*@labourmarket.ai address): the app''s isSyntheticViewer rule. signup_completed recorder and reader. 20261204150000.';
+
+revoke all on function public.is_synthetic_qa_account_v1(text, jsonb) from public;
+revoke all on function public.is_synthetic_qa_account_v1(text, jsonb) from anon;
+revoke all on function public.is_synthetic_qa_account_v1(text, jsonb) from authenticated;
 
 -- 2. Dedupe server-path rows written before this migration (normally none).
 update public.pilot_events e
@@ -309,7 +356,11 @@ declare
   -- THE APP'S METADATA ALLOWLIST (lib/telemetry/actions.ts
   -- ALLOWED_METADATA_KEYS), minus the keys the server decides here:
   -- `surface` (first auth identity) and `deploy_env` / `preview_host`
-  -- (ENVIRONMENT). Pinned equal by lib/telemetry/signup-completed.test.ts.
+  -- (ENVIRONMENT), and minus the organization attribution
+  -- (`organization_id`, `org_role`, `billing_subject`), never taken from a
+  -- caller for this event (the app does not send it either,
+  -- SIGNUP_COMPLETED_DROPPED_KEYS). Pinned equal by
+  -- lib/telemetry/signup-completed.test.ts.
   v_allowed_keys constant text[] := array[
     'trace', 'provider', 'origin', 'draft_type', 'fragment_count',
     'unresolved_unknown_count', 'skill_count', 'cls', 'fcp_ms', 'ttfb_ms',
@@ -317,8 +368,7 @@ declare
     'intent', 'entity_type', 'success', 'audience', 'cta_id', 'utm_source',
     'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'referrer_host',
     'landing_path', 'mode', 'candidate_count', 'workspace_type',
-    'organization_id', 'org_role', 'billing_subject', 'ref_type', 'ref_id',
-    'status', 'resolution'];
+    'ref_type', 'ref_id', 'status', 'resolution'];
 begin
   -- No explicit yes: nothing is read, nothing is written. The word is the
   -- person's own statement about their own row (see CONSENT in the header).
@@ -328,6 +378,12 @@ begin
   -- The caller's own account only (NULL-safe: no caller id, no row).
   if v_uid is null then
     return 'refused';
+  end if;
+  -- A synthetic QA account never counts (SYNTHETIC in the header).
+  if exists (select 1 from auth.users u
+              where u.id = v_uid
+                and public.is_synthetic_qa_account_v1(u.email, u.raw_app_meta_data)) then
+    return 'skipped';
   end if;
 
   -- Server-controlled since PR #4003 (step P checked its write guard).
@@ -563,7 +619,7 @@ select jsonb_build_object(
   'active_wau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active where last_event > now() - interval '7 days'),
   'active_mau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active),
   'registration_started_7d', (select count(*) from events where event_name = 'registration_started' and created_at > now() - interval '7 days'),
-  'signup_completed_7d',     (select count(*) from (select sc.profile_id, min(sc.created_at) as first_at from public.pilot_events sc where sc.event_name = 'signup_completed' and sc.profile_id is not null and public.pilot_event_environment_v1(sc.metadata) = 'production' and (sc.session_id = 'server:signup' or (sc.session_id not like 'server:signup%' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),
+  'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) as first_at from public.pilot_events sc where sc.event_name = 'signup_completed' and sc.profile_id is not null and public.pilot_event_environment_v1(sc.metadata) = 'production' and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),
   'first_real_action_30d',   (select count(*) from events where event_name = 'first_real_action'),
   'organizations_by_type_company', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'company'),
   'organizations_by_type_agency',  (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'agency'),
@@ -654,5 +710,6 @@ comment on function public.ops_product_metrics_v1() is
 --   drop index if exists public.uq_pilot_events_signup_completed_once;
 --   restore ops_product_metrics_v1 from 20261013140000 verbatim, then
 --   drop function if exists public.pilot_event_environment_v1(jsonb);
+--   drop function if exists public.is_synthetic_qa_account_v1(text, jsonb);
 --   (the dedupe relabel stays: relabelled rows are duplicates, and the
 --   'server:signup:dup' label keeps them distinguishable.)
