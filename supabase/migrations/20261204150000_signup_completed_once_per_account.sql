@@ -59,6 +59,7 @@
 --   (drop trigger, function and index; rows already written stay).
 -- ════════════════════════════════════════════════════════════════════════
 
+-- @plan-cache-proof: n/a — a uniqueness constraint only; no RPC or reader filters by it.
 -- 1. One server-path signup_completed row per account.
 create unique index if not exists uq_pilot_events_signup_completed_once
   on public.pilot_events (profile_id)
