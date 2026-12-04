@@ -97,6 +97,10 @@ async function searchOwnJournal(
   }
 }
 
+/** Groups whose source was searched only in part (some of its records could
+ *  not be read). Kept beside the group, so the finder's JSON is unchanged. */
+const PARTLY_READ = new WeakSet<DashboardSearchGroup>();
+
 async function searchOwnProjects(
   nq: string,
 ): Promise<DashboardSearchGroup | null> {
@@ -106,13 +110,16 @@ async function searchOwnProjects(
     // on #3254).
     const result = await listManagedProjectsResult();
     if (result.status !== "ok") return null;
+    // Working list read, finished projects NOT: searched, but only in part.
     const candidates: DashboardSearchCandidate[] = result.rows.map((p) => ({
       id: p.id,
       label: p.title?.trim() ? p.title : fallbackLabel(p.id),
       href: `/dashboard/projects/${p.id}`,
       haystacks: [p.title, p.city],
     }));
-    return buildSearchGroup("projects", candidates, nq);
+    const group = buildSearchGroup("projects", candidates, nq);
+    if (!result.finishedRead) PARTLY_READ.add(group);
+    return group;
   } catch {
     return null;
   }
@@ -251,6 +258,12 @@ export type DashboardSearchReport = {
    * a consumer that reports an empty answer must name these (UNKNOWN ≠ 0).
    */
   readonly notRead: readonly DashboardSearchSource[];
+  /**
+   * Sources that WERE searched but only in part: some of their records could
+   * not be read (projects: the finished list). Their matches are in `groups`;
+   * a "no match" from them is not "nothing exists".
+   */
+  readonly partlyRead: readonly DashboardSearchSource[];
 };
 
 /**
@@ -274,6 +287,7 @@ export async function getDashboardSearchReport(
       settled.map(([, g]) => g).filter((g): g is DashboardSearchGroup => g !== null),
     ),
     notRead: settled.filter(([, g]) => g === null).map(([source]) => source),
+    partlyRead: settled.filter(([, g]) => g !== null && PARTLY_READ.has(g)).map(([source]) => source),
   };
 }
 

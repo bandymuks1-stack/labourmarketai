@@ -192,7 +192,13 @@ export async function listManagedProjects(
  * (UNKNOWN ≠ 0, Codex P2 on #3254).
  */
 export type ManagedProjectsResult =
-  | { readonly status: "ok"; readonly rows: ManagedProject[] }
+  | {
+      readonly status: "ok";
+      readonly rows: ManagedProject[];
+      /** false = the FINISHED bucket could not be read: `rows` holds the
+       *  working list only (the page degrades to working-only, as before). */
+      readonly finishedRead: boolean;
+    }
   | { readonly status: "unavailable" };
 
 export async function listManagedProjectsResult(
@@ -205,7 +211,7 @@ export async function listManagedProjectsResult(
     error: authError,
   } = await supabase.auth.getUser();
   if (authError && authError.name !== "AuthSessionMissingError") return { status: "unavailable" };
-  if (!user) return { status: "ok", rows: [] };
+  if (!user) return { status: "ok", rows: [], finishedRead: true };
 
   // Train D: responsible_profile_id ships in a LEAD-gated migration
   // (20260817152000). Until applied the column is missing (42703) and the
@@ -274,7 +280,7 @@ export async function listManagedProjectsResult(
     status: p.status ?? null,
     responsibleProfileId: p.responsible_profile_id ?? null,
   }));
-  return { status: "ok", rows };
+  return { status: "ok", rows, finishedRead: !finishedRes.error };
 }
 
 /**

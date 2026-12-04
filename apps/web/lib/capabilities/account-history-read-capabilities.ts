@@ -189,7 +189,7 @@ export const ACCOUNT_HISTORY_READ_CAPABILITIES: readonly CapabilityDescriptor[] 
   read(
     "search.query",
     "Search my past work, conversations and documents",
-    "Finds the caller's OWN records by words: work-journal entries (past actions), projects, tasks, finance records, conversations (by subject), bookings and documents (by type and country) — the same search as the web app's finder, with the same typo tolerance, at most 5 results per source. Each result has its id, its own label and the exact screen that shows it; open a conversation with conversation_get. It never searches people (use candidate_search) and never another person's or organization's records. `notRead` lists sources that could not be searched — an empty answer with a source in `notRead` is NOT 'nothing exists'. Conversation message bodies and document file contents are not searched.",
+    "Finds the caller's OWN records by words: work-journal entries (past actions), projects, tasks, finance records, conversations (by subject), bookings and documents (by type and country) — the same search as the web app's finder, with the same typo tolerance, at most 5 results per source. Each result has its id, its own label and the exact screen that shows it; open a conversation with conversation_get. It never searches people (use candidate_search) and never another person's or organization's records. `notRead` lists sources that could not be searched, and `partlyRead` sources searched only in part (some of their records could not be read) — an empty answer with a source in either is NOT 'nothing exists'. Conversation message bodies and document file contents are not searched.",
     searchInput,
     async ({ query, sources }) => {
       const nq = normalizeSearchQuery(query);
@@ -203,6 +203,7 @@ export const ACCOUNT_HISTORY_READ_CAPABILITIES: readonly CapabilityDescriptor[] 
       const wanted = new Set<string>(sources ?? DASHBOARD_SEARCH_SOURCES);
       const groups = report.groups.filter((g) => wanted.has(g.source));
       const notRead = report.notRead.filter((s) => wanted.has(s));
+      const partlyRead = report.partlyRead.filter((s) => wanted.has(s));
       const total = groups.reduce((n, g) => n + g.results.length, 0);
       return {
         ok: true,
@@ -212,9 +213,12 @@ export const ACCOUNT_HISTORY_READ_CAPABILITIES: readonly CapabilityDescriptor[] 
           groups,
           searched: [...wanted].filter((s) => !notRead.includes(s as (typeof notRead)[number])),
           notRead,
+          partlyRead,
           ...(total === 0 && notRead.length > 0
             ? { note: "Nothing matched in the sources that were read. The sources in notRead were not searched — that is not the same as 'nothing exists'." }
-            : {}),
+            : partlyRead.length > 0
+              ? { note: "The sources in partlyRead were searched only in part: some of their records could not be read, so a missing match there is not the same as 'nothing exists'." }
+              : {}),
         },
       };
     },

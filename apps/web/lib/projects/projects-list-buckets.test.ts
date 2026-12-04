@@ -6,6 +6,10 @@ type Row = { id: string; title: string; status: string | null; created_at: strin
 let rows: Row[] = [];
 /** When true, the WORKING (non-completed) bucket read fails. */
 let failWorking = false;
+/** When true, the FINISHED bucket read fails. */
+let failFinished = false;
+/** When set, getUser fails with this error name (and no user). */
+let authErrorName: string | null = null;
 
 /** Minimal PostgREST-like builder over `rows` for the filters the list uses. */
 function builder() {
@@ -18,6 +22,7 @@ function builder() {
   const q: Record<string, unknown> = {};
   const result = () => {
     if (failWorking && completed === false && !head) return { data: null, error: { code: "XX000" } };
+    if (failFinished && completed === true && !head) return { data: null, error: { code: "XX000" } };
     let r = none ? [] : rows.filter((x) =>
       completed === null ? true : completed ? x.status === "completed" : x.status !== "completed",
     );
@@ -72,7 +77,12 @@ function builder() {
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
+    auth: {
+      getUser: async () =>
+        authErrorName
+          ? { data: { user: null }, error: { name: authErrorName } }
+          : { data: { user: { id: "u1" } }, error: null },
+    },
     from: () => builder(),
   }),
 }));
@@ -150,6 +160,8 @@ describe("listManagedProjectsResult keeps a failed read apart from an empty list
   beforeEach(() => {
     seed(0, 3);
     failWorking = false;
+    failFinished = false;
+    authErrorName = null;
   });
 
   it("a readable list is ok with its rows", async () => {
@@ -160,7 +172,7 @@ describe("listManagedProjectsResult keeps a failed read apart from an empty list
 
   it("no projects at all is ok with no rows — a real empty list", async () => {
     seed(0, 0);
-    expect(await listManagedProjectsResult()).toEqual({ status: "ok", rows: [] });
+    expect(await listManagedProjectsResult()).toEqual({ status: "ok", rows: [], finishedRead: true });
   });
 
   it("a failed working-list read is unavailable, never an empty ok", async () => {
@@ -171,5 +183,21 @@ describe("listManagedProjectsResult keeps a failed read apart from an empty list
   it("listManagedProjects keeps its page contract: unreadable shows nothing", async () => {
     failWorking = true;
     expect(await listManagedProjects()).toEqual([]);
+  });
+
+  it("a failed FINISHED read keeps the working rows and says the finished list was not read", async () => {
+    seed(2, 1);
+    failFinished = true;
+    const r = await listManagedProjectsResult();
+    expect(r.status === "ok" && r.rows.map((p) => p.id)).toEqual(["a0"]);
+    expect(r.status === "ok" && r.finishedRead).toBe(false);
+  });
+
+  it("an auth failure is unavailable; a signed-out caller is ok with no rows", async () => {
+    authErrorName = "AuthApiError";
+    expect(await listManagedProjectsResult()).toEqual({ status: "unavailable" });
+    expect(await listManagedProjects()).toEqual([]);
+    authErrorName = "AuthSessionMissingError";
+    expect(await listManagedProjectsResult()).toEqual({ status: "ok", rows: [], finishedRead: true });
   });
 });

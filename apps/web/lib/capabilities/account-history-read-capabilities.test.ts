@@ -37,7 +37,7 @@ vi.mock("@/lib/billing/config", () => ({ getBillingConfigFor: (org: string | nul
 const lmcAccount = vi.fn(async (): Promise<unknown> => ({ state: "no_account" }));
 vi.mock("@/lib/lmc/lmc-account", () => ({ readOwnLmcAccount: () => lmcAccount() }));
 
-const searchReport = vi.fn(async (_nq: string, _only?: readonly string[]): Promise<unknown> => ({ groups: [], notRead: [] }));
+const searchReport = vi.fn(async (_nq: string, _only?: readonly string[]): Promise<unknown> => ({ groups: [], notRead: [], partlyRead: [] }));
 vi.mock("@/lib/search/dashboard-search", () => ({
   getDashboardSearchReport: (nq: string, only?: readonly string[]) => searchReport(nq, only),
 }));
@@ -252,6 +252,7 @@ describe("search — the finder's own search, parameters validated", () => {
         { source: "conversations", results: [{ id: "c-1", label: "Plytelės", href: "/dashboard/communication/c-1" }] },
       ],
       notRead: [],
+      partlyRead: [],
     });
     const r = await inScope(() => runCapability("search.query", bearer, { query: "  Plyteles " }));
     expect(searchReport).toHaveBeenCalledTimes(1);
@@ -266,6 +267,7 @@ describe("search — the finder's own search, parameters validated", () => {
         { source: "documents", results: [{ id: "d-1", label: "b", href: "/dashboard/documents?type=x" }] },
       ],
       notRead: ["finance"],
+      partlyRead: [],
     });
     const r = await inScope(() => runCapability("search.query", bearer, { query: "tiles", sources: ["documents"] }));
     // The subset reaches the search itself, so it is applied BEFORE the total
@@ -276,13 +278,23 @@ describe("search — the finder's own search, parameters validated", () => {
   });
 
   it("an empty answer with unread sources says so — 'not searched' is not 'nothing exists'", async () => {
-    searchReport.mockResolvedValueOnce({ groups: [], notRead: ["documents", "tasks"] });
+    searchReport.mockResolvedValueOnce({ groups: [], notRead: ["documents", "tasks"], partlyRead: [] });
     const r = await inScope(() => runCapability("search.query", bearer, { query: "pasas" }));
     const data = (r as unknown as { data: { total: number; notRead: string[]; searched: string[]; note?: string } }).data;
     expect(data.total).toBe(0);
     expect(data.notRead).toEqual(["documents", "tasks"]);
     expect(data.searched).not.toContain("documents");
     expect(data.note).toMatch(/not the same as 'nothing exists'/);
+  });
+
+  it("a source searched only in part is named, with its caveat (Codex P2 on #3254)", async () => {
+    searchReport.mockResolvedValueOnce({ groups: [], notRead: [], partlyRead: ["projects"] });
+    const r = await inScope(() => runCapability("search.query", bearer, { query: "pasas", sources: ["projects"] }));
+    const data = (r as unknown as { data: { total: number; searched: string[]; partlyRead: string[]; note?: string } }).data;
+    expect(data.total).toBe(0);
+    expect(data.searched).toEqual(["projects"]);
+    expect(data.partlyRead).toEqual(["projects"]);
+    expect(data.note).toMatch(/searched only in part/);
   });
 
   it("an empty answer over fully read sources carries no caveat", async () => {

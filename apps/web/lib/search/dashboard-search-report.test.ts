@@ -23,6 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
 const projects = vi.fn(async (): Promise<unknown> => ({
   status: "ok",
   rows: five("p").map((r) => ({ id: r.id, title: r.title, city: null })),
+  finishedRead: true,
 }));
 vi.mock("@/lib/projects/projects", () => ({ listManagedProjectsResult: () => projects() }));
 const tasks = vi.fn(async () => ({ status: "ok", tasks: five("t") }));
@@ -80,9 +81,26 @@ describe("the dashboard search report", () => {
   });
 
   it("a projects read that succeeded with no projects is a real no-match, not a failure", async () => {
-    projects.mockResolvedValueOnce({ status: "ok", rows: [] });
+    projects.mockResolvedValueOnce({ status: "ok", rows: [], finishedRead: true });
     const report = await getDashboardSearchReport("tile", ["projects"]);
     expect(report.notRead).toEqual([]);
     expect(report.groups.flatMap((g) => g.results)).toEqual([]);
+  });
+
+  it("a projects read whose FINISHED list failed is searched, kept, and named as read only in part", async () => {
+    projects.mockResolvedValueOnce({
+      status: "ok",
+      rows: [{ id: "p-live", title: "tile live", city: null }],
+      finishedRead: false,
+    });
+    const report = await getDashboardSearchReport("tile", ["projects"]);
+    expect(report.notRead).toEqual([]);
+    expect(report.partlyRead).toEqual(["projects"]);
+    expect(report.groups.flatMap((g) => g.results.map((r) => r.id))).toEqual(["p-live"]);
+  });
+
+  it("a fully read search names nothing as partly read", async () => {
+    const report = await getDashboardSearchReport("tile", ["projects"]);
+    expect(report.partlyRead).toEqual([]);
   });
 });
