@@ -6,7 +6,7 @@ import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { Card } from "@/components/ui/Card";
 import { SectionHead } from "@/components/app/premium/section-head";
 import { Link } from "@/lib/i18n/navigation";
-import { readInstitutionPrograms } from "@/lib/education/programs";
+import { cohortJoinRequestsAnchorId, readInstitutionPrograms } from "@/lib/education/programs";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 import { EDUCATION_TYPE_SLUGS } from "@/lib/worker/worker-education-model";
 
@@ -192,7 +192,7 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
                                   the institution's authorised person. The learner
                                   is named only by what they typed on the request. */}
                               {c.requests.length > 0 ? (
-                                <ul className="flex flex-col gap-1.5" data-testid={`cohort-join-requests-${c.id}`}>
+                                <ul id={cohortJoinRequestsAnchorId(c.id)} className="flex scroll-mt-20 flex-col gap-1.5" data-testid={`cohort-join-requests-${c.id}`}>
                                   {c.requests.map((r) => (
                                     <li
                                       key={r.profileId}

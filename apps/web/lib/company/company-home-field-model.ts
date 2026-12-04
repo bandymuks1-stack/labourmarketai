@@ -279,6 +279,18 @@ export function attentionChipInPageAnchor(href: string): string | null {
   return href.startsWith(`${home}#`) ? href.slice(home.length) : null;
 }
 
+/**
+ * The page a brief line opens itself: the href of the chip that names this
+ * line as its own (`OpeningChip.line`), when that chip leads to a page.
+ */
+export function lineDoorHref(
+  chips: ReadonlyArray<{ readonly id: string; readonly line?: number }>,
+  lineIndex: number,
+): string | null {
+  const chip = chips.find((c) => c.line === lineIndex);
+  return chip ? attentionChipHref(chip.id) : null;
+}
+
 export function attentionChipHref(chipId: string): string | null {
   if (chipId.startsWith("link:")) {
     const path = chipId.slice("link:".length);

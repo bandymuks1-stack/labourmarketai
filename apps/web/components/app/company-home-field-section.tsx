@@ -34,6 +34,7 @@ import {
   COMPANY_OFFER_INTAKE_HREF,
   attentionChipHref,
   attentionChipInPageAnchor,
+  lineDoorHref,
   deriveHomeOffers,
   deriveNeedFit,
   deriveOutlookGaps,
@@ -988,15 +989,28 @@ export async function CompanyHomeFieldSection({
           {field.attention.kind === "brief" ? (
             <>
               <ul className="flex flex-col gap-1">
-                {field.attention.lines.map((line, i) => (
-                  <li
-                    key={i}
-                    className={`rounded-control bg-ink-900/40 px-2.5 py-1.5 text-sm text-text-primary ${TONE_EDGE.risk}`}
-                    data-testid="company-home-attention-line"
-                  >
-                    {line}
-                  </li>
-                ))}
+                {field.attention.lines.map((line, i) => {
+                  // A line that names one queue is itself the door to it (its chip's href).
+                  const door = field.attention.kind === "brief" ? lineDoorHref(field.attention.chips, i) : null;
+                  return (
+                    <li
+                      key={i}
+                      className={`rounded-control bg-ink-900/40 px-2.5 py-1.5 text-sm text-text-primary ${TONE_EDGE.risk}`}
+                      data-testid="company-home-attention-line"
+                    >
+                      {door ? (
+                        <Link
+                          href={door as "/dashboard"}
+                          className="underline decoration-ink-500 underline-offset-2 hover:decoration-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+                        >
+                          {line}
+                        </Link>
+                      ) : (
+                        line
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
               <div className="mt-auto flex flex-wrap gap-2 pt-1">
                 {field.attention.chips.map((chip) => {

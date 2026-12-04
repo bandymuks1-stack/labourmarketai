@@ -48,7 +48,12 @@ import { getOwnWorkerId } from "@/lib/projects/worker-project-access";
  * brief never blocks the chat (any failure degrades to `none`).
  */
 
-export type OpeningChip = { id: string; label: string };
+/**
+ * `line`: the index of the brief line this chip is the door of, when the line
+ * names one record or queue the chip opens (a screen may then make the line
+ * itself the link, one activation from the fact to the place to act).
+ */
+export type OpeningChip = { id: string; label: string; line?: number };
 
 export type OpeningBrief =
   | { kind: "brief"; lines: string[]; chips: OpeningChip[] }
@@ -380,10 +385,10 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
   const lines: string[] = [];
   const chips: OpeningChip[] = [];
   const seenChip = new Set<string>();
-  const addChip = (id: string, label: string) => {
+  const addChip = (id: string, label: string, line?: number) => {
     if (chips.length >= MAX_CHIPS || seenChip.has(id)) return;
     seenChip.add(id);
-    chips.push({ id, label });
+    chips.push(line === undefined ? { id, label } : { id, label, line });
   };
 
   // 0 ── ATTENTION for the workspace's OTHER capabilities (owner contract
@@ -447,14 +452,14 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       }
       // A learner's own request to join a group (J-12) waits for the
       // institution's answer. Counted only for the institution's decider and
-      // only when the count is known; the door is the programmes section,
-      // where each request is accepted or declined.
+      // only when the count is known; the door opens the programmes section AT
+      // the first group's waiting requests, where each is accepted or declined.
       if (lines.length < MAX_LINES) {
-        const { countOpenCohortJoinRequests } = await import("@/lib/education/programs");
-        const requests = await countOpenCohortJoinRequests(ws.organizationId);
-        if (requests !== null && requests > 0) {
-          lines.push(t("briefEduJoinRequests", { count: requests }));
-          addChip("link:/dashboard/company/education?view=programs#institution-programs-title", t("chipProgrammes"));
+        const { readOpenCohortJoinRequests, joinRequestsHref } = await import("@/lib/education/programs");
+        const requests = await readOpenCohortJoinRequests(ws.organizationId);
+        if (requests !== null && requests.count > 0) {
+          lines.push(t("briefEduJoinRequests", { count: requests.count }));
+          addChip(`link:${joinRequestsHref(requests.firstCohortId)}`, t("chipProgrammes"), lines.length - 1);
         }
       }
     }
