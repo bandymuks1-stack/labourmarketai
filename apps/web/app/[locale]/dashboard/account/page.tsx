@@ -181,15 +181,21 @@ export default async function AccountPage({
   // Live billing is configured → the "payments not active yet" copy would
   // contradict the real order control below. Same gate as /pricing.
   const billingWorkspace = (await resolveBillingSubject()).subject;
-  const planWorkspace = org ? await getWorkspaceContext() : null;
-  // The link named ANOTHER organization than the active one: the plan below
-  // would be the active workspace's, so it is not shown at all. Either the
-  // person can still open the named one (the existing switch), or they no
-  // longer have it (said plainly, never a silent fall back to the active one).
-  const planElsewhere = !!planWorkspace && org !== planWorkspace.activeWorkspaceId;
-  const planTarget = planElsewhere
-    ? planWorkspace!.workspaces.find((w) => w.kind === "organization" && w.id === org) ?? null
-    : null;
+  // The link named an organization (`?org=`): the plan below is shown ONLY
+  // when the resolved billing subject IS that organization. Otherwise (another
+  // workspace is active, or the named one is active but the caller no longer
+  // bills for it — e.g. the employer role is gone while an engagement keeps
+  // the workspace, so billing resolves to the personal account) nothing of
+  // the plan, billing or balance is shown. Either the person can still open
+  // the named one (the existing switch), or it is said plainly that it is not
+  // available — never a silent fall back to another subject's plan.
+  const planElsewhere =
+    !!org && !(billingWorkspace?.type === "organization" && billingWorkspace.id === org);
+  const planWorkspace = planElsewhere ? await getWorkspaceContext() : null;
+  const planTarget =
+    planWorkspace && org !== planWorkspace.activeWorkspaceId
+      ? planWorkspace.workspaces.find((w) => w.kind === "organization" && w.id === org) ?? null
+      : null;
   const tReview = planElsewhere ? await getTranslations("companyModel.today") : null;
   const tOpenWorkspace = planTarget ? await getTranslations("companyWorkHistory.business.workspace") : null;
   const billingLive = isStripeActive(

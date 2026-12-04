@@ -9743,6 +9743,7 @@
       "afterSent": "Darbuotojas gavo jūsų pasiūlymą ir jį priims arba atmes. Atsakymą matysite skiltyje „Rezervacijos“; iki tol pasiūlymą galite atšaukti.",
       "rateLimited": "Pasiektas rezervacijos pasiūlymų limitas (10 atvirų, 30 per dieną). Bandykite vėliau.",
       "seePlan": "Jūsų planas",
+      "opensInNewTab": "(atsidaro naujame skirtuke)",
       "alreadyAccepted": "Darbuotojas šį pasiūlymą jau priėmė — sutartos sąlygos čia neperrašomos. Pakeitimus aptarkite pokalbyje.",
       "refusedNotReachable": "Šiam žmogui rezervacijos iš čia pasiūlyti negalima — jis nėra atvėręs profilio darbdaviams ir neturi su jumis darbo ryšio.",
       "refusedNeedClosed": "Šis poreikis uždarytas — prieš siūlant rezervaciją, atidarykite jį iš naujo.",

@@ -9282,6 +9282,7 @@
       "afterSent": "Arbejdstageren har modtaget dit forslag og vil acceptere eller afvise det. Du ser svaret under Bookinger; indtil da kan du trække forslaget tilbage.",
       "rateLimited": "Grænsen for bookingforslag er nået (10 åbne, 30 pr. dag). Prøv igen senere.",
       "seePlan": "Dit abonnement",
+      "opensInNewTab": "(åbner i en ny fane)",
       "alreadyAccepted": "Medarbejderen har allerede accepteret dette forslag — aftalte vilkår overskrives ikke her. Aftal ændringer i samtalen.",
       "refusedNotReachable": "Denne person kan ikke få et bookingforslag herfra — profilen er ikke synlig for arbejdsgivere, og der er ingen arbejdsrelation med dig.",
       "refusedNeedClosed": "Dette behov er lukket — genåbn det, før du foreslår en booking.",

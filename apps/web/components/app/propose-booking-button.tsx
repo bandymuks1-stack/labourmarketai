@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/Button";
@@ -15,8 +15,6 @@ import {
 import { SAVE_TIMEOUT_MS, withTimeout } from "@/lib/async/with-timeout";
 import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
 import { PlanLimitLink } from "@/components/app/plan-limit-link";
-import { clearTabDraft, readTabDraft, writeTabDraft } from "@/lib/drafts/tab-draft";
-import { useTabDraftOwner } from "@/lib/drafts/use-tab-draft-owner";
 
 /**
  * Company "propose booking" for a shortlisted, contactable candidate (Stage 6).
@@ -81,34 +79,6 @@ export function ProposeBookingButton({
   // Only the LATEST send may set the state: a late answer to an earlier,
   // timed-out send must not overwrite a newer attempt's outcome.
   const attempt = useRef(0);
-
-  // Following the plan link leaves this page; the typed date and note are
-  // kept as a tab draft (lib/drafts/tab-draft.ts) for this need, worker and
-  // workspace, and the form reopens with them on return. Never a record.
-  // The owner is the person AND the workspace (`<user>:<workspace>`, the
-  // tab-draft contract). The draft stays until the proposal is sent or the
-  // form is cancelled, so a second trip away and back still finds it.
-  const draftSurface = `propose-booking:${variant}:${requestId}:${workerId}`;
-  const draftOwner = useTabDraftOwner(expectedWorkspaceId);
-  const restored = useRef(false);
-  useEffect(() => {
-    if (!draftOwner || restored.current) return;
-    restored.current = true;
-    const kept = readTabDraft(draftSurface, draftOwner);
-    if (!kept) return;
-    setStartDate(kept.startDate ?? "");
-    setNote(kept.note ?? "");
-    setOpen(true);
-  }, [draftOwner, draftSurface]);
-  // Typed again after a return: the kept draft follows the form.
-  useEffect(() => {
-    if (draftOwner && restored.current && readTabDraft(draftSurface, draftOwner)) {
-      writeTabDraft(draftSurface, draftOwner, { startDate, note });
-    }
-  }, [draftOwner, draftSurface, startDate, note]);
-  useEffect(() => {
-    if (state === "sent") clearTabDraft(draftSurface);
-  }, [state, draftSurface]);
 
   // Every send ends in a visible state and frees the button — never a
   // "Siunčiama…" that outlives the request (UX run 2026-10-24, row 5.13).
@@ -220,10 +190,7 @@ export function ProposeBookingButton({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => {
-            clearTabDraft(draftSurface);
-            setOpen(false);
-          }}
+          onClick={() => setOpen(false)}
           className="min-h-11"
         >
           {labels.cancel}
@@ -236,13 +203,7 @@ export function ProposeBookingButton({
       ) : state === "not_entitled" ? (
         <span className="text-meta text-state-amber" data-testid="propose-booking-not-entitled">
           {labels.notEntitled}
-          <PlanLimitLink
-            workspaceId={expectedWorkspaceId}
-            testId="propose-booking-plan-link"
-            onNavigate={() => {
-              if (draftOwner) writeTabDraft(draftSurface, draftOwner, { startDate, note });
-            }}
-          />
+          <PlanLimitLink workspaceId={expectedWorkspaceId} testId="propose-booking-plan-link" />
         </span>
       ) : state === "rate_limited" ? (
         // Bounded request budget reached (Wagon 1) — honest limit note.
