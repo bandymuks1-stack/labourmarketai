@@ -25,6 +25,7 @@ import {
   type VerifyResultParam,
 } from "@/lib/auth/email-verification";
 import { routing } from "@/lib/i18n/routing";
+import { SIGNUP_CONFIRMED_PARAM, SIGNUP_CONFIRMED_VALUE } from "@/lib/telemetry/signup-completion";
 import { retryInvitedAcceptanceAtSignIn } from "@/lib/onboarding/invited-worker-context";
 
 /**
@@ -337,6 +338,12 @@ export async function GET(
     if (!profile?.onboarded_at) {
       const onboarding = new URL(`/${landingLocale}/onboarding`, origin);
       if (nextParam) onboarding.searchParams.set("next", nextParam);
+      // The mailed signup link was just verified (single-use): onboarding
+      // counts `signup_completed` for this e-mail signup
+      // (lib/telemetry/signup-completion.ts). A bounded marker, no identity.
+      if (emailConfirmFlow || verification?.type === "signup") {
+        onboarding.searchParams.set(SIGNUP_CONFIRMED_PARAM, SIGNUP_CONFIRMED_VALUE);
+      }
       return withLocaleCookie(NextResponse.redirect(onboarding));
     }
 

@@ -26,7 +26,10 @@ import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
 import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { EDUCATION_TYPE_SLUGS } from "@/lib/worker/worker-education-model";
 import { DOOR_WORDS_KEY, readLandingHandoff } from "@/lib/onboarding/landing-handoff";
-import { decideSignupCompletion } from "@/lib/telemetry/signup-completion";
+import {
+  SIGNUP_CONFIRMED_VALUE,
+  decideSignupCompletion,
+} from "@/lib/telemetry/signup-completion";
 
 /** Unified onboarding shell. Role is picked here (Step 1), so we no longer
  *  pre-read active_role. Display name is prefilled from the auth identity:
@@ -36,14 +39,14 @@ export default async function OnboardingPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; signup?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
   // Deep-link continuity (core-network area B): the auth callback forwards
   // ?next= here so an invite link (or any protected destination) survives
   // first-time registration — onboarding completion returns to it.
-  const { next } = await searchParams;
+  const { next, signup } = await searchParams;
   const safeNext = isSafeReturnPath(next) ? (next as string) : null;
   // The landing sentence (`/dashboard?say=…` inside `next`) becomes the
   // wizard's DEFAULTS — the family the router read is pre-ticked and a
@@ -157,11 +160,14 @@ export default async function OnboardingPage({
     redirect(getSafeReturnPath(safeNext, locale));
   }
 
-  // Is this visit the account's FIRST sign-in? Decided here from the auth
-  // record, not from a browser marker (lib/telemetry/signup-completion.ts):
-  // an e-mail signup confirmed on another device is counted, a returning
-  // Google sign-in is not counted again.
-  const signupCompletion = decideSignupCompletion(user, { onboarded: Boolean(profile?.onboarded_at) });
+  // Does this visit complete the signup? Decided here from the auth record
+  // and the callback's bounded `signup=email` marker, not from a browser
+  // marker (lib/telemetry/signup-completion.ts): an e-mail signup confirmed
+  // on another device is counted, a returning Google sign-in is not again.
+  const signupCompletion = decideSignupCompletion(user, {
+    onboarded: Boolean(profile?.onboarded_at),
+    emailConfirmedNow: signup === SIGNUP_CONFIRMED_VALUE,
+  });
 
   // Slice 10 — an invited-but-not-yet-onboarded user lands here; surface the
   // real pending invitation so they aren't confused by a bare role-start screen.

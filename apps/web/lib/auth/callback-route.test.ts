@@ -96,6 +96,8 @@ describe("auth/callback route — e-mail confirmation", () => {
     expect(loc).toContain("/lt/onboarding");
     expect(loc).toContain(`next=${encodeURIComponent(next)}`);
     expect(loc).not.toContain(HASH);
+    // signup_completed for an e-mail signup (lib/telemetry/signup-completion.ts).
+    expect(new URL(loc).searchParams.get("signup")).toBe("email");
   });
 
   it("an expired / used / garbage token_hash → login?error=link_expired, never a leaked hash", async () => {
@@ -282,6 +284,8 @@ describe("auth/callback route", () => {
     const loc = res.headers.get("location") ?? "";
     expect(loc).toContain("/lt/onboarding");
     expect(loc).toContain("next=%2Flt%2Fdashboard%2Fjournal");
+    // An OAuth return is not an e-mail confirmation: no signup marker.
+    expect(new URL(loc).searchParams.get("signup")).toBeNull();
   });
 
   it("redirects to the sanitized internal next on full success", async () => {
