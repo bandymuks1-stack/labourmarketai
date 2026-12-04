@@ -40,9 +40,9 @@ describe("#3604 worker-lookup policies", () => {
   it("the isolated workflow runs the equivalence check on any change of these files", () => {
     const wf = read(".github/workflows/signup-isolated.yml");
     expect(wf).toContain(`bash supabase/tests/${N}_equivalence.sh`);
-    expect(wf).toContain(`"supabase/migrations/${N}_v1.sql"`);
-    expect(wf).toContain(`"supabase/rollbacks/${N}_v1.down.sql"`);
-    expect(wf).toContain(`"supabase/tests/${N}_*"`);
+    // The `changes` filter runs the walk on any change under supabase/, which covers the
+    // migration, its rollback and its tests (it replaced the per-file path list).
+    expect(wf).toContain("grep -qE '^(apps/web/|supabase/|");
   });
 
   it("the check rolls everything back and compares every phase", () => {
