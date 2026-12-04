@@ -354,10 +354,10 @@ test("C-5 (10.11). the plain-language reading answers honestly, with cited steps
   // #2765 integrated `country_readiness` as a labelled AI reading AFTER the
   // sourced matrix. Decision 0035 grants Cloudflare Workers AI this task on
   // non-personal matrix rows only, behind AI_COUNTRY_READING_ENABLED (off by
-  // default until the owner's legal confirmation). While it is off the reader
-  // must get the named `ai_off` state. Once the owner enables it, the walk is
-  // run with PROD_QA_EXPECT_COUNTRY_READING=1 and then only a reading whose
-  // every step cites a matrix row passes. Any other off-state fails.
+  // default until the owner decides the path). The default walk REQUIRES the
+  // named `ai_off` state: a shown reading fails it. Once the owner enables it,
+  // the walk is run with PROD_QA_EXPECT_COUNTRY_READING=1 and then only a
+  // reading whose every step cites a matrix row passes. Any off-state fails.
   const expectReading = process.env.PROD_QA_EXPECT_COUNTRY_READING === "1";
   const { ctx, page } = await as(browser, "worker");
   await page.goto("/lt/labour-market/nl");
@@ -375,7 +375,9 @@ test("C-5 (10.11). the plain-language reading answers honestly, with cited steps
   const reason = (await off.count()) ? await off.getAttribute("data-reason") : "result";
   console.info(`[C-5] reading: ${reason}`);
   if (!expectReading) {
-    expect(["ai_off", "result"], "the reading names its state: off by its switch, or a cited reading").toContain(reason);
+    // The feature stays off until the owner enables it: a reading shown in the
+    // default walk means the switch was turned on without the owner's walk.
+    expect(reason, "with the switch off the reading names its ai_off state, never a reading").toBe("ai_off");
   } else {
     expect(reason, "with the reading enabled it answers instead of an off-state").toBe("result");
   }

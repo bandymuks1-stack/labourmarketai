@@ -139,4 +139,15 @@ describe("after activation the production walk can require a cited reading (deci
     const spec = read("tests/e2e/prod-requirements-countries.spec.ts");
     expect(spec).toMatch(/process\.env\.PROD_QA_EXPECT_COUNTRY_READING === "1"/);
   });
+
+  it("the default C-5 walk requires ai_off; only the expect flag requires a result", () => {
+    const spec = read("tests/e2e/prod-requirements-countries.spec.ts");
+    const c5 = spec.slice(spec.indexOf('test("C-5'));
+    const branch = c5.match(/if \(!expectReading\) \{([\s\S]*?)\} else \{([\s\S]*?)\n  \}/);
+    expect(branch, "C-5 branches on the expect flag").not.toBeNull();
+    const [, off, on] = branch!;
+    expect(off).toMatch(/expect\(reason[^)]*\)\.toBe\("ai_off"\)/);
+    expect(off).not.toMatch(/"result"/);
+    expect(on).toMatch(/expect\(reason[^)]*\)\.toBe\("result"\)/);
+  });
 });

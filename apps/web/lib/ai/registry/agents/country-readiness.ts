@@ -84,7 +84,7 @@ export const countryReadinessOutputSchema = aiEnvelopeSchema(
 
 export const countryReadinessEntry: PromptRegistryEntry = {
   agent: "country_readiness",
-  version: "2.0.0",
+  version: "2.1.0",
   title: "Country Readiness Reading",
   system: [
     "You read a researched country-readiness matrix for ONE country and ONE",
