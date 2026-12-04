@@ -10,7 +10,8 @@ import { bookingClashCalendarHref } from "@/lib/booking/clash-calendar-href";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { respondBookingAction } from "@/lib/booking/booking-actions";
+import { listMyBookings, respondBookingAction } from "@/lib/booking/booking-actions";
+import { settledAfterFailedDecline, type SettledBookingStatus } from "@/lib/booking/decline-failure";
 import { DECLINE_REASON_KINDS, REASON_NOTE_MAX } from "@/lib/booking/booking-state";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -69,7 +70,11 @@ export function BookingRespondButtons({
     /** `clashFrom` — the first clashing day, when the server could read it.
      *  `failed` — a later decline from here did not land: the clash and its
      *  choices stay, with the failure said beside them. */
-    | { kind: "conflict"; clashFrom?: string; failed?: "error" | "unavailable" }
+    | { kind: "conflict"; clashFrom?: string; clashBookingId?: string; failed?: "error" | "unavailable" }
+    /** A decline failed because the offer is no longer waiting for an
+     *  answer (withdrawn, lapsed, answered elsewhere): its current state,
+     *  read again, replaces the clash and its buttons. */
+    | { kind: "settled"; status: SettledBookingStatus }
     /** The person acknowledged the clash and the database still could not
      *  record the overlapping accept. Terminal for accepting: the
      *  acknowledgement button is NOT shown again, so it cannot loop. */
@@ -95,6 +100,23 @@ export function BookingRespondButtons({
     const failWith = (failed: "error" | "unavailable") => {
       if (prior) setState({ ...prior, failed });
       else setState({ kind: failed });
+    };
+    /** A failed DECLINE re-reads the offer: if the employer withdrew it (or it
+     *  lapsed, or was answered elsewhere) meanwhile, its current state is
+     *  shown instead of the clash, whose buttons could only fail again. */
+    const failDecline = async (failed: "error" | "unavailable") => {
+      if (decision !== "declined") return failWith(failed);
+      router.refresh();
+      let settled: SettledBookingStatus | null = null;
+      try {
+        settled = settledAfterFailedDecline(await listMyBookings(bookingId), bookingId);
+      } catch {
+        settled = null;
+      }
+      if (settled) {
+        setDeclineOpen(false);
+        setState({ kind: "settled", status: settled });
+      } else failWith(failed);
     };
     startTransition(async () => {
       const res = await respondBookingAction({
@@ -131,7 +153,7 @@ export function BookingRespondButtons({
         // The accept confirmation that led here is done: a later failed
         // decline must not bring it back beside the decline form.
         setAcceptOpen(false);
-        setState({ kind: "conflict", clashFrom: res.clashFrom });
+        setState({ kind: "conflict", clashFrom: res.clashFrom, clashBookingId: res.clashBookingId });
         router.refresh();
       } else if (res.kind === "overlap-not-recordable") {
         // The acknowledgement was given and still could not be recorded
@@ -149,9 +171,9 @@ export function BookingRespondButtons({
         setState({ kind: "need-closed" });
         router.refresh();
       } else if (res.kind === "needs-migration") {
-        failWith("unavailable");
+        await failDecline("unavailable");
       } else {
-        failWith("error");
+        await failDecline("error");
       }
     });
   }
@@ -227,6 +249,14 @@ export function BookingRespondButtons({
     ) : (
       <span className="text-meta text-state-danger" role="alert" data-testid="booking-decline-failed">
         {labels.error}
+      </span>
+    );
+  }
+
+  if (state.kind === "settled") {
+    return (
+      <span className="text-meta font-medium text-text-muted" role="status" data-testid="booking-current-status">
+        {t(`status.${state.status}`)}
       </span>
     );
   }
@@ -353,7 +383,7 @@ export function BookingRespondButtons({
             clash and its choices stay on screen here. */}
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
           <Link
-            href={bookingClashCalendarHref(startDate, state.clashFrom)}
+            href={bookingClashCalendarHref(startDate, state.clashFrom, state.clashBookingId)}
             target="_blank"
             rel="noopener noreferrer"
             data-testid="booking-conflict-calendar"

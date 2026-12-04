@@ -51,6 +51,8 @@ import { PremiumActionCard } from "@/components/ui/premium-action-card";
 import { PLANNING_PATH, TIMESHEETS_PATH, planningOriginParams } from "@/lib/planning/timesheets-navigation";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { planningFocusItemId } from "@/lib/booking/clash-calendar-href";
+import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
 
 type PlanningPageProps = {
   params: Promise<{ locale: string }>;
@@ -58,6 +60,8 @@ type PlanningPageProps = {
     source?: string;
     view?: string;
     date?: string;
+    /** Day view only: a booking id whose RENDERED row is marked (3.35). */
+    focus?: string;
     ts?: string;
     section?: string;
   }>;
@@ -116,6 +120,9 @@ export const dynamic = "force-dynamic";
 const CHIP_BASE =
   "inline-flex min-h-[2.75rem] min-w-[2.75rem] items-center justify-center rounded-md border px-3 py-1.5 font-mono text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 const CHIP_ACTIVE = "border-brand-blue text-brand-blue";
+/** The day view's focused row (`?focus=`): the selected tone of the chips. */
+const FOCUSED_ROW = "border-brand-blue bg-brand-blue/10 ring-1 ring-brand-blue";
+const PLANNING_FOCUS_ANCHOR = "planning-focus";
 const CHIP_IDLE = "border-ink-500 text-text-secondary hover:border-brand-blue";
 
 const SOURCE_TONE: Record<PlanningSourceType, string> = {
@@ -306,7 +313,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
     return `${days} ${t("meta.unit.days")}`;
   }
 
-  function ItemRow({ item }: { item: PlanningItem }) {
+  function ItemRow({ item, focused = false }: { item: PlanningItem; focused?: boolean }) {
     const conflict = conflictIds.has(item.id);
     // Non-empty only when the filter is hiding every partner of this conflict.
     const hiddenSources = hiddenConflicts.get(item.id) ?? [];
@@ -322,8 +329,11 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
             no record and owns no detail page. */}
         <Link
           href={item.href as "/dashboard"}
+          id={focused ? PLANNING_FOCUS_ANCHOR : undefined}
+          aria-current={focused ? "true" : undefined}
           data-testid={`planning-item-${item.id}`}
-          className="flex flex-col gap-1 rounded-md border border-ink-500 bg-ink-800/30 px-4 py-3 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+          data-focused={focused ? "true" : undefined}
+          className={`flex flex-col gap-1 rounded-md border px-4 py-3 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${focused ? FOCUSED_ROW : "border-ink-500 bg-ink-800/30"}`}
         >
           <span className="flex flex-wrap items-center gap-2">
             <span
@@ -459,14 +469,16 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   function ItemList({
     items,
     testid,
+    focusedId = null,
   }: {
     items: readonly PlanningItem[];
     testid: string;
+    focusedId?: string | null;
   }) {
     return (
       <ul className="flex flex-col gap-2" data-testid={testid}>
         {items.map((item) => (
-          <ItemRow key={item.id} item={item} />
+          <ItemRow key={item.id} item={item} focused={item.id === focusedId} />
         ))}
       </ul>
     );
@@ -521,6 +533,9 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
       ? buildYearOverview(Number(anchor.slice(0, 4)), visibleItems, today)
       : null;
   const dayItems = view === "day" ? itemsForDay(visibleItems, anchor) : null;
+  // 3.35 — `?focus=<bookingId>` from a booking clash marks the booking that
+  // blocked the offer, ONLY when it is one of the rows rendered here.
+  const focusedId = dayItems ? planningFocusItemId(query.focus, dayItems) : null;
   // THE DAY STAGE (premium day view, 2026-09-29): the same rhythm model the
   // week and month draw, over the FULL model — a filter changes the rows
   // shown below, never the day's recorded time.
@@ -928,7 +943,10 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         <section className="flex flex-col gap-4" data-testid="planning-day-view">
           {dayRhythm ? <WorkDay day={dayRhythm} locale={locale} /> : null}
           {dayItems.length > 0 ? (
-            <ItemList items={dayItems} testid={`planning-day-${anchor}`} />
+            <>
+              <ItemList items={dayItems} testid={`planning-day-${anchor}`} focusedId={focusedId} />
+              {focusedId ? <RevealOnMount targetId={PLANNING_FOCUS_ANCHOR} /> : null}
+            </>
           ) : (
             <p
               className="rounded-md border border-dashed border-ink-500 p-5 text-sm text-text-secondary"

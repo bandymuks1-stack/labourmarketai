@@ -1,20 +1,28 @@
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type DayRange = { startDate: string | null | undefined; endDate?: string | null | undefined };
 
+/** The first clashing day and the booking it clashes with there. */
+export type FirstClash = { day: string; bookingId: string | null };
+
 /**
  * The first day the offered booking really collides with an already-accepted
- * one: for each accepted booking that overlaps the offer, the overlap starts
- * on the later of the two start dates; the earliest of those is the first
- * clashing day. A booking without an end date occupies its start day only
- * (the same `daterange(start, coalesce(end, start), '[]')` the database's
- * overlap constraint uses). Null when nothing usable overlaps.
+ * one, and that booking's id when the row carried one: for each accepted
+ * booking that overlaps the offer, the overlap starts on the later of the two
+ * start dates; the earliest of those is the first clashing day. A booking
+ * without an end date occupies its start day only (the same
+ * `daterange(start, coalesce(end, start), '[]')` the database's overlap
+ * constraint uses). Null when nothing usable overlaps.
  */
-export function firstClashDay(offer: DayRange, accepted: readonly DayRange[]): string | null {
+export function firstClash(
+  offer: DayRange,
+  accepted: readonly (DayRange & { id?: string | null })[],
+): FirstClash | null {
   const offerStart = offer.startDate;
   if (!offerStart || !ISO_DAY.test(offerStart)) return null;
   const offerEnd = offer.endDate && ISO_DAY.test(offer.endDate) ? offer.endDate : offerStart;
-  let first: string | null = null;
+  let first: FirstClash | null = null;
   for (const b of accepted) {
     const start = b.startDate;
     if (!start || !ISO_DAY.test(start)) continue;
@@ -22,9 +30,16 @@ export function firstClashDay(offer: DayRange, accepted: readonly DayRange[]): s
     // ISO days compare correctly as strings.
     if (start > offerEnd || end < offerStart) continue;
     const overlapStart = start > offerStart ? start : offerStart;
-    if (first === null || overlapStart < first) first = overlapStart;
+    if (first === null || overlapStart < first.day) {
+      first = { day: overlapStart, bookingId: b.id && UUID.test(b.id) ? b.id : null };
+    }
   }
   return first;
+}
+
+/** The first clashing day alone (see `firstClash`). */
+export function firstClashDay(offer: DayRange, accepted: readonly DayRange[]): string | null {
+  return firstClash(offer, accepted)?.day ?? null;
 }
 
 /**
@@ -35,11 +50,34 @@ export function firstClashDay(offer: DayRange, accepted: readonly DayRange[]): s
  * clashes on 15 January opens 15 January. Otherwise the day view of the
  * offered booking's start date. Without a usable date, the calendar as it
  * opens by default.
+ *
+ * `clashBookingId` — the booking that blocked the offer. It rides as
+ * `&focus=<id>` on the clash's own day only: the day view then marks that
+ * row, if it is one of the rows it already shows this person.
  */
 export function bookingClashCalendarHref(
   startDate: string | null | undefined,
   clashFrom?: string | null,
+  clashBookingId?: string | null,
 ): string {
-  const day = clashFrom && ISO_DAY.test(clashFrom) ? clashFrom : startDate;
-  return day && ISO_DAY.test(day) ? `/dashboard/planning?view=day&date=${day}` : "/dashboard/planning";
+  const onClashDay = Boolean(clashFrom && ISO_DAY.test(clashFrom));
+  const day = onClashDay ? clashFrom : startDate;
+  if (!day || !ISO_DAY.test(day)) return "/dashboard/planning";
+  const focus = onClashDay && clashBookingId && UUID.test(clashBookingId) ? `&focus=${clashBookingId}` : "";
+  return `/dashboard/planning?view=day&date=${day}${focus}`;
+}
+
+/**
+ * The day view's `?focus=` (3.35): the list id of the rendered booking row it
+ * names, or null. Only a well-formed booking id that matches a row ALREADY on
+ * the page is honoured — an unknown or foreign id marks nothing and reveals
+ * nothing, because the page never reads anything for it.
+ */
+export function planningFocusItemId(
+  focus: unknown,
+  rendered: readonly { id: string; sourceType: string; sourceId: string }[],
+): string | null {
+  if (typeof focus !== "string" || !UUID.test(focus)) return null;
+  const hit = rendered.find((it) => it.sourceType === "booking" && it.sourceId === focus);
+  return hit ? hit.id : null;
 }

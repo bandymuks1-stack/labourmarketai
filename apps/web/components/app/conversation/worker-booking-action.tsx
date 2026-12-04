@@ -9,6 +9,8 @@ import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
 import { bookingClashCalendarHref } from "@/lib/booking/clash-calendar-href";
+import { listMyBookings } from "@/lib/booking/booking-actions";
+import { settledAfterFailedDecline, type SettledBookingStatus } from "@/lib/booking/decline-failure";
 
 /** A worker's incoming booking offer, executed inline in the conversation.
  *  Declared beside the component that consumes it (it previously lived in the
@@ -52,6 +54,10 @@ export type BookingActionLabels = {
 
 type Phase =
   | { kind: "idle" }
+  /** A decline failed because the offer is no longer waiting for an answer
+   *  (withdrawn, expired, answered elsewhere): its current state, read again,
+   *  replaces the card's buttons. */
+  | { kind: "settled"; status: SettledBookingStatus }
   | {
       kind: "confirm";
       decision: "accepted" | "declined";
@@ -112,6 +118,7 @@ export function WorkerBookingAction({
   // misreport a two-booking overlap.
   const tClash = useTranslations("bookings.clash");
   const tBookingActions = useTranslations("bookings.actions");
+  const tBookingStatus = useTranslations("bookings.status");
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   // Once the acknowledged accept was refused, cancelling the decline step
   // returns HERE, not to the plain offer — whose accept would only walk the
@@ -123,6 +130,8 @@ export function WorkerBookingAction({
   // 3.35 — the first clashing day the server reported: "View in calendar"
   // opens that day rather than the offer's start day.
   const [clashFrom, setClashFrom] = useState<string | null>(null);
+  // …and the booking it clashes with there, which the calendar marks.
+  const [clashBookingId, setClashBookingId] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   /** Where a cancelled step or a failure returns: once the clash was seen, the
@@ -133,6 +142,22 @@ export function WorkerBookingAction({
     else if (clashSeen) setPhase({ kind: "conflict", ...(error ? { error } : {}) });
     else if (error) setPhase({ kind: "error", message: error });
     else setPhase({ kind: "idle" });
+  }
+
+  /** A failed DECLINE re-reads the offer: if the employer withdrew it (or it
+   *  lapsed, or was answered elsewhere) meanwhile, its current state is shown
+   *  instead of the clash, whose buttons could only fail again. Otherwise the
+   *  failure is said beside the clash, as before. */
+  async function settleDeclineFailure(message: string) {
+    router.refresh();
+    let settled: SettledBookingStatus | null = null;
+    try {
+      settled = settledAfterFailedDecline(await listMyBookings(bookingId), bookingId);
+    } catch {
+      settled = null;
+    }
+    if (settled) setPhase({ kind: "settled", status: settled });
+    else settle(message);
   }
 
   function beginConfirm(
@@ -148,7 +173,8 @@ export function WorkerBookingAction({
         ...(acknowledgeClash ? { acknowledgeClash: true } : {}),
       });
       if (!prep.ok) {
-        settle(labels.errorGeneric);
+        if (decision === "declined") await settleDeclineFailure(labels.errorGeneric);
+        else settle(labels.errorGeneric);
         return;
       }
       setPhase({ kind: "confirm", decision, token: prep.token, acknowledgeClash });
@@ -187,6 +213,7 @@ export function WorkerBookingAction({
         setPhase({ kind: "conflict" });
         router.refresh();
         setClashFrom(res.clashFrom ?? null);
+        setClashBookingId(res.clashBookingId ?? null);
       } else if (res.code === "overlap_not_recordable") {
         // Its own answer, never the conflict again: that re-offered the same
         // button, which then visibly did nothing.
@@ -197,7 +224,8 @@ export function WorkerBookingAction({
           res.code === "stale_confirmation"
             ? labels.errorStale
             : labels.errorGeneric;
-        settle(message);
+        if (decision === "declined") await settleDeclineFailure(message);
+        else settle(message);
       }
     });
   }
@@ -271,7 +299,7 @@ export function WorkerBookingAction({
               Neither is chosen for the person. The calendar opens in a NEW
               TAB, so this card keeps the clash and its choices on screen. */}
           <Link
-            href={bookingClashCalendarHref(startDate, clashFrom)}
+            href={bookingClashCalendarHref(startDate, clashFrom, clashBookingId)}
             target="_blank"
             rel="noopener noreferrer"
             data-testid="conversation-booking-conflict-calendar"
@@ -296,6 +324,20 @@ export function WorkerBookingAction({
             {phase.error}
           </p>
         ) : null}
+      </div>
+    );
+  }
+
+  if (phase.kind === "settled") {
+    return (
+      <div
+        className="flex flex-col gap-1 rounded-card border border-ink-600 bg-surface-1/40 px-4 py-3"
+        data-testid="conversation-booking-settled"
+      >
+        <span className="font-display text-card-title font-semibold text-text-primary">{title}</span>
+        <span className="text-support text-text-secondary" role="status" data-testid="conversation-booking-current-status">
+          {tBookingStatus(phase.status)}
+        </span>
       </div>
     );
   }

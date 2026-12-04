@@ -192,7 +192,12 @@ export const WORKER_EXECUTORS: {
     // 3.35 — the first clashing day travels with the clash, so the card's
     // "View in calendar" opens the day the collision starts.
     if (r.kind === "conflict" && r.clashFrom) {
-      return { ok: false, code: mapKind(r.kind), clashFrom: r.clashFrom };
+      return {
+        ok: false,
+        code: mapKind(r.kind),
+        clashFrom: r.clashFrom,
+        ...(r.clashBookingId ? { clashBookingId: r.clashBookingId } : {}),
+      };
     }
     return { ok: false, code: mapKind(r.kind) };
   },

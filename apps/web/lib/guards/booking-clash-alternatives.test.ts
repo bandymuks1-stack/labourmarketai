@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { bookingClashCalendarHref, firstClashDay } from "@/lib/booking/clash-calendar-href";
+import {
+  bookingClashCalendarHref,
+  firstClash,
+  firstClashDay,
+  planningFocusItemId,
+} from "@/lib/booking/clash-calendar-href";
+import { settledAfterFailedDecline } from "@/lib/booking/decline-failure";
 
 /**
  * ROW 3.35 ā€” overlap -> warning -> ALTERNATIVES -> override -> audit.
@@ -77,7 +83,7 @@ describe("the first clashing day is where the overlap starts", () => {
 describe("the clash carries its first day from the server", () => {
   it("the accept's conflict result is enriched with the first clashing day", () => {
     expect(ACTIONS).toMatch(/clashFrom\?: string;/);
-    expect(ACTIONS).toContain("firstClashDay(");
+    expect(ACTIONS).toContain("firstClash(");
     expect(ACTIONS).toMatch(/res\.kind !== "conflict" \|\| input\.decision !== "accepted"/);
   });
   it("reads only bookings that overlap the offer, so the cap applies to relevant rows", () => {
@@ -120,15 +126,15 @@ describe("bookings list: the clash offers its alternatives", () => {
   });
 
   it("links the calendar on the clash's day with the existing label", () => {
-    expect(conflict).toContain("href={bookingClashCalendarHref(startDate, state.clashFrom)}");
-    expect(BUTTONS).toContain('setState({ kind: "conflict", clashFrom: res.clashFrom })');
+    expect(conflict).toContain("href={bookingClashCalendarHref(startDate, state.clashFrom, state.clashBookingId)}");
+    expect(BUTTONS).toContain('setState({ kind: "conflict", clashFrom: res.clashFrom, clashBookingId: res.clashBookingId })');
     expect(conflict).toContain('t("actions.planning")');
     expect(BUTTONS).toContain("startDate?: string | null;");
     expect(PAGE).toContain("startDate={row.startDate}");
   });
 
   it("a clash closes the accept confirmation, so a failed decline shows only the decline form", () => {
-    expect(BUTTONS).toMatch(/setAcceptOpen\(false\);\s*setState\(\{ kind: "conflict", clashFrom: res\.clashFrom \}\)/);
+    expect(BUTTONS).toMatch(/setAcceptOpen\(false\);\s*setState\(\{ kind: "conflict", clashFrom: res\.clashFrom, clashBookingId: res\.clashBookingId \}\)/);
   });
 
   it("offers the ordinary decline step, opened only by the person", () => {
@@ -139,8 +145,10 @@ describe("bookings list: the clash offers its alternatives", () => {
 
   it("a failed decline keeps the clash, its calendar link and override, and says it failed", () => {
     expect(BUTTONS).toMatch(/if \(prior\) setState\(\{ \.\.\.prior, failed \}\)/);
-    expect(BUTTONS).toMatch(/needs-migration"\) \{\s*failWith\("unavailable"\)/);
-    expect(BUTTONS).toMatch(/\} else \{\s*failWith\("error"\);/);
+    expect(BUTTONS).toMatch(/needs-migration"\) \{\s*await failDecline\("unavailable"\)/);
+    expect(BUTTONS).toMatch(/\} else \{\s*await failDecline\("error"\);/);
+    // An accept failure never re-reads: it keeps the state it came from.
+    expect(BUTTONS).toContain('if (decision !== "declined") return failWith(failed);');
     expect(conflict).toContain("failedNotice(state.failed)");
   });
 });
@@ -151,7 +159,7 @@ describe("conversation card: the clash offers its alternatives", () => {
   it("keeps the override and adds the calendar and decline", () => {
     expect(conflict).toContain('testId="conversation-booking-accept-anyway"');
     expect(conflict).toContain('data-testid="conversation-booking-conflict-calendar"');
-    expect(conflict).toContain("href={bookingClashCalendarHref(startDate, clashFrom)}");
+    expect(conflict).toContain("href={bookingClashCalendarHref(startDate, clashFrom, clashBookingId)}");
     expect(CARD).toContain("setClashFrom(res.clashFrom ?? null)");
     expect(CHAT).toContain("startDate={o.startDate}");
     expect(DASH).toContain("startDate: b.startDate ?? null,");
@@ -202,5 +210,100 @@ describe("the calendar opens in a new tab, so the clash stays on screen", () => 
       expect(src).not.toContain("history.replaceState");
       expect(src).not.toContain("router.push(bookingClashCalendarHref");
     }
+  });
+});
+
+describe("the calendar marks the booking that blocked the offer (?focus=)", () => {
+  const BLOCKER = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+  const OTHER = "0a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d";
+
+  it("the first clash names the accepted booking it collides with", () => {
+    const offer = { startDate: "2026-12-17", endDate: "2027-01-20" };
+    expect(
+      firstClash(offer, [
+        { id: OTHER, startDate: "2027-01-18", endDate: null },
+        { id: BLOCKER, startDate: "2027-01-05", endDate: "2027-01-06" },
+      ]),
+    ).toEqual({ day: "2027-01-05", bookingId: BLOCKER });
+    expect(firstClash(offer, [{ id: "not-an-id", startDate: "2027-01-05" }])).toEqual({
+      day: "2027-01-05",
+      bookingId: null,
+    });
+  });
+
+  it("the href carries focus on the clash's own day", () => {
+    expect(bookingClashCalendarHref("2026-12-17", "2027-01-15", BLOCKER)).toBe(
+      `${DAY}2027-01-15&focus=${BLOCKER}`,
+    );
+  });
+
+  it("no focus without a clash day or with a malformed id", () => {
+    expect(bookingClashCalendarHref("2026-12-17", null, BLOCKER)).toBe(`${DAY}2026-12-17`);
+    expect(bookingClashCalendarHref("2026-12-17", "2027-01-15", "x' or 1=1")).toBe(`${DAY}2027-01-15`);
+    expect(bookingClashCalendarHref(null, null, BLOCKER)).toBe("/dashboard/planning");
+  });
+
+  const rendered = [
+    { id: `booking:${BLOCKER}`, sourceType: "booking", sourceId: BLOCKER },
+    { id: `task:${OTHER}`, sourceType: "task", sourceId: OTHER },
+  ];
+
+  it("the page marks only a rendered booking row", () => {
+    expect(planningFocusItemId(BLOCKER, rendered)).toBe(`booking:${BLOCKER}`);
+  });
+
+  it("an unknown, foreign or non-booking id marks nothing", () => {
+    expect(planningFocusItemId("11111111-2222-4333-8444-555555555555", rendered)).toBeNull();
+    expect(planningFocusItemId(OTHER, rendered)).toBeNull();
+    expect(planningFocusItemId("booking:" + BLOCKER, rendered)).toBeNull();
+    expect(planningFocusItemId(undefined, rendered)).toBeNull();
+    expect(planningFocusItemId([BLOCKER], rendered)).toBeNull();
+  });
+
+  it("the day view derives the focus from its own rendered rows and reads nothing for it", () => {
+    expect(PLANNING).toContain("const focusedId = dayItems ? planningFocusItemId(query.focus, dayItems) : null;");
+    expect(PLANNING).toContain("focused={item.id === focusedId}");
+    expect(PLANNING).toContain('aria-current={focused ? "true" : undefined}');
+    expect(PLANNING).toContain("{focusedId ? <RevealOnMount targetId={PLANNING_FOCUS_ANCHOR} /> : null}");
+    // Nothing is fetched for `focus`: it only ever selects among dayItems.
+    expect(PLANNING.match(/query\.focus/g)?.length).toBe(1);
+  });
+
+  it("the server returns the clashing booking id and both doors pass it on", () => {
+    expect(ACTIONS).toContain('.select("id, start_date, expected_end_date")');
+    expect(ACTIONS).toContain("clashBookingId: clash.bookingId");
+    expect(EXECUTORS).toContain("clashBookingId: r.clashBookingId");
+    expect(BUTTONS).toContain("bookingClashCalendarHref(startDate, state.clashFrom, state.clashBookingId)");
+    expect(CARD).toContain("bookingClashCalendarHref(startDate, clashFrom, clashBookingId)");
+  });
+});
+
+describe("a failed decline shows the offer's current state when it is no longer pending", () => {
+  const ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+  const read = (status: string) => ({ kind: "ok", incoming: [{ id: ID, status }], outgoing: [] });
+
+  it("withdrawn / expired / answered: the current state replaces the clash", () => {
+    expect(settledAfterFailedDecline(read("withdrawn"), ID)).toBe("withdrawn");
+    expect(settledAfterFailedDecline(read("expired"), ID)).toBe("expired");
+    expect(settledAfterFailedDecline(read("declined"), ID)).toBe("declined");
+    expect(settledAfterFailedDecline(read("accepted"), ID)).toBe("accepted");
+  });
+
+  it("still proposed, not found or unreadable: the clash stays with the failure", () => {
+    expect(settledAfterFailedDecline(read("proposed"), ID)).toBeNull();
+    expect(settledAfterFailedDecline(read("withdrawn"), "11111111-2222-4333-8444-555555555555")).toBeNull();
+    expect(settledAfterFailedDecline({ kind: "read-failed" }, ID)).toBeNull();
+    expect(settledAfterFailedDecline(null, ID)).toBeNull();
+  });
+
+  it("both doors refresh, re-read the offer and use the helper on a failed decline only", () => {
+    expect(BUTTONS).toMatch(/if \(decision !== "declined"\) return failWith\(failed\);\s*router\.refresh\(\);/);
+    expect(BUTTONS).toContain("settledAfterFailedDecline(await listMyBookings(bookingId), bookingId)");
+    expect(BUTTONS).toContain('setState({ kind: "settled", status: settled })');
+    expect(BUTTONS).toContain("t(`status.${state.status}`)");
+    expect(CARD).toMatch(/async function settleDeclineFailure\(message: string\) \{\s*router\.refresh\(\);/);
+    expect(CARD).toContain("settledAfterFailedDecline(await listMyBookings(bookingId), bookingId)");
+    expect(CARD).toContain('if (decision === "declined") await settleDeclineFailure(message);');
+    expect(CARD).toContain("tBookingStatus(phase.status)");
   });
 });
