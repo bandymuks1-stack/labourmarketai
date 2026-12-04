@@ -60,8 +60,13 @@
 --     (registered while it was live), AND - for EVERY account, whenever it
 --     was opened - the account holds a PROOF OF THIS ADDRESS older than the
 --     referral's expires_at. The earliest of:
---       - email_verifications_v1.verified_at for the address (insert-once:
---         every writer does `on conflict do nothing`; the mailbox proof);
+--       - email_verifications_v1.verified_at for the address, ONLY rows of
+--         method 'mailbox_proof' (insert-once: every writer does `on
+--         conflict do nothing`). The backfilled legacy_autoconfirmed /
+--         legacy_confirmed rows and social_provider rows are NOT proof of
+--         mailbox control (review round 9): autoconfirmed accounts never
+--         confirmed the address, legacy_confirmed also labels provider-
+--         asserted accounts, and a provider e-mail can be renamed;
 --       - ONLY for a consumer Google address (@gmail.com / @googlemail.com):
 --         the creation of the account's FIRST identity, a Google identity
 --         carrying exactly that address, verified (review round 5) - and ONLY
@@ -271,7 +276,10 @@ as $$
              (select min(v.verified_at)
                 from public.email_verifications_v1 v
                where v.profile_id = u.id
-                 and v.email = lower(i.invited_email)),
+                 and v.email = lower(i.invited_email)
+                 -- ONLY A REAL MAILBOX PROOF (review round 9): not the
+                 -- backfilled legacy_* rows nor social_provider.
+                 and v.method = 'mailbox_proof'),
              -- A PROVIDER IDENTITY IS PROOF ONLY WHERE THE ADDRESS CANNOT HAVE
              -- BEEN REASSIGNED (review round 5): auth.identities keeps only
              -- created_at, while its identity_data e-mail is refreshed at

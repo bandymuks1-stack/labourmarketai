@@ -336,6 +336,20 @@ describe("invitation status/date semantics", () => {
     expect(item.label).toBe("Statybos UAB");
     expect(item.startDate).toBe("2026-07-22");
   });
+
+  it("a revived referral's deadline is the database acceptUntil, not its lapsed expiry (review round 9)", () => {
+    const revived = projectIncomingInvitationItem({
+      ...incomingInvitation,
+      expiresAt: "2026-07-01T09:00:00Z",
+      acceptUntil: "2026-09-29T09:00:00Z",
+    });
+    expect(revived.startDate).toBe("2026-09-29");
+    const noWindow = projectIncomingInvitationItem({
+      ...incomingInvitation,
+      acceptUntil: null,
+    });
+    expect(noWindow.startDate).toBe("2026-07-22");
+  });
 });
 
 /* ------------------------------------------------------------------ */

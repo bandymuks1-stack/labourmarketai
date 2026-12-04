@@ -36,6 +36,7 @@ import {
   asksForCurrentEducation,
   identitiesForIntents,
   adoptableLegacyTabDraft,
+  draftProfessionsToSave,
   nextPathForIntents,
   restoredOnboardingDraft,
   type FirstRunIntent,
@@ -300,6 +301,16 @@ export function OnboardingWizard({
       ? [{ slug: defaultProfessionSlug, label: null }]
       : [],
   );
+  // Whether the PERSON has edited the list (review round 9): until then the
+  // draft saves no professions, so opening onboarding never stores an empty
+  // list that would later override a landing-flow prefill.
+  const professionsEditedRef = useRef(false);
+  const editProfessions = (
+    update: (prev: readonly ProfessionEntry[]) => readonly ProfessionEntry[],
+  ) => {
+    professionsEditedRef.current = true;
+    setProfessions(update);
+  };
   // What the person is typing right now. Their words, untouched until they
   // add them — this is never read as a profession on its own.
   const [professionDraft, setProfessionDraft] = useState("");
@@ -351,7 +362,7 @@ export function OnboardingWizard({
     ) ?? "";
 
   function addRegistryProfession(slug: string) {
-    setProfessions((prev) =>
+    editProfessions((prev) =>
       prev.some((p) => p.slug === slug) ? prev : [...prev, { slug, label: null }],
     );
     setProfessionDraft("");
@@ -363,7 +374,7 @@ export function OnboardingWizard({
     const words = normalizeSelfDeclaredProfession(professionDraft);
     if (!words) return;
     const key = selfDeclaredProfessionKey(words);
-    setProfessions((prev) =>
+    editProfessions((prev) =>
       namedWords.has(key) ? prev : [...prev, { slug: null, label: words }],
     );
     setProfessionDraft("");
@@ -417,6 +428,8 @@ export function OnboardingWizard({
     if (draft.country && countryOptions.some((o) => o.value === draft.country)) setCountry(draft.country);
     // Registry slugs only — the person's own words are never stored.
     if (restored.professions) {
+      // A saved list was the person's own edit: keep saving it.
+      professionsEditedRef.current = true;
       setProfessions(restored.professions.map((slug) => ({ slug, label: null })));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- restore exactly once, after hydration
@@ -427,7 +440,10 @@ export function OnboardingWizard({
       step,
       intents: [...intents],
       country,
-      professions: professions.flatMap((p) => (p.slug && !p.label ? [p.slug] : [])),
+      professions: draftProfessionsToSave(
+        professionsEditedRef.current,
+        professions.flatMap((p) => (p.slug && !p.label ? [p.slug] : [])),
+      ),
     });
   }, [draftKey, step, intents, country, professions]);
   // Step 2 opens at its own top, not at step 1's scroll offset (its heading
@@ -1048,7 +1064,7 @@ export function OnboardingWizard({
                       <button
                         type="button"
                         onClick={() =>
-                          setProfessions((prev) =>
+                          editProfessions((prev) =>
                             prev.filter((p) =>
                               entry.slug
                                 ? p.slug !== entry.slug
@@ -1113,7 +1129,7 @@ export function OnboardingWizard({
                       onClick={() =>
                         p.slug
                           ? addRegistryProfession(p.slug)
-                          : setProfessions((prev) => [...prev, { slug: null, label: p.label }])
+                          : editProfessions((prev) => [...prev, { slug: null, label: p.label }])
                       }
                       data-testid="onboarding-declared-suggestion"
                       className="rounded-full border border-dashed border-ink-500 px-3 py-1 text-sm text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"

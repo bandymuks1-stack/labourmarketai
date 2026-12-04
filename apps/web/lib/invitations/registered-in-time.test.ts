@@ -2,7 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { adoptableLegacyTabDraft, restoredOnboardingDraft } from "@/lib/onboarding/first-run-intent";
+import {
+  adoptableLegacyTabDraft,
+  draftProfessionsToSave,
+  restoredOnboardingDraft,
+} from "@/lib/onboarding/first-run-intent";
 
 import {
   answeredBySamePartner,
@@ -125,6 +129,25 @@ describe("a saved onboarding draft (review P2)", () => {
     expect(restoredOnboardingDraft({ step: 2, intents: ["work"], professions: null }, { skipRoleStep: false }).professions).toBeNull();
   });
 
+  it("opening onboarding saves no professions until the person edits them (review round 9)", () => {
+    // Untouched: nothing saved, so a later landing-flow prefill is not erased
+    // by an empty list restored from this draft.
+    expect(draftProfessionsToSave(false, [])).toBeNull();
+    expect(draftProfessionsToSave(false, ["welder"])).toBeNull();
+    // Edited: saved as it stands, an emptied list included.
+    expect(draftProfessionsToSave(true, ["welder"])).toEqual(["welder"]);
+    expect(draftProfessionsToSave(true, [])).toEqual([]);
+    // Round trip: an untouched draft restores no professions (keeps the prefill).
+    const untouched = { step: 2 as const, intents: ["work"], professions: draftProfessionsToSave(false, []) };
+    expect(restoredOnboardingDraft(untouched, { skipRoleStep: false }).professions).toBeNull();
+    const wizard = read("components/app/onboarding-wizard.tsx");
+    expect(wizard).toMatch(/professions: draftProfessionsToSave\(\s*professionsEditedRef\.current,/);
+    // Every change the person makes goes through editProfessions; the only
+    // direct setter is the restore of a list they edited earlier.
+    expect(wizard.match(/setProfessions\(/g)).toHaveLength(2);
+    expect(wizard).toMatch(/professionsEditedRef\.current = true;\s*setProfessions\(restored\.professions/);
+  });
+
   it("the wizard restores through that one rule", () => {
     const wizard = read("components/app/onboarding-wizard.tsx");
     expect(wizard).toMatch(/const restored = restoredOnboardingDraft\(draft, \{ skipRoleStep \}\);/);
@@ -208,6 +231,10 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(helper).not.toMatch(/u\.created_at > i\.created_at/);
     expect(helper).toMatch(/and u\.created_at < i\.expires_at\s+(--[^\n]*\n\s*)*and least\(/);
     expect(helper).toMatch(/select min\(v\.verified_at\)\s+from public\.email_verifications_v1 v/);
+    // Review round 9: only a real mailbox proof - never the backfilled
+    // legacy_autoconfirmed / legacy_confirmed rows nor social_provider.
+    expect(helper).toMatch(/and v\.email = lower\(i\.invited_email\)\s+(--[^\n]*\n\s*)*and v\.method = 'mailbox_proof'\)/);
+    expect(helper).not.toMatch(/legacy_autoconfirmed'|'legacy_confirmed'|'social_provider'/);
     // A provider identity is proof ONLY for a consumer Gmail address, which
     // Google never reassigns (review round 5); LinkedIn and every other
     // domain need the mailbox proof.

@@ -1075,6 +1075,10 @@ export interface SentInvitationPlanningInput {
 export interface IncomingInvitationPlanningInput {
   readonly id: string;
   readonly expiresAt: string;
+  /** The last moment it can be accepted, as the DATABASE computed it
+   *  (`accept_until`): a revived referral's revival-window end. Absent or
+   *  null -> the row's own expiry is the deadline. */
+  readonly acceptUntil?: string | null;
   readonly organizationName: string | null;
   readonly projectTitle: string | null;
   readonly inviterName: string | null;
@@ -1163,7 +1167,9 @@ export function projectIncomingInvitationItem(
     sourceId: row.id,
     label,
     detail: null,
-    startDate: toIsoDay(row.expiresAt),
+    // The deadline the database computed (a revived referral's window end,
+    // review round 9), never the lapsed original expiry.
+    startDate: toIsoDay(row.acceptUntil ?? row.expiresAt),
     endDate: null,
     status: "pending",
     statusKey: statusKeyForSource("invitation", "pending"),

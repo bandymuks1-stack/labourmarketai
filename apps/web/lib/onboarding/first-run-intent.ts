@@ -185,6 +185,21 @@ export function restoredOnboardingDraft(
 }
 
 /**
+ * THE PROFESSIONS AN ONBOARDING DRAFT SAVES (review round 9, 2026-12-04).
+ * PURE. Null until the person has edited the list (or a draft restored a
+ * list they edited earlier): merely OPENING onboarding must not save an empty
+ * list, which a later visit with a landing-flow profession would restore over
+ * that prefill. Once edited, the list is saved as it stands - an emptied
+ * list included, so a removal is kept.
+ */
+export function draftProfessionsToSave(
+  edited: boolean,
+  catalogueSlugs: readonly string[],
+): string[] | null {
+  return edited ? [...catalogueSlugs] : null;
+}
+
+/**
  * MAY THIS TAB'S OLD ONBOARDING DRAFT BECOME THIS ACCOUNT'S (review round 3,
  * 2026-12-04)? PURE. Only a draft that names this account's opaque key as its
  * `owner` is adopted (returned unchanged); a draft with no owner, another
