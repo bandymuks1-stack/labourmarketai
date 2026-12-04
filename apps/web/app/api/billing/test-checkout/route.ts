@@ -32,6 +32,8 @@ import {
   expiresAtUnixFromIso,
   type BillingScope,
 } from "@/lib/billing/checkout-operations-core";
+import { isStaleDisplayedWorkspace } from "@/lib/company/stale-workspace";
+import { STALE_WORKSPACE_REASON } from "@/lib/company/organization-switch";
 
 /**
  * TEST checkout route (Stripe sprint PR3) — STRICTLY gated. A Stripe test
@@ -45,8 +47,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // STRICT: unknown fields (a price, an org id, a subject) are REJECTED — the
-// client's only input is the plan key.
-const Schema = z.object({ planKey: z.string().min(1).max(40) }).strict();
+// client's only input is the plan key. `expectedWorkspaceId` is the workspace
+// the screen DISPLAYED: never authority, it can only refuse a stale screen
+// (`isStaleDisplayedWorkspace`) before anything runs.
+const Schema = z
+  .object({ planKey: z.string().min(1).max(40), expectedWorkspaceId: z.string().min(1).max(64).optional() })
+  .strict();
 
 export async function POST(req: Request) {
   let raw: unknown;
@@ -74,6 +80,12 @@ export async function POST(req: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // A screen left open while the person switched workspace in another tab:
+  // refused before any read picks the subject, nothing created.
+  if (user && (await isStaleDisplayedWorkspace(parsed.data.expectedWorkspaceId))) {
+    return NextResponse.json({ ok: false, reason: STALE_WORKSPACE_REASON }, { status: 409 });
+  }
 
   let userRoles: string[] = [];
   let isAdmin = false;

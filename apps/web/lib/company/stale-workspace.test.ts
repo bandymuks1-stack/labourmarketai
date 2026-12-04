@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { displayedWorkspaceOf, refuseStaleWorkspace } from "./stale-workspace";
+import { displayedWorkspaceOf, isStaleDisplayedWorkspace, refuseStaleWorkspace } from "./stale-workspace";
 import { DISPLAYED_WORKSPACE_FIELD, STALE_CONTEXT_NOTICE } from "./organization-switch";
 
 const ORG_A = "0b1c2d3e-0000-4000-8000-00000000000a";
@@ -61,5 +61,24 @@ describe("displayedWorkspaceOf — the form's copy of the displayed workspace", 
     const fd = new FormData();
     fd.set(DISPLAYED_WORKSPACE_FIELD, "");
     expect(displayedWorkspaceOf(fd)).toBeNull();
+  });
+});
+
+describe("isStaleDisplayedWorkspace — the same comparison for a route handler", () => {
+  beforeEach(() => {
+    getWorkspaceContext.mockReset();
+    getWorkspaceContext.mockResolvedValue({ activeWorkspaceId: ORG_B, workspaces: [] });
+  });
+
+  it("another workspace displayed → stale; the active one → not stale", async () => {
+    expect(await isStaleDisplayedWorkspace(ORG_A)).toBe(true);
+    expect(await isStaleDisplayedWorkspace(ORG_B)).toBe(false);
+  });
+
+  it("no binding → nothing is read, nothing refused", async () => {
+    for (const absent of [undefined, null, "", 42, "x".repeat(65)]) {
+      expect(await isStaleDisplayedWorkspace(absent)).toBe(false);
+    }
+    expect(getWorkspaceContext).not.toHaveBeenCalled();
   });
 });

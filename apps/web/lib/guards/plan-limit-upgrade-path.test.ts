@@ -99,6 +99,33 @@ describe("plan limits link to the plan of the organization that refused", () => 
     expect(page.match(/<PilotPassSection /g)?.length).toBe(1);
   });
 
+  it("the switch is offered only where it shows that plan (the billing subject's role predicate)", () => {
+    const page = read("app/[locale]/dashboard/account/page.tsx");
+    // Membership alone is not enough: an engagement kept after the employer
+    // role ended would switch into "unavailable". The candidate must also pass
+    // wouldBillForOrganization, the SAME gate chain resolveBillingSubject uses.
+    expect(page).toContain(
+      "planCandidate && (await wouldBillForOrganization(planCandidate.id)) ? planCandidate : null",
+    );
+    expect(read("lib/billing/billing-subject.ts")).toMatch(
+      /resolveEmployerCompanyCore\(\s*\{ supabase, userId: user\.id \},\s*\{ \.\.\.workspace, activeWorkspaceId: organizationId \},?\s*\)/,
+    );
+  });
+
+  it("every checkout form on the account page carries the workspace it displayed", () => {
+    // The pilot pass (plain form POST) and the test checkout (fetch) send the
+    // displayed workspace; their routes refuse a stale one before anything runs.
+    const pass = read("components/app/pilot-pass-section.tsx");
+    const form = pass.slice(pass.indexOf('<form method="post" action="/api/billing/pilot-pass"'));
+    expect(form.slice(0, form.indexOf("</form>"))).toContain("<DisplayedWorkspaceField />");
+    expect(read("components/marketing/test-checkout-button.tsx")).toContain(
+      "JSON.stringify(expectedWorkspaceId ? { planKey, expectedWorkspaceId } : { planKey })",
+    );
+    for (const route of ["app/api/billing/pilot-pass/route.ts", "app/api/billing/test-checkout/route.ts"]) {
+      expect(read(route), route).toContain("await isStaleDisplayedWorkspace(");
+    }
+  });
+
   it("the org-scoped view never shows the signed-in person's own LMC balance or movements", () => {
     // LMC is per person (profile_id), never per organization.
     expect(read("lib/lmc/lmc-account.ts")).toContain('.eq("profile_id", user.id)');

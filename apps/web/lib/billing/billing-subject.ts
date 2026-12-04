@@ -3,7 +3,11 @@ import "server-only";
 import { cache } from "react";
 
 import { createClient } from "@/lib/supabase/server";
-import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import {
+  resolveEmployerCompanyContext,
+  resolveEmployerCompanyCore,
+} from "@/lib/company/employer-company-context";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import {
   hasOrganizationCapability,
   type GovernanceRole,
@@ -99,3 +103,26 @@ export const resolveBillingSubject = cache(
     };
   },
 );
+
+/**
+ * Would `organizationId` be the caller's billing subject — its plan shown —
+ * if that workspace were active? The SAME predicate as the organization arm
+ * above (the employer gate chain answers `ok` for it), evaluated for a NAMED
+ * organization instead of the active one, so a page can offer a switch only
+ * where the switch shows that plan. A member who lost the employer role but
+ * keeps an engagement there resolves to personal billing once switched: false.
+ * Read-only, under the caller's own RLS; switches nothing.
+ */
+export async function wouldBillForOrganization(organizationId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+  const workspace = await getWorkspaceContext();
+  const ctx = await resolveEmployerCompanyCore(
+    { supabase, userId: user.id },
+    { ...workspace, activeWorkspaceId: organizationId },
+  );
+  return ctx.kind === "ok" && ctx.organizationId === organizationId;
+}

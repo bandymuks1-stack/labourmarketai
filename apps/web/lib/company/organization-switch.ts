@@ -48,6 +48,14 @@ export const DISPLAYED_WORKSPACE_FIELD = "expectedWorkspaceId";
  *  stale. Read on the home only against this exact value. */
 export const STALE_CONTEXT_NOTICE = "stale_context";
 
+/** Where a write refused for a stale screen lands outside a server action (a
+ *  billing route's form POST, or its fetch caller): the home with that notice.
+ *  Locale-free — the proxy adds the locale, as for the routes' other returns. */
+export const STALE_WORKSPACE_HOME = `/dashboard?notice=${STALE_CONTEXT_NOTICE}`;
+
+/** A JSON route's refusal reason for a stale screen (`isStaleDisplayedWorkspace`). */
+export const STALE_WORKSPACE_REASON = "stale_workspace";
+
 export type WorkspaceRelationship = "owner" | "manager" | "employee" | "other";
 
 export interface WorkspaceInfo {

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { PILOT_PASS_DAYS } from "@/lib/billing/pilot-pass-core";
 import { readPilotPassOffer } from "@/lib/billing/pilot-pass-offer";
 import { Button } from "@/components/ui/Button";
+import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 
 /**
  * Organization pilot pass (pilot-pass-core), as a section of the account page
@@ -70,6 +71,8 @@ export async function PilotPassSection({
         </p>
       ) : offer.gate.ok ? (
         <form method="post" action="/api/billing/pilot-pass" className="flex flex-col items-start gap-3">
+          {/* The workspace this page showed: the route refuses a stale one. */}
+          <DisplayedWorkspaceField />
           <Button type="submit" data-testid="pilot-pass-pay">
             {t("pay", { days })}
           </Button>

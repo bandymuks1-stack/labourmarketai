@@ -26,7 +26,7 @@ import { AdminUiToggle } from "@/components/app/admin-ui-toggle";
 import { PRICING_READINESS_STATE } from "@/lib/billing/readiness";
 import { isStripeActive } from "@/lib/billing/config-core";
 import { getBillingConfigFor } from "@/lib/billing/config";
-import { resolveBillingSubject } from "@/lib/billing/billing-subject";
+import { resolveBillingSubject, wouldBillForOrganization } from "@/lib/billing/billing-subject";
 import {
   NotificationPreferencesSection,
   type NotificationPreferenceRowView,
@@ -192,10 +192,15 @@ export default async function AccountPage({
   const planElsewhere =
     !!org && !(billingWorkspace?.type === "organization" && billingWorkspace.id === org);
   const planWorkspace = planElsewhere ? await getWorkspaceContext() : null;
-  const planTarget =
+  const planCandidate =
     planWorkspace && org !== planWorkspace.activeWorkspaceId
       ? planWorkspace.workspaces.find((w) => w.kind === "organization" && w.id === org) ?? null
       : null;
+  // The switch is offered only where it SHOWS that plan: the same role
+  // predicate the billing subject uses. Membership alone (an engagement kept
+  // after the employer role ended) would switch into "unavailable".
+  const planTarget =
+    planCandidate && (await wouldBillForOrganization(planCandidate.id)) ? planCandidate : null;
   const tReview = planElsewhere ? await getTranslations("companyModel.today") : null;
   const tOpenWorkspace = planTarget ? await getTranslations("companyWorkHistory.business.workspace") : null;
   const billingLive = isStripeActive(
