@@ -93,9 +93,10 @@ function currentRoute(): string {
   return document.location.pathname;
 }
 
-/** Send one event; resolves to the server's answer, or null when nothing was
- *  sent (no window, no consent) or the call failed. Never rejects. */
-function send(
+/** Send one event; resolves to the server's answer, or undefined when
+ *  nothing was sent (no window, no consent) or the call failed. Never
+ *  rejects. */
+async function send(
   eventName: string,
   result: PilotEventResult,
   opts: {
@@ -108,13 +109,13 @@ function send(
      *  path with ids and tokens removed). */
     route?: string | null;
   } = {},
-): Promise<RecordPilotEventResult | null> {
+): Promise<RecordPilotEventResult | undefined> {
   // Skip when there's no window — the helper is used by client
   // components but defensively guards SSR too.
-  if (typeof window === "undefined") return Promise.resolve(null);
+  if (typeof window === "undefined") return;
   // No analytics without an explicit yes (lib/consent/analytics-consent.ts):
   // nothing is sent and no session id is minted on the device.
-  if (!hasAnalyticsConsent()) return Promise.resolve(null);
+  if (!hasAnalyticsConsent()) return;
   const payload = {
     sessionId: getPilotSessionId(),
     route: opts.route ?? currentRoute(),
@@ -133,7 +134,7 @@ function send(
       name: e instanceof Error ? e.name : "unknown",
       message: e instanceof Error ? e.message : String(e),
     });
-    return null;
+    return undefined;
   });
 }
 
