@@ -2050,6 +2050,7 @@
     },
     "myProjectsTitle": "Minu projektid",
     "myProjectsEmpty": "Sa pole veel ühelegi projektile määratud. Kui ettevõte sind määrab, ilmub projekt siia.",
+    "myProjectsUnavailable": "Sinu projekte ei õnnestunud praegu lugeda.",
     "assignmentActive": "Aktiivne",
     "assignmentEnded": "Lõppenud",
     "viaTeam": "meeskonna {team} kaudu",
@@ -2282,6 +2283,7 @@
       "privateHint": "[EN] Saving is private to your account — the company never sees who saved its listing.",
       "sectionTitle": "[EN] Saved opportunities",
       "noLongerOpen": "[EN] Saved earlier but no longer open on the board: {count}",
+      "unreadable": "Sinu salvestatud tööpakkumisi ei õnnestunud praegu laadida.",
       "error": "[EN] Could not update your saved list. Please try again."
     },
     "recent": {
@@ -3070,7 +3072,8 @@
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
     "offeringInactive": "[EN] This service is no longer active, so a new request can't be sent.",
-    "loopReadFailed": "Sinu päringuid ei õnnestunud laadida — loend võib olla puudulik. Värskenda lehte."
+    "loopReadFailed": "Sinu päringuid ei õnnestunud laadida — loend võib olla puudulik. Värskenda lehte.",
+    "requestProfileNote": "Teenusepakkuja näeb teie nime ja erialast profiili (amet, oskused, keeled, kvalifikatsioonid, sertifikaadid, dokumendid, töökogemus ja kättesaadavus), kuid mitte kunagi teie telefoni, e-posti ega aadressi."
   },
   "people": {
     "anonymousName": "Kandidaat {token}",
