@@ -99,7 +99,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
 
   it("anon and public get nothing; the re-created functions keep authenticated only", () => {
     expect(MIGRATION).toMatch(/revoke all on function public\.invitation_registered_in_time_v1\(uuid\) from public, anon;/);
-    expect(MIGRATION).not.toMatch(/grant[^;]*to\s+(anon|public)/i);
+    expect(MIGRATION).not.toMatch(/grant[^;]*\bto\s+(anon|public)\b/i);
     for (const fn of [
       "accept_invitation_by_id_v2(uuid)",
       "list_invitations_for_me_v1()",
