@@ -104,7 +104,11 @@ works (default 3600 s).
 <a href="{{ .SiteURL }}/lt/auth/callback?token_hash={{ .TokenHash }}&type=signup&rt={{ .RedirectTo }}">Patvirtinti el. paštą / Confirm your email</a>
 ```
 
-*Magic Link*: same shape with `type=magiclink`; *Reset password*: `type=recovery`. Leaving the defaults also
+*Magic Link*: same shape with `type=magiclink`; *Reset password*: `type=recovery` (the callback sends a
+verified recovery link to `/[locale]/auth/reset-password`); *Invite user*: `type=invite`; *Change email
+address*: `type=email_change`. Keep `rt={{ .RedirectTo }}` LAST: it carries the locale, `next` and the
+`flow` marker (`email_confirm` / `verify_email`), each validated by the callback (same origin, closed list,
+`getSafeReturnPath`). *Reauthentication* stays a `{{ .Token }}` code (no link). Leaving the defaults also
 works (the callback handles the PKCE `?code=` path and tells a cross-device user "confirmed — sign in here").
 
 ### Step 4 — product mail (Vercel → Project → Settings → Environment Variables, Production)

@@ -16,6 +16,7 @@ import {
   isEmailConfirmFlow,
   parseEmailVerification,
   parseRedirectToHint,
+  parseRedirectToFlow,
   classifyMissingCode,
 } from "@/lib/auth/email-confirm";
 import {
@@ -35,6 +36,7 @@ import { retryInvitedAcceptanceAtSignIn } from "@/lib/onboarding/invited-worker-
  * link works on ANY device, not only the browser that started the signup.
  * Either way a session cookie is established, then the user is routed:
  *
+ *   • a password-reset link (`type=recovery`) to `/[locale]/auth/reset-password`,
  *   • back to `?next=…` when the middleware attached one and it is safe,
  *   • else `/[locale]/onboarding` for users who haven't onboarded yet,
  *   • else `/[locale]/dashboard`.
@@ -68,7 +70,14 @@ export async function GET(
   const locale = hint.locale ?? urlLocale;
   const nextParam = url.searchParams.get("next") ?? hint.next;
   const verification = parseEmailVerification(url.searchParams);
-  const emailConfirmFlow = isEmailConfirmFlow(url.searchParams);
+  // The flow marker: top-level on a PKCE return, inside `rt` on a
+  // `token_hash` template link (parseRedirectToFlow).
+  const flowParams = new URLSearchParams(url.searchParams);
+  if (!flowParams.get("flow")) {
+    const rtFlow = parseRedirectToFlow(url.searchParams.get("rt"), origin);
+    if (rtFlow) flowParams.set("flow", rtFlow);
+  }
+  const emailConfirmFlow = isEmailConfirmFlow(flowParams);
   // v1 OAuth trace id (see lib/auth/oauth-trace.ts). NOT a secret; safe to
   // log and to forward to /login on failure so the user can quote it back.
   const traceId = readOauthTraceId(url);
@@ -163,6 +172,13 @@ export async function GET(
         loginUrl.searchParams.set("error", "link_expired");
         return NextResponse.redirect(loginUrl);
       }
+      // PASSWORD RESET: the verified recovery link has created the session the
+      // reset form needs; the person goes to that form, never to onboarding or
+      // a `next` (getSafeReturnPath refuses /auth/ paths by design). The form
+      // reads the session itself; nothing else happens on this path.
+      if (verification.type === "recovery") {
+        return NextResponse.redirect(new URL(`/${locale}/auth/reset-password`, origin));
+      }
     }
     const { error: exchangeError } = verification
       ? { error: null }
@@ -223,7 +239,7 @@ export async function GET(
     // and that the address is still the live one). A failure never blocks
     // sign-in — the person is simply still unverified and is told so.
     let verifyResult: VerifyResultParam | null = null;
-    if (isVerifyEmailFlow(url.searchParams)) {
+    if (isVerifyEmailFlow(flowParams)) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data: vData, error: vError } = await (supabase as any).rpc(
         "confirm_my_email_v1",

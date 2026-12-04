@@ -120,6 +120,34 @@ export function parseRedirectToHint(
   return { locale, next: next && next.length > 0 ? next : null };
 }
 
+/** Flow markers the app itself puts on an `emailRedirectTo` (signup / resend
+ *  and the progressive mailbox proof). Closed list. */
+const REDIRECT_TO_FLOWS: ReadonlySet<string> = new Set([EMAIL_CONFIRM_FLOW, "verify_email"]);
+
+/**
+ * The `flow` marker carried INSIDE a `token_hash` template's `rt` value. The
+ * template link is `{{ .SiteURL }}/…/auth/callback?token_hash=…&type=…&rt=…`,
+ * so the marker the app put on `emailRedirectTo` is no longer a top-level
+ * param: without this the callback would not know a magic link was the
+ * mailbox proof (`flow=verify_email`). Same-origin only, closed list; a
+ * marker only chooses which existing door is called, it grants nothing.
+ */
+export function parseRedirectToFlow(
+  rt: string | null | undefined,
+  origin: string,
+): string | null {
+  if (!rt) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(rt);
+  } catch {
+    return null;
+  }
+  if (parsed.origin !== origin) return null;
+  const flow = parsed.searchParams.get("flow");
+  return flow && REDIRECT_TO_FLOWS.has(flow) ? flow : null;
+}
+
 /** Callback `?error=` outcomes the login form knows how to render. */
 export type AuthRedirectOutcome =
   | "cancelled"

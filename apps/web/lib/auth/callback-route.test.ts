@@ -782,3 +782,137 @@ describe("auth/callback route — signup confirmation records the mailbox proof"
     expect(new URL(res.headers.get("location")!).pathname).toBe("/en/onboarding");
   });
 });
+
+/** token_hash e-mail templates (owner item 8 after #3997): every Supabase
+ *  auth mail links to THIS callback with `token_hash` + `type`, so each link
+ *  works in any browser — no PKCE verifier involved. */
+describe("auth/callback route — token_hash links for every auth mail type", () => {
+  const L = { params: Promise.resolve({ locale: "lt" }) };
+  const signedIn = (onboardedAt: string | null = "2025-01-01T00:00:00Z") => {
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u1" } } });
+    profile(onboardedAt);
+  };
+
+  it.each(["signup", "invite", "magiclink", "email", "email_change"] as const)(
+    "type=%s is verified with exactly that type and never touches the PKCE exchange",
+    async (type) => {
+      signedIn();
+      const res = await GET(buildRequest(`token_hash=${HASH}&type=${type}`), L);
+      expect(verifyOtpMock).toHaveBeenCalledWith({ token_hash: HASH, type });
+      expect(exchangeMock).not.toHaveBeenCalled();
+      expect(res.headers.get("location")).toBe(`${ORIGIN}/lt/dashboard`);
+    },
+  );
+
+  it("invite of a new person lands on onboarding (no password yet, no profile)", async () => {
+    signedIn(null);
+    const res = await GET(buildRequest(`token_hash=${HASH}&type=invite`), L);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/lt/onboarding");
+  });
+
+  it("type=recovery verifies, then lands on the reset form in the rt locale — never onboarding, dashboard or next", async () => {
+    signedIn(null);
+    const rt = `${ORIGIN}/en/auth/reset-password`;
+    const res = await GET(
+      buildRequest(`token_hash=${HASH}&type=recovery&next=%2Fen%2Fdashboard&rt=${encodeURIComponent(rt)}`),
+      L,
+    );
+    expect(verifyOtpMock).toHaveBeenCalledWith({ token_hash: HASH, type: "recovery" });
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/en/auth/reset-password`);
+    expect(res.headers.get("location")).not.toContain(HASH);
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(retryMock).not.toHaveBeenCalled();
+  });
+
+  it("recovery with no / a foreign rt falls back to the URL locale", async () => {
+    signedIn();
+    const res = await GET(
+      buildRequest(`token_hash=${HASH}&type=recovery&rt=${encodeURIComponent("https://evil.example/en/auth/reset-password")}`),
+      L,
+    );
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/lt/auth/reset-password`);
+  });
+
+  it("an expired / used recovery link → login?error=link_expired, no reset form", async () => {
+    verifyOtpMock.mockResolvedValue({ error: { name: "AuthApiError", code: "otp_expired", status: 403 } });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await GET(buildRequest(`token_hash=${HASH}&type=recovery`), L);
+    const loc = res.headers.get("location") ?? "";
+    expect(loc).toContain("/lt/auth/login");
+    expect(loc).toContain("error=link_expired");
+    expect(loc).not.toContain("reset-password");
+    errorSpy.mockRestore();
+  });
+
+  it.each(["signup", "invite", "magiclink", "email_change"] as const)(
+    "an invalid %s token → link_expired, no session read",
+    async (type) => {
+      verifyOtpMock.mockResolvedValue({ error: { name: "AuthApiError", code: "otp_expired", status: 403 } });
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const res = await GET(buildRequest(`token_hash=${HASH}&type=${type}`), L);
+      expect(res.headers.get("location") ?? "").toContain("error=link_expired");
+      expect(getUserMock).not.toHaveBeenCalled();
+      errorSpy.mockRestore();
+    },
+  );
+
+  it("a token_hash without type, a type without token_hash, or a malformed hash is never sent to verifyOtp", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const qs of [`token_hash=${HASH}`, "type=recovery", "token_hash=short&type=signup", `token_hash=${HASH}%3Cx%3E&type=signup`]) {
+      const res = await GET(buildRequest(qs), L);
+      expect(res.headers.get("location") ?? "").toContain("error=missing_code");
+    }
+    expect(verifyOtpMock).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  it("open redirect: a hostile next never leaves the origin and never reaches an auth page", async () => {
+    for (const next of ["https://evil.example/x", "//evil.example/x", "/\\evil.example", "/lt/auth/login?next=%2F%2Fevil.example", "javascript:alert(1)"]) {
+      signedIn();
+      const res = await GET(buildRequest(`token_hash=${HASH}&type=magiclink&next=${encodeURIComponent(next)}`), L);
+      const loc = new URL(res.headers.get("location")!);
+      expect(loc.origin).toBe(ORIGIN);
+      expect(loc.pathname).toBe("/lt/dashboard");
+    }
+  });
+
+  it("rt carrying flow=verify_email (template encodes RedirectTo) runs the mailbox proof", async () => {
+    signedIn();
+    rpcMock.mockResolvedValue({ data: { outcome: "verified" }, error: null });
+    const rt = `${ORIGIN}/en/auth/callback?flow=verify_email&next=%2Fen%2Finvite%2Ftok`;
+    const res = await GET(buildRequest(`token_hash=${HASH}&type=magiclink&rt=${encodeURIComponent(rt)}`), L);
+    expect(rpcMock).toHaveBeenCalledWith("confirm_my_email_v1");
+    const loc = new URL(res.headers.get("location")!);
+    expect(loc.pathname).toBe("/en/invite/tok");
+    expect(loc.searchParams.get("email_verify")).toBe("ok");
+  });
+
+  it("rt inserted RAW by the template (its own & splits into top-level params) still works", async () => {
+    signedIn();
+    rpcMock.mockResolvedValue({ data: { outcome: "verified" }, error: null });
+    const raw = `token_hash=${HASH}&type=magiclink&rt=${ORIGIN}/en/auth/callback?flow=verify_email&next=%2Fen%2Finvite%2Ftok`;
+    const res = await GET(buildRequest(raw), L);
+    expect(rpcMock).toHaveBeenCalledWith("confirm_my_email_v1");
+    const loc = new URL(res.headers.get("location")!);
+    expect(loc.pathname).toBe("/en/invite/tok");
+    expect(loc.searchParams.get("email_verify")).toBe("ok");
+  });
+
+  it("a foreign rt cannot switch on a flow", async () => {
+    signedIn();
+    const rt = "https://evil.example/en/auth/callback?flow=verify_email";
+    await GET(buildRequest(`token_hash=${HASH}&type=magiclink&rt=${encodeURIComponent(rt)}`), L);
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("email_change first leg opened without a session (secure email change) → no_user, honest bounce", async () => {
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: null } });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await GET(buildRequest(`token_hash=${HASH}&type=email_change`), L);
+    expect(res.headers.get("location") ?? "").toContain("error=no_user");
+    errorSpy.mockRestore();
+  });
+});

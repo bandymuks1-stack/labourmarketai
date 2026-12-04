@@ -8,6 +8,7 @@ import {
   isEmailConfirmFlow,
   parseEmailVerification,
   parseRedirectToHint,
+  parseRedirectToFlow,
 } from "./email-confirm";
 
 const ORIGIN = "https://labourmarket.ai";
@@ -151,5 +152,19 @@ describe("classifyMissingCode — a callback reached with nothing to verify", ()
   it("anywhere else it stays a failed sign-in", async () => {
     const { classifyMissingCode } = await import("./email-confirm");
     expect(classifyMissingCode(false)).toBe("missing_code");
+  });
+});
+
+describe("parseRedirectToFlow (token_hash template rt)", () => {
+  it("lifts a known flow marker from a same-origin rt", () => {
+    expect(parseRedirectToFlow(`${ORIGIN}/en/auth/callback?flow=verify_email&next=%2Fen%2Fx`, ORIGIN)).toBe("verify_email");
+    expect(parseRedirectToFlow(`${ORIGIN}/lt/auth/callback?flow=email_confirm`, ORIGIN)).toBe("email_confirm");
+  });
+  it("ignores a foreign origin, an unknown marker, no marker and junk", () => {
+    expect(parseRedirectToFlow("https://evil.example/en/auth/callback?flow=verify_email", ORIGIN)).toBeNull();
+    expect(parseRedirectToFlow(`${ORIGIN}/en/auth/callback?flow=admin`, ORIGIN)).toBeNull();
+    expect(parseRedirectToFlow(`${ORIGIN}/en/auth/reset-password`, ORIGIN)).toBeNull();
+    expect(parseRedirectToFlow("not a url", ORIGIN)).toBeNull();
+    expect(parseRedirectToFlow(null, ORIGIN)).toBeNull();
   });
 });
