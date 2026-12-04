@@ -58,7 +58,7 @@ import {
   parseFirstRunIntents,
 } from "@/lib/onboarding/first-run-intent";
 import { validateEducationInput } from "@/lib/worker/worker-education-model";
-import { recordSignupCompleted } from "@/lib/telemetry/signup-completed";
+import { parseAnalyticsConsent, recordSignupCompleted } from "@/lib/telemetry/signup-completed";
 
 const ONBOARDING_ROLES = new Set<Role>(LIVE_ROLE_IDS);
 
@@ -246,8 +246,11 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   }
 
   // THE REGISTRATION IS COMPLETE: record `signup_completed` once for this
-  // account (lib/telemetry/signup-completed.ts). Awaited, never throws.
-  await recordSignupCompleted(user, wasOnboarded);
+  // account, ONLY with the analytics consent the form carries (the choice
+  // lives in the browser's storage; lib/telemetry/signup-completed.ts).
+  // Awaited, at most two attempts of 2 s, never throws. A lost row is
+  // repaired at a later visit (lib/telemetry/signup-completed-actions.ts).
+  await recordSignupCompleted(user, wasOnboarded, parseAnalyticsConsent(formData.get("analytics_consent")));
 
   // THE ACCOUNT LANGUAGE IS THE ONE THE PERSON ONBOARDED IN (audit 2026-10-20).
   // The shell upsert above never overwrites (ignoreDuplicates), the signup

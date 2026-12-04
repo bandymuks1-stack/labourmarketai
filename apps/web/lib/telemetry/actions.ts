@@ -57,6 +57,10 @@ export type TelemetryEventInput = {
   errorCode?: string | null;
   metadata?: Record<string, unknown> | null;
   appVersion?: string | null;
+  /** True when the caller knows the person refused analytics: the account's
+   *  first-touch campaign is then not read onto the row. It can only remove
+   *  data, so a client may set it. */
+  omitAccountCampaign?: boolean;
 };
 
 export type PilotEventResult =
@@ -243,7 +247,8 @@ export async function recordTelemetryEvent(
   // analytics at sign-up (lib/consent/analytics-consent.ts), and a client
   // event exists only after that same yes. If the extra keys would push the
   // row over the byte cap, the event is kept without them.
-  const accountFirstTouch = user ? firstTouchFromUserMetadata(user.user_metadata) : {};
+  const accountFirstTouch =
+    user && input.omitAccountCampaign !== true ? firstTouchFromUserMetadata(user.user_metadata) : {};
   const withAccountFirstTouch =
     Object.keys(accountFirstTouch).length > 0
       ? sanitizeMetadata({ ...accountFirstTouch, ...(input.metadata ?? {}) }, originStamp)

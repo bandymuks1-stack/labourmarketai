@@ -1,0 +1,58 @@
+"use server";
+
+/**
+ * The LATER-VISIT REPAIR of `signup_completed` (Codex P2, 2026-12-04).
+ *
+ * Onboarding records the row once, right after `complete_onboarding`
+ * (lib/auth/actions.ts). If both of its attempts failed, or the person gave
+ * analytics consent only after onboarding, nothing would ever record it: a
+ * re-submit is (correctly) not a new registration. SessionTelemetry, which
+ * runs on every authenticated surface and only after an explicit yes, calls
+ * this once per device until it is settled.
+ *
+ * It reuses {@link recordSignupCompleted} (the same write, the same consent
+ * rule, the same retry and timeout) and adds only the window: the account's
+ * onboarding completed within SIGNUP_RECORD_WINDOW_DAYS. The database holds
+ * the same window and refuses any second row, so calling this again (another
+ * device, consent withdrawn and given again) can never add a count.
+ *
+ * Returns "done" when there is nothing more to do on this device (recorded,
+ * refused, outside the window, no consent, synthetic), "retry" when a later
+ * visit should ask again (not onboarded yet, or a transport failure).
+ */
+import "server-only";
+
+import { createClient } from "@/lib/supabase/server";
+import {
+  isWithinSignupRecordWindow,
+  parseAnalyticsConsent,
+  recordSignupCompleted,
+} from "./signup-completed";
+
+export type SignupRepairResult = "done" | "retry";
+
+export async function repairSignupCompleted(consentValue: unknown): Promise<SignupRepairResult> {
+  // No yes: nothing is read and nothing is written.
+  const consent = parseAnalyticsConsent(consentValue);
+  if (consent !== "granted") return "done";
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return "retry";
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("onboarded_at")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (error) return "retry";
+    const onboardedAt = (data as { onboarded_at?: string | null } | null)?.onboarded_at ?? null;
+    if (!onboardedAt) return "retry";
+    if (!isWithinSignupRecordWindow(onboardedAt)) return "done";
+    const outcome = await recordSignupCompleted(user, false, consent);
+    return outcome === "failed" ? "retry" : "done";
+  } catch {
+    return "retry";
+  }
+}

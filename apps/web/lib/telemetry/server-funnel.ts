@@ -63,6 +63,13 @@ type ServerFunnelOptions = {
   result?: "info" | "error";
   /** The failure's bounded reason code (≤ 64 chars), never free text. */
   errorCode?: string;
+  /** The person's analytics choice when the caller knows it (the browser
+   *  sent it). "refused" (or "none") keeps the account's first-touch campaign
+   *  OFF the row and is never read: a refusal is honoured even when the
+   *  account record still holds a stale campaign (its clearing is
+   *  best-effort, lib/consent/account-campaign.ts). Omitted = unknown, the
+   *  pre-existing behaviour (the record holds a campaign only after a yes). */
+  analyticsConsent?: "granted" | "refused" | "none";
 };
 
 /**
@@ -77,8 +84,10 @@ export async function recordServerFunnelEvent(
   opts: ServerFunnelOptions,
 ): Promise<RecordPilotEventResult> {
   try {
+    // Checked BEFORE anything is read: no yes known to be missing, no campaign.
+    const withCampaign = opts.analyticsConsent === undefined || opts.analyticsConsent === "granted";
     const [attribution, locale, previewMarker] = await Promise.all([
-      analyticsAttributionMetadata(),
+      analyticsAttributionMetadata({ campaign: withCampaign }),
       serverEventLocale(),
       serverPreviewMarker(),
     ]);
@@ -97,6 +106,7 @@ export async function recordServerFunnelEvent(
         ...previewMarker,
         ...(opts.metadata ?? {}),
       },
+      ...(withCampaign ? {} : { omitAccountCampaign: true }),
     });
   } catch (e) {
     return {

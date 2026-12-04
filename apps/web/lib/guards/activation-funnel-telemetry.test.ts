@@ -344,7 +344,7 @@ describe("first-touch attribution rides on EVERY client conversion step", () => 
     expect(readApp("components/app/session-telemetry.tsx")).not.toMatch(/signupCompleted/);
     const recorder = readApp("lib/telemetry/signup-completed.ts");
     expect(recorder).toMatch(/recordServerFunnelEvent/);
-    expect(readApp("lib/telemetry/server-funnel.ts")).toMatch(/analyticsAttributionMetadata\(\)/);
+    expect(readApp("lib/telemetry/server-funnel.ts")).toMatch(/analyticsAttributionMetadata\(/);
   });
 
   it("BOTH onboarding_completed call sites carry it — the redirect path too", () => {

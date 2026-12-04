@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { actorFromMetadata, summariseTtfv, type TtfvRow } from "./ttfv-by-actor";
+import { actorFromMetadata, isTtfvStartRow, summariseTtfv, type TtfvRow } from "./ttfv-by-actor";
 
 const t = (min: number) => new Date(Date.UTC(2026, 8, 3, 8, min)).toISOString();
 const row = (event_name: string, profile_id: string | null, min: number, metadata: Record<string, unknown> | null = null): TtfvRow => ({
@@ -115,5 +115,25 @@ describe("time to first real value, per actor (pure)", () => {
         medianToActionMs: 2 * 60_000, medianToSystemResultMs: null, medianToHumanResultMs: null,
       },
     ]);
+  });
+
+  it("starts at arrival: the server-recorded signup_completed (at completion) is never the start", () => {
+    // 2026-12-04: signup_completed moved from arrival (browser) to onboarding
+    // completion (server, session server:signup). The start stays at arrival.
+    const server = { ...row("signup_completed", "n1", 10), session_id: "server:signup" };
+    expect(isTtfvStartRow(server)).toBe(false);
+    expect(isTtfvStartRow({ ...row("signup_completed", "o1", 0), session_id: "s_abc" })).toBe(true);
+    expect(isTtfvStartRow(row("onboarding_started", "n1", 0))).toBe(true);
+    const s = summariseTtfv([
+      row("onboarding_started", "n1", 0),
+      row("onboarding_completed", "n1", 10, { role_context: "worker" }),
+      server,
+      row("journal_entry_saved", "n1", 15),
+    ]);
+    expect(s.byActor[0].medianToActionMs).toBe(15 * 60_000);
+    // Only the server row and no arrival event: the completion events cannot
+    // pull the start later than onboarding_completed, the start of last resort.
+    const late = summariseTtfv([server, row("journal_entry_saved", "n1", 15)]);
+    expect(late.usersWithStart).toBe(0);
   });
 });

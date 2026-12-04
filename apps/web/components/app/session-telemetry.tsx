@@ -5,6 +5,7 @@ import { clearLegacySignupMarker, trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { hasAnalyticsConsent, readAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import { clearAccountCampaign } from "@/lib/consent/account-campaign";
+import { repairSignupCompleted } from "@/lib/telemetry/signup-completed-actions";
 
 /**
  * Session-level activation beacon (P0-A). Mounted once in the dashboard
@@ -19,6 +20,11 @@ import { clearAccountCampaign } from "@/lib/consent/account-campaign";
  *
  * `signup_completed` is NOT emitted here (2026-12-04): the server records it
  * once per account when onboarding completes (lib/telemetry/signup-completed.ts).
+ * With consent, this asks the server ONCE per device to repair a row that was
+ * lost or waited for consent (repairSignupCompleted; the database keeps it to
+ * one row per account, within 7 days of onboarding). The device remembers
+ * only that it asked (`lm.funnel.signup_repair`, removed with every other
+ * analytics item on a refusal).
  *
  * No continuous listeners; runs exactly once on mount.
  */
@@ -36,6 +42,25 @@ export function SessionTelemetry() {
     if (readAnalyticsConsent()?.choice === "refused") void clearAccountCampaign();
     // No analytics item (markers or events) without an explicit yes.
     if (!hasAnalyticsConsent()) return;
+
+    // signup_completed repair — once per device until settled.
+    try {
+      const repairKey = "lm.funnel.signup_repair";
+      if (!window.localStorage.getItem(repairKey)) {
+        void repairSignupCompleted("granted")
+          .then((r) => {
+            if (r !== "done") return;
+            try {
+              window.localStorage.setItem(repairKey, "1");
+            } catch {
+              /* localStorage unavailable */
+            }
+          })
+          .catch(() => undefined);
+      }
+    } catch {
+      /* localStorage unavailable — skip silently */
+    }
 
     // login_succeeded — once per tab session.
     try {

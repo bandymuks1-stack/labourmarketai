@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { RoleIcon } from "@/components/app/role-icon";
 import { trackFunnel, trackFunnelFailure } from "@/lib/telemetry/task";
 import { getFirstTouchAttribution } from "@/lib/telemetry/attribution";
+import { readAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { DarkListbox } from "@/components/ui/DarkListbox";
 import {
@@ -511,6 +512,10 @@ export function OnboardingWizard({
       role_context: primaryRole,
       intent: intentList.join(","),
     });
+    // The person's analytics choice on this device (it lives in this
+    // browser's storage, so the server cannot read it): the server records
+    // signup_completed only on an explicit yes (lib/telemetry/signup-completed.ts).
+    form.set("analytics_consent", readAnalyticsConsent()?.choice ?? "none");
     start(async () => {
       try {
         if (invitationToken) {

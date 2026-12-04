@@ -268,6 +268,17 @@ jobs:
           docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1 \
             < supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql
 
+      # The same migration over duplicate server rows (a deploy that ran before
+      # it): the dedupe step relabels them and the index still builds. One
+      # rolled-back transaction: part 1, the migration file itself, part 3.
+      - name: signup_completed once per account — dedupe before the index
+        run: |
+          set -euo pipefail
+          cat supabase/tests/20261204150000_signup_completed_once_per_account_dedupe_before.sql \
+              supabase/migrations/20261204150000_signup_completed_once_per_account.sql \
+              supabase/tests/20261204150000_signup_completed_once_per_account_dedupe_after.sql \
+            | docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1
+
       # The same heap the other build jobs give `next build` (quality.yml, e2e-smoke.yml,
       # deploy-vps.yml). Its type-check worker passes 2 GB on this code base; without the
       # setting the build depends on Node's default for the runner's memory, next to a
