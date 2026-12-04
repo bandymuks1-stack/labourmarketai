@@ -197,8 +197,15 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(helper).toMatch(/and u\.created_at < i\.expires_at\s+(--[^\n]*\n\s*)*and least\(/);
     expect(helper).toMatch(/select min\(v\.verified_at\)\s+from public\.email_verifications_v1 v/);
     expect(helper).toMatch(/ai\.provider in \('google', 'linkedin_oidc'\)/);
-    // The signup identity counts only while the account never changed its address.
-    expect(helper).toMatch(/ai\.provider = 'email'\s+and lower\(coalesce\(ai\.identity_data ->> 'email', ''\)\) = lower\(i\.invited_email\)\s+and u\.email_change_sent_at is null\)/);
+    // The signup (e-mail) identity is NOT mailbox proof (review round 4): it
+    // exists before the address is ever confirmed.
+    expect(helper).not.toMatch(/ai\.provider = 'email'/);
+    expect(helper).not.toMatch(/email_change_sent_at/);
+    // A provider identity counts only as the account's FIRST identity, as
+    // email_is_verified_v1 trusts it.
+    expect(helper).toMatch(
+      /and not exists \(\s+select 1 from auth\.identities j\s+where j\.user_id = ai\.user_id and j\.id <> ai\.id\s+and j\.created_at < ai\.created_at\)\)/,
+    );
     expect(helper).toMatch(/\) < i\.expires_at\s+and \(p\.onboarded_at is null/);
   });
 
@@ -255,7 +262,56 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(accept.indexOf("'not_found'")).toBeLessThan(lock);
   });
 
-  it("ships a rollback that restores the three functions and drops the rule", () => {
+  it("live first: never while a live same-partner referral is pending, never a retired link (review round 4)", () => {
+    expect(helper).toMatch(
+      /and not exists \(\s+select 1\s+from public\.invitations o\s+where o\.id <> i\.id\s+and o\.status = 'pending'\s+and o\.expires_at > now\(\)\s+and lower\(o\.invited_email\) = lower\(i\.invited_email\)\s+and o\.external_source_slug = i\.external_source_slug\)/,
+    );
+    expect(helper).toMatch(/and al\.action = 'resend_invitation_v1'\s+and al\.payload ->> 'result' = 'link_retired'\)/);
+  });
+
+  it("live rows are ordered before the 50-row cap (review round 4)", () => {
+    const list = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.list_invitations_for_me_v1"));
+    expect(list).toMatch(/order by \(i\.status = 'pending' and i\.expires_at > now\(\)\) desc, i\.created_at desc\s+limit 50/);
+  });
+
+  it("the token door takes the same partner lock before the shared core (review round 4)", () => {
+    const tokenDoor = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.accept_invitation_v2"));
+    expect(tokenDoor).toMatch(
+      /perform pg_advisory_xact_lock\(\s+hashtextextended\('invitation_partner_accept:' \|\| v_invited \|\| ':' \|\| v_slug, 0\)\);/,
+    );
+    expect(tokenDoor).toMatch(/and v_invited = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\) then/);
+    expect(tokenDoor.indexOf("pg_advisory_xact_lock")).toBeLessThan(
+      tokenDoor.indexOf("return public.accept_invitation_apply_v2(v_id, uid);"),
+    );
+  });
+
+  it("an expired, never-accepted referral can be revoked; an acceptance is never overwritten (review round 4)", () => {
+    const revoke = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.revoke_invitation_v1"));
+    expect(revoke).toMatch(/if not \(v_status = 'pending'\s+or \(v_status = 'expired' and v_accepted_at is null\)\) then\s+return 'not_pending';/);
+    expect(revoke).toMatch(/where id = p_invitation_id\s+and accepted_at is null\s+and status in \('pending', 'expired'\);\s+if not found then return 'not_pending'; end if;/);
+    // the same callers as before
+    expect(revoke).toMatch(/and not public\.is_admin\(\)\s+and not public\.invitation_org_authority_v1\(v_org\) then\s+return 'not_authorized';/);
+  });
+
+  it("every replaced function is guarded by its production md5 before it is replaced", () => {
+    const guard = MIGRATION.slice(MIGRATION.indexOf("do $guard$"), MIGRATION.indexOf("$guard$;"));
+    expect(MIGRATION.indexOf("do $guard$")).toBeLessThan(MIGRATION.indexOf("create or replace function"));
+    for (const md5 of [
+      "839f2a25e4cbe2a48bea9d9d2e555f29",
+      "97be23ed68132171a233ad653c08df77",
+      "60ddcd117be7c627a05a0d5b8ec8603d",
+      "92f6a26a658627ed7cfd4ad78ee714d1",
+      "1d3957b55e2ae3dbf2d1b64653f3cd1c",
+    ]) {
+      expect(guard).toContain(md5);
+    }
+  });
+
+  it("ships a rollback that restores the five functions and drops the rule", () => {
+    expect(ROLLBACK).toContain("create or replace function public.accept_invitation_v2(");
+    expect(ROLLBACK).toContain("create or replace function public.revoke_invitation_v1(p_invitation_id uuid)");
+    expect(ROLLBACK).toMatch(/if v_status <> 'pending' then return 'not_pending'; end if;/);
+    expect(ROLLBACK).not.toMatch(/invitation_partner_accept/);
     expect(ROLLBACK).toMatch(/drop function if exists public\.invitation_registered_in_time_v1\(uuid\);/);
     expect(ROLLBACK).toMatch(/drop trigger if exists trg_profiles_onboarded_at_keep on public\.profiles;/);
     expect(ROLLBACK).toMatch(/drop function if exists public\.profiles_onboarded_at_keep_v1\(\);/);
@@ -342,6 +398,17 @@ describe("a signed-in eligible person on an expired link can accept it (review r
     expect(body).toMatch(/const record = await readMyInvitationRecord\(token\);/);
     expect(body).toMatch(/acceptInvitationByIdAction\(\{\s*invitationId,/);
     expect(body).not.toMatch(/formData\.get\("invitationId"\)/);
+  });
+  it("after accepting, an unfinished person continues onboarding WITH this link (review round 4)", () => {
+    const actions = read("lib/invitations/invite-page-actions.ts");
+    const fn = actions.slice(actions.indexOf("export async function acceptRegisteredInTimeFormAction"));
+    const body = fn.slice(0, fn.indexOf("export async function declineInviteFormAction"));
+    const accepted = body.slice(body.indexOf('result.outcome === "accepted"'));
+    expect(accepted).toMatch(
+      /if \(!\(await finishedOnboarding\(\)\)\) \{\s+redirect\(`\/\$\{locale\}\/onboarding\?next=\$\{encodeURIComponent\(invitePath\(locale, token\)\)\}`\);/,
+    );
+    expect(accepted.indexOf("finishedOnboarding()")).toBeLessThan(accepted.indexOf("notice=referral_accepted"));
+    expect(actions).toMatch(/return Boolean\(session\.profile\?\.onboarded_at\);/);
   });
 });
 

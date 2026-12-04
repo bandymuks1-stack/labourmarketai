@@ -6,6 +6,7 @@ import { after } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { readHeldProfileRoles } from "@/lib/auth/profile-roles";
+import { getSessionProfile } from "@/lib/auth/session-profile";
 import { toActiveLocale } from "@/lib/i18n/config";
 import {
   acceptInvitationAction,
@@ -67,6 +68,17 @@ async function holdsCompanyRole(): Promise<boolean | null> {
   if (!user) return null;
   const roles = await readHeldProfileRoles({ supabase, userId: user.id });
   return roles.ok ? roles.value.includes("company") : null;
+}
+
+/**
+ * Has the signed-in person finished onboarding? The request's one `profiles`
+ * read (`getSessionProfile`). An unread row counts as NOT finished: the
+ * onboarding page itself sends a finished person on to `?next=` at once, so
+ * the cautious answer never strands anyone.
+ */
+async function finishedOnboarding(): Promise<boolean> {
+  const session = await getSessionProfile();
+  return Boolean(session.profile?.onboarded_at);
 }
 
 export async function acceptInviteFormAction(formData: FormData): Promise<void> {
@@ -156,6 +168,15 @@ export async function acceptRegisteredInTimeFormAction(formData: FormData): Prom
     redirect(`${invitePath(locale, token)}?notice=not_enabled`);
   }
   if (result.status === "ok" && result.outcome === "accepted") {
+    // A person who has not finished onboarding continues it WITH this
+    // invitation's context, exactly as the live link carries it (`?next=` the
+    // invite link): onboarding finds the accepted referral through the token,
+    // so the role question stays answered and the partner's declared trades
+    // are offered (review round 4 - the dashboard redirect lost both and the
+    // role picker came back).
+    if (!(await finishedOnboarding())) {
+      redirect(`/${locale}/onboarding?next=${encodeURIComponent(invitePath(locale, token))}`);
+    }
     if (record?.hasDeclaredContext) {
       redirect(`${invitePath(locale, token)}?notice=referral_accepted`);
     }

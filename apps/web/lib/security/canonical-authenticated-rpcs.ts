@@ -97,6 +97,7 @@ export const CANONICAL_APP_RPCS = [
   "has_employer_data_disclosure",
   "has_platform_capability",
   "ingest_discovered_organizations_v1",
+  "invitation_registered_in_time_v1",
   "invite_agency_worker",
   "invite_company_worker",
   "issue_asset_v1",

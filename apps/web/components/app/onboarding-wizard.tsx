@@ -73,7 +73,10 @@ function onboardingDraftStore(accountKey: string | null): { store: Storage; key:
  *  (`adoptableLegacyTabDraft`): a tab draft without an owner may have been
  *  written by another person signed in on this tab, and the tab stores no
  *  earlier session user to compare with, so it is discarded - one account's
- *  roles, country and professions never seed another account's onboarding. */
+ *  roles, country and professions never seed another account's onboarding.
+ *  No draft this wizard ever wrote carries an owner, so in practice the old
+ *  tab draft is discarded and the person starts the wizard again once - the
+ *  safe direction, accepted (review round 4). */
 function adoptLegacyTabDraft(store: Storage, key: string, accountKey: string): string | null {
   const legacy = window.sessionStorage.getItem(ONBOARDING_DRAFT_KEY);
   if (!legacy) return null;

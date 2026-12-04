@@ -5,7 +5,8 @@
 -- 20261204070000_invitation_registered_in_time_v1
 --
 -- RED tier (needs-human-gate): adds one SECURITY DEFINER predicate,
--- re-creates three SECURITY DEFINER functions (same signatures, same grants)
+-- re-creates five SECURITY DEFINER functions (same signatures, same grants;
+-- each guarded by its production md5 before it is replaced)
 -- and adds one BEFORE INSERT/UPDATE trigger on profiles (onboarded_at is
 -- written only by the onboarding completion path), so that a partner
 -- referral stays visible and acceptable to its addressee who REGISTERED IN
@@ -43,13 +44,19 @@
 --       - email_verifications_v1.verified_at for the address (insert-once:
 --         every writer does `on conflict do nothing`; the mailbox proof);
 --       - the creation of the Google / LinkedIn identity that carries the
---         address verified;
---       - the creation of the account's e-mail identity (the signup) that
---         carries the address, only when the account never requested an
---         e-mail change (auth.users.email_change_sent_at is null): a
---         completed change rewrites that identity's address and keeps its
---         creation time, so after any change the e-mail identity proves
---         nothing and only the mailbox proof counts.
+--         address verified AND is the account's first identity (the same
+--         identity email_is_verified_v1 trusts).
+--     The signup (e-mail) identity is NOT a proof (review round 4): it is
+--     created at registration, before the address is confirmed, so a person
+--     who registered before the lapse and first proved the address after it
+--     would otherwise revive the row.
+--     RESIDUAL (no better evidence exists): a provider identity carries only
+--     created_at; its identity_data e-mail is refreshed at later sign-ins, so
+--     a provider account first linked before the lapse under another address
+--     and renamed to the invited one afterwards would count. Owner-operational
+--     risks, outside this rule: an admin changing an account's e-mail, an
+--     auto-confirm setting, and a re-run of a verification backfill (which
+--     would write verified_at later, never earlier - it can only refuse).
 --     Why: an address can change hands. An account opened while the referral
 --     was live under ANOTHER address, which proves the invited (reassigned)
 --     mailbox only after the lapse, never revives the referral and never
@@ -61,6 +68,11 @@
 --   * the caller has accepted NO other referral from the same partner (one
 --     partner referring one person twice is one referral; the second is never
 --     revived behind the first);
+--   * LIVE FIRST: no LIVE referral from the same partner to the same address
+--     is pending (that one is accepted through its own link);
+--   * its link was not RETIRED by the partner renewal (resend_invitation_v1,
+--     audit result 'link_retired': the token was replaced because another
+--     mailed referral to the address was live);
 --   * REVIVAL WINDOW = 90 days: now() < expires_at + interval '90 days'.
 -- The referral's own date is never changed (internal-validity rule: invitation
 -- links are not re-dated). A token holder who is not the addressee gains
@@ -79,7 +91,8 @@
 -- WHAT CHANGES
 --   * list_invitations_for_me_v1(): the 20261027231000 body with the filter
 --     `status = 'pending' and expires_at > now()` widened by
---     `or invitation_registered_in_time_v1(i.id)`, and one more read-only
+--     `or invitation_registered_in_time_v1(i.id)`, live rows ordered BEFORE
+--     the 50-row cap (a revived row never crowds out a live one), and one more read-only
 --     field per item, `same_source_accepted` (the caller already accepted
 --     another referral from the same partner). The app never auto-accepts
 --     such an item (pickAddressedJoinPlatform); the person still sees it.
@@ -96,26 +109,68 @@
 --     the first's acceptance.
 --     ONE PARTNER, ONE ACCEPTANCE AT A TIME: before either path, an
 --     acceptance of a partner join_platform row takes a transaction advisory
---     lock per (addressee address, partner slug). Two concurrent revivals of
+--     lock per (addressee address, partner slug) - in BOTH doors: the by-id
+--     door (above) and the token door (accept_invitation_v2, below). Lock
+--     order in both: the advisory lock, then the row lock. Two concurrent revivals of
 --     two lapsed referrals from the same partner (different rows) therefore
 --     run one after the other, and the second one's sibling check sees the
 --     first one's committed acceptance and refuses. A live acceptance of the
 --     same partner takes the same lock, so a revival never races past it
---     either. The live path gets the lock ONLY (no new refusal): a sibling
---     refusal there would make this by-id door answer differently from the
---     token door (accept_invitation_v2 -> the same shared core) for the very
---     same live row; one acceptance rule, one owner (accept_invitation_apply_v2).
---     The app never auto-accepts a live row the database marks
---     same_source_accepted.
+--     either, whichever door it comes through. The live path gets the lock
+--     ONLY (no new refusal): one acceptance rule for a live row, one owner
+--     (accept_invitation_apply_v2). The app never auto-accepts a live row
+--     the database marks same_source_accepted.
 --     Every other case goes to accept_invitation_apply_v2 unchanged.
+--   * accept_invitation_v2(text) (the token door): the production body plus
+--     the same advisory lock, taken only when the session is the addressee,
+--     before the shared core.
+--   * revoke_invitation_v1(uuid): an EXPIRED, never-accepted row may be
+--     revoked (it is revivable for 90 days, so a mistaken referral must be
+--     withdrawable); the write is conditional (never accepted, pending or
+--     expired), so a revoke never overwrites an acceptance that committed
+--     first. Same callers as before (inviter, admin, organization authority).
 --
 -- PRIVILEGES: authenticated EXECUTE on the new predicate; anon/public none.
--- The trigger function is not callable by anon/authenticated. The three
+-- The trigger function is not callable by anon/authenticated. The five
 -- re-created functions keep exactly their production grants.
 --
 -- ROLLBACK: supabase/rollbacks/20261204070000_invitation_registered_in_time_v1.down.sql
 
 begin;
+
+-- BODY GUARD: every function this migration REPLACES must still be exactly
+-- the body the rollback restores (md5(prosrc) read from production on
+-- 2026-12-04). A drifted definition stops the migration before anything is
+-- replaced. accept_invitation_by_id_v2 also accepts the repository's own
+-- 20261003151000 body (production's differs from it only by a comment), so a
+-- from-scratch replay of the migration chain applies too.
+do $guard$
+declare
+  r record;
+begin
+  for r in
+    select * from (values
+      ('public.list_invitations_for_me_v1()',
+         array['839f2a25e4cbe2a48bea9d9d2e555f29']),
+      ('public.list_my_referral_context_v1(uuid,timestamp with time zone,uuid,integer)',
+         array['97be23ed68132171a233ad653c08df77']),
+      ('public.accept_invitation_by_id_v2(uuid)',
+         array['60ddcd117be7c627a05a0d5b8ec8603d', '1e387cee707dfdbe468fd70b486462cd']),
+      ('public.accept_invitation_v2(text)',
+         array['92f6a26a658627ed7cfd4ad78ee714d1']),
+      ('public.revoke_invitation_v1(uuid)',
+         array['1d3957b55e2ae3dbf2d1b64653f3cd1c'])
+    ) as v(sig, ok)
+  loop
+    if not exists (
+      select 1 from pg_catalog.pg_proc p
+       where p.oid = to_regprocedure(r.sig)
+         and md5(p.prosrc) = any (r.ok)) then
+      raise exception 'Unexpected definition of %: reconcile 20261204070000 with the deployed body.', r.sig;
+    end if;
+  end loop;
+end
+$guard$;
 
 create or replace function public.invitation_registered_in_time_v1(p_invitation_id uuid)
 returns boolean
@@ -144,7 +199,12 @@ as $$
        and public.session_email_verified_v1()
        and u.created_at < i.expires_at
        -- PROOF OF THE INVITED ADDRESS BEFORE THE LAPSE (every account; see
-       -- the header). least() skips nulls; no proof at all -> null -> false.
+       -- the header). Only two kinds of proof count: the mailbox proof, and
+       -- a Google / LinkedIn identity the existing verification boundary
+       -- (email_is_verified_v1) trusts. The signup (e-mail) identity is NOT
+       -- proof: it is created at registration, before the address is ever
+       -- confirmed (review round 4). least() skips nulls; no proof at all ->
+       -- null -> false.
        and least(
              (select min(v.verified_at)
                 from public.email_verifications_v1 v
@@ -155,15 +215,37 @@ as $$
                where ai.user_id = u.id
                  and ai.provider in ('google', 'linkedin_oidc')
                  and lower(coalesce(ai.identity_data ->> 'email', '')) = lower(i.invited_email)
-                 and (ai.identity_data ->> 'email_verified') = 'true'),
-             (select min(ai.created_at)
-                from auth.identities ai
-               where ai.user_id = u.id
-                 and ai.provider = 'email'
-                 and lower(coalesce(ai.identity_data ->> 'email', '')) = lower(i.invited_email)
-                 and u.email_change_sent_at is null)
+                 and (ai.identity_data ->> 'email_verified') = 'true'
+                 -- the account's FIRST identity, exactly as email_is_verified_v1
+                 -- trusts it (a provider identity linked onto an older account
+                 -- proves nothing on its own)
+                 and not exists (
+                       select 1 from auth.identities j
+                        where j.user_id = ai.user_id and j.id <> ai.id
+                          and j.created_at < ai.created_at))
            ) < i.expires_at
        and (p.onboarded_at is null or p.onboarded_at >= i.expires_at)
+       -- LIVE FIRST (review round 4): never while a LIVE referral from the
+       -- same partner to the same address is pending - that one is the
+       -- person's referral and is accepted through its own link.
+       and not exists (
+             select 1
+               from public.invitations o
+              where o.id <> i.id
+                and o.status = 'pending'
+                and o.expires_at > now()
+                and lower(o.invited_email) = lower(i.invited_email)
+                and o.external_source_slug = i.external_source_slug)
+       -- A link the partner renewal RETIRED (resend_invitation_v1 replaced its
+       -- token with one nobody holds because another mailed referral to the
+       -- address was live: audit result 'link_retired') is never revived.
+       and not exists (
+             select 1
+               from public.audit_logs al
+              where al.entity = 'invitations'
+                and al.entity_id = i.id
+                and al.action = 'resend_invitation_v1'
+                and al.payload ->> 'result' = 'link_retired')
        and not exists (
              select 1
                from public.invitation_acceptances a
@@ -262,7 +344,9 @@ begin
       where lower(i.invited_email) = v_email
         and ((i.status = 'pending' and i.expires_at > now())
              or public.invitation_registered_in_time_v1(i.id))
-      order by i.created_at desc
+      -- LIVE rows first, THEN the cap (review round 4): a revived row can
+      -- never push a live one out of the 50.
+      order by (i.status = 'pending' and i.expires_at > now()) desc, i.created_at desc
       limit 50
     ) sub;
   return jsonb_build_object('items', v_items);
@@ -469,8 +553,105 @@ begin
   return public.accept_invitation_apply_v2(p_invitation_id, uid);
 end $function$;
 
+-- THE TOKEN DOOR takes the SAME per-(address, partner) lock before the shared
+-- core (review round 4): a live acceptance through the link and a revival by
+-- id of a lapsed sibling from the same partner run one after the other, never
+-- side by side. Lock order everywhere: this advisory lock, THEN the row lock
+-- (accept_invitation_apply_v2 / the revival branch above). Taken only for the
+-- addressee's own session (the key is the invited address), so a token holder
+-- who is not the addressee never waits on it; the core then answers them
+-- exactly as before (email_mismatch). Otherwise the production body,
+-- unchanged.
+create or replace function public.accept_invitation_v2(p_token text)
+ returns jsonb
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  uid uuid := auth.uid();
+  v_id uuid;
+  v_invited text;
+  v_type text;
+  v_slug text;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select id, lower(invited_email), invitation_type, external_source_slug
+    into v_id, v_invited, v_type, v_slug
+    from public.invitations
+   where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
+  if not found then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+  if v_type = 'join_platform' and v_slug is not null
+     and v_invited is not null and v_invited <> ''
+     and v_invited = lower(coalesce(auth.jwt() ->> 'email', '')) then
+    perform pg_advisory_xact_lock(
+      hashtextextended('invitation_partner_accept:' || v_invited || ':' || v_slug, 0));
+  end if;
+  return public.accept_invitation_apply_v2(v_id, uid);
+end $function$;
+
+-- WITHDRAWING A MISTAKEN REFERRAL DURING THE REVIVAL WINDOW (review round 4):
+-- an EXPIRED row that was never accepted is still revivable for 90 days, so
+-- the people who may revoke it today (the inviter, an admin, the
+-- organization's invitation authority - unchanged) may revoke it too.
+-- Before, an 'expired' row answered not_pending and could not be withdrawn.
+-- The write itself is now conditional (never accepted, still pending or
+-- expired): a revoke that raced an acceptance which committed first answers
+-- not_pending and never turns an accepted row into a revoked one. Otherwise
+-- the production body, unchanged.
+create or replace function public.revoke_invitation_v1(p_invitation_id uuid)
+ returns text
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  uid uuid := auth.uid();
+  v_inviter uuid;
+  v_status  text;
+  v_org     uuid;
+  v_accepted_at timestamptz;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select inviter_profile_id, status, organization_id, accepted_at
+    into v_inviter, v_status, v_org, v_accepted_at
+    from public.invitations where id = p_invitation_id;
+  if not found then return 'not_found'; end if;
+  if v_inviter is distinct from uid
+     and not public.is_admin()
+     and not public.invitation_org_authority_v1(v_org) then
+    return 'not_authorized';
+  end if;
+  if not (v_status = 'pending'
+          or (v_status = 'expired' and v_accepted_at is null)) then
+    return 'not_pending';
+  end if;
+
+  update public.invitations
+     set status = 'revoked', revoked_at = now()
+   where id = p_invitation_id
+     and accepted_at is null
+     and status in ('pending', 'expired');
+  if not found then return 'not_pending'; end if;
+
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'revoke_invitation_v1', 'invitations', p_invitation_id,
+    jsonb_build_object('result', 'revoked', 'previous_status', v_status));
+  return 'revoked';
+end $function$;
+
 revoke all on function public.accept_invitation_by_id_v2(uuid) from public, anon;
 grant execute on function public.accept_invitation_by_id_v2(uuid) to authenticated;
+revoke all on function public.accept_invitation_v2(text) from public, anon;
+grant execute on function public.accept_invitation_v2(text) to authenticated;
+revoke all on function public.revoke_invitation_v1(uuid) from public, anon;
+grant execute on function public.revoke_invitation_v1(uuid) to authenticated;
 revoke all on function public.list_invitations_for_me_v1() from public, anon;
 grant execute on function public.list_invitations_for_me_v1() to authenticated;
 revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) from public, anon;

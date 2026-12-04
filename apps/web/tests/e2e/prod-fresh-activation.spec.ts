@@ -111,8 +111,17 @@ async function onStep2(page: Page): Promise<boolean> {
   return page.getByTestId("onboarding-display-name").isVisible().catch(() => false);
 }
 
+/** The wizard's draft: under the per-account key (`<DRAFT_KEY>:<opaque hash>`)
+ *  in localStorage since 2026-12-04 (registration continuity). One account
+ *  per context here, so the one key with that prefix is this account's. */
 async function readDraft(page: Page): Promise<string | null> {
-  return page.evaluate((k) => window.sessionStorage.getItem(k), DRAFT_KEY);
+  return page.evaluate((prefix) => {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith(prefix)) return window.localStorage.getItem(key);
+    }
+    return null;
+  }, `${DRAFT_KEY}:`);
 }
 
 async function expectNoSidewaysScroll(page: Page, where: string): Promise<void> {
@@ -180,12 +189,13 @@ test("fresh worker: onboarding keeps its place, then the first journal entry rea
       await expect(page.getByTestId("onboarding-display-name")).toBeInViewport();
       await page.getByTestId("onboarding-display-name").fill(WORKER_NAME);
 
-      // Nothing personal in the browser: the draft carries step, intents, country — never the name.
+      // Nothing personal in the browser: the draft carries step, intents, country and the
+      // catalogue professions (registry slugs) — never the name.
       const draft = await readDraft(page);
       console.info(`[fresh] draft keys=${draft ? Object.keys(JSON.parse(draft)).sort().join(",") : "(none)"}`);
       expect(draft, "the wizard keeps a draft").not.toBeNull();
       expect(draft ?? "").not.toContain("QA-SYNTHETIC");
-      expect(Object.keys(JSON.parse(draft ?? "{}")).sort()).toEqual(["country", "intents", "step"]);
+      expect(Object.keys(JSON.parse(draft ?? "{}")).sort()).toEqual(["country", "intents", "professions", "step"]);
 
       // Reload — the place is kept.
       await page.reload();
