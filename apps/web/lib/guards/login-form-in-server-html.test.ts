@@ -29,6 +29,13 @@ describe("the login form is part of the server HTML", () => {
     expect(hook).toContain('const readServer = (): string => "";');
   });
 
+  it("text typed before React attaches is kept, not wiped by the query re-render", () => {
+    expect(form).toContain("useLayoutEffect(() => {");
+    expect(form).toContain("const typedEmail = emailRef.current?.value;");
+    expect(form).toContain("ref={emailRef}");
+    expect(form).toContain("ref={passwordRef}");
+  });
+
   it("the return path still goes through the open-redirect check", () => {
     expect(form).toContain("getSafeReturnPath(nextParam, locale)");
   });

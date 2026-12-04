@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useUrlQuery } from "@/lib/auth/use-url-query";
 
@@ -118,6 +118,19 @@ export function LoginForm({
     "idle" | "sending" | "sent" | "error"
   >("idle");
   const [resendError, setResendError] = useState<string | null>(null);
+
+  // The form is in the server HTML, so a person (or a password manager) can
+  // fill it before React attaches. React keeps that text in the field but its
+  // state is still "", and the re-render with the real query would write ""
+  // back. Take what is already in the fields before that re-render.
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    const typedEmail = emailRef.current?.value;
+    if (typedEmail) setEmail(typedEmail);
+    const typedPassword = passwordRef.current?.value;
+    if (typedPassword) setPassword(typedPassword);
+  }, []);
 
   // Detect Vercel preview host (e.g. labourmarketai-<sha>.vercel.app)
   // client-side only — the host is window-bound. Production
@@ -411,6 +424,7 @@ export function LoginForm({
           name="email"
           autoComplete="email"
           required
+          ref={emailRef}
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);
@@ -435,6 +449,7 @@ export function LoginForm({
           name="password"
           autoComplete="current-password"
           required
+          ref={passwordRef}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className={AUTH_INPUT_CLASS}
