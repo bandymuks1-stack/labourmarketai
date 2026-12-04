@@ -6,7 +6,11 @@ import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { Card } from "@/components/ui/Card";
 import { SectionHead } from "@/components/app/premium/section-head";
 import { Link } from "@/lib/i18n/navigation";
-import { cohortJoinRequestsAnchorId, readInstitutionPrograms } from "@/lib/education/programs";
+import {
+  cohortJoinRequestsAnchorId,
+  programsWithPendingRequests,
+  readInstitutionPrograms,
+} from "@/lib/education/programs";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 import { EDUCATION_TYPE_SLUGS } from "@/lib/worker/worker-education-model";
 
@@ -29,7 +33,14 @@ import {
  * names it typed itself; no learner data is read (least-privilege ruling).
  * Until the batch is applied the section says so and offers nothing fake.
  */
-export async function InstitutionProgramsSection({ organizationId }: { readonly organizationId: string }) {
+export async function InstitutionProgramsSection({
+  organizationId,
+  pendingOnly = false,
+}: {
+  readonly organizationId: string;
+  /** `?pending=1` (the brief's door when requests wait in several groups): only the groups holding them. */
+  readonly pendingOnly?: boolean;
+}) {
   const locale = await getLocale();
   const t = await getTranslations("roleDashboards.company.programs");
   const tProf = await getTranslations("professions");
@@ -107,8 +118,12 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
             {read.programs.length === 0 ? (
               <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-empty">{t("empty")}</p>
             ) : (
-              <ul className="flex flex-col gap-4" data-testid="institution-programs-list">
-                {read.programs.map((p) => {
+              <ul
+                className="flex flex-col gap-4"
+                data-testid="institution-programs-list"
+                data-pending-only={pendingOnly ? "true" : undefined}
+              >
+                {(pendingOnly ? programsWithPendingRequests(read.programs) : read.programs).map((p) => {
                   const memberIds = new Set(p.cohorts.flatMap((c) => c.members.filter((m) => m.status === "active").map((m) => m.profileId)));
                   return (
                     <li key={p.id} className="flex flex-col gap-3 rounded-md border border-ink-600 p-3" data-testid={`program-${p.id}`}>
