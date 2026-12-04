@@ -29,6 +29,15 @@ function fakeQuery(table: string) {
     }
     return { error: null };
   };
+  // The emit uses ON CONFLICT DO NOTHING + returning: a duplicate returns no row, no error.
+  q.upsert = (row: Record<string, unknown>) => ({
+    select: async () => {
+      const before = store.length;
+      const r = (await (q.insert as (x: Record<string, unknown>) => Promise<{ error: unknown }>)(row));
+      if (r.error && (r.error as { code?: string }).code === "23505") return { data: [], error: null };
+      return { data: store.length > before ? [{ id: "x" }] : [], error: r.error };
+    },
+  });
   return q;
 }
 vi.mock("@/lib/supabase/admin", () => ({
