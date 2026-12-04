@@ -1001,7 +1001,7 @@
     "eyebrow": "[EN] Pricing",
     "faq": [
       {
-        "q": "Miks on ainult üks tasuline plaan?",
+        "q": "Miks on praegu ainult üks tasuline plaan?",
         "a": "Iga organisatsioon — tööandja, personaliteenuse pakkuja, töövõtja või koolitaja — saab sama toote. Muutub vaid maht: 1 aktiivne ametikoht tasuta ja hinnaga 95 €/kuu pole aktiivsetel ametikohtadel kindlat piiri."
       },
       {
@@ -1037,7 +1037,7 @@
         "features": [
           "Aktiivsete ametikohtade arvul pole kindlat piiri",
           "Kõik Tasuta plaanist, tööskaalas",
-          "Üks plaan igat liiki organisatsioonile",
+          "Igat liiki organisatsioonile",
           "Projektitöö, aruanded ja CSV-eksport"
         ]
       },

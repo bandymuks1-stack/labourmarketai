@@ -10,6 +10,20 @@ import { describe, expect, it } from "vitest";
 const read = (p: string): string => readFileSync(join(process.cwd(), p), "utf8").replace(/\r\n/g, "\n");
 
 describe("owner 2026-11-24 — public pages", () => {
+  it("no locale says the paid offer is a single plan for good", () => {
+    // Owner-approved structure: FREE, START, BUSINESS, PREMIUM; the last two are
+    // not sold until they are complete. The page may say one paid plan is offered
+    // at present; it may not say only one exists.
+    const banned = /Yra vienas mokamas planas|vienintelį mokamą planą|There is one paid plan|the same one paid plan|One plan for every kind/;
+    for (const locale of ["lt", "en", "de", "pl", "ru", "nl", "sv", "da", "et", "lv", "no"]) {
+      const pricing = JSON.stringify(JSON.parse(read(`messages/${locale}.json`)).pricing);
+      expect(pricing, locale).not.toMatch(banned);
+    }
+    const lt = JSON.parse(read("messages/lt.json")).pricing;
+    expect(lt.subcopyConfirmed).toContain("Šiuo metu siūlomas vienas mokamas planas");
+    expect(lt.faq[0].q).toBe("Kodėl šiuo metu tik vienas mokamas planas?");
+  });
+
   it("the pricing questions are folds; every answer stays in the document", () => {
     const page = read("app/[locale]/(marketing)/pricing/page.tsx");
     expect(page).toContain('data-testid="pricing-faq"');

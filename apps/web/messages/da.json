@@ -5782,7 +5782,7 @@
         "features": [
           "Ingen fast grænse for aktive stillinger",
           "Alt fra Gratis, i driftsskala",
-          "Én plan til alle slags organisationer",
+          "Til alle slags organisationer",
           "Projektdrift, rapporter og CSV-eksport"
         ]
       },
@@ -5810,7 +5810,7 @@
     "faqTitle": "FAQ om priser",
     "faq": [
       {
-        "q": "Hvorfor kun én betalt plan?",
+        "q": "Hvorfor kun én betalt plan lige nu?",
         "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Det, der ændrer sig, er omfanget: 1 aktiv stilling gratis og ingen fast grænse for aktive stillinger for 95 €/måned."
       },
       {
@@ -5843,7 +5843,7 @@
     "ctaStartFree": "Start gratis på din organisationskonto",
     "ctaSubscribe": "Aktivér i din organisationskonto",
     "faqClosed": [
-      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt og det samme ene betalte abonnement. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
+      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt og det samme betalte abonnement, der tilbydes lige nu. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
       "Ja. Personer forbliver gratis, og det er gratis at registrere en organisation og angive dens behov for arbejdskraft.",
       "Onlinebetaling er endnu ikke åben for offentligheden, så intet kan købes her. Registrering og angivelse af behov for arbejdskraft er gratis.",
       "START-abonnementet har ingen fast grænse for aktive stillinger. Onlinebetaling er ikke åben endnu; en grænse for det gratis abonnement gælder kun for en organisation, hvis konto viser fakturering som aktiv, og den konto viser så grænsen. Normal beskyttelse mod misbrug, såsom grænser for antal forespørgsler, gælder stadig."

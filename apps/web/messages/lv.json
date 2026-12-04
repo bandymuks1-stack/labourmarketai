@@ -1001,7 +1001,7 @@
     "eyebrow": "Cenas",
     "faq": [
       {
-        "q": "Kāpēc tikai viens maksas plāns?",
+        "q": "Kāpēc pašlaik tikai viens maksas plāns?",
         "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Atšķiras tikai mērogs: 1 aktīva pozīcija bez maksas, bet par 95 €/mēn. — bez noteikta aktīvo pozīciju ierobežojuma."
       },
       {
@@ -1037,7 +1037,7 @@
         "features": [
           "Bez noteikta aktīvo pozīciju ierobežojuma",
           "Viss no bezmaksas plāna — darbības mērogā",
-          "Viens plāns jebkura veida organizācijai",
+          "Jebkura veida organizācijai",
           "Projektu vadība, atskaites un CSV eksports"
         ]
       },
