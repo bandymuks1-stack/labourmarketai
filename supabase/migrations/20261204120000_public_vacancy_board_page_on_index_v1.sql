@@ -1,3 +1,4 @@
+-- @human-gate-approved owner approved SQL apply + merge in chat 2026-12-04 (PR #3999)
 -- RED / needs-human-gate. SECURITY DEFINER function redefinition (anon EXECUTE kept).
 -- Rollback: supabase/rollbacks/20261204120000_public_vacancy_board_page_on_index_v1.down.sql
 -- DRAFT: explicit owner approval required before production apply.
