@@ -9797,6 +9797,7 @@
     },
     "clash": {
       "acceptAnyway": "I know it overlaps — accept anyway",
+      "opensInNewTab": "(opens in a new tab)",
       "stillStands": "Accepting will not remove the overlap. Both bookings keep their dates, the clash stays visible in your calendar, and it is recorded that you chose it.",
       "acknowledged": "Accepted with a known overlap. {count} existing booking(s) still clash — nothing was cancelled or hidden, and your decision is on file.",
       "notRecordable": "These dates overlap a booking you've already accepted, and that overlap can't be recorded yet, so you can decline this offer or leave it open for the company to change the dates."

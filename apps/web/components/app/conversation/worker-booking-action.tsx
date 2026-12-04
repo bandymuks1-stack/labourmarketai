@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "@/lib/i18n/navigation";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import { prepareConfirmationAction, dispatchWorkerAction } from "@/lib/conversation/dispatch";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/chat-action";
 import { bookingClashCalendarHref } from "@/lib/booking/clash-calendar-href";
-import { forgetClashInUrl, readClashFromUrl, rememberClashInUrl } from "@/lib/booking/clash-memory";
 
 /** A worker's incoming booking offer, executed inline in the conversation.
  *  Declared beside the component that consumes it (it previously lived in the
@@ -125,17 +125,6 @@ export function WorkerBookingAction({
   const [clashFrom, setClashFrom] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  // 3.35 — a clash survives "View in calendar" and a reload: it is kept in
-  // this page's URL (`lib/booking/clash-memory.ts`) and restored here, so the
-  // clash and its choices come back instead of the plain accept.
-  useEffect(() => {
-    const kept = readClashFromUrl(bookingId);
-    if (!kept) return;
-    setClashSeen(true);
-    setClashFrom(kept.clashFrom);
-    setPhase((p) => (p.kind === "idle" ? { kind: "conflict" } : p));
-  }, [bookingId]);
-
   /** Where a cancelled step or a failure returns: once the clash was seen, the
    *  clash and its choices — never the plain offer, whose accept can only
    *  clash again. A failure is said beside them. */
@@ -183,7 +172,6 @@ export function WorkerBookingAction({
           { surface: "conversation", role_context: "worker", success: true },
         );
         const data = res.data as { acknowledgedClashes?: number | null } | undefined;
-        forgetClashInUrl(bookingId);
         setPhase({
           kind: "done",
           status: decision,
@@ -199,11 +187,9 @@ export function WorkerBookingAction({
         setPhase({ kind: "conflict" });
         router.refresh();
         setClashFrom(res.clashFrom ?? null);
-        rememberClashInUrl(bookingId, res.clashFrom ?? null);
       } else if (res.code === "overlap_not_recordable") {
         // Its own answer, never the conflict again: that re-offered the same
         // button, which then visibly did nothing.
-        forgetClashInUrl(bookingId);
         setOverlapRefused(true);
         setPhase({ kind: "overlap-not-recordable" });
       } else {
@@ -282,15 +268,20 @@ export function WorkerBookingAction({
           </ChatAction>
           {/* 3.35 — the alternatives beside the override: see the booking it
               clashes with in the calendar, or decline (its own confirmation).
-              Neither is chosen for the person. */}
-          <ChatAction
-            tone="secondary"
-            disabled={pending}
-            testId="conversation-booking-conflict-calendar"
-            onClick={() => router.push(bookingClashCalendarHref(startDate, clashFrom))}
+              Neither is chosen for the person. The calendar opens in a NEW
+              TAB, so this card keeps the clash and its choices on screen. */}
+          <Link
+            href={bookingClashCalendarHref(startDate, clashFrom)}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="conversation-booking-conflict-calendar"
+            data-tone="secondary"
+            className="ua-press inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-support font-semibold text-text-secondary transition-colors hover:bg-ink-700 hover:text-text-primary"
           >
             {tBookingActions("planning")}
-          </ChatAction>
+            <ExternalLink aria-hidden className="size-4 flex-none" />
+            <span className="sr-only">{tClash("opensInNewTab")}</span>
+          </Link>
           <ChatAction
             tone="danger"
             disabled={pending}

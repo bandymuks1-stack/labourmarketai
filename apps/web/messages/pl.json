@@ -9797,6 +9797,7 @@
     },
     "clash": {
       "acceptAnyway": "Wiem, że się pokrywa — mimo to akceptuję",
+      "opensInNewTab": "(otwiera się w nowej karcie)",
       "stillStands": "Akceptacja nie usunie nakładania się. Obie rezerwacje zachowują swoje daty, konflikt pozostaje widoczny w kalendarzu, a Państwa decyzja zostaje zapisana.",
       "acknowledged": "Zaakceptowano ze znanym nakładaniem. Nadal koliduje rezerwacji: {count}. Nic nie zostało anulowane ani ukryte, a Państwa decyzja jest zapisana.",
       "notRecordable": "Te daty pokrywają się z już zaakceptowaną rezerwacją, a takiego nakładania się nie można jeszcze zapisać, więc mogą Państwo odrzucić tę ofertę albo zostawić ją otwartą, aby firma mogła zmienić daty."

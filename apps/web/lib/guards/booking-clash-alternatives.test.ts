@@ -3,10 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { bookingClashCalendarHref, firstClashDay } from "@/lib/booking/clash-calendar-href";
-import { rememberedClash, searchWithClash, searchWithoutClash } from "@/lib/booking/clash-memory";
 
 /**
- * ROW 3.35 — overlap -> warning -> ALTERNATIVES -> override -> audit.
+ * ROW 3.35 ā€” overlap -> warning -> ALTERNATIVES -> override -> audit.
  *
  * When an accept comes back as a clash, both accept doors (the bookings list
  * and the conversation card) show the warning and the deliberate override.
@@ -151,8 +150,8 @@ describe("conversation card: the clash offers its alternatives", () => {
 
   it("keeps the override and adds the calendar and decline", () => {
     expect(conflict).toContain('testId="conversation-booking-accept-anyway"');
-    expect(conflict).toContain('testId="conversation-booking-conflict-calendar"');
-    expect(conflict).toContain("router.push(bookingClashCalendarHref(startDate, clashFrom))");
+    expect(conflict).toContain('data-testid="conversation-booking-conflict-calendar"');
+    expect(conflict).toContain("href={bookingClashCalendarHref(startDate, clashFrom)}");
     expect(CARD).toContain("setClashFrom(res.clashFrom ?? null)");
     expect(CHAT).toContain("startDate={o.startDate}");
     expect(DASH).toContain("startDate: b.startDate ?? null,");
@@ -178,41 +177,30 @@ describe("conversation card: the clash offers its alternatives", () => {
   });
 });
 
-describe("the clash survives the calendar and a reload (URL memory)", () => {
-  const A = "11111111-1111-4111-8111-111111111111";
-  const B = "22222222-2222-4222-8222-222222222222";
+describe("the calendar opens in a new tab, so the clash stays on screen", () => {
+  const LOCALES = ["da", "de", "en", "et", "lt", "lv", "nl", "no", "pl", "ru", "sv", "uk"];
+  const list = branch(BUTTONS, 'if (state.kind === "conflict")', "\n  return (");
+  const card = branch(CARD, 'if (phase.kind === "conflict")', 'if (phase.kind === "done")');
 
-  it("remembers the offer and its first clashing day, and reads them back", () => {
-    const s = searchWithClash("?view=incoming-pending", A, "2027-01-15");
-    expect(s).toBe(`?view=incoming-pending&clash=${A}%7E2027-01-15`);
-    expect(rememberedClash(s, A)).toEqual({ clashFrom: "2027-01-15" });
-    expect(rememberedClash(s, B)).toBeNull();
-  });
-  it("without a known day it remembers the clash alone; a bad day is dropped", () => {
-    expect(rememberedClash(searchWithClash("", A, null), A)).toEqual({ clashFrom: null });
-    expect(rememberedClash(`?clash=${A}~bad`, A)).toEqual({ clashFrom: null });
-  });
-  it("keeps other offers' clashes and replaces this offer's older one", () => {
-    const both = searchWithClash(searchWithClash("", A, "2027-01-15"), B, null);
-    const again = searchWithClash(both, A, "2027-02-01");
-    expect(rememberedClash(again, A)).toEqual({ clashFrom: "2027-02-01" });
-    expect(rememberedClash(again, B)).toEqual({ clashFrom: null });
-    expect(new URLSearchParams(again).getAll("clash")).toHaveLength(2);
-  });
-  it("accepting or declining forgets only that offer", () => {
-    const both = searchWithClash(searchWithClash("?x=1", A, "2027-01-15"), B, null);
-    const left = searchWithoutClash(both, A);
-    expect(rememberedClash(left, A)).toBeNull();
-    expect(rememberedClash(left, B)).toEqual({ clashFrom: null });
-    expect(searchWithoutClash(searchWithClash("", A, null), A)).toBe("");
-  });
-  it("both doors remember the clash, restore it on load and forget it on an answer", () => {
-    for (const src of [BUTTONS, CARD]) {
-      expect(src).toContain("readClashFromUrl(bookingId)");
-      expect(src).toContain("rememberClashInUrl(bookingId, res.clashFrom");
-      expect(src).toContain("forgetClashInUrl(bookingId);");
+  it("both doors open the calendar in a new tab and say so", () => {
+    for (const src of [list, card]) {
+      expect(src).toContain('target="_blank"');
+      expect(src).toContain('rel="noopener noreferrer"');
+      expect(src).toMatch(/<ExternalLink aria-hidden/);
     }
-    expect(BUTTONS).toMatch(/s\.kind === "idle" \? \{ kind: "conflict", clashFrom: kept\.clashFrom/);
-    expect(CARD).toMatch(/setClashSeen\(true\);\s*setClashFrom\(kept\.clashFrom\);/);
+    expect(list).toContain('<span className="sr-only">{t("clash.opensInNewTab")}</span>');
+    expect(card).toContain('<span className="sr-only">{tClash("opensInNewTab")}</span>');
+    for (const loc of LOCALES) {
+      const label = JSON.parse(read(`messages/${loc}.json`)).bookings?.clash?.opensInNewTab;
+      expect(typeof label === "string" && label.trim() !== "", loc).toBe(true);
+    }
+  });
+
+  it("the clash is not kept in the URL: no booking id or date is written to the address bar", () => {
+    for (const src of [BUTTONS, CARD]) {
+      expect(src).not.toContain("clash-memory");
+      expect(src).not.toContain("history.replaceState");
+      expect(src).not.toContain("router.push(bookingClashCalendarHref");
+    }
   });
 });

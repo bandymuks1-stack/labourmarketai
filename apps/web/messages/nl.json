@@ -9797,6 +9797,7 @@
     },
     "clash": {
       "acceptAnyway": "Ik weet dat het overlapt — toch accepteren",
+      "opensInNewTab": "(opent in een nieuw tabblad)",
       "stillStands": "Accepteren heft de overlap niet op. Beide boekingen houden hun data, het conflict blijft zichtbaar in uw agenda, en uw keuze wordt vastgelegd.",
       "acknowledged": "Geaccepteerd met een bekende overlap. {count} bestaande boeking(en) overlappen nog steeds — er is niets geannuleerd of verborgen, en uw keuze staat geregistreerd.",
       "notRecordable": "Deze data overlappen met een boeking die u al heeft geaccepteerd en die overlap kan nog niet worden vastgelegd, dus u kunt dit aanbod weigeren of het open laten zodat het bedrijf de data kan wijzigen."
