@@ -390,14 +390,37 @@ describe("a throttled answer turns the pending record into a sent one", () => {
     expect(sentAtFor(T0, 60, 90)).toBe(T0);
   });
 
-  it("both signup throttle branches remember the send with the named wait", () => {
+  it("the resend throttle (same address, same return path) remembers the send with the named wait", () => {
     const signup = readFileSync(resolve(__dirname, "../../components/app/signup-form.tsx"), "utf8");
     expect(signup).toMatch(
       /rememberSend\("signup", mailAddress\(address\), RESEND_COOLDOWN_SECONDS, info\.retryAfterSeconds\);\s*setResendState\("idle"\);\s*setCooldown\(info\.retryAfterSeconds\)/,
     );
-    expect(signup).toMatch(
-      /if \(throttled\) \{[\s\S]{0,250}rememberSend\("signup", mailAddress\(address\), RESEND_COOLDOWN_SECONDS, throttled\.cooldownSeconds\);\s*setStatus\(throttled\.kind\)/,
+  });
+
+  it("a throttled SIGNUP claims no send for its own return path (the earlier mail may carry another one)", () => {
+    const signup = readFileSync(resolve(__dirname, "../../components/app/signup-form.tsx"), "utf8");
+    const branch = signup.match(/if \(throttled\) \{[\s\S]*?return;\s*\}/)?.[0] ?? "";
+    expect(branch).toMatch(
+      /clearPendingSend\("signup", mailAddress\(address\), pendingAt\);\s*setStatus\("error"\);\s*setError\(t\("throttled_body"\)\);\s*setErrorKind\(throttled\.kind\);\s*setCooldown\(throttled\.cooldownSeconds\);/,
     );
+    expect(branch).not.toMatch(/rememberSend|check_email/);
+    // The server's wait is shown with the throttle message.
+    expect(signup).toMatch(/errorKind === "throttled" && \([\s\S]{0,500}t\("resend_wait", \{ seconds: cooldown \}\)/);
+  });
+
+  it("a throttled signup leaves no record for the new return path", async () => {
+    installStorage();
+    const plain = signupGuardAddress("a@b.co", null);
+    const authorize = signupGuardAddress("a@b.co", "/lt/assistant/authorize?x=1");
+    // The earlier mail (another browser) carried the plain return path; this
+    // submit claims the authorization one, and the server throttles it.
+    const claimed = await claimRecentSend("signup", authorize, 60);
+    expect(claimed.kind).toBe("claimed");
+    if (claimed.kind !== "claimed") return;
+    clearPendingSend("signup", authorize, claimed.pendingAt);
+    expect(readRecentSend("signup", authorize, 60)).toBe(0);
+    expect(readRecentSend("signup", plain, 60)).toBe(0);
+    expect(window.localStorage.getItem("lm.auth.mail-sent.v1.signup")).toBeNull();
   });
 });
 
@@ -694,13 +717,17 @@ describe("recovery: one verifier per browser, so a send to B forgets A's record"
     expect(readRecentSend("recovery", "b@b.co", 60)).toBe(60);
   });
 
-  it("the same address keeps its own record, and the other flow is untouched", () => {
+  it("the same address keeps its own record; the other flow's records go too (one verifier)", () => {
     installStorage();
     rememberSend("recovery", "b@b.co", 60);
     rememberSend("signup", "a@b.co", 60);
+    rememberSend("signup", "b@b.co", 60);
     forgetOtherAddresses("recovery", "B@b.co ");
     expect(readRecentSend("recovery", "b@b.co", 60)).toBe(60);
-    expect(readRecentSend("signup", "a@b.co", 60)).toBe(60);
+    expect(readRecentSend("signup", "a@b.co", 60)).toBe(0);
+    // Even the same address in the other flow: its link used the verifier too.
+    expect(readRecentSend("signup", "b@b.co", 60)).toBe(0);
+    expect(window.localStorage.getItem("lm.auth.mail-sent.v1.signup")).toBeNull();
   });
 
   it("the claim before every recovery request forgets other addresses, then marks pending", async () => {
@@ -737,11 +764,22 @@ describe("signup: one verifier per browser, so a send to B forgets A's record (C
     await expect(claimRecentSend("signup", "a@b.co", 60)).resolves.toMatchObject({ kind: "claimed" });
   });
 
-  it("the recovery flow's records are untouched by a signup claim", async () => {
+  it("recovery A, then signup B: A's recovery record is gone (the verifier is one across flows)", async () => {
     installStorage();
     rememberSend("recovery", "a@b.co", 60);
-    await claimRecentSend("signup", "b@b.co", 60);
-    expect(readRecentSend("recovery", "a@b.co", 60)).toBe(60);
+    vi.setSystemTime(T0 + 5_000);
+    const claimed = await claimRecentSend("signup", "b@b.co", 60);
+    expect(claimed.kind).toBe("claimed");
+    expect(readRecentSend("recovery", "a@b.co", 60)).toBe(0);
+    expect(window.localStorage.getItem("lm.auth.mail-sent.v1.recovery")).toBeNull();
+    await expect(claimRecentSend("recovery", "a@b.co", 60)).resolves.toMatchObject({ kind: "claimed" });
+  });
+
+  it("signup A, then recovery B: A's signup record is gone too", async () => {
+    installStorage();
+    rememberSend("signup", "a@b.co", 60);
+    await claimRecentSend("recovery", "b@b.co", 60);
+    expect(readRecentSend("signup", "a@b.co", 60)).toBe(0);
   });
 });
 

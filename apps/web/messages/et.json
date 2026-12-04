@@ -567,7 +567,8 @@
       "check_email_body_unresolved": "Kui link saadeti, on see teie postkastis. Võite saata uue.",
       "resend_label": "Saada link uuesti",
       "resend_sent": "Uuesti saadetud. Kontrolli postkasti ja rämpsposti kausta.",
-      "resend_wait": "Uut linki saad küsida {seconds} s pärast."
+      "resend_wait": "Uut linki saad küsida {seconds} s pärast.",
+      "throttled_body": "Sellele aadressile saadeti äsja juba link, võib-olla teise järgmise sammu jaoks. Vaata oma postkasti."
     }
   },
   "common": {

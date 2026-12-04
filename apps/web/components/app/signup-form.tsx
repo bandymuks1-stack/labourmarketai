@@ -149,7 +149,7 @@ export function SignupForm({
   // When a returning user lands on /signup by mistake, Supabase returns
   // `user_already_exists`. We surface a one-click "Login instead" CTA
   // next to the error so they aren't stuck reading body text.
-  const [errorKind, setErrorKind] = useState<"generic" | "alreadyRegistered">(
+  const [errorKind, setErrorKind] = useState<"generic" | "alreadyRegistered" | "throttled">(
     "generic",
   );
   // The normal production state today: Supabase withholds the session while
@@ -494,15 +494,17 @@ export function SignupForm({
       console.error("[signup] signUp failed:", e);
       const info = mapAuthError(e);
       // The auth server throttles PER ADDRESS only after it mailed this
-      // address under a minute ago (a second tap, a retry after a slow
-      // answer, the same person in a second tab). The link is in the inbox:
-      // say so, with the wait, instead of "too many attempts".
+      // address under a minute ago. That mail may carry ANOTHER return path
+      // (a plain signup before an assistant's authorization, or another
+      // browser), so nothing was sent for THIS one: no record is kept for it
+      // and no "sent" screen is shown. The form says a link went out moments
+      // ago, with the server's wait.
       const throttled = signupThrottleOutcome(info);
       if (throttled) {
-        // The earlier mail is in the inbox: the pending record becomes a sent
-        // one with the server's wait, so a reload shows it instead of asking.
-        rememberSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, throttled.cooldownSeconds);
-        setStatus(throttled.kind);
+        clearPendingSend("signup", mailAddress(address), pendingAt);
+        setStatus("error");
+        setError(t("throttled_body"));
+        setErrorKind(throttled.kind);
         setCooldown(throttled.cooldownSeconds);
         return;
       }
@@ -766,6 +768,19 @@ export function SignupForm({
         // text so the user isn't stuck searching for the footer link.
         <div className="flex flex-col gap-2" role="alert">
           <p className="text-xs text-state-danger">{error}</p>
+          {errorKind === "throttled" && (
+            <>
+              <ResendWaitAnnouncer
+                cooldown={cooldown}
+                waitText={(seconds) => t("resend_wait", { seconds })}
+              />
+              {cooldown > 0 && (
+                <p aria-hidden="true" className="text-xs text-text-muted" data-testid="signup-throttled-wait">
+                  {t("resend_wait", { seconds: cooldown })}
+                </p>
+              )}
+            </>
+          )}
           {errorKind === "alreadyRegistered" && (
             <Link
               data-testid="signup-login-instead"

@@ -567,7 +567,8 @@
       "check_email_body_unresolved": "Ja saite tika nosūtīta, tā ir jūsu iesūtnē. Varat nosūtīt vēl vienu.",
       "resend_label": "Sūtīt saiti vēlreiz",
       "resend_sent": "Nosūtīts vēlreiz. Pārbaudiet iesūtni un mēstuļu mapi.",
-      "resend_wait": "Jaunu saiti varēsiet pieprasīt pēc {seconds} s."
+      "resend_wait": "Jaunu saiti varēsiet pieprasīt pēc {seconds} s.",
+      "throttled_body": "Uz šo adresi tikko jau tika nosūtīta saite, iespējams, citam nākamajam solim. Pārbaudiet savu pastkastīti."
     }
   },
   "common": {

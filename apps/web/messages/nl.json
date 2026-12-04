@@ -4352,6 +4352,7 @@
       "resend_label": "Link opnieuw sturen",
       "resend_sent": "Opnieuw verstuurd. Controleer uw inbox en spammap.",
       "resend_wait": "U kunt over {seconds} s een nieuwe link aanvragen.",
+      "throttled_body": "Er is zojuist al een link naar dit adres gestuurd, mogelijk voor een andere volgende stap. Controleer uw inbox.",
       "invited_email_note": "Dit is het adres waarnaar uw uitnodiging is gestuurd.",
       "show_password": "Wachtwoord tonen"
     },

@@ -4352,6 +4352,7 @@
       "resend_label": "Wyślij link ponownie",
       "resend_sent": "Wysłano ponownie. Proszę sprawdzić skrzynkę odbiorczą i folder spam.",
       "resend_wait": "O nowy link można poprosić za {seconds} s.",
+      "throttled_body": "Na ten adres przed chwilą wysłano już link, być może do innego kolejnego kroku. Sprawdź skrzynkę odbiorczą.",
       "invited_email_note": "To adres, na który wysłano zaproszenie.",
       "show_password": "Pokaż hasło"
     },

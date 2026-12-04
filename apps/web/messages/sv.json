@@ -4352,6 +4352,7 @@
       "resend_label": "Skicka länken igen",
       "resend_sent": "Skickat igen. Kontrollera inkorgen och skräppostmappen.",
       "resend_wait": "Du kan begära en ny länk om {seconds} s.",
+      "throttled_body": "En länk skickades nyss redan till den här adressen, kanske för ett annat nästa steg. Kolla din inkorg.",
       "invited_email_note": "Det här är adressen som din inbjudan skickades till.",
       "show_password": "Visa lösenord"
     },

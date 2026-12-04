@@ -203,15 +203,17 @@ export function forgotPasswordOutcome(
 
 /**
  * Sign-up refused by the PER-ADDRESS throttle (the server named the wait): a
- * confirmation mail went to this address under a minute ago, so the person is
- * sent to the check-your-email screen with that wait as the resend cooldown.
- * Any other refusal is not a throttle and returns null.
+ * mail went to this address under a minute ago, but not necessarily from this
+ * submit's destination (another return path, another browser), so the form
+ * does NOT claim it sent a link for this one. It says a link went out moments
+ * ago and shows the server's wait. Any other refusal is not a throttle and
+ * returns null.
  */
 export function signupThrottleOutcome(
   info: AuthErrorInfo,
-): { kind: "check_email"; cooldownSeconds: number } | null {
+): { kind: "throttled"; cooldownSeconds: number } | null {
   if (info.key === "rateLimited" && info.retryAfterSeconds) {
-    return { kind: "check_email", cooldownSeconds: info.retryAfterSeconds };
+    return { kind: "throttled", cooldownSeconds: info.retryAfterSeconds };
   }
   return null;
 }

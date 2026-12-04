@@ -161,13 +161,13 @@ describe("mapAuthError", () => {
     expect(forgotPasswordOutcome(mapAuthError({ message: "kaboom" }))).toEqual({ kind: "error", key: "generic" });
   });
 
-  it("sign-up: the per-address throttle switches to check-your-email with the server's wait", () => {
+  it("sign-up: the per-address throttle is a throttle with the server's wait, not a send", () => {
     const perAddress = mapAuthError({
       code: "over_email_send_rate_limit",
       status: 429,
       message: "For security purposes, you can only request this after 42 seconds.",
     });
-    expect(signupThrottleOutcome(perAddress)).toEqual({ kind: "check_email", cooldownSeconds: 42 });
+    expect(signupThrottleOutcome(perAddress)).toEqual({ kind: "throttled", cooldownSeconds: 42 });
     // The project-wide limit sent nothing: it stays an error.
     expect(signupThrottleOutcome(mapAuthError({ code: "over_email_send_rate_limit", message: "email rate limit exceeded" }))).toBeNull();
     expect(signupThrottleOutcome(mapAuthError({ code: "user_already_exists" }))).toBeNull();

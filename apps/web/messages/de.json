@@ -4352,6 +4352,7 @@
       "resend_label": "Link erneut senden",
       "resend_sent": "Erneut gesendet. Prüfen Sie Posteingang und Spam-Ordner.",
       "resend_wait": "In {seconds} s können Sie einen neuen Link anfordern.",
+      "throttled_body": "An diese Adresse wurde gerade bereits ein Link gesendet, möglicherweise für einen anderen nächsten Schritt. Prüfen Sie Ihr Postfach.",
       "invited_email_note": "Das ist die Adresse, an die Ihre Einladung gesendet wurde.",
       "show_password": "Passwort anzeigen"
     },

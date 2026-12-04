@@ -96,11 +96,12 @@ export const TYPED_MATCH_MIN_CHARS = 3;
 /** The domain's own answer to "which ONE row are these words exactly the name
  *  of", beyond the visible label: a name in another language or a documented
  *  alias (countries: `exactCountryOption`). Null when the words are no row's
- *  exact name. */
+ *  exact name; "ambiguous" when the domain knows they name several rows
+ *  (whatever the visible labels say), so no row is taken on a tap away. */
 export type DarkListboxExactMatch = (
   options: readonly DarkListboxOption[],
   query: string,
-) => DarkListboxOption | null;
+) => DarkListboxOption | "ambiguous" | null;
 
 export function typedChoice(
   options: readonly DarkListboxOption[],
@@ -122,8 +123,11 @@ export function typedChoice(
   // words name: when another visible row carries the same words as whole
   // words of its name (in English, "Congo" is an alias of Congo - Brazzaville
   // and also the name in Congo - Kinshasa), the words name two countries and
-  // no guess is made (Codex P2 on #3997).
+  // no guess is made (Codex P2 on #3997). The domain answers that from ALL
+  // its names, not the visible labels ("ambiguous"): in Lithuanian only one
+  // label contains "Congo", and that one row is still no answer.
   const named = exactMatch?.(options, q);
+  if (named === "ambiguous") return null;
   if (named && !named.disabled && hits.some((o) => o.value === named.value)) {
     const shared = hits.some((o) => o.value !== named.value && hasWholeWords(foldLabel(o.label), key));
     return shared ? null : named;

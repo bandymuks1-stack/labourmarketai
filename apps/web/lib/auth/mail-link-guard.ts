@@ -383,8 +383,8 @@ export async function withSendLock<T>(fn: () => T | Promise<T>): Promise<T> {
 }
 
 /** A send this tab may make now: its pending record is written (`pendingAt`,
- *  null when storage is unavailable), and the records of OTHER addresses of
- *  the flow are dropped (`forgetOtherAddresses`). */
+ *  null when storage is unavailable), and every other record of both flows is
+ *  dropped (`forgetOtherAddresses`). */
 export type ClaimedSend = { kind: "claimed"; pendingAt: number | null };
 
 /**
@@ -395,10 +395,10 @@ export type ClaimedSend = { kind: "claimed"; pendingAt: number | null };
  * request. With `claimUnresolved` an `unresolved` record is claimed too (the
  * person pressed "send again" for exactly that case).
  *
- * The request replaces the one verifier this browser keeps for the flow, so a
- * link mailed from here to ANOTHER address no longer works here: those
- * records are dropped before the mark, so retrying such an address sends a
- * fresh link instead of showing a wait for a dead one.
+ * The request replaces the one verifier this browser keeps for every flow, so
+ * any other link mailed from here (another address, or the other flow) no
+ * longer works here: those records are dropped before the mark, so retrying
+ * such an address sends a fresh link instead of showing a wait for a dead one.
  */
 export async function claimRecentSend(
   flow: MailFlow,
@@ -558,19 +558,25 @@ export function clearPendingSend(flow: MailFlow, address: string, at: number | n
 }
 
 /**
- * A request for `address` is about to go out. The auth library keeps ONE
- * verifier per browser, so that request makes every earlier link of this flow
- * mailed from here to ANOTHER address unusable here: their records are
- * dropped, so retrying such an address sends a fresh link (one more mail)
- * instead of pointing at a dead one. The record for `address` itself is kept.
+ * A request for `address` in `flow` is about to go out. The auth library keeps
+ * ONE code verifier per browser, shared by signup, resend AND password
+ * recovery, so that request makes every earlier link mailed from here unusable
+ * here, whichever flow sent it and whichever address it went to. Every other
+ * record of BOTH flows is dropped, so retrying such an address sends a fresh
+ * link (one more mail) instead of pointing at a dead one. Only the record for
+ * `address` in `flow` itself is kept.
  */
 export function forgetOtherAddresses(flow: MailFlow, address: string): void {
   try {
     const store = storage();
     if (!store) return;
     const key = mailAddressKey(flow, address);
-    const kept = (parseRecords(store.getItem(SENT_KEY_PREFIX + flow)) ?? []).filter((r) => r.k === key);
-    putRecords(store, flow, kept.length ? serializeRecords(kept) : null);
+    for (const f of FLOWS) {
+      const raw = store.getItem(SENT_KEY_PREFIX + f);
+      const kept = f === flow ? (parseRecords(raw) ?? []).filter((r) => r.k === key) : [];
+      const next = kept.length ? serializeRecords(kept) : null;
+      if (next !== raw) putRecords(store, f, next);
+    }
   } catch {
     // Nothing to do.
   }

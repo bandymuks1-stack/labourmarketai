@@ -4347,6 +4347,7 @@
       "resend_label": "Send linket igen",
       "resend_sent": "Sendt igen. Tjek din indbakke og spammappe.",
       "resend_wait": "Du kan bede om et nyt link om {seconds} s.",
+      "throttled_body": "Der blev for et øjeblik siden allerede sendt et link til denne adresse, muligvis til et andet næste trin. Tjek din indbakke.",
       "invited_email_note": "Det er den adresse, din invitation blev sendt til.",
       "show_password": "Vis adgangskode"
     },
