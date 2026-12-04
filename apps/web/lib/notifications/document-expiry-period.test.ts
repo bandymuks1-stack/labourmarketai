@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
@@ -25,6 +26,28 @@ import {
  * period it already announced.
  */
 describe("document expiry dedupe key", () => {
+  beforeEach(() => {
+    vi.stubEnv("CONVERSATION_TOKEN_SECRET", "a".repeat(64));
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("the period tag is keyed: without the server key it cannot be recomputed from the entity id and day", () => {
+    const keyed = dedupePeriodTag("d1", "2027-03-31");
+    const plain = `p${createHash("sha256").update("d1|2027-03-31").digest("hex").slice(0, 12)}`;
+    expect(keyed).not.toBe(plain);
+    vi.stubEnv("CONVERSATION_TOKEN_SECRET", "b".repeat(64));
+    expect(dedupePeriodTag("d1", "2027-03-31")).not.toBe(keyed);
+  });
+
+  it("no usable server key → no period key (nothing is written under an unkeyed tag)", () => {
+    vi.stubEnv("CONVERSATION_TOKEN_SECRET", "");
+    expect(dedupePeriodTag("d1", "2027-03-31")).toBeNull();
+    expect(notificationDedupeKey("document_expiring", "d1", "2027-03-31")).toBeNull();
+    expect(notificationDedupeKey("document_expiring", "d1")).toBe("document_expiring:d1");
+  });
+
   it("names the validity period", () => {
     expect(notificationDedupeKey("document_expiring", "d1", "2027-03-31")).toBe(
       `document_expiring:d1:${dedupePeriodTag("d1", "2027-03-31")}`,
