@@ -41,6 +41,7 @@ import type {
   ReadinessScope,
 } from "./types";
 import { getCountryReadinessOrNull } from "./index";
+import { foldText } from "@/lib/structuring/normalize";
 
 /** One matrix row as it travels. Field names are the agent's input schema. */
 export interface CountryReadingRecord {
@@ -185,17 +186,11 @@ export function introducesNumbers(
 //   2. the step introduces no obligation, deadline or sanction word that the
 //      row's statement and source title do not already use.
 
-/** Lower-case, diacritics and apostrophes removed, so "Frist"/"frist",
- *  "privalomas"/"privalomąs" and "обов'язок"/"обовязок" compare equal. */
+/** Folded with the one shared `foldText` (lower case, diacritics removed) and
+ *  apostrophes dropped, so "Frist"/"frist", "privalomas"/"privalomąs" and
+ *  "обов'язок"/"обовязок" compare equal. */
 function normalizeWords(text: string): string[] {
-  return (
-    text
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/\p{M}/gu, "")
-      .replace(/['’ʼ]/g, "")
-      .match(/\p{L}+/gu) ?? []
-  );
+  return foldText(text).replace(/['’ʼ]/g, "").match(/\p{L}+/gu) ?? [];
 }
 
 /** Function words of the 12 UI languages: never a content term. */
