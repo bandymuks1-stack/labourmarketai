@@ -530,6 +530,8 @@ export function notificationDedupeKey(
  *  migration), as distinct from broken — the same set seen.ts documents. */
 const FEATURE_ABSENT_CODES = new Set(["42P01", "42883", "PGRST202", "PGRST205"]);
 const UNIQUE_VIOLATION = "23505";
+/** The `notification_events_dedupe` unique constraint: one event per recipient and key. */
+const NOTIFICATION_DEDUPE_CONFLICT = "recipient_profile_id,dedupe_key";
 
 /**
  * `42501 insufficient_privilege`: the store EXISTS but the writer role holds
@@ -595,15 +597,28 @@ export async function emitNotificationEvent(
     return { kind: "write_blocked", code: INSUFFICIENT_PRIVILEGE };
   }
   try {
-    const { error } = await admin.from("notification_events").insert({
-      recipient_profile_id: input.recipientProfileId,
-      event_type: input.eventType,
-      entity_type: input.entityType,
-      entity_id: input.entityId,
-      dedupe_key: notificationDedupeKey(input.eventType, input.entityId),
-      metadata: sanitizeMetadata(input.metadata),
-    } as never);
-    if (!error) return { kind: "written" };
+    // ON CONFLICT DO NOTHING on the dedupe key: a repeated emit of the same fact is the
+    // expected no-op, not an error. A plain insert answered it with 23505 / HTTP 409 and an
+    // ERROR line in the database log on every repeat. The returned row tells the two apart:
+    // one row = written, no row = it already existed.
+    const { data, error } = await admin
+      .from("notification_events")
+      .upsert(
+        {
+          recipient_profile_id: input.recipientProfileId,
+          event_type: input.eventType,
+          entity_type: input.entityType,
+          entity_id: input.entityId,
+          dedupe_key: notificationDedupeKey(input.eventType, input.entityId),
+          metadata: sanitizeMetadata(input.metadata),
+        } as never,
+        { onConflict: NOTIFICATION_DEDUPE_CONFLICT, ignoreDuplicates: true },
+      )
+      .select("id");
+    if (!error) {
+      return Array.isArray(data) && data.length === 0 ? { kind: "duplicate" } : { kind: "written" };
+    }
+    // Not expected with DO NOTHING; kept so a 23505 can never read as a failure.
     if (error.code === UNIQUE_VIOLATION) return { kind: "duplicate" };
     if (error.code && FEATURE_ABSENT_CODES.has(error.code)) {
       return { kind: "feature_unavailable" };
