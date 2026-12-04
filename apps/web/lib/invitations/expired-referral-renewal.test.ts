@@ -555,9 +555,10 @@ describe("P6.1 — opened (render) and started (human press) are separate", () =
 
   it("M2: the expired partner page and the result page show Sign in for every visitor", () => {
     const page = read("apps/web/app/[locale]/invite/[token]/page.tsx");
-    expect(page).toMatch(/\{renewable \? \(\s+<Link\s+href="\/auth\/login"[\s\S]*?data-testid="invite-closed-signin"/);
+    // Both sign-ins come back to THIS link (registration continuity review P1).
+    expect(page).toMatch(/\{renewable \? \(\s+<Link\s+href=\{signInHref\}[\s\S]*?data-testid="invite-closed-signin"/);
     const branch = page.slice(page.indexOf('notice === "renew_requested"'), page.indexOf("readPublicInvitationPreview(token)"));
-    expect(branch).toMatch(/href="\/auth\/login"[\s\S]*data-testid="invite-renew-signin"/);
+    expect(branch).toMatch(/href=\{signInHref\}[\s\S]*data-testid="invite-renew-signin"/);
   });
 
   it("the expired partner page offers the renewal; the result page reads nothing", () => {

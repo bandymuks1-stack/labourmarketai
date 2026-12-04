@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 vi.mock("server-only", () => ({}));
 
-const { acceptByToken, acceptById, listMine, preview, decision, record, funnel } = vi.hoisted(() => ({
+const { acceptByToken, acceptById, listMine, preview, decision, record, funnel, rpc } = vi.hoisted(() => ({
+  rpc: vi.fn(),
   record: vi.fn(),
   acceptByToken: vi.fn(),
   acceptById: vi.fn(),
@@ -28,6 +29,9 @@ vi.mock("@/lib/invitations/public-preview", () => ({
 vi.mock("@/lib/invitations/my-decision", () => ({
   readMyInvitationDecision: () => decision(),
   readMyInvitationRecord: () => record(),
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({ rpc: (...a: unknown[]) => rpc(...a) }),
 }));
 vi.mock("@/lib/telemetry/server-funnel", () => ({
   emitServerFunnelEvent: (...a: unknown[]) => funnel(...a),
@@ -62,7 +66,7 @@ function mine(
 }
 
 beforeEach(() => {
-  for (const m of [acceptByToken, acceptById, listMine, preview, decision, record, funnel]) m.mockReset();
+  for (const m of [acceptByToken, acceptById, listMine, preview, decision, record, funnel, rpc]) m.mockReset();
   decision.mockResolvedValue(null);
 });
 
@@ -234,16 +238,16 @@ describe("a LAPSED link accepts only its OWN invitation, never another one (revi
     });
   }
 
-  it("the link's own invitation, still listed (registered in time), is accepted by id", async () => {
+  it("the link's own invitation, registered in time, is asked for BY ID and accepted by id", async () => {
     lapsedPreview();
     record.mockResolvedValue({ decision: null, invitationId: "own" });
-    mine([
-      { id: "other", invitationType: "join_platform", externalSourceSlug: "partner-b" },
-      { id: "own", invitationType: "join_platform", externalSourceSlug: "nonstop" },
-    ]);
+    rpc.mockResolvedValue({ data: true, error: null });
     acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
     const invited = await resolveInvitedWorkerContext(NEXT);
-    expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: "own" });
+    expect(rpc).toHaveBeenCalledWith("invitation_registered_in_time_v1", { p_invitation_id: "own" });
+    // Never searched for in the capped list (review P2).
+    expect(listMine).not.toHaveBeenCalled();
+    expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: "own", workerImplied: true });
     await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" });
     expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "own" }));
     expect(acceptByToken).not.toHaveBeenCalled();
@@ -252,7 +256,8 @@ describe("a LAPSED link accepts only its OWN invitation, never another one (revi
   it("partner A's lapsed link with partner B's live referral: nothing is accepted, B is not substituted", async () => {
     lapsedPreview();
     record.mockResolvedValue({ decision: null, invitationId: "own-a" });
-    // A is not listed (not registered in time); B is live and alone.
+    // A is not registered in time; B is live and alone on the list.
+    rpc.mockResolvedValue({ data: false, error: null });
     mine([{ id: "live-b", invitationType: "join_platform", externalSourceSlug: "partner-b" }]);
     const invited = await resolveInvitedWorkerContext(NEXT);
     expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: null, workerImplied: false });
@@ -261,11 +266,39 @@ describe("a LAPSED link accepts only its OWN invitation, never another one (revi
     expect(acceptByToken).not.toHaveBeenCalled();
   });
 
-  it("a link the caller is not the addressee of (no id) accepts nothing and reads no list", async () => {
+  it("an unreadable rule revives nothing", async () => {
+    lapsedPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "own" });
+    rpc.mockResolvedValue({ data: null, error: { code: "42883" } });
+    const invited = await resolveInvitedWorkerContext(NEXT);
+    expect(invited).toMatchObject({ addressedInvitationId: null, workerImplied: false });
+  });
+
+  it("a link the caller is not the addressee of (no id) accepts nothing and asks nothing", async () => {
     lapsedPreview();
     record.mockResolvedValue({ decision: null, invitationId: null });
     const invited = await resolveInvitedWorkerContext(NEXT);
     expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: null, workerImplied: false });
     expect(listMine).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("an organization link the caller ACCEPTED before it expired keeps its worker context (review P1)", async () => {
+    preview.mockResolvedValue({
+      kind: "ok",
+      preview: {
+        invitationType: "join_organization",
+        externalSourceSlug: null,
+        organizationName: "Acme",
+        status: "expired",
+        expiresAt: "2026-11-01T00:00:00Z",
+      },
+    });
+    record.mockResolvedValue({ decision: "accepted", invitationId: "org-inv" });
+    const invited = await resolveInvitedWorkerContext(NEXT);
+    // Not treated as lapsed: the token context stays, and the role picker
+    // (which could create a second company) is skipped.
+    expect(invited).toMatchObject({ inviteToken: TOKEN, workerImplied: true });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

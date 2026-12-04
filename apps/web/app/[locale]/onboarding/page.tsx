@@ -22,7 +22,7 @@ import {
   tokenInvitationLapsed,
 } from "@/lib/invitations/model";
 import { resolveInvitedWorkerContext } from "@/lib/onboarding/invited-worker-context";
-import { readMyInvitationDecision } from "@/lib/invitations/my-decision";
+import { readMyInvitationRecord } from "@/lib/invitations/my-decision";
 import { readDeclaredOnboardingProfessions } from "@/lib/invitations/my-referral-context";
 import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
 import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
@@ -72,19 +72,27 @@ export default async function OnboardingPage({
   let inviteToken = inviteTokenFromNextPath(safeNext);
   let tokenLapsed = false;
   let impliedWorker = false;
+  // WHICH invitation's declared trades onboarding offers: the link's own when
+  // the person came through a link (never another referral's), the addressed
+  // one otherwise; null = unknown, and then none are offered.
+  let tradesInvitationId: string | null = null;
   // Finishing onboarding ALSO accepts the invitation (the wizard's finish), so
   // a staff invitation of a named organization shows the review sentence right
   // above that button (owner decision 1).
   let invitationReviewNotice: string | null = null;
   if (inviteToken) {
-    const [preview, myDecision] = await Promise.all([
+    const [preview, record] = await Promise.all([
       readPublicInvitationPreview(inviteToken, { emitOpened: false }),
-      readMyInvitationDecision(inviteToken),
+      readMyInvitationRecord(inviteToken),
     ]);
+    const myDecision = record?.decision ?? null;
+    tradesInvitationId = record?.invitationId ?? null;
     // A LAPSED LINK is not tried (the token door would only mark it expired):
     // only THAT invitation may still count, decided below exactly as
-    // resolveInvitedWorkerContext decides it for completeOnboarding.
-    if (preview.kind === "ok" && tokenInvitationLapsed(preview.preview)) {
+    // resolveInvitedWorkerContext decides it for completeOnboarding. A link
+    // the caller already accepted is not lapsed for them (it keeps its token
+    // context, as resolveInvitedWorkerContext keeps it).
+    if (myDecision !== "accepted" && preview.kind === "ok" && tokenInvitationLapsed(preview.preview)) {
       inviteToken = null;
       tokenLapsed = true;
     }
@@ -135,13 +143,16 @@ export default async function OnboardingPage({
     const invited = await resolveInvitedWorkerContext(tokenLapsed ? safeNext : null);
     impliedWorker = invited.workerImplied;
     addressedInvitationId = invited.addressedInvitationId;
+    if (!tokenLapsed) tradesInvitationId = addressedInvitationId;
   }
 
   // The trades a partner declared about this invited worker, pre-filled for
   // them to edit (Nonstop referral P2). Only for a worker the invitation
   // already implies, and from THAT invitation when it is known; never for
   // anyone else.
-  const declaredProfessions = impliedWorker ? await readDeclaredOnboardingProfessions(addressedInvitationId) : [];
+  // An unknown invitation offers none (never the newest referral's).
+  const declaredProfessions =
+    impliedWorker && tradesInvitationId ? await readDeclaredOnboardingProfessions(tradesInvitationId) : [];
 
   const supabase = await createClient();
   // ONE `profiles` read per request. This used to be its own SELECT; it is now

@@ -65,10 +65,21 @@ function onboardingDraftStore(accountKey: string | null): { store: Storage; key:
     ? { store: window.localStorage, key: `${ONBOARDING_DRAFT_KEY}:${accountKey}` }
     : { store: window.sessionStorage, key: ONBOARDING_DRAFT_KEY };
 }
+/** THE TAB DRAFT FROM BEFORE THE PER-ACCOUNT KEY, moved once: a person who
+ *  was mid-onboarding when this shipped keeps their place. Read from this
+ *  tab's sessionStorage only when the account has no draft of its own yet,
+ *  written under the account key, then removed from the tab. */
+function adoptLegacyTabDraft(store: Storage, key: string): string | null {
+  const legacy = window.sessionStorage.getItem(ONBOARDING_DRAFT_KEY);
+  if (!legacy) return null;
+  store.setItem(key, legacy);
+  window.sessionStorage.removeItem(ONBOARDING_DRAFT_KEY);
+  return legacy;
+}
 function readOnboardingDraft(accountKey: string | null): OnboardingDraft | null {
   try {
     const { store, key } = onboardingDraftStore(accountKey);
-    const raw = store.getItem(key);
+    const raw = store.getItem(key) ?? (accountKey ? adoptLegacyTabDraft(store, key) : null);
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<OnboardingDraft>;
     if (!Array.isArray(d.intents) || (d.step !== 1 && d.step !== 2)) return null;
@@ -76,8 +87,10 @@ function readOnboardingDraft(accountKey: string | null): OnboardingDraft | null 
       step: d.step,
       intents: d.intents.filter((i): i is string => typeof i === "string").slice(0, 12),
       country: typeof d.country === "string" ? d.country.slice(0, 8) : "",
+      // Every catalogue profession the person picked (no count cap: the
+      // catalogue itself bounds it), each once, in their order.
       professions: Array.isArray(d.professions)
-        ? d.professions.filter((p): p is string => typeof p === "string" && PROFESSION_SLUGS.includes(p)).slice(0, 12)
+        ? [...new Set(d.professions.filter((p): p is string => typeof p === "string" && PROFESSION_SLUGS.includes(p)))]
         : null,
     };
   } catch {

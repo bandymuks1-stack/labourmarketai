@@ -10,10 +10,11 @@ import {
 } from "@/lib/invitations/model";
 import { acceptInvitationAction, acceptInvitationByIdAction } from "@/lib/invitations/actions";
 import { listInvitationsForMe } from "@/lib/invitations/network";
-import { readMyInvitationDecision, readMyInvitationRecord } from "@/lib/invitations/my-decision";
+import { readMyInvitationRecord } from "@/lib/invitations/my-decision";
 import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * WHO THIS INVITED PERSON IS, decided ON THE SERVER from verifiable data only
@@ -50,18 +51,22 @@ export async function resolveInvitedWorkerContext(
 ): Promise<InvitedWorkerContext> {
   const inviteToken = inviteTokenFromNextPath(nextPath);
   if (inviteToken) {
-    const [preview, myDecision] = await Promise.all([
+    const [preview, record] = await Promise.all([
       readPublicInvitationPreview(inviteToken, { emitOpened: false }),
-      readMyInvitationDecision(inviteToken),
+      readMyInvitationRecord(inviteToken),
     ]);
+    const myDecision = record?.decision ?? null;
     // A LAPSED LINK (2026-12-04): the token door would only mark it expired.
     // ONLY THAT invitation may still be accepted, by id, when it is one the
-    // person registered for in time (the database lists a lapsed row only
-    // then: invitation_registered_in_time_v1). Another invitation is never
-    // substituted for an explicit link; otherwise nothing is accepted and the
-    // link's own page shows it expired.
-    if (preview.kind === "ok" && tokenInvitationLapsed(preview.preview)) {
-      return resolveLapsedTokenInvitation(inviteToken, preview.preview);
+    // person registered for in time (invitation_registered_in_time_v1).
+    // Another invitation is never substituted for an explicit link; otherwise
+    // nothing is accepted and the link's own page shows it expired.
+    // A link the caller ALREADY ACCEPTED is not lapsed for them (a multi-use
+    // organization link accepted before its date): it keeps its token
+    // context below, so the person still joins as the worker they are and is
+    // never offered a second organization of their own.
+    if (myDecision !== "accepted" && preview.kind === "ok" && tokenInvitationLapsed(preview.preview)) {
+      return resolveLapsedTokenInvitation(record?.invitationId ?? null, preview.preview);
     }
     return {
       inviteToken,
@@ -114,17 +119,23 @@ async function resolveAddressedInvitation(): Promise<InvitedWorkerContext> {
   return addressedContext(mine.status === "ok" ? pickAddressedJoinPlatform(mine.items) : null);
 }
 
-/** A lapsed link: the link's OWN invitation, when the caller's list still
- *  holds it (registered in time), else no invitation at all. */
+/** A lapsed link: the link's OWN invitation (its id, read from the signed-in
+ *  preview, which carries it only for the link's addressee), when the
+ *  database says the caller registered for it in time — asked for THAT id
+ *  directly (`invitation_registered_in_time_v1`), never searched for in a
+ *  capped list. Else no invitation at all. */
 async function resolveLapsedTokenInvitation(
-  token: string,
+  ownId: string | null,
   preview: { readonly invitationType: string; readonly externalSourceSlug: string | null },
 ): Promise<InvitedWorkerContext> {
-  const record = await readMyInvitationRecord(token);
-  const ownId = record?.invitationId ?? null;
-  const mine = ownId ? await listInvitationsForMe() : null;
-  const own = mine?.status === "ok" ? mine.items.find((i) => i.id === ownId) ?? null : null;
-  if (own) return addressedContext(own);
+  if (ownId && (await registeredInTime(ownId))) {
+    return addressedContext({
+      id: ownId,
+      invitationType: preview.invitationType,
+      externalSourceSlug: preview.externalSourceSlug,
+      createdAt: null,
+    });
+  }
   return {
     inviteToken: null,
     addressedInvitationId: null,
@@ -133,6 +144,21 @@ async function resolveLapsedTokenInvitation(
     invitationCreatedAt: null,
     workerImplied: false,
   };
+}
+
+/** The database's rule for ONE invitation and the signed-in caller (migration
+ *  20261204070000). False on any failure: an unread answer revives nothing. */
+async function registeredInTime(invitationId: string): Promise<boolean> {
+  try {
+    const supabase = await createClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- RPC not in the generated types yet
+    const { data, error } = await (supabase as any).rpc("invitation_registered_in_time_v1", {
+      p_invitation_id: invitationId,
+    });
+    return !error && data === true;
+  } catch {
+    return false;
+  }
 }
 
 /**

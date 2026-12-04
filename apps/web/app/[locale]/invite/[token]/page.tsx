@@ -144,6 +144,10 @@ export default async function InvitePage({
   const tRelationships = await getTranslations("relationshipTypes");
 
   const returnTo = `/${locale}/invite/${token}`;
+  // A sign-in from this page comes BACK to this link (and, for a person who
+  // has not finished onboarding, onboarding receives it in `?next=`): an
+  // expired link must never let the sign-in land on another invitation.
+  const signInHref = `/auth/login?next=${encodeURIComponent(`/${locale}/invite/${encodeURIComponent(token)}`)}`;
   const shell = (children: React.ReactNode) => (
     <main
       className="mx-auto flex min-h-screen w-full max-w-lg flex-col justify-center gap-4 px-6 py-10"
@@ -176,7 +180,7 @@ export default async function InvitePage({
             {t("renewRequested")}
           </p>
           <Link
-            href="/auth/login"
+            href={signInHref}
             className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
             data-testid="invite-renew-signin"
           >
@@ -281,7 +285,7 @@ export default async function InvitePage({
                 already has an account signs in here. */}
             {renewable ? (
               <Link
-                href="/auth/login"
+                href={signInHref}
                 className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
                 data-testid="invite-closed-signin"
               >

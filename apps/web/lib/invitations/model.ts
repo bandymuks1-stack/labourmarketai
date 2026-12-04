@@ -590,9 +590,15 @@ export function pickAddressedJoinPlatform<
     externalSourceSlug?: string | null;
     createdAt?: string | null;
     expiresAt?: string | null;
+    sameSourceAccepted?: boolean | null;
   },
 >(items: readonly T[], now: number = Date.now()): T | null {
-  const all = items.filter((i) => i.invitationType === "join_platform");
+  // ONE ACCEPTANCE PER PARTNER (2026-12-04): once the person accepted a
+  // referral from a partner, that partner's other referrals for them are never
+  // taken on their behalf (onboarding or the sign-in retry) — they stay on the
+  // person's own list to decide. Read-side only: the database marks them
+  // (`same_source_accepted`, migration 20261204070000); nothing is written.
+  const all = items.filter((i) => i.invitationType === "join_platform" && i.sameSourceAccepted !== true);
   // LIVE BEFORE REVIVED (2026-12-04): a referral past its date is listed only
   // when the person registered for it in time (invitation_registered_in_time_v1).
   // A revived row never competes with a live one: when any join_platform row

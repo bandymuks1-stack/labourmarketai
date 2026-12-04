@@ -6,77 +6,92 @@
 --
 -- RED tier (needs-human-gate): adds one SECURITY DEFINER predicate,
 -- re-creates three SECURITY DEFINER functions (same signatures, same grants)
--- and adds one BEFORE UPDATE trigger on profiles (onboarded_at set once),
--- so that a partner referral stays visible and acceptable to its addressee
--- who REGISTERED IN TIME. No table, column, RLS policy or row changes; nothing
--- is mailed. NOT applied - production apply needs the owner's approval naming
--- the PR. Apply via Supabase MCP apply_migration, never `db push`.
+-- and adds one BEFORE INSERT/UPDATE trigger on profiles (onboarded_at is
+-- written only by the onboarding completion path), so that a partner
+-- referral stays visible and acceptable to its addressee who REGISTERED IN
+-- TIME. No table, column, RLS policy or row changes; nothing is mailed. NOT
+-- applied - production apply needs the owner's approval naming the PR. Apply
+-- via Supabase MCP apply_migration, never `db push`.
 --
--- WHY (registration continuity, 2026-12-04; production counts stay in the
--- private register): a Nonstop Group referral (`join_platform`, partner row,
--- 30-day link) is accepted when the invited person FINISHES onboarding. A
--- person who opened the link, created the account with that verified address
--- while the link was live, and left onboarding unfinished lost the referral
--- the day it lapsed: `list_invitations_for_me_v1` and the onboarding
--- suggestions (`list_my_referral_context_v1`) hide a row past `expires_at`,
--- and `accept_invitation_apply_v2` marks it 'expired' instead of accepting.
+-- WHY (registration continuity, 2026-12-04): a partner referral
+-- (`join_platform`, partner row, 30-day link) is accepted when the invited
+-- person FINISHES onboarding. A person who opened the link, created the
+-- account with that verified address while the link was live, and left
+-- onboarding unfinished lost the referral the day it lapsed:
+-- `list_invitations_for_me_v1` and the onboarding suggestions
+-- (`list_my_referral_context_v1`) hide a row past `expires_at`, and
+-- `accept_invitation_apply_v2` marks it 'expired' instead of accepting.
 -- Their onboarding then asked the role question again and dropped the trades
--- the partner had declared. The onboarded-in-time case was repaired once by
--- 20261130210100; this closes the gap for everyone who finishes later.
+-- the partner had declared.
+--
+-- OWNER DECISION (2026-12-04): the 90-day revival limit is approved as a
+-- business rule, for eligible invitations only (not a blanket extension).
 --
 -- THE RULE - `invitation_registered_in_time_v1(invitation)`, true only when
 -- ALL hold for the CALLER:
---   * the row is a partner referral: join_platform, external_source_slug set,
---     no organization; status pending or expired; never accepted, revoked or
---     declined; uses left;
+--   * the row is a personal partner referral: join_platform,
+--     external_source_slug set, no organization, max_uses = 1; status
+--     pending or expired; never accepted, revoked (every security
+--     cancellation is a revocation) or declined; its one use unspent;
 --   * it is addressed to the caller's session e-mail AND that address is
---     VERIFIED (session_email_verified_v1 - the existing mailbox-proof
---     boundary; an unverified account still sees nothing);
+--     VERIFIED now (session_email_verified_v1 - the existing mailbox-proof
+--     boundary; an unverified account sees nothing);
 --   * the caller's account was created BEFORE the referral's expires_at
---     (registered while it was live). An account created before the referral
---     was ISSUED also qualifies, deliberately: that is a partner referring a
---     person who had already started an account and left it unfinished, and
---     the row is addressed to that same VERIFIED address (the e-mail clause
---     above), so it is the addressee's own referral, not a stranger's;
+--     (registered while it was live), AND either
+--       - the account was created AFTER the referral was issued (the
+--         account was opened for it), or
+--       - the account already existed, and its proof of THIS address is
+--         older than the referral's expires_at: the earliest
+--         email_verifications_v1.verified_at for the address (insert-once:
+--         every writer does `on conflict do nothing`), or the creation of
+--         the Google / LinkedIn identity that carries it verified.
+--     Why: an address can change hands. Who held the mailbox when the
+--     referral was issued is not knowable; a proof made only after the
+--     referral lapsed, on an account that predates it, is exactly the case
+--     where the holder may have changed, so it does not revive the row;
 --   * the caller had not finished onboarding while it was live (onboarded_at
 --     null, or on/after expires_at) - a person who finished in time had their
---     acceptance moment, and is not offered a lapsed row again. onboarded_at
---     is a server-controlled signal from this migration on: once set, the
---     signed-in user can no longer change or clear it on their own row
---     (trigger trg_profiles_onboarded_at_keep below; it was writable through
---     the own-row UPDATE policy, so clearing it could have revived a lapsed
---     referral). complete_onboarding keeps it with coalesce(onboarded_at,
---     now()), so the trigger never fires on the real path;
---   * REVIVAL WINDOW = 90 days: now() < expires_at + interval '90 days'. A
---     lapsed referral is not revived forever (coordinator recommendation,
---     owner to confirm; the one number to change is that interval literal in
---     invitation_registered_in_time_v1).
+--     acceptance moment, and is not offered a lapsed row again;
+--   * the caller has accepted NO other referral from the same partner (one
+--     partner referring one person twice is one referral; the second is never
+--     revived behind the first);
+--   * REVIVAL WINDOW = 90 days: now() < expires_at + interval '90 days'.
 -- The referral's own date is never changed (internal-validity rule: invitation
 -- links are not re-dated). A token holder who is not the addressee gains
 -- nothing: the rule reads the caller's own verified address.
 --
+-- onboarded_at IS SERVER-CONTROLLED from this migration on (trigger
+-- trg_profiles_onboarded_at_keep): the signed-in user can neither set it
+-- (first time, or on insert), change it nor clear it on their own row; the
+-- only writer is complete_onboarding (SECURITY DEFINER, owner role,
+-- coalesce(onboarded_at, now())). Before, the own-row UPDATE policy let the
+-- account write it directly - setting it skipped onboarding, clearing it
+-- could revive a lapsed referral. No application path writes it with the
+-- user's session (service-role scripts and complete_onboarding run as other
+-- roles and are untouched).
+--
 -- WHAT CHANGES
 --   * list_invitations_for_me_v1(): the 20261027231000 body with the filter
 --     `status = 'pending' and expires_at > now()` widened by
---     `or invitation_registered_in_time_v1(i.id)`.
+--     `or invitation_registered_in_time_v1(i.id)`, and one more read-only
+--     field per item, `same_source_accepted` (the caller already accepted
+--     another referral from the same partner). The app never auto-accepts
+--     such an item (pickAddressedJoinPlatform); the person still sees it.
 --   * list_my_referral_context_v1(...): the 20261201090000 body with the same
 --     widening in its 'pending' branch only.
 --   * accept_invitation_by_id_v2(uuid): the production body plus one branch:
---     for a registered-in-time row past its date it makes the SAME three
---     writes accept_invitation_apply_v2 makes for join_platform (acceptance
---     row 'none', use_count/status/accepted_at, audit 'accept_invitation_v2'
---     with "registered_in_time": true and "previous_status"), under FOR UPDATE.
---     Idempotent: a second call answers already_accepted. Every other case
---     goes to accept_invitation_apply_v2 unchanged.
---
---   * profiles: BEFORE UPDATE OF onboarded_at trigger
---     trg_profiles_onboarded_at_keep (function profiles_onboarded_at_keep_v1,
---     SECURITY INVOKER): a set onboarded_at cannot be changed or cleared by
---     the authenticated/anon role unless the caller is_admin(). Owner-role
---     paths (SECURITY DEFINER RPCs, service role) are untouched.
+--     for a registered-in-time row it locks the row (FOR UPDATE), answers
+--     already_accepted for a recorded acceptance, RE-CHECKS the rule and the
+--     date under the lock, and only then makes the SAME three writes
+--     accept_invitation_apply_v2 makes for join_platform (acceptance row
+--     'none', use_count/status/accepted_at, audit 'accept_invitation_v2'
+--     with "registered_in_time": true and "previous_status"). Two concurrent
+--     requests serialize on the lock; the second sees the first's acceptance.
+--     Every other case goes to accept_invitation_apply_v2 unchanged.
 --
 -- PRIVILEGES: authenticated EXECUTE on the new predicate; anon/public none.
--- The three re-created functions keep exactly their production grants.
+-- The trigger function is not callable by anon/authenticated. The three
+-- re-created functions keep exactly their production grants.
 --
 -- ROLLBACK: supabase/rollbacks/20261204070000_invitation_registered_in_time_v1.down.sql
 
@@ -98,6 +113,7 @@ as $$
        and i.invitation_type = 'join_platform'
        and i.external_source_slug is not null
        and i.organization_id is null
+       and i.max_uses = 1
        and i.status in ('pending', 'expired')
        and i.accepted_at is null
        and i.revoked_at is null
@@ -107,8 +123,31 @@ as $$
        and lower(i.invited_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
        and public.session_email_verified_v1()
        and u.created_at < i.expires_at
+       and (
+             u.created_at > i.created_at
+             or least(
+                  (select min(v.verified_at)
+                     from public.email_verifications_v1 v
+                    where v.profile_id = u.id
+                      and v.email = lower(i.invited_email)),
+                  (select min(ai.created_at)
+                     from auth.identities ai
+                    where ai.user_id = u.id
+                      and ai.provider in ('google', 'linkedin_oidc')
+                      and lower(coalesce(ai.identity_data ->> 'email', '')) = lower(i.invited_email)
+                      and (ai.identity_data ->> 'email_verified') = 'true')
+                ) < i.expires_at
+           )
        and (p.onboarded_at is null or p.onboarded_at >= i.expires_at)
-       -- REVIVAL WINDOW (90 days; owner to confirm).
+       and not exists (
+             select 1
+               from public.invitation_acceptances a
+               join public.invitations s on s.id = a.invitation_id
+              where a.profile_id = u.id
+                and a.decision = 'accepted'
+                and s.id <> i.id
+                and s.external_source_slug = i.external_source_slug)
+       -- REVIVAL WINDOW (90 days; owner-approved 2026-12-04).
        and now() < i.expires_at + interval '90 days'
      limit 1
   ), false);
@@ -117,19 +156,22 @@ $$;
 revoke all on function public.invitation_registered_in_time_v1(uuid) from public, anon;
 grant execute on function public.invitation_registered_in_time_v1(uuid) to authenticated;
 
--- onboarded_at is set once (server-controlled from here on): the signed-in
--- user cannot change or clear it on their own row.
+-- onboarded_at is written only by the completion path: the signed-in user
+-- cannot set, change or clear it on their own row (insert or update).
 create or replace function public.profiles_onboarded_at_keep_v1()
 returns trigger
 language plpgsql
 set search_path = public, pg_temp
 as $$
 begin
-  if old.onboarded_at is not null
-     and new.onboarded_at is distinct from old.onboarded_at
-     and current_user in ('authenticated', 'anon')
-     and not public.is_admin() then
-    raise exception 'onboarded_at is set once' using errcode = '42501';
+  if current_user in ('authenticated', 'anon') and not public.is_admin() then
+    if tg_op = 'INSERT' then
+      if new.onboarded_at is not null then
+        raise exception 'onboarded_at is set by onboarding only' using errcode = '42501';
+      end if;
+    elsif new.onboarded_at is distinct from old.onboarded_at then
+      raise exception 'onboarded_at is set by onboarding only' using errcode = '42501';
+    end if;
   end if;
   return new;
 end $$;
@@ -138,7 +180,7 @@ revoke all on function public.profiles_onboarded_at_keep_v1() from public, anon,
 
 drop trigger if exists trg_profiles_onboarded_at_keep on public.profiles;
 create trigger trg_profiles_onboarded_at_keep
-  before update of onboarded_at on public.profiles
+  before insert or update of onboarded_at on public.profiles
   for each row execute function public.profiles_onboarded_at_keep_v1();
 
 create or replace function public.list_invitations_for_me_v1()
@@ -179,7 +221,17 @@ begin
         'project_title', (select p.title from public.projects p
                            where p.id = i.project_id),
         'inviter_name', (select pr.full_name from public.profiles pr
-                          where pr.id = i.inviter_profile_id)
+                          where pr.id = i.inviter_profile_id),
+        -- The caller already accepted ANOTHER referral from this partner:
+        -- the app never auto-accepts this one (20261204070000).
+        'same_source_accepted', (i.external_source_slug is not null and exists (
+                                   select 1
+                                     from public.invitation_acceptances a
+                                     join public.invitations s on s.id = a.invitation_id
+                                    where a.profile_id = uid
+                                      and a.decision = 'accepted'
+                                      and s.id <> i.id
+                                      and s.external_source_slug = i.external_source_slug))
       ) as item
       from public.invitations i
       where lower(i.invited_email) = v_email
@@ -293,6 +345,7 @@ declare
   v_invited text;
   v_row public.invitations%rowtype;
   v_prior public.invitation_acceptances%rowtype;
+  v_locked boolean := false;
   v_uses int;
 begin
   if uid is null then
@@ -308,18 +361,18 @@ begin
   end if;
   -- REGISTERED IN TIME (20261204070000): a partner join_platform referral
   -- past its date whose verified addressee created the account while it was
-  -- live and finished onboarding only after it lapsed (or not yet). The SAME
+  -- live and finished onboarding only after it lapsed (or not yet). Lock the
+  -- row, answer a recorded acceptance, RE-CHECK the rule and the date under
+  -- the lock (a concurrent request has committed by now), then the SAME
   -- writes accept_invitation_apply_v2 makes for join_platform (relationship
-  -- 'none', no relationship row), under the same row lock, so a double click
-  -- answers already_accepted. Every other case: the shared core, unchanged.
+  -- 'none', no relationship row). Every other case: the shared core,
+  -- unchanged.
   if public.invitation_registered_in_time_v1(p_invitation_id) then
     select * into v_row from public.invitations
      where id = p_invitation_id
      for update;
-    if found and v_row.expires_at <= now()
-       and v_row.status in ('pending', 'expired')
-       and v_row.accepted_at is null
-       and v_row.use_count < v_row.max_uses then
+    v_locked := found;
+    if v_locked then
       select * into v_prior from public.invitation_acceptances
        where invitation_id = v_row.id and profile_id = uid;
       if found and v_prior.decision = 'accepted' then
@@ -330,6 +383,9 @@ begin
           'target_request_id', v_row.target_request_id,
           'external_source_slug', v_row.external_source_slug);
       end if;
+    end if;
+    if v_locked and v_row.expires_at <= now()
+       and public.invitation_registered_in_time_v1(v_row.id) then
       insert into public.invitation_acceptances
         (invitation_id, profile_id, decision, relationship, relationship_id)
       values (v_row.id, uid, 'accepted', 'none', null)

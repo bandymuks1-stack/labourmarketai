@@ -139,9 +139,13 @@ describe("a lapsed link is not tried", () => {
 
   it("onboarding and completeOnboarding both resolve ONLY the link's own invitation", () => {
     const resolver = read("lib/onboarding/invited-worker-context.ts");
-    expect(resolver).toMatch(/tokenInvitationLapsed\(preview\.preview\)\) \{\s*return resolveLapsedTokenInvitation\(inviteToken, preview\.preview\);/);
+    expect(resolver).toMatch(
+      /myDecision !== "accepted" && preview\.kind === "ok" && tokenInvitationLapsed\(preview\.preview\)\) \{\s*return resolveLapsedTokenInvitation\(record\?\.invitationId \?\? null, preview\.preview\);/,
+    );
     const page = read("app/[locale]/onboarding/page.tsx");
-    expect(page).toMatch(/tokenInvitationLapsed\(preview\.preview\)\) \{\s*inviteToken = null;\s*tokenLapsed = true;/);
+    expect(page).toMatch(
+      /myDecision !== "accepted" && preview\.kind === "ok" && tokenInvitationLapsed\(preview\.preview\)\) \{\s*inviteToken = null;\s*tokenLapsed = true;/,
+    );
     expect(page).toMatch(/resolveInvitedWorkerContext\(tokenLapsed \? safeNext : null\)/);
     // The wizard never tries the lapsed token itself.
     expect(page).toMatch(/invitationToken=\{inviteToken\}/);
@@ -173,13 +177,30 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(helper).toMatch(/and now\(\) < i\.expires_at \+ interval '90 days'/);
   });
 
-  it("onboarded_at is server-controlled: set once, never cleared by the account itself", () => {
+  it("onboarded_at is server-controlled: the account can neither set, change nor clear it", () => {
     const keep = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.profiles_onboarded_at_keep_v1"));
-    expect(keep).toMatch(/old\.onboarded_at is not null\s+and new\.onboarded_at is distinct from old\.onboarded_at\s+and current_user in \('authenticated', 'anon'\)\s+and not public\.is_admin\(\)/);
-    expect(keep).toMatch(/raise exception 'onboarded_at is set once' using errcode = '42501'/);
-    expect(MIGRATION).toMatch(/create trigger trg_profiles_onboarded_at_keep\s+before update of onboarded_at on public\.profiles/);
-    expect(MIGRATION).not.toMatch(/security definer[^;]*profiles_onboarded_at_keep_v1|profiles_onboarded_at_keep_v1\(\)\s*returns trigger\s*language plpgsql\s*security definer/i);
+    expect(keep).toMatch(/if current_user in \('authenticated', 'anon'\) and not public\.is_admin\(\) then/);
+    // The FIRST set (NULL -> a date, insert or update) is refused too, not only a change.
+    expect(keep).toMatch(/if tg_op = 'INSERT' then\s+if new\.onboarded_at is not null then\s+raise exception/);
+    expect(keep).toMatch(/elsif new\.onboarded_at is distinct from old\.onboarded_at then\s+raise exception 'onboarded_at is set by onboarding only' using errcode = '42501';/);
+    expect(keep).not.toMatch(/old\.onboarded_at is not null/);
+    expect(MIGRATION).toMatch(/create trigger trg_profiles_onboarded_at_keep\s+before insert or update of onboarded_at on public\.profiles/);
+    expect(MIGRATION).not.toMatch(/profiles_onboarded_at_keep_v1\(\)\s*returns trigger\s*language plpgsql\s*security definer/i);
     expect(helper).toMatch(/join auth\.users u on u\.id = auth\.uid\(\)/);
+  });
+
+  it("a mailbox proof made only after the referral lapsed, on an older account, revives nothing", () => {
+    expect(helper).toMatch(/u\.created_at > i\.created_at\s+or least\(/);
+    expect(helper).toMatch(/select min\(v\.verified_at\)\s+from public\.email_verifications_v1 v/);
+    expect(helper).toMatch(/ai\.provider in \('google', 'linkedin_oidc'\)/);
+    expect(helper).toMatch(/\) < i\.expires_at\s+\)/);
+  });
+
+  it("only a personal referral, and never behind another accepted referral of the same partner", () => {
+    expect(helper).toMatch(/and i\.max_uses = 1/);
+    expect(helper).toMatch(/and s\.external_source_slug = i\.external_source_slug\)/);
+    const list = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.list_invitations_for_me_v1"));
+    expect(list).toMatch(/'same_source_accepted', \(i\.external_source_slug is not null and exists \(/);
   });
 
   it("anon and public get nothing; the re-created functions keep authenticated only", () => {
@@ -203,6 +224,8 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     const accept = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.accept_invitation_by_id_v2"));
     expect(accept).toMatch(/if public\.invitation_registered_in_time_v1\(p_invitation_id\) then\s+select \* into v_row from public\.invitations\s+where id = p_invitation_id\s+for update;/);
     expect(accept).toMatch(/v_prior\.decision = 'accepted' then\s+return jsonb_build_object\('outcome', 'already_accepted'/);
+    // The rule and the date are re-checked UNDER the lock, before any write.
+    expect(accept).toMatch(/if v_locked and v_row\.expires_at <= now\(\)\s+and public\.invitation_registered_in_time_v1\(v_row\.id\) then\s+insert into public\.invitation_acceptances/);
     expect(accept).toMatch(/on conflict \(invitation_id, profile_id\) do update/);
     expect(accept).toMatch(/'registered_in_time', true/);
     // A multi-use row keeps its status below max_uses, like accept_invitation_apply_v2.
@@ -220,5 +243,61 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(ROLLBACK).not.toMatch(/invitation_registered_in_time_v1\(i\.id\)/);
     expect(ROLLBACK).toMatch(/and i\.expires_at > now\(\)/);
     expect(ROLLBACK).toContain("create or replace function public.accept_invitation_by_id_v2");
+  });
+});
+
+describe("one acceptance per partner (review P2)", () => {
+  it("a partner's other referral is never picked once one of theirs was accepted", () => {
+    // Onboarding accepted the newer one; at the next sign-in the older one is
+    // still listed (marked by the database) and is NOT taken.
+    expect(pickAddressedJoinPlatform([{ ...row({ id: "older" }), sameSourceAccepted: true }])).toBeNull();
+    // Another partner's live referral is still the one candidate.
+    const picked = pickAddressedJoinPlatform([
+      { ...row({ id: "older" }), sameSourceAccepted: true },
+      { ...row({ id: "other", externalSourceSlug: "other" }), sameSourceAccepted: false },
+    ]);
+    expect(picked?.id).toBe("other");
+  });
+
+  it("the list maps the database's mark", () => {
+    expect(read("lib/invitations/network.ts")).toMatch(/sameSourceAccepted: i\.same_source_accepted === true,/);
+  });
+});
+
+describe("an expired link keeps its own invitation through sign-in (review P1)", () => {
+  it("the closed page's sign-in carries the link back in ?next=", () => {
+    const page = read("app/[locale]/invite/[token]/page.tsx");
+    expect(page).toMatch(/const signInHref = `\/auth\/login\?next=\$\{encodeURIComponent\(`\/\$\{locale\}\/invite\/\$\{encodeURIComponent\(token\)\}`\)\}`;/);
+    expect(page).not.toMatch(/href="\/auth\/login"/);
+  });
+
+  it("the lapsed link's own invitation is asked for by id, never searched in a capped list", () => {
+    const resolver = read("lib/onboarding/invited-worker-context.ts");
+    expect(resolver).toMatch(/rpc\("invitation_registered_in_time_v1", \{\s*p_invitation_id: invitationId,/);
+    const lapsed = resolver.slice(resolver.indexOf("async function resolveLapsedTokenInvitation"));
+    expect(lapsed.slice(0, lapsed.indexOf("async function registeredInTime"))).not.toMatch(/listInvitationsForMe/);
+  });
+});
+
+describe("the trades come from the invitation the person came through (review P2)", () => {
+  it("a live link offers its own invitation's trades, never the newest referral's", () => {
+    const page = read("app/[locale]/onboarding/page.tsx");
+    expect(page).toMatch(/tradesInvitationId = record\?\.invitationId \?\? null;/);
+    expect(page).toMatch(/if \(!tokenLapsed\) tradesInvitationId = addressedInvitationId;/);
+    expect(page).toMatch(
+      /impliedWorker && tradesInvitationId \? await readDeclaredOnboardingProfessions\(tradesInvitationId\) : \[\];/,
+    );
+  });
+});
+
+describe("the saved draft at rollout (review P3)", () => {
+  const wizard = read("components/app/onboarding-wizard.tsx");
+  it("the old tab draft is adopted once under the account key", () => {
+    expect(wizard).toMatch(/store\.getItem\(key\) \?\? \(accountKey \? adoptLegacyTabDraft\(store, key\) : null\)/);
+    expect(wizard).toMatch(/window\.sessionStorage\.removeItem\(ONBOARDING_DRAFT_KEY\);/);
+  });
+  it("every valid catalogue profession is restored (no cap of 12)", () => {
+    const restore = wizard.slice(wizard.indexOf("professions: Array.isArray(d.professions)"));
+    expect(restore.slice(0, 200)).not.toMatch(/\.slice\(0, 12\)/);
   });
 });

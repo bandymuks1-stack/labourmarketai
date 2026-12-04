@@ -235,6 +235,9 @@ export async function listInvitationsForMe(): Promise<IncomingInvitationsRead> {
      *  invitation created before 20260827200000 — the historical default. */
     relationship_slug: string | null;
     external_source_slug?: string | null;
+    /** The caller already accepted ANOTHER referral from this partner
+     *  (20261204070000); absent before that migration. */
+    same_source_accepted?: boolean | null;
   };
   const items = ((data?.items ?? []) as Item[]).map((i) => ({
     id: i.id,
@@ -248,6 +251,7 @@ export async function listInvitationsForMe(): Promise<IncomingInvitationsRead> {
     inviterName: i.inviter_name,
     relationshipSlug: i.relationship_slug ?? null,
     externalSourceSlug: i.external_source_slug ?? null,
+    sameSourceAccepted: i.same_source_accepted === true,
   }));
   return { status: "ok", items };
 }

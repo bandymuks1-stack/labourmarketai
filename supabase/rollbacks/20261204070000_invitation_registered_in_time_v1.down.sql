@@ -1,9 +1,13 @@
 -- ROLLBACK for 20261204070000_invitation_registered_in_time_v1
--- Restores the three functions exactly as before (bodies copied from
--- 20261027231000, 20261201090000 and production; md5 of each body checked
--- against production prosrc on 2026-12-04), drops the predicate and the
--- onboarded_at keep trigger and its function (onboarded_at is then writable
--- on the own row again, as before).
+-- Restores the three functions exactly as production has them before the
+-- forward migration (bodies copied from 20261027231000, 20261201090000 and
+-- production; md5(prosrc) of each body checked against production on
+-- 2026-12-04: list_invitations_for_me_v1 839f2a25e4cbe2a48bea9d9d2e555f29,
+-- list_my_referral_context_v1 97be23ed68132171a233ad653c08df77,
+-- accept_invitation_by_id_v2 60ddcd117be7c627a05a0d5b8ec8603d; same
+-- signatures, volatility, SECURITY DEFINER, search_path and grants), then
+-- drops the onboarded_at trigger and its function (onboarded_at is then
+-- writable on the own row again, as before) and the predicate.
 -- No rows were written by the forward migration; acceptances made through the
 -- registered-in-time branch stay valid acceptances (audit marker
 -- "registered_in_time": true) and are not reverted here.
