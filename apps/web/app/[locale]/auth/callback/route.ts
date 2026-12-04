@@ -25,7 +25,11 @@ import {
   type VerifyResultParam,
 } from "@/lib/auth/email-verification";
 import { routing } from "@/lib/i18n/routing";
-import { SIGNUP_CONFIRMED_PARAM, SIGNUP_CONFIRMED_VALUE } from "@/lib/telemetry/signup-completion";
+import {
+  SIGNUP_CONFIRMED_COOKIE,
+  SIGNUP_CONFIRMED_MAX_AGE_S,
+  SIGNUP_CONFIRMED_VALUE,
+} from "@/lib/telemetry/signup-completion";
 import { retryInvitedAcceptanceAtSignIn } from "@/lib/onboarding/invited-worker-context";
 
 /**
@@ -338,13 +342,22 @@ export async function GET(
     if (!profile?.onboarded_at) {
       const onboarding = new URL(`/${landingLocale}/onboarding`, origin);
       if (nextParam) onboarding.searchParams.set("next", nextParam);
+      const res = withLocaleCookie(NextResponse.redirect(onboarding));
       // The mailed signup link was just verified (single-use): onboarding
       // counts `signup_completed` for this e-mail signup
-      // (lib/telemetry/signup-completion.ts). A bounded marker, no identity.
+      // (lib/telemetry/signup-completion.ts). A short-lived httpOnly cookie,
+      // not a URL marker, so a saved onboarding URL cannot replay it. Bounded
+      // value, no identity.
       if (emailConfirmFlow || verification?.type === "signup") {
-        onboarding.searchParams.set(SIGNUP_CONFIRMED_PARAM, SIGNUP_CONFIRMED_VALUE);
+        res.cookies.set(SIGNUP_CONFIRMED_COOKIE, SIGNUP_CONFIRMED_VALUE, {
+          maxAge: SIGNUP_CONFIRMED_MAX_AGE_S,
+          path: "/",
+          sameSite: "lax",
+          httpOnly: true,
+          secure: url.protocol === "https:",
+        });
       }
-      return withLocaleCookie(NextResponse.redirect(onboarding));
+      return res;
     }
 
     // THE RETRY AT THE NEXT SIGN-IN (P1, 2026-11-30): an onboarded person

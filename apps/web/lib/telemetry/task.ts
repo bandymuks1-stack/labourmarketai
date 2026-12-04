@@ -22,10 +22,12 @@
 import {
   recordTelemetryEvent,
   type PilotEventResult,
+  type RecordPilotEventResult,
 } from "@/lib/telemetry/actions";
-import type {
-  FunnelEventName,
-  FunnelMetadata,
+import {
+  FUNNEL_EVENTS,
+  type FunnelEventName,
+  type FunnelMetadata,
 } from "@/lib/telemetry/funnel-events";
 import { isNonProductionHostname } from "@/lib/telemetry/production-host";
 import {
@@ -91,8 +93,9 @@ function currentRoute(): string {
   return document.location.pathname;
 }
 
-/** Fire-and-forget: never throws, never blocks the caller. */
-function fire(
+/** Send one event; resolves to the server's answer, or null when nothing was
+ *  sent (no window, no consent) or the call failed. Never rejects. */
+function send(
   eventName: string,
   result: PilotEventResult,
   opts: {
@@ -105,13 +108,13 @@ function fire(
      *  path with ids and tokens removed). */
     route?: string | null;
   } = {},
-): void {
+): Promise<RecordPilotEventResult | null> {
   // Skip when there's no window — the helper is used by client
   // components but defensively guards SSR too.
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") return Promise.resolve(null);
   // No analytics without an explicit yes (lib/consent/analytics-consent.ts):
   // nothing is sent and no session id is minted on the device.
-  if (!hasAnalyticsConsent()) return;
+  if (!hasAnalyticsConsent()) return Promise.resolve(null);
   const payload = {
     sessionId: getPilotSessionId(),
     route: opts.route ?? currentRoute(),
@@ -124,14 +127,20 @@ function fire(
     errorCode: opts.errorCode ?? null,
     metadata: opts.metadata ?? null,
   };
-  // The server action is async; we deliberately do not await it.
-  void recordTelemetryEvent(payload).catch((e) => {
+  return recordTelemetryEvent(payload).catch((e) => {
     console.warn("[pilot-events] fire failed", {
       eventName,
       name: e instanceof Error ? e.name : "unknown",
       message: e instanceof Error ? e.message : String(e),
     });
+    return null;
   });
+}
+
+/** Fire-and-forget: never throws, never blocks the caller. */
+function fire(eventName: string, result: PilotEventResult, opts: Parameters<typeof send>[2] = {}): void {
+  // The server action is async; we deliberately do not await it.
+  void send(eventName, result, opts);
 }
 
 /** Public API ───────────────────────────────────────────────────────── */
@@ -311,22 +320,46 @@ export function clearSignupPending(): void {
   }
 }
 
-// The per-account one-shot claim for `signup_completed` (2026-12-04). The
-// SERVER decides whether this onboarding visit completes a signup
-// (lib/telemetry/signup-completion.ts); this claim keeps a reload or a second
-// tab of that same visit from counting it again. The value is the server's
-// opaque claim key (a truncated hash), never an id or an address.
-const SIGNUP_COMPLETED_CLAIM_KEY = "lm.funnel.signup_completed.v1";
+// The device's one-shot claim for `signup_completed` (2026-12-04). The SERVER
+// decides whether this onboarding visit completes a signup
+// (lib/telemetry/signup-completion.ts), and it can only say yes within
+// SIGNUP_CLAIM_TTL_MS of the account's first sign-in or of the e-mail
+// confirmation. This claim keeps a reload or a second tab of that same visit
+// from counting it again. It holds only the time of the successful write: no
+// id, no address, nothing derived from the account. Residual, accepted: the
+// same account opening onboarding in a SECOND browser inside that window is
+// counted again; the browser cannot know, and pilot_events is admin-read only
+// by design (no service role in the telemetry path).
+const SIGNUP_COMPLETED_CLAIM_KEY = "lm.funnel.signup_completed.v2";
+export const SIGNUP_CLAIM_TTL_MS = 30 * 60 * 1000;
 
-/** True exactly once per claim key on this device; false for an empty key.
- *  Storage unavailable → true (the caller's once-per-mount guard holds). */
-export function claimSignupCompletion(claimKey: string): boolean {
-  if (typeof window === "undefined" || !claimKey) return false;
+function claimedRecently(now: number): boolean {
   try {
-    if (window.localStorage.getItem(SIGNUP_COMPLETED_CLAIM_KEY) === claimKey) return false;
-    window.localStorage.setItem(SIGNUP_COMPLETED_CLAIM_KEY, claimKey);
+    const at = Number(window.localStorage.getItem(SIGNUP_COMPLETED_CLAIM_KEY));
+    return Number.isFinite(at) && at > 0 && now - at >= 0 && now - at <= SIGNUP_CLAIM_TTL_MS;
   } catch {
-    /* storage unavailable */
+    return false;
+  }
+}
+
+/** Send `signup_completed` once for this device's current signup window.
+ *  The claim is saved only AFTER the server accepted the row, so a failed
+ *  write is retried on the next visit instead of being lost. Resolves true
+ *  when this call recorded it. */
+export async function trackSignupCompleted(
+  eventName: typeof FUNNEL_EVENTS.signupCompleted,
+  metadata: FunnelMetadata,
+  now: number = Date.now(),
+): Promise<boolean> {
+  if (typeof window === "undefined" || claimedRecently(now)) return false;
+  const enriched: Record<string, unknown> = { ...metadata };
+  if (isNonProductionHost()) enriched.preview_host = true;
+  const result = await send(eventName, "info", { metadata: enriched });
+  if (!result?.ok) return false;
+  try {
+    window.localStorage.setItem(SIGNUP_COMPLETED_CLAIM_KEY, String(now));
+  } catch {
+    /* storage unavailable: the caller's once-per-mount guard holds */
   }
   return true;
 }

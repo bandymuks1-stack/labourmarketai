@@ -3,16 +3,16 @@
  *
  * `signup_completed` used to fire only from a one-shot browser marker the
  * account-creating surfaces set at press time (lib/telemetry/task.ts,
- * `markSignupPending`). Production (pilot_events, 60 days) measured both
- * failure modes of that design:
+ * `markSignupPending`). Production telemetry showed both failure modes of
+ * that design:
  *
- *   - E-MAIL SIGNUPS WERE NEVER COUNTED (0 rows with surface "email"). With
+ *   - E-MAIL SIGNUPS WERE NEVER COUNTED. With
  *     "Confirm email" ON, `signUp` returns no session, the form shows the
  *     check-your-email state and returns BEFORE marking (pinned by
  *     lib/guards/worker-launch-readiness.test.ts), and the confirmation link
  *     is often opened in another browser or on a phone, where no marker could
  *     ever exist.
- *   - GOOGLE SIGNUPS WERE COUNTED MORE THAN ONCE (18 accounts with 2-4 rows).
+ *   - GOOGLE SIGNUPS WERE COUNTED MORE THAN ONCE.
  *     The login page's Google button marks optimistically, so a person who
  *     never finished onboarding and signed in again landed on /onboarding
  *     with a fresh marker and was counted again.
@@ -25,19 +25,27 @@
  *     e-mail link opened within the window); every later sign-in moves
  *     `last_sign_in_at` away, so a returning person is never counted again;
  *   - E-MAIL CONFIRMED NOW: the auth callback just verified the mailed signup
- *     link (single-use) and says so with the bounded `signup=email` marker on
- *     the onboarding redirect, and this session's sign-in is that fresh one.
+ *     link (single-use) and says so with a short-lived httpOnly cookie
+ *     (SIGNUP_CONFIRMED_COOKIE) on the onboarding redirect, and this
+ *     session's sign-in is that fresh one. A cookie, not a URL marker: a
+ *     saved onboarding URL replayed days later after a password sign-in
+ *     carries nothing, and the cookie dies with the window.
  *
  * The confirmation TIME is deliberately not read: confirmation fields are
- * never used by app code (lib/guards/email-verified-boundary.test.ts). The
- * browser claims the emission per account (`claimKey`), so a reload or a
- * second tab does not repeat it.
+ * never used by app code (lib/guards/email-verified-boundary.test.ts).
  *
- * PURE and bounded: the result is a closed surface label plus an opaque,
- * non-reversible claim key (never the id, the address or a name).
+ * ONCE: the browser keeps a device claim (lib/telemetry/task.ts,
+ * `trackSignupCompleted`) saved only after the row was accepted, so a reload
+ * or a second tab does not repeat it. Residual, accepted and documented: the
+ * same account opening onboarding in a SECOND browser inside the window is
+ * counted again. A server-side once-per-account check would need to read
+ * pilot_events, which is admin-read only, and the telemetry write path never
+ * uses the service role (lib/guards/pilot-events-migration-0020.test.ts);
+ * closing it means a SECURITY DEFINER insert check, an owner-gated change.
+ *
+ * PURE and bounded: the result is a closed surface label only (no id, no
+ * address, no account-derived key reaches the browser).
  */
-import { createHash } from "node:crypto";
-
 import type { SignupSurface } from "@/lib/telemetry/task";
 
 /** How fresh "first" and "now" are. */
@@ -57,14 +65,14 @@ export type SignupCompletionUser = {
 
 export type SignupCompletion = {
   readonly surface: SignupSurface;
-  /** Opaque per-account claim key for the browser's one-shot dedupe. */
-  readonly claimKey: string;
 };
 
-/** The bounded marker the auth callback puts on the onboarding redirect after
- *  verifying a mailed signup link. Never a secret, never an identity. */
-export const SIGNUP_CONFIRMED_PARAM = "signup";
-export const SIGNUP_CONFIRMED_VALUE = "email";
+/** The httpOnly cookie the auth callback sets on the onboarding redirect
+ *  after verifying a mailed signup link. Bounded value, never a secret, never
+ *  an identity; it lives only as long as the completion window. */
+export const SIGNUP_CONFIRMED_COOKIE = "lm_signup_email_confirmed";
+export const SIGNUP_CONFIRMED_VALUE = "1";
+export const SIGNUP_CONFIRMED_MAX_AGE_S = 30 * 60;
 
 function ms(value: string | null | undefined): number | null {
   if (!value) return null;
@@ -79,11 +87,6 @@ export function signupSurfaceOf(user: SignupCompletionUser): SignupSurface | nul
   return typeof provider === "string" && (SURFACES as readonly string[]).includes(provider)
     ? (provider as SignupSurface)
     : null;
-}
-
-/** Opaque claim key: a truncated SHA-256 of the account id. */
-export function signupClaimKey(userId: string): string {
-  return createHash("sha256").update(`signup_completed:${userId}`).digest("hex").slice(0, 16);
 }
 
 const within = (delta: number) => delta >= -SKEW_MS && delta <= SIGNUP_COMPLETION_WINDOW_MS;
@@ -105,5 +108,5 @@ export function decideSignupCompletion(
   const firstSignIn = within(lastSignIn - created);
   const confirmedNow =
     surface === "email" && opts.emailConfirmedNow === true && within((opts.now ?? Date.now()) - lastSignIn);
-  return firstSignIn || confirmedNow ? { surface, claimKey: signupClaimKey(user.id) } : null;
+  return firstSignIn || confirmedNow ? { surface } : null;
 }

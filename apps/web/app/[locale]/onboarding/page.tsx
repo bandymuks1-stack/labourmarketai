@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { DiscoverabilityConsent } from "@/components/app/discoverability-consent";
 import { loadEmployerVisibilityForChat } from "@/lib/conversation/employer-visibility-chat";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
@@ -27,6 +28,7 @@ import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { EDUCATION_TYPE_SLUGS } from "@/lib/worker/worker-education-model";
 import { DOOR_WORDS_KEY, readLandingHandoff } from "@/lib/onboarding/landing-handoff";
 import {
+  SIGNUP_CONFIRMED_COOKIE,
   SIGNUP_CONFIRMED_VALUE,
   decideSignupCompletion,
 } from "@/lib/telemetry/signup-completion";
@@ -39,14 +41,14 @@ export default async function OnboardingPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ next?: string; signup?: string }>;
+  searchParams: Promise<{ next?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
   // Deep-link continuity (core-network area B): the auth callback forwards
   // ?next= here so an invite link (or any protected destination) survives
   // first-time registration — onboarding completion returns to it.
-  const { next, signup } = await searchParams;
+  const { next } = await searchParams;
   const safeNext = isSafeReturnPath(next) ? (next as string) : null;
   // The landing sentence (`/dashboard?say=…` inside `next`) becomes the
   // wizard's DEFAULTS — the family the router read is pre-ticked and a
@@ -161,12 +163,15 @@ export default async function OnboardingPage({
   }
 
   // Does this visit complete the signup? Decided here from the auth record
-  // and the callback's bounded `signup=email` marker, not from a browser
-  // marker (lib/telemetry/signup-completion.ts): an e-mail signup confirmed
-  // on another device is counted, a returning Google sign-in is not again.
+  // and the callback's short-lived httpOnly confirmation cookie, not from a
+  // browser marker or a URL (lib/telemetry/signup-completion.ts): an e-mail
+  // signup confirmed on another device is counted, a returning Google
+  // sign-in or a replayed onboarding URL is not. Only the closed surface
+  // label reaches the browser: nothing account-derived before consent.
   const signupCompletion = decideSignupCompletion(user, {
     onboarded: Boolean(profile?.onboarded_at),
-    emailConfirmedNow: signup === SIGNUP_CONFIRMED_VALUE,
+    emailConfirmedNow:
+      (await cookies()).get(SIGNUP_CONFIRMED_COOKIE)?.value === SIGNUP_CONFIRMED_VALUE,
   });
 
   // Slice 10 — an invited-but-not-yet-onboarded user lands here; surface the

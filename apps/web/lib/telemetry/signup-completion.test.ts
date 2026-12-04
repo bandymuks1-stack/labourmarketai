@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import {
   SIGNUP_COMPLETION_WINDOW_MS,
   decideSignupCompletion,
-  signupClaimKey,
 } from "./signup-completion";
 
 const T0 = Date.parse("2026-12-01T10:00:00Z");
@@ -53,14 +52,11 @@ describe("signup_completed is decided from the account's first sign-in", () => {
 
   it("a brand-new Google identity counts once", () => {
     const u = user({ last_sign_in_at: iso(800) });
-    expect(decideSignupCompletion(u, { onboarded: false })).toEqual({
-      surface: "google",
-      claimKey: signupClaimKey(u.id),
-    });
+    // Only the closed label: nothing account-derived reaches the browser.
+    expect(decideSignupCompletion(u, { onboarded: false })).toEqual({ surface: "google" });
   });
 
   it("a RETURNING Google sign-in of an unfinished onboarding is not counted again", () => {
-    // Production: 18 accounts carried 2-4 signup_completed rows from this.
     const u = user({ last_sign_in_at: iso(3 * DAY) });
     expect(decideSignupCompletion(u, { onboarded: false })).toBeNull();
   });
@@ -82,37 +78,43 @@ describe("signup_completed is decided from the account's first sign-in", () => {
     expect(decideSignupCompletion(user({ created_at: "not a date" }), { onboarded: false })).toBeNull();
     expect(decideSignupCompletion(null, { onboarded: false })).toBeNull();
   });
-
-  it("the claim key is opaque: bounded hex, never the id", () => {
-    const k = signupClaimKey("00000000-0000-4000-8000-000000000001");
-    expect(k).toMatch(/^[0-9a-f]{16}$/);
-    expect(k).not.toContain("0000-4000");
-    expect(signupClaimKey("a")).not.toBe(signupClaimKey("b"));
-  });
 });
 
-describe("the onboarding surface emits from the server decision, once per account", () => {
+describe("the onboarding surface emits from the server decision, once", () => {
   const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf-8");
 
-  it("the callback marks a just-verified signup link on the onboarding redirect only", () => {
+  it("the callback marks a just-verified signup link with a short-lived httpOnly cookie, never the URL", () => {
     const route = read("app/[locale]/auth/callback/route.ts");
     expect(route).toMatch(
-      /if \(emailConfirmFlow \|\| verification\?\.type === "signup"\) \{\n\s*onboarding\.searchParams\.set\(SIGNUP_CONFIRMED_PARAM, SIGNUP_CONFIRMED_VALUE\);/,
+      /if \(emailConfirmFlow \|\| verification\?\.type === "signup"\) \{\s*res\.cookies\.set\(SIGNUP_CONFIRMED_COOKIE, SIGNUP_CONFIRMED_VALUE, \{/,
     );
+    expect(route).toMatch(/maxAge: SIGNUP_CONFIRMED_MAX_AGE_S,[\s\S]{0,80}httpOnly: true,/);
+    expect(route).not.toMatch(/searchParams\.set\(SIGNUP_CONFIRMED/);
   });
 
-  it("the onboarding page passes the server decision to its SessionTelemetry", () => {
+  it("the onboarding page decides from that cookie, not from a query parameter", () => {
     const page = read("app/[locale]/onboarding/page.tsx");
-    expect(page).toMatch(/decideSignupCompletion\(user, \{\s*onboarded: Boolean\(profile\?\.onboarded_at\),\s*emailConfirmedNow: signup === SIGNUP_CONFIRMED_VALUE,/);
+    expect(page).toMatch(
+      /emailConfirmedNow:\s*\(await cookies\(\)\)\.get\(SIGNUP_CONFIRMED_COOKIE\)\?\.value === SIGNUP_CONFIRMED_VALUE,/,
+    );
+    expect(page).not.toMatch(/signup\?: string/);
     expect(page).toContain('<SessionTelemetry surface="onboarding" signupCompletion={signupCompletion} />');
   });
 
-  it("SessionTelemetry emits only with that decision and a fresh per-account claim; the marker no longer decides", () => {
+  it("SessionTelemetry emits only with that decision, waits for consent, keeps nothing account-derived", () => {
     const src = read("components/app/session-telemetry.tsx");
-    expect(src).toMatch(/consumeSignupPending\(\);\n/);
+    expect(src).toMatch(/consumeSignupPending\(\);\r?\n/);
     expect(src).toMatch(/const signupSurface = surface === "onboarding" \? signupCompletion\?\.surface \?\? null : null;/);
-    expect(src).toMatch(/const claimKey = signupCompletion\?\.claimKey \?\? "";/);
-    expect(src).toMatch(/signupSurface && surface === "onboarding" && claimSignupCompletion\(claimKey\)/);
+    // Consent given after mount still sends it (the banner sits over onboarding).
+    expect(src).toMatch(/return whenAnalyticsConsentGranted\(\(\) => \{[\s\S]{0,120}void trackSignupCompleted\(FUNNEL_EVENTS\.signupCompleted, \{/);
+    expect(src.match(/trackSignupCompleted\(/g)).toHaveLength(1);
     expect(src.match(/FUNNEL_EVENTS\.signupCompleted/g)).toHaveLength(1);
+    expect(src).not.toMatch(/claimKey|claimSignupCompletion/);
+  });
+
+  it("no production funnel counts are written into public source", () => {
+    for (const rel of ["lib/telemetry/signup-completion.ts", "components/app/session-telemetry.tsx"]) {
+      expect(read(rel), rel).not.toMatch(/\b\d+ accounts\b|\b\d+ rows\b|\b\d+ e-mail signups\b/);
+    }
   });
 });

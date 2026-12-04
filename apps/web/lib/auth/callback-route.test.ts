@@ -96,8 +96,13 @@ describe("auth/callback route — e-mail confirmation", () => {
     expect(loc).toContain("/lt/onboarding");
     expect(loc).toContain(`next=${encodeURIComponent(next)}`);
     expect(loc).not.toContain(HASH);
-    // signup_completed for an e-mail signup (lib/telemetry/signup-completion.ts).
-    expect(new URL(loc).searchParams.get("signup")).toBe("email");
+    // signup_completed for an e-mail signup (lib/telemetry/signup-completion.ts):
+    // a short-lived httpOnly cookie, never a replayable URL marker.
+    expect(new URL(loc).searchParams.get("signup")).toBeNull();
+    const marker = res.cookies.get("lm_signup_email_confirmed");
+    expect(marker?.value).toBe("1");
+    expect(marker?.httpOnly).toBe(true);
+    expect(marker?.maxAge).toBe(30 * 60);
   });
 
   it("an expired / used / garbage token_hash → login?error=link_expired, never a leaked hash", async () => {
@@ -286,6 +291,7 @@ describe("auth/callback route", () => {
     expect(loc).toContain("next=%2Flt%2Fdashboard%2Fjournal");
     // An OAuth return is not an e-mail confirmation: no signup marker.
     expect(new URL(loc).searchParams.get("signup")).toBeNull();
+    expect(res.cookies.get("lm_signup_email_confirmed")).toBeUndefined();
   });
 
   it("redirects to the sanitized internal next on full success", async () => {

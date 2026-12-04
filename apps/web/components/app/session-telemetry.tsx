@@ -2,14 +2,18 @@
 
 import { useEffect, useRef } from "react";
 import {
-  claimSignupCompletion,
   consumeSignupPending,
   trackFunnel,
+  trackSignupCompleted,
   type SignupSurface,
 } from "@/lib/telemetry/task";
 import { getFirstTouchAttribution } from "@/lib/telemetry/attribution";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
-import { hasAnalyticsConsent, readAnalyticsConsent } from "@/lib/consent/analytics-consent";
+import {
+  hasAnalyticsConsent,
+  readAnalyticsConsent,
+  whenAnalyticsConsentGranted,
+} from "@/lib/consent/analytics-consent";
 import { clearAccountCampaign } from "@/lib/consent/account-campaign";
 
 /**
@@ -37,10 +41,10 @@ type SessionTelemetryProps = {
    *  mount point cannot overcount by omission. */
   surface?: "onboarding" | "dashboard";
   /** The SERVER's decision that this onboarding visit completes a signup
-   *  (lib/telemetry/signup-completion.ts): the account's first sign-in, with
-   *  its closed surface label and an opaque per-account claim key. Null on
-   *  every other visit. Only the onboarding surface reads it. */
-  signupCompletion?: { surface: SignupSurface; claimKey: string } | null;
+   *  (lib/telemetry/signup-completion.ts): the account's first sign-in, as
+   *  its closed surface label only. Null on every other visit. Only the
+   *  onboarding surface reads it. */
+  signupCompletion?: { surface: SignupSurface } | null;
 };
 
 export function SessionTelemetry({
@@ -70,27 +74,10 @@ export function SessionTelemetry({
       /* sessionStorage unavailable — skip silently */
     }
 
-    // signup_completed — fires exactly once per account, only on the
-    // onboarding surface (the one a brand-new account reaches first) and only
-    // when the SERVER decided this visit is the account's first sign-in
-    // (lib/telemetry/signup-completion.ts, 2026-12-04). The press-time marker
-    // is still read-and-cleared everywhere, but it no longer decides: with
-    // "Confirm email" ON the e-mail form never set it (0 e-mail signups were
-    // ever counted), and a returning Google press re-set it (18 accounts
-    // counted 2-4 times). `claimSignupCompletion` keeps a reload or a second
-    // tab from counting the same signup again. Bounded label, no PII.
-    // First-touch campaign attribution rides UNDER the explicit `surface`
-    // (2026-09-20). Allowlisted utm_*/referrer_host/landing_path only; the
-    // helper returns {} when storage is unavailable.
+    // The press-time pending marker no longer decides `signup_completed`
+    // (the server does, below); it is still read-and-cleared so a stale one
+    // never lingers on the device.
     consumeSignupPending();
-    const signupSurface = surface === "onboarding" ? signupCompletion?.surface ?? null : null;
-    const claimKey = signupCompletion?.claimKey ?? "";
-    if (signupSurface && surface === "onboarding" && claimSignupCompletion(claimKey)) {
-      trackFunnel(FUNNEL_EVENTS.signupCompleted, {
-        ...getFirstTouchAttribution(),
-        surface: signupSurface,
-      });
-    }
 
     // return_visit_detected — last-seen day differs from today.
     try {
@@ -104,7 +91,31 @@ export function SessionTelemetry({
     } catch {
       /* localStorage unavailable — skip silently */
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs exactly once on mount; the server decision is fixed for the page
   }, []);
+
+  // signup_completed — only on the onboarding surface (the one a brand-new
+  // account reaches first) and only when the SERVER decided this visit is the
+  // account's first sign-in (lib/telemetry/signup-completion.ts, 2026-12-04).
+  // `trackSignupCompleted` keeps a reload or a second tab from counting it
+  // again, saving its device claim only after the row was accepted; nothing
+  // account-derived reaches the browser. Consent given on this page AFTER it
+  // mounted (the banner sits over onboarding) still sends it: the emission
+  // waits for the yes.
+  // First-touch campaign attribution rides UNDER the explicit `surface`
+  // (2026-09-20). Allowlisted utm_*/referrer_host/landing_path only; the
+  // helper returns {} when storage is unavailable.
+  const signupSurface = surface === "onboarding" ? signupCompletion?.surface ?? null : null;
+  useEffect(() => {
+    if (!(signupSurface && surface === "onboarding")) return;
+    let sent = false;
+    return whenAnalyticsConsentGranted(() => {
+      if (sent) return;
+      sent = true;
+      void trackSignupCompleted(FUNNEL_EVENTS.signupCompleted, {
+        ...getFirstTouchAttribution(),
+        surface: signupSurface,
+      });
+    });
+  }, [signupSurface, surface]);
   return null;
 }
