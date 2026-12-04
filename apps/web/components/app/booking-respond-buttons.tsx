@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/lib/i18n/navigation";
 import { bookingClashCalendarHref } from "@/lib/booking/clash-calendar-href";
+import { forgetClashInUrl, readClashFromUrl, rememberClashInUrl } from "@/lib/booking/clash-memory";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -78,6 +79,15 @@ export function BookingRespondButtons({
     | { kind: "error" }
   >({ kind: "idle" });
 
+  // 3.35 — a clash survives "View in calendar" and a reload: it is kept in
+  // this page's URL (`lib/booking/clash-memory.ts`) and restored here, so the
+  // warning, the override and the alternatives come back instead of the plain
+  // accept, which can only clash again.
+  useEffect(() => {
+    const kept = readClashFromUrl(bookingId);
+    if (kept) setState((s) => (s.kind === "idle" ? { kind: "conflict", clashFrom: kept.clashFrom ?? undefined } : s));
+  }, [bookingId]);
+
   function respond(
     decision: "accepted" | "declined",
     /** RED #5 — set ONLY by the explicit second action below, never by the
@@ -114,6 +124,7 @@ export function BookingRespondButtons({
             : FUNNEL_EVENTS.bookingDeclined,
           { surface: "booking", success: true },
         );
+        forgetClashInUrl(bookingId);
         setState({
           kind: "done",
           status: decision,
@@ -131,6 +142,7 @@ export function BookingRespondButtons({
         // decline must not bring it back beside the decline form.
         setAcceptOpen(false);
         setState({ kind: "conflict", clashFrom: res.clashFrom });
+        rememberClashInUrl(bookingId, res.clashFrom);
         router.refresh();
       } else if (res.kind === "overlap-not-recordable") {
         // The acknowledgement was given and still could not be recorded
@@ -139,6 +151,8 @@ export function BookingRespondButtons({
         // left is to decline, or to leave the offer open for the company to
         // change its dates; the booking itself is still `proposed`.
         setDeclineOpen(false);
+        // Restoring the clash later would offer the same refused override.
+        forgetClashInUrl(bookingId);
         setState({ kind: "overlap-not-recordable" });
       } else if (res.kind === "need-closed") {
         // The employer closed the need before the answer arrived; the database

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { bookingClashCalendarHref, firstClashDay } from "@/lib/booking/clash-calendar-href";
+import { rememberedClash, searchWithClash, searchWithoutClash } from "@/lib/booking/clash-memory";
 
 /**
  * ROW 3.35 — overlap -> warning -> ALTERNATIVES -> override -> audit.
@@ -87,8 +88,16 @@ describe("the clash carries its first day from the server", () => {
     );
     expect(ACTIONS).toContain(".limit(CLASH_READ_CAP);");
   });
-  it("at the cap it does not guess: the calendar opens on the offer's start", () => {
-    expect(ACTIONS).toContain("if ((rows ?? []).length >= CLASH_READ_CAP) return null;");
+  it("at the cap it still uses the earliest returned overlap: rows come earliest start first", () => {
+    expect(ACTIONS).not.toContain("if ((rows ?? []).length >= CLASH_READ_CAP) return null;");
+    expect(ACTIONS).toMatch(/\.order\("start_date", \{ ascending: true \}\)\s*\.limit\(CLASH_READ_CAP\);/);
+    // 200 overlapping rows: the earliest one read is still a real clash day.
+    const offer = { startDate: "2027-01-01", endDate: "2027-12-31" };
+    const capped = Array.from({ length: 200 }, (_, i) => ({
+      startDate: `2027-${String(1 + Math.floor(i / 28)).padStart(2, "0")}-${String(1 + (i % 28)).padStart(2, "0")}`,
+      endDate: null,
+    }));
+    expect(firstClashDay(offer, capped)).toBe("2027-01-01");
   });
   it("the conversation executor passes it on", () => {
     expect(EXECUTORS).toContain("clashFrom: r.clashFrom");
@@ -166,5 +175,44 @@ describe("conversation card: the clash offers its alternatives", () => {
     expect(CARD).toContain("settle(message);");
     expect(conflict).toContain("phase.error ?");
     expect(CARD).not.toMatch(/setPhase\(\{ kind: "error", message: labels\.errorGeneric \}\)/);
+  });
+});
+
+describe("the clash survives the calendar and a reload (URL memory)", () => {
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+
+  it("remembers the offer and its first clashing day, and reads them back", () => {
+    const s = searchWithClash("?view=incoming-pending", A, "2027-01-15");
+    expect(s).toBe(`?view=incoming-pending&clash=${A}%7E2027-01-15`);
+    expect(rememberedClash(s, A)).toEqual({ clashFrom: "2027-01-15" });
+    expect(rememberedClash(s, B)).toBeNull();
+  });
+  it("without a known day it remembers the clash alone; a bad day is dropped", () => {
+    expect(rememberedClash(searchWithClash("", A, null), A)).toEqual({ clashFrom: null });
+    expect(rememberedClash(`?clash=${A}~bad`, A)).toEqual({ clashFrom: null });
+  });
+  it("keeps other offers' clashes and replaces this offer's older one", () => {
+    const both = searchWithClash(searchWithClash("", A, "2027-01-15"), B, null);
+    const again = searchWithClash(both, A, "2027-02-01");
+    expect(rememberedClash(again, A)).toEqual({ clashFrom: "2027-02-01" });
+    expect(rememberedClash(again, B)).toEqual({ clashFrom: null });
+    expect(new URLSearchParams(again).getAll("clash")).toHaveLength(2);
+  });
+  it("accepting or declining forgets only that offer", () => {
+    const both = searchWithClash(searchWithClash("?x=1", A, "2027-01-15"), B, null);
+    const left = searchWithoutClash(both, A);
+    expect(rememberedClash(left, A)).toBeNull();
+    expect(rememberedClash(left, B)).toEqual({ clashFrom: null });
+    expect(searchWithoutClash(searchWithClash("", A, null), A)).toBe("");
+  });
+  it("both doors remember the clash, restore it on load and forget it on an answer", () => {
+    for (const src of [BUTTONS, CARD]) {
+      expect(src).toContain("readClashFromUrl(bookingId)");
+      expect(src).toContain("rememberClashInUrl(bookingId, res.clashFrom");
+      expect(src).toContain("forgetClashInUrl(bookingId);");
+    }
+    expect(BUTTONS).toMatch(/s\.kind === "idle" \? \{ kind: "conflict", clashFrom: kept\.clashFrom/);
+    expect(CARD).toMatch(/setClashSeen\(true\);\s*setClashFrom\(kept\.clashFrom\);/);
   });
 });

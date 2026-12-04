@@ -363,10 +363,11 @@ async function clashFromFor(supabase: SupabaseClient, bookingId: string): Promis
       .neq("id", bookingId)
       .lte("start_date", offerEnd)
       .or(`expected_end_date.gte.${o.start_date},and(expected_end_date.is.null,start_date.gte.${o.start_date})`)
+      // Earliest start first: an overlap begins on the later of the two
+      // starts, so even at the cap the earliest returned overlap is the first
+      // clashing day — and every returned row is a real clash day regardless.
+      .order("start_date", { ascending: true })
       .limit(CLASH_READ_CAP);
-    // At the cap the first clashing day may be among the unread rows: no
-    // guess — the calendar opens on the offer's start instead.
-    if ((rows ?? []).length >= CLASH_READ_CAP) return null;
     const accepted = ((rows ?? []) as { start_date?: string | null; expected_end_date?: string | null }[]).map(
       (r) => ({ startDate: r.start_date ?? null, endDate: r.expected_end_date ?? null }),
     );
