@@ -13,6 +13,7 @@ import {
   earlierKeyCoversCurrentEnd,
   expiryWindowOpens,
   memberCanReadOrgDocument,
+  orgDocumentRecheckVerdict,
 } from "./event-emitters";
 
 /**
@@ -41,11 +42,31 @@ describe("document expiry dedupe key", () => {
     expect(dedupePeriodTag("d1", "2027-03-31")).not.toBe(keyed);
   });
 
-  it("no usable server key → no period key (nothing is written under an unkeyed tag)", () => {
+  it("no usable server key → the reminder is never refused: a salted opaque tag, else the plain key", () => {
     vi.stubEnv("CONVERSATION_TOKEN_SECRET", "");
+    const salt = "2026-01-05T10:11:12.345678+00:00";
+    const salted = dedupePeriodTag("d1", "2027-03-31", salt);
+    expect(salted).toMatch(/^s[0-9a-f]{12}$/);
+    // Not the brute-forceable plain hash of (entity, day).
+    expect(salted).not.toBe(
+      `s${createHash("sha256").update("d1|2027-03-31").digest("hex").slice(0, 12)}`,
+    );
+    // Stable for the same period; a renewal (new end, same row) is a new tag.
+    expect(dedupePeriodTag("d1", "2027-03-31", salt)).toBe(salted);
+    expect(dedupePeriodTag("d1", "2028-03-31", salt)).not.toBe(salted);
+    // A different row (different created_at) never shares the tag.
+    expect(dedupePeriodTag("d1", "2027-03-31", "2026-01-05T10:11:12.345679+00:00")).not.toBe(salted);
+    const key = notificationDedupeKey("document_expiring", "d1", "2027-03-31", salt);
+    expect(key).toBe(`document_expiring:d1:${salted}`);
+    expect(key).not.toContain("2027");
+    // Neither key nor salt: the plain per-entity key, never null.
     expect(dedupePeriodTag("d1", "2027-03-31")).toBeNull();
-    expect(notificationDedupeKey("document_expiring", "d1", "2027-03-31")).toBeNull();
-    expect(notificationDedupeKey("document_expiring", "d1")).toBe("document_expiring:d1");
+    expect(notificationDedupeKey("document_expiring", "d1", "2027-03-31")).toBe("document_expiring:d1");
+  });
+
+  it("with a server key the salt is ignored (the HMAC tag)", () => {
+    expect(dedupePeriodTag("d1", "2027-03-31", "x")).toBe(dedupePeriodTag("d1", "2027-03-31"));
+    expect(dedupePeriodTag("d1", "2027-03-31")).toMatch(/^p[0-9a-f]{12}$/);
   });
 
   it("names the validity period", () => {
@@ -85,6 +106,7 @@ describe("both expiry emitters use the period and respect the earlier key", () =
   const src = readFileSync(resolve(__dirname, "event-emitters.ts"), "utf8");
   it("worker and organization documents pass their validity end as the period", () => {
     expect(src.match(/dedupePeriod: doc\.until,/g)?.length).toBe(2);
+    expect(src.match(/dedupeSalt: doc\.createdAt \?\? undefined,/g)?.length).toBe(2);
     expect(src).toContain('entityType: "worker_document"');
     expect(src).toContain('entityType: "org_document"');
   });
@@ -95,16 +117,16 @@ describe("both expiry emitters use the period and respect the earlier key", () =
   });
   it("the organization emitter reaches only ACTIVE members (a creator who left hears nothing)", () => {
     const org = src.slice(src.indexOf("export function emitOrgDocumentExpiringNotifications"));
-    expect(org).toContain("const roles = await activeOrganizationMemberRoles(");
+    expect(org).toContain("const { roles } = await activeOrganizationMemberRoles(");
     expect(org).toContain("pickOrgDocumentExpiryRecipient(row, roles)");
     const helper = src.slice(src.indexOf("async function activeOrganizationMemberRoles"));
     expect(helper).toContain('.from("company_memberships")');
     expect(helper).toContain('.eq("status", "active")');
-    expect(helper).toContain("if (error) return out;");
+    expect(helper).toContain('.in("profile_id", chunk)');
   });
   it("both emitters read the document's updated_at to tell a renewal from the announced period", () => {
-    expect(src).toContain('.select("id, status, valid_until, updated_at")');
-    expect(src).toContain('.select("id, expires_on, responsible_profile_id, created_by, updated_at, classification")');
+    expect(src).toContain('.select("id, status, valid_until, updated_at, created_at")');
+    expect(src).toContain('.select("id, expires_on, responsible_profile_id, created_by, updated_at, created_at, classification")');
   });
 });
 
@@ -219,5 +241,40 @@ describe("an organization entry's reminder follows the entry's read rule", () =>
   });
   it("an unknown classification is treated as classified", () => {
     expect(memberCanReadOrgDocument({ ...base, role: "member", classification: null })).toBe(false);
+  });
+  it("the responsible person reads it WITHOUT a membership (manages_org_document_v1)", () => {
+    expect(
+      memberCanReadOrgDocument({ ...base, role: undefined, responsibleProfileId: "p", classification: "classified" }),
+    ).toBe(true);
+  });
+});
+
+describe("insert-time re-check of an organization reminder", () => {
+  const doc = { recipient: "p", until: "2027-03-31" };
+  const row = {
+    organization_id: "org",
+    status: "active",
+    expires_on: "2027-03-31",
+    responsible_profile_id: null,
+    classification: "classified",
+  };
+  it("a member removed since the snapshot is skipped", () => {
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: undefined })).toBe("ineligible");
+  });
+  it("an owner still active is eligible", () => {
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: "owner" })).toBe("eligible");
+  });
+  it("demoted to member on a classified entry is skipped", () => {
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row, memberRole: "member" })).toBe("ineligible");
+  });
+  it("an entry renewed, archived or gone since the snapshot is skipped", () => {
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, expires_on: "2028-03-31" }, memberRole: "owner" })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, status: "archived" }, memberRole: "owner" })).toBe("ineligible");
+    expect(orgDocumentRecheckVerdict({ organizationId: "org", doc, row: null, memberRole: "owner" })).toBe("ineligible");
+  });
+  it("the responsible person is eligible without a membership", () => {
+    expect(
+      orgDocumentRecheckVerdict({ organizationId: "org", doc, row: { ...row, responsible_profile_id: "p" }, memberRole: undefined }),
+    ).toBe("eligible");
   });
 });

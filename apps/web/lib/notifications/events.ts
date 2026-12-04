@@ -528,52 +528,70 @@ export interface NotificationEventInput {
    * something the key should carry.
    */
   readonly dedupePeriod?: string;
+  /**
+   * A per-entity value the recipient's key alone does not reveal (the
+   * entity row's `created_at`). Used only when no server key is configured,
+   * so the period tag stays opaque without a secret. See `dedupePeriodTag`.
+   */
+  readonly dedupeSalt?: string;
 }
 
 const PERIOD_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** One event per (type, entity) per recipient — a retried action re-emitting
  *  the same fact is a no-op; with a period, one per (type, entity, period).
+ *  Always returns a key: a period that cannot be tagged opaquely falls back
+ *  to the plain per-entity key, so a reminder is never refused.
  *  Pure; exported for tests and emitters. */
 export function notificationDedupeKey(
   eventType: NotificationEventType,
   entityId: string,
-): string;
-export function notificationDedupeKey(
-  eventType: NotificationEventType,
-  entityId: string,
-  period: string | undefined,
-): string | null;
-export function notificationDedupeKey(
-  eventType: NotificationEventType,
-  entityId: string,
   period?: string,
-): string | null {
+  salt?: string,
+): string {
   if (!period || !PERIOD_DAY.test(period)) return `${eventType}:${entityId}`;
-  const tag = dedupePeriodTag(entityId, period);
-  return tag === null ? null : `${eventType}:${entityId}:${tag}`;
+  const tag = dedupePeriodTag(entityId, period, salt);
+  return tag === null ? `${eventType}:${entityId}` : `${eventType}:${entityId}:${tag}`;
 }
 
 /** A short, stable, opaque tag for a dedupe period: the same entity and
  *  period always give the same tag; the tag does not spell the period.
  *
- *  KEYED, NOT A PLAIN HASH. A plain hash of (entity id, day) can be
- *  brute-forced by anyone who holds the row's entity id: there are only a
- *  few thousand plausible days. So the tag is an HMAC under a server-only
- *  key, domain-separated from the confirmation-token key it is derived from
- *  (`CONVERSATION_TOKEN_SECRET`, the same derivation pattern as
- *  `lib/capabilities/confirmable.ts`). Read at call time, never committed.
- *  No usable key = `null`: the caller writes nothing rather than fall back
- *  to an unkeyed tag. */
-export function dedupePeriodTag(entityId: string, period: string): string | null {
+ *  A plain hash of (entity id, day) could be brute-forced by anyone holding
+ *  the entity id: there are only a few thousand plausible days. So:
+ *   1. With a usable server key: an HMAC under a key derived from, and
+ *      domain-separated from, the confirmation-token key
+ *      (`CONVERSATION_TOKEN_SECRET`, the derivation pattern of
+ *      `lib/capabilities/confirmable.ts`). Prefix `p`.
+ *   2. Without one: a hash that also mixes in `salt` — the entity row's
+ *      `created_at` (microsecond precision), which never changes on renewal
+ *      and is not derivable from the key or the entity id. Prefix `s`.
+ *      Whoever can read the row can already read its validity end, so the
+ *      salt adds nothing for them and closes the brute-force for anyone else.
+ *   3. Neither: `null` — the caller uses the plain per-entity key (one
+ *      reminder per document, never a refused one).
+ *  A key that later becomes available (or rotates) changes the tag once:
+ *  at most one repeat reminder for the current period, never a missed one. */
+export function dedupePeriodTag(
+  entityId: string,
+  period: string,
+  salt?: string,
+): string | null {
   const verdict = confirmationKeyMaterial({
     dedicated: process.env.CONVERSATION_TOKEN_SECRET,
   });
-  if (!verdict.ok) return null;
-  const key = createHash("sha256")
-    .update(`notification-dedupe-period:v1:${verdict.material}`)
-    .digest();
-  return `p${createHmac("sha256", key).update(`${entityId}|${period}`).digest("hex").slice(0, 12)}`;
+  if (verdict.ok) {
+    const key = createHash("sha256")
+      .update(`notification-dedupe-period:v1:${verdict.material}`)
+      .digest();
+    return `p${createHmac("sha256", key).update(`${entityId}|${period}`).digest("hex").slice(0, 12)}`;
+  }
+  const trimmed = salt?.trim();
+  if (!trimmed) return null;
+  return `s${createHash("sha256")
+    .update(`notification-dedupe-period:salted:v1|${entityId}|${period}|${trimmed}`)
+    .digest("hex")
+    .slice(0, 12)}`;
 }
 
 /** Postgres/PostgREST codes that prove the store is ABSENT (unapplied
@@ -646,10 +664,12 @@ export async function emitNotificationEvent(
   if (isNotificationStoreWriteBlocked()) {
     return { kind: "write_blocked", code: INSUFFICIENT_PRIVILEGE };
   }
-  const dedupeKey = notificationDedupeKey(input.eventType, input.entityId, input.dedupePeriod);
-  // A period-scoped event without its server key is refused, never written
-  // under an unkeyed (brute-forceable) tag.
-  if (dedupeKey === null) return { kind: "unexpected_error", code: "dedupe_key_unavailable" };
+  const dedupeKey = notificationDedupeKey(
+    input.eventType,
+    input.entityId,
+    input.dedupePeriod,
+    input.dedupeSalt,
+  );
   try {
     // ON CONFLICT DO NOTHING on the dedupe key: a repeated emit of the same fact is the
     // expected no-op, not an error. A plain insert answered it with 23505 / HTTP 409 and an
