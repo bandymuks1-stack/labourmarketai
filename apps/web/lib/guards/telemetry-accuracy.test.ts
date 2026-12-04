@@ -29,7 +29,7 @@ describe("login_succeeded covers onboarding (F-T4)", () => {
     // The onboarding mount is also the ONE signup_completed-emitting surface
     // (see lib/guards/google-same-tab-redirect.test.ts), so the guard pins
     // the surface prop, not just the bare mount.
-    expect(page).toMatch(/<SessionTelemetry surface="onboarding" \/>/);
+    expect(page).toMatch(/<SessionTelemetry surface="onboarding" signupCompletion=\{signupCompletion\} \/>/);
   });
 });
 

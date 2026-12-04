@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { consumeSignupPending, trackFunnel } from "@/lib/telemetry/task";
+import {
+  claimSignupCompletion,
+  consumeSignupPending,
+  trackFunnel,
+  type SignupSurface,
+} from "@/lib/telemetry/task";
 import { getFirstTouchAttribution } from "@/lib/telemetry/attribution";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { hasAnalyticsConsent, readAnalyticsConsent } from "@/lib/consent/analytics-consent";
@@ -31,10 +36,16 @@ type SessionTelemetryProps = {
    *  emitted. Default "dashboard" (the non-emitting surface) so a future
    *  mount point cannot overcount by omission. */
   surface?: "onboarding" | "dashboard";
+  /** The SERVER's decision that this onboarding visit completes a signup
+   *  (lib/telemetry/signup-completion.ts): the account's first sign-in, with
+   *  its closed surface label and an opaque per-account claim key. Null on
+   *  every other visit. Only the onboarding surface reads it. */
+  signupCompletion?: { surface: SignupSurface; claimKey: string } | null;
 };
 
 export function SessionTelemetry({
   surface = "dashboard",
+  signupCompletion = null,
 }: SessionTelemetryProps) {
   const ran = useRef(false);
   useEffect(() => {
@@ -59,20 +70,22 @@ export function SessionTelemetry({
       /* sessionStorage unavailable — skip silently */
     }
 
-    // signup_completed — fires exactly once, only when THIS session is a
-    // fresh signup (a one-shot flag set by the account-creating surfaces) AND
-    // this mount is the onboarding surface — the only surface a brand-new
-    // account can reach first. Read-and-clear guarantees single emission;
-    // the dashboard read clears a stale marker (a returning Google login)
-    // WITHOUT emitting. signupSurface = 'email' | 'google' (bounded label,
-    // no PII).
+    // signup_completed — fires exactly once per account, only on the
+    // onboarding surface (the one a brand-new account reaches first) and only
+    // when the SERVER decided this visit is the account's first sign-in
+    // (lib/telemetry/signup-completion.ts, 2026-12-04). The press-time marker
+    // is still read-and-cleared everywhere, but it no longer decides: with
+    // "Confirm email" ON the e-mail form never set it (0 e-mail signups were
+    // ever counted), and a returning Google press re-set it (18 accounts
+    // counted 2-4 times). `claimSignupCompletion` keeps a reload or a second
+    // tab from counting the same signup again. Bounded label, no PII.
     // First-touch campaign attribution rides UNDER the explicit `surface`
-    // (2026-09-20): `registration_started` already carried the campaign, but
-    // the COMPLETION of that same signup did not — so no campaign could ever
-    // be credited with an account. Allowlisted utm_*/referrer_host/
-    // landing_path only; the helper returns {} when storage is unavailable.
-    const signupSurface = consumeSignupPending();
-    if (signupSurface && surface === "onboarding") {
+    // (2026-09-20). Allowlisted utm_*/referrer_host/landing_path only; the
+    // helper returns {} when storage is unavailable.
+    consumeSignupPending();
+    const signupSurface = surface === "onboarding" ? signupCompletion?.surface ?? null : null;
+    const claimKey = signupCompletion?.claimKey ?? "";
+    if (signupSurface && surface === "onboarding" && claimSignupCompletion(claimKey)) {
       trackFunnel(FUNNEL_EVENTS.signupCompleted, {
         ...getFirstTouchAttribution(),
         surface: signupSurface,
@@ -91,6 +104,7 @@ export function SessionTelemetry({
     } catch {
       /* localStorage unavailable — skip silently */
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs exactly once on mount; the server decision is fixed for the page
   }, []);
   return null;
 }

@@ -311,6 +311,26 @@ export function clearSignupPending(): void {
   }
 }
 
+// The per-account one-shot claim for `signup_completed` (2026-12-04). The
+// SERVER decides whether this onboarding visit completes a signup
+// (lib/telemetry/signup-completion.ts); this claim keeps a reload or a second
+// tab of that same visit from counting it again. The value is the server's
+// opaque claim key (a truncated hash), never an id or an address.
+const SIGNUP_COMPLETED_CLAIM_KEY = "lm.funnel.signup_completed.v1";
+
+/** True exactly once per claim key on this device; false for an empty key.
+ *  Storage unavailable → true (the caller's once-per-mount guard holds). */
+export function claimSignupCompletion(claimKey: string): boolean {
+  if (typeof window === "undefined" || !claimKey) return false;
+  try {
+    if (window.localStorage.getItem(SIGNUP_COMPLETED_CLAIM_KEY) === claimKey) return false;
+    window.localStorage.setItem(SIGNUP_COMPLETED_CLAIM_KEY, claimKey);
+  } catch {
+    /* storage unavailable */
+  }
+  return true;
+}
+
 /** Read-and-clear the signup-pending flag. Returns the surface label if a
  *  signup is pending (fires `signup_completed` once), else null. */
 export function consumeSignupPending(): SignupSurface | null {

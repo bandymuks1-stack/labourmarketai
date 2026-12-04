@@ -103,7 +103,7 @@ describe("google sign-in — BOTH auth surfaces are account-creating (new-user h
     const telemetry = read("components/app/session-telemetry.tsx");
     expect(telemetry).toMatch(/signupSurface && surface === "onboarding"/);
     const onboarding = read("app/[locale]/onboarding/page.tsx");
-    expect(onboarding).toMatch(/<SessionTelemetry surface="onboarding" \/>/);
+    expect(onboarding).toMatch(/<SessionTelemetry surface="onboarding" signupCompletion=\{signupCompletion\} \/>/);
     // The dashboard layout must NOT claim the emitting surface.
     const dashboard = read("app/[locale]/dashboard/layout.tsx");
     expect(dashboard).not.toMatch(/<SessionTelemetry surface="onboarding"/);

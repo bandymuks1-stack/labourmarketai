@@ -26,6 +26,7 @@ import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
 import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { EDUCATION_TYPE_SLUGS } from "@/lib/worker/worker-education-model";
 import { DOOR_WORDS_KEY, readLandingHandoff } from "@/lib/onboarding/landing-handoff";
+import { decideSignupCompletion } from "@/lib/telemetry/signup-completion";
 
 /** Unified onboarding shell. Role is picked here (Step 1), so we no longer
  *  pre-read active_role. Display name is prefilled from the auth identity:
@@ -156,6 +157,12 @@ export default async function OnboardingPage({
     redirect(getSafeReturnPath(safeNext, locale));
   }
 
+  // Is this visit the account's FIRST sign-in? Decided here from the auth
+  // record, not from a browser marker (lib/telemetry/signup-completion.ts):
+  // an e-mail signup confirmed on another device is counted, a returning
+  // Google sign-in is not counted again.
+  const signupCompletion = decideSignupCompletion(user, { onboarded: Boolean(profile?.onboarded_at) });
+
   // Slice 10 — an invited-but-not-yet-onboarded user lands here; surface the
   // real pending invitation so they aren't confused by a bare role-start screen.
   const pendingInvites = await listMyPendingWorkerInvitations();
@@ -198,9 +205,10 @@ export default async function OnboardingPage({
           "never logged in" (audit F-T4). Dedup key prevents double-fire
           once the user later reaches the dashboard in the same tab.
           surface="onboarding": this is the ONE surface allowed to emit
-          `signup_completed` from the pending marker — every genuinely new
-          account passes through here first. */}
-      <SessionTelemetry surface="onboarding" />
+          `signup_completed`, and only when the server decided this visit is
+          the account's first sign-in — every genuinely new account passes
+          through here first. */}
+      <SessionTelemetry surface="onboarding" signupCompletion={signupCompletion} />
       <FirstTouchAccountCopy />
       <AmbientGlow />
       {/* V8 W4-B: language stays switchable DURING onboarding — the wizard
