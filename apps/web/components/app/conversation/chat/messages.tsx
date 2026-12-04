@@ -8,6 +8,7 @@ import { ChatAction, ChatActionRow } from "./chat-action";
 import { iconControl, iconInline } from "./icon-scale";
 import type { ChatMessage, ChoiceChip } from "./types";
 import { lineDoorHref } from "@/lib/company/company-home-field-model";
+import { Link } from "@/lib/i18n/navigation";
 
 /** Callbacks the thread wires into interactive messages. */
 export type MessageHandlers = {
@@ -59,32 +60,29 @@ const LINE_BREAK = "\n";
 function TextWithLineDoors({
   text,
   chips,
-  onChip,
 }: {
   text: string;
   chips: ChoiceChip[] | undefined;
-  onChip: (c: ChoiceChip) => void;
 }) {
   const linkChips = (chips ?? []).filter((c) => c.id.startsWith("link:"));
-  const doorFor = (i: number) =>
-    lineDoorHref(linkChips, i) !== null ? (linkChips.find((c) => c.line === i) ?? null) : null;
   if (!linkChips.some((c) => typeof c.line === "number")) return <>{text}</>;
   return (
     <>
       {text.split(LINE_BREAK).map((line, i) => {
-        const door = doorFor(i);
+        // Navigation is a link (a real href: open in a new tab, announced as a
+        // link), the same destination the `link:` chip routes to.
+        const href = lineDoorHref(linkChips, i);
         return (
           <Fragment key={i}>
             {i > 0 ? LINE_BREAK : null}
-            {door ? (
-              <button
-                type="button"
-                onClick={() => onChip(door)}
+            {href ? (
+              <Link
+                href={href as "/dashboard"}
                 data-testid={`chat-line-door-${i}`}
                 className="text-left underline decoration-ink-500 underline-offset-2 hover:decoration-brand-blue"
               >
                 {line}
-              </button>
+              </Link>
             ) : (
               line
             )}
@@ -318,7 +316,7 @@ export function ChatMessageView({
           {/* pre-line: structured server readbacks (criteria, summaries) send
               real newlines; collapsing them would mash facts into one line. */}
           <div className="whitespace-pre-line text-body text-text-primary">
-            <TextWithLineDoors text={m.text} chips={m.chips} onChip={h.onChip} />
+            <TextWithLineDoors text={m.text} chips={m.chips} />
           </div>
           {isLast && m.chips && m.chips.length > 0 && <Chips chips={m.chips} onChip={h.onChip} />}
         </div>

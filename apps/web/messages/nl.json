@@ -2204,6 +2204,7 @@
         },
         "requestFrom": "Vraagt om deel te nemen: {name}",
         "requestUnverified": "Naam ingevuld door de lerende — niet geverifieerd.",
+        "noPendingRequests": "Er wachten geen aanvragen om deel te nemen.",
         "membersNotForRole": "Groepsleden zijn niet beschikbaar voor uw rol. Alleen de eigen eigenaar, beheerder of manager van de instelling ziet en wijzigt het lidmaatschap."
       },
       "learners": {

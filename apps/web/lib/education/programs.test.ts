@@ -155,9 +155,13 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const section = readFileSync(join(__dirname, "..", "..", "components", "app", "institution-programs-section.tsx"), "utf8");
-    // on the group's own row, rendered whether or not a request still waits
-    const row = section.slice(section.indexOf("key={c.id}"), section.indexOf("data-testid={`cohort-${c.id}`}"));
-    expect(row).toContain("id={cohortJoinRequestsAnchorId(c.id)}");
+    // on the group's REQUEST list (not its header: a long roster would hide the
+    // queue on a phone), rendered whether or not a request still waits
+    const anchorAt = section.indexOf("<div id={cohortJoinRequestsAnchorId(c.id)}");
+    const listAt = section.indexOf("{c.requests.length > 0 ? (");
+    expect(anchorAt).toBeGreaterThan(section.indexOf("key={c.id}"));
+    expect(listAt).toBeGreaterThan(anchorAt);
+    expect(section.slice(anchorAt, listAt)).not.toContain("? (");
     expect(section.match(/id=\{cohortJoinRequestsAnchorId\(c\.id\)\}/g)).toHaveLength(1);
     expect(cohortJoinRequestsAnchorId("c1")).toBe("cohort-join-requests-c1");
   });
@@ -201,7 +205,7 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
     const fn = src.slice(src.indexOf("export async function readOpenCohortJoinRequests"));
     for (const body of [page, fn]) {
       expect(body).toContain("readActivePrograms(");
-      expect(body).toContain("readCohorts(supabase, programIds)");
+      expect(body).toContain("readCohorts(supabase, programIds");
       expect(body).not.toContain('.from("education_programs")');
       expect(body).not.toContain('.from("education_cohorts")');
     }
@@ -219,9 +223,9 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
       { id: "a", cohorts: [{ id: "a2", requests: req }] },
       { id: "c", cohorts: [{ id: "c1", requests: req }] },
     ]);
-    // every request answered since the link was made: the whole list, never an empty page
+    // every request answered since the link was made: empty, never silently the whole list
     const answered = [{ id: "b", cohorts: [{ id: "b1", requests: [] }] }];
-    expect(programsWithPendingRequests(answered)).toBe(answered);
+    expect(programsWithPendingRequests(answered)).toEqual([]);
   });
 
   it("the programmes view applies pending=1 to its own read (no second query)", async () => {
@@ -231,7 +235,10 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
     const page = readFileSync(join(root, "app", "[locale]", "dashboard", "company", "education", "page.tsx"), "utf8");
     expect(page).toContain('pendingOnly={pending === "1"}');
     const section = readFileSync(join(root, "components", "app", "institution-programs-section.tsx"), "utf8");
-    expect(section).toContain("(pendingOnly ? programsWithPendingRequests(read.programs) : read.programs).map(");
+    expect(section).toContain("(pendingOnly ? programsWithPendingRequests(read.programs) : read.programs)");
+    expect(section).toContain("{shown.map((p) => {");
+    // nothing waits any more: the explicit empty state, not the full list
+    expect(section).toMatch(/shown\.length === 0 \? \([\s\S]*?data-testid="institution-programs-no-pending">\{t\("noPendingRequests"\)\}/);
     expect(section.match(/readInstitutionPrograms\(/g)).toHaveLength(1);
   });
 
@@ -242,7 +249,12 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
     const messages = readFileSync(join(root, "components", "app", "conversation", "chat", "messages.tsx"), "utf8");
     expect(messages).toContain('import { lineDoorHref } from "@/lib/company/company-home-field-model"');
     expect(messages).toContain('(chips ?? []).filter((c) => c.id.startsWith("link:"))');
-    expect(messages).toContain("<TextWithLineDoors text={m.text} chips={m.chips} onChip={h.onChip} />");
+    expect(messages).toContain("<TextWithLineDoors text={m.text} chips={m.chips} />");
+    // navigation renders as a link with a real href, not a button
+    const doors = messages.slice(messages.indexOf("function TextWithLineDoors"), messages.indexOf("Profile growth"));
+    expect(doors).toContain("<Link");
+    expect(doors).toContain("const href = lineDoorHref(linkChips, i);");
+    expect(doors).not.toContain("<button");
     const types = readFileSync(join(root, "components", "app", "conversation", "chat", "types.ts"), "utf8");
     expect(types).toMatch(/line\?: number;/);
   });
@@ -290,6 +302,39 @@ describe("the programmes view answers for the institution the link named (?org=)
     expect(page).toContain("<OpenWorkspaceButton");
     expect(page).toContain('review("workspaceChanged")');
     expect(page).toContain('review("workspaceUnavailable")');
+  });
+});
+
+describe("the brief's count reads no learner data", () => {
+  it("only the group id and each membership row's status are selected", () => {
+    const src = readFileSync(resolve(__dirname, "programs.ts"), "utf8");
+    expect(src).toContain('const JOIN_REQUEST_COUNT_COLUMNS = "id, education_cohort_members(status)";');
+    const fn = src.slice(src.indexOf("export async function readOpenCohortJoinRequests"));
+    expect(fn).toContain("readCohorts(supabase, programIds, JOIN_REQUEST_COUNT_COLUMNS)");
+    expect(src).toContain("if (narrowColumns) return query(narrowColumns);");
+    // negative control: the page's own read still selects the names it shows
+    const page = src.slice(src.indexOf("export async function readInstitutionPrograms"), src.indexOf("export async function readOpenCohortJoinRequests"));
+    expect(page).toMatch(/readCohorts\(supabase, programIds\)/);
+    expect(src.slice(src.indexOf("const JOIN_REQUEST_COUNT_COLUMNS"), src.indexOf("const JOIN_REQUEST_COUNT_COLUMNS") + 80)).not.toMatch(/profile_id|request_label|request_note/);
+  });
+});
+
+describe("an invited manager's ?org= link reaches the workspace gate", () => {
+  it("the page asks whether the person governs the named org BEFORE the role gate", () => {
+    const page = readFileSync(resolve(__dirname, "../../app/[locale]/dashboard/company/education/page.tsx"), "utf8");
+    const govern = page.indexOf("if (!workspaceGovernsOrganization(await getWorkspaceContext(), requestedOrg)) {");
+    const role = page.indexOf('await requireRoleOrRedirect(locale, "company");');
+    expect(govern).toBeGreaterThan(-1);
+    expect(role).toBeGreaterThan(govern);
+    expect(page.indexOf("educationWorkspaceGate(org, capabilityOrgId")).toBeGreaterThan(role);
+  });
+
+  it("the layout lets only the education path through, only for someone who governs an organization", () => {
+    const layout = readFileSync(resolve(__dirname, "../../app/[locale]/dashboard/layout.tsx"), "utf8");
+    expect(layout).toMatch(
+      /const educationOrgLinkPage =\s*companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH && anyWorkspaceOpensCompanySpace\(workspace\);/,
+    );
+    expect(layout).toContain("&& !historyGrantPage && !educationOrgLinkPage)");
   });
 });
 

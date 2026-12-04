@@ -172,6 +172,11 @@ function asAny(c: SupabaseClient): any {
 
 const COHORT_COLUMNS = "id, program_id, name, starts_on, ends_on, archived_at";
 const JOIN_COLUMNS = "join_requests_open, education_cohort_members(profile_id, status, request_label, request_note, requested_at)";
+/**
+ * The brief's count needs the group and each membership row's status, never
+ * who asked or what they wrote: no profile id, learner name or note is read.
+ */
+const JOIN_REQUEST_COUNT_COLUMNS = "id, education_cohort_members(status)";
 
 /**
  * Reads the cohorts with the join-request columns, and falls back to the
@@ -180,7 +185,7 @@ const JOIN_COLUMNS = "join_requests_open, education_cohort_members(profile_id, s
  * and marks join requests as not available — never as "closed".
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function readCohorts(supabase: SupabaseClient, programIds: readonly string[]): Promise<any> {
+async function readCohorts(supabase: SupabaseClient, programIds: readonly string[], narrowColumns?: string): Promise<any> {
   const query = (columns: string) =>
     asAny(supabase)
       .from("education_cohorts")
@@ -189,6 +194,9 @@ async function readCohorts(supabase: SupabaseClient, programIds: readonly string
       .is("archived_at", null)
       .order("created_at", { ascending: true })
       .limit(COHORTS_READ_LIMIT);
+  // A caller that needs only some columns (the brief's count) asks for those
+  // and nothing else: same rows, same order, same limit.
+  if (narrowColumns) return query(narrowColumns);
   const full = await query(`${COHORT_COLUMNS}, ${JOIN_COLUMNS}`);
   if (!full.error || full.error.code !== "42703") return full;
   return query(`${COHORT_COLUMNS}, education_cohort_members(profile_id, status)`);
@@ -353,16 +361,16 @@ export function joinRequestsHref(cohortId: string | null, organizationId: string
 /**
  * The `pending=1` narrowing: only the groups with a waiting join request, and
  * only the programmes holding such a group. When nothing waits any more (all
- * answered since the link was made), the whole list stands instead of an empty
- * page that would read as "no programmes".
+ * answered since the link was made), the answer is empty and the section says
+ * so (`noPendingRequests`) — a saved filter link never silently widens into
+ * the whole list, and never reads as "no programmes" either.
  */
 export function programsWithPendingRequests<
   P extends { readonly cohorts: ReadonlyArray<{ readonly requests: ReadonlyArray<unknown> }> },
 >(programs: readonly P[]): readonly P[] {
-  const narrowed = programs
+  return programs
     .map((p) => ({ ...p, cohorts: p.cohorts.filter((c) => c.requests.length > 0) }))
     .filter((p) => p.cohorts.length > 0);
-  return narrowed.length > 0 ? narrowed : programs;
 }
 
 /**
@@ -439,7 +447,7 @@ export async function readOpenCohortJoinRequests(organizationId: string): Promis
     if (programIds.length >= PROGRAMS_READ_LIMIT) return null;
     if (programIds.length === 0) return { count: 0, cohortId: null };
     // The page's own cohort read: same order, same limit, same fallback.
-    const cohortsRes = await readCohorts(supabase, programIds);
+    const cohortsRes = await readCohorts(supabase, programIds, JOIN_REQUEST_COUNT_COLUMNS);
     if (cohortsRes.error) return null;
     const cohorts = (cohortsRes.data ?? []) as Array<Record<string, unknown>>;
     if (cohorts.length >= COHORTS_READ_LIMIT) return null;
