@@ -944,11 +944,6 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
       {dayItems ? (
         <section className="flex flex-col gap-4" data-testid="planning-day-view">
           {dayRhythm ? <WorkDay day={dayRhythm} locale={locale} /> : null}
-          {focusMissing ? (
-            <p className="text-sm text-text-secondary" role="status" data-testid="planning-focus-missing">
-              {t("day.focusMissing")}
-            </p>
-          ) : null}
           {dayItems.length > 0 ? (
             <>
               <ItemList items={dayItems} testid={`planning-day-${anchor}`} focusedId={focusedId} />
@@ -962,6 +957,11 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
               {t("day.empty")}
             </p>
           )}
+          {focusMissing ? (
+            <p className="text-sm text-text-secondary" role="status" data-testid="planning-focus-missing">
+              {t("day.focusMissing")}
+            </p>
+          ) : null}
         </section>
       ) : null}
 
