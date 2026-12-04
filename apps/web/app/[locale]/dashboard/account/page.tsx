@@ -28,6 +28,8 @@ import { isStripeActive } from "@/lib/billing/config-core";
 import { getBillingConfigFor } from "@/lib/billing/config";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { wouldBillForOrganization } from "@/lib/company/would-bill-for-organization";
+import { readOpenNeedsUsage } from "@/lib/billing/open-needs-usage-read";
+import { accountPlanHref } from "@/lib/navigation/account-plan-href";
 import {
   NotificationPreferencesSection,
   type NotificationPreferenceRowView,
@@ -201,10 +203,24 @@ export default async function AccountPage({
   // The switch is offered only where it SHOWS that plan: the same role
   // predicate the billing subject uses. Membership alone (an engagement kept
   // after the employer role ended) would switch into "unavailable".
-  const planTarget =
-    planCandidate && (await wouldBillForOrganization(planCandidate.id)) ? planCandidate : null;
+  const planVerdict = planCandidate ? await wouldBillForOrganization(planCandidate.id) : null;
+  const planTarget = planVerdict === "yes" ? planCandidate : null;
+  // A read that FAILED is not a denial (decision 0022): the role check could
+  // not be made, or the membership list came back incomplete without the
+  // named organization. Said as a read failure with "try again", never as
+  // "this workspace is unavailable to your account".
+  const planReadFailed =
+    planVerdict === "unknown" ||
+    (!!planWorkspace && !planCandidate && org !== planWorkspace.activeWorkspaceId &&
+      planWorkspace.membershipsComplete === false);
   const tReview = planElsewhere ? await getTranslations("companyModel.today") : null;
   const tOpenWorkspace = planTarget ? await getTranslations("companyWorkHistory.business.workspace") : null;
+  const tBillingRead = planReadFailed ? await getTranslations("accountBilling.refresh") : null;
+  const tRetry = planReadFailed ? await getTranslations("workspace.readFailed") : null;
+  // The named organization IS the billing subject: its plan is shown
+  // read-only, with the active-position use the submit gate enforces (the
+  // same read the needs page shows; it degrades to nothing on any failure).
+  const planUsage = org && !planElsewhere ? await readOpenNeedsUsage() : null;
   const billingLive = isStripeActive(
     getBillingConfigFor(billingWorkspace?.type === "organization" ? billingWorkspace.id : null),
   );
@@ -249,6 +265,10 @@ export default async function AccountPage({
             >
               {tReview("workspaceChanged")}
             </Notice>
+          ) : planReadFailed && tBillingRead && tRetry ? (
+            // The check itself failed: try again, never "unavailable".
+            <Notice tone="warning" testId="account-plan-workspace-read-failed"
+              destination={{ href: accountPlanHref(org), label: tRetry("retry"), testId: "account-plan-workspace-retry" }}>{tBillingRead("tryLater")}</Notice>
           ) : (
             // The lawful next step: home, where the workspace switcher lists
             // the workspaces this account still has.
@@ -310,7 +330,7 @@ export default async function AccountPage({
             webhook only. */}
         {/* `?org=`: the named organization's plan and status only, read-only —
             no order, refresh or portal control, no payment-return notice. */}
-        <AccountBillingSection billingReturn={org ? null : billing ?? null} readOnly={!!org} />
+        <AccountBillingSection billingReturn={org ? null : billing ?? null} readOnly={!!org} openNeedsUsage={planUsage} />
 
         {/* LMC — placed directly under the plan line because they answer the same
             question at two depths: what this account is entitled to, and what it

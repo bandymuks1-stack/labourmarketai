@@ -888,10 +888,17 @@ function ActionButton({
         onDone();
         return;
       }
-      setPlanLink(res.code === "plan_limit");
+      // Reopening a closed need over the free plan's active-position limit is
+      // the same refusal the chat form names (inline-action-form): the limit
+      // message and the plan link; the paid ceiling names the individual plan.
+      setPlanLink(res.code === "plan_limit" || res.code === "over_open_need_limit_upgrade");
       setError(
         res.code === "plan_limit"
           ? t("actionPlanLimit")
+          : res.code === "over_open_need_limit_upgrade"
+          ? tUi("errorOpenNeedLimitUpgrade")
+          : res.code === "over_open_need_limit_individual"
+          ? tUi("errorOpenNeedLimitIndividual")
           : res.code === "stale_context"
           ? tChat("staleContext")
           : res.code === "invalid"

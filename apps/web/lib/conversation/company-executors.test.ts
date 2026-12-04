@@ -251,6 +251,19 @@ describe("demand lifecycle executors delegate to lib/demand/demand-lifecycle-act
     expect(r).toEqual({ ok: true, data: { status: "submitted" } });
   });
 
+  it("reopen over the open-position limit: the free plan names the upgrade (the chat links the plan), the paid ceiling the individual plan", async () => {
+    asMock(reopenDemandAction).mockResolvedValue({ kind: "over-limit", limit: 1, next: "upgrade" });
+    expect(await COMPANY_EXECUTORS["company.reopen-demand"]({ requestId: UUID }, ctx)).toEqual({
+      ok: false,
+      code: "over_open_need_limit_upgrade",
+    });
+    asMock(reopenDemandAction).mockResolvedValue({ kind: "over-limit", limit: 10, next: "individual_plan" });
+    expect(await COMPANY_EXECUTORS["company.reopen-demand"]({ requestId: UUID }, ctx)).toEqual({
+      ok: false,
+      code: "over_open_need_limit_individual",
+    });
+  });
+
   it("confirm-need: ok passes through; the honest no-op is NOT success", async () => {
     asMock(confirmRecognizedNeedAction).mockResolvedValue({ kind: "ok" });
     expect(await COMPANY_EXECUTORS["company.confirm-need"]({ requestId: UUID }, ctx)).toEqual({

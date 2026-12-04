@@ -23,6 +23,7 @@ import {
 } from "@/lib/billing/checkout-return-core";
 import { Card } from "@/components/ui/Card";
 import { AccountBillingTaxLine } from "@/components/app/account-billing-tax-line";
+import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
 
 /**
  * Account → billing/subscription state (commercial safe-prep v1; harvested
@@ -48,12 +49,16 @@ import { AccountBillingTaxLine } from "@/components/app/account-billing-tax-line
 export async function AccountBillingSection({
   billingReturn,
   readOnly = false,
+  openNeedsUsage = null,
 }: {
   billingReturn?: string | null;
   /** The organization-scoped account view (`?org=`): the plan and its status
    *  only — no order, refresh or portal control and no tax line. It only
    *  withholds controls at render; it activates or binds nothing. */
   readOnly?: boolean;
+  /** Read-only view only: the active-position use the submit gate enforces
+   *  (`readOpenNeedsUsage`, read by the page). Display only. */
+  openNeedsUsage?: OpenNeedsUsageView | null;
 }) {
   const t = await getTranslations("accountBilling");
   // Pilot-aware (2026-10-21): the workspace's organization decides whether
@@ -147,6 +152,21 @@ export async function AccountBillingSection({
     Boolean(subject?.billingAuthority) &&
     (syncing || status === "incomplete");
 
+  // Read-only organization view (a plan-limit refusal linked here): without a
+  // subscription the organization is on its EFFECTIVE free plan, so that plan
+  // and its active-position use are named — "No subscription" alone left the
+  // person who just hit the limit without the limit (register 7.2).
+  const showEffectivePlan = readOnly && billingOn && !hasSubscription && !syncing;
+  const tPlans = showEffectivePlan ? await getTranslations("planBoundary.plans") : null;
+  const effectivePlanName = tPlans
+    ? tPlans.has(ent.effectivePlanKey as never)
+      ? tPlans(ent.effectivePlanKey as never)
+      : ent.effectivePlanKey
+    : null;
+  const tUsage = showEffectivePlan && openNeedsUsage?.visible
+    ? await getTranslations("auth.dashboard.wow.demand")
+    : null;
+
   return (
     <Card compact>
       <section
@@ -215,6 +235,22 @@ export async function AccountBillingSection({
                 >
                   {t("returned.syncing")}
                 </p>
+              ) : effectivePlanName ? (
+                <>
+                  <p className="text-sm text-text-primary" data-testid="account-billing-effective-plan"
+                    data-plan-key={ent.effectivePlanKey}>
+                    {t("planLabel")}: {effectivePlanName}
+                  </p>
+                  {tUsage && openNeedsUsage?.visible ? (
+                    <p className="text-sm text-text-secondary" data-testid="account-billing-open-needs-usage">
+                      {tUsage("openNeedUsage", {
+                        used: openNeedsUsage.used,
+                        limit: openNeedsUsage.limit,
+                        remaining: openNeedsUsage.remaining,
+                      })}
+                    </p>
+                  ) : null}
+                </>
               ) : (
                 <p className="text-sm text-text-secondary">{t("none")}</p>
               )}

@@ -102,7 +102,9 @@ describe("plan limits link to the plan of the organization that refused", () => 
     const page = read("app/[locale]/dashboard/account/page.tsx");
     expect(page).toContain("{org ? null : <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} />}");
     expect(page.match(/<PilotPassSection /g)?.length).toBe(1);
-    expect(page).toContain("<AccountBillingSection billingReturn={org ? null : billing ?? null} readOnly={!!org} />");
+    expect(page).toContain(
+      "<AccountBillingSection billingReturn={org ? null : billing ?? null} readOnly={!!org} openNeedsUsage={planUsage} />",
+    );
     expect(page.match(/<AccountBillingSection /g)?.length).toBe(1);
     const section = read("components/app/account-billing-section.tsx");
     // readOnly only withholds at render: order, refresh, portal and tax line.
@@ -116,9 +118,8 @@ describe("plan limits link to the plan of the organization that refused", () => 
     // Membership alone is not enough: an engagement kept after the employer
     // role ended would switch into "unavailable". The candidate must also pass
     // wouldBillForOrganization, the SAME gate chain resolveBillingSubject uses.
-    expect(page).toContain(
-      "planCandidate && (await wouldBillForOrganization(planCandidate.id)) ? planCandidate : null",
-    );
+    expect(page).toContain("planCandidate ? await wouldBillForOrganization(planCandidate.id) : null");
+    expect(page).toContain('const planTarget = planVerdict === "yes" ? planCandidate : null;');
     expect(read("lib/company/would-bill-for-organization.ts")).toMatch(
       /resolveEmployerCompanyCore\(\s*\{ supabase, userId: user\.id \},\s*\{ \.\.\.workspace, activeWorkspaceId: organizationId \},?\s*\)/,
     );
@@ -187,7 +188,7 @@ describe("plan limits link to the plan of the organization that refused", () => 
     const exec = read("lib/conversation/company-executors.ts");
     expect(exec).toContain('if (r.kind === "not-entitled" && r.reason === "plan") return { ok: false, code: "plan_limit" };');
     const chat = read("components/app/workspace/candidates-result.tsx");
-    expect(chat).toContain('setPlanLink(res.code === "plan_limit");');
+    expect(chat).toContain('setPlanLink(res.code === "plan_limit" || res.code === "over_open_need_limit_upgrade");');
     expect(chat).toMatch(/res\.code === "plan_limit"\s*\? t\("actionPlanLimit"\)/);
     expect(chat).toContain("{planLink ? <PlanLimitLink workspaceId={expectedWorkspaceId} testId={`${testId}-plan-link`} /> : null}");
     for (const loc of LOCALES) {
@@ -208,6 +209,46 @@ describe("plan limits link to the plan of the organization that refused", () => 
       const label = j.bookings?.propose?.seePlan;
       expect(typeof label === "string" && label.trim() !== "", loc).toBe(true);
       if (j.accountPlan?.title) expect(label, loc).toBe(j.accountPlan.title);
+    }
+  });
+
+  it("a failed role / membership read on the switch check says try again, never 'unavailable' (decision 0022)", () => {
+    const page = read("app/[locale]/dashboard/account/page.tsx");
+    expect(page).toContain('planVerdict === "unknown" ||');
+    expect(page).toContain("planWorkspace.membershipsComplete === false");
+    const fold = page.slice(page.indexOf('<Fold id="account-plan"'), page.indexOf("</Fold>"));
+    const failed = fold.indexOf('testId="account-plan-workspace-read-failed"');
+    expect(failed).toBeGreaterThan(-1);
+    // It is checked BEFORE the "unavailable" branch, and retries the same plan view.
+    expect(failed).toBeLessThan(fold.indexOf('testId="account-plan-workspace-unavailable"'));
+    expect(fold).toContain('destination={{ href: accountPlanHref(org), label: tRetry("retry"), testId: "account-plan-workspace-retry" }}>{tBillingRead("tryLater")}</Notice>');
+    for (const loc of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
+      const j = JSON.parse(read(`messages/${loc}.json`));
+      expect(typeof j.accountBilling?.refresh?.tryLater, loc).toBe("string");
+      expect(typeof j.workspace?.readFailed?.retry, loc).toBe("string");
+    }
+  });
+
+  it("the org-scoped view of a free organization names its effective plan and active-position use", () => {
+    const page = read("app/[locale]/dashboard/account/page.tsx");
+    // The same read (and the same gate) the needs page uses; only when the
+    // named organization IS the billing subject.
+    expect(page).toContain("const planUsage = org && !planElsewhere ? await readOpenNeedsUsage() : null;");
+    const section = read("components/app/account-billing-section.tsx");
+    expect(section).toContain("const showEffectivePlan = readOnly && billingOn && !hasSubscription && !syncing;");
+    expect(section).toContain('getTranslations("planBoundary.plans")');
+    expect(section).toContain('tUsage("openNeedUsage", {');
+  });
+
+  it("reopening a need from chat over the free limit names the limit and links the plan", () => {
+    const chat = read("components/app/workspace/candidates-result.tsx");
+    expect(chat).toMatch(/res\.code === "over_open_need_limit_upgrade"\s*\? tUi\("errorOpenNeedLimitUpgrade"\)/);
+    expect(chat).toMatch(/res\.code === "over_open_need_limit_individual"\s*\? tUi\("errorOpenNeedLimitIndividual"\)/);
+    for (const loc of LOCALES) {
+      const ui = JSON.parse(read(`messages/${loc}.json`)).conversation?.forms?.ui ?? {};
+      for (const k of ["errorOpenNeedLimitUpgrade", "errorOpenNeedLimitIndividual"]) {
+        expect(typeof ui[k] === "string" && ui[k].trim() !== "", `${loc} ${k}`).toBe(true);
+      }
     }
   });
 });
