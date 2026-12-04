@@ -2204,6 +2204,7 @@
         },
         "requestFrom": "Prosi o dołączenie: {name}",
         "requestUnverified": "Imię wpisane przez uczącego się — niezweryfikowane.",
+        "groupUnavailable": "Ta grupa nie jest już dostępna.",
         "noPendingRequests": "Brak oczekujących próśb o dołączenie.",
         "membersNotForRole": "Członkowie grupy nie są dostępni dla Państwa roli. Członkostwo widzi i zmienia tylko właściciel, administrator lub kierownik samej placówki."
       },

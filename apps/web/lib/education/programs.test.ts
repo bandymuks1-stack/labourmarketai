@@ -13,16 +13,38 @@ const db = vi.hoisted(() => ({
   programs: 0,
   cohorts: 0,
   membersInFirstGroup: 1,
+  /**
+   * When set, the first group's membership rows, honestly filtered by the
+   * embedded status filter the read asks for and cut at the server's
+   * 1,000-row embedded cap (PostgREST max-rows), as production does.
+   */
+  firstGroupRows: null as null | Array<{ profile_id: string; status: string }>,
+  /** An error for the page's own waiting-request read. */
+  requestsError: null as null | { code: string },
   limits: [] as Array<{ table: string; n: number; referencedTable?: string }>,
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    rpc: async () => ({ data: true, error: null }),
+    rpc: async (name: string) => ({ data: name === "is_education_cohort_internal_decider_v1" ? true : [], error: null }),
     from: (table: string) => {
       let top = Infinity;
       let embedded = Infinity;
+      let columns = "";
+      let statusFilter: ((status: string) => boolean) | null = null;
       const builder: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "is", "in", "order", "not"]) builder[m] = () => builder;
+      for (const m of ["is", "order", "not"]) builder[m] = () => builder;
+      builder.select = (c: string) => {
+        columns = c;
+        return builder;
+      };
+      builder.eq = (col: string, v: string) => {
+        if (col === "education_cohort_members.status") statusFilter = (s) => s === v;
+        return builder;
+      };
+      builder.in = (col: string, v: string[]) => {
+        if (col === "education_cohort_members.status") statusFilter = (s) => v.includes(s);
+        return builder;
+      };
       builder.limit = (n: number, opts?: { referencedTable?: string }) => {
         db.limits.push({ table, n, referencedTable: opts?.referencedTable });
         if (opts?.referencedTable) embedded = n;
@@ -31,15 +53,29 @@ vi.mock("@/lib/supabase/server", () => ({
       };
       builder.then = (resolve: (v: unknown) => void) => {
         if (table === "education_programs") {
-          resolve({ data: Array.from({ length: Math.min(db.programs, top) }, (_, i) => ({ id: `p${i}` })), error: null });
+          resolve({ data: Array.from({ length: Math.min(db.programs, top) }, (_, i) => ({ id: `p${i}`, name: `P${i}` })), error: null });
           return;
         }
+        if (table !== "education_cohorts") {
+          resolve({ data: [], error: null });
+          return;
+        }
+        if (db.requestsError && columns.includes("request_label") && statusFilter?.("requested") && !statusFilter("active")) {
+          resolve({ data: null, error: db.requestsError });
+          return;
+        }
+        const firstGroup = () =>
+          db.firstGroupRows
+            ? db.firstGroupRows.filter((r) => !statusFilter || statusFilter(r.status)).slice(0, Math.min(embedded, 1000))
+            : Array.from({ length: Math.min(db.membersInFirstGroup, embedded) }, (_, j) => ({
+                status: j === 0 ? "requested" : "active",
+              }));
         const groups = Array.from({ length: Math.min(db.cohorts, top) }, (_, i) => ({
           id: `c${i}`,
-          education_cohort_members: Array.from(
-            { length: Math.min(i === 0 ? db.membersInFirstGroup : 0, embedded) },
-            (_, j) => ({ status: j === 0 ? "requested" : "active" }),
-          ),
+          program_id: "p0",
+          name: `C${i}`,
+          join_requests_open: true,
+          education_cohort_members: i === 0 ? firstGroup() : [],
         }));
         resolve({ data: groups, error: null });
       };
@@ -523,7 +559,102 @@ describe("the request queue never reads denied access as empty (decision 0022)",
     const anchor = section.indexOf("<div id={cohortJoinRequestsAnchorId(c.id)}");
     const close = section.indexOf("</div>", anchor);
     const wrapper = section.slice(anchor, close);
-    expect(wrapper).toMatch(/\) : read\.membersVisible \? \([\s\S]*?data-testid=\{`cohort-join-requests-none-\$\{c\.id\}`\}>\s*\{t\("noPendingRequests"\)\}/);
+    expect(wrapper).toMatch(/\) : read\.membersVisible \? \([\s\S]*?<TargetedCohortNote[\s\S]*?text=\{t\("noPendingRequests"\)\}/);
+  });
+});
+
+describe("the empty-group line only where the link pointed (decision 0032)", () => {
+  const section = readFileSync(resolve(__dirname, "../../components/app/institution-programs-section.tsx"), "utf8");
+
+  it("shows 'nothing waits' only on the group the fragment names", async () => {
+    const { hashTargets } = await import("@/components/app/cohort-anchor-notes");
+    expect(hashTargets("#cohort-join-requests-c1", "cohort-join-requests-c1")).toBe(true);
+    // every other empty group, and the ordinary view without a fragment, stays silent
+    expect(hashTargets("#cohort-join-requests-c2", "cohort-join-requests-c1")).toBe(false);
+    expect(hashTargets("", "cohort-join-requests-c1")).toBe(false);
+    expect(hashTargets("#", "cohort-join-requests-c1")).toBe(false);
+    expect(hashTargets("#institution-programs-title", "cohort-join-requests-c1")).toBe(false);
+    expect(hashTargets("#%E0%A4%A", "cohort-join-requests-c1")).toBe(false);
+  });
+
+  it("the section never renders the line unconditionally per group", () => {
+    expect(section).not.toMatch(/<p[^>]*cohort-join-requests-none-[\s\S]*?noPendingRequests/);
+    expect(section.match(/t\("noPendingRequests"\)/g)).toHaveLength(2);
+    // the pending-only view keeps its own one line for "every request answered"
+    expect(section).toContain('data-testid="institution-programs-no-pending">{t("noPendingRequests")}');
+  });
+
+  it("a link to a group this view no longer shows says so once (archived since the brief)", async () => {
+    const { hashTargetsMissingCohort } = await import("@/components/app/cohort-anchor-notes");
+    const rendered = ["cohort-join-requests-c1"];
+    expect(hashTargetsMissingCohort("#cohort-join-requests-gone", rendered)).toBe(true);
+    expect(hashTargetsMissingCohort("#cohort-join-requests-gone", [])).toBe(true);
+    // a rendered group, another anchor, or no fragment: nothing
+    expect(hashTargetsMissingCohort("#cohort-join-requests-c1", rendered)).toBe(false);
+    expect(hashTargetsMissingCohort("#institution-programs-title", rendered)).toBe(false);
+    expect(hashTargetsMissingCohort("", rendered)).toBe(false);
+    expect(section).toContain("<MissingCohortNote");
+    expect(section).toContain("renderedAnchorIds={shown.flatMap((p) => p.cohorts.map((c) => cohortJoinRequestsAnchorId(c.id)))}");
+    expect(section).toContain('text={t("groupUnavailable")}');
+  });
+});
+
+describe("the page lists every request the brief counted (own read, not cut by older members)", () => {
+  beforeEach(() => {
+    db.programs = 1;
+    db.cohorts = 1;
+    db.firstGroupRows = null;
+    db.requestsError = null;
+    db.limits.length = 0;
+  });
+  const read = async () => (await import("@/lib/education/programs")).readInstitutionPrograms("org-1");
+  const firstCohort = (r: Awaited<ReturnType<typeof read>>) => {
+    if (r.status !== "ok") throw new Error("unavailable");
+    return r.programs[0].cohorts[0];
+  };
+
+  it("1,000 older member rows and one new request: the request is listed", async () => {
+    db.firstGroupRows = [
+      ...Array.from({ length: 1000 }, (_, i) => ({ profile_id: `m${i}`, status: i % 2 ? "left" : "active" })),
+      { profile_id: "new", status: "requested" },
+    ];
+    const c = firstCohort(await read());
+    expect(c.requests.map((r) => r.profileId)).toEqual(["new"]);
+    expect(c.requestsMayBeIncomplete).toBe(false);
+    expect(c.members).toHaveLength(1000);
+    // both reads ask for at most the server cap of waiting rows (the brief's bound)
+    expect(db.limits).toContainEqual({ table: "education_cohorts", n: 1000, referencedTable: "education_cohort_members" });
+  });
+
+  it("declined and withdrawn rows are in neither read", async () => {
+    db.firstGroupRows = [
+      { profile_id: "a", status: "declined" },
+      { profile_id: "b", status: "withdrawn" },
+      { profile_id: "c", status: "active" },
+      { profile_id: "d", status: "requested" },
+    ];
+    const c = firstCohort(await read());
+    expect(c.members.map((m) => m.profileId)).toEqual(["c"]);
+    expect(c.requests.map((r) => r.profileId)).toEqual(["d"]);
+  });
+
+  it("a request list at the whole cap is said to be possibly incomplete", async () => {
+    db.firstGroupRows = Array.from({ length: 1200 }, (_, i) => ({ profile_id: `r${i}`, status: "requested" }));
+    const c = firstCohort(await read());
+    expect(c.requests).toHaveLength(1000);
+    expect(c.requestsMayBeIncomplete).toBe(true);
+    db.firstGroupRows = Array.from({ length: 999 }, (_, i) => ({ profile_id: `r${i}`, status: "requested" }));
+    expect(firstCohort(await read()).requestsMayBeIncomplete).toBe(false);
+    const section = readFileSync(resolve(__dirname, "../../components/app/institution-programs-section.tsx"), "utf8");
+    expect(section).toMatch(/\{c\.requestsMayBeIncomplete \? \([\s\S]*?tRoot\("evidenceMedia\.import\.truncated"\)/);
+  });
+
+  it("a failed request read is unavailable, never 'no requests'; missing columns mean none can exist", async () => {
+    db.firstGroupRows = [{ profile_id: "d", status: "requested" }];
+    db.requestsError = { code: "XX000" };
+    expect((await read()).status).toBe("unavailable");
+    db.requestsError = { code: "42703" };
+    expect(firstCohort(await read()).requests).toEqual([]);
   });
 });
 

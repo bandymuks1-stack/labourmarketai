@@ -2205,6 +2205,7 @@
         "requestFrom": "Prašo prisijungti: {name}",
         "requestUnverified": "Vardą įvedė pats besimokantysis — nepatikrinta.",
         "noPendingRequests": "Prašymų prisijungti nėra.",
+        "groupUnavailable": "Ši grupė nebepasiekiama.",
         "membersNotForRole": "Grupės narių jūsų rolė nemato. Narystę mato ir keičia tik pačios įstaigos savininkas, administratorius ar vadovas."
       },
       "learners": {
