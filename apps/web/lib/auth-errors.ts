@@ -35,13 +35,16 @@ export type AuthErrorInfo = {
   passwordClasses?: PasswordClass[];
 };
 
-export type PasswordClass = "lower" | "upper" | "digit" | "symbol";
+/** `letter` = one letter of either case (GoTrue's "letters_digits" setting
+ *  sends both alphabets as ONE set). */
+export type PasswordClass = "lower" | "upper" | "letter" | "digit" | "symbol";
 
 /** The `auth.errors` key naming each character class (static, so the
  *  key-resolution guard sees every one). */
 export const PASSWORD_CLASS_KEY = {
   lower: "passwordClassLower",
   upper: "passwordClassUpper",
+  letter: "passwordClassLetter",
   digit: "passwordClassDigit",
   symbol: "passwordClassSymbol",
 } as const satisfies Record<PasswordClass, string>;
@@ -73,16 +76,30 @@ function read(error: unknown): ReadError {
  * ABCDEFGHIJKLMNOPQRSTUVWXYZ, 0123456789, !@#$%^&*()_+-=[]{};'\:"|<>?,./`~."
  * Read from the server's own words, so the person is asked for exactly what
  * the live setting requires — never a fixed list.
+ *
+ * GoTrue joins its required sets with ", ". Each set is ONE requirement: the
+ * "letters_digits" setting sends both alphabets as a single set
+ * (`abc…xyzABC…XYZ`), which asks for one letter of either case, not one of
+ * each. The symbol set itself holds a comma (`<>?,./`) but never ", ", and a
+ * stray split of it still reads as "symbol", so the split is safe.
  */
 function requiredClasses(message: string): PasswordClass[] {
   const at = message.toLowerCase().indexOf("at least one character of each:");
   if (at < 0) return [];
   const list = message.slice(at + "at least one character of each:".length);
   const found: PasswordClass[] = [];
-  if (list.includes("abcdefghijklmnopqrstuvwxyz")) found.push("lower");
-  if (list.includes("ABCDEFGHIJKLMNOPQRSTUVWXYZ")) found.push("upper");
-  if (list.includes("0123456789")) found.push("digit");
-  if (/[!@#$%^&*]/.test(list)) found.push("symbol");
+  const add = (c: PasswordClass) => {
+    if (!found.includes(c)) found.push(c);
+  };
+  for (const set of list.split(", ")) {
+    const lower = set.includes("abcdefghijklmnopqrstuvwxyz");
+    const upper = set.includes("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    if (lower && upper) add("letter");
+    else if (lower) add("lower");
+    else if (upper) add("upper");
+    if (set.includes("0123456789")) add("digit");
+    if (/[!@#$%^&*]/.test(set)) add("symbol");
+  }
   return found;
 }
 

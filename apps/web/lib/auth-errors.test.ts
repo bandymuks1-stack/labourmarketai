@@ -33,13 +33,33 @@ describe("mapAuthError", () => {
     });
     expect(info.key).toBe("passwordRules");
     expect(info.passwordClasses).toEqual(["lower", "upper", "digit"]);
+  });
 
-    const withSymbols = mapAuthError({
-      code: "weak_password",
-      message:
-        "Password should contain at least one character of each: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ, 0123456789, !@#$%^&*()_+-=[]{};'\:\"|<>?,./`~.",
+  describe("reads each set GoTrue joins with ', ' as one requirement", () => {
+    const LOWER = "abcdefghijklmnopqrstuvwxyz";
+    const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const DIGITS = "0123456789";
+    // GoTrue's symbol set, as sent: it holds a comma of its own ("<>?,./").
+    const SYMBOLS = String.raw`!@#$%^&*()_+-=[]{};'\:"|<>?,./` + "`~";
+    const refusal = (...sets: string[]) =>
+      mapAuthError({
+        code: "weak_password",
+        reasons: ["characters"],
+        message: `Password should contain at least one character of each: ${sets.join(", ")}.`,
+      }).passwordClasses;
+
+    it("letters_digits: both alphabets in ONE set ask for one letter of either case", () => {
+      expect(refusal(LOWER + UPPER, DIGITS)).toEqual(["letter", "digit"]);
     });
-    expect(withSymbols.passwordClasses).toEqual(["lower", "upper", "digit", "symbol"]);
+
+    it("lower_upper_letters_digits: separate sets ask for each case", () => {
+      expect(refusal(LOWER, UPPER, DIGITS)).toEqual(["lower", "upper", "digit"]);
+    });
+
+    it("with symbols: the comma inside the symbol set does not break the reading", () => {
+      expect(refusal(LOWER, UPPER, DIGITS, SYMBOLS)).toEqual(["lower", "upper", "digit", "symbol"]);
+      expect(refusal(LOWER + UPPER, DIGITS, SYMBOLS)).toEqual(["letter", "digit", "symbol"]);
+    });
   });
 
   it("length and classes refused together name both", () => {
@@ -67,6 +87,7 @@ describe("mapAuthError", () => {
     const dict: Record<string, string> = {
       passwordClassLower: "lower",
       passwordClassUpper: "UPPER",
+      passwordClassLetter: "letter",
       passwordClassDigit: "digit",
       passwordClassSymbol: "symbol",
     };
@@ -74,6 +95,9 @@ describe("mapAuthError", () => {
       dict[key] ?? `${key}:${JSON.stringify(params ?? {})}`;
     expect(authErrorMessage(t, { key: "passwordRules", passwordClasses: ["upper", "digit"] })).toBe(
       'passwordRules:{"classes":"UPPER, digit"}',
+    );
+    expect(authErrorMessage(t, { key: "passwordRules", passwordClasses: ["letter", "digit"] })).toBe(
+      'passwordRules:{"classes":"letter, digit"}',
     );
     expect(authErrorMessage(t, { key: "passwordTooShort", params: { min: 8 } })).toBe('passwordTooShort:{"min":8}');
   });

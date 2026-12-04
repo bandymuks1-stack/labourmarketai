@@ -4293,6 +4293,7 @@
       "passwordWeak": "This password is too weak. Choose a longer or less predictable one.",
       "passwordClassLower": "lowercase letter",
       "passwordClassUpper": "uppercase letter",
+      "passwordClassLetter": "letter",
       "passwordClassDigit": "number",
       "passwordClassSymbol": "special character (!@#$%)",
       "invalidCredentials": "Incorrect email or password.",

@@ -4293,6 +4293,7 @@
       "passwordWeak": "Lösenordet är för svagt. Välj ett längre eller mindre förutsägbart.",
       "passwordClassLower": "liten bokstav",
       "passwordClassUpper": "versal",
+      "passwordClassLetter": "bokstav",
       "passwordClassDigit": "siffra",
       "passwordClassSymbol": "specialtecken (!@#$%)",
       "invalidCredentials": "Fel e-postadress eller lösenord.",

@@ -4293,6 +4293,7 @@
       "passwordWeak": "Dit wachtwoord is te zwak. Kies een langer of minder voorspelbaar wachtwoord.",
       "passwordClassLower": "kleine letter",
       "passwordClassUpper": "hoofdletter",
+      "passwordClassLetter": "willekeurige letter",
       "passwordClassDigit": "cijfer",
       "passwordClassSymbol": "speciaal teken (!@#$%)",
       "invalidCredentials": "Onjuist e-mailadres of wachtwoord.",

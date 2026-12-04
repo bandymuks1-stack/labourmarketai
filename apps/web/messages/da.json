@@ -4288,6 +4288,7 @@
       "passwordWeak": "Adgangskoden er for svag. Vælg en længere eller mindre forudsigelig.",
       "passwordClassLower": "lille bogstav",
       "passwordClassUpper": "stort bogstav",
+      "passwordClassLetter": "bogstav",
       "passwordClassDigit": "tal",
       "passwordClassSymbol": "specialtegn (!@#$%)",
       "invalidCredentials": "Forkert e-mail eller adgangskode.",
