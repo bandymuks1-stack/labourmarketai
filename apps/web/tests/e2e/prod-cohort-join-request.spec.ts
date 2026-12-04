@@ -187,28 +187,34 @@ test("J-2c. callers without authority over the group are refused and read no req
  * The number the institution's brief must name, read exactly as the product
  * reads it (lib/education/programs.ts readOpenCohortJoinRequests): the live
  * programmes (oldest first), their live groups (oldest first) each with its OWN
- * embedded membership list, `requested` rows counted per group, each read ONE
- * row past its bound. A read that came back with MORE than a bound (100
- * programmes, 300 groups, 1,000 membership rows in one group) is not a count:
- * the product then stays silent; exactly the bound is a complete count. Also: the one group holding every request
+ * embedded list of WAITING requests (`status = requested`). Programmes and
+ * groups are read ONE row past their bound (100, 300): more than the bound is
+ * not a count. A group's embedded list is capped by PostgREST at 1,000 rows
+ * however many are asked for, so a group that returns the WHOLE 1,000 may be
+ * cut and is not a count either (membershipReadMayBeCut). The product then
+ * stays silent. Also: the one group holding every request
  * (the door's target; null when they span several groups and the door opens
  * the filtered set), the institution (the door's `org=`), and whether THIS
  * run's request is among them.
  */
 /**
- * An API read that does not answer within this bound is a stall, not a
+ * An API read that does not answer within its bound is a stall, not a
  * verdict: J-2d records "not proven" instead of running into the test
- * timeout, which in serial mode would also skip J-3 and J-4.
+ * timeout, which in serial mode would also skip J-3 and J-4. ONLY the owner's
+ * REST reads may end this way; the brief, its link and where the link lands
+ * are never "not proven" for being slow (see J-2d).
  */
 const READ_BOUND_MS = 30_000;
+/** The whole REST-reads stage of J-2d (four bounded reads at most). */
+const READS_DEADLINE_MS = 90_000;
 class ReadStall extends Error {}
-async function withinReadBound<T>(work: Promise<T>): Promise<T> {
+async function withinBound<T>(work: Promise<T>, ms: number = READ_BOUND_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       work,
       new Promise<never>((_, fail) => {
-        timer = setTimeout(() => fail(new ReadStall(`no answer within ${READ_BOUND_MS / 1000} s`)), READ_BOUND_MS);
+        timer = setTimeout(() => fail(new ReadStall(`no answer within ${ms / 1000} s`)), ms);
       }),
     ]);
   } finally {
@@ -227,9 +233,9 @@ async function pendingRequestsOfAlfa(): Promise<{
 }> {
   const owner = bearerOf("owner");
   const read = async <T>(path: `/${string}`): Promise<T[]> => {
-    const r = await withinReadBound(qaApi(path, owner));
+    const r = await withinBound(qaApi(path, owner));
     expect(r.ok, `owner read ${path.split("?")[0]}`).toBe(true);
-    return (await withinReadBound(r.json())) as T[];
+    return (await withinBound(r.json())) as T[];
   };
   const [prog] = await read<{ organization_id: string }>(`/rest/v1/education_programs?id=eq.${programId}&select=organization_id`);
   expect(prog?.organization_id, "the programme's organisation is readable").toBeTruthy();
@@ -238,7 +244,7 @@ async function pendingRequestsOfAlfa(): Promise<{
     `/rest/v1/education_programs?organization_id=eq.${organizationId}&archived_at=is.null&select=id&order=created_at.asc&limit=101`,
   );
   const cohorts = await read<{ id: string; education_cohort_members: Array<{ profile_id: string; status: string }> | null }>(
-    `/rest/v1/education_cohorts?program_id=in.(${programs.map((p) => p.id).join(",")})&archived_at=is.null&select=id,education_cohort_members(profile_id,status)&order=created_at.asc&limit=301&education_cohort_members.limit=1001`,
+    `/rest/v1/education_cohorts?program_id=in.(${programs.map((p) => p.id).join(",")})&archived_at=is.null&select=id,education_cohort_members(profile_id,status)&education_cohort_members.status=eq.requested&order=created_at.asc&limit=301&education_cohort_members.limit=1000`,
   );
   let count = 0;
   let includesThisRun = false;
@@ -257,11 +263,12 @@ async function pendingRequestsOfAlfa(): Promise<{
     cohortId: holding.size === 1 ? [...holding][0]! : null,
     holding: [...holding],
     // The product's bounds (PROGRAMS_READ_LIMIT, COHORTS_READ_LIMIT, membershipReadMayBeCut):
-    // more than the bound came back, so the read may be cut.
+    // more programmes / groups than the bound, or a group's request list at the
+    // WHOLE 1,000-row server cap, so the read may be cut.
     bounded:
       programs.length > 100 ||
       cohorts.length > 300 ||
-      cohorts.some((c) => (c.education_cohort_members?.length ?? 0) > 1000),
+      cohorts.some((c) => (c.education_cohort_members?.length ?? 0) >= 1000),
     includesThisRun,
   };
 }
@@ -321,8 +328,13 @@ const outranksJoinRequests = (line: string): boolean =>
  * failure, so a presentation failure here must not stop J-3 (acceptance) and
  * J-4 (membership) from being proven: J-2d records, J-5 reports.
  */
-/** J-2d's whole-step deadline: far below its 300 s test timeout, so J-3 / J-4 always run. */
-const J2D_DEADLINE_MS = 90_000;
+/**
+ * J-2d's browser stage (the brief, its link, where the link lands). Its
+ * deadline keeps J-2d below its test timeout so J-3 / J-4 still run, and it
+ * records a FAILURE: a broken or hanging link is never "not proven". Reads
+ * (READS_DEADLINE_MS) + this + sign-in stay under the 330 s test timeout.
+ */
+const J2D_BROWSER_DEADLINE_MS = 180_000;
 let briefVerdict: { kind: "proven" } | { kind: "not-proven"; why: string } | { kind: "failed"; error: unknown } | null = null;
 
 test("J-2d (11.2). the institution's brief names the waiting requests and opens this run's request (verdict in J-5)", async ({ browser }) => {
@@ -333,7 +345,7 @@ test("J-2d (11.2). the institution's brief names the waiting requests and opens 
   // opens the employer chat brief) and the producer is idempotent per (entry,
   // skill), so this step adds no row the walk would not make anyway. There is
   // no delete grant on learning_review_queue, so no clean-up is possible here.
-  test.setTimeout(300_000);
+  test.setTimeout(330_000);
   const { page, close } = await as(browser, "owner");
   // The public report records only the outcome and whether the line was shown:
   // no counts, no rendered text.
@@ -341,24 +353,22 @@ test("J-2d (11.2). the institution's brief names the waiting requests and opens 
   // Where the step stopped, for the public report: an assertion's own text
   // can carry counts, hrefs and ids, so only this label leaves the step.
   let stage = "reading Alfa's pending requests";
-  // After the deadline the step's own late outcome is discarded: the verdict
-  // the deadline recorded stands.
+  // After the browser deadline the stage's own late outcome is discarded: the
+  // failure the deadline recorded stands.
   let deadlinePassed = false;
   const record = (verdict: NonNullable<typeof briefVerdict>): void => {
     if (!deadlinePassed) briefVerdict = verdict;
   };
-  const steps = async (): Promise<void> => {
+  const failure = (): NonNullable<typeof briefVerdict> => ({
+    kind: "failed",
+    error: new Error(`J-2d failed while ${stage} (details withheld from the public report)`),
+  });
+  type Expected = Awaited<ReturnType<typeof pendingRequestsOfAlfa>>;
+  // The browser stage: the brief, its line, its link and where the link lands.
+  // Every outcome here is "proven" or "failed", except the two by-design
+  // silences (a bounded read, a brief full of higher-ranked lines).
+  const browserSteps = async (expected: Expected): Promise<void> => {
     try {
-      expect(programId, "J-1 found the programme").not.toBe("");
-      let expected: Awaited<ReturnType<typeof pendingRequestsOfAlfa>>;
-      try {
-        expected = await pendingRequestsOfAlfa();
-      } catch (error) {
-        if (!(error instanceof ReadStall)) throw error;
-        record({ kind: "not-proven", why: "NOT PROVEN: the owner's API read of Alfa's pending requests did not answer in time" });
-        return;
-      }
-
       stage = "opening the company home brief";
       await page.goto("/lt/dashboard");
       await workspace(page, ALFA);
@@ -459,28 +469,44 @@ test("J-2d (11.2). the institution's brief names the waiting requests and opens 
     } catch {
       // Redacted: the raw error (expected / received values, hrefs, URLs) can
       // carry counts and ids into the public report. Only the stage is kept.
-      record({ kind: "failed", error: new Error(`J-2d failed while ${stage} (details withheld from the public report)`) });
+      record(failure());
     }
   };
-  // ONE overall deadline for the whole step, well below the test timeout: the
-  // waits inside it add up to more than the test may take, and a test timeout
-  // in serial mode would also skip J-3 and J-4. Past the deadline the step is
-  // "not proven" (where it stood is named), never a silent skip of J-3 / J-4.
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await Promise.race([
-      steps(),
-      new Promise<void>((done) => {
-        timer = setTimeout(() => {
-          deadlinePassed = true;
-          briefVerdict = {
-            kind: "not-proven",
-            why: `NOT PROVEN: the brief step did not finish within ${J2D_DEADLINE_MS / 1000} s (stopped while ${stage})`,
-          };
-          done();
-        }, J2D_DEADLINE_MS);
-      }),
-    ]);
+    // STAGE 1, the owner's REST reads: the ONLY part a stall may turn into
+    // "not proven" (each read bounded, the whole stage bounded too). A read
+    // that answers wrongly (not ok, no organisation) is a failure.
+    let expected: Expected | null = null;
+    try {
+      expect(programId, "J-1 found the programme").not.toBe("");
+      expected = await withinBound(pendingRequestsOfAlfa(), READS_DEADLINE_MS);
+    } catch (error) {
+      briefVerdict =
+        error instanceof ReadStall
+          ? { kind: "not-proven", why: "NOT PROVEN: the owner's API read of Alfa's pending requests did not answer in time" }
+          : failure();
+    }
+    // STAGE 2, the browser: its deadline only keeps J-2d under the test
+    // timeout (so J-3 / J-4 still run). Past it the step FAILED, where it
+    // stood named: a link that never lands is a broken link, not "not proven".
+    if (expected) {
+      await Promise.race([
+        browserSteps(expected),
+        new Promise<void>((done) => {
+          timer = setTimeout(() => {
+            deadlinePassed = true;
+            briefVerdict = {
+              kind: "failed",
+              error: new Error(
+                `J-2d failed: the brief step did not finish within ${J2D_BROWSER_DEADLINE_MS / 1000} s (stopped while ${stage})`,
+              ),
+            };
+            done();
+          }, J2D_BROWSER_DEADLINE_MS);
+        }),
+      ]);
+    }
   } finally {
     clearTimeout(timer);
     test.info().annotations.push({
