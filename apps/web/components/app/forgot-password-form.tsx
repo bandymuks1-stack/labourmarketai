@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { forgotPasswordOutcome, mapAuthError } from "@/lib/auth-errors";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 import { RESEND_COOLDOWN_SECONDS } from "@/lib/auth/email-confirm";
-import { readRecentSend, rememberSend } from "@/lib/auth/mail-link-guard";
+import { readRecentSend, rememberSend, shouldRememberRecovery } from "@/lib/auth/mail-link-guard";
 
 function isValidEmail(v: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
@@ -35,6 +35,13 @@ export function ForgotPasswordForm() {
     return () => window.clearTimeout(id);
   }, [cooldown]);
 
+  /** Every "sent" screen remembers the send identically, so the next submit
+   *  behaves the same whether or not the address has an account. */
+  function showSent(outcome: { kind: "sent" }) {
+    if (shouldRememberRecovery(outcome)) rememberSend("recovery", email, RESEND_COOLDOWN_SECONDS);
+    setStatus("sent");
+  }
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
@@ -60,8 +67,7 @@ export function ForgotPasswordForm() {
         redirectTo: `${origin}/${locale}/auth/reset-password`,
       });
       if (err) throw err;
-      rememberSend("recovery", email);
-      setStatus("sent");
+      showSent({ kind: "sent" });
     } catch (e) {
       console.error("[forgot-password] resetPasswordForEmail failed:", e);
       // Every rate limit shows the same screen as a send: the project-wide
@@ -69,7 +75,7 @@ export function ForgotPasswordForm() {
       // would say whether an address has an account (lib/auth-errors.ts).
       const outcome = forgotPasswordOutcome(mapAuthError(e));
       if (outcome.kind === "sent") {
-        setStatus("sent");
+        showSent(outcome);
         return;
       }
       setStatus("idle");

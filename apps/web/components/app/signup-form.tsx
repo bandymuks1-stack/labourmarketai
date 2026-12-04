@@ -206,7 +206,7 @@ export function SignupForm({
         });
         if (err) throw err;
       }
-      rememberSend("signup", mailAddress());
+      rememberSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
       setResendState("sent");
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (e) {
@@ -298,7 +298,7 @@ export function SignupForm({
           return;
         }
         if (res.status === "check_email") {
-          rememberSend("signup", mailAddress());
+          rememberSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
           setStatus("check_email");
           setCooldown(RESEND_COOLDOWN_SECONDS);
           return;
@@ -347,7 +347,7 @@ export function SignupForm({
       // unauthenticated user back to /login with no message.
       if (!data.session) {
         // Remembered only when a link was mailed (lib/auth/mail-link-guard.ts).
-        if (shouldRememberSend(outcome)) rememberSend("signup", mailAddress());
+        if (shouldRememberSend(outcome)) rememberSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
         setStatus("check_email");
         setCooldown(RESEND_COOLDOWN_SECONDS);
         return;

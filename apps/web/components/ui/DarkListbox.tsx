@@ -113,10 +113,11 @@ export function enterTarget(
  * still in its filter. `null` = leave the value as it is.
  *
  * - The words name a row: that row.
- * - The words name nothing, and the earlier choice is not among what they
- *   match: the earlier choice is cleared, so the form's own validation asks
- *   again instead of silently sending a value the person was typing over.
- * - The words are a prefix the earlier choice shares: it stays.
+ * - The words name nothing, and the earlier choice is not the row they rank
+ *   first (a code or alias of ANOTHER row, e.g. "DE" over Denmark, ranks that
+ *   row first): the earlier choice is cleared, so the form's own validation
+ *   asks again instead of silently sending a value the person was typing over.
+ * - The words rank the earlier choice first ("Den" over Denmark): it stays.
  */
 export function valueAfterTypedFilter(
   options: readonly DarkListboxOption[],
@@ -129,8 +130,8 @@ export function valueAfterTypedFilter(
   const typed = typedChoice(options, q, filter);
   if (typed) return typed.value === value ? null : typed.value;
   if (!value) return null;
-  const stillMatches = filter(options, q).some((o) => o.value === value);
-  return stillMatches ? null : "";
+  const top = filter(options, q).find((o) => !o.disabled);
+  return top?.value === value ? null : "";
 }
 
 export function DarkListbox({

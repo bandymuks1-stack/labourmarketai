@@ -187,10 +187,8 @@ async function expectNoSidewaysScroll(page: Page, where: string): Promise<void> 
 test("I-0. API: before the mailbox proof the invitation is hidden, and an anonymous caller is refused", async () => {
   const before = await invitationsForMe();
   console.info(`[invited] before the proof: unverified=${before.unverified} visible=${before.items.length}`);
-  // A verified account here is first a FIXTURE question: an earlier run that
-  // proved the mailbox and failed before its erasure leaves the account behind
-  // (walk 46889472482). The provision script now refuses a used account; this
-  // message names that cause before anyone reads it as a broken boundary.
+  // If this fails, check the fixture first: an account reused from an earlier
+  // run is no longer new. The provision script refuses a used account.
   expect(
     before.unverified,
     "a new account starts unverified (fail-closed boundary). If this fails, first check the account is fresh: " +

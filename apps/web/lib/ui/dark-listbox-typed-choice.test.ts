@@ -98,7 +98,26 @@ describe("valueAfterTypedFilter — what the field holds when the panel closes",
     expect(valueAfterTypedFilter(en, "Gui", "LT", filterCountryOptions)).toBe("");
   });
 
-  it("keeps an earlier choice an ambiguous prefix still matches", () => {
+  it("a code of ANOTHER country typed over the choice clears it on a tap away", () => {
+    // Denmark preselected, the person types "DE" (Germany's code) and taps away.
+    expect(valueAfterTypedFilter(en, "DE", "DK", filterCountryOptions)).toBe("");
+    expect(valueAfterTypedFilter(en, "de", "DK", filterCountryOptions)).toBe("");
+  });
+
+  it("a prefix of the current choice keeps it", () => {
+    expect(valueAfterTypedFilter(en, "Den", "DK", filterCountryOptions)).toBeNull();
+  });
+
+  it("Enter on \"DE\" with Denmark selected still takes Germany", () => {
+    expect(enterTarget(filterCountryOptions(en, "DE"), -1, "DE")?.value).toBe("DE");
+  });
+
+  it("a prefix that ranks another row first clears an earlier choice", () => {
+    const gui = filterCountryOptions(en, "Gui");
+    expect(valueAfterTypedFilter(en, "Gui", gui[1].value, filterCountryOptions)).toBe("");
+  });
+
+  it("keeps an earlier choice an ambiguous prefix ranks first", () => {
     const gui = filterCountryOptions(en, "Gui");
     expect(gui.length).toBeGreaterThan(1);
     expect(valueAfterTypedFilter(en, "Gui", gui[0].value, filterCountryOptions)).toBeNull();

@@ -88,6 +88,21 @@ export function signUpOutcome(
   return "sent";
 }
 
+/** The forgot-password form shows the same "sent" screen for a real send and
+ *  for EVERY rate-limited answer (lib/auth-errors.ts forgotPasswordOutcome),
+ *  so it must also remember the send the same way for each of them: otherwise
+ *  the next submit's countdown (shown only after a remembered send) would say
+ *  whether the address has an account. */
+export function shouldRememberRecovery(outcome: { kind: "sent" | "error" }): boolean {
+  return outcome.kind === "sent";
+}
+
+/** Milliseconds after a send at which its record has expired, so a timer can
+ *  remove it even when no later submit reads it. */
+export function recordExpiryDelayMs(windowSeconds: number): number {
+  return windowSeconds * 1000 + 1000;
+}
+
 type StoredRecord = { k: string; at: number };
 
 function parseRecord(raw: string | null): StoredRecord | null {
@@ -137,11 +152,30 @@ export function readRecentSend(flow: MailFlow, address: string, windowSeconds: n
   }
 }
 
-export function rememberSend(flow: MailFlow, address: string): void {
+export function rememberSend(flow: MailFlow, address: string, windowSeconds: number): void {
   try {
     storage()?.setItem(SENT_KEY_PREFIX + flow, sentRecord(flow, address, Date.now()));
   } catch {
     // Private mode or blocked storage: the guard is a convenience only.
+    return;
+  }
+  // Remove the record once the window is over, even if nothing reads it again
+  // (an open tab). Only an expired record is removed: a newer send keeps its own.
+  try {
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        try {
+          const store = storage();
+          if (store && isStaleRecord(store.getItem(SENT_KEY_PREFIX + flow), Date.now(), windowSeconds)) {
+            store.removeItem(SENT_KEY_PREFIX + flow);
+          }
+        } catch {
+          // Nothing to do.
+        }
+      }, recordExpiryDelayMs(windowSeconds));
+    }
+  } catch {
+    // Nothing to do.
   }
 }
 

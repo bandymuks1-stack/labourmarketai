@@ -108,11 +108,9 @@ async function main(): Promise<void> {
 
   // 2. The account, like the fresh pair: no role, no locale, no link.
   if (existing) {
-    // A USED account is not a fixture (walk 46889472482, 2026-12-02): the run
-    // before it had already onboarded and proved the mailbox, then failed
-    // before its erasure, and the next walk read "unverified=false visible=1"
-    // — which looks like a broken fail-closed boundary but was the old
-    // account. Any sign-in at all means a walk already used it.
+    // An account that has signed in before is not a new person, so it is not
+    // a valid fixture: an earlier run may have completed onboarding with it.
+    // Any sign-in at all means a walk already used it.
     const { data: current, error: readError } = await admin.auth.admin.getUserById(existing.id);
     if (readError || !current?.user) return fail(`account not readable: ${readError?.message ?? "no user"}`);
     if (current.user.last_sign_in_at) {
