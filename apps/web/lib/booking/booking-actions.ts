@@ -17,6 +17,7 @@ import {
 } from "@/lib/booking/booking-state";
 import { hasFeature } from "@/lib/billing/effective-entitlements";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { employerGateRefusal } from "@/lib/booking/propose-outcome";
 import {
   COMPANY_REQUEST_LIMITS,
   evaluateRequestBudget,
@@ -189,10 +190,11 @@ export async function proposeBookingAction(
   // W8 slice 1 — WORKSPACE GATE. Proposing a booking is an employer act; it
   // requires an active company context, not merely a signed-in profile.
   // Mapped onto the existing `not-entitled` kind (no second vocabulary), with
-  // its own reason so the form does not send the person to the plan for it.
-  if ((await resolveEmployerCompanyContext()).kind !== "ok") {
-    return { kind: "not-entitled", reason: "no-employer-access" };
-  }
+  // its own reason so the form does not send the person to the plan for it;
+  // a failed READ of the context is the existing retryable error instead,
+  // never "you have no access" (employerGateRefusal).
+  const employerRefusal = employerGateRefusal(await resolveEmployerCompanyContext());
+  if (employerRefusal) return employerRefusal;
 
   // Entitlement enforcement (PR5). Permissive while billing is disabled (pilot
   // preserved); enforced once test mode is active + no active Company Pilot.

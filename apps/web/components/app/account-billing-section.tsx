@@ -15,6 +15,7 @@ import { BillingPortalButton } from "@/components/app/billing-portal-button";
 import { RefreshBillingStatusButton } from "@/components/app/refresh-billing-status-button";
 import { TestCheckoutButton } from "@/components/marketing/test-checkout-button";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
+import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
 import { ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { subscriptionBlocksCheckout } from "@/lib/billing/checkout-operations-core";
 import {
@@ -257,6 +258,11 @@ export async function AccountBillingSection({
           {showRefresh ? (
             <>
               <RefreshBillingStatusButton
+                // The billing subject THIS section showed: the route refuses
+                // a refresh once the subject it resolves is another one.
+                expectedWorkspaceId={
+                  workspace.subject?.type === "organization" ? workspace.subject.id : PERSONAL_WORKSPACE_ID
+                }
                 labels={{
                   cta: t("refresh.cta"),
                   working: t("refresh.working"),

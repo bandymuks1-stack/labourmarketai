@@ -84,7 +84,11 @@ describe("plan limits link to the plan of the organization that refused", () => 
     // The switch when the person still has the named workspace, an honest
     // "unavailable" when they no longer do — never a silent fall back.
     expect(fold).toContain('testId="account-plan-workspace-changed"');
-    expect(fold).toMatch(/testId="account-plan-workspace-unavailable">\{tReview\("workspaceUnavailable"\)\}/);
+    expect(fold).toContain('testId="account-plan-workspace-unavailable"');
+    expect(fold).toContain('{tReview("workspaceUnavailable")}</Notice>');
+    // "Unavailable" is never a dead end: the lawful next step is home, where
+    // the switcher lists the workspaces the account still has.
+    expect(fold).toContain('destination={{ href: "/dashboard", label: tRoot("common.backHome"), testId: "account-plan-workspace-home" }}');
     // Everything below the notice is the resolved subject's, so it is skipped.
     const gate = fold.indexOf("{planElsewhere ? null : (<>");
     expect(gate).toBeGreaterThan(-1);
@@ -97,6 +101,11 @@ describe("plan limits link to the plan of the organization that refused", () => 
     const page = read("app/[locale]/dashboard/account/page.tsx");
     expect(page).toMatch(/\{planElsewhere \? null : \(\s*<PilotPassSection /);
     expect(page.match(/<PilotPassSection /g)?.length).toBe(1);
+    // ?org= naming the subject: only ITS offer, never another organization's.
+    expect(page).toContain("onlyFor={org ?? null}");
+    expect(read("components/app/pilot-pass-section.tsx")).toContain(
+      'if (onlyFor && !(offer.kind === "here" && offer.organizationId === onlyFor)) return null;',
+    );
   });
 
   it("the switch is offered only where it shows that plan (the billing subject's role predicate)", () => {
@@ -121,9 +130,19 @@ describe("plan limits link to the plan of the organization that refused", () => 
     expect(read("components/marketing/test-checkout-button.tsx")).toContain(
       "JSON.stringify(expectedWorkspaceId ? { planKey, expectedWorkspaceId } : { planKey })",
     );
+    // The routes compare the displayed workspace with the billing subject they
+    // resolved ONCE and then charge — never a second, separate workspace read.
     for (const route of ["app/api/billing/pilot-pass/route.ts", "app/api/billing/test-checkout/route.ts"]) {
-      expect(read(route), route).toContain("await isStaleDisplayedWorkspace(");
+      expect(read(route), route).toContain("isDisplayedBillingSubject(subject.subject, ");
     }
+    expect(read("app/api/billing/pilot-pass/route.ts")).not.toContain("isStaleDisplayedWorkspace");
+    // The billing refresh binds to the subject the section showed, too.
+    expect(read("components/app/account-billing-section.tsx")).toContain(
+      'workspace.subject?.type === "organization" ? workspace.subject.id : PERSONAL_WORKSPACE_ID',
+    );
+    expect(read("lib/billing/refresh-billing-status.ts")).toContain(
+      "isDisplayedBillingSubject(ctx.subject, opts.expectedWorkspaceId)",
+    );
   });
 
   it("the org-scoped view never shows the signed-in person's own LMC balance or movements", () => {
@@ -136,7 +155,11 @@ describe("plan limits link to the plan of the organization that refused", () => 
 
   it("the booking form links to the plan only for the plan limit, not for missing employer access", () => {
     const actions = read("lib/booking/booking-actions.ts");
-    expect(actions).toContain('return { kind: "not-entitled", reason: "no-employer-access" };');
+    expect(actions).toContain("employerGateRefusal(await resolveEmployerCompanyContext())");
+    // Only a genuine absence is "no access"; a failed read is the retryable error.
+    const gate = read("lib/booking/propose-outcome.ts");
+    expect(gate).toContain('if (ctx.reason === "error") return { kind: "error"');
+    expect(gate).toContain('return { kind: "not-entitled", reason: "no-employer-access" };');
     expect(actions).toContain('if (!(await hasFeature("booking_requests"))) return { kind: "not-entitled", reason: "plan" };');
     const src = read("components/app/propose-booking-button.tsx");
     const noAccess = src.slice(src.indexOf('state === "no_employer_access"'));

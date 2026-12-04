@@ -1,4 +1,5 @@
 import type { BookingActionResult } from "@/lib/booking/booking-actions";
+import type { EmployerCompanyContext } from "@/lib/company/employer-company-context";
 
 /**
  * What the company's "propose booking" form shows after a send — ONE mapping
@@ -74,4 +75,20 @@ export function proposeOutcomeState(
     default:
       return "error";
   }
+}
+
+/**
+ * The employer gate before a booking proposal, as the action's answer. Only a
+ * GENUINE absence of employer access (personal space, no organization, no
+ * governance role, not a member, …) is `no-employer-access`. A failed read is
+ * not an answer about access (decision 0022 — a fault is never rendered as a
+ * fact): `error` → the existing retryable "could not load, try again" state;
+ * `needs-migration` → the existing "unavailable" state. `null` = the gate
+ * passed. Labelling only — what passes the gate is unchanged.
+ */
+export function employerGateRefusal(ctx: EmployerCompanyContext): BookingActionResult | null {
+  if (ctx.kind === "ok") return null;
+  if (ctx.reason === "error") return { kind: "error", message: "employer context unreadable" };
+  if (ctx.reason === "needs-migration") return { kind: "needs-migration" };
+  return { kind: "not-entitled", reason: "no-employer-access" };
 }

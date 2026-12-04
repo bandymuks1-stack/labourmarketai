@@ -54,6 +54,8 @@ import {
   markCheckoutOperationFailed,
   openCheckoutOperation,
 } from "@/lib/billing/checkout-operations-store";
+import { resolveBillingSubject } from "@/lib/billing/billing-subject";
+import { isStaleDisplayedWorkspace } from "@/lib/company/stale-workspace";
 import { POST } from "@/app/api/billing/test-checkout/route";
 
 const admit = vi.mocked(admitCheckout);
@@ -217,6 +219,24 @@ describe("stale screen — the displayed workspace is compared before anything r
     const res = await post({ planKey: "company_pilot", expectedWorkspaceId: "org-0" });
     expect(res.status).toBe(409);
     expect((await res.json()).reason).toBe("stale_workspace");
+    expect(admit).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("one read: the screen showed org-1, the workspace check would pass, but the subject resolved for the charge is org-2 → 409, nothing opened", async () => {
+    // A switch landing between two reads: the active-workspace read still saw
+    // org-1, the subject read (the one that would be charged) sees org-2.
+    stale.active = "org-1";
+    vi.mocked(resolveBillingSubject).mockResolvedValueOnce({
+      subject: { type: "organization", id: "org-2" }, payerProfileId: "user-1", billingAuthority: true, role: "owner",
+    });
+    const res = await post({ planKey: "company_pilot", expectedWorkspaceId: "org-1" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).reason).toBe("stale_workspace");
+    // The organization plan compares the resolved subject only — no second read.
+    expect(isStaleDisplayedWorkspace).not.toHaveBeenCalled();
+    expect(resolveBillingSubject).toHaveBeenCalledTimes(1);
     expect(admit).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
     expect(createSession).not.toHaveBeenCalled();

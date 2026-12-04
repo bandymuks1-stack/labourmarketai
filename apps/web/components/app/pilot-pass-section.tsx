@@ -32,12 +32,18 @@ const REFUSALS = new Set([
 export async function PilotPassSection({
   result,
   refused,
+  onlyFor = null,
 }: {
   result: string | null;
   refused: string | null;
+  /** An organization-scoped view (`?org=`): the pass is shown only when it is
+   *  offered HERE for exactly that organization — never another
+   *  organization's offer ("elsewhere") under its name. */
+  onlyFor?: string | null;
 }) {
   const offer = await readPilotPassOffer();
   if (offer.kind === "hidden") return null;
+  if (onlyFor && !(offer.kind === "here" && offer.organizationId === onlyFor)) return null;
 
   const t = await getTranslations("pilotPass");
   const days = String(PILOT_PASS_DAYS);

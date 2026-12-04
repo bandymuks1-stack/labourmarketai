@@ -5,8 +5,10 @@ import { useState, useTransition } from "react";
 
 /**
  * Refresh billing status - a calm, optional control shown only while the
- * account page is waiting on the payment provider. It sends NOTHING: the server
- * resolves the workspace and subscription from the session. It receives one of
+ * account page is waiting on the payment provider. It sends only the billing
+ * subject the section DISPLAYED (`expectedWorkspaceId`, never authority): the
+ * server resolves the workspace and subscription from the session and refuses
+ * when its subject is another one (a switch in another tab). It receives one of
  * four words back and then re-reads the page (router.refresh) so the section
  * shows whatever the subscription row now says - the button itself activates
  * nothing. Labels arrive as props (server-translated).
@@ -17,8 +19,11 @@ const TIMEOUT_MS = 20_000;
 type Status = "updated" | "already_current" | "not_found" | "try_later";
 
 export function RefreshBillingStatusButton({
+  expectedWorkspaceId,
   labels,
 }: {
+  /** The billing subject the section showed: an organization id or "personal". */
+  expectedWorkspaceId: string;
   labels: {
     cta: string;
     working: string;
@@ -38,6 +43,8 @@ export function RefreshBillingStatusButton({
       try {
         const res = await fetch("/api/billing/refresh", {
           method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ expectedWorkspaceId }),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
         const data = (await res.json()) as { ok?: boolean; status?: string };

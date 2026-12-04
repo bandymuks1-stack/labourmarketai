@@ -223,9 +223,11 @@ export default async function AccountPage({
           is active for an organization this person can act for. */}
       {/* With `?org=` naming another organization than the billing subject,
           the pass (bought for the billing subject) is not offered here either:
-          the same gate as the plan and billing below. */}
+          the same gate as the plan and billing below. With `?org=` naming the
+          subject, only ITS offer is shown (billing off for it → nothing, never
+          another organization's offer). */}
       {planElsewhere ? null : (
-        <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} />
+        <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} onlyFor={org ?? null} />
       )}
 
       {/* Plan, billing and balance are ONE question ("what am I on?") and
@@ -252,7 +254,10 @@ export default async function AccountPage({
               {tReview("workspaceChanged")}
             </Notice>
           ) : (
-            <Notice testId="account-plan-workspace-unavailable">{tReview("workspaceUnavailable")}</Notice>
+            // The lawful next step: home, where the workspace switcher lists
+            // the workspaces this account still has.
+            <Notice testId="account-plan-workspace-unavailable"
+              destination={{ href: "/dashboard", label: tRoot("common.backHome"), testId: "account-plan-workspace-home" }}>{tReview("workspaceUnavailable")}</Notice>
           )
         ) : null}
         {/* Another organization's plan was asked for: none of the active
