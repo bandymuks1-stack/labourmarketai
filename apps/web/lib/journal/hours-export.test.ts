@@ -120,9 +120,30 @@ describe("the export sums exactly the canonical lines — nothing invented", () 
     expect(csv).toContain(",'=HYPERLINK(1),");
   });
 
+  it("a text column that looks like a signed number stays text (only numeric columns keep the number exception)", () => {
+    const summary = summarizeHours(
+      [
+        deriveEntryWorkTime({
+          entryId: "n",
+          createdAt: "2026-09-27T12:00:00Z",
+          originalText: "-00042",
+          metrics: [
+            metric({ id: "n-q", metric_slug: "quantity", value_numeric: 2, unit_slug: "hours", created_at: "2026-09-27T12:00:00Z" }),
+          ],
+        }),
+      ],
+      { start: "2026-09-27", end: "2026-09-27" },
+    );
+    const csv = buildHoursCsv(summary);
+    expect(csv).toContain(",'-00042,");
+    expect(csv).not.toMatch(/,-00042,/);
+    // The numeric hours column is still a plain number.
+    expect(csv.split("\r\n").some((l) => l.startsWith("2026-09-27,") && l.split(",")[2] === "2")).toBe(true);
+  });
+
   it("uses the ONE shared export cell rule, not a private copy (no second implementation)", () => {
     const src = readFileSync(join(__dirname, "hours-export.ts"), "utf8");
-    expect(src).toContain('import { csvExportCell } from "@/lib/projects/operations-report";');
+    expect(src).toContain('import { csvExportCell, csvSafeCell } from "@/lib/projects/operations-report";');
     expect(src).not.toMatch(/\/\^\[=\+\\-@/);
   });
 });
