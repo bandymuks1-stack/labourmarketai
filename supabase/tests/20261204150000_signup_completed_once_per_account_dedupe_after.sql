@@ -1,44 +1,39 @@
 -- =====================================================================
 -- Dedupe case for 20261204150000_signup_completed_once_per_account, part 3
 -- of 3 (see …_dedupe_before.sql). Asserts what the migration did to the
--- duplicates, then ROLLS BACK the whole transaction.
+-- pre-cutover 'server:signup' rows, then ROLLS BACK the whole transaction.
 -- =====================================================================
 
--- ── D1. Per (account, environment) the earliest server row keeps its
---        label; the later production duplicates are relabelled; the preview
---        row is its own environment and is kept; nothing is removed.
+-- ── D1. FIRST APPLY (Codex P1): every pre-cutover row labelled
+--        'server:signup' was a client's claim and is relabelled
+--        'server:signup:untrusted', in every environment; nothing is removed
+--        and the legacy browser row is untouched.
 do $$
-declare v_prod_keep int; v_preview_keep int; v_dup int; v_all int; v_legacy int; v_b2 int;
-        v_first timestamptz; v_kept timestamptz;
+declare v_canon int; v_untrusted int; v_all int; v_legacy int; v_b2 int;
 begin
-  select count(*) filter (where session_id = 'server:signup' and public.pilot_event_environment_v1(metadata) = 'production'),
-         count(*) filter (where session_id = 'server:signup' and public.pilot_event_environment_v1(metadata) = 'non_production'),
-         count(*) filter (where session_id = 'server:signup:dup'),
+  select count(*) filter (where session_id = 'server:signup'),
+         count(*) filter (where session_id = 'server:signup:untrusted'),
          count(*),
          count(*) filter (where session_id = 'legacy-tab')
-    into v_prod_keep, v_preview_keep, v_dup, v_all, v_legacy
+    into v_canon, v_untrusted, v_all, v_legacy
     from public.pilot_events
    where profile_id = '5c0e0000-0000-4000-8000-0000000000b1' and event_name = 'signup_completed';
-  if v_prod_keep <> 1 or v_dup <> 2 then
-    raise exception 'FAIL D1: production kept % / relabelled % (want 1 / 2)', v_prod_keep, v_dup;
+  if v_canon <> 0 or v_untrusted <> 4 then
+    raise exception 'FAIL D1: canonical % / untrusted % (want 0 / 4)', v_canon, v_untrusted;
   end if;
-  if v_preview_keep <> 1 then raise exception 'FAIL D1: the preview row was relabelled'; end if;
   if v_all <> 5 then raise exception 'FAIL D1: % rows, a row was removed', v_all; end if;
   if v_legacy <> 1 then raise exception 'FAIL D1: the legacy browser row was changed'; end if;
-  select min(created_at) into v_first from public.pilot_events
-   where profile_id = '5c0e0000-0000-4000-8000-0000000000b1' and session_id in ('server:signup', 'server:signup:dup')
-     and public.pilot_event_environment_v1(metadata) = 'production';
-  select created_at into v_kept from public.pilot_events
-   where profile_id = '5c0e0000-0000-4000-8000-0000000000b1' and session_id = 'server:signup'
-     and public.pilot_event_environment_v1(metadata) = 'production';
-  if v_kept <> v_first then raise exception 'FAIL D1: the kept row is not the earliest'; end if;
   select count(*) into v_b2 from public.pilot_events
-   where profile_id = '5c0e0000-0000-4000-8000-0000000000b2' and session_id = 'server:signup';
-  if v_b2 <> 1 then raise exception 'FAIL D1: a single row was relabelled'; end if;
-  raise notice 'PASS D1 dedupe per (account, environment): earliest kept, rest relabelled, nothing removed';
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000b2' and session_id = 'server:signup:untrusted';
+  if v_b2 <> 1 then raise exception 'FAIL D1: the single pre-cutover row of b2 kept its label'; end if;
+  if exists (select 1 from public.pilot_events where event_name = 'signup_completed' and session_id = 'server:signup'
+               and profile_id in ('5c0e0000-0000-4000-8000-0000000000b1', '5c0e0000-0000-4000-8000-0000000000b2')) then
+    raise exception 'FAIL D1: a pre-cutover canonical label survived';
+  end if;
+  raise notice 'PASS D1 first apply: every pre-cutover server:signup label relabelled untrusted, nothing removed';
 end $$;
 
--- ── D2. The unique index and the trigger were built over the deduped rows.
+-- ── D2. The unique index and the trigger were built over the relabelled rows.
 do $$
 begin
   if not exists (select 1 from pg_indexes where schemaname = 'public'
@@ -49,64 +44,65 @@ begin
                    and tgrelid = 'public.pilot_events'::regclass) then
     raise exception 'FAIL D2: trigger missing';
   end if;
-  raise notice 'PASS D2 index and trigger built after the dedupe';
+  raise notice 'PASS D2 index and trigger built after the relabel';
 end $$;
 
--- ── D3. The readers: the duplicated account (3 production server rows,
---        2 of them relabelled, a legacy row, a preview row) is ONE completed
---        registration. The account never finished onboarding here
---        (onboarded_at null), so its legacy row (arrival) is NOT countable:
---        the count is dated by the kept canonical row, not 9 days ago.
-do $$
-declare v_n int; v_first timestamptz; v_kept timestamptz;
-begin
-  select count(*), min(f.first_at) into v_n, v_first from (
+-- THE READING (the migration's header and ops_product_metrics_v1).
+create or replace function pg_temp.d_counted(p_uid uuid) returns table (n int, first_at timestamptz)
+language sql as $$
+  select count(*)::int, min(f.first_at) from (
     select sc.profile_id,
            coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'),
-                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%'
-                      and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) as first_at
+                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%')) as first_at
       from public.pilot_events sc
-     where sc.event_name = 'signup_completed' and sc.profile_id = '5c0e0000-0000-4000-8000-0000000000b1'
+     where sc.event_name = 'signup_completed' and sc.profile_id = p_uid
        and public.pilot_event_environment_v1(sc.metadata) = 'production'
+       and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null)
        and not exists (select 1 from auth.users su where su.id = sc.profile_id
                          and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data))
      group by sc.profile_id) f
-   where f.first_at > now() - interval '30 days';
-  if v_n <> 1 then raise exception 'FAIL D3: the duplicated account counts %', v_n; end if;
-  select created_at into v_kept from public.pilot_events
-   where profile_id = '5c0e0000-0000-4000-8000-0000000000b1' and session_id = 'server:signup'
-     and public.pilot_event_environment_v1(metadata) = 'production';
-  if v_first <> v_kept then raise exception 'FAIL D3: counted at % (want the canonical row %)', v_first, v_kept; end if;
-  raise notice 'PASS D3 the duplicated account reports 1, at its canonical row';
+   where f.first_at is not null $$;
+
+-- ── D3. The readers: b1 (four untrusted rows, a legacy arrival) and b2 never
+--        finished onboarding, so neither counts at all (Codex P1: a client's
+--        'server:signup' claim on a never-onboarded account is not a
+--        completed registration).
+do $$
+declare v_b1 int; v_b2 int;
+begin
+  select n into v_b1 from pg_temp.d_counted('5c0e0000-0000-4000-8000-0000000000b1');
+  select n into v_b2 from pg_temp.d_counted('5c0e0000-0000-4000-8000-0000000000b2');
+  if v_b1 <> 0 or v_b2 <> 0 then
+    raise exception 'FAIL D3: never-onboarded accounts count % / % (want 0 / 0)', v_b1, v_b2;
+  end if;
+  raise notice 'PASS D3 never-onboarded accounts with pre-cutover labels do not count';
 end $$;
 
--- ── D4. The same account once it HAS finished onboarding (Codex P2): its
---        legacy row (9 days ago, an arrival) is still ignored, because a
---        canonical row exists; the completion is counted at that row, once.
+-- ── D4. The same account once it HAS finished onboarding: the recorder can
+--        write the real completion (the untrusted rows never block it); the
+--        account counts once, at that row; the legacy arrival (9 days ago)
+--        and the untrusted rows are ignored.
 do $$
-declare v_n int; v_first timestamptz; v_kept timestamptz;
+declare v_res text; v_n int; v_first timestamptz; v_done timestamptz;
 begin
   update public.profiles set onboarded_at = now() - interval '3 minutes'
    where id = '5c0e0000-0000-4000-8000-0000000000b1';
-  select count(*), min(f.first_at) into v_n, v_first from (
-    select sc.profile_id,
-           coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'),
-                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%'
-                      and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) as first_at
-      from public.pilot_events sc
-     where sc.event_name = 'signup_completed' and sc.profile_id = '5c0e0000-0000-4000-8000-0000000000b1'
-       and public.pilot_event_environment_v1(sc.metadata) = 'production'
-       and not exists (select 1 from auth.users su where su.id = sc.profile_id
-                         and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data))
-     group by sc.profile_id) f;
-  select created_at into v_kept from public.pilot_events
-   where profile_id = '5c0e0000-0000-4000-8000-0000000000b1' and session_id = 'server:signup'
-     and public.pilot_event_environment_v1(metadata) = 'production';
-  if v_n <> 1 or v_first <> v_kept then
-    raise exception 'FAIL D4: counted % at % (want 1 at the canonical row %)', v_n, v_first, v_kept;
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', '5c0e0000-0000-4000-8000-0000000000b1', 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  v_res := public.record_signup_completed_v1('granted', '/onboarding', 'en', 'test@local', '{}'::jsonb, null);
+  reset role;
+  if v_res <> 'recorded' then raise exception 'FAIL D4: the recorder answered % after the relabel', v_res; end if;
+  select onboarded_at into v_done from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000b1';
+  select n, first_at into v_n, v_first from pg_temp.d_counted('5c0e0000-0000-4000-8000-0000000000b1');
+  if v_n <> 1 or v_first <> v_done then
+    raise exception 'FAIL D4: counted % at % (want 1 at the completion %)', v_n, v_first, v_done;
   end if;
-  if v_first < now() - interval '7 days' then raise exception 'FAIL D4: the legacy arrival moved the count'; end if;
-  raise notice 'PASS D4 onboarded account: canonical row counted, legacy arrival ignored';
+  if (select count(*) from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000b1'
+        and event_name = 'signup_completed' and session_id = 'server:signup') <> 1 then
+    raise exception 'FAIL D4: not exactly one canonical row';
+  end if;
+  raise notice 'PASS D4 onboarded account: the recorder writes the real completion, counted once at it';
 end $$;
 
 rollback;

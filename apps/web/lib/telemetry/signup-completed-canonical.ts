@@ -3,6 +3,9 @@
  * one completed registration counts EXACTLY ONCE, so every reader counts ONE
  * completion per ACCOUNT.
  *
+ * ONLY an account whose onboarding is complete (`profiles.onboarded_at` set)
+ * counts at all, and never a synthetic QA identity (isSyntheticViewer).
+ *
  * WHICH ROW (migration 20261204150000, Codex P2):
  *   - an account WITH a CANONICAL row (`session_id = 'server:signup'`,
  *     written by the database recorder `record_signup_completed_v1` when
@@ -12,11 +15,12 @@
  *     or move the real completion;
  *   - an account WITHOUT a canonical row counts at its earliest LEGACY row
  *     (the old browser path, any other session id; none can be written after
- *     the migration), and ONLY when its onboarding is complete. For accounts
- *     that did finish it keeps past weeks as they were (no canonical row can
- *     be written for a past completion: its consent is not known
- *     server-side).
- * NEVER countable: a relabelled duplicate (`server:signup:dup`), a row
+ *     the migration). For accounts that did finish it keeps past weeks as
+ *     they were (no canonical row can be written for a past completion: its
+ *     consent is not known server-side).
+ * NEVER countable: a relabelled duplicate (`server:signup:dup`), a
+ * pre-cutover client claim of the canonical label (`server:signup:untrusted`,
+ * Codex P1: the old insert policy let a client choose its session id), a row
  * without an account.
  *
  * The SQL reader (`ops_product_metrics_v1.signup_completed_7d`) holds the
@@ -52,8 +56,10 @@ export type SignupCompletedReadContext = {
    *  so their in-window rows are not counted again. */
   countedBefore: ReadonlySet<string>;
   /** Accounts whose onboarding is complete (`profiles.onboarded_at` set):
-   *  only their legacy rows are countable. */
+   *  only their rows, canonical or legacy, are countable. */
   onboarded: ReadonlySet<string>;
+  /** Synthetic QA identities (isSyntheticViewer): never countable. */
+  synthetic?: ReadonlySet<string>;
   /** Accounts known to have a canonical row OUTSIDE the rows passed (before
    *  the window). Their legacy rows never count. Canonical rows among the
    *  rows passed are seen directly. */
@@ -64,9 +70,11 @@ export const EMPTY_SIGNUP_CONTEXT: SignupCompletedReadContext = {
   countedBefore: new Set<string>(),
   onboarded: new Set<string>(),
   canonical: new Set<string>(),
+  synthetic: new Set<string>(),
 };
 
-/** Pure: the row's kind by its shape. */
+/** Pure: the row's kind by its shape. "duplicate" covers every relabelled
+ *  row (`server:signup:dup`, `server:signup:untrusted`): never counted. */
 export function signupCompletedRowKind(
   sessionId: string | null | undefined,
 ): "canonical" | "duplicate" | "legacy" {
@@ -76,8 +84,9 @@ export function signupCompletedRowKind(
 }
 
 /** Pure: may this row count at all (before the once-per-account rule)?
- *  `canonical` = accounts that have a canonical row: their legacy rows never
- *  count. */
+ *  Only rows of an ONBOARDED account count, the canonical row included
+ *  (Codex P1). `canonical` = accounts that have a canonical row: their legacy
+ *  rows never count. */
 export function isCountableSignupCompletedRow(
   r: SignupCompletedRowLike,
   onboarded: ReadonlySet<string>,
@@ -86,10 +95,11 @@ export function isCountableSignupCompletedRow(
   if (r.event_name !== FUNNEL_EVENTS.signupCompleted) return false;
   const account = r.profile_id;
   if (!account) return false;
+  if (!onboarded.has(account)) return false;
   const kind = signupCompletedRowKind(r.session_id);
   if (kind === "canonical") return true;
   if (kind === "duplicate") return false;
-  return onboarded.has(account) && !canonical.has(account);
+  return !canonical.has(account);
 }
 
 /** Pure: the accounts with a canonical row among `rows`. */
@@ -122,6 +132,7 @@ export function canonicalSignupCompletedRows<T extends SignupCompletedRowLike>(
   for (const r of rows) {
     if (!isCountableSignupCompletedRow(r, ctx.onboarded, canonical)) continue;
     const account = r.profile_id as string;
+    if (ctx.synthetic?.has(account)) continue;
     if (ctx.countedBefore.has(account)) continue;
     const held = first.get(account);
     if (!held || isEarlier(r, held)) first.set(account, r);
@@ -134,4 +145,37 @@ function isEarlier(a: SignupCompletedRowLike, b: SignupCompletedRowLike): boolea
   const tb = b.created_at ? Date.parse(b.created_at) : Number.POSITIVE_INFINITY;
   if (ta !== tb) return ta < tb;
   return (a.id ?? "") < (b.id ?? "");
+}
+
+/**
+ * Pure: the stored route of a `signup_completed` row (Codex P2: a full
+ * invitation URL must not leak its token). Path only: an absolute URL loses
+ * its scheme and host, the query string and the fragment are cut; the
+ * segment after /invite/ (and anything after it) and a token-looking segment
+ * under /auth/ (not a route word: lowercase letters and hyphens) become
+ * "[token]". Bounded to 240. The database applies the same rule
+ * (`pilot_event_route_template_v1`, migration 20261204150000), pinned by
+ * the same cases.
+ */
+export function signupRouteTemplate(route: string | null | undefined): string {
+  let path = (route ?? "").split("#")[0]!.split("?")[0]!;
+  path = path.replace(/^[A-Za-z][A-Za-z0-9+.-]*:\/\/[^/]*/, "");
+  const out: string[] = [];
+  let prev = "";
+  let underAuth = false;
+  for (const seg of path.split("/")) {
+    if (seg === "") continue;
+    if (prev === "invite") {
+      out.push("[token]");
+      break;
+    }
+    if (underAuth && !/^[a-z]+(-[a-z]+)*$/.test(seg)) {
+      out.push("[token]");
+      break;
+    }
+    out.push(seg);
+    underAuth = underAuth || seg === "auth";
+    prev = seg;
+  }
+  return `/${out.join("/")}`.slice(0, 240);
 }

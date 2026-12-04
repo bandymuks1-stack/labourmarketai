@@ -422,7 +422,7 @@ export default async function AdminTelemetryPage({
                           {t("campaigns.col.registrationStarted")}
                         </th>
                         <th className="px-2 py-1 text-right font-mono text-meta uppercase tracking-label">
-                          {t("campaigns.col.signupCompleted")}
+                          {t("campaigns.col.registrationCompleted")}
                         </th>
                         <th className="px-2 py-1 text-right font-mono text-meta uppercase tracking-label">
                           {t("campaigns.col.returnedToJob")}

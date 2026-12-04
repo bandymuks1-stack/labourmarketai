@@ -91,7 +91,8 @@ describe("one campaign variant reads as one row of the real handoff", () => {
   ];
 
   it("counts every step of the handoff on the variant that produced it", () => {
-    const [only] = summariseFunnel(rows).campaigns;
+    // acct-1 finished onboarding: only an onboarded account's row counts.
+    const [only] = summariseFunnel(rows, new Set(), { countedBefore: new Set(), onboarded: new Set(["acct-1"]) }).campaigns;
     expect(only).toEqual({
       campaign: "welder-w1",
       content: "pl",
@@ -281,12 +282,17 @@ describe("signup_completed: one completed registration counts once (owner 2026-1
   it("a legacy row of a person who never finished onboarding does not count (Codex P2)", () => {
     expect(tile(summariseFunnel(dup, new Set(), finished()))).toBe(0);
   });
-  it("the canonical server row counts without the onboarding lookup; a relabelled duplicate never", () => {
+  it("the canonical server row of an onboarded account counts; a relabelled row never", () => {
     const rows = [
       signup("acct-4", "2026-12-02T00:00:00Z", "h", "server:signup"),
       signup("acct-5", "2026-12-02T00:00:00Z", "i", "server:signup:dup"),
+      signup("acct-13", "2026-12-02T00:00:00Z", "u", "server:signup:untrusted"),
     ];
-    expect(tile(summariseFunnel(rows, new Set(), finished("acct-5")))).toBe(1);
+    expect(tile(summariseFunnel(rows, new Set(), finished("acct-4", "acct-5", "acct-13")))).toBe(1);
+  });
+  it("a canonical LABEL on an account that never finished onboarding does not count (Codex P1)", () => {
+    const rows = [signup("acct-4", "2026-12-02T00:00:00Z", "h", "server:signup")];
+    expect(tile(summariseFunnel(rows, new Set(), finished()))).toBe(0);
   });
   it("a legacy arrival row and the later canonical completion of one account count once", () => {
     const rows = [
@@ -294,7 +300,8 @@ describe("signup_completed: one completed registration counts once (owner 2026-1
       signup("acct-6", "2026-12-01T00:20:00Z", "k", "server:signup"),
     ];
     expect(tile(summariseFunnel(rows, new Set(), finished("acct-6")))).toBe(1);
-    expect(tile(summariseFunnel(rows, new Set(), finished()))).toBe(1);
+    // Never onboarded: neither row counts (Codex P1).
+    expect(tile(summariseFunnel(rows, new Set(), finished()))).toBe(0);
   });
   it("a canonical row wins: the legacy arrival is ignored, the completion's campaign is credited (Codex P2)", () => {
     const arrival = { ...signup("acct-7", "2026-12-01T00:00:00Z", "l"), metadata: campaign("arrival", "x") };
@@ -330,15 +337,34 @@ describe("signup_completed: one completed registration counts once (owner 2026-1
   });
   it("buildSignupReadContext: a canonical row before the window is counted then, and marks the account canonical", () => {
     const before = [signup("acct-11", "2026-11-01T00:00:00Z", "s", "server:signup")];
-    const ctx = buildSignupReadContext([], before, new Set());
+    const ctx = buildSignupReadContext([], before, new Set(["acct-11"]));
     expect(ctx.countedBefore.has("acct-11")).toBe(true);
     expect(ctx.canonical?.has("acct-11")).toBe(true);
+    // Not onboarded: never counted, though its legacy rows stay ignored.
+    const none = buildSignupReadContext([], before, new Set());
+    expect(none.countedBefore.has("acct-11")).toBe(false);
+    expect(none.canonical?.has("acct-11")).toBe(true);
   });
   it("buildSignupReadContext: a PREVIEW canonical row decides nothing (the population rule)", () => {
     const before = [{ ...signup("acct-12", "2026-11-01T00:00:00Z", "t", "server:signup"), metadata: { deploy_env: "preview" } }];
     const ctx = buildSignupReadContext([], before, new Set(["acct-12"]));
     expect(ctx.countedBefore.has("acct-12")).toBe(false);
     expect(ctx.canonical?.has("acct-12")).toBe(false);
+  });
+  it("a synthetic QA identity never counts, in the tile or the campaign column (Codex P2)", () => {
+    const rows = [
+      signup("acct-14", "2026-12-02T00:00:00Z", "v", "server:signup"),
+      signup("acct-15", "2026-12-02T00:00:00Z", "w"),
+      signup("acct-16", "2026-12-02T00:00:00Z", "x", "server:signup"),
+    ];
+    const synthetic = new Set(["acct-14", "acct-15"]);
+    const ctx = buildSignupReadContext(rows, [], new Set(["acct-14", "acct-15", "acct-16"]), new Set(), synthetic);
+    expect(ctx.synthetic?.has("acct-14")).toBe(true);
+    const out = summariseFunnel(rows, new Set(), ctx);
+    expect(tile(out)).toBe(1);
+    // A synthetic row before the window never marks the account counted.
+    const before = [signup("acct-14", "2026-11-01T00:00:00Z", "y", "server:signup")];
+    expect(buildSignupReadContext([], before, new Set(["acct-14"]), new Set(), synthetic).countedBefore.has("acct-14")).toBe(false);
   });
   it("a failed signup lookup makes the number UNKNOWN, never a silent over-count (Codex P2)", () => {
     const out = summariseFunnel(
@@ -359,12 +385,19 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
   // A minimal stand-in for the Supabase query builder: every filter returns
   // the builder; awaiting it answers per table. `failBefore` makes the
   // before-the-window read (the one with `.lt`) fail.
-  const fakeClient = (opts: { failBefore?: boolean; failOnboarded?: boolean }) => {
+  const fakeClient = (opts: { failBefore?: boolean; failOnboarded?: boolean; synthetic?: boolean; failSynthetic?: boolean }) => {
     const windowRows = [
       { id: "1", created_at: "2026-12-03T10:00:00Z", event_name: FUNNEL_EVENTS.landingViewed, metadata: campaign("welder-w1", "pl"), profile_id: null, session_id: "s" },
       { id: "2", created_at: "2026-12-03T11:00:00Z", event_name: FUNNEL_EVENTS.signupCompleted, metadata: campaign("welder-w1", "pl"), profile_id: "acct-1", session_id: "server:signup" },
     ];
     return {
+      rpc(fn: string, args: { p_ids?: unknown }) {
+        rpcCalls.push({ fn, args });
+        if (opts.failSynthetic) {
+          return Promise.resolve({ data: null, error: { code: "PGRST202", message: "Could not find the function" } });
+        }
+        return Promise.resolve({ data: opts.synthetic ? ["acct-1"] : [], error: null });
+      },
       from(table: string) {
         const calls: string[] = [];
         const b: Record<string, unknown> = {};
@@ -391,6 +424,7 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
       },
     };
   };
+  const rpcCalls: { fn: string; args: { p_ids?: unknown } }[] = [];
   const now = new Date("2026-12-04T00:00:00Z");
   const cell = (f: Awaited<ReturnType<typeof getAcquisitionFunnel>>) =>
     f.campaigns.find((c) => c.campaign === "welder-w1")?.signupCompleted;
@@ -408,6 +442,20 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
     expect(f.signupCompletedKnown).toBe(false);
     expect(cell(f)).toBeNull();
     expect(f.campaigns.find((c) => c.campaign === "welder-w1")?.landing).toBe(1);
+  });
+  it("a synthetic QA identity is excluded through the admin-only id reader (Codex P2)", async () => {
+    rpcCalls.length = 0;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const f = await getAcquisitionFunnel(fakeClient({ synthetic: true }) as any, now);
+    expect(f.signupCompletedKnown).toBe(true);
+    expect(cell(f)).toBe(0);
+    expect(rpcCalls).toEqual([{ fn: "signup_completed_synthetic_accounts_v1", args: { p_ids: ["acct-1"] } }]);
+  });
+  it("the synthetic lookup fails or is not deployed yet: UNKNOWN, never a count that may include QA", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const f = await getAcquisitionFunnel(fakeClient({ failSynthetic: true }) as any, now);
+    expect(f.signupCompletedKnown).toBe(false);
+    expect(cell(f)).toBeNull();
   });
   it("the onboarding lookup fails: UNKNOWN as well", async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -44,13 +44,17 @@
  * So the retry below and the later-visit repair are safe: a second attempt
  * answers "exists".
  *
- * ROLLOUT (Codex P2). The app deploys FIRST, the migration follows: the
- * migration refuses the old browser writer, so the other order would lose
- * the completions of the gap. Until the migration is applied the recorder is
- * missing (PGRST202 / 42883); that is a RETRYABLE failure here
- * ({@link isRetryableSignupCompletedFailure}): nothing is written and the
- * later-visit repair stays pending, then records the completion (dated at
- * onboarding) once the migration is in, inside the 7-day window.
+ * ROLLOUT (Codex P2). The app deploys FIRST, the migration follows right
+ * after the deploy is healthy (minutes): the migration refuses the old
+ * browser writer, so the other order would lose the completions of the gap.
+ * Until the migration is applied the recorder is missing (PGRST202 / 42883);
+ * that is a RETRYABLE failure here ({@link isRetryableSignupCompletedFailure}):
+ * nothing is written and the later-visit repair stays pending, then records
+ * the completion (dated at onboarding) once the migration is in, for anyone
+ * who returns within {@link SIGNUP_RECORD_WINDOW_DAYS} days of onboarding.
+ * Residual, inherent (the consent lives only in the browser, so the server
+ * cannot backfill): a completion in the deploy gap whose person never returns
+ * within that window is not counted.
  *
  * ATTRIBUTION. The account record's first-touch campaign wins; when it has
  * none (an OAuth sign-up whose metadata copy was lost), the browser's own
@@ -73,8 +77,11 @@ import { recordServerFunnelEvent } from "./server-funnel";
 export const SIGNUP_COMPLETED_SOURCE = "signup";
 
 /** How long after onboarding the row may still be written (the later-visit
- *  repair). The database trigger holds the same bound (`interval '7 days'`). */
-export const SIGNUP_RECORD_WINDOW_DAYS = 7;
+ *  repair; 30 days so a completion of the deploy gap is recovered for anyone
+ *  who returns within a month). The recorder and the database trigger hold
+ *  the same bound (`interval '30 days'`). The row is always dated at the
+ *  completion, so a late repair never moves a week's count. */
+export const SIGNUP_RECORD_WINDOW_DAYS = 30;
 
 /** Each write attempt gives up after this long; onboarding never waits on
  *  telemetry for more than two attempts. */

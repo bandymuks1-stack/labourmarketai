@@ -1,11 +1,14 @@
 -- Rollback for 20261204150000_signup_completed_once_per_account.sql
 -- Removes the recorder, the insert guard, the unique index, the
--- environment helper and the synthetic-account helper, and restores ops_product_metrics_v1 to the
+-- environment helper, the synthetic-account helper, the route-template
+-- helper and the admin synthetic-id reader, and restores ops_product_metrics_v1 to the
 -- 20261013140000 body VERBATIM (md5 1c73da29de1863deefc64c1677afe098).
 -- No data is removed: signup_completed rows already written stay, and any row
--- the migration's dedupe step relabelled keeps
--- `session_id = 'server:signup:dup'` (it was a duplicate; the label keeps it
--- distinguishable). After this rollback the app's recorder call
+-- the migration's step 2 relabelled keeps `session_id = 'server:signup:dup'`
+-- (a duplicate) or `'server:signup:untrusted'` (a client's pre-cutover claim);
+-- the labels keep them distinguishable. A re-apply after this rollback treats
+-- every 'server:signup' row as untrusted again (step 2a).
+-- After this rollback the app's recorder call
 -- (record_signup_completed_v1) answers PGRST202 ("function not found"), which the app treats as
 -- retryable: it records nothing and leaves the later-visit repair pending; roll the
 -- app back together with this rollback if signup_completed must be recorded
@@ -203,7 +206,9 @@ grant execute on function public.ops_product_metrics_v1() to service_role;
 comment on function public.ops_product_metrics_v1() is
   'Aggregate product metrics (numbers only, REAL/TEST/INTERNAL split). service_role only. Owner programme 2026-10-12.';
 
+drop function if exists public.signup_completed_synthetic_accounts_v1(uuid[]);
 drop function if exists public.pilot_event_environment_v1(jsonb);
 drop function if exists public.is_synthetic_qa_account_v1(text, jsonb);
+drop function if exists public.pilot_event_route_template_v1(text);
 
 commit;

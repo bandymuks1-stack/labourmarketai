@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { isSyntheticViewer } from "@/lib/qa/synthetic-fixture";
 import type { RecordPilotEventResult } from "./actions";
-import { SIGNUP_COMPLETED_DROPPED_KEYS } from "./signup-completed-canonical";
+import { SIGNUP_COMPLETED_DROPPED_KEYS, signupRouteTemplate } from "./signup-completed-canonical";
 import {
   SIGNUP_COMPLETED_SOURCE,
   SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS,
@@ -45,6 +45,23 @@ const ROLLBACK = join(REPO, "supabase", "rollbacks", "20261204150000_signup_comp
 const REGRESSION = join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_regression.sql");
 const DEDUPE_BEFORE = join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_dedupe_before.sql");
 const DEDUPE_AFTER = join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_dedupe_after.sql");
+const RACE_A = join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_race_a.sql");
+const RACE_B = join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_race_b.sql");
+
+/** The route-template cases, shared by the app rule and the SQL regression (C24). */
+const ROUTE_CASES: ReadonlyArray<readonly [string | null, string]> = [
+  ["https://labourmarket.ai/lt/invite/Zx81kQ_tok3n?ref=mail#top", "/lt/invite/[token]"],
+  ["/invite/abc123/accept", "/invite/[token]"],
+  ["/en/invite/abc", "/en/invite/[token]"],
+  ["/auth/callback?code=s3cr3t&next=%2Finvite%2Ftok", "/auth/callback"],
+  ["/lt/auth/reset-password/Ab12_x9", "/lt/auth/reset-password/[token]"],
+  ["/auth/confirm", "/auth/confirm"],
+  ["/onboarding?next=%2Finvite%2Ftok#x", "/onboarding"],
+  ["/lt/dashboard/cv", "/lt/dashboard/cv"],
+  ["//evil.example/invite/tok", "/evil.example/invite/[token]"],
+  ["", "/"],
+  [null, "/"],
+];
 
 const person = { email: "someone@example.test", app_metadata: {} };
 const ok: RecordPilotEventResult = { ok: true };
@@ -87,11 +104,12 @@ describe("shouldRecordSignupCompleted", () => {
 
 describe("isWithinSignupRecordWindow", () => {
   const now = new Date("2026-12-10T12:00:00Z");
-  it("accepts the 7 days after onboarding, the same bound as the database", () => {
-    expect(SIGNUP_RECORD_WINDOW_DAYS).toBe(7);
+  it("accepts the 30 days after onboarding, the same bound as the database (Codex P1: the deploy gap)", () => {
+    expect(SIGNUP_RECORD_WINDOW_DAYS).toBe(30);
     expect(isWithinSignupRecordWindow("2026-12-10T11:59:00Z", now)).toBe(true);
-    expect(isWithinSignupRecordWindow("2026-12-03T12:00:01Z", now)).toBe(true);
-    expect(isWithinSignupRecordWindow("2026-12-03T11:59:00Z", now)).toBe(false);
+    expect(isWithinSignupRecordWindow("2026-11-20T12:00:00Z", now)).toBe(true);
+    expect(isWithinSignupRecordWindow("2026-11-10T12:00:01Z", now)).toBe(true);
+    expect(isWithinSignupRecordWindow("2026-11-10T11:59:00Z", now)).toBe(false);
   });
   it("refuses no onboarding, a malformed date and the future", () => {
     expect(isWithinSignupRecordWindow(null, now)).toBe(false);
@@ -362,8 +380,8 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(guard).toMatch(/security invoker/);
     expect(guard).toMatch(/current_user in \('anon', 'authenticated'\)/);
     expect(guard).toMatch(/current_setting\('lm\.signup_completed_recorder', true\), ''\) <> 'on'/);
-    // The recorder dates the row; the guard keeps it inside [now() - 7 days, now()].
-    expect(guard).toMatch(/new\.created_at := least\(greatest\(coalesce\(new\.created_at, now\(\)\), now\(\) - interval '7 days'\), now\(\)\);/);
+    // The recorder dates the row; the guard keeps it inside [now() - 30 days, now()].
+    expect(guard).toMatch(/new\.created_at := least\(greatest\(coalesce\(new\.created_at, now\(\)\), now\(\) - interval '30 days'\), now\(\)\);/);
     expect(guard).not.toMatch(/\bfrom\b/i);
     expect(sql).toMatch(/when \(new\.event_name = 'signup_completed'\)/);
   });
@@ -374,7 +392,8 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     const consent = recorder.indexOf("if p_consent is distinct from 'granted' then");
     expect(consent).toBeGreaterThan(0);
     expect(consent).toBeLessThan(recorder.indexOf("from public.profiles"));
-    expect(recorder).toMatch(/v_onboarded_at < now\(\) - interval '7 days'/);
+    expect(recorder).toMatch(/v_onboarded_at < now\(\) - interval '30 days'/);
+    expect(code).not.toMatch(/interval '7 days'\), now\(\)\)|v_onboarded_at < now\(\) - interval '7 days'/);
     // Dated at the completion, also for the later-visit repair (Codex P2).
     expect(recorder).toMatch(/\(v_uid, least\(v_onboarded_at, now\(\)\), 'server:signup',/);
     expect(recorder).toMatch(/exception when unique_violation then/);
@@ -438,9 +457,9 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(code).not.toMatch(/\b(create|alter|drop)\s+policy\b/i);
     expect(code).not.toMatch(/\bon\s+(table\s+)?public\.pilot_events\s+(to|from)\b/i);
   });
-  it("the SQL reader counts ACCOUNTS: the canonical row first, else an onboarded legacy row; synthetic excluded (Codex P2)", () => {
+  it("the SQL reader counts ONBOARDED ACCOUNTS: the canonical row first, else a legacy row; synthetic excluded (Codex P1/P2)", () => {
     expect(code).toContain(
-      "'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) as first_at from public.pilot_events sc where sc.event_name = 'signup_completed' and sc.profile_id is not null and public.pilot_event_environment_v1(sc.metadata) = 'production' and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),",
+      "'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%')) as first_at from public.pilot_events sc where sc.event_name = 'signup_completed' and sc.profile_id is not null and public.pilot_event_environment_v1(sc.metadata) = 'production' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null) and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),",
     );
     expect(code).not.toMatch(/count\(\*\) from events where event_name = 'signup_completed'/);
   });
@@ -448,9 +467,10 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(sql).toMatch(/PR #4003's migration 20261204070000 first/);
   });
   it("rollout order: the APP deploys first, then the migration; the gap stays pending for the repair (Codex P2)", () => {
-    expect(sql).toMatch(/2\. THE APP DEPLOY FIRST \(merge of this PR, deploy-vps\), THEN\s+--\s+3\. this migration\./);
+    expect(sql).toMatch(/2\. THE APP DEPLOY FIRST \(merge of this PR, deploy-vps\), THEN\s+--\s+3\. this migration, RIGHT AFTER/);
     expect(sql).toMatch(/PGRST202 \/ 42883/);
-    expect(sql).toMatch(/So apply this migration within 7 days of the deploy\./);
+    expect(sql).toMatch(/this migration, RIGHT AFTER the deploy is healthy \(minutes, not\s+--\s+days\)/);
+    expect(sql).toMatch(/RESIDUAL \(inherent, stated\)/);
     expect(read(join(WEB, "lib", "telemetry", "signup-completed.ts"))).toMatch(/ROLLOUT \(Codex P2\)\. The app deploys FIRST/);
   });
   it("synthetic QA accounts: the SQL rule IS the app's isSyntheticViewer, used by the recorder and the reader (Codex P2)", () => {
@@ -489,6 +509,71 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(skip).toBeLessThan(recorder.indexOf("from public.profiles"));
     expect(recorder.slice(skip, skip + 120)).toMatch(/return 'skipped';/);
   });
+  it("relabels every PRE-CUTOVER 'server:signup' row untrusted on the first apply (Codex P1)", () => {
+    const first = code.slice(code.indexOf("do $untrusted$"), code.indexOf("$untrusted$;"));
+    expect(first).toMatch(/t\.tgname = 'trg_pilot_events_signup_completed'/);
+    expect(first).toMatch(/set session_id = 'server:signup:untrusted'\s+where e\.event_name = 'signup_completed'\s+and e\.session_id = 'server:signup';/);
+    // Before the trigger and the index exist, i.e. before any recorder row.
+    expect(code.indexOf("do $untrusted$")).toBeLessThan(code.indexOf("create unique index"));
+    expect(code.indexOf("do $untrusted$")).toBeLessThan(code.indexOf("create trigger trg_pilot_events_signup_completed"));
+    // Every apply: a canonical label on a never-onboarded account.
+    expect(code).toMatch(
+      /set session_id = 'server:signup:untrusted'\s+where e\.event_name = 'signup_completed'\s+and e\.session_id = 'server:signup'\s+and not exists \(select 1 from public\.profiles op\s+where op\.id = e\.profile_id and op\.onboarded_at is not null\);/,
+    );
+  });
+  it("a raced call takes the 'exists' path and fills missing attribution, the same rule as the repair (Codex P2)", () => {
+    expect(recorder).toMatch(/for v_round in 1 \.\. 2 loop/);
+    const start = recorder.indexOf("for v_round in 1 .. 2 loop");
+    const loop = recorder.slice(start, recorder.indexOf("end loop;", start));
+    expect(loop.length).toBeGreaterThan(0);
+    // The lookup and the fill come BEFORE the insert inside the loop, so the
+    // second round (after a lost race) reaches them.
+    expect(loop.indexOf("and not (e.metadata ?| v_campaign_keys);")).toBeLessThan(loop.indexOf("insert into public.pilot_events"));
+    expect(loop).toMatch(/exception when unique_violation then\s+v_raced := true;/);
+    expect(recorder).not.toMatch(/exception when unique_violation then\s+perform set_config\('lm\.signup_completed_recorder', '', true\);\s+return 'exists';/);
+  });
+  it("stores the route as its template, the same rule as the app (Codex P2: no invitation token)", () => {
+    const fn = code.slice(
+      code.indexOf("create or replace function public.pilot_event_route_template_v1"),
+      code.indexOf("comment on function public.pilot_event_route_template_v1"),
+    );
+    expect(fn).toMatch(/immutable/);
+    expect(fn).toContain("split_part(split_part(coalesce(p_route, ''), '#', 1), '?', 1)");
+    expect(fn).toContain("if v_prev = 'invite' then");
+    expect(fn).toContain("v_seg !~ '^[a-z]+(-[a-z]+)*$'");
+    expect(recorder).toContain("public.pilot_event_route_template_v1(coalesce(nullif(p_route, ''), '/onboarding'))");
+    for (const role of ["public", "anon", "authenticated"]) {
+      expect(sql).toContain(`revoke all on function public.pilot_event_route_template_v1(text) from ${role};`);
+    }
+    expect(read(ROLLBACK)).toMatch(/drop function if exists public\.pilot_event_route_template_v1\(text\);/);
+    // The SQL regression runs the same cases (C24).
+    const regression = read(REGRESSION);
+    for (const [input, output] of ROUTE_CASES) {
+      if (input === null) continue;
+      expect(regression).toContain(`('${input}', '${output}')`);
+    }
+  });
+  it("the admin synthetic-id reader: admins only, ids only, bounded, the same rule (Codex P2)", () => {
+    const fn = code.slice(
+      code.indexOf("create or replace function public.signup_completed_synthetic_accounts_v1"),
+      code.indexOf("comment on function public.signup_completed_synthetic_accounts_v1"),
+    );
+    expect(fn).toMatch(/returns setof uuid/);
+    expect(fn).toMatch(/security definer\s+set search_path = public, pg_temp/);
+    expect(fn).toMatch(/where public\.is_admin\(\)/);
+    expect(fn).toContain("u.id = any ((coalesce(p_ids, '{}'::uuid[]))[1:1000])");
+    expect(fn).toContain("public.is_synthetic_qa_account_v1(u.email, u.raw_app_meta_data)");
+    expect(fn).toMatch(/select u\.id\s+from auth\.users u/);
+    for (const role of ["public", "anon"]) {
+      expect(sql).toContain(`revoke all on function public.signup_completed_synthetic_accounts_v1(uuid[]) from ${role};`);
+    }
+    expect(sql).toContain("grant execute on function public.signup_completed_synthetic_accounts_v1(uuid[]) to authenticated;");
+    expect(read(ROLLBACK)).toMatch(/drop function if exists public\.signup_completed_synthetic_accounts_v1\(uuid\[\]\);/);
+    // The funnel uses it and keeps its no-PII contract.
+    const funnel = read(join(WEB, "lib", "admin", "conversion-funnel.ts"));
+    expect(funnel).toContain('rpc("signup_completed_synthetic_accounts_v1", { p_ids: page })');
+    expect(read(REGRESSION)).toMatch(/C25\. THE ADMIN SYNTHETIC-ID READER/);
+  });
   it("ships an exact rollback and the regression and dedupe tests, wired into CI", () => {
     const down = read(ROLLBACK);
     expect(down).toMatch(/drop trigger if exists trg_pilot_events_signup_completed on public\.pilot_events;/);
@@ -518,11 +603,18 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(read(DEDUPE_AFTER).trimEnd()).toMatch(/rollback;$/);
     expect(read(DEDUPE_AFTER)).toMatch(/D3\. The readers/);
     expect(read(DEDUPE_AFTER)).toMatch(/D4\. The same account once it HAS finished onboarding/);
+    expect(read(DEDUPE_AFTER)).toMatch(/D1\. FIRST APPLY \(Codex P1\)/);
+    expect(regression).toMatch(/C22\. The 30-day later-visit repair/);
+    expect(regression).toMatch(/C24\. ROUTE TEMPLATE/);
+    expect(read(RACE_B)).toMatch(/FAIL R1: the raced call answered % \(want attribution_filled\)/);
+    expect(read(RACE_A)).toMatch(/set application_name = 'signup_race_a_holding';\s+select pg_sleep\(4\);\s+commit;/);
     const workflow = read(join(REPO, ".github", "workflows", "signup-isolated.yml"));
     expect(workflow).toContain("supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql");
     expect(workflow).toMatch(
       /cat supabase\/tests\/20261204150000_signup_completed_once_per_account_dedupe_before\.sql \\\s+supabase\/migrations\/20261204150000_signup_completed_once_per_account\.sql \\\s+supabase\/tests\/20261204150000_signup_completed_once_per_account_dedupe_after\.sql/,
     );
+    expect(workflow).toContain("< supabase/tests/20261204150000_signup_completed_once_per_account_race_a.sql > \"$RUNNER_TEMP/signup-race-a.log\" 2>&1 &");
+    expect(workflow).toContain("< supabase/tests/20261204150000_signup_completed_once_per_account_race_b.sql");
   });
   it("the human-gate annotation is optional here: absent before the owner's approval, present after", () => {
     // RED class either way; the PR stays draft + needs-human-gate until approved.
@@ -552,6 +644,17 @@ describe("telemetry actions route signup_completed to the recorder only", () => 
     expect(route).toContain("p_metadata: signupMetadata,");
     expect(route).not.toContain("p_metadata: sanitizedMetadata");
     expect(route).toContain('message: `pilot_events insert rejected: [${String(rpcError.code ?? "unknown").slice(0, 16)}]');
+  });
+});
+
+describe("signupRouteTemplate (Codex P2: no token in the stored route)", () => {
+  it("keeps the path only and replaces an invitation or auth token with [token]", () => {
+    for (const [input, output] of ROUTE_CASES) expect(signupRouteTemplate(input)).toBe(output);
+    expect(signupRouteTemplate(`/${"a".repeat(300)}`)).toHaveLength(240);
+  });
+  it("the app applies it before sending the route to the recorder", () => {
+    const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
+    expect(actionsSrc).toContain("p_route: signupRouteTemplate(route),");
   });
 });
 
@@ -585,5 +688,18 @@ describe("rollout gap: the app deployed, the migration not yet applied (Codex P2
     repairIo.recorder = untouched;
     await expect(repairSignupCompleted("refused")).resolves.toBe("done");
     expect(untouched).not.toHaveBeenCalled();
+  });
+  it("a person from the gap who returns within 30 days is recorded; after 30 days nothing is asked (Codex P1)", async () => {
+    const { repairSignupCompleted } = await import("./signup-completed-actions");
+    repairIo.onboardedAt = new Date(Date.now() - 20 * 86_400_000).toISOString();
+    const recorder = vi.fn().mockResolvedValue(ok);
+    repairIo.recorder = recorder;
+    await expect(repairSignupCompleted("granted")).resolves.toBe("done");
+    expect(recorder).toHaveBeenCalledTimes(1);
+    repairIo.onboardedAt = new Date(Date.now() - 31 * 86_400_000).toISOString();
+    const late = vi.fn();
+    repairIo.recorder = late;
+    await expect(repairSignupCompleted("granted")).resolves.toBe("done");
+    expect(late).not.toHaveBeenCalled();
   });
 });

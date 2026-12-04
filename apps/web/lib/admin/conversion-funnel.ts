@@ -514,10 +514,15 @@ const SIGNUP_LOOKUP_ROW_CAP = 1000;
 
 /**
  * ONE COMPLETED REGISTRATION PER ACCOUNT (owner requirement 2026-12-04;
- * lib/telemetry/signup-completed-canonical.ts). Two facts the window's rows
+ * lib/telemetry/signup-completed-canonical.ts). Facts the window's rows
  * cannot carry, read for the accounts that have a `signup_completed` row:
- *   - `onboarded`: accounts whose onboarding is complete — only their legacy
- *     (browser-path) rows count;
+ *   - `onboarded`: accounts whose onboarding is complete — only their rows,
+ *     canonical or legacy, count (Codex P1);
+ *   - `synthetic`: synthetic QA identities (Codex P2) — never counted, in
+ *     the tile or the campaign column. Decided in the database by the app's
+ *     isSyntheticViewer rule (`is_synthetic_qa_account_v1`, pinned equal)
+ *     through the admin-only `signup_completed_synthetic_accounts_v1`, which
+ *     answers account ids only: this reader keeps its no-PII contract;
  *   - `canonical`: accounts with a canonical row BEFORE the window — their
  *     legacy rows never count (the canonical row is the completion);
  *   - `countedBefore`: accounts whose COUNTED completion lies BEFORE the
@@ -546,6 +551,7 @@ async function readSignupContext(
     ),
   ];
   const onboarded = new Set<string>();
+  const synthetic = new Set<string>();
   const before: FunnelRow[] = [];
   try {
     for (let i = 0; i < accounts.length; i += SIGNUP_LOOKUP_PAGE) {
@@ -559,6 +565,15 @@ async function readSignupContext(
       if (done.error) return null;
       for (const p of (done.data ?? []) as { id?: string | null }[]) {
         if (p.id) onboarded.add(p.id);
+      }
+      // Ids only. A missing function (the app deployed before the
+      // migration) or any failure is an unknown read, never a number that
+      // might include a QA account.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const qa = await (supabase as any).rpc("signup_completed_synthetic_accounts_v1", { p_ids: page });
+      if (qa.error) return null;
+      for (const id of (qa.data ?? []) as unknown[]) {
+        if (typeof id === "string") synthetic.add(id);
       }
     }
     for (let i = 0; i < accounts.length; i += SIGNUP_LOOKUP_PAGE) {
@@ -579,7 +594,7 @@ async function readSignupContext(
   } catch {
     return null;
   }
-  return buildSignupReadContext(rows, before, onboarded, adminProfileIds);
+  return buildSignupReadContext(rows, before, onboarded, adminProfileIds, synthetic);
 }
 
 /**
@@ -593,10 +608,12 @@ export function buildSignupReadContext(
   beforeRows: readonly FunnelRow[],
   onboarded: ReadonlySet<string>,
   adminProfileIds: ReadonlySet<string> = new Set<string>(),
+  synthetic: ReadonlySet<string> = new Set<string>(),
 ): SignupCompletedReadContext {
   const countable = (r: FunnelRow) =>
     !!r.profile_id &&
     r.event_name === FUNNEL_EVENTS.signupCompleted &&
+    !synthetic.has(r.profile_id) &&
     isBusinessFunnelCountable(classifyEvent({ profileId: r.profile_id, metadata: r.metadata }, adminProfileIds));
   const win = windowRows.filter(countable);
   const prior = beforeRows.filter(countable);
@@ -606,7 +623,7 @@ export function buildSignupReadContext(
   for (const r of prior) {
     if (isCountableSignupCompletedRow(r, onboarded, canonicalAnywhere)) countedBefore.add(r.profile_id as string);
   }
-  return { countedBefore, onboarded, canonical: canonicalBefore };
+  return { countedBefore, onboarded, canonical: canonicalBefore, synthetic };
 }
 
 /**

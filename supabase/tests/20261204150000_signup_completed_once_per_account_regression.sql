@@ -17,7 +17,7 @@ begin;
 -- ── Synthetic accounts ────────────────────────────────────────────────
 --   …a1 Google sign-up, onboarded now           (the normal case)
 --   …a2 e-mail sign-up, never onboarded
---   …a3 e-mail sign-up, onboarded 8 days ago    (outside the 7-day window)
+--   …a3 e-mail sign-up, onboarded 31 days ago   (outside the 30-day window)
 --   …a4 e-mail, onboarded now, already counted by the old browser path
 --   …a5 unknown provider, onboarded now
 --   …a6 e-mail sign-up, onboarded 2 days ago    (the later-visit repair)
@@ -31,6 +31,10 @@ begin;
 --   …d1 SYNTHETIC (app_metadata.qa_synthetic), onboarded now, a canonical row
 --   …d2 SYNTHETIC (qa.*@labourmarket.ai), onboarded 3 days ago, a legacy row
 --   …d3 e-mail, onboarded now, a legacy ARRIVAL row 10 days ago (canonical wins)
+--   …c4 e-mail, onboarded 20 days ago           (the 30-day later-visit repair)
+--   …c5 e-mail, onboarded now                   (route template: no token stored)
+--   …c6 e-mail, NEVER onboarded, a canonical-labelled row (a client's claim)
+--   …c7 e-mail, a platform admin (active_role), for the admin-only reader
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
    email_confirmed_at, created_at, updated_at,
@@ -44,7 +48,7 @@ select '00000000-0000-0000-0000-000000000000',
        'authenticated', 'authenticated', 'signup-once.' || n || '@local.test', '',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','d3']) as n;
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','d3']) as n;
 -- The two synthetic QA identities, by marker and by address (isSyntheticViewer).
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
@@ -67,7 +71,7 @@ values
 -- The sign-up trigger creates the profile shells; make sure they exist.
 insert into public.profiles (id, email)
 select ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid, 'signup-once.' || n || '@local.test'
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','d1','d3']) as n
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','d1','d3']) as n
 on conflict (id) do nothing;
 insert into public.profiles (id, email)
 values ('5c0e0000-0000-4000-8000-0000000000d2', 'qa.walk-d2@labourmarket.ai')
@@ -78,7 +82,7 @@ insert into auth.identities (id, user_id, provider_id, provider, identity_data, 
 select gen_random_uuid(), ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
        '5c0e0000-0000-4000-8000-0000000000' || n, 'email',
        jsonb_build_object('sub', '5c0e0000-0000-4000-8000-0000000000' || n), now(), now(), now()
-  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','d1','d2','d3']) as n;
+  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','d1','d2','d3']) as n;
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at, last_sign_in_at)
 values
   (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a1', 'g-1', 'google',
@@ -94,17 +98,21 @@ update public.profiles set onboarded_at = now()
               '5c0e0000-0000-4000-8000-0000000000a5', '5c0e0000-0000-4000-8000-0000000000a7',
               '5c0e0000-0000-4000-8000-0000000000a8', '5c0e0000-0000-4000-8000-0000000000a9',
               '5c0e0000-0000-4000-8000-0000000000c2', '5c0e0000-0000-4000-8000-0000000000c3',
-              '5c0e0000-0000-4000-8000-0000000000d1', '5c0e0000-0000-4000-8000-0000000000d3');
+              '5c0e0000-0000-4000-8000-0000000000d1', '5c0e0000-0000-4000-8000-0000000000d3',
+              '5c0e0000-0000-4000-8000-0000000000c5');
 update public.profiles set onboarded_at = now() - interval '3 days'
  where id = '5c0e0000-0000-4000-8000-0000000000d2';
-update public.profiles set onboarded_at = now() - interval '8 days'
+update public.profiles set onboarded_at = now() - interval '31 days'
  where id = '5c0e0000-0000-4000-8000-0000000000a3';
+update public.profiles set onboarded_at = now() - interval '20 days'
+ where id = '5c0e0000-0000-4000-8000-0000000000c4';
 update public.profiles set onboarded_at = now() - interval '2 days'
  where id = '5c0e0000-0000-4000-8000-0000000000a6';
 update public.profiles set onboarded_at = now() - interval '30 days'
  where id = '5c0e0000-0000-4000-8000-0000000000b9';
 update public.profiles set onboarded_at = null
- where id in ('5c0e0000-0000-4000-8000-0000000000a2', '5c0e0000-0000-4000-8000-0000000000c1');
+ where id in ('5c0e0000-0000-4000-8000-0000000000a2', '5c0e0000-0000-4000-8000-0000000000c1',
+              '5c0e0000-0000-4000-8000-0000000000c6');
 
 -- Rows the old browser path wrote before this migration (no trigger then).
 set local session_replication_role = replica;
@@ -132,7 +140,11 @@ values
   ('5c0e0000-0000-4000-8000-0000000000d1', 'server:signup', '/onboarding', 'en',
    'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now()),
   ('5c0e0000-0000-4000-8000-0000000000d2', 'legacy-tab-d2', '/onboarding', 'en',
-   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '3 days');
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '3 days'),
+  -- …c6: a canonical LABEL on an account that never finished onboarding
+  --      (what a client could write before the cutover; Codex P1).
+  ('5c0e0000-0000-4000-8000-0000000000c6', 'server:signup', '/onboarding', 'en',
+   'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '1 day');
 set local session_replication_role = origin;
 
 -- ── Helpers: the person's own session (RLS applies) ───────────────────
@@ -157,7 +169,7 @@ end $$;
 
 -- The recorder, called as the signed-in person.
 create or replace function pg_temp.record_as(p_uid uuid, p_consent text, p_meta jsonb,
-                                             p_attr jsonb default null)
+                                             p_attr jsonb default null, p_route text default '/onboarding')
 returns text language plpgsql as $$
 declare v text;
 begin
@@ -166,7 +178,7 @@ begin
          else json_build_object('sub', p_uid, 'role', 'authenticated')::text end, true);
   execute 'set local role authenticated';
   begin
-    v := public.record_signup_completed_v1(p_consent, '/onboarding', 'en', 'test@local', p_meta, p_attr);
+    v := public.record_signup_completed_v1(p_consent, p_route, 'en', 'test@local', p_meta, p_attr);
   exception when others then
     execute 'reset role';
     return sqlstate || ' ' || sqlerrm;
@@ -180,19 +192,19 @@ create or replace function pg_temp.rows_of(p_uid uuid) returns int language sql 
    where profile_id = p_uid and event_name = 'signup_completed' $$;
 
 -- THE READING (the migration's header and ops_product_metrics_v1): one per
--- account, synthetic QA accounts excluded; an account WITH a canonical
--- production row counts at that row (its legacy rows ignored), an account
--- WITHOUT one at its earliest legacy production row, only if onboarded.
+-- ONBOARDED account, synthetic QA accounts excluded; an account WITH a
+-- canonical production row counts at that row (its legacy rows ignored), an
+-- account WITHOUT one at its earliest legacy production row.
 create or replace function pg_temp.first_counted() returns table (profile_id uuid, first_at timestamptz)
 language sql as $$
   select f.profile_id, f.first_at from (
     select sc.profile_id,
            coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'),
-                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%'
-                      and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) as first_at
+                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%')) as first_at
       from public.pilot_events sc
      where sc.event_name = 'signup_completed' and sc.profile_id is not null
        and public.pilot_event_environment_v1(sc.metadata) = 'production'
+       and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null)
        and not exists (select 1 from auth.users su where su.id = sc.profile_id
                          and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data))
      group by sc.profile_id) f
@@ -338,7 +350,9 @@ begin
   if has_function_privilege('anon', 'public.pilot_events_signup_completed_guard()', 'execute')
      or has_function_privilege('authenticated', 'public.pilot_events_signup_completed_guard()', 'execute')
      or has_function_privilege('anon', 'public.pilot_event_environment_v1(jsonb)', 'execute')
-     or has_function_privilege('authenticated', 'public.pilot_event_environment_v1(jsonb)', 'execute') then
+     or has_function_privilege('authenticated', 'public.pilot_event_environment_v1(jsonb)', 'execute')
+     or has_function_privilege('anon', 'public.pilot_event_route_template_v1(text)', 'execute')
+     or has_function_privilege('authenticated', 'public.pilot_event_route_template_v1(text)', 'execute') then
     raise exception 'FAIL C10: a client role may execute the guard or the helper';
   end if;
   if not (select prosecdef from pg_proc where oid = 'public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb)'::regprocedure)
@@ -372,7 +386,7 @@ begin
      <> (select onboarded_at from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000a6') then
     raise exception 'FAIL C12: the repaired row is not dated at onboarded_at';
   end if;
-  raise notice 'PASS C12 repair inside the 7-day window: exactly one row, dated at onboarded_at (2 days ago)';
+  raise notice 'PASS C12 repair inside the 30-day window: exactly one row, dated at onboarded_at (2 days ago)';
 end $$;
 
 -- ── C13. Attribution (Codex P2 #6): browser fallback; fill only an empty row ─
@@ -551,20 +565,119 @@ begin
   raise notice 'PASS C21 canonical row counted, the earlier legacy arrival ignored';
 end $$;
 
+-- ── C22. The 30-day later-visit repair (Codex P1: the deploy gap) ─────
+--   c4 finished onboarding 20 days ago (e.g. in the gap between the app
+--   deploy and this migration) and returns now: recorded once, dated at the
+--   completion; 31 days (a3, C4) stays refused.
+do $$
+declare v_res text;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000c4', 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C22: a 20-day repair answered %', v_res; end if;
+  if (select created_at from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000c4'
+        and event_name = 'signup_completed')
+     <> (select onboarded_at from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000c4') then
+    raise exception 'FAIL C22: the 20-day repair is not dated at onboarded_at (the trigger clamp)';
+  end if;
+  if pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000c4', 'granted', '{}'::jsonb) <> 'exists' then
+    raise exception 'FAIL C22: a second 20-day repair wrote again';
+  end if;
+  raise notice 'PASS C22 30-day repair: recorded once, dated at the completion 20 days ago';
+end $$;
+
+-- ── C24. ROUTE TEMPLATE (Codex P2): a full invitation URL never stores its
+--   token; the path only, no query string or fragment. The same cases as
+--   lib/telemetry/signup-completed.test.ts (signupRouteTemplate).
+do $$
+declare v_res text; v_route text; v_case record;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000c5', 'granted', '{}'::jsonb, null,
+                             'https://labourmarket.ai/lt/invite/Zx81kQ_tok3n?ref=mail#top');
+  if v_res <> 'recorded' then raise exception 'FAIL C24: %', v_res; end if;
+  select route into v_route from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000c5' and event_name = 'signup_completed';
+  if v_route <> '/lt/invite/[token]' then raise exception 'FAIL C24: stored route %', v_route; end if;
+  for v_case in
+    select * from (values
+      ('https://labourmarket.ai/lt/invite/Zx81kQ_tok3n?ref=mail#top', '/lt/invite/[token]'),
+      ('/invite/abc123/accept', '/invite/[token]'),
+      ('/en/invite/abc', '/en/invite/[token]'),
+      ('/auth/callback?code=s3cr3t&next=%2Finvite%2Ftok', '/auth/callback'),
+      ('/lt/auth/reset-password/Ab12_x9', '/lt/auth/reset-password/[token]'),
+      ('/auth/confirm', '/auth/confirm'),
+      ('/onboarding?next=%2Finvite%2Ftok#x', '/onboarding'),
+      ('/lt/dashboard/cv', '/lt/dashboard/cv'),
+      ('//evil.example/invite/tok', '/evil.example/invite/[token]'),
+      ('', '/'),
+      (null, '/')
+    ) as t(route_in, route_out)
+  loop
+    if public.pilot_event_route_template_v1(v_case.route_in) is distinct from v_case.route_out then
+      raise exception 'FAIL C24: % -> % (want %)', v_case.route_in,
+        public.pilot_event_route_template_v1(v_case.route_in), v_case.route_out;
+    end if;
+  end loop;
+  if length(public.pilot_event_route_template_v1('/' || repeat('a', 300))) <> 240 then
+    raise exception 'FAIL C24: the route is not bounded to 240';
+  end if;
+  raise notice 'PASS C24 route stored as its template: no token, no query string, no fragment';
+end $$;
+
+-- ── C25. THE ADMIN SYNTHETIC-ID READER (Codex P2) ──────────────────────
+--   signup_completed_synthetic_accounts_v1: a platform admin gets the ids of
+--   the synthetic QA accounts among the ids given (marker or address), and
+--   nothing else; any other caller gets no row; anon cannot call it.
+do $$
+declare v_ids uuid[] := array['5c0e0000-0000-4000-8000-0000000000a1', '5c0e0000-0000-4000-8000-0000000000d1',
+                              '5c0e0000-0000-4000-8000-0000000000d2', '5c0e0000-0000-4000-8000-0000000000c1']::uuid[];
+        v_got uuid[];
+begin
+  -- c7 becomes a platform admin (no caller id: the grant guard allows the owner script).
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set active_role = 'admin' where id = '5c0e0000-0000-4000-8000-0000000000c7';
+  -- As c7 (admin): exactly the two synthetic ids.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', '5c0e0000-0000-4000-8000-0000000000c7', 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select array_agg(x order by x) into v_got from public.signup_completed_synthetic_accounts_v1(v_ids) as x;
+  execute 'reset role';
+  if v_got is distinct from array['5c0e0000-0000-4000-8000-0000000000d1', '5c0e0000-0000-4000-8000-0000000000d2']::uuid[] then
+    raise exception 'FAIL C25: the admin got % (want d1, d2)', v_got;
+  end if;
+  -- As a1 (not an admin): nothing.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', '5c0e0000-0000-4000-8000-0000000000a1', 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  select array_agg(x) into v_got from public.signup_completed_synthetic_accounts_v1(v_ids) as x;
+  execute 'reset role';
+  if v_got is not null then raise exception 'FAIL C25: a non-admin got %', v_got; end if;
+  if has_function_privilege('anon', 'public.signup_completed_synthetic_accounts_v1(uuid[])', 'execute') then
+    raise exception 'FAIL C25: anon may execute the admin reader';
+  end if;
+  -- (c7 stays an admin until the final rollback; it has no signup row.)
+  raise notice 'PASS C25 admin synthetic-id reader: ids of synthetic accounts to an admin, nothing to anyone else';
+end $$;
+
 -- ── C16. THE READERS count one per account (Codex P2 #2, #3) ──────────
 --   Counted = the canonical row (legacy rows then ignored), else a legacy
 --   row of an account that DID finish onboarding; a relabelled duplicate
---   never; a synthetic QA account never. Fixture (production):
---   a1 a4 a5 a6 a7 a8 a9 c2 d3 (canonical) and b9 (three legacy rows, the
---   first 3 days ago, onboarded) = 10 accounts in 7 days; c1 (legacy row,
---   never onboarded), c3 (non-production), d1 and d2 (synthetic) do not.
+--   never; a synthetic QA account never; an account that never finished
+--   onboarding never, whatever its label. Fixture (production):
+--   a1 a4 a5 a6 a7 a8 a9 c2 c5 d3 (canonical) and b9 (three legacy rows, the
+--   first 3 days ago, onboarded) = 11 accounts in 7 days; c1 (legacy row,
+--   never onboarded), c6 (a canonical label, never onboarded), c3
+--   (non-production), c4 (completion 20 days ago), d1 and d2 (synthetic) do
+--   not.
 do $$
 declare v_7d int; v_b9 int; v_36h int; v_ops jsonb; v_ref int;
 begin
   select count(*) into v_7d from pg_temp.first_counted() f
    where f.profile_id::text like '5c0e0000-0000-4000-8000-0000000000%'
      and f.first_at > now() - interval '7 days';
-  if v_7d <> 10 then raise exception 'FAIL C16: 7-day accounts % (want 10)', v_7d; end if;
+  if v_7d <> 11 then raise exception 'FAIL C16: 7-day accounts % (want 11)', v_7d; end if;
+  if exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000c6') then
+    raise exception 'FAIL C16: a canonical label on a never-onboarded account counts (Codex P1)';
+  end if;
   if exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000c1') then
     raise exception 'FAIL C16: a person who never finished onboarding counts';
   end if;
@@ -582,7 +695,9 @@ begin
   if v_36h <> 0 then raise exception 'FAIL C16: a duplicate counted in a later window'; end if;
   -- ops_product_metrics_v1 carries the same definition…
   if (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
-       not like '%coalesce(min(sc.created_at) filter (where sc.session_id = ''server:signup''), min(sc.created_at) filter (where sc.session_id not like ''server:signup%%'' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) as first_at%'
+       not like '%coalesce(min(sc.created_at) filter (where sc.session_id = ''server:signup''), min(sc.created_at) filter (where sc.session_id not like ''server:signup%%'')) as first_at%'
+     or (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
+       not like '%= ''production'' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null) and not exists%'
      or (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
        not like '%and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval ''7 days''%' then
     raise exception 'FAIL C16: ops_product_metrics_v1 does not count countable accounts';

@@ -4,10 +4,11 @@
 -- THROWAWAY local database only (.github/workflows/signup-isolated.yml).
 -- One transaction, ROLLED BACK by part 3. Never point this at production.
 --
--- It recreates "the app was deployed before the migration": it removes the
--- migration's index and trigger (inside this transaction only), writes
--- duplicate server-path rows, and lets part 2 (the migration itself) run
--- again over them.
+-- It recreates "before the cutover": it removes the migration's index and
+-- trigger (inside this transaction only), writes rows labelled
+-- 'server:signup' the way a client could before it (the old insert policy
+-- let a client choose session_id; Codex P1), and lets part 2 (the migration
+-- itself) run again over them as a FIRST apply.
 -- =====================================================================
 
 begin;
@@ -36,9 +37,10 @@ select ('5c0e0000-0000-4000-8000-0000000000b' || n)::uuid, 'signup-dedupe.' || n
   from generate_series(1, 2) as n
 on conflict (id) do nothing;
 
--- …b1: three production server-path rows (the race), one PREVIEW server row,
---      plus one old browser row.
--- …b2: one server-path row (nothing to dedupe).
+-- …b1: three production rows labelled 'server:signup', one PREVIEW one,
+--      plus one old browser row (an arrival 9 days ago). Never onboarded
+--      here; part 3 onboards it and lets the recorder write the real row.
+-- …b2: one row labelled 'server:signup', never onboarded.
 insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata, created_at)
 values
   ('5c0e0000-0000-4000-8000-0000000000b1', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}', now() - interval '3 minutes'),

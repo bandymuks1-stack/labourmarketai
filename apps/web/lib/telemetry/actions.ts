@@ -11,7 +11,7 @@ import {
   telemetryOriginFromEnv,
 } from "./production-host";
 import { firstTouchFromUserMetadata } from "./first-touch-user-metadata";
-import { SIGNUP_COMPLETED_DROPPED_KEYS } from "./signup-completed-canonical";
+import { SIGNUP_COMPLETED_DROPPED_KEYS, signupRouteTemplate } from "./signup-completed-canonical";
 
 /**
  * Pilot telemetry server action — single entry point for any client-side
@@ -320,7 +320,9 @@ export async function recordTelemetryEvent(
     );
     const { data: outcome, error: rpcError } = await rpcAny("record_signup_completed_v1", {
       p_consent: consent,
-      p_route: route,
+      // The route's template only: no query string, fragment or token
+      // (Codex P2); the recorder applies the same rule.
+      p_route: signupRouteTemplate(route),
       p_locale: locale,
       p_app_version: stampedAppVersion || appVersion,
       p_metadata: signupMetadata,

@@ -81,7 +81,7 @@ async function repairSignupOncePerAccount(): Promise<void> {
  * once per account when onboarding completes (lib/telemetry/signup-completed.ts).
  * With consent, this asks the server ONCE PER ACCOUNT on this device to
  * repair a row that was lost or waited for consent (repairSignupCompleted;
- * the database keeps it to one row per account, within 7 days of
+ * the database keeps it to one row per account, within 30 days of
  * onboarding). The device remembers only that it asked, under a key hashed
  * from the account id (`lm.funnel.signup_repair.<hash>`, removed with every
  * other analytics item on a refusal); the marker is written only if consent

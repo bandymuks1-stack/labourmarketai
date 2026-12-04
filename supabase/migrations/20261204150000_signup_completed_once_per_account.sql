@@ -22,13 +22,22 @@
 -- and finishes now still gets the canonical row), and a reader counts one
 -- ONLY for an account whose `profiles.onboarded_at` is set. A relabelled
 -- duplicate ('server:signup:dup') never counts.
+-- PRE-CUTOVER 'server:signup' LABELS ARE NOT TRUSTED (Codex P1). Before
+-- this migration the insert policy let a client choose its own session_id,
+-- and no server writer of that label ever existed, so a row labelled
+-- 'server:signup' written before the cutover is a client's claim, not the
+-- recorder's. Step 2 relabels every such row 'server:signup:untrusted' (never
+-- counted, never blocks the recorder, so the real completion can still be
+-- recorded), and readers count a canonical row only for an account whose
+-- `profiles.onboarded_at` is set.
 -- THE READING (SQL here and lib/telemetry/signup-completed-canonical.ts):
--- ONE completion per account, synthetic QA accounts excluded:
+-- ONE completion per account whose `profiles.onboarded_at` is set, synthetic
+-- QA accounts excluded:
 --   - an account WITH a canonical production row counts at that row's date
 --     (its completion); its legacy rows are ignored, so an early arrival row
 --     can never hide or move a real completion (Codex P2);
 --   - an account WITHOUT a canonical row counts at its earliest legacy
---     production row, and only when its `profiles.onboarded_at` is set.
+--     production row.
 -- Why the legacy rows of finished accounts still count: no
 -- canonical row can be written for a past completion (the consent of that
 -- moment is not known on the server), so dropping them would empty every
@@ -45,17 +54,23 @@
 --      onboarded_at as "the moment onboarding completed" and dates the row by
 --      it, so THIS MIGRATION REFUSES TO APPLY WITHOUT THAT TRIGGER.
 --   2. THE APP DEPLOY FIRST (merge of this PR, deploy-vps), THEN
---   3. this migration. Never the other way round: step 5 refuses every insert
---      the old app's browser writer makes, so a migration applied while the
---      old app still runs would lose the completions of that gap with no
---      repair. The new app tolerates the recorder's absence: until this
---      migration is applied its recorder call answers "function not found"
+--   3. this migration, RIGHT AFTER the deploy is healthy (minutes, not
+--      days). Never the other way round: step 5 refuses every insert the old
+--      app's browser writer makes, so a migration applied while the old app
+--      still runs would lose the completions of that gap with no repair. The
+--      new app tolerates the recorder's absence: until this migration is
+--      applied its recorder call answers "function not found"
 --      (PGRST202 / 42883), which the app classifies as RETRYABLE
 --      (lib/telemetry/signup-completed.ts isRetryableSignupCompletedFailure),
 --      writes nothing and leaves the later-visit repair pending; once this
---      migration is applied, that repair records every completion of the gap
---      that is still inside the 7-day window, dated at its onboarded_at.
---      So apply this migration within 7 days of the deploy.
+--      migration is applied, that repair records the completion of anyone
+--      from the gap who returns within 30 days of onboarding, dated at the
+--      onboarded_at.
+--      RESIDUAL (inherent, stated): the analytics consent lives only in the
+--      person's browser, so the server cannot backfill. A person who
+--      completes onboarding in the deploy gap AND never returns within 30
+--      days is not counted. Applying the migration minutes after the deploy
+--      keeps that gap as small as it can be.
 --
 -- WHAT THIS MIGRATION DOES (no table, column, policy or grant on
 -- pilot_events changes; no row is removed):
@@ -66,16 +81,26 @@
 --   0. GUARD: `ops_product_metrics_v1` must still be the body production runs
 --      (md5 1c73da29de1863deefc64c1677afe098 =
 --      20261013140000_ops_product_metrics_staff_acceptance_v2.sql, or this
---      migration's own body md5 85489ab26fed81008f1339e75cefc28e on a re-run); otherwise
+--      migration's own body md5 e629972be3cc82fa3a853d17888a24b9 on a re-run); otherwise
 --      the whole migration stops before changing anything.
 --   1. `pilot_event_environment_v1(metadata)` — IMMUTABLE, pure: 'production'
 --      unless the row carries `deploy_env` <> 'production' or
 --      `preview_host = true` ('non_production'). The one environment rule of
 --      the canonical row, its unique index and the SQL reader.
---   2. DEDUPE (non-destructive, normally nothing): server-path rows written
---      before this migration that would collide in the index are relabelled
---      `session_id = 'server:signup:dup'`; the earliest per (account,
---      environment) keeps its label. Nothing else is touched.
+--   2. RELABEL AND DEDUPE (non-destructive; only session_id changes):
+--      a. on the FIRST apply (the step-5 trigger does not exist yet), EVERY
+--         row labelled 'server:signup' is a client's claim (Codex P1: the old
+--         insert policy let a client choose session_id, and no server writer
+--         of the label ever existed) and is relabelled
+--         'server:signup:untrusted'. A re-apply after the rollback is a first
+--         apply again: between the two, clients could write the label again;
+--      b. on every apply, a 'server:signup' row of an account whose
+--         `profiles.onboarded_at` is not set is relabelled
+--         'server:signup:untrusted' (the recorder never writes one);
+--      c. on a re-run (trigger present, only recorder rows), rows that would
+--         collide in the index are relabelled 'server:signup:dup'; the
+--         earliest per (account, environment) keeps its label.
+--      Neither relabelled kind is ever counted or blocks the recorder.
 --   3. A partial UNIQUE index on (profile_id, environment) among canonical
 --      rows: one per account in production AND one per account outside it, so
 --      a preview / local row never blocks the production row (and is never
@@ -87,8 +112,8 @@
 --          nothing is read or written (see CONSENT below);
 --        - a synthetic QA account (SYNTHETIC below) → 'skipped', nothing
 --          written;
---        - onboarding completed within the last 7 days → else 'refused' /
---          'not_onboarded';
+--        - onboarding completed within the last 30 days (the later-visit
+--          repair window) → else 'refused' / 'not_onboarded';
 --        - METADATA IS REBUILT HERE, never taken as sent: the app's metadata
 --          allowlist (lib/telemetry/actions.ts ALLOWED_METADATA_KEYS, the
 --          same keys, pinned by a guard test), scalar values only, strings
@@ -106,26 +131,49 @@
 --        - a LEGACY row never answers 'exists' (it is not canonical);
 --        - otherwise ONE row: created_at = profiles.onboarded_at (the
 --          completion, also for the later-visit repair; never later than
---          now()), session_id = 'server:signup', route/locale bounded;
+--          now()), session_id = 'server:signup', locale bounded, and the
+--          route reduced to its template by `pilot_event_route_template_v1`
+--          (step 8: path only, no query string or fragment, an invitation or
+--          auth token segment replaced by '[token]');
 --          when the metadata carries no campaign key, the browser's
 --          first-touch campaign (p_attribution, six allowlisted keys,
 --          strings ≤ 120) is the fallback; `surface` from the account's
 --          FIRST auth identity (closed set).
---      A concurrent second call loses on the unique index → 'exists'.
+--      A concurrent second call loses on the unique index and then takes the
+--      'exists' path above (Codex P2): when it carries campaign keys and the
+--      winner's row has none, it fills them, the same rule as the repair.
 --   5. A BEFORE INSERT trigger on `signup_completed` rows (SECURITY INVOKER):
 --      ANY insert that does not come from the recorder is refused with one
 --      generic error (P0001 'signup_completed_refused'): a client insert, an
 --      anonymous insert, a service_role or direct insert. So a client insert
 --      can never become canonical, whatever session_id or created_at it sends.
 --      For the recorder's own insert it keeps created_at inside
---      [now() - 7 days, now()].
+--      [now() - 30 days, now()].
 --   6. READER: `ops_product_metrics_v1.signup_completed_7d` counts ACCOUNTS
---      whose COUNTED completion (THE READING above: the canonical row's
---      date, else the earliest legacy row of an onboarded account) is in the
---      last 7 days (was: every row), synthetic QA accounts excluded. Every
---      other metric is byte-identical.
+--      with `profiles.onboarded_at` set whose COUNTED completion (THE
+--      READING above: the canonical row's date, else the earliest legacy
+--      row) is in the last 7 days (was: every row), synthetic QA accounts
+--      excluded. Every other metric is byte-identical.
 --   7. `is_synthetic_qa_account_v1(email, app_metadata)` — IMMUTABLE, pure,
 --      no client role: the app's synthetic QA identity rule in SQL.
+--   8. `pilot_event_route_template_v1(route)` — IMMUTABLE, pure, no client
+--      role: the stored route of the event (Codex P2: a full invitation URL
+--      must not leak its token). Keeps only the path (an absolute URL loses
+--      its scheme and host; the query string and the fragment are cut), and
+--      replaces the segment after /invite/ (and anything after it) and a
+--      token-looking segment under /auth/ with '[token]'. The app applies the
+--      same rule before sending (lib/telemetry/signup-completed-canonical.ts
+--      signupRouteTemplate, pinned by the same cases).
+--   9. `signup_completed_synthetic_accounts_v1(ids)` — SECURITY DEFINER,
+--      STABLE, executable by `authenticated`, answers ONLY a platform admin
+--      (public.is_admin(); anyone else gets no row): which of the given
+--      account ids (at most 1000) are synthetic QA identities, by step 7's
+--      rule. Ids only, never an address or a marker (Codex P2: the admin
+--      funnel's campaign column excludes synthetic accounts the same way as
+--      the SQL reader, while lib/admin/conversion-funnel.ts keeps its no-PII
+--      contract). Until this migration is applied the app treats the missing
+--      function as an unknown read: the column shows "unknown", never a
+--      number that might include a QA account.
 --
 -- SYNTHETIC. Production walks create and onboard QA accounts; a walk must
 -- not change the statistics. The rule is the app's own isSyntheticViewer
@@ -170,8 +218,9 @@
 -- metadata). The only values this migration adds are the closed-set
 -- `surface` label and, as a fallback, the six first-touch campaign keys the
 -- person's own browser holds after an explicit analytics yes. No e-mail, name
--- or identity id is copied anywhere. Updates: only the dedupe relabel and the
--- attribution fill of the caller's own canonical row.
+-- or identity id is copied anywhere, and no token rides in the route.
+-- Updates: only the relabel / dedupe of step 2 and the attribution fill of
+-- the caller's own canonical row.
 --
 -- Carries NO human-gate annotation: RED class (SECURITY DEFINER + trigger +
 -- function replace + REVOKE + a guarded UPDATE), awaiting the owner's
@@ -179,10 +228,13 @@
 -- `supabase db push`.
 -- Regression: supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql
 --   and the dedupe case (…_dedupe_before.sql, then this file, then …_dedupe_after.sql).
+--   and the two-session race (…_race_a.sql with …_race_b.sql, concurrently).
 -- ROLLBACK: supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql
---   (drops trigger, recorder, guard, both helpers and index; restores the
+--   (drops trigger, recorder, guard, the three helpers, the admin synthetic-id
+--   reader and index; restores the
 --   20261013140000 ops_product_metrics_v1 body verbatim; rows already written
---   stay, relabelled duplicates keep their 'server:signup:dup' label).
+--   stay, relabelled rows keep their 'server:signup:dup' /
+--   'server:signup:untrusted' label).
 -- ════════════════════════════════════════════════════════════════════════
 
 -- P. PR #4003's onboarded_at write guard must be in place (apply order).
@@ -209,9 +261,9 @@ begin
   select md5(p.prosrc) into v_md5
     from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname = 'ops_product_metrics_v1';
-  -- 1c73…: the 20261013140000 body (production 2026-12-04); 8548…: this
+  -- 1c73…: the 20261013140000 body (production 2026-12-04); e629…: this
   -- migration's own body (a re-run, e.g. the isolated dedupe case).
-  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '85489ab26fed81008f1339e75cefc28e') then
+  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', 'e629972be3cc82fa3a853d17888a24b9') then
     raise exception 'ops_product_metrics_v1 drifted (md5 %), expected 1c73da29de1863deefc64c1677afe098; migration stopped', v_md5;
   end if;
 end
@@ -261,7 +313,82 @@ revoke all on function public.is_synthetic_qa_account_v1(text, jsonb) from publi
 revoke all on function public.is_synthetic_qa_account_v1(text, jsonb) from anon;
 revoke all on function public.is_synthetic_qa_account_v1(text, jsonb) from authenticated;
 
--- 2. Dedupe server-path rows written before this migration (normally none).
+-- 8 (created before its user, the recorder). The stored route: its template,
+-- never a token. Same rule as lib/telemetry/signup-completed-canonical.ts
+-- signupRouteTemplate.
+create or replace function public.pilot_event_route_template_v1(p_route text)
+returns text
+language plpgsql
+immutable
+parallel safe
+set search_path = pg_catalog
+as $$
+declare
+  v_path text;
+  v_seg  text;
+  v_prev text := '';
+  v_auth boolean := false;
+  v_out  text[] := '{}';
+begin
+  -- Path only: no fragment, no query string, no scheme and host.
+  v_path := split_part(split_part(coalesce(p_route, ''), '#', 1), '?', 1);
+  v_path := regexp_replace(v_path, '^[A-Za-z][A-Za-z0-9+.-]*://[^/]*', '');
+  foreach v_seg in array string_to_array(v_path, '/') loop
+    continue when v_seg = '';
+    if v_prev = 'invite' then
+      -- /invite/<token>: the token, and anything after it, is the template.
+      v_out := v_out || '[token]'::text;
+      exit;
+    end if;
+    if v_auth and v_seg !~ '^[a-z]+(-[a-z]+)*$' then
+      -- Under /auth/, a segment that is not a route word looks like a token.
+      v_out := v_out || '[token]'::text;
+      exit;
+    end if;
+    v_out := v_out || v_seg;
+    v_auth := v_auth or v_seg = 'auth';
+    v_prev := v_seg;
+  end loop;
+  return left('/' || array_to_string(v_out, '/'), 240);
+end
+$$;
+
+comment on function public.pilot_event_route_template_v1(text) is
+  'The stored route of a signup_completed row: path only (no query string, fragment, scheme or host); an /invite/ or /auth/ token segment replaced by [token]. 20261204150000.';
+
+revoke all on function public.pilot_event_route_template_v1(text) from public;
+revoke all on function public.pilot_event_route_template_v1(text) from anon;
+revoke all on function public.pilot_event_route_template_v1(text) from authenticated;
+
+-- 2a. FIRST APPLY (the step-5 trigger does not exist yet): every row labelled
+--     'server:signup' is a client's claim (Codex P1; no server writer of the
+--     label existed before this migration). Relabelled, never removed.
+do $untrusted$
+begin
+  if not exists (
+    select 1 from pg_trigger t
+     where t.tgrelid = 'public.pilot_events'::regclass
+       and t.tgname = 'trg_pilot_events_signup_completed'
+       and not t.tgisinternal
+  ) then
+    update public.pilot_events e
+       set session_id = 'server:signup:untrusted'
+     where e.event_name = 'signup_completed'
+       and e.session_id = 'server:signup';
+  end if;
+end
+$untrusted$;
+
+-- 2b. Every apply: a canonical label on an account that never finished
+--     onboarding is not a completion (the recorder never writes one).
+update public.pilot_events e
+   set session_id = 'server:signup:untrusted'
+ where e.event_name = 'signup_completed'
+   and e.session_id = 'server:signup'
+   and not exists (select 1 from public.profiles op
+                    where op.id = e.profile_id and op.onboarded_at is not null);
+
+-- 2c. Dedupe recorder rows of a re-run (normally none).
 update public.pilot_events e
    set session_id = 'server:signup:dup'
  where e.event_name = 'signup_completed'
@@ -303,8 +430,8 @@ begin
   end if;
   new.session_id := 'server:signup';
   -- The recorder dates the row at the completion (profiles.onboarded_at);
-  -- whatever it sends stays inside the 7-day window and never in the future.
-  new.created_at := least(greatest(coalesce(new.created_at, now()), now() - interval '7 days'), now());
+  -- whatever it sends stays inside the 30-day window and never in the future.
+  new.created_at := least(greatest(coalesce(new.created_at, now()), now() - interval '30 days'), now());
   return new;
 end
 $$;
@@ -349,6 +476,8 @@ declare
   v_row_id       uuid;
   v_row_meta     jsonb;
   v_provider     text;
+  v_raced        boolean;
+  v_round        int;
   v_key          text;
   v_val          jsonb;
   v_campaign_keys constant text[] :=
@@ -393,7 +522,9 @@ begin
   if v_onboarded_at is null then
     return 'not_onboarded';
   end if;
-  if v_onboarded_at < now() - interval '7 days'
+  -- The later-visit repair window: 30 days (it recovers a completion of the
+  -- deploy gap for anyone who returns within a month; APPLY ORDER above).
+  if v_onboarded_at < now() - interval '30 days'
      or v_onboarded_at > now() + interval '1 minute' then
     return 'refused';
   end if;
@@ -453,36 +584,6 @@ begin
                     else jsonb_build_object('preview_host', true) end;
   v_env := public.pilot_event_environment_v1(v_meta);
 
-  -- Already counted in this environment? Only the CANONICAL row answers;
-  -- a legacy browser row (arrival, not completion) never does.
-  select e.id, e.metadata into v_row_id, v_row_meta
-    from public.pilot_events e
-   where e.profile_id = v_uid
-     and e.event_name = 'signup_completed'
-     and e.session_id = 'server:signup'
-     and public.pilot_event_environment_v1(e.metadata) = v_env
-   limit 1;
-  if v_row_id is not null then
-    -- A row without any campaign key may receive one, once; never overwritten.
-    if not (v_row_meta ?| v_campaign_keys) and (v_meta ?| v_campaign_keys) then
-      begin
-        update public.pilot_events e
-           set metadata = e.metadata || (
-                 select coalesce(jsonb_object_agg(k, v_meta -> k), '{}'::jsonb)
-                   from unnest(v_campaign_keys) as k
-                  where v_meta ? k)
-         where e.id = v_row_id
-           and not (e.metadata ?| v_campaign_keys);
-        if found then
-          return 'attribution_filled';
-        end if;
-      exception when check_violation then
-        return 'exists';
-      end;
-    end if;
-    return 'exists';
-  end if;
-
   select i.provider into v_provider
     from auth.identities i
    where i.user_id = v_uid
@@ -492,29 +593,69 @@ begin
     v_meta := v_meta || jsonb_build_object('surface', v_provider);
   end if;
 
-  perform set_config('lm.signup_completed_recorder', 'on', true);
-  begin
-    insert into public.pilot_events
-      (profile_id, created_at, session_id, route, locale, event_name, result, metadata, app_version)
-    values
-      -- Dated at the completion, not at this call (the later-visit repair
-      -- runs up to 7 days after it).
-      (v_uid, least(v_onboarded_at, now()), 'server:signup',
-       left(coalesce(nullif(p_route, ''), '/onboarding'), 240),
-       left(coalesce(nullif(p_locale, ''), 'unknown'), 16),
-       'signup_completed', 'info', v_meta,
-       left(nullif(p_app_version, ''), 64));
-  exception when unique_violation then
+  -- At most two rounds: the second only after losing a race on the unique
+  -- index, so the loser takes the same 'exists' path as any later call.
+  for v_round in 1 .. 2 loop
+    -- Already counted in this environment? Only the CANONICAL row answers;
+    -- a legacy browser row (arrival, not completion) never does.
+    select e.id, e.metadata into v_row_id, v_row_meta
+      from public.pilot_events e
+     where e.profile_id = v_uid
+       and e.event_name = 'signup_completed'
+       and e.session_id = 'server:signup'
+       and public.pilot_event_environment_v1(e.metadata) = v_env
+     limit 1;
+    if v_row_id is not null then
+      -- A row without any campaign key may receive one, once; never
+      -- overwritten. The same rule for a later repair and a raced call.
+      if not (v_row_meta ?| v_campaign_keys) and (v_meta ?| v_campaign_keys) then
+        begin
+          update public.pilot_events e
+             set metadata = e.metadata || (
+                   select coalesce(jsonb_object_agg(k, v_meta -> k), '{}'::jsonb)
+                     from unnest(v_campaign_keys) as k
+                    where v_meta ? k)
+           where e.id = v_row_id
+             and not (e.metadata ?| v_campaign_keys);
+          if found then
+            return 'attribution_filled';
+          end if;
+        exception when check_violation then
+          return 'exists';
+        end;
+      end if;
+      return 'exists';
+    end if;
+    exit when v_round = 2;
+
+    v_raced := false;
+    perform set_config('lm.signup_completed_recorder', 'on', true);
+    begin
+      insert into public.pilot_events
+        (profile_id, created_at, session_id, route, locale, event_name, result, metadata, app_version)
+      values
+        -- Dated at the completion, not at this call (the later-visit repair
+        -- runs up to 30 days after it). The route is its template only.
+        (v_uid, least(v_onboarded_at, now()), 'server:signup',
+         public.pilot_event_route_template_v1(coalesce(nullif(p_route, ''), '/onboarding')),
+         left(coalesce(nullif(p_locale, ''), 'unknown'), 16),
+         'signup_completed', 'info', v_meta,
+         left(nullif(p_app_version, ''), 64));
+    exception when unique_violation then
+      -- A concurrent call committed the row first: look it up again.
+      v_raced := true;
+    end;
     perform set_config('lm.signup_completed_recorder', '', true);
-    return 'exists';
-  end;
-  perform set_config('lm.signup_completed_recorder', '', true);
-  return 'recorded';
+    if not v_raced then
+      return 'recorded';
+    end if;
+  end loop;
+  return 'exists';
 end
 $$;
 
 comment on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) is
-  'The one writer of signup_completed: the caller''s own account, explicit consent, within 7 days of onboarding, once per environment; dated at onboarded_at; metadata rebuilt from the app allowlist; one-way environment; attribution fill only into a row without any. 20261204150000.';
+  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per environment; dated at onboarded_at; metadata rebuilt from the app allowlist; route reduced to its template; one-way environment; attribution fill only into a row without any (also after a lost race). 20261204150000.';
 
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from public;
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from anon;
@@ -619,7 +760,7 @@ select jsonb_build_object(
   'active_wau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active where last_event > now() - interval '7 days'),
   'active_mau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active),
   'registration_started_7d', (select count(*) from events where event_name = 'registration_started' and created_at > now() - interval '7 days'),
-  'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null))) as first_at from public.pilot_events sc where sc.event_name = 'signup_completed' and sc.profile_id is not null and public.pilot_event_environment_v1(sc.metadata) = 'production' and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),
+  'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%')) as first_at from public.pilot_events sc where sc.event_name = 'signup_completed' and sc.profile_id is not null and public.pilot_event_environment_v1(sc.metadata) = 'production' and exists (select 1 from public.profiles op where op.id = sc.profile_id and op.onboarded_at is not null) and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),
   'first_real_action_30d',   (select count(*) from events where event_name = 'first_real_action'),
   'organizations_by_type_company', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'company'),
   'organizations_by_type_agency',  (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'agency'),
@@ -703,13 +844,38 @@ grant execute on function public.ops_product_metrics_v1() to service_role;
 comment on function public.ops_product_metrics_v1() is
   'Aggregate product metrics (numbers only, REAL/TEST/INTERNAL split). service_role only. Owner programme 2026-10-12.';
 
+-- 9. Which of these accounts are synthetic QA identities: ids only, admins only.
+create or replace function public.signup_completed_synthetic_accounts_v1(p_ids uuid[])
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select u.id
+    from auth.users u
+   where public.is_admin()
+     and u.id = any ((coalesce(p_ids, '{}'::uuid[]))[1:1000])
+     and public.is_synthetic_qa_account_v1(u.email, u.raw_app_meta_data)
+$$;
+
+comment on function public.signup_completed_synthetic_accounts_v1(uuid[]) is
+  'Platform admins only: which of the given account ids (max 1000) are synthetic QA identities (is_synthetic_qa_account_v1). Ids only, no PII. Admin funnel signup_completed column. 20261204150000.';
+
+revoke all on function public.signup_completed_synthetic_accounts_v1(uuid[]) from public;
+revoke all on function public.signup_completed_synthetic_accounts_v1(uuid[]) from anon;
+grant execute on function public.signup_completed_synthetic_accounts_v1(uuid[]) to authenticated;
+
 -- ROLLBACK (also as supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql):
 --   drop trigger if exists trg_pilot_events_signup_completed on public.pilot_events;
 --   drop function if exists public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb);
 --   drop function if exists public.pilot_events_signup_completed_guard();
 --   drop index if exists public.uq_pilot_events_signup_completed_once;
 --   restore ops_product_metrics_v1 from 20261013140000 verbatim, then
+--   drop function if exists public.signup_completed_synthetic_accounts_v1(uuid[]);
 --   drop function if exists public.pilot_event_environment_v1(jsonb);
 --   drop function if exists public.is_synthetic_qa_account_v1(text, jsonb);
---   (the dedupe relabel stays: relabelled rows are duplicates, and the
---   'server:signup:dup' label keeps them distinguishable.)
+--   drop function if exists public.pilot_event_route_template_v1(text);
+--   (the relabels stay: relabelled rows are duplicates or client claims, and
+--   the 'server:signup:dup' / 'server:signup:untrusted' labels keep them
+--   distinguishable.)
