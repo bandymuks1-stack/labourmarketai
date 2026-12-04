@@ -1,4 +1,3 @@
-import { attachTeamProbe, dumpTeamProbe } from "./team-invite-probe";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { collectPageErrors, expectRenderedOnce } from "./render-once";
 
@@ -178,10 +177,13 @@ async function inviteToTeam(co: Page, name: string, address: string, previousLin
   const code = co.getByTestId("team-invite-link").locator("code");
   const typed = co.getByTestId(`team-invite-email-${s.teamId}`);
   const fresher = async () => {
-    // count() first: innerText() on a link that is not there yet WAITS for it,
-    // and the address question would never be noticed.
-    if ((await code.count()) === 0) return "";
-    const text = (await code.first().innerText().catch(() => "")).trim();
+    // Never count() then innerText(): the previous link is still on screen for
+    // a moment after "add", React removes it when the product asks for the
+    // address, and innerText() then WAITS for a link that never comes back —
+    // the poll hangs on that one call while the address field is visible
+    // (CR-0a / T-3 flake, run 47275152452). allInnerTexts() reads what is
+    // there now and never waits.
+    const text = ((await code.allInnerTexts())[0] ?? "").trim();
     return text && text !== previousLink ? text : "";
   };
   // The owner may not be able to read the person's address; the product then
@@ -192,7 +194,6 @@ async function inviteToTeam(co: Page, name: string, address: string, previousLin
     .then(() => true)
     .catch(() => false);
   if (!answered) {
-    await dumpTeamProbe(co, `${name} after add`);
     // Say what the product said instead (synthetic names only), so a refusal
     // is read from the run and not guessed.
     const said = await co.getByTestId("team-brigades-msg").innerText().catch(() => "(no message)");
@@ -229,7 +230,6 @@ test("T-3. a company owner creates a team and invites two of the company's peopl
   s.w2Id = await joinCompanyByLink(browser, co, W2, W2_NAME);
 
   // The team is created on the company's people door.
-  await attachTeamProbe(co);
   await co.goto(`${BASE}/en/dashboard/company/people`);
   await expect(co.getByTestId("team-brigades-panel")).toBeVisible({ timeout: 30_000 });
   await co.getByTestId("team-create-name").fill(TEAM);

@@ -1,4 +1,3 @@
-import { attachTeamProbe, dumpTeamProbe } from "./team-invite-probe";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 import {
@@ -301,17 +300,18 @@ async function inviteToTeam(co: Page, name: string, address: string, previousLin
   const code = co.getByTestId("team-invite-link").locator("code");
   const typed = co.getByTestId(`team-invite-email-${s.teamId}`);
   const fresher = async () => {
-    if ((await code.count()) === 0) return "";
-    const text = (await code.first().innerText().catch(() => "")).trim();
+    // Never count() then innerText(): the previous link is still on screen for
+    // a moment after "add", React removes it when the product asks for the
+    // address, and innerText() then WAITS for a link that never comes back —
+    // the poll hangs on that one call while the address field is visible
+    // (CR-0a / T-3 flake, run 47275152452). allInnerTexts() reads what is
+    // there now and never waits.
+    const text = ((await code.allInnerTexts())[0] ?? "").trim();
     return text && text !== previousLink ? text : "";
   };
   await expect
     .poll(async () => (await fresher()) !== "" || (await typed.isVisible().catch(() => false)), { timeout: 30_000 })
-    .toBe(true)
-    .catch(async (e) => {
-      await dumpTeamProbe(co, `${name} after add`);
-      throw e;
-    });
+    .toBe(true);
   if ((await fresher()) === "") {
     await typed.fill(address);
     await add.click();
@@ -612,7 +612,6 @@ test("CR-0a. employer A, two of its people, and A's crew T with both of them in 
   s.w2Id = await joinByLink(browser, oa, W2, W2_NAME);
   s.wWorker = sql<{ id: string }>(`select id from public.workers where profile_id = ${lit(s.wId)}`)[0]!.id;
 
-  await attachTeamProbe(oa);
   await oa.goto(`${BASE}/en/dashboard/company/people`);
   await expect(oa.getByTestId("team-brigades-panel")).toBeVisible({ timeout: 30_000 });
   await oa.getByTestId("team-create-name").fill(TEAM);
