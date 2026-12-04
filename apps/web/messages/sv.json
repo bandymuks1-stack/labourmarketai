@@ -9804,6 +9804,7 @@
     },
     "clash": {
       "acceptAnyway": "Jag vet att det överlappar — acceptera ändå",
+      "opensInNewTab": "(öppnas i en ny flik)",
       "stillStands": "Att acceptera tar inte bort överlappet. Båda bokningarna behåller sina datum, konflikten syns fortfarande i kalendern, och ditt val registreras.",
       "acknowledged": "Accepterad med känd överlappning. {count} befintlig(a) bokning(ar) överlappar fortfarande — inget avbokades eller doldes, och ditt val är registrerat.",
       "notRecordable": "De här datumen överlappar en bokning som du redan har accepterat, och överlappet kan inte registreras ännu, så du kan tacka nej till erbjudandet eller låta det stå öppet så att företaget kan ändra datumen."
@@ -11910,7 +11911,9 @@
       }
     },
     "day": {
-      "empty": "Inget den här dagen."
+      "empty": "Inget den här dagen.",
+      "focusMissing": "Bokningen du öppnade upptar inte längre den här dagen.",
+      "focusUnread": "Bokningarna kunde inte läsas in just nu, så bokningen du öppnade kan inte visas."
     },
     "year": {
       "hint": "Siffran anger hur många poster som infaller den månaden: bokningar, projekt, uppgifter, arbetsposter, ledighet och annat. En post som sträcker sig över flera månader räknas i var och en av dem.",

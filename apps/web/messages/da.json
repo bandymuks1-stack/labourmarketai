@@ -9343,6 +9343,7 @@
     },
     "clash": {
       "acceptAnyway": "Jeg ved, det overlapper — accepter alligevel",
+      "opensInNewTab": "(åbner i en ny fane)",
       "stillStands": "Accept fjerner ikke overlappet. Begge bookinger beholder deres datoer, konflikten forbliver synlig i din kalender, og dit valg registreres.",
       "acknowledged": "Accepteret med et kendt overlap. {count} eksisterende booking(er) overlapper stadig — intet blev aflyst eller skjult, og dit valg er registreret.",
       "notRecordable": "Disse datoer overlapper en booking, du allerede har accepteret, og overlappet kan endnu ikke registreres, så du kan afvise dette tilbud eller lade det stå åbent, så virksomheden kan ændre datoerne."
@@ -11449,7 +11450,9 @@
       }
     },
     "day": {
-      "empty": "Intet på denne dag."
+      "empty": "Intet på denne dag.",
+      "focusMissing": "Den booking, du åbnede, optager ikke længere denne dag.",
+      "focusUnread": "Bookingerne kunne ikke indlæses lige nu, så den booking, du åbnede, kan ikke vises."
     },
     "year": {
       "hint": "Tallet viser, hvor mange elementer der falder i den måned: bookinger, projekter, opgaver, journalposter, fravær og andet. Et element, der strækker sig over flere måneder, tælles med i hver af dem.",

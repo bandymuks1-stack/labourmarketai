@@ -3028,6 +3028,7 @@
     },
     "clash": {
       "acceptAnyway": "Jeg vet at det overlapper — godta likevel",
+      "opensInNewTab": "(åpnes i en ny fane)",
       "stillStands": "Å godta fjerner ikke overlappet. Begge bookingene beholder datoene sine, konflikten forblir synlig i kalenderen, og valget ditt registreres.",
       "acknowledged": "Godtatt med kjent overlapp. {count} eksisterende booking(er) overlapper fortsatt — ingenting ble avlyst eller skjult, og valget ditt er registrert.",
       "notRecordable": "Disse datoene overlapper en booking du allerede har godtatt, og overlappet kan ikke registreres ennå, så du kan avslå dette tilbudet eller la det stå åpent slik at bedriften kan endre datoene."
@@ -8492,6 +8493,12 @@
     "createProject": {
       "countryLabel": "Land",
       "errorCountry": "Velg landet der prosjektets sted ligger."
+    }
+  },
+  "planning": {
+    "day": {
+      "focusMissing": "Bookingen du åpnet, opptar ikke lenger denne dagen.",
+      "focusUnread": "Bookingene kunne ikke lastes inn akkurat nå, så bookingen du åpnet kan ikke vises."
     }
   }
 }

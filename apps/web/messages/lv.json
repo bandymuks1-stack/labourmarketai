@@ -3028,6 +3028,7 @@
     },
     "clash": {
       "acceptAnyway": "Zinu, ka pārklājas — tomēr pieņemt",
+      "opensInNewTab": "(atveras jaunā cilnē)",
       "stillStands": "Pieņemšana pārklāšanos nenovērsīs. Abas rezervācijas saglabā savus datumus, konflikts paliek redzams kalendārā, un jūsu lēmums tiek reģistrēts.",
       "acknowledged": "Pieņemts ar zināmu pārklāšanos. Joprojām pārklājas rezervācijas: {count}. Nekas nav atcelts vai paslēpts, un jūsu lēmums ir reģistrēts.",
       "notRecordable": "Šie datumi pārklājas ar jau pieņemtu rezervāciju, un šo pārklāšanos vēl nevar reģistrēt, tāpēc varat šo piedāvājumu noraidīt vai atstāt to atvērtu, lai uzņēmums varētu mainīt datumus."
@@ -8492,6 +8493,12 @@
     "createProject": {
       "countryLabel": "Valsts",
       "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
+    }
+  },
+  "planning": {
+    "day": {
+      "focusMissing": "Atvērtā rezervācija vairs neaizņem šo dienu.",
+      "focusUnread": "Rezervācijas pašlaik neizdevās ielādēt, tāpēc atvērto rezervāciju nevar parādīt."
     }
   }
 }

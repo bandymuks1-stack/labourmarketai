@@ -9804,6 +9804,7 @@
     },
     "clash": {
       "acceptAnyway": "Wiem, że się pokrywa — mimo to akceptuję",
+      "opensInNewTab": "(otwiera się w nowej karcie)",
       "stillStands": "Akceptacja nie usunie nakładania się. Obie rezerwacje zachowują swoje daty, konflikt pozostaje widoczny w kalendarzu, a Państwa decyzja zostaje zapisana.",
       "acknowledged": "Zaakceptowano ze znanym nakładaniem. Nadal koliduje rezerwacji: {count}. Nic nie zostało anulowane ani ukryte, a Państwa decyzja jest zapisana.",
       "notRecordable": "Te daty pokrywają się z już zaakceptowaną rezerwacją, a takiego nakładania się nie można jeszcze zapisać, więc mogą Państwo odrzucić tę ofertę albo zostawić ją otwartą, aby firma mogła zmienić daty."
@@ -11910,7 +11911,9 @@
       }
     },
     "day": {
-      "empty": "Nic tego dnia."
+      "empty": "Nic tego dnia.",
+      "focusMissing": "Otwarta rezerwacja nie zajmuje już tego dnia.",
+      "focusUnread": "Nie udało się teraz wczytać rezerwacji, więc otwartej rezerwacji nie można pokazać."
     },
     "year": {
       "hint": "Liczba pokazuje, ile pozycji przypada na ten miesiąc: rezerwacje, projekty, zadania, wpisy pracy, urlopy i inne. Pozycja obejmująca kilka miesięcy liczy się w każdym z nich.",

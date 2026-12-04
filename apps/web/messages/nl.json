@@ -9804,6 +9804,7 @@
     },
     "clash": {
       "acceptAnyway": "Ik weet dat het overlapt — toch accepteren",
+      "opensInNewTab": "(opent in een nieuw tabblad)",
       "stillStands": "Accepteren heft de overlap niet op. Beide boekingen houden hun data, het conflict blijft zichtbaar in uw agenda, en uw keuze wordt vastgelegd.",
       "acknowledged": "Geaccepteerd met een bekende overlap. {count} bestaande boeking(en) overlappen nog steeds — er is niets geannuleerd of verborgen, en uw keuze staat geregistreerd.",
       "notRecordable": "Deze data overlappen met een boeking die u al heeft geaccepteerd en die overlap kan nog niet worden vastgelegd, dus u kunt dit aanbod weigeren of het open laten zodat het bedrijf de data kan wijzigen."
@@ -11910,7 +11911,9 @@
       }
     },
     "day": {
-      "empty": "Niets op deze dag."
+      "empty": "Niets op deze dag.",
+      "focusMissing": "De geopende boeking bezet deze dag niet meer.",
+      "focusUnread": "De boekingen konden nu niet worden geladen, dus de geopende boeking kan niet worden getoond."
     },
     "year": {
       "hint": "Het getal is hoeveel items in die maand vallen: reserveringen, projecten, taken, werkregistraties, verlof en andere. Een item over meerdere maanden telt in elk daarvan mee.",

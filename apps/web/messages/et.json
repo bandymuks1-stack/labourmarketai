@@ -3028,6 +3028,7 @@
     },
     "clash": {
       "acceptAnyway": "Tean, et kattub — võtan siiski vastu",
+      "opensInNewTab": "(avaneb uuel vahelehel)",
       "stillStands": "Vastuvõtmine ei kõrvalda kattuvust. Mõlemad broneeringud säilitavad oma kuupäevad, konflikt jääb kalendris nähtavaks ja sinu otsus salvestatakse.",
       "acknowledged": "Vastu võetud teadaoleva kattuvusega. Endiselt kattub broneeringuid: {count}. Midagi ei tühistatud ega peidetud ja sinu otsus on talletatud.",
       "notRecordable": "Need kuupäevad kattuvad broneeringuga, mille oled juba vastu võtnud, ja seda kattuvust ei saa veel salvestada, seega võid selle pakkumise tagasi lükata või jätta selle avatuks, et ettevõte saaks kuupäevi muuta."
@@ -8492,6 +8493,12 @@
     "createProject": {
       "countryLabel": "Riik",
       "errorCountry": "Valige riik, kus projekti asukoht on."
+    }
+  },
+  "planning": {
+    "day": {
+      "focusMissing": "Avatud broneering ei hõiva enam seda päeva.",
+      "focusUnread": "Broneeringuid ei õnnestunud praegu laadida, seega avatud broneeringut ei saa näidata."
     }
   }
 }

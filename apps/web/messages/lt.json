@@ -9804,6 +9804,7 @@
     },
     "clash": {
       "acceptAnyway": "Žinau, kad persidengia — vis tiek priimti",
+      "opensInNewTab": "(atsidaro naujame skirtuke)",
       "stillStands": "Priėmimas persidengimo nepanaikins. Abi rezervacijos išlaiko savo datas, konfliktas lieka matomas kalendoriuje, o jūsų sprendimas užfiksuojamas.",
       "acknowledged": "Priimta žinant apie persidengimą. Vis dar persidengia esamų rezervacijų: {count}. Niekas neatšaukta ir nepaslėpta, o jūsų sprendimas užfiksuotas.",
       "notRecordable": "Šios datos persidengia su rezervacija, kurią jau priėmėte, o tokio persidengimo kol kas įrašyti negalima, todėl galite šį pasiūlymą atmesti arba palikti atvirą, kad įmonė galėtų pakeisti datas."
@@ -11910,7 +11911,9 @@
       }
     },
     "day": {
-      "empty": "Šią dieną įrašų nėra."
+      "empty": "Šią dieną įrašų nėra.",
+      "focusMissing": "Atidaryta rezervacija šios dienos nebeužima.",
+      "focusUnread": "Šiuo metu nepavyko įkelti rezervacijų, todėl atidarytos rezervacijos parodyti negalima."
     },
     "year": {
       "hint": "Skaičius rodo, kiek įrašų patenka į tą mėnesį: rezervacijos, projektai, užduotys, darbo įrašai, atostogos ir kiti. Keliems mėnesiams skirtas įrašas skaičiuojamas kiekviename iš jų.",
