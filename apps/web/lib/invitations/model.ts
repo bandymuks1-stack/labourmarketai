@@ -584,11 +584,44 @@ export function addressedReferralImpliesWorker(item: {
  * missing inviter name proves nothing (an inviter may simply have no name).
  */
 export function pickAddressedJoinPlatform<
-  T extends { id: string; invitationType: string; externalSourceSlug?: string | null },
+  T extends {
+    id: string;
+    invitationType: string;
+    externalSourceSlug?: string | null;
+    createdAt?: string | null;
+  },
 >(items: readonly T[]): T | null {
   // EXACTLY ONE. Two or more pending join_platform invitations for the same
   // person are ambiguous (which inviter? which partner?) — the platform does
   // not pick one on the person's behalf; each stays on its own page.
   const candidates = items.filter((i) => i.invitationType === "join_platform");
-  return candidates.length === 1 ? candidates[0] : null;
+  if (candidates.length === 1) return candidates[0];
+  // ONE PARTNER, SENT TWICE (2026-12-04): the same partner referring the same
+  // person again (a new lead for the same address) is not a choice between
+  // inviters — every row names the same partner and no person. The newest is
+  // picked; the older stays on its own page. Any mix of sources, or any
+  // person-to-person row, is still ambiguous.
+  const source = candidates[0]?.externalSourceSlug ?? null;
+  if (candidates.length > 1 && source && candidates.every((c) => c.externalSourceSlug === source)) {
+    return [...candidates].sort((a, b) => Date.parse(b.createdAt ?? "") - Date.parse(a.createdAt ?? ""))[0] ?? null;
+  }
+  return null;
+}
+
+/**
+ * THE LINK HAS LAPSED (2026-12-04): the token in `?next=` names an invitation
+ * that is expired or past its date. Onboarding then does not try the token
+ * door (which would only mark it expired) and looks for the invitation
+ * addressed to the person's VERIFIED e-mail instead — where a partner
+ * referral the person registered for in time stays acceptable
+ * (`invitation_registered_in_time_v1`, migration 20261204070000).
+ */
+export function tokenInvitationLapsed(
+  preview: { readonly status: string; readonly expiresAt: string | null },
+  now: number = Date.now(),
+): boolean {
+  if (preview.status === "expired") return true;
+  if (preview.status !== "pending" || !preview.expiresAt) return false;
+  const at = Date.parse(preview.expiresAt);
+  return Number.isFinite(at) && at <= now;
 }

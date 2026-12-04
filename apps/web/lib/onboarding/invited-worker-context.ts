@@ -6,6 +6,7 @@ import {
   invitationJoinsExistingOrganization,
   inviteTokenFromNextPath,
   pickAddressedJoinPlatform,
+  tokenInvitationLapsed,
 } from "@/lib/invitations/model";
 import { acceptInvitationAction, acceptInvitationByIdAction } from "@/lib/invitations/actions";
 import { listInvitationsForMe } from "@/lib/invitations/network";
@@ -53,6 +54,12 @@ export async function resolveInvitedWorkerContext(
       readPublicInvitationPreview(inviteToken, { emitOpened: false }),
       readMyInvitationDecision(inviteToken),
     ]);
+    // A LAPSED LINK (2026-12-04): the token door would only mark it expired.
+    // The invitation addressed to the verified e-mail decides instead — a
+    // partner referral the person registered for in time stays acceptable.
+    if (preview.kind === "ok" && tokenInvitationLapsed(preview.preview)) {
+      return resolveAddressedInvitation();
+    }
     return {
       inviteToken,
       addressedInvitationId: null,
@@ -76,6 +83,12 @@ export async function resolveInvitedWorkerContext(
           })),
     };
   }
+  return resolveAddressedInvitation();
+}
+
+/** The caller's own pending invitation for their VERIFIED e-mail, without a
+ *  token (`pickAddressedJoinPlatform`). */
+async function resolveAddressedInvitation(): Promise<InvitedWorkerContext> {
   const mine = await listInvitationsForMe();
   const addressed = mine.status === "ok" ? pickAddressedJoinPlatform(mine.items) : null;
   return {

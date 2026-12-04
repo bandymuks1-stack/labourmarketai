@@ -38,14 +38,28 @@ import {
   type FirstRunIntent,
 } from "@/lib/onboarding/first-run-intent";
 
-/** This tab's onboarding draft (step, intents, country) — sessionStorage only,
+/** The onboarding draft (step, intents, country, catalogue professions) —
  *  never the name or any free text. Every access is guarded: storage may be
- *  unavailable (private mode, blocked site data) and the wizard must work. */
+ *  unavailable (private mode, blocked site data) and the wizard must work.
+ *
+ *  WHERE IT LIVES (registration continuity, 2026-12-04). With the page's
+ *  per-account key (an opaque hash, never the id) it lives in localStorage
+ *  under that key, so a person who closed the tab and signs in days later
+ *  continues where they stopped — production: most unfinished registrations
+ *  are social sign-ins that never came back to a tab. Another account on the
+ *  same device reads a different key. Without a key it stays in this tab's
+ *  sessionStorage, as before. */
 const ONBOARDING_DRAFT_KEY = "lm.onboarding.draft.v1";
-type OnboardingDraft = { step: 1 | 2; intents: string[]; country: string };
-function readOnboardingDraft(): OnboardingDraft | null {
+type OnboardingDraft = { step: 1 | 2; intents: string[]; country: string; professions: string[] };
+function onboardingDraftStore(accountKey: string | null): { store: Storage; key: string } {
+  return accountKey
+    ? { store: window.localStorage, key: `${ONBOARDING_DRAFT_KEY}:${accountKey}` }
+    : { store: window.sessionStorage, key: ONBOARDING_DRAFT_KEY };
+}
+function readOnboardingDraft(accountKey: string | null): OnboardingDraft | null {
   try {
-    const raw = window.sessionStorage.getItem(ONBOARDING_DRAFT_KEY);
+    const { store, key } = onboardingDraftStore(accountKey);
+    const raw = store.getItem(key);
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<OnboardingDraft>;
     if (!Array.isArray(d.intents) || (d.step !== 1 && d.step !== 2)) return null;
@@ -53,21 +67,26 @@ function readOnboardingDraft(): OnboardingDraft | null {
       step: d.step,
       intents: d.intents.filter((i): i is string => typeof i === "string").slice(0, 12),
       country: typeof d.country === "string" ? d.country.slice(0, 8) : "",
+      professions: Array.isArray(d.professions)
+        ? d.professions.filter((p): p is string => typeof p === "string" && PROFESSION_SLUGS.includes(p)).slice(0, 12)
+        : [],
     };
   } catch {
     return null;
   }
 }
-function writeOnboardingDraft(d: OnboardingDraft): void {
+function writeOnboardingDraft(accountKey: string | null, d: OnboardingDraft): void {
   try {
-    window.sessionStorage.setItem(ONBOARDING_DRAFT_KEY, JSON.stringify(d));
+    const { store, key } = onboardingDraftStore(accountKey);
+    store.setItem(key, JSON.stringify(d));
   } catch {
     /* storage unavailable: the wizard simply does not remember */
   }
 }
-function clearOnboardingDraft(): void {
+function clearOnboardingDraft(accountKey: string | null): void {
   try {
-    window.sessionStorage.removeItem(ONBOARDING_DRAFT_KEY);
+    const { store, key } = onboardingDraftStore(accountKey);
+    store.removeItem(key);
   } catch {
     /* nothing to clear */
   }
@@ -128,6 +147,7 @@ export function OnboardingWizard({
   doorWords = null,
   employerVisibility = null,
   countryOptions: serverCountryOptions,
+  draftKey = null,
 }: {
   defaultName: string;
   /** Safe internal path (e.g. an invite deep link) that onboarding
@@ -175,6 +195,9 @@ export function OnboardingWizard({
   employerVisibility?: ReactNode;
   /** Country options named on the server (countryOptionsForLocale). */
   countryOptions?: readonly CountryOption[];
+  /** Opaque per-account key (a hash made on the server): the draft then
+   *  survives closing the tab. Null → this tab only. */
+  draftKey?: string | null;
   /** Education-type registry labels, resolved on the SERVER (the
    *  `cvSections.educationTypes` namespace is not part of the auth client
    *  message allowlist, and must not be — the wizard ships ~31 KB, not the
@@ -351,18 +374,30 @@ export function OnboardingWizard({
   useEffect(() => {
     if (draftRestoredRef.current) return;
     draftRestoredRef.current = true;
-    const draft = readOnboardingDraft();
+    const draft = readOnboardingDraft(draftKey);
     if (!draft) return;
     const restored = draft.intents.filter((i) => (FIRST_RUN_INTENTS as readonly string[]).includes(i)) as FirstRunIntent[];
     if (restored.length > 0) setIntents(new Set(restored));
     if (draft.country && countryOptions.some((o) => o.value === draft.country)) setCountry(draft.country);
     if (draft.step === 2 && restored.length > 0) setStep(2);
+    // Catalogue professions chosen before the person left (registry slugs
+    // only — the person's own words are never stored).
+    if (draft.professions.length > 0) {
+      setProfessions((current) =>
+        current.length > 0 ? current : draft.professions.map((slug) => ({ slug, label: null })),
+      );
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- restore exactly once, after hydration
   }, []);
   useEffect(() => {
     if (!draftRestoredRef.current) return;
-    writeOnboardingDraft({ step, intents: [...intents], country });
-  }, [step, intents, country]);
+    writeOnboardingDraft(draftKey, {
+      step,
+      intents: [...intents],
+      country,
+      professions: professions.flatMap((p) => (p.slug && !p.label ? [p.slug] : [])),
+    });
+  }, [draftKey, step, intents, country, professions]);
   // Step 2 opens at its own top, not at step 1's scroll offset (its heading
   // and first field were off-screen on a phone).
   const firstStepRenderRef = useRef(true);
@@ -528,7 +563,7 @@ export function OnboardingWizard({
         // An invitation found WITHOUT its token is accepted by
         // completeOnboarding on the server, after it settles the role.
         await completeOnboarding(form);
-        clearOnboardingDraft();
+        clearOnboardingDraft(draftKey);
         // Reached only if the runtime resolves the action instead of
         // throwing NEXT_REDIRECT — exactly one of these two success
         // paths runs, so the event never double-fires.
@@ -550,7 +585,7 @@ export function OnboardingWizard({
         // await — is the reliable success signal. trackFunnel is
         // fire-and-forget, safe before the rethrow.
         if (e instanceof Error && /NEXT_REDIRECT/.test(e.message)) {
-          clearOnboardingDraft();
+          clearOnboardingDraft(draftKey);
           trackFunnel(FUNNEL_EVENTS.onboardingCompleted, {
             ...getFirstTouchAttribution(),
             role_context: primaryRole,

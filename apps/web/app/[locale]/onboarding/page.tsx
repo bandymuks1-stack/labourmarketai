@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { redirect } from "next/navigation";
 import { DiscoverabilityConsent } from "@/components/app/discoverability-consent";
 import { loadEmployerVisibilityForChat } from "@/lib/conversation/employer-visibility-chat";
@@ -18,6 +19,7 @@ import {
   inviteTokenFromNextPath,
   invitationImpliesWorkerContext,
   invitationJoinsExistingOrganization,
+  tokenInvitationLapsed,
 } from "@/lib/invitations/model";
 import { resolveInvitedWorkerContext } from "@/lib/onboarding/invited-worker-context";
 import { readMyInvitationDecision } from "@/lib/invitations/my-decision";
@@ -67,7 +69,7 @@ export default async function OnboardingPage({
   // first-run role picker asks nothing the invitation already answered. Narrow
   // by construction (invitationImpliesWorkerContext): every ambiguous kind
   // still shows the picker.
-  const inviteToken = inviteTokenFromNextPath(safeNext);
+  let inviteToken = inviteTokenFromNextPath(safeNext);
   let impliedWorker = false;
   // Finishing onboarding ALSO accepts the invitation (the wizard's finish), so
   // a staff invitation of a named organization shows the review sentence right
@@ -78,10 +80,15 @@ export default async function OnboardingPage({
       readPublicInvitationPreview(inviteToken, { emitOpened: false }),
       readMyInvitationDecision(inviteToken),
     ]);
+    // A LAPSED LINK is not tried (the token door would only mark it expired):
+    // the invitation addressed to the verified e-mail decides below, exactly
+    // as resolveInvitedWorkerContext does for completeOnboarding.
+    if (preview.kind === "ok" && tokenInvitationLapsed(preview.preview)) inviteToken = null;
     // The SAME rule completeOnboarding enforces (resolveInvitedWorkerContext):
     // a person joining an existing organization sets up no organization of
     // their own here (owner P0 2026-11-22).
     impliedWorker =
+      inviteToken !== null &&
       preview.kind === "ok" &&
       (invitationImpliesWorkerContext({
         invitationType: preview.preview.invitationType,
@@ -95,6 +102,7 @@ export default async function OnboardingPage({
           myDecision,
         }));
     if (
+      inviteToken !== null &&
       preview.kind === "ok" &&
       preview.preview.status === "pending" &&
       showsStaffReviewNotice({
@@ -155,6 +163,11 @@ export default async function OnboardingPage({
   if (profile?.onboarded_at) {
     redirect(getSafeReturnPath(safeNext, locale));
   }
+
+  // The wizard's draft survives closing the tab under this per-account key
+  // (an opaque hash, never the id): a person who left onboarding unfinished
+  // continues where they stopped on their next sign-in on this device.
+  const draftKey = createHash("sha256").update(`onboarding_draft:${user.id}`).digest("hex").slice(0, 16);
 
   // Slice 10 — an invited-but-not-yet-onboarded user lands here; surface the
   // real pending invitation so they aren't confused by a bare role-start screen.
@@ -246,6 +259,7 @@ export default async function OnboardingPage({
           doorWords={doorWords}
           employerVisibility={employerVisibility}
           countryOptions={countryOptionsForLocale(locale)}
+          draftKey={draftKey}
         />
       </main>
     </div>

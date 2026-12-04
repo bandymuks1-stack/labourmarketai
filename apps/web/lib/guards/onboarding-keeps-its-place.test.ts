@@ -15,11 +15,23 @@ const wizard = readFileSync(resolve(WEB, "components/app/onboarding-wizard.tsx")
 const listbox = readFileSync(resolve(WEB, "components/ui/DarkListbox.tsx"), "utf8");
 
 describe("the onboarding wizard keeps its place", () => {
-  it("keeps step, intents and country in this tab's sessionStorage — never the name", () => {
+  it("keeps step, intents, country and catalogue professions — never the name or free text", () => {
     expect(wizard).toMatch(/const ONBOARDING_DRAFT_KEY = "lm\.onboarding\.draft\.v1"/);
-    expect(wizard).toMatch(/window\.sessionStorage\.setItem\(ONBOARDING_DRAFT_KEY/);
-    expect(wizard).toMatch(/writeOnboardingDraft\(\{ step, intents: \[\.\.\.intents\], country \}\)/);
-    expect(wizard).not.toMatch(/writeOnboardingDraft\(\{[^}]*displayName/);
+    expect(wizard).toMatch(/writeOnboardingDraft\(draftKey, \{\s*step,\s*intents: \[\.\.\.intents\],\s*country,/);
+    expect(wizard).not.toMatch(/writeOnboardingDraft\([^)]*displayName/);
+    // Only registry slugs: an entry carrying the person's own words is skipped.
+    expect(wizard).toMatch(/professions\.flatMap\(\(p\) => \(p\.slug && !p\.label \? \[p\.slug\] : \[\]\)\)/);
+    expect(wizard).toMatch(/PROFESSION_SLUGS\.includes\(p\)/);
+  });
+
+  it("survives closing the tab per ACCOUNT (registration continuity 2026-12-04)", () => {
+    // With the page's opaque per-account key the draft lives in localStorage
+    // under that key; without one it stays in this tab's sessionStorage.
+    expect(wizard).toMatch(/\{ store: window\.localStorage, key: `\$\{ONBOARDING_DRAFT_KEY\}:\$\{accountKey\}` \}/);
+    expect(wizard).toMatch(/\{ store: window\.sessionStorage, key: ONBOARDING_DRAFT_KEY \}/);
+    const page = readFileSync(resolve(WEB, "app/[locale]/onboarding/page.tsx"), "utf8");
+    expect(page).toMatch(/createHash\("sha256"\)\.update\(`onboarding_draft:\$\{user\.id\}`\)/);
+    expect(page).toMatch(/draftKey=\{draftKey\}/);
   });
 
   it("restores once after hydration, only known intents and a listed country", () => {
@@ -33,7 +45,7 @@ describe("the onboarding wizard keeps its place", () => {
   });
 
   it("forgets the draft when onboarding completes, on both success paths", () => {
-    expect((wizard.match(/clearOnboardingDraft\(\);/g) ?? []).length).toBe(2);
+    expect((wizard.match(/clearOnboardingDraft\(draftKey\);/g) ?? []).length).toBe(2);
   });
 
   it("step 2 opens at its own top", () => {
