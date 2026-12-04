@@ -116,11 +116,16 @@ export const PENDING_POLL_MS = 500;
  *    it to become sent or disappear;
  *  - `sent`: a link was mailed moments ago; show the sent screen with the
  *    seconds left.
- *  A pending record older than PENDING_WAIT_MS (its tab closed or hung) no
- *  longer holds anyone back. */
+ *  - `unresolved`: a pending record older than PENDING_WAIT_MS, still inside
+ *    the resend window: its request never reported back (a reload or a closed
+ *    tab aborted it), so a link may or may not have been mailed. Sending again
+ *    on the person's behalf would replace the verifier such a link needs, so
+ *    the form shows its sent screen with the "send again" control and the
+ *    person chooses. */
 export type RecentSendDecision =
   | { kind: "proceed" }
   | { kind: "wait" }
+  | { kind: "unresolved" }
   | { kind: "sent"; secondsLeft: number };
 
 export function recentSendDecision(
@@ -135,7 +140,8 @@ export function recentSendDecision(
   if (!rec || rec.k !== mailAddressKey(flow, address)) return { kind: "proceed" };
   if (rec.pending) {
     const age = nowMs - rec.at;
-    return age >= 0 && age < PENDING_WAIT_MS ? { kind: "wait" } : { kind: "proceed" };
+    if (age < 0) return { kind: "proceed" };
+    return age < PENDING_WAIT_MS ? { kind: "wait" } : { kind: "unresolved" };
   }
   const left = secondsLeft(rec.at, nowMs, windowSeconds);
   return left > 0 ? { kind: "sent", secondsLeft: left } : { kind: "proceed" };
@@ -190,38 +196,54 @@ export function readRecentSend(flow: MailFlow, address: string, windowSeconds: n
   }
 }
 
+/** What a submit should do once any in-flight send of another tab is over.
+ *  - `proceed`: send a request;
+ *  - `sent`: a link was mailed moments ago, show the sent screen with the wait;
+ *  - `unresolved`: an earlier request never reported back (see
+ *    `recentSendDecision`); show the sent screen with "send again" and do NOT
+ *    send on the person's behalf;
+ *  - `aborted`: the form went away (unmounted) while waiting; do nothing. */
+export type RecentSendWait =
+  | { kind: "proceed" }
+  | { kind: "sent"; secondsLeft: number }
+  | { kind: "unresolved" }
+  | { kind: "aborted" };
+
 /**
- * The submit's view of this browser's record for `address`: the seconds left
- * of a completed send (0 = send your own request). When another tab's request
- * is still in flight it waits, reading the record again every PENDING_POLL_MS,
- * until that request was sent (its seconds are returned) or failed (its record
- * disappears, 0) or PENDING_WAIT_MS passed (0). `onWaiting` runs once when the
- * wait starts, so the form can say it is sending.
+ * The submit's view of this browser's record for `address`. When another
+ * tab's request is still in flight it waits, reading the record again every
+ * PENDING_POLL_MS, until that request was sent (`sent`), failed (its record
+ * disappears: `proceed`) or PENDING_WAIT_MS passed without an outcome
+ * (`unresolved`). `onWaiting` runs once when the wait starts, so the form can
+ * say it is sending; `signal` stops the wait when the form unmounts, so no
+ * request is made for a form that is gone.
  */
 export async function awaitRecentSend(
   flow: MailFlow,
   address: string,
   windowSeconds: number,
-  onWaiting?: () => void,
-): Promise<number> {
+  opts: { onWaiting?: () => void; signal?: AbortSignal } = {},
+): Promise<RecentSendWait> {
+  const { onWaiting, signal } = opts;
   const started = Date.now();
   let announced = false;
   for (;;) {
+    if (signal?.aborted) return { kind: "aborted" };
     let raw: string | null = null;
     try {
       const store = storage();
-      if (!store) return 0;
+      if (!store) return { kind: "proceed" };
       raw = store.getItem(SENT_KEY_PREFIX + flow);
       if (isStaleRecord(raw, Date.now(), windowSeconds)) {
         store.removeItem(SENT_KEY_PREFIX + flow);
-        return 0;
+        return { kind: "proceed" };
       }
     } catch {
-      return 0;
+      return { kind: "proceed" };
     }
     const decision = recentSendDecision(raw, flow, address, Date.now(), windowSeconds);
-    if (decision.kind === "sent") return decision.secondsLeft;
-    if (decision.kind === "proceed" || Date.now() - started >= PENDING_WAIT_MS) return 0;
+    if (decision.kind !== "wait") return decision;
+    if (Date.now() - started >= PENDING_WAIT_MS) return { kind: "unresolved" };
     if (!announced) {
       announced = true;
       onWaiting?.();
@@ -230,14 +252,29 @@ export async function awaitRecentSend(
   }
 }
 
-export function rememberSend(flow: MailFlow, address: string, windowSeconds: number): void {
+/** Remember a completed send. `secondsLeft` (a throttle that named its wait:
+ *  the earlier mail is in the inbox) dates the record so exactly that wait is
+ *  left of the window. */
+export function rememberSend(
+  flow: MailFlow,
+  address: string,
+  windowSeconds: number,
+  secondsLeft?: number,
+): void {
   try {
-    storage()?.setItem(SENT_KEY_PREFIX + flow, sentRecord(flow, address, Date.now()));
+    storage()?.setItem(SENT_KEY_PREFIX + flow, sentRecord(flow, address, sentAtFor(Date.now(), windowSeconds, secondsLeft)));
   } catch {
     // Private mode or blocked storage: the guard is a convenience only.
     return;
   }
   scheduleExpiry(flow, windowSeconds);
+}
+
+/** The send time that leaves `secondsLeft` of the window at `nowMs` (now
+ *  when no wait was named, or it is out of range). */
+export function sentAtFor(nowMs: number, windowSeconds: number, secondsLeft?: number): number {
+  if (secondsLeft === undefined || !(secondsLeft > 0) || secondsLeft >= windowSeconds) return nowMs;
+  return nowMs - (windowSeconds - secondsLeft) * 1000;
 }
 
 /** Remove the record once the window is over, even if nothing reads it again

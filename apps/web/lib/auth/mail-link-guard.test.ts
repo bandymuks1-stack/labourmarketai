@@ -1,12 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { forgotPasswordOutcome, mapAuthError } from "@/lib/auth-errors";
 import {
+  PENDING_POLL_MS,
   PENDING_WAIT_MS,
+  awaitRecentSend,
   isOwnPendingRecord,
+  markPendingSend,
+  readRecentSend,
+  rememberSend,
+  sentAtFor,
   isStaleRecord,
   pendingRecord,
   mailAddressKey,
@@ -141,11 +147,15 @@ describe("two tabs racing: the pending record is written before the auth call", 
     expect(recentSendDecision(raw, "signup", "a@b.co", T0 + 2_000, 60)).toEqual({ kind: "sent", secondsLeft: 60 });
   });
 
-  it("the first tab's send failed (record removed) or hung past the wait: the second tab sends its own", () => {
+  it("the first tab's send failed (record removed): the second tab sends its own", () => {
     expect(recentSendDecision(null, "signup", "a@b.co", T0 + 2_000, 60)).toEqual({ kind: "proceed" });
+  });
+
+  it("a pending send that never reported back (a reload aborted it) is unresolved, never sent again silently", () => {
     const raw = pendingRecord("recovery", "a@b.co", T0);
     expect(recentSendDecision(raw, "recovery", "a@b.co", T0 + PENDING_WAIT_MS - 1, 60)).toEqual({ kind: "wait" });
-    expect(recentSendDecision(raw, "recovery", "a@b.co", T0 + PENDING_WAIT_MS, 60)).toEqual({ kind: "proceed" });
+    expect(recentSendDecision(raw, "recovery", "a@b.co", T0 + PENDING_WAIT_MS, 60)).toEqual({ kind: "unresolved" });
+    expect(recentSendDecision(raw, "recovery", "a@b.co", T0 + 59_000, 60)).toEqual({ kind: "unresolved" });
     // A clock that went backwards never holds a submit back.
     expect(recentSendDecision(raw, "recovery", "a@b.co", T0 - 1_000, 60)).toEqual({ kind: "proceed" });
   });
@@ -174,8 +184,8 @@ describe("two tabs racing: the pending record is written before the auth call", 
     const read = (rel: string) => readFileSync(resolve(__dirname, "../..", rel), "utf8");
     const forgot = read("components/app/forgot-password-form.tsx");
     expect(forgot).toMatch(/markPendingSend\("recovery"[\s\S]{0,400}resetPasswordForEmail\(/);
-    expect(forgot).toMatch(/await awaitRecentSend\("recovery", email,/);
-    expect(forgot).toMatch(/clearPendingSend\("recovery", email, pendingAt\);\s*setStatus\("idle"\)/);
+    expect(forgot).toMatch(/await awaitRecentSend\("recovery", address,/);
+    expect(forgot).toMatch(/clearPendingSend\("recovery", address, pendingAt\);\s*setStatus\("idle"\)/);
     const signup = read("components/app/signup-form.tsx");
     // Both submit paths (an addressed invitation and the plain signUp) and
     // both resend paths sit behind the one pending mark.
@@ -219,11 +229,12 @@ describe("the forms remember a send only after it succeeded and never touch auth
     expect(signup).toMatch(/if \(err\) throw err;[\s\S]{0,40}\}\s*rememberSend\("signup"/);
     expect(signup).toMatch(/if \(shouldRememberSend\(outcome\)\) rememberSend\("signup"/);
     const forgot = read("components/app/forgot-password-form.tsx");
-    expect(forgot).toMatch(/if \(err\) throw err;\s*showSent\(\{ kind: "sent" \}\)/);
+    expect(forgot).toMatch(/if \(err\) throw err;\s*showSent\(address, \{ kind: "sent" \}\)/);
     // The rate-limited "sent" screen goes through the same remembering path.
-    expect(forgot).toMatch(/if \(outcome\.kind === "sent"\) \{\s*showSent\(outcome\)/);
+    expect(forgot).toMatch(/if \(outcome\.kind === "sent"\) \{\s*showSent\(address, outcome\)/);
     expect(forgot).toMatch(/if \(shouldRememberRecovery\(outcome\)\) rememberSend\("recovery"/);
-    expect(forgot.match(/setStatus\("sent"\)/g)).toHaveLength(2); // showSent + the in-window repeat
+    // showSent, the in-window repeat of a submit, another tab's send on "send again".
+    expect(forgot.match(/setStatus\("sent"\)/g)).toHaveLength(3);
   });
 });
 
@@ -232,17 +243,164 @@ describe("a recovery link used up on another device: the requesting browser can 
 
   it("every sent screen counts down, then offers the signup screen's own \"send again\" control", () => {
     const forgot = read("components/app/forgot-password-form.tsx");
-    expect(forgot).toMatch(/rememberSend\("recovery", email, RESEND_COOLDOWN_SECONDS\);\s*setCooldown\(RESEND_COOLDOWN_SECONDS\);\s*setStatus\("sent"\)/);
+    expect(forgot).toMatch(/rememberSend\("recovery", address, RESEND_COOLDOWN_SECONDS\);\s*setCooldown\(RESEND_COOLDOWN_SECONDS\);\s*setStatus\("sent"\)/);
     expect(forgot).toMatch(/\{cooldown > 0 \? \([\s\S]{0,200}resend_wait[\s\S]{0,200}\) : \([\s\S]{0,120}onClick=\{sendAgain\}[\s\S]{0,300}tSignup\("resend_label"\)/);
   });
 
-  it("an explicit \"send again\" is never held back by the stored record", () => {
+  it("an explicit \"send again\" goes to the submitted address and never clears another tab's send", () => {
     const forgot = read("components/app/forgot-password-form.tsx");
-    expect(forgot).toMatch(/async function sendAgain\(\) \{\s*forgetSend\("recovery"\);\s*setStatus\("sending"\);\s*await send\(\);/);
+    // No shared record is cleared on "send again": another tab's live send
+    // shows its wait instead.
+    expect(forgot).not.toMatch(/forgetSend/);
+    expect(forgot).toMatch(
+      /async function sendAgain\(\) \{\s*const address = sentTo;[\s\S]{0,200}awaitRecentSend\("recovery", address,[\s\S]{0,200}if \(recent\.kind === "sent"\) \{\s*setCooldown\(recent\.secondsLeft\);\s*setStatus\("sent"\);\s*return;\s*\}\s*await send\(address\);/,
+    );
+    // The address is captured at submit; the sent screen and the request use it.
+    expect(forgot).toMatch(/const address = email\.trim\(\);\s*setSentTo\(address\);/);
+    expect(forgot).toMatch(/success_body", \{ email: sentTo \}/);
+    expect(forgot).toMatch(/resetPasswordForEmail\(address,/);
   });
 
   it("a reset link that did not work here clears this browser's record for the flow", () => {
     const reset = read("components/app/reset-password-form.tsx");
     expect(reset).toMatch(/if \(!session\) forgetSend\("recovery"\);\s*setReady\(session \? "ok" : "invalid"\)/);
+  });
+});
+
+/** An in-memory localStorage behind a stubbed `window`, so the browser-side
+ *  helpers run as they do in the forms. */
+function installStorage() {
+  const mem = new Map<string, string>();
+  const localStorage = {
+    getItem: (k: string) => (mem.has(k) ? mem.get(k)! : null),
+    setItem: (k: string, v: string) => void mem.set(k, String(v)),
+    removeItem: (k: string) => void mem.delete(k),
+  };
+  vi.stubGlobal("window", {
+    localStorage,
+    setTimeout: (fn: () => void, ms: number) => globalThis.setTimeout(fn, ms),
+  });
+  return mem;
+}
+
+describe("awaitRecentSend — what a submit does about an earlier request", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("a pending request that never resolves: after the wait it is unresolved (no automatic send)", async () => {
+    installStorage();
+    markPendingSend("signup", "a@b.co", 60);
+    const onWaiting = vi.fn();
+    const result = awaitRecentSend("signup", "a@b.co", 60, { onWaiting });
+    await vi.advanceTimersByTimeAsync(PENDING_WAIT_MS + PENDING_POLL_MS);
+    await expect(result).resolves.toEqual({ kind: "unresolved" });
+    expect(onWaiting).toHaveBeenCalledTimes(1);
+  });
+
+  it("a pending record left by an aborted request is unresolved at once", async () => {
+    installStorage();
+    markPendingSend("recovery", "a@b.co", 60);
+    vi.setSystemTime(T0 + PENDING_WAIT_MS + 1_000);
+    await expect(awaitRecentSend("recovery", "a@b.co", 60)).resolves.toEqual({ kind: "unresolved" });
+  });
+
+  it("another tab's request that succeeds while waiting: its wait is shown", async () => {
+    installStorage();
+    markPendingSend("signup", "a@b.co", 60);
+    const result = awaitRecentSend("signup", "a@b.co", 60);
+    await vi.advanceTimersByTimeAsync(1_000);
+    rememberSend("signup", "a@b.co", 60);
+    await vi.advanceTimersByTimeAsync(PENDING_POLL_MS);
+    await expect(result).resolves.toEqual({ kind: "sent", secondsLeft: 60 });
+  });
+
+  it("another tab's request that fails while waiting: this one proceeds", async () => {
+    const mem = installStorage();
+    markPendingSend("signup", "a@b.co", 60);
+    const result = awaitRecentSend("signup", "a@b.co", 60);
+    await vi.advanceTimersByTimeAsync(1_000);
+    mem.clear();
+    await vi.advanceTimersByTimeAsync(PENDING_POLL_MS);
+    await expect(result).resolves.toEqual({ kind: "proceed" });
+  });
+
+  it("an unmounted form stops waiting and makes no request", async () => {
+    installStorage();
+    markPendingSend("signup", "a@b.co", 60);
+    const life = new AbortController();
+    const result = awaitRecentSend("signup", "a@b.co", 60, { signal: life.signal });
+    await vi.advanceTimersByTimeAsync(1_000);
+    life.abort();
+    await vi.advanceTimersByTimeAsync(PENDING_POLL_MS);
+    await expect(result).resolves.toEqual({ kind: "aborted" });
+    const gone = new AbortController();
+    gone.abort();
+    await expect(awaitRecentSend("signup", "x@b.co", 60, { signal: gone.signal })).resolves.toEqual({ kind: "aborted" });
+  });
+
+  it("nothing stored: proceed", async () => {
+    installStorage();
+    await expect(awaitRecentSend("signup", "a@b.co", 60)).resolves.toEqual({ kind: "proceed" });
+  });
+});
+
+describe("a throttled answer turns the pending record into a sent one", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T0);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("rememberSend with the server's wait leaves exactly that wait", () => {
+    installStorage();
+    markPendingSend("signup", "a@b.co", 60);
+    rememberSend("signup", "a@b.co", 60, 42);
+    expect(readRecentSend("signup", "a@b.co", 60)).toBe(42);
+    expect(sentAtFor(T0, 60, 42)).toBe(T0 - 18_000);
+    expect(sentAtFor(T0, 60, undefined)).toBe(T0);
+    expect(sentAtFor(T0, 60, 90)).toBe(T0);
+  });
+
+  it("both signup throttle branches remember the send with the named wait", () => {
+    const signup = readFileSync(resolve(__dirname, "../../components/app/signup-form.tsx"), "utf8");
+    expect(signup).toMatch(
+      /rememberSend\("signup", mailAddress\(\), RESEND_COOLDOWN_SECONDS, info\.retryAfterSeconds\);\s*setResendState\("idle"\);\s*setCooldown\(info\.retryAfterSeconds\)/,
+    );
+    expect(signup).toMatch(
+      /if \(throttled\) \{[\s\S]{0,250}rememberSend\("signup", mailAddress\(\), RESEND_COOLDOWN_SECONDS, throttled\.cooldownSeconds\);\s*setStatus\(throttled\.kind\)/,
+    );
+  });
+});
+
+describe("the forms on an unresolved or aborted wait", () => {
+  const read = (rel: string) => readFileSync(resolve(__dirname, "../..", rel), "utf8");
+
+  it("signup shows the check-email screen with send again, and makes no request", () => {
+    const signup = read("components/app/signup-form.tsx");
+    expect(signup).toMatch(
+      /if \(recent\.kind === "aborted"\) \{\s*submittingRef\.current = false;\s*return;\s*\}\s*if \(recent\.kind === "sent" \|\| recent\.kind === "unresolved"\) \{[\s\S]{0,300}setRetryBySignUp\(recent\.kind === "unresolved"\);\s*setStatus\("check_email"\);\s*setCooldown\(recent\.kind === "sent" \? recent\.secondsLeft : 0\);\s*return;/,
+    );
+    // "Send again" after an unresolved request repeats the signUp itself.
+    expect(signup).toMatch(/if \(retryBySignUp\) \{\s*setRetryBySignUp\(false\);\s*setResendState\("idle"\);\s*await sendSignUp\(\);/);
+    // The wait stops when the form unmounts.
+    expect(signup).toMatch(/return \(\) => life\.abort\(\);/);
+    expect(signup.match(/signal: lifeRef\.current\?\.signal/g)?.length).toBe(2);
+  });
+
+  it("forgot password shows the sent screen with send again, and makes no request", () => {
+    const forgot = read("components/app/forgot-password-form.tsx");
+    expect(forgot).toMatch(
+      /if \(recent\.kind === "aborted"\) return;\s*if \(recent\.kind === "sent" \|\| recent\.kind === "unresolved"\) \{\s*setCooldown\(recent\.kind === "sent" \? recent\.secondsLeft : 0\);\s*setStatus\("sent"\);\s*return;/,
+    );
+    expect(forgot).toMatch(/return \(\) => life\.abort\(\);/);
   });
 });

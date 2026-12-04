@@ -48,14 +48,19 @@ export type DarkListboxOption = {
   readonly disabled?: boolean;
 };
 
-/** Case- and diacritic-insensitive fold for the default filter. A Lithuanian
- *  person types "plyteliu", not "plytelių", and a filter that ignores that
- *  finds nothing and reads as broken. */
-function fold(s: string): string {
+/** Case-, diacritic- and punctuation-insensitive fold for the default filter
+ *  and for deciding what typed words name. A Lithuanian person types
+ *  "plyteliu", not "plytelių", and a filter that ignores that finds nothing
+ *  and reads as broken. Runs of spaces and punctuation (straight or curly
+ *  apostrophes, hyphens, dots) compare as one space: the SAME rule as the
+ *  country search's fold (`countryNameKey`), so words the search matched
+ *  ("Cote d'Ivoire" for "Côte d’Ivoire") are also kept on a tap away. */
+export function foldLabel(s: string): string {
   return s
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    .replace(/[\s\-_./'’`,()]+/g, " ")
     .trim();
 }
 
@@ -65,8 +70,8 @@ function defaultFilter(
   options: readonly DarkListboxOption[],
   query: string,
 ): readonly DarkListboxOption[] {
-  const q = fold(query);
-  return options.filter((o) => fold(o.label).includes(q));
+  const q = foldLabel(query);
+  return options.filter((o) => foldLabel(o.label).includes(q));
 }
 
 /**
@@ -92,11 +97,11 @@ export function typedChoice(
   const q = query.trim();
   if (!q) return null;
   const hits = filter(options, q).filter((o) => !o.disabled);
-  const key = fold(q);
-  const exact = hits.find((o) => fold(o.label) === key);
+  const key = foldLabel(q);
+  const exact = hits.find((o) => foldLabel(o.label) === key);
   if (exact) return exact;
   if (key.length < TYPED_MATCH_MIN_CHARS) return null;
-  return hits.length === 1 && fold(hits[0].label).includes(key) ? hits[0] : null;
+  return hits.length === 1 && foldLabel(hits[0].label).includes(key) ? hits[0] : null;
 }
 
 /**

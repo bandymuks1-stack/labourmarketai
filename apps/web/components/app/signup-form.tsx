@@ -37,6 +37,7 @@ import {
   getFirstTouchAttribution,
 } from "@/lib/telemetry/attribution";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
+import { ResendWaitAnnouncer } from "@/components/app/resend-wait-announcer";
 
 import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
 import {
@@ -162,6 +163,20 @@ export function SignupForm({
     const id = window.setTimeout(() => setCooldown((s) => s - 1), 1000);
     return () => window.clearTimeout(id);
   }, [cooldown]);
+  // An earlier request for this address never reported back (a reload or a
+  // closed tab aborted it): a link may or may not have been mailed, so nothing
+  // is sent on the person's behalf. The check-your-email screen offers "send
+  // again", which then repeats the signUp itself (a resend would reach no one
+  // if that request never created the account).
+  const [retryBySignUp, setRetryBySignUp] = useState(false);
+  // Aborted when the form unmounts: a submit still waiting on another tab's
+  // request then makes no auth call for a form that is gone.
+  const lifeRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const life = new AbortController();
+    lifeRef.current = life;
+    return () => life.abort();
+  }, []);
 
   /** The return target for BOTH the first mail and a resend: our callback
    *  with the e-mail-flow marker and, when the signup was reached with a
@@ -186,6 +201,24 @@ export function SignupForm({
     if (cooldown > 0 || resendState === "sending") return;
     setResendState("sending");
     setResendError(null);
+    if (retryBySignUp) {
+      setRetryBySignUp(false);
+      setResendState("idle");
+      await sendSignUp();
+      return;
+    }
+    // Another tab mailed this address moments ago: show its wait instead of
+    // replacing the verifier its link needs. Anything else is the person's
+    // explicit choice to send again.
+    const recent = await awaitRecentSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS, {
+      signal: lifeRef.current?.signal,
+    });
+    if (recent.kind === "aborted") return;
+    if (recent.kind === "sent") {
+      setResendState("idle");
+      setCooldown(recent.secondsLeft);
+      return;
+    }
     // Pending BEFORE the call (another tab waits for its outcome); removed on
     // failure. An addressed invitation is keyed by its token.
     const resendPendingAt = markPendingSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS);
@@ -220,7 +253,9 @@ export function SignupForm({
       const info = mapAuthError(e);
       if (info.key === "rateLimited" && info.retryAfterSeconds) {
         // The per-address throttle: a mail went to this address moments ago.
-        // That is the wait, not a failure (the pending record stays).
+        // That is the wait, not a failure: the pending record becomes a sent
+        // one with exactly that wait, so a reload does not ask again.
+        rememberSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS, info.retryAfterSeconds);
         setResendState("idle");
         setCooldown(info.retryAfterSeconds);
         return;
@@ -267,15 +302,34 @@ export function SignupForm({
     // a send: this one shows "sending" and waits for its outcome, then sends
     // its own request if that one failed. The same for an addressed
     // invitation, keyed by its token.
-    const recentWait = await awaitRecentSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS, () =>
-      setStatus("signing"),
-    );
-    if (recentWait > 0) {
+    const recent = await awaitRecentSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS, {
+      onWaiting: () => setStatus("signing"),
+      signal: lifeRef.current?.signal,
+    });
+    if (recent.kind === "aborted") {
       submittingRef.current = false;
-      setStatus("check_email");
-      setCooldown(recentWait);
       return;
     }
+    if (recent.kind === "sent" || recent.kind === "unresolved") {
+      // `unresolved`: the earlier request may have mailed a link; the person
+      // chooses whether to send again (the screen's own control).
+      submittingRef.current = false;
+      setRetryBySignUp(recent.kind === "unresolved");
+      setStatus("check_email");
+      setCooldown(recent.kind === "sent" ? recent.secondsLeft : 0);
+      return;
+    }
+    try {
+      await sendSignUp();
+    } finally {
+      submittingRef.current = false;
+    }
+  }
+
+  /** The signUp request itself (an addressed invitation through its server
+   *  action), after the sent-link guard let it through or the person chose
+   *  "send again" for a request that never reported back. */
+  async function sendSignUp() {
     setStatus("signing");
     // Pending BEFORE the call, so a submit in another tab meanwhile waits for
     // this outcome; removed below when no link was mailed.
@@ -391,6 +445,9 @@ export function SignupForm({
       // say so, with the wait, instead of "too many attempts".
       const throttled = signupThrottleOutcome(info);
       if (throttled) {
+        // The earlier mail is in the inbox: the pending record becomes a sent
+        // one with the server's wait, so a reload shows it instead of asking.
+        rememberSend("signup", mailAddress(), RESEND_COOLDOWN_SECONDS, throttled.cooldownSeconds);
         setStatus(throttled.kind);
         setCooldown(throttled.cooldownSeconds);
         return;
@@ -401,8 +458,6 @@ export function SignupForm({
       setErrorKind(
         info.key === "userAlreadyRegistered" ? "alreadyRegistered" : "generic",
       );
-    } finally {
-      submittingRef.current = false;
     }
   }
 
@@ -431,8 +486,13 @@ export function SignupForm({
               {resendError}
             </p>
           )}
+          <ResendWaitAnnouncer
+            cooldown={cooldown}
+            waitText={(seconds) => t("resend_wait", { seconds })}
+            readyText={t("resend_label")}
+          />
           {cooldown > 0 ? (
-            <p className="text-text-muted" data-testid="signup-resend-wait">
+            <p aria-hidden="true" className="text-text-muted" data-testid="signup-resend-wait">
               {t("resend_wait", { seconds: cooldown })}
             </p>
           ) : (

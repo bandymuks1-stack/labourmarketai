@@ -5,10 +5,12 @@ import { describe, expect, it } from "vitest";
 import {
   enterTarget,
   focusLeftList,
+  foldLabel,
   typedChoice,
   valueAfterTypedFilter,
 } from "@/components/ui/DarkListbox";
 import { countryOptionsForLocale, filterCountryOptions } from "@/lib/location/country-options";
+import { countryNameKey } from "@/lib/location/country-model";
 
 /**
  * Onboarding `country_missing`: the person typed the country into the open
@@ -175,4 +177,25 @@ describe("focusLeftList — Tab out of the open list applies the typed words", (
   function en() {
     return countryOptionsForLocale("en");
   }
+});
+
+describe("the typed words are folded exactly as the country search folds them", () => {
+  it("\"Cote d'Ivoire\" (straight apostrophe, no accent) is kept on a tap away", () => {
+    const en = countryOptionsForLocale("en");
+    const civ = en.find((o) => o.value === "CI");
+    expect(civ).toBeDefined();
+    expect(filterCountryOptions(en, "Cote d'Ivoire").map((o) => o.value)).toContain("CI");
+    expect(typedChoice(en, "Cote d'Ivoire", filterCountryOptions)?.value).toBe("CI");
+    expect(typedChoice(en, "cote d ivoire", filterCountryOptions)?.value).toBe("CI");
+    expect(valueAfterTypedFilter(en, "Cote d'Ivoire", "", filterCountryOptions)).toBe("CI");
+  });
+
+  it("foldLabel equals the country search's fold for every country label", () => {
+    for (const locale of ["en", "lt", "de", "fr", "pl"]) {
+      for (const o of countryOptionsForLocale(locale)) {
+        expect(foldLabel(o.label)).toBe(countryNameKey(o.label));
+      }
+    }
+    expect(foldLabel(" Guinea-Bissau ")).toBe(countryNameKey(" Guinea-Bissau "));
+  });
 });

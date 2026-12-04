@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/lib/i18n/navigation";
@@ -8,10 +8,10 @@ import { createClient } from "@/lib/supabase/client";
 import { forgotPasswordOutcome, mapAuthError } from "@/lib/auth-errors";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 import { RESEND_COOLDOWN_SECONDS } from "@/lib/auth/email-confirm";
+import { ResendWaitAnnouncer } from "@/components/app/resend-wait-announcer";
 import {
   awaitRecentSend,
   clearPendingSend,
-  forgetSend,
   markPendingSend,
   rememberSend,
   shouldRememberRecovery,
@@ -31,6 +31,9 @@ export function ForgotPasswordForm() {
   const tSignup = useTranslations("auth.signup");
   const locale = useLocale();
   const [email, setEmail] = useState("");
+  // The address the sent screen is about: captured at submit, so "send
+  // again" goes to exactly the address the first link went to.
+  const [sentTo, setSentTo] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
   // The sent screen says when another link can be requested; once the wait is
@@ -42,11 +45,19 @@ export function ForgotPasswordForm() {
     const id = window.setTimeout(() => setCooldown((s) => s - 1), 1000);
     return () => window.clearTimeout(id);
   }, [cooldown]);
+  // Aborted when the form unmounts: a submit still waiting on another tab's
+  // request then makes no auth call for a form that is gone.
+  const lifeRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const life = new AbortController();
+    lifeRef.current = life;
+    return () => life.abort();
+  }, []);
 
   /** Every "sent" screen remembers the send identically, so the next submit
    *  behaves the same whether or not the address has an account. */
-  function showSent(outcome: { kind: "sent" }) {
-    if (shouldRememberRecovery(outcome)) rememberSend("recovery", email, RESEND_COOLDOWN_SECONDS);
+  function showSent(address: string, outcome: { kind: "sent" }) {
+    if (shouldRememberRecovery(outcome)) rememberSend("recovery", address, RESEND_COOLDOWN_SECONDS);
     setCooldown(RESEND_COOLDOWN_SECONDS);
     setStatus("sent");
   }
@@ -58,42 +69,60 @@ export function ForgotPasswordForm() {
       setError(t("error_email"));
       return;
     }
+    const address = email.trim();
+    setSentTo(address);
     setStatus("sending");
     // A link for this address was sent from this browser moments ago: asking
     // again would replace the verifier that link needs here
     // (lib/auth/mail-link-guard.ts). Another tab's request still in flight is
-    // not a send: wait for its outcome, and send our own if it failed.
-    const recentWait = await awaitRecentSend("recovery", email, RESEND_COOLDOWN_SECONDS);
-    if (recentWait > 0) {
-      setCooldown(recentWait);
+    // not a send: wait for its outcome, and send our own if it failed. An
+    // earlier request that never reported back (a reload aborted it) may have
+    // mailed a link: the sent screen offers "send again" instead of sending.
+    const recent = await awaitRecentSend("recovery", address, RESEND_COOLDOWN_SECONDS, {
+      signal: lifeRef.current?.signal,
+    });
+    if (recent.kind === "aborted") return;
+    if (recent.kind === "sent" || recent.kind === "unresolved") {
+      setCooldown(recent.kind === "sent" ? recent.secondsLeft : 0);
       setStatus("sent");
       return;
     }
-    await send();
+    await send(address);
   }
 
   /** "Send again" on the sent screen, offered only once the wait is over: the
    *  person asked for a new link explicitly (the first may have been opened on
-   *  another device), so no stored record holds it back. */
+   *  another device). It goes to the address the screen is about. Only a send
+   *  another tab made in the meantime holds it back: its link would lose the
+   *  verifier it needs, so that tab's wait is shown instead. */
   async function sendAgain() {
-    forgetSend("recovery");
+    const address = sentTo;
     setStatus("sending");
-    await send();
+    const recent = await awaitRecentSend("recovery", address, RESEND_COOLDOWN_SECONDS, {
+      signal: lifeRef.current?.signal,
+    });
+    if (recent.kind === "aborted") return;
+    if (recent.kind === "sent") {
+      setCooldown(recent.secondsLeft);
+      setStatus("sent");
+      return;
+    }
+    await send(address);
   }
 
-  async function send() {
+  async function send(address: string) {
     // Written BEFORE the call, so a submit in another tab meanwhile waits for
     // this outcome; removed again below when the call fails.
-    const pendingAt = markPendingSend("recovery", email, RESEND_COOLDOWN_SECONDS);
+    const pendingAt = markPendingSend("recovery", address, RESEND_COOLDOWN_SECONDS);
     try {
       const supabase = createClient();
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
-      const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      const { error: err } = await supabase.auth.resetPasswordForEmail(address, {
         redirectTo: `${origin}/${locale}/auth/reset-password`,
       });
       if (err) throw err;
-      showSent({ kind: "sent" });
+      showSent(address, { kind: "sent" });
     } catch (e) {
       console.error("[forgot-password] resetPasswordForEmail failed:", e);
       // Every rate limit shows the same screen as a send: the project-wide
@@ -101,10 +130,10 @@ export function ForgotPasswordForm() {
       // would say whether an address has an account (lib/auth-errors.ts).
       const outcome = forgotPasswordOutcome(mapAuthError(e));
       if (outcome.kind === "sent") {
-        showSent(outcome);
+        showSent(address, outcome);
         return;
       }
-      clearPendingSend("recovery", email, pendingAt);
+      clearPendingSend("recovery", address, pendingAt);
       setStatus("idle");
       setCooldown(0);
       setError(outcome.key === "invalidEmail" ? tErr("invalidEmail") : t("error_generic"));
@@ -121,10 +150,15 @@ export function ForgotPasswordForm() {
           {t("success_title")}
         </h2>
         <p className="mt-3 text-sm text-text-secondary">
-          {t("success_body", { email: email.trim() })}
+          {t("success_body", { email: sentTo })}
         </p>
+        <ResendWaitAnnouncer
+          cooldown={cooldown}
+          waitText={(seconds) => tSignup("resend_wait", { seconds })}
+          readyText={tSignup("resend_label")}
+        />
         {cooldown > 0 ? (
-          <p className="mt-2 text-xs text-text-muted" aria-live="polite">
+          <p className="mt-2 text-xs text-text-muted" aria-hidden="true">
             {tSignup("resend_wait", { seconds: cooldown })}
           </p>
         ) : (
