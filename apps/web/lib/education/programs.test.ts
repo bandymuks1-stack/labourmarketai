@@ -132,4 +132,18 @@ describe("open join requests for the institution's brief (J-12 attention)", () =
     expect(fn).toContain('rpc("is_education_cohort_internal_decider_v1"');
     expect(fn).toMatch(/deciderRes\.data !== true\) return null/);
   });
+
+  it("the count reads exactly the programmes and cohorts the page shows (shared queries, same order and limits)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(__dirname, "programs.ts"), "utf8");
+    const page = src.slice(src.indexOf("export async function readInstitutionPrograms"), src.indexOf("export async function countOpenCohortJoinRequests"));
+    const fn = src.slice(src.indexOf("export async function countOpenCohortJoinRequests"));
+    for (const body of [page, fn]) {
+      expect(body).toContain("readActivePrograms(");
+      expect(body).toContain("readCohorts(supabase, programIds)");
+      expect(body).not.toContain('.from("education_programs")');
+      expect(body).not.toContain('.from("education_cohorts")');
+    }
+  });
 });

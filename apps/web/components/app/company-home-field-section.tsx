@@ -33,6 +33,7 @@ import {
   COMPANY_OFFERS_HREF,
   COMPANY_OFFER_INTAKE_HREF,
   attentionChipHref,
+  attentionChipInPageAnchor,
   deriveHomeOffers,
   deriveNeedFit,
   deriveOutlookGaps,
@@ -1001,8 +1002,9 @@ export async function CompanyHomeFieldSection({
                 {field.attention.chips.map((chip) => {
                   const href = attentionChipHref(chip.id);
                   if (!href) return null;
-                  return href.includes("#") ? (
-                    <a key={chip.id} href={href.replace(/^\/dashboard\/company/, "")} className={ACTION_LINK}>
+                  const anchor = attentionChipInPageAnchor(href);
+                  return anchor ? (
+                    <a key={chip.id} href={anchor} className={ACTION_LINK}>
                       {chip.label}
                     </a>
                   ) : (

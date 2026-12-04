@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ProjectStage } from "@/lib/projects/stages-model";
 import {
   attentionChipHref,
+  attentionChipInPageAnchor,
   deriveStageTimeline,
   selectOpenNeeds,
   unpackRiskSignals,
@@ -173,5 +174,16 @@ describe("attentionChipHref — every chip leads to a page, or is not shown", ()
   });
   it("an unknown chat-answer chip yields null (the line stays, the shortcut does not)", () => {
     expect(attentionChipHref("something-else")).toBeNull();
+  });
+  it("only a section of the company home itself becomes a bare in-page anchor", () => {
+    expect(attentionChipInPageAnchor("/dashboard/company#company-home-attention-title")).toBe(
+      "#company-home-attention-title",
+    );
+    // a hash on another page keeps its whole path (the join-request chip, the agency chip)
+    expect(
+      attentionChipInPageAnchor("/dashboard/company/education?view=programs#institution-programs-title"),
+    ).toBeNull();
+    expect(attentionChipInPageAnchor("/dashboard/company/partners#company-agency")).toBeNull();
+    expect(attentionChipInPageAnchor("/dashboard/inbox")).toBeNull();
   });
 });
