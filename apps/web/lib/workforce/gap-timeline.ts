@@ -104,8 +104,11 @@ function effectiveEnd(start: string, end: string | null): string {
 export function provenShortfall(g: {
   readonly shortfall: number;
   readonly unknownWorkerIds: readonly string[];
+  /** Slots the unknown workers can fill at most, each counted once across
+   *  concurrent requirements (the potential matching) — when present. */
+  readonly unknownCoverable?: number;
 }): number {
-  return Math.max(0, g.shortfall - g.unknownWorkerIds.length);
+  return Math.max(0, g.shortfall - (g.unknownCoverable ?? g.unknownWorkerIds.length));
 }
 
 /** A requirement's largest PROVEN shortage over the dimensions that can stop

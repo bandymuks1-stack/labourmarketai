@@ -6,6 +6,8 @@ import type {
 } from "@/lib/workforce/future-work-model";
 import {
   assessCapacity,
+  matchConcurrentSlots,
+  type RequirementCapacity,
   type WorkerCapacityInput,
   type WorkforceSupply,
 } from "@/lib/workforce/capacity-model";
@@ -14,6 +16,7 @@ import {
   CRITICAL_SHORTFALL_RATIO,
   buildGapTimeline,
   recommendActions,
+  requirementProvenShortfall,
 } from "@/lib/workforce/gap-timeline";
 
 /* ------------------------------------------------------------------ */
@@ -670,14 +673,17 @@ describe("review round 5: one worker per slot, every proven shortage counts", ()
     expect(apart.totalHeadcountShortfall).toBe(0);
   });
 
-  it("a proven certificate shortage with a full crew still dates the risk and is critical", () => {
+  it("a proven certificate shortage still dates the risk and is critical", () => {
     const entries = [entry()];
     const assessment = assessCapacity(
       [requirement({ headcount: 1, certificates: ["SCC certificate"] })],
       supply({ workers: [worker({ certificates: [] })] }),
       { entries },
     );
-    expect(assessment.requirements[0].headcountGap.shortfall).toBe(0);
+    // The certificate is per-slot mandatory (`slotQualification`): a worker
+    // without it fills no slot, so the headcount is short as well.
+    expect(assessment.requirements[0].headcountGap.shortfall).toBe(1);
+    expect(assessment.requirements[0].certificateGaps[0].shortfall).toBe(1);
     const timeline = buildGapTimeline(entries, assessment);
     expect(timeline.riskDate).toBe("2026-08-05");
     expect(timeline.buckets[0].riskLevel).toBe("critical");
@@ -756,5 +762,109 @@ describe("review round 5: one worker per slot, every proven shortage counts", ()
     const rc = assessment.requirements[0];
     expect(rc.busyMatchedWorkerIds).toEqual([]);
     expect(recommendActions(assessment).some((a) => a.type === "transfer_from_project")).toBe(false);
+  });
+});
+
+describe("review round 6: a maximum matching per concurrency group", () => {
+  const e = entry();
+  const line = (id: string, over?: Partial<WorkforceRequirement>) =>
+    requirement({ id, headcount: 1, certificates: [], languages: [], skills: [], ...over });
+  const proven = (r: RequirementCapacity) => requirementProvenShortfall(r);
+
+  it("A={1,3}, B={2,3}, C={1,2} is fully covered (the greedy order no longer invents a gap)", () => {
+    const a = line("A", { professionSlug: "p-a" });
+    const b = line("B", { professionSlug: "p-b" });
+    const c = line("C", { professionSlug: "p-c" });
+    const w = (id: string, professions: string[]) =>
+      worker({ workerId: id, professions, skills: [] });
+    const assessment = assessCapacity(
+      [a, b, c],
+      supply({ workers: [w("1", ["p-a", "p-c"]), w("2", ["p-b", "p-c"]), w("3", ["p-a", "p-b"])] }),
+      { entries: [e] },
+    );
+    expect(assessment.totalHeadcountShortfall).toBe(0);
+    expect(recommendActions(assessment).some((x) => x.type === "create_position")).toBe(false);
+  });
+
+  it("a certified worker goes to the line that needs the certificate", () => {
+    const certLine = line("cert", { certificates: ["SCC certificate"], status: "confirmed" });
+    const plain = line("plain", { status: "confirmed" });
+    const assessment = assessCapacity(
+      [plain, certLine],
+      supply({
+        workers: [
+          worker({ workerId: "certified", certificates: ["SCC certificate"] }),
+          worker({ workerId: "plain-worker", certificates: [] }),
+        ],
+      }),
+      { entries: [e] },
+    );
+    expect(assessment.totalHeadcountShortfall).toBe(0);
+    const byId = new Map(assessment.requirements.map((r) => [r.requirementId, r]));
+    expect(byId.get("cert")!.matchedWorkerIds).toEqual(["certified"]);
+    expect(byId.get("cert")!.certificateGaps[0].shortfall).toBe(0);
+    expect(byId.get("plain")!.matchedWorkerIds).toEqual(["plain-worker"]);
+  });
+
+  it("supervisor + crew: the headcount and the supervisor gap read one predicate", () => {
+    const crew = line("crew", { headcount: 2 });
+    const sup = line("sup", { kind: "supervisor", professionSlug: "foreman" });
+    const assessment = assessCapacity(
+      [crew, sup],
+      supply({
+        workers: [
+          worker({ workerId: "c1" }),
+          worker({ workerId: "c2" }),
+          // Supervises by skill only — not the foreman profession.
+          worker({ workerId: "s1", professions: [], skills: ["site-supervision"] }),
+        ],
+      }),
+      { entries: [e] },
+    );
+    expect(assessment.totalHeadcountShortfall).toBe(0);
+    const s = assessment.requirements.find((r) => r.requirementId === "sup")!;
+    expect(s.matchedWorkerIds).toEqual(["s1"]);
+    expect(s.supervisorGap!.matchedWorkerIds).toEqual(s.headcountGap.matchedWorkerIds);
+    expect(s.supervisorGap!.shortfall).toBe(s.headcountGap.shortfall);
+  });
+
+  it("one unknown worker and two concurrent one-person crews → one proven shortfall", () => {
+    const assessment = assessCapacity(
+      [line("x"), line("y")],
+      supply({ workers: [worker({ workerId: "u", availabilityStatus: null })] }),
+      { entries: [e] },
+    );
+    const total = assessment.requirements.reduce((n, r) => n + proven(r), 0);
+    expect(total).toBe(1);
+    const timeline = buildGapTimeline([e], assessment);
+    expect(timeline.riskDate).not.toBeNull();
+  });
+
+  it("a confirmed line keeps its only worker over a suggested line", () => {
+    const assessment = assessCapacity(
+      // The suggested line is a supervisor line, which would otherwise go first.
+      [
+        line("confirmed-crew", { status: "confirmed", professionSlug: "foreman" }),
+        line("suggested-sup", { kind: "supervisor", professionSlug: "foreman" }),
+      ],
+      supply({ workers: [worker({ workerId: "only", professions: ["foreman"] })] }),
+      { entries: [e] },
+    );
+    const byId = new Map(assessment.requirements.map((r) => [r.requirementId, r]));
+    expect(byId.get("confirmed-crew")!.matchedWorkerIds).toEqual(["only"]);
+    expect(byId.get("confirmed-crew")!.headcountGap.shortfall).toBe(0);
+    expect(byId.get("suggested-sup")!.headcountGap.shortfall).toBe(1);
+    expect(recommendActions(assessment).some((x) => x.type === "create_position")).toBe(false);
+  });
+
+  it("matchConcurrentSlots: potential never drops below proven per requirement", () => {
+    const m = matchConcurrentSlots([
+      { requirementId: "r1", kind: "crew", status: "confirmed", headcount: 2, start: null, end: null, proven: ["a"], unknown: ["b", "c"] },
+      { requirementId: "r2", kind: "crew", status: "suggested", headcount: 1, start: null, end: null, proven: ["b"], unknown: ["a"] },
+    ]);
+    expect(m.proven.get("r1")).toEqual(["a"]);
+    expect(m.proven.get("r2")).toEqual(["b"]);
+    expect(m.potential.get("r1")!.length).toBe(2);
+    expect(m.potential.get("r2")!.length).toBe(1);
   });
 });
