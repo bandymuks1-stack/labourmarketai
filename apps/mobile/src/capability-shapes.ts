@@ -541,8 +541,12 @@ export type WorkerProjectsData =
       readonly kind: "ok";
       readonly projects: readonly WorkerProject[];
       readonly activeCount: number;
+      /** Every project, active and ended. Absent from an older server. */
+      readonly totalCount?: number;
     }
   | { readonly kind: "empty" };
+
+export { projectsCapped } from "./projects-capped";
 
 // ── offers: proposals and invitations addressed to me ─────────────────────
 // booking.list and invitations.list are the web pages' own reads; the answer
@@ -559,6 +563,10 @@ export type BookingOffer = {
   readonly note: string | null;
   readonly proposerName: string | null;
   readonly responseDeadlineDate: string | null;
+  /** The ACCEPTED dates this open proposal replaced: set only while the
+   *  worker is asked again after the company changed an accepted booking
+   *  (lib/booking BookingRow.changedFrom). Absent from an older server. */
+  readonly changedFrom?: { readonly startDate: string | null; readonly expectedEndDate: string | null } | null;
 };
 
 export type BookingListData = {
@@ -836,5 +844,5 @@ export type MyAbsencesData =
   | { readonly applied: false }
   | { readonly applied: true; readonly workerId: string | null; readonly absences: readonly WorkerAbsence[] };
 export type ManagerAbsencesData =
-  | { readonly applied: false }
+  | { readonly applied: false; readonly readFailed?: true }
   | { readonly applied: true; readonly pending: readonly WorkerAbsence[] };

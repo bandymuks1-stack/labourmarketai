@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { listMyOrganizationEvidence } from "@/lib/organization-evidence/import-core";
+import { listMyOrganizationEvidence, listSubjectRosterLinks } from "@/lib/organization-evidence/import-core";
 
 /**
  * INTEGRITY DOORS v1 (20261003151300) - four database-level doors that let an
@@ -251,5 +251,16 @@ describe("listMyOrganizationEvidence: only worker_confirmed makes history the pe
     const inCall = calls.find((c) => c.method === "organization_evidence_records.in");
     // either no record query is made, or it is made for an empty set
     if (inCall) expect(inCall.args[1]).toEqual([]);
+  });
+
+  it("a history offer only reads the named link for its recipient", async () => {
+    const id = "a0000000-0000-4000-8000-000000000001";
+    const { client, calls } = recordingClient([row(id, "link_proposed", "manager_offer")]);
+    const caller = { supabase: client as never, userId: "recipient", locale: "en" };
+    expect((await listSubjectRosterLinks(caller, id)).kind).toBe("ok");
+    expect(calls).toContainEqual({ method: "organization_people.eq", args: ["linked_profile_id", "recipient"] });
+    expect(calls).toContainEqual({ method: "organization_people.eq", args: ["id", id] });
+    expect(calls).toContainEqual({ method: "organization_people.limit", args: [1] });
+    expect(calls.some((c) => c.method.startsWith("organization_evidence_records."))).toBe(false);
   });
 });

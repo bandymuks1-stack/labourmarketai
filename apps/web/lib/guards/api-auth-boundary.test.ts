@@ -82,6 +82,10 @@ const CLASSIFICATION: Record<
     class: "cookie-only",
     why: "Billing safety v1: the superadmin's READ-ONLY reconciliation report (local billing tables vs the provider's view). Operator surface for a browser session; it takes no input, writes nothing and never charges — a non-browser caller has no product reason to read an anomaly report.",
   },
+  "cron/timesheet-reports/route.ts": {
+    class: "public",
+    why: "Machine transport only: existing VPS cron, CRON_SECRET authentication, nginx blocks external cron requests. Bounded self-opted-in schedules; stored actor only, existing approval and consent checks; counts only. No user bearer or cookie identity.",
+  },
   "cron/billing-recovery/route.ts": {
     class: "public",
     why: "Delivered by the VPS cron bundle (ops/vps/labourmarket.cron) once payments are on — absent from it while they are off; identity is the CRON_SECRET machine secret (lib/api/cron-auth.ts), not a user - 401 while unset, so never an open trigger. It only READS Stripe and applies through the canonical subscription-apply primitive; it never creates, changes, cancels or refunds a payment. Answers counts and a reason code only, no ids.",
@@ -150,6 +154,10 @@ const CLASSIFICATION: Record<
     class: "shared",
     why: "The representative canonical READ and WRITE. Authority stays with ownsWorker + RLS.",
   },
+  "communication/attachments/[attachmentId]/route.ts": {
+    class: "shared",
+    why: "The one door to a chat attachment's bytes (#3878 owner condition: a removed participant loses access). Access is decided per request by the attachment row's RLS under the caller's own client and the bytes are streamed with no-store, because a storage URL the CDN has cached outlives a removal. A bearer client reads the same files the web thread shows, no more.",
+  },
   "documents/file/[fileId]/route.ts": {
     class: "shared",
     why: "The one document download door, and the most authorization-heavy read in app/api — which is exactly why it is worth proving over the new transport rather than avoiding.",
@@ -157,6 +165,10 @@ const CLASSIFICATION: Record<
   "referrals/external/v1/route.ts": {
     class: "public",
     why: "The approved-partner referral door (universal invitation/referral network v1). Identity is the SOURCE'S OWN machine secret (lib/api/external-referral-auth.ts, one secret per registered source, constant-time compared, refused while unset) — not a user — so there is no cookie path and no bearer-user path. It stores exactly one canonical invitation per (source, reference) through a service_role-only SECURITY DEFINER function that re-checks consent and idempotency itself, and answers with the invitation id and a one-time link; it never reads or returns any existing worker.",
+  },
+  "demand/just-saved/route.ts": {
+    class: "cookie-only",
+    why: "The need form's own question after its submit answer was lost (production run 45241051644): was this exact need just saved? A same-origin fetch from the signed-in page, read-only, own rows under RLS and the employer workspace gate, answering an id or null. An assistant over /api/mcp gets the submit's answer directly and has nothing to recover.",
   },
   "mcp/route.ts": {
     class: "shared",

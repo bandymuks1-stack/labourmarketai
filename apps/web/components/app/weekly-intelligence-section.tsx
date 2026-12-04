@@ -8,6 +8,8 @@ import type {
 } from "@/lib/worker/weekly-intelligence-model";
 import { buildWorkTypeLabelMap } from "@/lib/taxonomy/work-categories";
 import { createUtcFormatter } from "@/lib/time/display";
+import type { WeeklyReceiptBounds } from "@/lib/worker/weekly-intelligence";
+import { PageTitle } from "@/components/app/premium/page-title";
 
 /**
  * WEEKLY PERSONAL INTELLIGENCE — the render half (value train 2+, wagon C-r1).
@@ -26,16 +28,25 @@ import { createUtcFormatter } from "@/lib/time/display";
 export async function WeeklyIntelligenceSection({
   intel,
   locale,
+  journalReceipt,
+  pageTitle = false,
 }: {
   intel: WeeklyPersonalIntelligence;
   locale: string;
+  journalReceipt?: WeeklyReceiptBounds;
+  pageTitle?: boolean;
 }) {
-  if (!intel.journal.available && !intel.opportunities.available) return null;
+  if (!intel.journal.available && (journalReceipt || !intel.opportunities.available)) return null;
 
   const t = await getTranslations("opportunities");
   const tSkill = await getTranslations("skillNames");
+  const tReport = journalReceipt ? await getTranslations("reports.worker") : null;
   const workLabels = buildWorkTypeLabelMap(locale);
-  const dateFmt = createUtcFormatter(locale, { dateStyle: "medium" });
+  const dateFmt = createUtcFormatter(locale, journalReceipt
+    ? { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }
+    : { dateStyle: "medium" });
+  const start = journalReceipt?.gteIso ?? intel.window.startIso;
+  const end = journalReceipt?.ltIso ?? intel.window.endIso;
   const skillLabel = (slug: string) => (tSkill.has(slug) ? tSkill(slug) : slug);
   const roleLabel = (slug: string | null) =>
     (slug && workLabels[slug]) || t("fieldRoleUnknown");
@@ -109,15 +120,26 @@ export async function WeeklyIntelligenceSection({
       data-testid="opportunities-weekly"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-base font-semibold text-text-primary">
-          {t("weekly.title")}
-        </h2>
+        {pageTitle ? <PageTitle>{t("weekly.title")}</PageTitle> : (
+          <h2 className="font-display text-base font-semibold text-text-primary">{t("weekly.title")}</h2>
+        )}
         {/* Locale-formatted date range — punctuation only, no i18n key. */}
         <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-          {dateFmt(intel.window.startIso) ?? intel.window.startIso} –{" "}
-          {dateFmt(intel.window.endIso) ?? intel.window.endIso}
+          {dateFmt(start) ?? start} – {dateFmt(end) ?? end}{journalReceipt ? " UTC" : ""}
         </span>
       </div>
+      {tReport ? (
+        <>
+          <dl className="grid grid-cols-2 gap-2 text-sm text-text-secondary" data-testid="historical-journal-counts">
+            <div><dt>{tReport("activity.entries")}</dt><dd>{intel.journal.entryCount}</dd></div>
+            <div><dt>{tReport("evidence.confirmations")}</dt><dd>{intel.journal.confirmedCount}</dd></div>
+          </dl>
+          <Link href={`/${locale}/dashboard/journal`} prefetch={false}
+            className="inline-flex min-h-11 self-start items-center text-sm font-medium text-brand-blue hover:underline">
+            {tReport("activity.link")}
+          </Link>
+        </>
+      ) : (
       <ul className="flex flex-col gap-1.5">
         {intel.signals.map((signal) => (
           <li
@@ -129,6 +151,7 @@ export async function WeeklyIntelligenceSection({
           </li>
         ))}
       </ul>
+      )}
     </section>
   );
 }

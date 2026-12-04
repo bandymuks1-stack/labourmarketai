@@ -1,5 +1,7 @@
 import "server-only";
 
+import { documentNoticeHref } from "@/lib/documents/document-notice-target";
+
 /**
  * DURABLE NOTIFICATION EVENTS — the write model behind "this happened to you".
  *
@@ -30,6 +32,8 @@ import "server-only";
  *     preview without leaking what the parties wrote to each other.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { workflowApprovalsHref } from "@/lib/approvals/approvals-model";
+import { historicalJournalReviewHref, journalRecordHref } from "@/lib/journal/journal-record-selection";
 
 type DbClient = Pick<SupabaseClient, "from">;
 
@@ -131,7 +135,17 @@ export type NotificationEventType =
   // work history (a roster person) to the recipient's account. Only the
   // recipient can accept or refuse; the offer otherwise waited, unseen, on
   // their profile page. Carries no name, no hours — only that an offer waits.
-  | "history_link_offered";
+  | "history_link_offered"
+  // v12 (20261111230000): B2B offers. A team (brigade) offered itself to a
+  // company need, or an agency proposed a candidate: the DEMAND OWNER hears
+  // it. The answer goes back to the person who offered. Both directions were
+  // silent — the company found offers only by opening the page, and the
+  // supplier never learned the answer. metadata.decision (accepted /
+  // declined) names the answer; the note never leaves the offer row.
+  | "team_offer_received"
+  | "team_offer_answered"
+  | "candidate_offer_received"
+  | "candidate_offer_answered";
 
 export type NotificationEntityType =
   | "booking_request"
@@ -168,7 +182,14 @@ export type NotificationEntityType =
   // v10: the reviewed journal entry — resolves to the worker's journal.
   | "journal_entry"
   // v11: one roster person an organization offered to link to the recipient.
-  | "organization_person";
+  | "organization_person"
+  // v12: one offer, seen from the demand owner's side (received) and from the
+  // supplier's side (the answer) — two entity types because the destination
+  // differs, the demand_interest_signal / _response precedent.
+  | "team_demand_offer"
+  | "team_demand_offer_response"
+  | "agency_candidate_offer"
+  | "agency_candidate_offer_response";
 
 /**
  * The canonical RUNTIME list of the code-side event types — the union above,
@@ -205,6 +226,10 @@ export const NOTIFICATION_EVENT_TYPES = [
   "message_received",
   "journal_review_decided",
   "history_link_offered",
+  "team_offer_received",
+  "team_offer_answered",
+  "candidate_offer_received",
+  "candidate_offer_answered",
 ] as const satisfies readonly NotificationEventType[];
 
 /** Compile-time exhaustiveness: a union member missing from the runtime list
@@ -244,10 +269,8 @@ export const NOTIFICATION_ENTITY_HREF: Record<NotificationEntityType, string> = 
   booking_request: "/dashboard/bookings",
   worker_absence: "/dashboard/absences",
   engagement: "/dashboard/bookings",
-  // The approvals area lives ON the network page (constitution: expanded
-  // inside an existing surface, the reports?journalWindow precedent — no new
-  // route). The section anchor is #approvals; the stored href stays the
-  // route, which is what the route-existence guard pins.
+  // The approvals area lives on the existing network route. The resolver
+  // opens that area even when an older event has no usable instance ID.
   workflow_instance: "/dashboard/network",
   // The documents page is where all three document entities live: the
   // worker inventory, the org register and the acknowledgement inbox.
@@ -269,10 +292,7 @@ export const NOTIFICATION_ENTITY_HREF: Record<NotificationEntityType, string> = 
   // recomputed live on the opportunities board — the digest row is only the
   // pointer to them (§19: no persisted fit values).
   weekly_digest: "/dashboard/opportunities",
-  // v7: the saved search's answer is the board with its criteria applied.
-  // The href is the plain route — the criteria are the worker's to re-apply
-  // from their own saved list, and putting them in a stored href would
-  // persist the question in a second place.
+  // Saved searches resolve from the worker's own stored question.
   saved_search: "/dashboard/opportunities",
   // v8: the sent-invitations list on the network page is where an inviter
   // already sees each invitation's state (opened / joined / accepted).
@@ -289,9 +309,18 @@ export const NOTIFICATION_ENTITY_HREF: Record<NotificationEntityType, string> = 
   // v11: the profile page renders every pending roster-link offer at its TOP
   // (RosterLinkOffers), with accept / refuse — the decision the row is about.
   organization_person: "/dashboard/profile",
+  // v12: scouting renders both the team offers received on a need
+  // (TeamOffersReceived) and the agency candidates waiting for a decision.
+  team_demand_offer: "/dashboard/company/scouting",
+  agency_candidate_offer: "/dashboard/company/scouting",
+  // v12: the team's own offers and their state live on the people page
+  // (TeamDemandOfferForm); an agency's candidate offers on partners
+  // (AgencyBridgeSection).
+  team_demand_offer_response: "/dashboard/company/people",
+  agency_candidate_offer_response: "/dashboard/company/partners",
 };
 
-const VACANCY_ID_RE =
+const ENTITY_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The canonical surface for a stored event, or undefined for an unknown
@@ -300,26 +329,56 @@ const VACANCY_ID_RE =
 export function notificationEventHref(
   entityType: string,
   metadata?: NotificationEventMetadata,
+  entityId?: string,
+  eventType?: string,
 ): string | undefined {
-  // A profile-completion digest lands where the person can actually become
-  // matchable (the profile: describe your work → confirm the suggestions),
-  // not on the board that would only say it knows too little.
-  if (entityType === "weekly_digest" && metadata?.focus === "profile_completion") {
-    return "/dashboard/profile";
+  const id = typeof entityId === "string" && ENTITY_ID_RE.test(entityId) ? entityId.toLowerCase() : undefined;
+  if (entityType === "document_acknowledgement" || entityType === "worker_document" || entityType === "org_document") {
+    return documentNoticeHref(entityType, id);
   }
-  // A JOURNAL digest (the cron sweep, which only knows the person logged
-  // work this week) lands on the journal it speaks of — not on the board,
-  // which the bell text never promised. Found while tracing the retention
-  // loop (acquisition loop P0, 2026-09-20).
-  if (entityType === "weekly_digest" && metadata?.focus === "journal") {
-    return "/dashboard/journal";
+  if (id && entityType === "booking_request") return `/dashboard/bookings?booking=${id}`;
+  if (entityType === "engagement" && id) {
+    if (eventType === "engagement_created") return `/dashboard/bookings?booking=${id}`;
+    if (eventType === "engagement_ended") return `/dashboard/network?engagement=${id}`;
+  }
+  if (id && entityType === "worker_absence") return `/dashboard/absences?absence=${id}`;
+  if (entityType === "invitation") return `/dashboard/network?sentInvitation=${id ?? "unavailable"}`;
+  if (entityType === "organization_person") return `/dashboard/profile?historyOffer=${id ?? "unavailable"}`;
+  if (entityType === "work_task") {
+    return id ? `/dashboard/tasks?task=${id}#task-${id}` : NOTIFICATION_ENTITY_HREF.work_task;
+  }
+  if (entityType === "workflow_instance") {
+    return workflowApprovalsHref(entityId);
+  }
+  if (entityType === "saved_search") {
+    const searchId = metadata?.savedSearchId;
+    const query = typeof searchId === "string" && ENTITY_ID_RE.test(searchId)
+      ? `savedSearch=${searchId.toLowerCase()}`
+      : `savedSearchNotice=${id ?? "unavailable"}`;
+    return `${NOTIFICATION_ENTITY_HREF.saved_search}?${query}#saved-search-results`;
+  }
+  if (entityType === "journal_entry") {
+    if (metadata?.journalEntryId && ENTITY_ID_RE.test(metadata.journalEntryId)) {
+      return journalRecordHref(metadata.journalEntryId.toLowerCase());
+    }
+    // Historical entity IDs are one-way review hashes. The worker's Journal
+    // can try to resolve them only within their own authorized records.
+    return historicalJournalReviewHref(
+      id,
+      JOURNAL_REVIEW_DECISIONS.find((decision) => decision === metadata?.decision),
+    );
+  }
+  if (entityType === "weekly_digest") {
+    if (metadata?.focus === "profile_completion") return "/dashboard/profile?tab=edit#profile-edit";
+    if (metadata?.focus === "journal") return `/dashboard/opportunities?weeklyJournal=${id ?? "unavailable"}`;
+    if (!metadata?.focus && id) return "/dashboard/opportunities?view=weekly";
   }
   // A job alert opens THE JOB it is about, not a list: the click lands on the
   // real ad, where the worker can read it and take the next action.
   if (
     entityType === "public_vacancy" &&
     typeof metadata?.vacancyId === "string" &&
-    VACANCY_ID_RE.test(metadata.vacancyId)
+    ENTITY_ID_RE.test(metadata.vacancyId)
   ) {
     return `/jobs/${metadata.vacancyId}`;
   }
@@ -327,9 +386,29 @@ export function notificationEventHref(
   if (
     entityType === "conversation" &&
     typeof metadata?.conversationId === "string" &&
-    VACANCY_ID_RE.test(metadata.conversationId)
+    ENTITY_ID_RE.test(metadata.conversationId)
   ) {
     return `/dashboard/communication/${metadata.conversationId}`;
+  }
+  if (entityType === "demand_interest_signal" || entityType === "demand_interest_response") {
+    const query = new URLSearchParams({ interestNotice: id ?? "unavailable" });
+    if (metadata?.requestId && ENTITY_ID_RE.test(metadata.requestId)) {
+      query.set("request", metadata.requestId.toLowerCase());
+    }
+    const anchor = entityType === "demand_interest_signal" ? "scouting-interest-notice" : "worker-interest-notice";
+    return `${NOTIFICATION_ENTITY_HREF[entityType]}?${query}#${anchor}`;
+  }
+  if (entityType === "team_demand_offer" || entityType === "agency_candidate_offer" ||
+      entityType === "team_demand_offer_response" || entityType === "agency_candidate_offer_response") {
+    const received = entityType === "team_demand_offer" || entityType === "agency_candidate_offer";
+    const params = new URLSearchParams({
+      offerNotice: entityType.startsWith("team_") ? "team" : "candidate",
+    });
+    if (id) params.set("offer", id);
+    if (received && metadata?.requestId && ENTITY_ID_RE.test(metadata.requestId)) {
+      params.set("request", metadata.requestId.toLowerCase());
+    }
+    return `${NOTIFICATION_ENTITY_HREF[entityType]}?${params}`;
   }
   return NOTIFICATION_ENTITY_HREF[entityType as NotificationEntityType];
 }
@@ -349,6 +428,13 @@ export function notificationRenderedType(
     (JOURNAL_REVIEW_DECISIONS as readonly string[]).includes(metadata.decision)
   ) {
     return `event_journal_review_decided_${metadata.decision}`;
+  }
+  if (
+    (eventType === "team_offer_answered" || eventType === "candidate_offer_answered") &&
+    metadata?.decision &&
+    (OFFER_DECISIONS as readonly string[]).includes(metadata.decision)
+  ) {
+    return `event_${eventType}_${metadata.decision}`;
   }
   if (
     eventType === "weekly_digest" &&
@@ -375,6 +461,13 @@ const SAFE_METADATA_KEYS = [
   // v10 message: the thread's own (opaque uuid) id — a link target, never
   // content. Validated as a uuid again when the href is built.
   "conversationId",
+  // v12 offer received: the (opaque uuid) id of the need the offer is for,
+  // a link target only. Validated as a uuid again when the href is built.
+  "requestId",
+  // Opaque journal target for a review notice; the stored event ID dedupes
+  // by review outcome and cannot identify the worker's journal record.
+  "journalEntryId",
+  "savedSearchId",
   // v10 journal review: one of JOURNAL_REVIEW_DECISIONS — which outcome the
   // worker is being told about. Never the reviewer's note.
   "decision",
@@ -382,6 +475,10 @@ const SAFE_METADATA_KEYS = [
 
 /** The three outcomes a journal review can record (the review RPC's own
  *  vocabulary — lib/journal/review-status REVIEW_DECISIONS). */
+/** v12: the two answers an offer can get — rendered as
+ *  `event_<team|candidate>_offer_answered_<decision>`. */
+export const OFFER_DECISIONS = ["accepted", "declined"] as const;
+
 export const JOURNAL_REVIEW_DECISIONS = [
   "approved",
   "rejected",
@@ -433,6 +530,8 @@ export function notificationDedupeKey(
  *  migration), as distinct from broken — the same set seen.ts documents. */
 const FEATURE_ABSENT_CODES = new Set(["42P01", "42883", "PGRST202", "PGRST205"]);
 const UNIQUE_VIOLATION = "23505";
+/** The `notification_events_dedupe` unique constraint: one event per recipient and key. */
+const NOTIFICATION_DEDUPE_CONFLICT = "recipient_profile_id,dedupe_key";
 
 /**
  * `42501 insufficient_privilege`: the store EXISTS but the writer role holds
@@ -478,6 +577,7 @@ function sanitizeMetadata(
   if (!metadata) return out;
   for (const key of SAFE_METADATA_KEYS) {
     const value = metadata[key];
+    if ((key === "journalEntryId" || key === "requestId" || key === "savedSearchId") && (typeof value !== "string" || !ENTITY_ID_RE.test(value))) continue;
     if (typeof value === "string" && value.length > 0) {
       out[key] = value.slice(0, 120);
     }
@@ -497,15 +597,28 @@ export async function emitNotificationEvent(
     return { kind: "write_blocked", code: INSUFFICIENT_PRIVILEGE };
   }
   try {
-    const { error } = await admin.from("notification_events").insert({
-      recipient_profile_id: input.recipientProfileId,
-      event_type: input.eventType,
-      entity_type: input.entityType,
-      entity_id: input.entityId,
-      dedupe_key: notificationDedupeKey(input.eventType, input.entityId),
-      metadata: sanitizeMetadata(input.metadata),
-    } as never);
-    if (!error) return { kind: "written" };
+    // ON CONFLICT DO NOTHING on the dedupe key: a repeated emit of the same fact is the
+    // expected no-op, not an error. A plain insert answered it with 23505 / HTTP 409 and an
+    // ERROR line in the database log on every repeat. The returned row tells the two apart:
+    // one row = written, no row = it already existed.
+    const { data, error } = await admin
+      .from("notification_events")
+      .upsert(
+        {
+          recipient_profile_id: input.recipientProfileId,
+          event_type: input.eventType,
+          entity_type: input.entityType,
+          entity_id: input.entityId,
+          dedupe_key: notificationDedupeKey(input.eventType, input.entityId),
+          metadata: sanitizeMetadata(input.metadata),
+        } as never,
+        { onConflict: NOTIFICATION_DEDUPE_CONFLICT, ignoreDuplicates: true },
+      )
+      .select("id");
+    if (!error) {
+      return Array.isArray(data) && data.length === 0 ? { kind: "duplicate" } : { kind: "written" };
+    }
+    // Not expected with DO NOTHING; kept so a 23505 can never read as a failure.
     if (error.code === UNIQUE_VIOLATION) return { kind: "duplicate" };
     if (error.code && FEATURE_ABSENT_CODES.has(error.code)) {
       return { kind: "feature_unavailable" };

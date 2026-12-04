@@ -22,6 +22,7 @@ import type {
   PortalSessionResult,
   ProviderSubscriptionView,
   RetrieveSubscriptionResult,
+  TaxEvidenceSourcesResult,
 } from "@/lib/billing/provider";
 
 /**
@@ -331,6 +332,37 @@ export function createStripeProvider(): BillingProvider {
         return { ok: true, subscriptions: page.data.map(viewOf) };
       } catch (e) {
         if (isResourceMissing(e)) return { ok: true, subscriptions: [] };
+        return { ok: false, reason: reasonFrom(e) };
+      }
+    },
+
+    // READ-ONLY (Stripe Tax evidence): a webhook payload never carries the
+    // expand-only `total_details.breakdown`, nor the VAT id's verification —
+    // both are read here. Never creates, updates or charges anything.
+    async retrieveTaxEvidenceSources(input): Promise<TaxEvidenceSourcesResult> {
+      try {
+        let session: Record<string, unknown> | null = null;
+        if (input.sessionId) {
+          try {
+            const s = await client().checkout.sessions.retrieve(input.sessionId, {
+              expand: ["total_details.breakdown", "invoice"],
+            });
+            session = s as unknown as Record<string, unknown>;
+          } catch (e) {
+            if (!isResourceMissing(e)) throw e;
+          }
+        }
+        let taxIds: Record<string, unknown>[] | null = null;
+        if (input.customerId) {
+          try {
+            const page = await client().customers.listTaxIds(input.customerId, { limit: 100 });
+            taxIds = page.data as unknown as Record<string, unknown>[];
+          } catch (e) {
+            if (!isResourceMissing(e)) throw e;
+          }
+        }
+        return { ok: true, session, taxIds };
+      } catch (e) {
         return { ok: false, reason: reasonFrom(e) };
       }
     },

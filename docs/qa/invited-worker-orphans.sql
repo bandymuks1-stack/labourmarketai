@@ -4,7 +4,7 @@
 -- Every value must be 0.
 select
   (select count(*) from auth.users where lower(email) in ('qa.invited@labourmarket.ai', 'qa.invited+act1@labourmarket.ai'))                    as synthetic_account,
-  (select count(*) from public.invitations where external_reference in ('QA-SYNTHETIC-invited-mbx1', 'QA-SYNTHETIC-invited-act1'))         as synthetic_invitation,
+  (select count(*) from public.invitations where external_reference in ('QA-SYNTHETIC-invited-mbx1', 'QA-SYNTHETIC-invited-mbx2', 'QA-SYNTHETIC-invited-act1'))         as synthetic_invitation,
   (select count(*) from public.pilot_events e where e.profile_id is not null
       and not exists (select 1 from public.profiles p where p.id = e.profile_id))             as pilot_events_without_profile,
   (select count(*) from public.engagement_contexts c

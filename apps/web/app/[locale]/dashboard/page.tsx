@@ -1,4 +1,10 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { loadOrganizationDoors, ORGANIZATION_DOOR_ROUTES } from "@/lib/company/organization-doors";
+import { OrganizationDoorsServer } from "@/components/app/organization/organization-doors-server";
+import { DashboardAreaDirectory } from "@/components/app/conversation/chat/conversation-header";
+import { selectedDashboardGoal, selectedDashboardMenuGroup } from "@/lib/navigation/dashboard-goal";
+import { loadSignedInGoalGroups, SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
 
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -7,7 +13,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { type Role } from "@/lib/auth/actions";
-import { listMyBookings } from "@/lib/booking/booking-actions";
+import { listMyPendingIncomingBookings } from "@/lib/booking/booking-actions";
 import {
   ConversationChat,
   type PersonalIntroPayload,
@@ -119,6 +125,28 @@ export default async function DashboardHomePage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
 
+  const query = await searchParams;
+  const category = selectedDashboardGoal(query);
+  if (category === "menu") {
+    const menuGroup = selectedDashboardMenuGroup(query.group);
+    const [goalGroups, organization] = await Promise.all([
+      menuGroup === "places" ? undefined : loadSignedInGoalGroups(),
+      loadOrganizationDoors(),
+    ]);
+    return (
+      <DashboardAreaDirectory
+        goalGroups={goalGroups}
+        menuGroup={menuGroup}
+        organizationRoutes={organization.doors.map(id => ORGANIZATION_DOOR_ROUTES[id])}
+      >
+        <OrganizationDoorsServer presentation="menu"
+          className="max-md:!min-h-11 max-md:flex-row max-md:justify-start max-md:px-2 max-md:py-1 max-md:text-left" />
+      </DashboardAreaDirectory>
+    );
+  }
+  if (category === "organization") return <OrganizationDoorsServer presentation="directory" />;
+  if (category) return <SignedInGoalNavigation selectedGoal={category} requestedGroup={query.group} />;
+
   const session = await getSessionProfile();
   // WHICH ROLE OPENS THIS SCREEN (W6 honesty, 2026-09-06). The old null-to-
   // worker fallback swallowed a FAILED profile read: a company owner whose row read timed
@@ -156,6 +184,7 @@ export default async function DashboardHomePage({
         <WorkspaceChip />
         <Link
           href="/dashboard"
+          prefetch={false}
           className="text-sm font-medium text-brand-blue underline-offset-4 hover:underline"
         >
           {tRead("retry")}
@@ -298,7 +327,7 @@ export default async function DashboardHomePage({
   // so no message namespace is added to the client bundle and the internal
   // token never travels to the browser. An unknown `?notice=` yields null and
   // renders nothing, rather than echoing whatever was typed into the URL.
-  const noticeParam = (await searchParams).notice;
+  const noticeParam = query.notice;
   const refusedRole = parseAccessNotice(
     typeof noticeParam === "string" ? noticeParam : null,
   );
@@ -390,14 +419,14 @@ export default async function DashboardHomePage({
         other: tChat("workspaceRelationshipMember"),
       })
     : null;
+  // The first screen NAMES the context and lists nothing (owner order
+  // 2026-11-24, decision 0034): "Here I can help with …" was helper text.
   const workspaceContextLine = !workspaceLabel
     ? null
-    : identity === "company" && workspace.organizationName && phraseKeys.length > 0
-      ? tChat("workspaceIntro", { company: workspaceLabel, list: capabilityList })
-      : tChat("workspaceActingAs", {
-          workspace: workspaceLabel,
-          relationship: relationshipLabel ?? tChat("workspaceRelationshipMember"),
-        });
+    : tChat("workspaceActingAs", {
+        workspace: workspaceLabel,
+        relationship: relationshipLabel ?? tChat("workspaceRelationshipMember"),
+      });
   // THE CONVERSATION'S IDENTITY IS THE ACTIVE WORKSPACE. A switch re-renders
   // this page with new props, but React keeps a client component's state
   // across `router.refresh` — the thread, the opening brief, the pins, the
@@ -417,6 +446,7 @@ export default async function DashboardHomePage({
             ? workspace.organizationId
             : null
         }
+        agency={agencyWorkspace}
       />
     ) : null;
   // The pilot pass pointer leads it — the employer home is where an owner
@@ -461,6 +491,11 @@ export default async function DashboardHomePage({
         // chat's own opening composition (the worker's "now" above the
         // greeting and the composer). One home, one conversation.
         openingContext={workerToday ? <TodayScreen locale={locale as ActiveLocale} /> : companyOpeningContext}
+        openingNavigation={!workerToday && !companyModel ? (
+          <Suspense fallback={<div className="min-h-[13rem]" aria-hidden />}>
+            <SignedInGoalNavigation />
+          </Suspense>
+        ) : undefined}
         openingContextWide={Boolean(workerToday)}
         countryLabels={countryLabels}
         educationWorkspace={educationWorkspace}
@@ -517,10 +552,9 @@ async function loadBookingOffers(
   if (activeRole !== "worker") return { offers: [], labels: null };
   let offers: BookingOffer[] = [];
   try {
-    const [res, tBookings] = await Promise.all([listMyBookings(), getTranslations("bookings")]);
+    const [res, tBookings] = await Promise.all([listMyPendingIncomingBookings(), getTranslations("bookings")]);
     if (res.kind === "ok") {
       offers = res.incoming
-        .filter((b) => b.status === "proposed")
         .slice(0, 5)
         .map((b) => ({
           bookingId: b.id,

@@ -109,7 +109,7 @@ export function ClientAgencyBridgeSection({
       ) : (
         <>
           {/* Pending invites */}
-          <div className="flex flex-col gap-2" data-testid="client-bridge-invites">
+          <div id="pending-connection-invites" className="flex scroll-mt-20 flex-col gap-2" data-testid="client-bridge-invites">
             <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">{labels.invitesHeading}</h3>
             {pend.length === 0 ? (
               <p className="text-xs text-text-muted">{labels.noInvites}</p>
