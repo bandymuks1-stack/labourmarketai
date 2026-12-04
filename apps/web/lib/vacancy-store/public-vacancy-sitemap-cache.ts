@@ -118,17 +118,24 @@ export const readCachedSitemapCursors = unstable_cache(
   { revalidate: TTL_SECONDS, tags: ["jobs-sitemap"] },
 );
 
-export const readCachedSitemapShard = unstable_cache(
-  async (shard: number): Promise<CachedSitemapShard> => {
-    // Read OUTSIDE `serialized`: the cursor walk queues itself, and a nested
-    // queue entry would wait on its own parent.
-    const cursors = await readCachedSitemapCursors();
-    return serialized(() =>
+/** Where one cached shard read starts: a keyset cursor, or OFFSET (v1). */
+type ShardStart =
+  | { readonly mode: "keyset"; readonly after: PublicVacancySitemapCursor | null }
+  | { readonly mode: "offset" };
+
+/**
+ * One shard read, cached per (shard, start). The start is resolved by the
+ * caller, OUTSIDE this cache: Next bypasses cache reads for an
+ * `unstable_cache` called inside another one's callback, so reading the
+ * cursors in here would re-walk the whole sitemap on every shard miss.
+ */
+const readCachedShardAt = unstable_cache(
+  (shard: number, start: ShardStart): Promise<CachedSitemapShard> =>
+    serialized(() =>
       withTimeoutRetry(async () => {
         let page: PublicVacancySitemapPage;
-        if (cursors.mode === "keyset") {
-          if (shard >= cursors.starts.length) return { status: "ok" as const, entries: [] };
-          page = await listPublicVacancySitemapAfter(cursors.starts[shard], anonClient());
+        if (start.mode === "keyset") {
+          page = await listPublicVacancySitemapAfter(start.after, anonClient());
           // Rolled back between the walk and this read: fall back to OFFSET.
           if (page.status === "not_provisioned") {
             page = await listPublicVacancySitemapEntries({ shard }, anonClient());
@@ -140,11 +147,20 @@ export const readCachedSitemapShard = unstable_cache(
           ? { status: "ok" as const, entries: page.entries }
           : { status: "not_provisioned" as const };
       }),
-    );
-  },
-  ["jobs-sitemap-shard-v2"],
+    ),
+  ["jobs-sitemap-shard-v3"],
   { revalidate: TTL_SECONDS, tags: ["jobs-sitemap"] },
 );
+
+export async function readCachedSitemapShard(shard: number): Promise<CachedSitemapShard> {
+  // Both caches are read at the top level, never one inside the other.
+  const cursors = await readCachedSitemapCursors();
+  if (cursors.mode === "keyset") {
+    if (shard >= cursors.starts.length) return { status: "ok", entries: [] };
+    return readCachedShardAt(shard, { mode: "keyset", after: cursors.starts[shard] });
+  }
+  return readCachedShardAt(shard, { mode: "offset" });
+}
 
 export const readCachedActiveVacancyCount = unstable_cache(
   (): Promise<number | null> =>

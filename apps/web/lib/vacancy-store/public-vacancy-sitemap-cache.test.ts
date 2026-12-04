@@ -61,6 +61,22 @@ describe("withTimeoutRetry", () => {
   });
 });
 
+describe("sitemap caches are never nested", () => {
+  // Next 15 bypasses cache READS for an unstable_cache called inside another
+  // unstable_cache callback: a cursor read inside the shard cache would re-walk
+  // the whole sitemap on every shard miss (Codex P1, #2996).
+  const src = readFileSync(join(process.cwd(), "lib/vacancy-store/public-vacancy-sitemap-cache.ts"), "utf-8");
+  it("the shard cache callback does not read the cursor cache", () => {
+    const body = src.slice(
+      src.indexOf("const readCachedShardAt = unstable_cache("),
+      src.indexOf("export async function readCachedSitemapShard("),
+    );
+    expect(body.length).toBeGreaterThan(0);
+    expect(body).not.toContain("readCachedSitemapCursors(");
+    expect(src).not.toMatch(/export const readCachedSitemapShard = unstable_cache\(/);
+  });
+});
+
 describe("sitemap routes", () => {
   const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf-8");
   const shard = read("app/jobs-sitemap/[shard]/route.ts");
