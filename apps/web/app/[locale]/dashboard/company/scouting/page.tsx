@@ -7,6 +7,7 @@ import { resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { workspaceGovernsOrganization } from "@/lib/company/organization-authority";
 import { readOrganizationCapabilitiesState } from "@/lib/organizations/capability-read";
@@ -183,8 +184,15 @@ export default async function CompanyScoutingPage({
   // against the visible supply inside runScouting — never widening.
   const requestedFilters = parseScoutFilterParams(rawFilterParams);
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace, outside the offer and interest
+  // notices: the switch (or "unavailable") INSTEAD of the page, decided in
+  // this request before any read (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate("/dashboard/company/scouting", searchParams, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
   const t = await getTranslations("scouting");
-  // WORKSPACE RECOVERY BEFORE THE ROLE GATE (PR #4014): a `?org=` link
+  // NOTICE RECOVERY BEFORE THE ROLE GATE (PR #4014): a `?org=` link
   // naming an organization the person governs while another workspace is
   // active answers "open <org>" here — a manager whose access is that
   // membership (no `profile_roles.company`) is never redirected by the role

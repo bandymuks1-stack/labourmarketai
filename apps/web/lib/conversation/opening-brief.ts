@@ -579,8 +579,9 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const absent = absentOn(todayIso, availability.unavailability);
       if (absent.length > 0) {
         lines.push(t("briefEmployerAbsentToday", { count: absent.length }));
-        // One absences door: the unbound one above already opens the page.
-        if (!seenChip.has("link:/dashboard/absences")) addLink("link:/dashboard/absences", t("chipEmployerAbsences"));
+        // The absences page is an account-wide queue (PR #4014 round 4): the
+        // door stays bare, and addChip keeps it to one door.
+        addChip("link:/dashboard/absences", t("chipEmployerAbsences"));
       }
     }
   } catch {

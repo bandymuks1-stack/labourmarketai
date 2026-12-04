@@ -1,0 +1,76 @@
+import "server-only";
+
+import type { ReactElement } from "react";
+
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { orgLinkRecoveryOrganization } from "@/lib/auth/org-link-recovery";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import {
+  linkedWorkspaceOf,
+  linkedWorkspaceState,
+  workspaceLinkGateApplies,
+} from "@/lib/navigation/workspace-href";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
+
+/** A page's `searchParams` prop as Next gives it (a promise), or already read. */
+type SearchParamsInput = unknown;
+
+function searchParamsOf(raw: unknown): URLSearchParams {
+  const params = new URLSearchParams();
+  if (!raw || typeof raw !== "object") return params;
+  for (const [name, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === "string") params.append(name, value);
+    else if (Array.isArray(value)) for (const v of value) if (typeof v === "string") params.append(name, v);
+  }
+  return params;
+}
+
+/**
+ * THE ONE DESTINATION GATE for links that name their workspace (`?org=`,
+ * lib/navigation/workspace-href.ts) — PR #4014 round 4.
+ *
+ * Called by every organization-scoped page (`isOrganizationScopedDestination`)
+ * as its FIRST await, before any data read, in the SAME request as the page's
+ * own reads: it compares the link's organization with the active workspace
+ * from the same request-cached `getWorkspaceContext()` the page then reads.
+ * There is no second request and no layout copy that can predate a switch
+ * made in another tab, on a phone or through MCP, so nothing can race.
+ *
+ * Answers null (render the page) when the link names nothing, names the active
+ * workspace, or the page answers the param itself
+ * (`WORKSPACE_PARAM_SELF_HANDLED`). Otherwise it answers the element the page
+ * returns INSTEAD of itself: "your workspace changed, open <org>" (another of
+ * the person's organizations; the membership-checked switch revalidates the
+ * layout, so this same page re-renders under that workspace), or
+ * "unavailable" with the way home.
+ *
+ * `roleGate` (company pages): the page's own role refusal runs BEFORE the
+ * notice, except in the one admitted recovery case — a `?org=` link naming an
+ * organization the person governs (`orgLinkRecoveryOrganization`, the same
+ * rule the dashboard layout admits by). It grants nothing.
+ */
+export async function workspaceLinkGate(
+  path: string,
+  searchParams: SearchParamsInput,
+  options?: { readonly roleGate?: () => Promise<unknown> },
+): Promise<ReactElement | null> {
+  const params = searchParamsOf(await searchParams);
+  if (!workspaceLinkGateApplies(path, params)) return null;
+  const workspace = await getWorkspaceContext();
+  const state = linkedWorkspaceState(linkedWorkspaceOf(params), workspace.workspaces, workspace.activeWorkspaceId);
+  if (state.kind === "none") return null;
+  if (options?.roleGate && orgLinkRecoveryOrganization({ path, search: params.toString(), workspace }) === null) {
+    await options.roleGate();
+  }
+  const labels = await workspaceNoticeLabels();
+  return (
+    <div className="mx-auto flex w-full max-w-content flex-col gap-4" data-testid="workspace-link-guard">
+      {state.kind === "changed" ? (
+        <WorkspaceChangedNotice state="changed" organizationId={state.organizationId} labels={labels} />
+      ) : (
+        <WorkspaceChangedNotice state="unavailable" labels={labels}
+          unavailableDestination={{ href: "/dashboard", label: labels.home }} />
+      )}
+    </div>
+  );
+}

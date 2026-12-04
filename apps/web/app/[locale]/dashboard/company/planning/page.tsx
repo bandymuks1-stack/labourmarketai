@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { TrustInsightCard } from "@/components/intelligence/trust-insight-card";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
-import { companyLinkAwaitsWorkspaceSwitch } from "@/lib/auth/org-link-recovery-request";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { getCompanyDemandIntelligence } from "@/lib/intelligence/intelligence-read";
 import { buildCompanyDemandTrustCard } from "@/lib/intelligence/trust-card-model";
 import { openDemandIntakeAsCompanyAction } from "@/lib/company/demand-intake-navigation";
@@ -114,9 +114,14 @@ export default async function CompanyWorkforcePlanningPage({
   const { locale } = await params;
   const { from: rawFrom, by: rawBy, plan: planOutcome } = await searchParams;
   setRequestLocale(locale);
-  // A `?org=` link naming another organization the person governs: the
-  // destination guard shows "open <org>" instead, so nothing here renders.
-  if (await companyLinkAwaitsWorkspaceSwitch()) return null;
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/planning", searchParams, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
 
   const t = await getTranslations("workforcePlanning");

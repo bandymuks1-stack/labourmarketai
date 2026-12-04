@@ -53,6 +53,7 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { planningFocusItemId, planningFocusNote } from "@/lib/booking/clash-calendar-href";
 import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 
 type PlanningPageProps = {
   params: Promise<{ locale: string }>;
@@ -160,6 +161,11 @@ function planningHref(opts: {
 export default async function PlanningPage({ params, searchParams }: PlanningPageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate("/dashboard/planning", searchParams);
+  if (linkGate) return linkGate;
 
   const query = await searchParams;
   const { source: rawSource, view: rawView, date: rawDate } = query;

@@ -5,7 +5,7 @@ import { OfferNoticePanel } from "../offer-notice-panel";
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
-import { companyLinkAwaitsWorkspaceSwitch } from "@/lib/auth/org-link-recovery-request";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { ManagerScopeNotice } from "@/components/app/organization/manager-scope-notice";
@@ -143,9 +143,14 @@ export default async function CompanyPeoplePage({
   const requestedView = typeof sp.view === "string" ? sp.view : lifecycleNotice ? "employment" : "team";
   const reviewMode = requestedView === "members" && (sp.review === "off" || sp.review === "recorded") ? sp.review : null;
   const wantsTeam = !["menu", "import", "members", "employment", "more"].includes(requestedView);
-  // A `?org=` link naming another organization the person governs: the
-  // destination guard shows "open <org>" instead, so nothing here renders.
-  if (await companyLinkAwaitsWorkspaceSwitch()) return null;
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/people", sp, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
 
   const t = await getTranslations("organizationDoors.pages.people");

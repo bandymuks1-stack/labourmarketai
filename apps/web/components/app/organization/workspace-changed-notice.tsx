@@ -29,7 +29,7 @@ export type WorkspaceNoticeLabels = {
  * workspace. `unavailable`: it is not one of their workspaces. Never switched
  * automatically: opening a link must not change state.
  *
- * Rendered by the dashboard layout's `WorkspaceLinkGuard` and by the pages
+ * Rendered by the server-side destination gate (`workspaceLinkGate`) and by the pages
  * that answer the param themselves (people, review inbox, quick review,
  * account plan, documents) — one copy of the words and the action.
  */

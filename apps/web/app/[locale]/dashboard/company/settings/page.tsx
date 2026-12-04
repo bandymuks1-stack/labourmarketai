@@ -3,7 +3,7 @@ import { BusinessHistoryOverview } from "@/components/app/organization/business-
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
-import { companyLinkAwaitsWorkspaceSwitch } from "@/lib/auth/org-link-recovery-request";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
@@ -85,9 +85,14 @@ export default async function CompanySettingsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  // A `?org=` link naming another organization the person governs: the
-  // destination guard shows "open <org>" instead, so nothing here renders.
-  if (await companyLinkAwaitsWorkspaceSwitch()) return null;
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/settings", searchParams, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
   const userId = await requireRoleOrRedirect(locale, "company");
   const t = await getTranslations("organizationDoors.pages.settings");
   // RETURN TO THE ACTION (owner 2026-11-22): the student invite needs the

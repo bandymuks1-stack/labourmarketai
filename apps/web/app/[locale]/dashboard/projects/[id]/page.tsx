@@ -55,6 +55,7 @@ import { type Role } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]");
@@ -126,6 +127,11 @@ export default async function ProjectStadiumPage({
   const { locale, id } = await params;
   const { area: rawArea } = await searchParams;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate(`/dashboard/projects/${id}`, searchParams);
+  if (linkGate) return linkGate;
   const t = await getTranslations("projectOps.stadium");
   const tOps = await getTranslations("projectOps");
   const tProf = await getTranslations("professions");

@@ -13,9 +13,8 @@ import {
   linkedWorkspaceOf,
   linkedWorkspaceState,
   pageHandlesWorkspaceParam,
-  workspaceGuardNavigation,
-  workspaceGuardView,
   workspaceHref,
+  workspaceLinkGateApplies,
   workspaceLinkHref,
 } from "@/lib/navigation/workspace-href";
 import { inboxFocusOf, inboxKeepsEntry } from "@/lib/journal/review-scope";
@@ -36,8 +35,10 @@ import { orgLinkRecoveryOrganization } from "@/lib/auth/org-link-recovery";
  * while organization A was active opened B's list after a switch in another
  * tab, on a phone or through MCP. The fix is one idiom, not per-surface
  * patches: producers bind with `workspaceHref` (one param, `org`), and one
- * destination guard in the dashboard layout says "your workspace changed,
- * open A" — or a page that answers the param itself uses the same notice.
+ * SERVER-side destination gate (`workspaceLinkGate`, round 4), called by every
+ * organization page in the same request as its own reads, says "your
+ * workspace changed, open A" — or a page that answers the param itself uses
+ * the same notice.
  */
 
 const WEB = join(__dirname, "..", "..");
@@ -109,84 +110,50 @@ describe("one destination guard", () => {
     expect(dashboardPathOf("/lt/dashboard/absences")).toBe("/dashboard/absences");
   });
 
-  it("the dashboard layout renders it once, with the memberships it already read", () => {
-    const layout = read("app/[locale]/dashboard/layout.tsx");
-    expect(layout.match(/<WorkspaceLinkGuard/g)).toHaveLength(1);
-    expect(layout).toContain("activeWorkspaceId={workspace.activeWorkspaceId}");
-    const guard = read("components/app/organization/workspace-link-guard.tsx");
-    expect(guard).toContain('"use client"');
-    expect(guard).toContain("workspaceGuardNavigation(pathname ?? \"\", params)");
-    expect(code(join(WEB, "lib/navigation/workspace-href.ts"))).toContain("pageHandlesWorkspaceParam(path, params)");
-    expect(guard).toContain("<WorkspaceChangedNotice");
+  it("the dashboard layout renders NO client guard (round 4: the gate is server-side, per page)", () => {
+    const layout = code(join(WEB, "app/[locale]/dashboard/layout.tsx"));
+    expect(layout).not.toContain("WorkspaceLinkGuard");
+    expect(layout).not.toContain("workspaceNoticeLabels");
+    expect(layout).toMatch(/<Suspense key=\{workspace\.activeWorkspaceId\} fallback=\{<DashboardSectionLoading \/>\}>\s*\{children\}\s*<\/Suspense>/);
+    // The racy pieces are gone: the client guard and its separate read request.
+    const files = SOURCES.map(rel);
+    expect(files).not.toContain("components/app/organization/workspace-link-guard.tsx");
+    expect(files).not.toContain("lib/company/active-workspace-read-action.ts");
+    expect(SOURCES.filter((f) => /useSearchParams[\s\S]*WorkspaceChangedNotice/.test(readFileSync(f, "utf8"))).map(rel)).toEqual([]);
   });
 
-  it("another of the person's workspaces REPLACES the page; no `org` never hides it", () => {
-    const at = (path: string, query: string) => workspaceGuardNavigation(path, new URLSearchParams(query));
-    const nav = at("/lt/dashboard/absences", `org=${ORG}`);
-    expect(nav).toBe(`/dashboard/absences?org=${ORG}`);
-    // No `org`, a personal id, outside the dashboard, or a self-handled page: nothing to check.
-    expect(at("/lt/dashboard/absences", "")).toBeNull();
-    expect(at("/lt/dashboard/absences", "view=pending")).toBeNull();
-    expect(at("/lt/dashboard/absences", "org=personal")).toBeNull();
-    expect(at("/lt/jobs", `org=${ORG}`)).toBeNull();
-    expect(at("/lt/dashboard/inbox", `org=${ORG}`)).toBeNull();
-    // Round 3: EVERY navigation carrying a workspace is its own check — a
-    // filter change on the same page re-reads the active workspace (it can
-    // have moved in another tab between the two navigations).
-    const filtered = at("/lt/dashboard/absences", `org=${ORG}&view=pending`);
-    expect(filtered).toBe(`/dashboard/absences?org=${ORG}&view=pending`);
-    expect(filtered).not.toBe(nav);
-    expect(workspaceGuardView({ navigation: filtered, current: { navigation: nav!, active: ORG }, linked: ORG, workspaces }))
-      .toEqual({ kind: "pending" });
-
-    const view = (navigation: string | null, active: string | null | "unread", linked: string | null = ORG) =>
-      workspaceGuardView({
-        navigation,
-        current: active === "unread" || !navigation ? null : { navigation, active },
-        linked,
-        workspaces,
-      });
-    expect(view(null, null, null)).toEqual({ kind: "page" });
-    expect(view(null, OTHER)).toEqual({ kind: "page" });
-    // The read has not answered for THIS navigation: nothing actionable.
-    expect(view(nav, "unread")).toEqual({ kind: "pending" });
-    expect(workspaceGuardView({ navigation: nav, current: { navigation: "/dashboard/x|y", active: ORG }, linked: ORG, workspaces }))
-      .toEqual({ kind: "pending" });
-    // The link's workspace is active → the page.
-    expect(view(nav, ORG)).toEqual({ kind: "page" });
-    // Another membership is active → the notice INSTEAD of the page.
-    expect(view(nav, OTHER)).toEqual({ kind: "replace", organizationId: ORG });
-    expect(view(nav, "personal")).toEqual({ kind: "replace", organizationId: ORG });
-    // A stranger organization (or one no longer theirs) → the unavailable
-    // notice INSTEAD of the active workspace's page (round 3).
-    expect(view(nav, OTHER, "0a1b2c3d-0000-4000-8000-00000000ffff")).toEqual({ kind: "unavailable" });
-
-    const guard = code(join(WEB, "components/app/organization/workspace-link-guard.tsx"));
-    expect(guard).toContain('if (view.kind === "page") return <>{children}</>;');
-    expect(guard).toContain('if (view.kind === "pending") return <>{pending}</>;');
-    // The replace branch renders the notice and NOT the children.
-    const replace = guard.slice(guard.indexOf('if (view.kind === "replace")'), guard.lastIndexOf("return ("));
-    expect(replace).toContain('<WorkspaceChangedNotice state="changed"');
-    expect(replace).not.toContain("children");
-    // The unavailable branch also renders the notice and the way home, NOT the page.
-    const unavailable = guard.slice(guard.lastIndexOf("return ("));
-    expect(unavailable).toContain('<WorkspaceChangedNotice state="unavailable"');
-    expect(unavailable).toContain('unavailableDestination={{ href: "/dashboard", label: labels.home }}');
-    expect(unavailable).not.toContain("children");
+  it("the gate compares in the page's own request, through the ONE resolver", () => {
+    const gate = code(join(WEB, "lib/navigation/workspace-link-gate.tsx"));
+    expect(gate).toContain('import "server-only"');
+    expect(gate).not.toContain('"use client"');
+    expect(gate).toContain("if (!workspaceLinkGateApplies(path, params)) return null;");
+    expect(gate).toContain("const workspace = await getWorkspaceContext();");
+    expect(gate).toContain("linkedWorkspaceState(linkedWorkspaceOf(params), workspace.workspaces, workspace.activeWorkspaceId)");
+    expect(gate).toContain('<WorkspaceChangedNotice state="changed" organizationId={state.organizationId} labels={labels} />');
+    expect(gate).toContain('unavailableDestination={{ href: "/dashboard", label: labels.home }}');
     expect(read("lib/navigation/workspace-notice-labels.ts")).toContain('home: common("backHome")');
-    const layout = read("app/[locale]/dashboard/layout.tsx");
-    expect(layout).toMatch(/<WorkspaceLinkGuard[\s\S]*pending=\{<DashboardSectionLoading \/>\}[\s\S]*\{children\}[\s\S]*<\/WorkspaceLinkGuard>/);
+    // The switch revalidates the layout: the same page re-renders under the
+    // opened workspace and the gate answers null.
+    expect(code(join(WEB, "lib/company/organization-actions.ts"))).toContain('revalidatePath("/", "layout")');
   });
 
-  it("compares with the active workspace read for THIS navigation, not the kept layout's copy", () => {
-    const guard = code(join(WEB, "components/app/organization/workspace-link-guard.tsx"));
-    // The layout survives client navigation: the guard re-reads per navigation.
-    expect(guard).toContain("readActiveWorkspaceIdAction()");
-    expect(guard).toContain("}, [navigation, activeWorkspaceId]);");
-    expect(guard).toContain("workspaceGuardView({ navigation, current, linked, workspaces })");
-    expect(guard).not.toContain("linkedWorkspaceState(linkedWorkspaceOf(params), workspaces, activeWorkspaceId)");
-    // The read goes through the ONE resolver.
-    expect(read("lib/company/active-workspace-read-action.ts")).toContain("await getWorkspaceContext()");
+  it("the gate compares only org-named requests to organization pages that do not answer it themselves", () => {
+    const at = (path: string, query: string) => workspaceLinkGateApplies(path, new URLSearchParams(query));
+    expect(at("/lt/dashboard/company/planning", `org=${ORG}`)).toBe(true);
+    expect(at("/dashboard/projects/abc", `org=${ORG}&area=x`)).toBe(true);
+    expect(at("/dashboard/learning", `org=${ORG}`)).toBe(true);
+    // No `org`, a personal id, outside the dashboard, a personal page, a self-handled page.
+    expect(at("/dashboard/company/planning", "")).toBe(false);
+    expect(at("/dashboard/company/planning", "view=x")).toBe(false);
+    expect(at("/dashboard/company/planning", "org=personal")).toBe(false);
+    expect(at("/lt/jobs", `org=${ORG}`)).toBe(false);
+    expect(at("/dashboard/bookings", `org=${ORG}`)).toBe(false);
+    expect(at("/dashboard/company/history", `org=${ORG}`)).toBe(false);
+    expect(at("/dashboard/company/people", `org=${ORG}&review=off`)).toBe(false);
+    // The account-wide queues are not organization pages (round 4).
+    expect(at("/dashboard/absences", `org=${ORG}`)).toBe(false);
+    expect(at("/dashboard/inbox", `org=${ORG}`)).toBe(false);
+    expect(at("/dashboard/inbox/quick", `org=${ORG}`)).toBe(false);
   });
 
   it("pages that answer the param themselves are skipped, so the notice never shows twice", () => {
@@ -226,8 +193,9 @@ describe("one destination guard", () => {
     const page = code(join(WEB, "app/[locale]/dashboard/inbox/page.tsx"));
     expect(page).not.toMatch(/filters\?\.org \?\? filters\?\.outside/);
     expect(page).toContain("inboxFocusOf(filters)");
-    // The opening brief's review door opens THIS organization's inbox.
-    expect(workspaceLinkHref("/dashboard/inbox", ORG)).toBe(`/dashboard/inbox?org=${ORG}`);
+    // The review inbox is an account-wide queue: a conversation or brief
+    // door to it stays bare (round 4); an older `org` link still reads as above.
+    expect(workspaceLinkHref("/dashboard/inbox", ORG)).toBe("/dashboard/inbox");
     expect(inboxFocusOf(Object.fromEntries(new URLSearchParams(`org=${ORG}`)))).toMatchObject({ focused: false, outside: undefined });
   });
 
@@ -286,6 +254,10 @@ describe("scouting: workspace recovery before the role gate", () => {
 
   it("the page answers `?org=` naming a governed organization BEFORE requireRoleOrRedirect", () => {
     const page = code(join(WEB, "app/[locale]/dashboard/company/scouting/page.tsx"));
+    // Outside its notices, the shared server gate answers first.
+    expect(page.indexOf('await workspaceLinkGate("/dashboard/company/scouting"')).toBeGreaterThan(-1);
+    expect(page.indexOf('await workspaceLinkGate("/dashboard/company/scouting"'))
+      .toBeLessThan(page.indexOf("workspaceGovernsOrganization(recoveryWorkspace, requestedOrg)"));
     const recovery = page.indexOf("workspaceGovernsOrganization(recoveryWorkspace, requestedOrg)");
     const gate = page.indexOf('await requireRoleOrRedirect(locale, "company")');
     expect(recovery).toBeGreaterThan(-1);
@@ -360,35 +332,82 @@ describe("every company page: `?org=` workspace recovery (round 3)", () => {
     expect(recover("/dashboard/company/scouting", `?org=${ORG}&offerNotice=team`)).toBe(ORG);
   });
 
-  it("the middleware carries the query verbatim; the layout and every guarded page share the one rule", () => {
+  it("the middleware carries the query verbatim; the layout and the page gate share the one rule", () => {
     const mw = code(join(WEB, "middleware.ts"));
     expect(mw).toContain("headers.set(DASHBOARD_SEARCH_HEADER, request.nextUrl.search);");
     expect(mw).not.toContain("orgLinkRecoveryOrganization");
-    const helper = code(join(WEB, "lib/auth/org-link-recovery-request.ts"));
-    expect(helper).toContain('import "server-only"');
-    expect(helper).toContain("orgLinkRecoveryOrganization({ path, search, workspace: await getWorkspaceContext() }) !== null");
+    const gate = code(join(WEB, "lib/navigation/workspace-link-gate.tsx"));
+    expect(gate).toContain("if (options?.roleGate && orgLinkRecoveryOrganization({ path, search: params.toString(), workspace }) === null) {");
+    expect(gate).toContain("await options.roleGate();");
+    // The recovery admits exactly what the gate replaces.
+    expect(code(join(WEB, "lib/auth/org-link-recovery.ts"))).toContain("workspaceLinkGateApplies(path, params)");
     // The page gate is unchanged: no recovery option reaches it (server actions call it too).
     expect(code(join(WEB, "lib/auth/require-role.ts"))).not.toContain("orgLinkRecovery");
   });
 
-  it("every company page the guard covers renders NOTHING before its unchanged role gate", () => {
+  it("every company page passes its role gate to the link gate, which runs BEFORE its own role gate", () => {
     const pages = SOURCES.filter((f) => /app[\\/]\[locale\][\\/]dashboard[\\/]company[\\/].*page\.tsx$|app[\\/]\[locale\][\\/]dashboard[\\/]company[\\/]page\.tsx$/.test(f));
     expect(pages.length).toBeGreaterThanOrEqual(10);
     for (const file of pages) {
       const src = code(file);
-      const path = "/" + rel(file).replace(/^app\/\[locale\]\//, "").replace(/\/page\.tsx$/, "").replace(/\/\[[^\]]+\]/g, "/x");
-      // Pages the guard never covers (they answer `org` themselves) and scouting (own pre-gate recovery).
-      if (path === "/dashboard/company/scouting" || pageHandlesWorkspaceParam(path, new URLSearchParams())) {
-        expect(src, path).not.toContain("companyLinkAwaitsWorkspaceSwitch()");
+      const path = pagePathOf(file);
+      if (pageHandlesWorkspaceParam(path, new URLSearchParams())) {
+        expect(src, path).not.toContain("workspaceLinkGate(");
         continue;
       }
-      const recovery = src.indexOf("if (await companyLinkAwaitsWorkspaceSwitch()) return null;");
-      const gate = src.indexOf('requireRoleOrRedirect(locale, "company")');
-      expect(recovery, path).toBeGreaterThan(-1);
-      expect(gate, path).toBeGreaterThan(recovery);
-      // Nothing is read before the recovery answer.
-      expect(src.slice(0, recovery), path).not.toMatch(/await (resolveEmployerCompanyContext|getAccessibleCompanyById|createClient)\(/);
+      const linkGate = src.indexOf(`await workspaceLinkGate("${path}"`);
+      const roleGate = src.search(/(?<!=> )requireRoleOrRedirect\(locale, "company"\);/);
+      expect(linkGate, path).toBeGreaterThan(-1);
+      expect(src.slice(linkGate, linkGate + 200), path).toContain('roleGate: () => requireRoleOrRedirect(locale, "company")');
+      expect(src, path).toContain("if (linkGate) return linkGate;");
+      expect(roleGate, path).toBeGreaterThan(linkGate);
     }
+  });
+});
+
+/** `app/[locale]/dashboard/x/[id]/page.tsx` → `/dashboard/x/[id]`. */
+function pagePathOf(file: string): string {
+  return "/" + rel(file).replace(/^app\/\[locale\]\//, "").replace(/\/page\.tsx$/, "");
+}
+
+describe("every organization page calls the gate as its first await (round 4)", () => {
+  const pages = SOURCES.filter((f) => /app[\\/]\[locale\][\\/]dashboard[\\/].*page\.tsx$/.test(f));
+  // The allow-list decides which pages are the organization's; a page that
+  // answers `org` itself in every mode keeps its own handling.
+  const gated = pages.filter((f) => {
+    const sample = pagePathOf(f).replace(/\/\[[^\]]+\]/g, "/x");
+    return isOrganizationScopedDestination(sample) && !pageHandlesWorkspaceParam(sample, new URLSearchParams());
+  });
+
+  it("covers the organization pages", () => {
+    expect(gated.map(pagePathOf).sort()).toEqual([
+      "/dashboard/communication",
+      "/dashboard/company",
+      "/dashboard/company/education",
+      "/dashboard/company/needs",
+      "/dashboard/company/partners",
+      "/dashboard/company/people",
+      "/dashboard/company/planning",
+      "/dashboard/company/projects/new",
+      "/dashboard/company/scouting",
+      "/dashboard/company/settings",
+      "/dashboard/learning",
+      "/dashboard/planning",
+      "/dashboard/projects",
+      "/dashboard/projects/[id]",
+      "/dashboard/projects/[id]/operations",
+    ]);
+  });
+
+  it.each(gated.map((f) => [pagePathOf(f), f] as const))("%s", (_path, file) => {
+    const src = code(file);
+    const body = src.slice(src.indexOf("export default async function"));
+    const at = body.indexOf("await workspaceLinkGate(");
+    expect(at, _path).toBeGreaterThan(-1);
+    // Only the route's own props are awaited before it: no data read.
+    const before = [...body.slice(0, at).matchAll(/await\s+([^;\n]*)/g)].map((m) => m[1]!.trim());
+    for (const awaited of before) expect(awaited, _path).toMatch(/^\(?(params|searchParams)\b/);
+    expect(body, _path).toContain("if (linkGate) return linkGate;");
   });
 });
 
@@ -400,7 +419,8 @@ describe("producers bind the workspace their count was read in", () => {
     // absences — each counted across organizations, as the destination's
     // default view lists them (round 3).
     expect([...employer.matchAll(/addChip\("link:([^"]+)"/g)].map((m) => m[1]))
-      .toEqual(["/dashboard/bookings", "/dashboard/inbox", "/dashboard/absences"]);
+      .toEqual(["/dashboard/bookings", "/dashboard/inbox", "/dashboard/absences", "/dashboard/absences"]);
+    expect(employer).not.toContain('addLink("link:/dashboard/absences"');
     expect(employer).not.toContain('addLink("link:/dashboard/inbox"');
     // The inbox default view keeps every reviewable entry, whichever organization.
     expect(inboxKeepsEntry({}, ORG)).toBe(true);
@@ -432,14 +452,17 @@ describe("producers bind the workspace their count was read in", () => {
       "/dashboard/bookings?view=responses",
       "/dashboard/start/company?new=1",
       "/dashboard",
+      // Account-wide queues: every item the person may decide (round 4).
+      "/dashboard/absences",
+      "/dashboard/absences?view=pending#pending-absence-reviews",
+      "/dashboard/inbox",
+      "/dashboard/inbox/quick",
+      "/dashboard/inbox/counterparty",
     ]) {
       expect(isOrganizationScopedDestination(personal), personal).toBe(false);
       expect(workspaceLinkHref(personal, ORG), personal).toBe(personal);
     }
     for (const scoped of [
-      "/dashboard/absences",
-      "/dashboard/inbox",
-      "/dashboard/inbox/quick",
       "/dashboard/learning",
       "/dashboard/communication",
       "/dashboard/company/people#people-import-section",
@@ -451,7 +474,7 @@ describe("producers bind the workspace their count was read in", () => {
       expect(isOrganizationScopedDestination(scoped), scoped).toBe(true);
       expect(workspaceLinkHref(scoped, ORG), scoped).toBe(workspaceHref(scoped, ORG));
     }
-    expect(workspaceLinkHref("/dashboard/absences", "personal")).toBe("/dashboard/absences");
+    expect(workspaceLinkHref("/dashboard/company/planning", "personal")).toBe("/dashboard/company/planning");
     // The opening brief uses the SAME binding, and every door it binds is the organization's.
     const brief = read("lib/conversation/opening-brief.ts");
     const doors = [...brief.matchAll(/addLink\("link:([^"]+)"/g)].map((m) => m[1]!);
@@ -477,10 +500,14 @@ describe("producers bind the workspace their count was read in", () => {
     expect(rows.find((r) => r.id === "pending-absence-reviews")?.href).toBe("/dashboard/absences?view=pending#pending-absence-reviews");
   });
 
-  it("the organization's today decisions name it", () => {
-    const zero = { absences: 2, clientReview: 0, reviewOff: 0, conflicts: 0, invitations: 0, claims: 0 };
-    expect(todayViewDecisions(zero, ORG).items[0]?.href).toBe(`/dashboard/absences?view=pending&org=${ORG}#pending-absence-reviews`);
-    expect(todayViewDecisions(zero).items[0]?.href).toBe("/dashboard/absences?view=pending#pending-absence-reviews");
+  it("the organization's today decisions name it; the account-wide queues stay bare", () => {
+    const counts = { absences: 2, clientReview: 1, reviewOff: 0, conflicts: 1, invitations: 0, claims: 0 };
+    const hrefs = Object.fromEntries(todayViewDecisions(counts, ORG).items.map((i) => [i.key, i.href]));
+    expect(hrefs.absences).toBe("/dashboard/absences?view=pending#pending-absence-reviews");
+    expect(hrefs.clientReview).toBe("/dashboard/inbox/counterparty");
+    expect(hrefs.conflicts).toBe(`/dashboard/company/planning?org=${ORG}#roster-timeline`);
+    expect(todayViewDecisions(counts).items.find((i) => i.key === "conflicts")?.href).toBe("/dashboard/company/planning#roster-timeline");
+    expect(read("lib/company/organization-today-view-model.ts")).not.toMatch(/[^k]workspaceHref\(DECISION_DOORS/);
   });
 
   it("a NOTIFICATION sent for an organization names it; an older row is unchanged", () => {

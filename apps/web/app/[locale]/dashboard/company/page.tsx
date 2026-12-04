@@ -6,7 +6,7 @@ import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
-import { companyLinkAwaitsWorkspaceSwitch } from "@/lib/auth/org-link-recovery-request";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { actsAsAgency, resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import {
@@ -45,8 +45,6 @@ import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company", "roleDashboards.company.title");
 
-
-
 /**
  * DABAR — the organization's first screen (owner IA correction 2026-09-16,
  * design/final/03 §0, §2).
@@ -77,7 +75,9 @@ export default async function CompanyDashboardPage({
 }: { params: Promise<{ locale: string }>; searchParams?: Promise<{ view?: string | string[] }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  if (await companyLinkAwaitsWorkspaceSwitch()) return null; // the guard shows "open <org>" instead
+  // `?org=` naming another workspace: answered here, first (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate("/dashboard/company", searchParams, { roleGate: () => requireRoleOrRedirect(locale, "company") });
+  if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
 
   const t = await getTranslations("roleDashboards.company");

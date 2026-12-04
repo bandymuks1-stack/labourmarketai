@@ -5,12 +5,13 @@ import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
  *
  * The active workspace is one pointer per account (D-20): a switch in another
  * tab, on a phone or through the MCP door moves it for every open tab. A bare
- * `/dashboard/absences` made while organization A was active then opens B's
+ * `/dashboard/company/planning` made while organization A was active opens B's
  * list under A's sentence. So every org-scoped link names its organization
- * with the ONE param `org`; the dashboard layout's `WorkspaceLinkGuard`
- * compares it with the active workspace and offers the existing switch when
- * they differ. The link grants nothing: the destination still reads the
- * server-resolved workspace, and the switch is membership-checked.
+ * with the ONE param `org`; the destination page's server-side gate
+ * (`workspaceLinkGate`, lib/navigation/workspace-link-gate.tsx) compares it
+ * with the active workspace in the same request and offers the existing
+ * switch when they differ. The link grants nothing: the destination still
+ * reads the server-resolved workspace, and the switch is membership-checked.
  *
  * Pure, client- and server-safe.
  */
@@ -33,8 +34,8 @@ type ParamReader = { get(name: string): string | null; has(name: string): boolea
 /**
  * Pages that read the workspace param THEMSELVES and render their own answer
  * (a read-only view of the named organization, a preselected invite, or the
- * shared `WorkspaceChangedNotice`). The layout guard stays silent there, so a
- * notice is never shown twice. Keyed by the path relative to `/<locale>`; the
+ * shared `WorkspaceChangedNotice`). The gate stays silent there, so a notice
+ * is never shown twice. Keyed by the path relative to `/<locale>`; the
  * predicate says when that page answers (some answer only in one mode).
  */
 export const WORKSPACE_PARAM_SELF_HANDLED: Readonly<Record<string, (params: ParamReader) => boolean>> = {
@@ -85,15 +86,16 @@ export function workspaceHref(path: string, workspaceId: string | null | undefin
  * everything else is the PERSON's own (their account and LMC balance
  * `/dashboard/account#lmc`, profile, CV, journal, documents, settings,
  * opportunities, listings, bookings — entity-bound and listed across every
- * organization by the bookings page…) and stays bare, so a personal link never says
- * "your workspace changed". `/dashboard/network` is the organization's only
+ * organization by the bookings page…) and stays bare, so a personal link
+ * never says "your workspace changed". The ACCOUNT-WIDE queues stay bare too
+ * (PR #4014 round 4): the review inbox and quick review, client review and
+ * absences each list every item the person may decide, across organizations,
+ * so `org` would claim a scope they were not read in. `/dashboard/network` is the organization's only
  * for an invite (`invite=1`); its other areas are the person's network.
  * Keyed by the path relative to `/<locale>`, without query or hash.
  */
 const ORGANIZATION_SCOPED_DESTINATIONS: readonly RegExp[] = [
   /^\/dashboard\/company(\/|$)/,
-  /^\/dashboard\/absences$/,
-  /^\/dashboard\/inbox(\/quick)?$/,
   /^\/dashboard\/learning$/,
   /^\/dashboard\/communication$/,
   /^\/dashboard\/projects(\/|$)/,
@@ -167,54 +169,16 @@ export function linkedWorkspaceState(
 }
 
 /**
- * WHAT THE DESTINATION GUARD RENDERS (PR #4014 review round 2). A notice above
- * a page that still shows and acts on another workspace's data is not enough:
- *  - `page`: no workspace named, the page answers it itself, or the link names
- *    the active workspace → the page, unchanged. A page without `org` is
- *    never hidden.
- *  - `pending`: the link names a workspace and this navigation's read of the
- *    active one has not answered → a neutral skeleton, nothing actionable.
- *  - `replace`: the link names ANOTHER of the person's organizations → the
- *    notice and its switch INSTEAD of the page.
- *  - `unavailable`: the link names an organization that is not (or no longer)
- *    theirs → the "unavailable" notice and the way home INSTEAD of the page
- *    (round 3: the active workspace's actionable page under a link made for
- *    another organization is the same confusion as `replace`).
+ * WHEN THE DESTINATION GATE COMPARES (`workspaceLinkGate`, PR #4014 round 4):
+ * the link names a workspace (`org`, or an older alias), the path is an
+ * organization destination (the allow-list above), and the page does not
+ * answer the param itself. `path` may carry the locale (`/lt/dashboard/x`).
+ * The company gate's recovery rule (lib/auth/org-link-recovery.ts) admits
+ * exactly the requests this answers true for, so a page it admits always
+ * renders the notice instead of itself. Pure.
  */
-export type WorkspaceGuardView =
-  | { readonly kind: "page" }
-  | { readonly kind: "pending" }
-  | { readonly kind: "replace"; readonly organizationId: string }
-  | { readonly kind: "unavailable" };
-
-export function workspaceGuardView(input: {
-  /** The navigation that needs a comparison (`workspaceGuardNavigation`), or null. */
-  readonly navigation: string | null;
-  /** The last answered read: which navigation it was for, and the active workspace. */
-  readonly current: { readonly navigation: string; readonly active: string | null } | null;
-  readonly linked: string | null;
-  readonly workspaces: readonly { readonly id: string; readonly kind: string; readonly name?: string }[];
-}): WorkspaceGuardView {
-  if (!input.navigation || !bindable(input.linked)) return { kind: "page" };
-  if (input.current?.navigation !== input.navigation) return { kind: "pending" };
-  const state = linkedWorkspaceState(input.linked, input.workspaces, input.current.active);
-  if (state.kind === "changed") return { kind: "replace", organizationId: state.organizationId };
-  if (state.kind === "unavailable") return { kind: "unavailable" };
-  return { kind: "page" };
-}
-
-/**
- * The navigation the guard checks: the dashboard path and its WHOLE query, or
- * null when there is nothing to check (no `org`, outside the dashboard, or a
- * page that answers the param itself). Keyed by the full URL (PR #4014 round
- * 3): the active workspace can move between two navigations of the same page
- * (a switch in another tab, a phone, MCP), so every navigation that carries a
- * workspace — a filter change included — reads it again, with the skeleton
- * until that read answers.
- */
-export function workspaceGuardNavigation(pathname: string, params: ParamReader & { toString(): string }): string | null {
+export function workspaceLinkGateApplies(pathname: string, params: ParamReader): boolean {
   const path = dashboardPathOf(pathname);
-  const linked = linkedWorkspaceOf(params);
-  if (!path || !bindable(linked) || pageHandlesWorkspaceParam(path, params)) return null;
-  return `${path}?${params.toString()}`;
+  if (!path || !bindable(linkedWorkspaceOf(params))) return false;
+  return isOrganizationScopedDestination(path) && !pageHandlesWorkspaceParam(path, params);
 }

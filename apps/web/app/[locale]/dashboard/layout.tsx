@@ -36,8 +36,6 @@ import { hasLiveHistoryReadGrant } from "@/lib/organization-evidence/history-rea
 import type { SwitchableOrganization } from "@/lib/company/organization-switch";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { StaleBuildRecovery } from "@/components/app/stale-build-recovery";
-import { WorkspaceLinkGuard } from "@/components/app/organization/workspace-link-guard";
-import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import DashboardSectionLoading from "./loading";
 import { createClient } from "@/lib/supabase/server";
 
@@ -228,8 +226,9 @@ export default async function DashboardLayout({
     companyMembershipArm && isHistoryGrantPath(gatedPath) && (await hasLiveHistoryReadGrant());
   // A `?org=` LINK TO A COMPANY PAGE NAMING AN ORGANIZATION THE PERSON
   // GOVERNS (PR #4014 round 3): a manager whose access is a governance
-  // membership in A, standing in B, must reach the "open A" switch that
-  // replaces the page, not a role refusal. The ONE rule
+  // membership in A, standing in B, must reach the "open A" switch the page's
+  // own server-side gate renders instead of itself (`workspaceLinkGate`), not
+  // a role refusal. The ONE rule
   // (`orgLinkRecoveryOrganization`) admits only that case; without `?org=`, or
   // naming an organization they do not govern, the refusal is unchanged.
   const orgLinkRecoveryPage =
@@ -282,13 +281,12 @@ export default async function DashboardLayout({
   // The active organization's declared capabilities name the education area
   // in the header (UX_GAPS I-1). Request-cached: the organization pages read
   // the same rows in the same render. Read beside the labels, not after them.
-  const [tChat, tMenu, activeOrganizationCapabilities, workspaceLinkLabels] = await Promise.all([
+  const [tChat, tMenu, activeOrganizationCapabilities] = await Promise.all([
     getTranslations("conversation.chat"),
     getTranslations(),
     activeOrganizationId
       ? readOrganizationCapabilities(activeOrganizationId)
       : Promise.resolve<readonly string[]>([]),
-    workspaceNoticeLabels(),
   ]);
   const nav: ConversationNavLabels = {
     chat: tChat("navChat"),
@@ -352,22 +350,12 @@ export default async function DashboardLayout({
         }}>
           <Suspense fallback={<DashboardSectionLoading />}>
             <DashboardChrome nav={nav} headerTitle={tChat("headerTitle")}>
-              {/* A link that names ANOTHER of the person's workspaces
-                  (`?org=`) shows the "workspace changed" notice INSTEAD of the
-                  page; no `org` → the page as is. Its own boundary: it reads
-                  the search params on the client. */}
-              <Suspense fallback={<DashboardSectionLoading />}>
-                <WorkspaceLinkGuard
-                  workspaces={workspace.workspaces.map((w) => ({ id: w.id, kind: w.kind, name: w.name }))}
-                  activeWorkspaceId={workspace.activeWorkspaceId}
-                  labels={workspaceLinkLabels}
-                  pending={<DashboardSectionLoading />}
-                >
-                  {/* Keep the page's existing workspace-switch boundary inside the header. */}
-                  <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
-                    {children}
-                  </Suspense>
-                </WorkspaceLinkGuard>
+              {/* Keep the page's existing workspace-switch boundary inside the header.
+                  A link naming another workspace (`?org=`) is answered by the
+                  page itself, server-side, in the same request as its reads
+                  (`workspaceLinkGate`, PR #4014 round 4). */}
+              <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
+                {children}
               </Suspense>
             </DashboardChrome>
           </Suspense>
