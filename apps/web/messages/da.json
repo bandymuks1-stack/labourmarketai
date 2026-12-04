@@ -2205,6 +2205,7 @@
         "requestFrom": "Anmoder om at deltage: {name}",
         "requestUnverified": "Navnet er indtastet af eleven — ikke kontrolleret af nogen.",
         "noPendingRequests": "Ingen anmodninger om at deltage venter.",
+        "groupUnavailable": "Denne gruppe er ikke længere tilgængelig.",
         "membersNotForRole": "Gruppemedlemmer er ikke tilgængelige for din rolle. Kun institutionens egen ejer, administrator eller leder ser og ændrer medlemskab."
       },
       "learners": {

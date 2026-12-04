@@ -7108,6 +7108,7 @@
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
         "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
+        "groupUnavailable": "Denne gruppen er ikke lenger tilgjengelig.",
         "noPendingRequests": "Ingen forespørsler om å bli med venter."
       },
       "setup": {

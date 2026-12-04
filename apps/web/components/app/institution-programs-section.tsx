@@ -14,6 +14,7 @@ import {
 } from "@/lib/education/programs";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 import { EDUCATION_TYPE_SLUGS } from "@/lib/worker/worker-education-model";
+import { MissingCohortNote, TargetedCohortNote } from "@/components/app/cohort-anchor-notes";
 
 import {
   AssignLearnerForm,
@@ -46,6 +47,7 @@ export async function InstitutionProgramsSection({
   const t = await getTranslations("roleDashboards.company.programs");
   const tProf = await getTranslations("professions");
   const tEdu = await getTranslations("cvSections.educationTypes");
+  const tRoot = await getTranslations();
   const read = await readInstitutionPrograms(organizationId);
   const shown = read.status === "ok" ? (pendingOnly ? programsWithPendingRequests(read.programs) : read.programs) : [];
 
@@ -98,6 +100,12 @@ export async function InstitutionProgramsSection({
           <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-unavailable">{t("unavailable")}</p>
         ) : (
           <>
+            {/* A link to one group (the brief's door) that this view no longer
+                shows, because the group or its programme was archived since. */}
+            <MissingCohortNote
+              renderedAnchorIds={shown.flatMap((p) => p.cohorts.map((c) => cohortJoinRequestsAnchorId(c.id)))}
+              text={t("groupUnavailable")}
+            />
             {(() => {
               // Adoption nudge: learners already accepted (and eligible) who sit
               // in no cohort while a cohort is still empty. Derived from the
@@ -247,10 +255,19 @@ export async function InstitutionProgramsSection({
                                   ))}
                                 </ul>
                               ) : read.membersVisible ? (
-                                // A saved link to this group after its last request was
-                                // answered lands on this line, not on an empty wrapper.
-                                <p className="text-meta text-text-muted" data-testid={`cohort-join-requests-none-${c.id}`}>
-                                  {t("noPendingRequests")}
+                                // Only on the group a saved link named, after its last
+                                // request was answered; every other empty group stays
+                                // silent (decision 0032).
+                                <TargetedCohortNote
+                                  anchorId={cohortJoinRequestsAnchorId(c.id)}
+                                  text={t("noPendingRequests")}
+                                  testId={`cohort-join-requests-none-${c.id}`}
+                                />
+                              ) : null}
+                              {c.requestsMayBeIncomplete ? (
+                                // The list reached the server's row cap: more may wait.
+                                <p className="text-meta text-text-muted" data-testid={`cohort-join-requests-incomplete-${c.id}`}>
+                                  {tRoot("evidenceMedia.import.truncated")}
                                 </p>
                               ) : null}
                               </div>

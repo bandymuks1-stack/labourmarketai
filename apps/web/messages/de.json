@@ -2205,6 +2205,7 @@
         "requestFrom": "Bittet um Aufnahme: {name}",
         "requestUnverified": "Vom Lernenden selbst eingegebener Name — nicht überprüft.",
         "noPendingRequests": "Keine offenen Beitrittsanfragen.",
+        "groupUnavailable": "Diese Gruppe ist nicht mehr verfügbar.",
         "membersNotForRole": "Gruppenmitglieder sind für Ihre Rolle nicht verfügbar. Nur Inhaber, Admin oder Leitung der Einrichtung selbst sehen und ändern die Mitgliedschaft."
       },
       "learners": {

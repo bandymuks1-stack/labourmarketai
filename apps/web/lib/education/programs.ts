@@ -52,6 +52,12 @@ export interface CohortRow {
   /** Learners may find this group and ask to join; `null` = this database has no join requests yet. */
   readonly joinRequestsOpen: boolean | null;
   readonly requests: readonly CohortJoinRequestRow[];
+  /**
+   * The waiting-request list came back with the server's whole embedded-row
+   * cap, so more may wait than are listed: the section says the list may be
+   * incomplete instead of presenting it as every request.
+   */
+  readonly requestsMayBeIncomplete: boolean;
 }
 
 /**
@@ -179,6 +185,12 @@ const JOIN_COLUMNS = "join_requests_open, education_cohort_members(profile_id, s
  * who asked or what they wrote: no profile id, learner name or note is read.
  */
 const JOIN_REQUEST_COUNT_COLUMNS = "id, education_cohort_members(status)";
+/**
+ * The page's own waiting-request read: what the request card shows (the name
+ * and note the learner typed), read apart from the roster so that older
+ * member rows never use up the embedded-row cap before a new request.
+ */
+const JOIN_REQUEST_COLUMNS = "id, education_cohort_members(profile_id, status, request_label, request_note, requested_at)";
 
 /**
  * Reads the cohorts with the join-request columns, and falls back to the
@@ -208,9 +220,12 @@ async function readCohorts(supabase: SupabaseClient, programIds: readonly string
       .eq("education_cohort_members.status", "requested")
       .limit(MEMBERSHIP_ROWS_CAP, { referencedTable: "education_cohort_members" });
   }
-  const full = await query(`${COHORT_COLUMNS}, ${JOIN_COLUMNS}`);
+  // The roster read: members only (`active` / `left`). Waiting requests have
+  // their own read above, so they are neither cut by nor cutting this cap.
+  const roster = (columns: string) => query(columns).in("education_cohort_members.status", ["active", "left"]);
+  const full = await roster(`${COHORT_COLUMNS}, ${JOIN_COLUMNS}`);
   if (!full.error || full.error.code !== "42703") return full;
-  return query(`${COHORT_COLUMNS}, education_cohort_members(profile_id, status)`);
+  return roster(`${COHORT_COLUMNS}, education_cohort_members(profile_id, status)`);
 }
 
 /** The page's read bounds: live programmes, and live cohorts across them. */
@@ -252,10 +267,16 @@ export async function readInstitutionPrograms(organizationId: string): Promise<I
   const programRows = (programsRes.data ?? []) as Array<Record<string, unknown>>;
   const programIds = programRows.map((p) => String(p.id));
 
-  const [cohortsRes, invRes, ctxRes, demandRes, deciderRes] = await Promise.all([
+  const [cohortsRes, requestsRes, invRes, ctxRes, demandRes, deciderRes] = await Promise.all([
     programIds.length === 0
       ? Promise.resolve({ data: [], error: null })
       : readCohorts(supabase, programIds),
+    // The waiting requests, read on their own (status = requested, the same
+    // groups and embedded-row cap as the brief's count), so a group with many
+    // older member rows still lists the request the brief counted.
+    programIds.length === 0
+      ? Promise.resolve({ data: [], error: null })
+      : readCohorts(supabase, programIds, JOIN_REQUEST_COLUMNS),
     asAny(supabase)
       .from("invitations")
       .select("accepted_by_profile_id, invited_name, invited_email")
@@ -284,6 +305,13 @@ export async function readInstitutionPrograms(organizationId: string): Promise<I
   // empty list here reads as "this institution has no learners", which is a
   // different and false statement (SEP-7, UNKNOWN != ZERO).
   if (cohortsRes.error || invRes.error || ctxRes.error) return { status: "unavailable" };
+  // Missing join-request columns (42703, migration not applied) mean no request
+  // can exist yet; any other failure is not "no requests".
+  if (requestsRes.error && requestsRes.error.code !== "42703") return { status: "unavailable" };
+  const requestRowsByCohort = new Map<string, Array<Record<string, unknown>>>();
+  for (const c of (requestsRes.error ? [] : (requestsRes.data ?? [])) as Array<Record<string, unknown>>) {
+    requestRowsByCohort.set(String(c.id), (c.education_cohort_members ?? []) as Array<Record<string, unknown>>);
+  }
 
   const labelByProfile = new Map<string, string>();
   for (const r of (invRes.data ?? []) as Array<Record<string, unknown>>) {
@@ -303,9 +331,11 @@ export async function readInstitutionPrograms(organizationId: string): Promise<I
 
   const cohortsByProgram = new Map<string, CohortRow[]>();
   for (const c of (cohortsRes.data ?? []) as Array<Record<string, unknown>>) {
-    const { members, requests } = membersVisible
+    const requestRows = requestRowsByCohort.get(String(c.id)) ?? [];
+    const { members } = membersVisible
       ? splitCohortMembers((c.education_cohort_members ?? []) as Array<Record<string, unknown>>, labelByProfile)
-      : { members: [], requests: [] };
+      : { members: [] };
+    const { requests } = membersVisible ? splitCohortMembers(requestRows, labelByProfile) : { requests: [] };
     const row: CohortRow = {
       id: String(c.id),
       name: String(c.name),
@@ -314,6 +344,8 @@ export async function readInstitutionPrograms(organizationId: string): Promise<I
       members,
       joinRequestsOpen: typeof c.join_requests_open === "boolean" ? c.join_requests_open : null,
       requests,
+      requestsMayBeIncomplete:
+        membersVisible && membershipReadMayBeCut([{ education_cohort_members: requestRows }]),
     };
     const key = String(c.program_id);
     cohortsByProgram.set(key, [...(cohortsByProgram.get(key) ?? []), row]);
