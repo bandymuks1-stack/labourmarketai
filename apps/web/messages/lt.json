@@ -13188,6 +13188,10 @@
       "planWork": "Peržiūrėti priimtą pasiūlymą",
       "reviewOthers": "Peržiūrėti kitus kandidatus",
       "assignToProject": "Priskirti projektui"
+    },
+    "recheck": {
+      "withdrew": "Šis žmogus atsiėmė susidomėjimą šiuo poreikiu. Niekas neišsiųsta.",
+      "interestUnread": "Šiuo metu nepavyko perskaityti pakeltų rankų, todėl niekas neišsiųsta. Bandykite po akimirkos."
     }
   },
   "agencyClients": {
