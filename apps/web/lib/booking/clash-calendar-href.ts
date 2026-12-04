@@ -47,9 +47,13 @@ export function firstClashDay(offer: DayRange, accepted: readonly DayRange[]): s
  * calendar's DAY view (`?view=day&date=`, the calendar's own parameters) on
  * the first clashing day when it is known, so one activation shows the
  * booking it clashes with — an offer from 17 December to 20 January that
- * clashes on 15 January opens 15 January. Otherwise the day view of the
- * offered booking's start date. Without a usable date, the calendar as it
- * opens by default.
+ * clashes on 15 January opens 15 January.
+ *
+ * When the clash day is NOT known (the blocker lookup failed or found
+ * nothing readable), the calendar opens in its plain default view at the
+ * offer's start (`?date=`), never a day view: a single day would claim the
+ * clash is on that day, which nothing proves. Without a usable date, the
+ * calendar as it opens by default.
  *
  * `clashBookingId` — the booking that blocked the offer. It rides as
  * `&focus=<id>` on the clash's own day only: the day view then marks that
@@ -60,11 +64,12 @@ export function bookingClashCalendarHref(
   clashFrom?: string | null,
   clashBookingId?: string | null,
 ): string {
-  const onClashDay = Boolean(clashFrom && ISO_DAY.test(clashFrom));
-  const day = onClashDay ? clashFrom : startDate;
-  if (!day || !ISO_DAY.test(day)) return "/dashboard/planning";
-  const focus = onClashDay && clashBookingId && UUID.test(clashBookingId) ? `&focus=${clashBookingId}` : "";
-  return `/dashboard/planning?view=day&date=${day}${focus}`;
+  if (clashFrom && ISO_DAY.test(clashFrom)) {
+    const focus = clashBookingId && UUID.test(clashBookingId) ? `&focus=${clashBookingId}` : "";
+    return `/dashboard/planning?view=day&date=${clashFrom}${focus}`;
+  }
+  if (!startDate || !ISO_DAY.test(startDate)) return "/dashboard/planning";
+  return `/dashboard/planning?date=${startDate}`;
 }
 
 /**
@@ -90,18 +95,20 @@ export function planningFocusItemId(
  * What the day view says when it was opened for a booking (`?focus=`) and no
  * accepted booking row for it is rendered, instead of marking nothing in
  * silence:
- * - `"missing"` — the bookings were read, and that booking no longer blocks
- *   the day (confirmed absence);
+ * - `"missing"` — the bookings were read COMPLETELY, and that booking no
+ *   longer blocks the day (confirmed absence);
  * - `"unread"` — the bookings could not be read (failed, or not available
- *   here): unknown is not absence, so the page says the read failed and never
- *   that the booking stopped blocking (decision 0022, SEP-7);
+ *   here), or the read answered the server's row cap and may be cut
+ *   (`bookingReadMayBeCut`): unknown is not absence, so the page never says
+ *   the booking stopped blocking (decision 0022, SEP-7);
  * - `null` — nothing to say (no `?focus=`, or its row is marked).
  */
 export function planningFocusNote(
   focus: unknown,
   focusedId: string | null,
   bookingSource: string,
+  bookingReadMayBeCut = false,
 ): "missing" | "unread" | null {
   if (typeof focus !== "string" || focus.trim() === "" || focusedId !== null) return null;
-  return bookingSource === "ok" ? "missing" : "unread";
+  return bookingSource === "ok" && !bookingReadMayBeCut ? "missing" : "unread";
 }

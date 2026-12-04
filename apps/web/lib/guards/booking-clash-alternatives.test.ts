@@ -36,8 +36,8 @@ const DAY = "/dashboard/planning?view=day&date=";
 const PLANNING = read("app/[locale]/dashboard/planning/page.tsx");
 
 describe("the calendar door opens the DAY of the clash", () => {
-  it("uses the calendar's own day view and date parameter for the offered start date", () => {
-    expect(bookingClashCalendarHref("2026-12-17")).toBe(`${DAY}2026-12-17`);
+  it("without a known clash day, opens the PLAIN calendar at the offer's start — never a day view", () => {
+    expect(bookingClashCalendarHref("2026-12-17")).toBe("/dashboard/planning?date=2026-12-17");
   });
   it("the planning page reads those parameters: ?view=day shows the items of ?date", () => {
     expect(PLANNING).toContain("const anchor = parseIsoDay(rawDate) ?? today;");
@@ -49,8 +49,23 @@ describe("the calendar door opens the DAY of the clash", () => {
   });
   it("opens the first clashing day itself when it is known", () => {
     expect(bookingClashCalendarHref("2026-12-17", "2027-01-15")).toBe(`${DAY}2027-01-15`);
-    expect(bookingClashCalendarHref("2026-12-17", null)).toBe(`${DAY}2026-12-17`);
-    expect(bookingClashCalendarHref("2026-12-17", "bad")).toBe(`${DAY}2026-12-17`);
+    expect(bookingClashCalendarHref("2026-12-17", null)).toBe("/dashboard/planning?date=2026-12-17");
+    expect(bookingClashCalendarHref("2026-12-17", "bad")).toBe("/dashboard/planning?date=2026-12-17");
+  });
+});
+
+describe("a failed blocker lookup claims no clash day (review P3)", () => {
+  const BLOCKER = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+  it("no clash day: no day view, no focus, the plain calendar at the offer start", () => {
+    const href = bookingClashCalendarHref("2026-12-17", undefined, BLOCKER);
+    expect(href).toBe("/dashboard/planning?date=2026-12-17");
+    expect(href).not.toContain("view=day");
+    expect(href).not.toContain("focus=");
+  });
+  it("a lookup read error returns no clash, so the conflict carries neither day nor blocker", () => {
+    expect(ACTIONS).toContain("if (offerError) return null;");
+    expect(ACTIONS).toContain("if (rowsError) return null;");
+    expect(ACTIONS).toMatch(/const clash = await clashFromFor\(supabase, input\.bookingId\);\s*if \(!clash\) return res;/);
   });
 });
 
@@ -239,7 +254,7 @@ describe("the calendar marks the booking that blocked the offer (?focus=)", () =
   });
 
   it("no focus without a clash day or with a malformed id", () => {
-    expect(bookingClashCalendarHref("2026-12-17", null, BLOCKER)).toBe(`${DAY}2026-12-17`);
+    expect(bookingClashCalendarHref("2026-12-17", null, BLOCKER)).toBe("/dashboard/planning?date=2026-12-17");
     expect(bookingClashCalendarHref("2026-12-17", "2027-01-15", "x' or 1=1")).toBe(`${DAY}2027-01-15`);
     expect(bookingClashCalendarHref(null, null, BLOCKER)).toBe("/dashboard/planning");
   });
@@ -327,7 +342,7 @@ describe("the calendar marks only a booking that still blocks (review P2)", () =
 });
 
 describe("an unmarked target is said, not silent (review P3)", () => {
-  const LOCALES = ["da", "de", "en", "lt", "nl", "pl", "ru", "sv", "uk"];
+  const LOCALES = ["da", "de", "en", "et", "lt", "lv", "nl", "no", "pl", "ru", "sv", "uk"];
   const ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 
   it("after a successful bookings read, a ?focus= with no accepted row reads as missing", () => {
@@ -344,8 +359,24 @@ describe("an unmarked target is said, not silent (review P3)", () => {
     expect(planningFocusNote(undefined, null, "error")).toBeNull();
   });
 
-  it("the day view says which: missing after a read, unread when the read failed", () => {
-    expect(PLANNING).toContain("planningFocusNote(query.focus, focusedId, result.sources.booking.status)");
+  it("an ok read that hit the server row cap may be cut: unread, never 'no longer blocks' (review P2)", () => {
+    expect(planningFocusNote(ID, null, "ok", true)).toBe("unread");
+    expect(planningFocusNote(ID, null, "ok", false)).toBe("missing");
+    expect(planningFocusNote(ID, `booking:${ID}`, "ok", true)).toBeNull();
+  });
+
+  it("the bookings read flags a full server-cap answer and the planning source carries it", () => {
+    const PLANNING_READ = read("lib/planning/planning.ts");
+    expect(ACTIONS).toContain("const BOOKING_LIST_SERVER_CAP = 1000;");
+    expect(ACTIONS).toContain("const atReadCap = (data ?? []).length >= BOOKING_LIST_SERVER_CAP;");
+    expect(PLANNING_READ).toContain('? { status: "ok", count: items.length, mayBeCut: true }');
+    expect(read("../../supabase/config.toml")).toMatch(/^max_rows = 1000$/m);
+  });
+
+  it("the day view says which: missing after a complete read, unread when the read failed or may be cut", () => {
+    expect(PLANNING).toMatch(
+      /planningFocusNote\(\s*query\.focus,\s*focusedId,\s*result\.sources\.booking\.status,\s*result\.sources\.booking\.mayBeCut === true,\s*\)/,
+    );
     expect(PLANNING).toMatch(
       /focusNote === "missing" \? \([\s\S]*data-testid="planning-focus-missing"[\s\S]*t\("day\.focusMissing"\)/,
     );

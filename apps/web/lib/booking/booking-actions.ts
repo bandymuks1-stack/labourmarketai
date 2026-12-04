@@ -337,16 +337,19 @@ const CLASH_READ_CAP = 200;
  * 3.35 — the first day (and the booking) this offer collides with among the worker's
  * already-accepted bookings, read under the worker's own permissions (the
  * same rows the bookings list shows them). Null when the offer or the
- * accepted bookings cannot be read; the calendar then opens the offer's
- * start day. Read-only, and never turns the conflict into anything else.
+ * accepted bookings cannot be read: the conflict then carries no clash day
+ * and no blocker, and the calendar link opens the plain calendar at the
+ * offer's start — never a day view that would claim the clash is there.
+ * Read-only, and never turns the conflict into anything else.
  */
 async function clashFromFor(supabase: SupabaseClient, bookingId: string): Promise<FirstClash | null> {
   try {
-    const { data: offer } = await asAny(supabase)
+    const { data: offer, error: offerError } = await asAny(supabase)
       .from("booking_requests")
       .select("worker_id, start_date, expected_end_date")
       .eq("id", bookingId)
       .maybeSingle();
+    if (offerError) return null;
     const o = (offer ?? null) as
       | { worker_id?: string | null; start_date?: string | null; expected_end_date?: string | null }
       | null;
@@ -358,7 +361,7 @@ async function clashFromFor(supabase: SupabaseClient, bookingId: string): Promis
     // relevant rows: started on or before the offer's end AND ended on or
     // after its start (an open-ended booking occupies its start day only,
     // as in the database's overlap constraint).
-    const { data: rows } = await asAny(supabase)
+    const { data: rows, error: rowsError } = await asAny(supabase)
       .from("booking_requests")
       .select("id, start_date, expected_end_date")
       .eq("worker_id", o.worker_id)
@@ -371,6 +374,7 @@ async function clashFromFor(supabase: SupabaseClient, bookingId: string): Promis
       // clashing day — and every returned row is a real clash day regardless.
       .order("start_date", { ascending: true })
       .limit(CLASH_READ_CAP);
+    if (rowsError) return null;
     const accepted = (
       (rows ?? []) as { id?: string | null; start_date?: string | null; expected_end_date?: string | null }[]
     ).map((r) => ({ id: r.id ?? null, startDate: r.start_date ?? null, endDate: r.expected_end_date ?? null }));
@@ -695,7 +699,15 @@ export interface BookingRow {
 }
 
 export type BookingsListResult =
-  | { kind: "ok"; incoming: BookingRow[]; outgoing: BookingRow[] }
+  | {
+      kind: "ok";
+      incoming: BookingRow[];
+      outgoing: BookingRow[];
+      /** True when the unpaged read answered exactly the server's row cap
+       *  (`max_rows`): rows past it may exist and were not read, so the list
+       *  is complete only when this is absent. */
+      atReadCap?: boolean;
+    }
   | { kind: "needs-migration" }
   | { kind: "not-authed" }
   /** The read itself failed — the bookings are UNKNOWN, never "none". */
@@ -707,6 +719,8 @@ export type BookingsListResult =
 const BASE_BOOKING_COLUMNS =
   "id, owner_id, request_id, worker_id, status, start_date, expected_end_date, location_country, role_text, note, readiness_snapshot, created_at, updated_at";
 const EXTENDED_BOOKING_COLUMNS = `${BASE_BOOKING_COLUMNS}, response_deadline_date`;
+/** The server's per-request row cap (`max_rows` in supabase/config.toml). */
+const BOOKING_LIST_SERVER_CAP = 1000;
 
 /** Per-REQUEST downgrade memo (React request cache): once the extended
  *  column list 42703s, every later listMyBookings call in the SAME request
@@ -815,7 +829,10 @@ async function readMyBookings(scope: "all" | "own-pending" | "one", bookingId?: 
     else incoming.push(row);
   }
   await attachProposerAndChangedTerms(supabase, incoming);
-  return { kind: "ok", incoming, outgoing };
+  // The server answers at most BOOKING_LIST_SERVER_CAP rows per request and
+  // says nothing about the rest: a full answer may be cut (SEP-7).
+  const atReadCap = (data ?? []).length >= BOOKING_LIST_SERVER_CAP;
+  return atReadCap ? { kind: "ok", incoming, outgoing, atReadCap: true } : { kind: "ok", incoming, outgoing };
 }
 
 /**

@@ -8487,5 +8487,11 @@
       "countryLabel": "Land",
       "errorCountry": "Velg landet der prosjektets sted ligger."
     }
+  },
+  "planning": {
+    "day": {
+      "focusMissing": "Bookingen du åpnet, opptar ikke lenger denne dagen.",
+      "focusUnread": "Bookingene kunne ikke lastes inn akkurat nå, så bookingen du åpnet kan ikke vises."
+    }
   }
 }

@@ -537,10 +537,16 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   // blocked the offer, ONLY when it is one of the rows rendered here.
   const focusedId = dayItems ? planningFocusItemId(query.focus, dayItems) : null;
   // …and says so when that booking is not among them as an accepted booking:
-  // "no longer blocks" only after a successful bookings read; a failed (or
-  // unavailable) read says the bookings could not be read instead.
+  // "no longer blocks" only after a COMPLETE successful bookings read; a
+  // failed, unavailable or possibly cut (row-cap) read says the bookings
+  // could not be read instead.
   const focusNote = dayItems
-    ? planningFocusNote(query.focus, focusedId, result.sources.booking.status)
+    ? planningFocusNote(
+        query.focus,
+        focusedId,
+        result.sources.booking.status,
+        result.sources.booking.mayBeCut === true,
+      )
     : null;
   // THE DAY STAGE (premium day view, 2026-09-29): the same rhythm model the
   // week and month draw, over the FULL model — a filter changes the rows

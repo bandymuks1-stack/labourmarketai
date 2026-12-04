@@ -8487,5 +8487,11 @@
       "countryLabel": "Valsts",
       "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
     }
+  },
+  "planning": {
+    "day": {
+      "focusMissing": "Atvērtā rezervācija vairs neaizņem šo dienu.",
+      "focusUnread": "Rezervācijas pašlaik neizdevās ielādēt, tāpēc atvērto rezervāciju nevar parādīt."
+    }
   }
 }
