@@ -36,10 +36,10 @@
   "agency-chain|phone": {
    "spec": "agency-chain",
    "device": "phone",
-   "run": 45508473265,
+   "run": 47244035440,
    "result": "success",
-   "build": "9351c8f2",
-   "at": "2026-11-24T23:22:28Z"
+   "build": "a095cdff",
+   "at": "2026-12-04T01:40:02Z"
   },
   "agency-chain|phone-375": {
    "spec": "agency-chain",
@@ -156,10 +156,10 @@
   "mobile-surfaces|phone": {
    "spec": "mobile-surfaces",
    "device": "phone",
-   "run": 46195336038,
-   "result": "success",
-   "build": "a2f146a7",
-   "at": "2026-11-28T22:26:00Z"
+   "run": 47227458683,
+   "result": "failure",
+   "build": "a095cdff",
+   "at": "2026-12-03T23:37:30Z"
   },
   "public-org-locales|phone": {
    "spec": "public-org-locales",
@@ -260,10 +260,10 @@
   "marketplace|desktop": {
    "spec": "marketplace",
    "device": "desktop",
-   "run": 45537444854,
+   "run": 47222142784,
    "result": "success",
-   "build": "9351c8f2",
-   "at": "2026-11-25T03:07:52Z"
+   "build": "a095cdff",
+   "at": "2026-12-03T23:08:57Z"
   },
   "orders-bookings|phone": {
    "spec": "orders-bookings",
@@ -324,10 +324,10 @@
   "project-execution|desktop": {
    "spec": "project-execution",
    "device": "desktop",
-   "run": 46053808125,
+   "run": 47229192098,
    "result": "success",
-   "build": "bb753c56",
-   "at": "2026-11-27T19:20:53Z"
+   "build": "a095cdff",
+   "at": "2026-12-04T00:48:25Z"
   },
   "brigade-formation|desktop": {
    "spec": "brigade-formation",
@@ -404,10 +404,10 @@
   "jobs-search|desktop": {
    "spec": "jobs-search",
    "device": "desktop",
-   "run": 46118634337,
+   "run": 47214066496,
    "result": "success",
-   "build": "8758a581",
-   "at": "2026-11-28T06:55:40Z"
+   "build": "a095cdff",
+   "at": "2026-12-03T22:11:28Z"
   },
   "invited-worker|phone": {
    "spec": "invited-worker",
@@ -436,10 +436,10 @@
   "role-routes|desktop": {
    "spec": "role-routes",
    "device": "desktop",
-   "run": 46922652093,
+   "run": 47224683453,
    "result": "success",
-   "build": "f2c94d16",
-   "at": "2026-12-02T16:40:20Z"
+   "build": "a095cdff",
+   "at": "2026-12-03T23:26:33Z"
   },
   "living-cv-screens|desktop": {
    "spec": "living-cv-screens",
@@ -576,6 +576,94 @@
    "result": "success",
    "build": "f71dda71",
    "at": "2026-12-03T01:04:59Z"
+  },
+  "profile-cv-history|tablet-768": {
+   "spec": "profile-cv-history",
+   "device": "tablet-768",
+   "run": 47278226329,
+   "result": "success",
+   "build": "bbf49af9",
+   "at": "2026-12-04T07:37:29Z"
+  },
+  "utilisation-planned-actual|desktop": {
+   "spec": "utilisation-planned-actual",
+   "device": "desktop",
+   "run": 47270434144,
+   "result": "success",
+   "build": "b6caa829",
+   "at": "2026-12-04T05:07:35Z"
+  },
+  "register-gaps|desktop": {
+   "spec": "register-gaps",
+   "device": "desktop",
+   "run": 47269923751,
+   "result": "failure",
+   "build": "b6caa829",
+   "at": "2026-12-04T04:57:46Z"
+  },
+  "living-cv-growth|phone": {
+   "spec": "living-cv-growth",
+   "device": "phone",
+   "run": 47269390869,
+   "result": "success",
+   "build": "a095cdff",
+   "at": "2026-12-04T04:53:29Z"
+  },
+  "register-walk-gaps|desktop": {
+   "spec": "register-walk-gaps",
+   "device": "desktop",
+   "run": 47268983715,
+   "result": "success",
+   "build": "a095cdff",
+   "at": "2026-12-04T04:48:36Z"
+  },
+  "requirements-countries|desktop": {
+   "spec": "requirements-countries",
+   "device": "desktop",
+   "run": 47247159800,
+   "result": "failure",
+   "build": "a095cdff",
+   "at": "2026-12-04T01:56:56Z"
+  },
+  "recognition-chain|desktop": {
+   "spec": "recognition-chain",
+   "device": "desktop",
+   "run": 47246408192,
+   "result": "success",
+   "build": "a095cdff",
+   "at": "2026-12-04T01:51:51Z"
+  },
+  "sectors-languages|phone": {
+   "spec": "sectors-languages",
+   "device": "phone",
+   "run": 47245501473,
+   "result": "success",
+   "build": "a095cdff",
+   "at": "2026-12-04T01:46:47Z"
+  },
+  "service-request-proposal|desktop": {
+   "spec": "service-request-proposal",
+   "device": "desktop",
+   "run": 47220888912,
+   "result": "success",
+   "build": "a095cdff",
+   "at": "2026-12-03T22:53:05Z"
+  },
+  "notifications-inapp|desktop": {
+   "spec": "notifications-inapp",
+   "device": "desktop",
+   "run": 47218185147,
+   "result": "success",
+   "build": "a095cdff",
+   "at": "2026-12-03T22:45:59Z"
+  },
+  "mobile-surfaces|desktop": {
+   "spec": "mobile-surfaces",
+   "device": "desktop",
+   "run": 47214132654,
+   "result": "failure",
+   "build": "a095cdff",
+   "at": "2026-12-03T22:21:42Z"
   }
  }
 }
