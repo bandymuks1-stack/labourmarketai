@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { VOICE_UPLOAD_TIMEOUT_MS } from "../voice/upload-client";
+
 /**
  * The production deploy bundle for services/transcribe (COM-6). It must keep
  * the service private behind TLS, never carry a secret, and never print one.
@@ -68,6 +70,57 @@ describe("transcribe production bundle", () => {
   it("verify-live never logs the token", () => {
     const js = read("verify-live.mjs");
     expect(js).not.toMatch(/console\.\w+\([^)]*secret/);
+  });
+
+  it("runs one engine job at a time inside the memory cap", () => {
+    expect(compose).toContain("MAX_CONCURRENT_JOBS: ${MAX_CONCURRENT_JOBS:-1}");
+    const server = readFileSync(join(DEPLOY, "..", "server.mjs"), "utf8");
+    expect(server).toMatch(/process\.env\.MAX_CONCURRENT_JOBS \|\| 1/);
+  });
+
+  it("proxy and browser budgets outlast the service's worst case after the upload", () => {
+    const server = readFileSync(join(DEPLOY, "..", "server.mjs"), "utf8");
+    // every bounded subprocess before whisper (ffprobe, ffmpeg) + the whisper budget
+    const subprocessMs = [...server.matchAll(/\],\s*(\d[\d_]*)\);/g)]
+      .map((m) => Number(m[1].replace(/_/g, "")))
+      .reduce((a, b) => a + b, 0);
+    const whisperMs = Number(compose.match(/WHISPER_TIMEOUT_MS: \$\{WHISPER_TIMEOUT_MS:-(\d+)\}/)?.[1]);
+    expect(subprocessMs).toBeGreaterThan(0);
+    const worstS = (subprocessMs + whisperMs) / 1000;
+    const nginxS = Number(read("transcribe.labourmarket.ai.nginx.conf").match(/proxy_read_timeout (\d+)s;/)?.[1]);
+    const caddyS = Number(read("Caddyfile").match(/response_header_timeout (\d+)s/)?.[1]);
+    expect(nginxS).toBeGreaterThan(worstS);
+    expect(caddyS).toBeGreaterThan(worstS);
+    expect(VOICE_UPLOAD_TIMEOUT_MS / 1000).toBeGreaterThan(Math.max(nginxS, caddyS));
+  });
+
+  it("both proxies admit at least the service's 25 MiB body, so the service answers the 413", () => {
+    const cap = 25 * 1024 * 1024;
+    const caddy = read("Caddyfile").match(/max_size (\d+)MiB/);
+    expect(caddy).not.toBeNull();
+    expect(Number(caddy?.[1]) * 1024 * 1024).toBeGreaterThanOrEqual(cap);
+    const ng = read("transcribe.labourmarket.ai.nginx.conf").match(/client_max_body_size (\d+)m;/);
+    expect(Number(ng?.[1]) * 1024 * 1024).toBeGreaterThanOrEqual(cap);
+  });
+
+  it("bootstrap never hides an openssl failure inside echo and never leaves a partial .env", () => {
+    const sh = read("bootstrap.sh");
+    expect(sh).not.toMatch(/echo "[^"]*\$\(openssl/);
+    expect(sh).toContain("token=$(openssl rand -hex 32)");
+    expect(sh).toContain('mv "$tmp" .env');
+  });
+
+  it("verify-live requires real audio and accepts only the documented code for the probe upload", () => {
+    const js = read("verify-live.mjs");
+    expect(js).toContain('if (!audioFile)');
+    expect(js).toContain('r.status === 400 && firstCode === "undecodable"');
+    expect(js).not.toContain("r.status !== 401 && r.status !== 403");
+  });
+
+  it("the runbook never asks the operator to type the signing secret", () => {
+    const rb = readFileSync(join(DEPLOY, "..", "..", "..", "docs", "VOICE_TRANSCRIBE_PRODUCTION_RUNBOOK_V1.md"), "utf8");
+    expect(rb).not.toMatch(/TRANSCRIBE_TOKEN=<token>/);
+    expect(rb).toContain(". services/transcribe/deploy/.env");
   });
 
   it("the committed env example carries no token value", () => {

@@ -28,7 +28,11 @@ Hardware: model `small` needs ~1.2 GB RAM working set and 2 or more vCPU. For
 Lithuanian quality use `medium` (about 2.8 GB RAM, slower). On the production VPS
 check free RAM first (`free -m`): the web app and its zero-downtime swap twin share
 the machine, and the container's memory cap (`TRANSCRIBE_MEMORY`, default 3g) must
-fit beside them. Measure the real-time factor before relying on 10 minutes (below).
+fit beside them. The service runs one transcription at a time (`MAX_CONCURRENT_JOBS`,
+default 1); a second upload while one is running gets `503 busy` with `Retry-After: 30`
+and the app shows "try again shortly". Raise it only together with `TRANSCRIBE_MEMORY`
+(about one model working set per job). Measure the real-time factor before relying on
+10 minutes (below).
 
 ## Option A (preferred): the production VPS, no Caddy
 
@@ -68,7 +72,7 @@ The main site sits behind a proxied Cloudflare record with an Origin CA certific
 For the transcription host either:
 
 - **DNS-only record (recommended)**: the request goes straight to nginx, so the
-  330 s `proxy_read_timeout` holds for long recordings. Issue a Let's Encrypt
+  400 s `proxy_read_timeout` holds for long recordings. Issue a Let's Encrypt
   certificate with the HTTP-01 webroot the vhost already serves
   (`/var/www/letsencrypt`) and point `ssl_certificate*` at it.
 - **Proxied record**: reuse an Origin CA certificate that covers
@@ -87,13 +91,18 @@ Free hostname alternative with no DNS change: `<ip-with-dashes>.sslip.io`.
 
 ## What gets verified afterwards (technical proof, no human mic)
 
+Run it on the host that holds `deploy/.env`, from the repository root. The token is read
+from that file inside a subshell, so it is never typed, never in shell history and never
+left in the session environment:
 ```sh
-TRANSCRIBE_URL=https://<hostname> TRANSCRIBE_TOKEN=<token> AUDIO_FILE=speech.wav \
-  node services/transcribe/deploy/verify-live.mjs
+( set -a; . services/transcribe/deploy/.env; set +a
+  TRANSCRIBE_URL=https://<hostname> AUDIO_FILE=speech.wav node services/transcribe/deploy/verify-live.mjs )
 ```
+`AUDIO_FILE` (a short real-speech recording) is required; without it the script stops.
 It proves: TLS health, no-auth and wrong-token refused, signed token from another
 origin refused (403), CORS preflight only for the app origin, single-use replay
-refused, and (with `AUDIO_FILE`) a real transcript plus the measured real-time factor.
+refused, a signed upload reaching the decoder (exactly `400 undecodable` for the non-audio
+probe; a 5xx is a failure), and a real transcript plus the measured real-time factor.
 Then: production session-token mint, upload of a synthetic speech fixture, transcript
 into the chat preview/confirm path (rolled-back DB proof). Physical microphone and
 speech remain HUMAN PROOF, only after this passes.
@@ -101,7 +110,8 @@ speech remain HUMAN PROOF, only after this passes.
 ## Realtime factor
 
 Record `wall / durationSeconds` from `verify-live.mjs`. If a 600 s file exceeds
-`WHISPER_TIMEOUT_MS` (default 300 000; the browser waits 330 s), raise
+`WHISPER_TIMEOUT_MS` (default 300 000; with ffmpeg 60 s + ffprobe 20 s the service may need
+380 s after the upload, the proxies wait 400 s and the browser 420 s), raise
 `WHISPER_THREADS`, use a smaller model, or lower `VOICE_MAX_SECONDS`. Do not
 advertise 10 minutes before this is measured.
 

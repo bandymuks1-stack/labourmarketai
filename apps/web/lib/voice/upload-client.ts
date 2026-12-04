@@ -34,15 +34,17 @@ export interface VoiceUploadInput {
 }
 
 /**
- * Must outlast the service's own engine budget (WHISPER_TIMEOUT_MS = 300 s) plus
- * upload time, otherwise the browser gives up on a recording the service is
- * still legitimately transcribing and shows a false failure. A real 600 s
- * recording on the production image exceeded 300 s on a loaded dev machine
- * (engine_failed from the SERVICE'S timeout), so the honest numbers are: client
- * 330 s, service 300 s, and a measured realtime factor on the target host
- * before the 10-minute limit is advertised (services/transcribe/README.md).
+ * Must outlast the service's own worst case after the upload (ffmpeg 60 s +
+ * ffprobe 20 s + WHISPER_TIMEOUT_MS 300 s = 380 s) plus upload time, otherwise
+ * the browser gives up on a recording the service is still legitimately
+ * transcribing and shows a false failure. The proxies in front of the service
+ * wait 400 s (services/transcribe/deploy). A real 600 s recording on the
+ * production image exceeded 300 s on a loaded dev machine (engine_failed from
+ * the SERVICE'S timeout), so a measured realtime factor on the target host is
+ * still required before the 10-minute limit is advertised
+ * (services/transcribe/README.md).
  */
-export const VOICE_UPLOAD_TIMEOUT_MS = 330_000;
+export const VOICE_UPLOAD_TIMEOUT_MS = 420_000;
 
 export function uploadForTranscription(
   input: VoiceUploadInput,

@@ -27,6 +27,7 @@
 //     sends X-Idempotency-Key (the web app never does), and is TTL-BOUNDED
 //     (default 600 s, hard max 3600 s), purged at start-up and every minute
 //   - per-subject rate limit for tokens, global limit for the master bearer
+//   - at most MAX_CONCURRENT_JOBS (default 1) requests in flight; the rest get 503 busy
 
 import { createServer } from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -61,6 +62,10 @@ const CACHE_DIR = process.env.IDEMPOTENCY_CACHE_DIR || join(process.cwd(), ".ide
 const CACHE_MAX_ENTRIES = 500;
 const CACHE_TTL_S = cacheTtlSeconds(process.env.IDEMPOTENCY_CACHE_TTL_SECONDS);
 const ALLOWED_ORIGINS = parseAllowedOrigins(process.env.ALLOWED_ORIGINS);
+// Concurrent transcription jobs (default 1: the memory cap fits one `medium` job).
+const MAX_CONCURRENT_JOBS = Math.max(1, Number(process.env.MAX_CONCURRENT_JOBS || 1) || 1);
+const BUSY_RETRY_AFTER_S = 30;
+let jobsInFlight = 0;
 
 const ALLOWED_MIME = new Set([
   "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-wav",
@@ -114,6 +119,16 @@ function json(res, code, body, extra = {}) {
   res.end(s);
 }
 
+/** Discard (bounded) a body we will not use, so the client can read our answer. */
+function drainBounded(req, cap) {
+  let drained = 0;
+  req.on("data", (c) => {
+    drained += c.length;
+    if (drained > cap * 2) req.destroy();
+  });
+  req.on("error", () => {});
+}
+
 function readBody(req, cap) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -125,6 +140,8 @@ function readBody(req, cap) {
     });
     req.on("end", () => resolve(Buffer.concat(chunks)));
     req.on("error", reject);
+    // A client that disconnects mid-upload must release its job slot (no-op after "end").
+    req.on("close", () => reject(new Error("closed")));
   });
 }
 
@@ -174,9 +191,35 @@ async function handleTranscribe(req, res) {
   const auth = authenticate(req);
   if (!auth.ok) return reply(auth.status, { error: auth.code, code: auth.code });
 
+  // A browser token is only honoured from an exact allow-listed origin.
+  if (auth.kind === "token" && (!cors.present || !cors.allowed)) {
+    return reply(403, { error: "origin not allowed", code: "origin_not_allowed" });
+  }
+
+  // One engine job at a time by default: a `medium` model needs ~2.8 GB, so two
+  // parallel jobs inside the 3 GiB container cap would be OOM-killed. A busy
+  // service answers 503 + Retry-After at once (before the token is consumed or
+  // the body is read) instead of queueing past the proxy and browser budgets.
+  if (jobsInFlight >= MAX_CONCURRENT_JOBS) {
+    drainBounded(req, MAX_BODY_BYTES); // same reason as the 413 below: a readable answer, not a reset
+    return json(res, 503, { error: "busy, retry shortly", code: "busy" }, { ...cors.headers, "retry-after": String(BUSY_RETRY_AFTER_S) });
+  }
+  jobsInFlight += 1;
+  // Freed once: when the answer is flushed (the engine has exited by then; only the
+  // temp-dir cleanup remains) or when the handler ends, whichever comes first.
+  let held = true;
+  const release = () => { if (held) { held = false; jobsInFlight -= 1; } };
+  res.once("finish", release);
+  res.once("close", release);
+  try {
+    return await transcribeAuthenticated(req, res, auth, reply);
+  } finally {
+    release();
+  }
+}
+
+async function transcribeAuthenticated(req, res, auth, reply) {
   if (auth.kind === "token") {
-    // A browser token is only honoured from an exact allow-listed origin.
-    if (!cors.present || !cors.allowed) return reply(403, { error: "origin not allowed", code: "origin_not_allowed" });
     if (subjectLimiter.hit(auth.claims.sub)) return reply(429, { error: "rate limited", code: "rate_limited" });
     if (!replayGuard.consume(auth.claims)) return reply(401, { error: "token already used", code: "token_used" });
   } else if (masterRateLimited()) {
@@ -201,12 +244,7 @@ async function handleTranscribe(req, res) {
     // server that closes mid-upload makes the browser report a network error
     // instead of this 413. The drain is capped so a lying Content-Length
     // cannot hold the socket.
-    let drained = 0;
-    req.on("data", (c) => {
-      drained += c.length;
-      if (drained > cap * 2) req.destroy();
-    });
-    req.on("error", () => {});
+    drainBounded(req, cap);
     return reply(413, { error: "body too large", code: "too_large" });
   }
 

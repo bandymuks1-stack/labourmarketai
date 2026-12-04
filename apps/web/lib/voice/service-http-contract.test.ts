@@ -1,5 +1,6 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
+import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -182,6 +183,38 @@ describe("transcription service HTTP contract (real server, decided before the e
     expect(exact.status).not.toBe(413);
     expect(["undecodable", "unreadable", "engine_failed"]).toContain((await exact.json()).code);
   }, 60_000);
+
+  it("one job at a time: a second request while one is in flight is 503 busy with Retry-After, then the slot frees", async () => {
+    // Hold the only slot with an upload that has started but not finished.
+    const held = httpRequest(`${BASE}/v1/transcribe?language=lt`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token()}`,
+        "content-type": "audio/webm",
+        origin: ORIGIN,
+        "content-length": "4096",
+      },
+    });
+    const heldDone = new Promise<number>((resolve, reject) => {
+      held.on("response", (res) => {
+        res.resume();
+        res.on("end", () => resolve(res.statusCode ?? 0));
+      });
+      held.on("error", reject);
+    });
+    held.write(Buffer.alloc(1024));
+    await new Promise((r) => setTimeout(r, 300));
+
+    const busy = await post(token(), ORIGIN);
+    expect(busy.status).toBe(503);
+    expect(busy.headers.get("retry-after")).toBe("30");
+    expect(busy.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+    expect((await busy.json()).code).toBe("busy");
+
+    held.end(Buffer.alloc(3072));
+    expect(await heldDone).not.toBe(503);
+    expect((await post(token(), ORIGIN)).status).not.toBe(503);
+  }, 30_000);
 
   it("transcription failure is an honest 5xx/4xx code, never a 200 with empty text", async () => {
     const r = await post(token(), ORIGIN);

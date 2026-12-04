@@ -122,6 +122,7 @@ describe("upload / transcription failures - an unreachable service is never a tr
       "undecodable",
     );
     expect(classifyUploadFailure({ status: 429 })).toBe("rate_limited");
+    expect(classifyUploadFailure({ status: 503, code: "busy" })).toBe("rate_limited");
     expect(classifyUploadFailure({ status: 415 })).toBe("bad_mime");
     expect(classifyUploadFailure({ status: 401 })).toBe("unauthorized");
     expect(classifyUploadFailure({ status: 401, code: "token_expired" })).toBe(

@@ -25,6 +25,10 @@ services:
       WHISPER_THREADS: ${WHISPER_THREADS:-2}
       WHISPER_TIMEOUT_MS: ${WHISPER_TIMEOUT_MS:-300000}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-10}
+      # One whisper job at a time: `medium` needs ~2.8 GB, so two parallel jobs would
+      # be OOM-killed inside the memory cap below. A busy service answers 503 + Retry-After.
+      # Raise only together with TRANSCRIBE_MEMORY (about one model working set per job).
+      MAX_CONCURRENT_JOBS: ${MAX_CONCURRENT_JOBS:-1}
       IDEMPOTENCY_CACHE_TTL_SECONDS: ${IDEMPOTENCY_CACHE_TTL_SECONDS:-600}
       # The root filesystem is read-only; the cache lives on the private tmpfs.
       IDEMPOTENCY_CACHE_DIR: /tmp/idem
