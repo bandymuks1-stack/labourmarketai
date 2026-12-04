@@ -29,6 +29,24 @@
 -- OWNER DECISION (2026-12-04): the 90-day revival limit is approved as a
 -- business rule, for eligible invitations only (not a blanket extension).
 --
+-- OWNER DECISION PENDING (review round 8) - the Google branch of the proof:
+--   SCENARIO: a partner sends a referral to a MISTYPED address
+--   ann.smiht@gmail.com (no such Google account exists). While the referral
+--   is live, someone opens a LabourMarket.ai account with Google under their
+--   own address, e.g. other.person@gmail.com, then renames that Google
+--   account to the free address ann.smiht@gmail.com and signs in again. The
+--   account was created after the invitation and its first Google identity
+--   (created before the lapse) now carries the invited address, verified, so
+--   the rule treats it as registered in time: after the lapse, and within the
+--   90-day window, it sees the partner's declared context and can accept the
+--   referral meant for Ann. No stored column tells this rename apart.
+--   CHOICE: (a) keep the Google branch with this residual risk (a person who
+--   signed up with Google during the invitation window and never did the
+--   separate mailbox proof is revived), or (b) require the mailbox proof
+--   (email_verifications_v1 before the lapse) for Google accounts too -
+--   removes the risk; such a person is then not revived. This migration
+--   ships (a); (b) is deleting the second argument of least() in the rule.
+--
 -- THE RULE - `invitation_registered_in_time_v1(invitation)`, true only when
 -- ALL hold for the CALLER:
 --   * the row is a personal partner referral: join_platform,
@@ -73,12 +91,13 @@
 --     account created on/after the invitation (u.created_at >= i.created_at);
 --     an older account needs the mailbox proof. An account opened after the
 --     invitation under a Gmail address that existed then is that address's
---     one lifetime holder. RESIDUAL (for the owner): an account opened AFTER
---     the invitation under another Gmail address and renamed to the mistyped
---     one is indistinguishable by any stored column. No reliable
---     column narrows this further: auth.identities.updated_at moves at every
---     sign-in (identity_data is rewritten), and auth.users.email_confirmed_at
---     is not documented as re-stamped by a provider-side rename. A Google Workspace domain (whose admin can rename or reissue
+--     one lifetime holder. RESIDUAL RISK - see OWNER DECISION PENDING
+--     below: an account opened AFTER the invitation under another Gmail
+--     address and renamed to the mistyped one is indistinguishable by any
+--     stored column. No reliable column narrows this further:
+--     auth.identities.updated_at moves at every sign-in (identity_data is
+--     rewritten), and auth.users.email_confirmed_at is not documented as
+--     re-stamped by a provider-side rename. A Google Workspace domain (whose admin can rename or reissue
 --     a mailbox) and every LinkedIn identity need the mailbox proof instead.
 --     TRADE-OFF: a person on such a domain who signed up with the provider
 --     and never completed the e-mail proof before the lapse is not revived.
@@ -164,9 +183,12 @@
 --     in time is accepted BY ITS TOKEN (review round 6); else the shared core.
 --   * revoke_invitation_v1(uuid): an EXPIRED personal partner referral
 --     (join_platform, partner slug, max_uses = 1, its one use unspent, never
---     accepted) may be revoked - it is revivable for 90 days, so a mistaken
---     referral must be withdrawable. Every other expired row keeps the old
---     answer (not_pending). The write is conditional on the same state, so a
+--     accepted) may be revoked WITHIN its 90-day revival window (now() <
+--     expires_at + 90 days, the same bound as the rule; review round 8) - it
+--     is revivable then, so a mistaken referral must be withdrawable. Every
+--     other expired row, and this one after the window, keeps the old answer
+--     (not_pending). The row is read FOR UPDATE before previous_status is
+--     taken for the audit (review round 8). The write is conditional on the same state, so a
 --     revoke never overwrites an acceptance that committed first. Same
 --     callers as before (inviter, admin, organization authority).
 --
@@ -766,7 +788,15 @@ end $function$;
 -- invite - keeps the old answer, not_pending. The write itself is
 -- conditional on the same state: a revoke that raced an acceptance which
 -- committed first answers not_pending and never turns an accepted row into a
--- revoked one. Otherwise the production body, unchanged.
+-- revoked one. THE SAME WINDOW (review round 8): an expired referral is
+-- revocable only while it is revivable - now() < expires_at + 90 days, the
+-- predicate invitation_registered_in_time_v1 uses; after it, not_pending as
+-- before. THE ROW IS LOCKED (review round 8): after the authority check the
+-- row is read FOR UPDATE, so the previous_status the audit records is the
+-- status the revoke replaced (a concurrent acceptance or revoke commits
+-- first, and this one then reads its result). Lock order: the row only - the
+-- accept paths take the advisory lock, then the same row lock, so no cycle.
+-- Otherwise the production body, unchanged.
 create or replace function public.revoke_invitation_v1(p_invitation_id uuid)
  returns text
  language plpgsql
@@ -783,12 +813,8 @@ begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
   end if;
-  select inviter_profile_id, status, organization_id,
-         (status = 'expired' and accepted_at is null
-          and invitation_type = 'join_platform'
-          and external_source_slug is not null
-          and max_uses = 1 and use_count = 0)
-    into v_inviter, v_status, v_org, v_revivable
+  select inviter_profile_id, organization_id
+    into v_inviter, v_org
     from public.invitations where id = p_invitation_id;
   if not found then return 'not_found'; end if;
   if v_inviter is distinct from uid
@@ -796,6 +822,18 @@ begin
      and not public.invitation_org_authority_v1(v_org) then
     return 'not_authorized';
   end if;
+  -- The state the revoke replaces, read under the row lock (round 8).
+  select status,
+         (status = 'expired' and accepted_at is null
+          and invitation_type = 'join_platform'
+          and external_source_slug is not null
+          and max_uses = 1 and use_count = 0
+          and expires_at is not null
+          and now() < expires_at + interval '90 days')
+    into v_status, v_revivable
+    from public.invitations where id = p_invitation_id
+     for update;
+  if not found then return 'not_found'; end if;
   if not (v_status = 'pending' or coalesce(v_revivable, false)) then
     return 'not_pending';
   end if;
@@ -807,7 +845,9 @@ begin
           or (status = 'expired' and accepted_at is null
               and invitation_type = 'join_platform'
               and external_source_slug is not null
-              and max_uses = 1 and use_count = 0));
+              and max_uses = 1 and use_count = 0
+              and expires_at is not null
+              and now() < expires_at + interval '90 days'));
   if not found then return 'not_pending'; end if;
 
   insert into public.audit_logs (actor_id, action, entity, entity_id, payload)

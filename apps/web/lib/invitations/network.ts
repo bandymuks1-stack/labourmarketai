@@ -206,6 +206,9 @@ export type IncomingInvitationRow = {
   /** The partner a referral came from (`nonstop`…); null for invitations
    *  from a person or a company, and until the database read returns it. */
   externalSourceSlug: string | null;
+  /** The caller already accepted ANOTHER referral from this partner
+   *  (`same_source_accepted`, 20261204070000): the row is answered. */
+  sameSourceAccepted: boolean;
 };
 
 export type IncomingInvitationsRead =

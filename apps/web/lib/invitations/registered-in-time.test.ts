@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { adoptableLegacyTabDraft, restoredOnboardingDraft } from "@/lib/onboarding/first-run-intent";
 
 import {
+  answeredBySamePartner,
   inviteTokenFromNextPath,
   nextNamesInviteLink,
   pickAddressedJoinPlatform,
@@ -319,12 +320,12 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
   it("only an expired personal partner referral can be revoked; an acceptance is never overwritten (review rounds 4 and 5)", () => {
     const revoke = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.revoke_invitation_v1"));
     const revivable =
-      /\(?status = 'expired' and accepted_at is null\s+and invitation_type = 'join_platform'\s+and external_source_slug is not null\s+and max_uses = 1 and use_count = 0\)/g;
+      /\(?status = 'expired' and accepted_at is null\s+and invitation_type = 'join_platform'\s+and external_source_slug is not null\s+and max_uses = 1 and use_count = 0\s+and expires_at is not null\s+and now\(\) < expires_at \+ interval '90 days'\)/g;
     // The same state decides the answer AND conditions the write.
     expect(revoke.match(revivable)).toHaveLength(2);
     expect(revoke).toMatch(/if not \(v_status = 'pending' or coalesce\(v_revivable, false\)\) then\s+return 'not_pending';/);
     expect(revoke).toMatch(/where id = p_invitation_id\s+and \(status = 'pending'\s+or \(status = 'expired'/);
-    expect(revoke).toMatch(/use_count = 0\)\);\s+if not found then return 'not_pending'; end if;/);
+    expect(revoke).toMatch(/interval '90 days'\)\);\s+if not found then return 'not_pending'; end if;/);
     // the same callers as before
     expect(revoke).toMatch(/and not public\.is_admin\(\)\s+and not public\.invitation_org_authority_v1\(v_org\) then\s+return 'not_authorized';/);
   });
@@ -582,5 +583,64 @@ describe("the saved draft at rollout (review P3)", () => {
   it("every valid catalogue profession is restored (no cap of 12)", () => {
     const restore = wizard.slice(wizard.indexOf("professions: Array.isArray(d.professions)"));
     expect(restore.slice(0, 200)).not.toMatch(/\.slice\(0, 12\)/);
+  });
+});
+
+describe("one partner, one acceptance on the incoming list (review round 8)", () => {
+  const ref = (over: Partial<{ id: string; externalSourceSlug: string | null; sameSourceAccepted: boolean }> = {}) => ({
+    id: "inv-2",
+    externalSourceSlug: "nonstop",
+    sameSourceAccepted: false,
+    ...over,
+  });
+
+  it("a row the database marks same_source_accepted is answered", () => {
+    expect(answeredBySamePartner(ref({ sameSourceAccepted: true }))).toBe(true);
+    expect(answeredBySamePartner(ref())).toBe(false);
+  });
+
+  it("a sibling of a referral accepted on this page is answered before the refresh; the accepted row itself is not", () => {
+    const accepted = new Map([["nonstop", "inv-1"]]);
+    expect(answeredBySamePartner(ref(), accepted)).toBe(true);
+    expect(answeredBySamePartner(ref({ id: "inv-1" }), accepted)).toBe(false);
+    expect(answeredBySamePartner(ref({ externalSourceSlug: "other" }), accepted)).toBe(false);
+    expect(answeredBySamePartner(ref({ externalSourceSlug: null }), accepted)).toBe(false);
+  });
+
+  it("the list shows the same_partner_already_accepted notice instead of Accept", () => {
+    const list = read("components/app/invitation-list.tsx");
+    expect(list).toMatch(/answeredBySamePartner\(row, acceptedSources\) \?/);
+    expect(list).toContain('t("notices.same_partner_already_accepted")');
+    expect(list).toContain("incoming-invitation-answered-");
+    expect(list).toMatch(/setAcceptedSources\(\(m\) => new Map\(m\)\.set\(slug, id\)\)/);
+  });
+
+  it("answered rows are not counted as waiting (attention count) nor planned", () => {
+    expect(read("lib/invitations/attention.ts")).toMatch(
+      /canonical\.items\.filter\(\(i\) => !answeredBySamePartner\(i\)\)/,
+    );
+    expect(read("lib/planning/planning.ts")).toMatch(/\.filter\(\(i\) => !answeredBySamePartner\(i\)\)/);
+  });
+});
+
+describe("revoke within the revival window, previous_status under the lock (review round 8)", () => {
+  const revoke = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.revoke_invitation_v1"));
+
+  it("an expired referral is revocable only while now() < expires_at + 90 days, in the check AND the write", () => {
+    expect(revoke.match(/now\(\) < expires_at \+ interval '90 days'/g)?.length).toBe(2);
+  });
+
+  it("the state is read FOR UPDATE after the authority check, before the audit", () => {
+    const lock = revoke.indexOf("for update;");
+    expect(lock).toBeGreaterThan(revoke.indexOf("return 'not_authorized';"));
+    expect(lock).toBeLessThan(revoke.indexOf("'previous_status', v_status"));
+  });
+});
+
+describe("the Google branch residual is an owner decision (review round 8)", () => {
+  it("the header names the scenario and both choices", () => {
+    expect(MIGRATION).toContain("OWNER DECISION PENDING (review round 8)");
+    expect(MIGRATION).toMatch(/\(a\) keep the Google branch with this residual risk/);
+    expect(MIGRATION).toMatch(/\(b\) require the mailbox proof/);
   });
 });

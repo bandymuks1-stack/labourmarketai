@@ -17,6 +17,7 @@ import type {
   SentInvitationRow,
 } from "@/lib/invitations/network";
 import { formatUtcDate } from "@/lib/time/display";
+import { answeredBySamePartner } from "@/lib/invitations/model";
 // The ONE list that says "this happened and it was a placement, not a job".
 import { PRACTICE_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
 
@@ -244,6 +245,9 @@ export function IncomingInvitationList({
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Partner -> the referral accepted on this page a moment ago (before the
+  // refreshed read marks its siblings `sameSourceAccepted`).
+  const [acceptedSources, setAcceptedSources] = useState<ReadonlyMap<string, string>>(new Map());
 
   async function onAccept(row: IncomingInvitationRow) {
     const id = row.id;
@@ -260,6 +264,10 @@ export function IncomingInvitationList({
       setNotice(
         r.status === "ok" ? t(`notices.${r.outcome}`) : t("notices.error"),
       );
+      const slug = row.externalSourceSlug;
+      if (r.status === "ok" && slug && (r.outcome === "accepted" || r.outcome === "already_accepted")) {
+        setAcceptedSources((m) => new Map(m).set(slug, id));
+      }
       router.refresh();
     } finally {
       setBusyId(null);
@@ -332,6 +340,14 @@ export function IncomingInvitationList({
                 testId={`incoming-invitation-review-notice-${row.id}`}
               />
             )}
+            {answeredBySamePartner(row, acceptedSources) ? (
+              <p
+                className="text-xs text-text-secondary"
+                data-testid={`incoming-invitation-answered-${row.id}`}
+              >
+                {t("notices.same_partner_already_accepted")}
+              </p>
+            ) : (
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -353,6 +369,7 @@ export function IncomingInvitationList({
                 })}
               </span>
             </div>
+            )}
           </li>
         ))}
       </ul>

@@ -626,8 +626,9 @@ export function pickAddressedJoinPlatform<
   // ONE ACCEPTANCE PER PARTNER (2026-12-04): once the person accepted a
   // referral from a partner, that partner's other referrals for them are never
   // taken on their behalf (onboarding or the sign-in retry) — they stay on the
-  // person's own list to decide. Read-side only: the database marks them
-  // (`same_source_accepted`, migration 20261204070000); nothing is written.
+  // person's own list, shown as answered (`answeredBySamePartner`). Read-side
+  // only: the database marks them (`same_source_accepted`, migration
+  // 20261204070000); nothing is written.
   const candidates = (live.length > 0 ? live : all).filter((i) => i.sameSourceAccepted !== true);
   // EXACTLY ONE. Two or more pending join_platform invitations for the same
   // person are ambiguous (which inviter? which partner?) — the platform does
@@ -643,6 +644,27 @@ export function pickAddressedJoinPlatform<
     return [...candidates].sort((a, b) => Date.parse(b.createdAt ?? "") - Date.parse(a.createdAt ?? ""))[0] ?? null;
   }
   return null;
+}
+
+/**
+ * ANSWERED BY THE SAME PARTNER (review round 8): once the person accepted a
+ * referral from a partner, that partner's other referrals addressed to them
+ * are answered — accepting one would only get `same_partner_already_accepted`
+ * back. The incoming list shows such a row with that notice and no Accept, and
+ * it is not counted as waiting. Decided from the rows the list already holds:
+ * the database flag (`same_source_accepted`, migration 20261204070000) or a
+ * partner the person accepted on this page a moment ago (`acceptedSources`,
+ * before the refreshed read arrives).
+ */
+export function answeredBySamePartner(
+  row: { readonly id: string; readonly externalSourceSlug?: string | null; readonly sameSourceAccepted?: boolean | null },
+  acceptedSources: ReadonlyMap<string, string> = new Map(),
+): boolean {
+  if (row.sameSourceAccepted === true) return true;
+  const slug = row.externalSourceSlug ?? null;
+  if (!slug) return false;
+  const acceptedId = acceptedSources.get(slug);
+  return acceptedId !== undefined && acceptedId !== row.id;
 }
 
 /**
