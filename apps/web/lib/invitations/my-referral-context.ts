@@ -326,9 +326,15 @@ export function declaredProfessionSuggestions(ctx: MyReferralContext): DeclaredP
   return out;
 }
 
-/** The newest referral's trades, for onboarding to OFFER (never pre-select). */
-export async function readDeclaredOnboardingProfessions(): Promise<readonly DeclaredProfessionSuggestion[]> {
+/** The referral's trades, for onboarding to OFFER (never pre-select): the
+ *  given invitation's when onboarding knows which one the person came
+ *  through (nothing when that one carries no declaration), else the
+ *  newest. */
+export async function readDeclaredOnboardingProfessions(
+  invitationId: string | null = null,
+): Promise<readonly DeclaredProfessionSuggestion[]> {
   const read = await readMyReferralContext();
   if (read.status !== "ok" || read.items.length === 0) return [];
-  return declaredProfessionSuggestions(read.items[0]);
+  const ctx = invitationId ? read.items.find((i) => i.invitationId === invitationId) : read.items[0];
+  return ctx ? declaredProfessionSuggestions(ctx) : [];
 }

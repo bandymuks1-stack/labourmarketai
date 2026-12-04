@@ -55,8 +55,8 @@ describe("onboarding wiring", () => {
   const actions = readFileSync(join(APP, "lib/auth/actions.ts"), "utf8");
   const complete = actions.slice(actions.indexOf("export async function completeOnboarding"));
 
-  it("looks the invitation up ONLY when no token came in ?next=", () => {
-    expect(page).toMatch(/if \(!inviteToken\) \{[\s\S]{0,200}const invited = await resolveInvitedWorkerContext\(null\);/);
+  it("looks the invitation up ONLY when no live token came in ?next= (a lapsed one resolves only itself)", () => {
+    expect(page).toMatch(/if \(!inviteToken\) \{[\s\S]{0,200}const invited = await resolveInvitedWorkerContext\(tokenLapsed \? safeNext : null\);/);
   });
 
   it("the wizard never accepts an addressed invitation itself — the server does", () => {

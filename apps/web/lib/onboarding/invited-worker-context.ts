@@ -10,7 +10,7 @@ import {
 } from "@/lib/invitations/model";
 import { acceptInvitationAction, acceptInvitationByIdAction } from "@/lib/invitations/actions";
 import { listInvitationsForMe } from "@/lib/invitations/network";
-import { readMyInvitationDecision } from "@/lib/invitations/my-decision";
+import { readMyInvitationDecision, readMyInvitationRecord } from "@/lib/invitations/my-decision";
 import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
@@ -55,10 +55,13 @@ export async function resolveInvitedWorkerContext(
       readMyInvitationDecision(inviteToken),
     ]);
     // A LAPSED LINK (2026-12-04): the token door would only mark it expired.
-    // The invitation addressed to the verified e-mail decides instead — a
-    // partner referral the person registered for in time stays acceptable.
+    // ONLY THAT invitation may still be accepted, by id, when it is one the
+    // person registered for in time (the database lists a lapsed row only
+    // then: invitation_registered_in_time_v1). Another invitation is never
+    // substituted for an explicit link; otherwise nothing is accepted and the
+    // link's own page shows it expired.
     if (preview.kind === "ok" && tokenInvitationLapsed(preview.preview)) {
-      return resolveAddressedInvitation();
+      return resolveLapsedTokenInvitation(inviteToken, preview.preview);
     }
     return {
       inviteToken,
@@ -86,11 +89,14 @@ export async function resolveInvitedWorkerContext(
   return resolveAddressedInvitation();
 }
 
-/** The caller's own pending invitation for their VERIFIED e-mail, without a
- *  token (`pickAddressedJoinPlatform`). */
-async function resolveAddressedInvitation(): Promise<InvitedWorkerContext> {
-  const mine = await listInvitationsForMe();
-  const addressed = mine.status === "ok" ? pickAddressedJoinPlatform(mine.items) : null;
+type AddressedItem = Parameters<typeof addressedReferralImpliesWorker>[0] & {
+  readonly id: string;
+  readonly invitationType: string;
+  readonly externalSourceSlug?: string | null;
+  readonly createdAt?: string | null;
+};
+
+function addressedContext(addressed: AddressedItem | null): InvitedWorkerContext {
   return {
     inviteToken: null,
     addressedInvitationId: addressed?.id ?? null,
@@ -98,6 +104,34 @@ async function resolveAddressedInvitation(): Promise<InvitedWorkerContext> {
     externalSourceSlug: addressed?.externalSourceSlug ?? null,
     invitationCreatedAt: addressed?.createdAt ?? null,
     workerImplied: addressed ? addressedReferralImpliesWorker(addressed) : false,
+  };
+}
+
+/** The caller's own pending invitation for their VERIFIED e-mail, without a
+ *  token (`pickAddressedJoinPlatform`). */
+async function resolveAddressedInvitation(): Promise<InvitedWorkerContext> {
+  const mine = await listInvitationsForMe();
+  return addressedContext(mine.status === "ok" ? pickAddressedJoinPlatform(mine.items) : null);
+}
+
+/** A lapsed link: the link's OWN invitation, when the caller's list still
+ *  holds it (registered in time), else no invitation at all. */
+async function resolveLapsedTokenInvitation(
+  token: string,
+  preview: { readonly invitationType: string; readonly externalSourceSlug: string | null },
+): Promise<InvitedWorkerContext> {
+  const record = await readMyInvitationRecord(token);
+  const ownId = record?.invitationId ?? null;
+  const mine = ownId ? await listInvitationsForMe() : null;
+  const own = mine?.status === "ok" ? mine.items.find((i) => i.id === ownId) ?? null : null;
+  if (own) return addressedContext(own);
+  return {
+    inviteToken: null,
+    addressedInvitationId: null,
+    invitationType: preview.invitationType,
+    externalSourceSlug: preview.externalSourceSlug,
+    invitationCreatedAt: null,
+    workerImplied: false,
   };
 }
 

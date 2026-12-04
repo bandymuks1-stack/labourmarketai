@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { restoredOnboardingDraft } from "@/lib/onboarding/first-run-intent";
+
 import { pickAddressedJoinPlatform, tokenInvitationLapsed } from "./model";
 
 /**
@@ -26,7 +28,9 @@ const ROLLBACK = readFileSync(
 );
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf-8");
 
-const row = (over: Partial<{ id: string; invitationType: string; externalSourceSlug: string | null; createdAt: string }> = {}) => ({
+const row = (
+  over: Partial<{ id: string; invitationType: string; externalSourceSlug: string | null; createdAt: string; expiresAt: string }> = {},
+) => ({
   id: "inv-1",
   invitationType: "join_platform",
   externalSourceSlug: "nonstop" as string | null,
@@ -52,6 +56,76 @@ describe("one partner, sent twice", () => {
   });
 });
 
+describe("live before revived (review P2)", () => {
+  const now = Date.parse("2026-12-04T00:00:00Z");
+  const LIVE = "2026-12-20T00:00:00Z";
+  const LAPSED = "2026-11-20T00:00:00Z";
+
+  it("a revived row of another partner never suppresses the one live referral", () => {
+    const picked = pickAddressedJoinPlatform(
+      [
+        row({ id: "revived-a", externalSourceSlug: "nonstop", expiresAt: LAPSED, createdAt: "2026-10-01T00:00:00Z" }),
+        row({ id: "live-b", externalSourceSlug: "other", expiresAt: LIVE, createdAt: "2026-11-25T00:00:00Z" }),
+      ],
+      now,
+    );
+    expect(picked?.id).toBe("live-b");
+  });
+
+  it("a live row wins even when the revived one is newer", () => {
+    const picked = pickAddressedJoinPlatform(
+      [
+        row({ id: "live", expiresAt: LIVE, createdAt: "2026-10-01T00:00:00Z" }),
+        row({ id: "revived-newer", expiresAt: LAPSED, createdAt: "2026-11-01T00:00:00Z" }),
+      ],
+      now,
+    );
+    expect(picked?.id).toBe("live");
+  });
+
+  it("with nothing live, the revived rows are judged by the same rule (one partner → newest)", () => {
+    const picked = pickAddressedJoinPlatform(
+      [
+        row({ id: "r-old", expiresAt: LAPSED, createdAt: "2026-09-01T00:00:00Z" }),
+        row({ id: "r-new", expiresAt: "2026-11-25T00:00:00Z", createdAt: "2026-10-26T00:00:00Z" }),
+      ],
+      now,
+    );
+    expect(picked?.id).toBe("r-new");
+    expect(
+      pickAddressedJoinPlatform(
+        [row({ id: "a", expiresAt: LAPSED }), row({ id: "b", externalSourceSlug: "other", expiresAt: LAPSED })],
+        now,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("a saved onboarding draft (review P2)", () => {
+  it("the invitation's worker context wins over a draft's employer-only roles", () => {
+    const r = restoredOnboardingDraft({ step: 2, intents: ["hire"], professions: null }, { skipRoleStep: true });
+    expect(r.intents).toBeNull();
+    expect(r.step).toBeNull();
+    // Without an invitation the draft's roles are restored as before.
+    const free = restoredOnboardingDraft({ step: 2, intents: ["hire"], professions: null }, { skipRoleStep: false });
+    expect(free.intents).toEqual(["hire"]);
+    expect(free.step).toBe(2);
+  });
+
+  it("the draft's catalogue professions win over the landing default once saved, even when emptied", () => {
+    expect(restoredOnboardingDraft({ step: 2, intents: ["work"], professions: ["welder"] }, { skipRoleStep: false }).professions).toEqual(["welder"]);
+    expect(restoredOnboardingDraft({ step: 2, intents: ["work"], professions: [] }, { skipRoleStep: false }).professions).toEqual([]);
+    // A draft saved before it carried professions keeps the landing default.
+    expect(restoredOnboardingDraft({ step: 2, intents: ["work"], professions: null }, { skipRoleStep: false }).professions).toBeNull();
+  });
+
+  it("the wizard restores through that one rule", () => {
+    const wizard = read("components/app/onboarding-wizard.tsx");
+    expect(wizard).toMatch(/const restored = restoredOnboardingDraft\(draft, \{ skipRoleStep \}\);/);
+    expect(wizard).not.toMatch(/current\.length > 0 \? current : draft\.professions/);
+  });
+});
+
 describe("a lapsed link is not tried", () => {
   const now = Date.parse("2026-12-04T00:00:00Z");
   it("expired status or a past date is lapsed; a live or decided row is not", () => {
@@ -63,11 +137,12 @@ describe("a lapsed link is not tried", () => {
     expect(tokenInvitationLapsed({ status: "pending", expiresAt: null }, now)).toBe(false);
   });
 
-  it("onboarding and completeOnboarding both fall back to the addressed invitation", () => {
+  it("onboarding and completeOnboarding both resolve ONLY the link's own invitation", () => {
     const resolver = read("lib/onboarding/invited-worker-context.ts");
-    expect(resolver).toMatch(/tokenInvitationLapsed\(preview\.preview\)\) \{\n\s*return resolveAddressedInvitation\(\);/);
+    expect(resolver).toMatch(/tokenInvitationLapsed\(preview\.preview\)\) \{\s*return resolveLapsedTokenInvitation\(inviteToken, preview\.preview\);/);
     const page = read("app/[locale]/onboarding/page.tsx");
-    expect(page).toMatch(/tokenInvitationLapsed\(preview\.preview\)\) inviteToken = null;/);
+    expect(page).toMatch(/tokenInvitationLapsed\(preview\.preview\)\) \{\s*inviteToken = null;\s*tokenLapsed = true;/);
+    expect(page).toMatch(/resolveInvitedWorkerContext\(tokenLapsed \? safeNext : null\)/);
     // The wizard never tries the lapsed token itself.
     expect(page).toMatch(/invitationToken=\{inviteToken\}/);
   });
@@ -94,6 +169,16 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(helper).toMatch(/public\.session_email_verified_v1\(\)/);
     expect(helper).toMatch(/u\.created_at < i\.expires_at/);
     expect(helper).toMatch(/\(p\.onboarded_at is null or p\.onboarded_at >= i\.expires_at\)/);
+    // Revival window: 90 days after the date, never forever.
+    expect(helper).toMatch(/and now\(\) < i\.expires_at \+ interval '90 days'/);
+  });
+
+  it("onboarded_at is server-controlled: set once, never cleared by the account itself", () => {
+    const keep = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.profiles_onboarded_at_keep_v1"));
+    expect(keep).toMatch(/old\.onboarded_at is not null\s+and new\.onboarded_at is distinct from old\.onboarded_at\s+and current_user in \('authenticated', 'anon'\)\s+and not public\.is_admin\(\)/);
+    expect(keep).toMatch(/raise exception 'onboarded_at is set once' using errcode = '42501'/);
+    expect(MIGRATION).toMatch(/create trigger trg_profiles_onboarded_at_keep\s+before update of onboarded_at on public\.profiles/);
+    expect(MIGRATION).not.toMatch(/security definer[^;]*profiles_onboarded_at_keep_v1|profiles_onboarded_at_keep_v1\(\)\s*returns trigger\s*language plpgsql\s*security definer/i);
     expect(helper).toMatch(/join auth\.users u on u\.id = auth\.uid\(\)/);
   });
 
@@ -120,6 +205,8 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(accept).toMatch(/v_prior\.decision = 'accepted' then\s+return jsonb_build_object\('outcome', 'already_accepted'/);
     expect(accept).toMatch(/on conflict \(invitation_id, profile_id\) do update/);
     expect(accept).toMatch(/'registered_in_time', true/);
+    // A multi-use row keeps its status below max_uses, like accept_invitation_apply_v2.
+    expect(accept).toMatch(/status = case when v_uses >= max_uses then 'accepted' else status end,/);
     // The e-mail boundary checks stay ahead of the new branch.
     expect(accept.indexOf("'email_unverified'")).toBeLessThan(accept.indexOf("invitation_registered_in_time_v1"));
     expect(accept.indexOf("'not_found'")).toBeLessThan(accept.indexOf("invitation_registered_in_time_v1"));
@@ -128,6 +215,8 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
 
   it("ships a rollback that restores the three functions and drops the rule", () => {
     expect(ROLLBACK).toMatch(/drop function if exists public\.invitation_registered_in_time_v1\(uuid\);/);
+    expect(ROLLBACK).toMatch(/drop trigger if exists trg_profiles_onboarded_at_keep on public\.profiles;/);
+    expect(ROLLBACK).toMatch(/drop function if exists public\.profiles_onboarded_at_keep_v1\(\);/);
     expect(ROLLBACK).not.toMatch(/invitation_registered_in_time_v1\(i\.id\)/);
     expect(ROLLBACK).toMatch(/and i\.expires_at > now\(\)/);
     expect(ROLLBACK).toContain("create or replace function public.accept_invitation_by_id_v2");

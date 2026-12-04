@@ -1,6 +1,9 @@
 -- ROLLBACK for 20261204070000_invitation_registered_in_time_v1
 -- Restores the three functions exactly as before (bodies copied from
--- 20261027231000, 20261201090000 and production) and drops the predicate.
+-- 20261027231000, 20261201090000 and production; md5 of each body checked
+-- against production prosrc on 2026-12-04), drops the predicate and the
+-- onboarded_at keep trigger and its function (onboarded_at is then writable
+-- on the own row again, as before).
 -- No rows were written by the forward migration; acceptances made through the
 -- registered-in-time branch stay valid acceptances (audit marker
 -- "registered_in_time": true) and are not reverted here.
@@ -179,6 +182,8 @@ grant execute on function public.list_invitations_for_me_v1() to authenticated;
 revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) from public, anon;
 grant execute on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) to authenticated;
 
+drop trigger if exists trg_profiles_onboarded_at_keep on public.profiles;
+drop function if exists public.profiles_onboarded_at_keep_v1();
 drop function if exists public.invitation_registered_in_time_v1(uuid);
 
 commit;

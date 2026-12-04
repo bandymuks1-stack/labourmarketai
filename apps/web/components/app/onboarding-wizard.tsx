@@ -35,6 +35,7 @@ import {
   asksForCurrentEducation,
   identitiesForIntents,
   nextPathForIntents,
+  restoredOnboardingDraft,
   type FirstRunIntent,
 } from "@/lib/onboarding/first-run-intent";
 
@@ -48,9 +49,17 @@ import {
  *  continues where they stopped — production: most unfinished registrations
  *  are social sign-ins that never came back to a tab. Another account on the
  *  same device reads a different key. Without a key it stays in this tab's
- *  sessionStorage, as before. */
+ *  sessionStorage, as before.
+ *
+ *  A person who finishes onboarding on ANOTHER device leaves this device's
+ *  draft behind. It is never read again: the wizard mounts only for an
+ *  account that is not onboarded, and onboarded_at cannot be cleared by the
+ *  account itself (migration 20261204070000). It holds no name and no free
+ *  text (step, intents, country, registry slugs). Deliberately not
+ *  swept from another page: only this page knows the per-account key. */
 const ONBOARDING_DRAFT_KEY = "lm.onboarding.draft.v1";
-type OnboardingDraft = { step: 1 | 2; intents: string[]; country: string; professions: string[] };
+/** `professions` is null for a draft saved before it carried them. */
+type OnboardingDraft = { step: 1 | 2; intents: string[]; country: string; professions: string[] | null };
 function onboardingDraftStore(accountKey: string | null): { store: Storage; key: string } {
   return accountKey
     ? { store: window.localStorage, key: `${ONBOARDING_DRAFT_KEY}:${accountKey}` }
@@ -69,7 +78,7 @@ function readOnboardingDraft(accountKey: string | null): OnboardingDraft | null 
       country: typeof d.country === "string" ? d.country.slice(0, 8) : "",
       professions: Array.isArray(d.professions)
         ? d.professions.filter((p): p is string => typeof p === "string" && PROFESSION_SLUGS.includes(p)).slice(0, 12)
-        : [],
+        : null,
     };
   } catch {
     return null;
@@ -376,16 +385,15 @@ export function OnboardingWizard({
     draftRestoredRef.current = true;
     const draft = readOnboardingDraft(draftKey);
     if (!draft) return;
-    const restored = draft.intents.filter((i) => (FIRST_RUN_INTENTS as readonly string[]).includes(i)) as FirstRunIntent[];
-    if (restored.length > 0) setIntents(new Set(restored));
+    // The invitation wins over the draft's roles; the draft's catalogue
+    // professions win over the landing default (restoredOnboardingDraft).
+    const restored = restoredOnboardingDraft(draft, { skipRoleStep });
+    if (restored.intents) setIntents(new Set(restored.intents));
+    if (restored.step) setStep(restored.step);
     if (draft.country && countryOptions.some((o) => o.value === draft.country)) setCountry(draft.country);
-    if (draft.step === 2 && restored.length > 0) setStep(2);
-    // Catalogue professions chosen before the person left (registry slugs
-    // only — the person's own words are never stored).
-    if (draft.professions.length > 0) {
-      setProfessions((current) =>
-        current.length > 0 ? current : draft.professions.map((slug) => ({ slug, label: null })),
-      );
+    // Registry slugs only — the person's own words are never stored.
+    if (restored.professions) {
+      setProfessions(restored.professions.map((slug) => ({ slug, label: null })));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- restore exactly once, after hydration
   }, []);

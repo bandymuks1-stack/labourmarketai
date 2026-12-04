@@ -589,12 +589,24 @@ export function pickAddressedJoinPlatform<
     invitationType: string;
     externalSourceSlug?: string | null;
     createdAt?: string | null;
+    expiresAt?: string | null;
   },
->(items: readonly T[]): T | null {
+>(items: readonly T[], now: number = Date.now()): T | null {
+  const all = items.filter((i) => i.invitationType === "join_platform");
+  // LIVE BEFORE REVIVED (2026-12-04): a referral past its date is listed only
+  // when the person registered for it in time (invitation_registered_in_time_v1).
+  // A revived row never competes with a live one: when any join_platform row
+  // is still live, only the live rows are considered; the revived ones count
+  // only when nothing is live.
+  const isLive = (i: T) => {
+    const at = Date.parse(i.expiresAt ?? "");
+    return !Number.isFinite(at) || at > now;
+  };
+  const live = all.filter(isLive);
+  const candidates = live.length > 0 ? live : all;
   // EXACTLY ONE. Two or more pending join_platform invitations for the same
   // person are ambiguous (which inviter? which partner?) — the platform does
   // not pick one on the person's behalf; each stays on its own page.
-  const candidates = items.filter((i) => i.invitationType === "join_platform");
   if (candidates.length === 1) return candidates[0];
   // ONE PARTNER, SENT TWICE (2026-12-04): the same partner referring the same
   // person again (a new lead for the same address) is not a choice between

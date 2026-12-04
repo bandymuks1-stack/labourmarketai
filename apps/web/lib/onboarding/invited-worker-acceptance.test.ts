@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 vi.mock("server-only", () => ({}));
 
-const { acceptByToken, acceptById, listMine, preview, decision, funnel } = vi.hoisted(() => ({
+const { acceptByToken, acceptById, listMine, preview, decision, record, funnel } = vi.hoisted(() => ({
+  record: vi.fn(),
   acceptByToken: vi.fn(),
   acceptById: vi.fn(),
   listMine: vi.fn(),
@@ -24,7 +25,10 @@ vi.mock("@/lib/invitations/network", () => ({ listInvitationsForMe: () => listMi
 vi.mock("@/lib/invitations/public-preview", () => ({
   readPublicInvitationPreview: (...a: unknown[]) => preview(...a),
 }));
-vi.mock("@/lib/invitations/my-decision", () => ({ readMyInvitationDecision: () => decision() }));
+vi.mock("@/lib/invitations/my-decision", () => ({
+  readMyInvitationDecision: () => decision(),
+  readMyInvitationRecord: () => record(),
+}));
 vi.mock("@/lib/telemetry/server-funnel", () => ({
   emitServerFunnelEvent: (...a: unknown[]) => funnel(...a),
 }));
@@ -58,7 +62,7 @@ function mine(
 }
 
 beforeEach(() => {
-  for (const m of [acceptByToken, acceptById, listMine, preview, decision, funnel]) m.mockReset();
+  for (const m of [acceptByToken, acceptById, listMine, preview, decision, record, funnel]) m.mockReset();
   decision.mockResolvedValue(null);
 });
 
@@ -213,5 +217,55 @@ describe("retry at the next sign-in (onboarded person) — review M1", () => {
   it("a read failure never throws", async () => {
     listMine.mockRejectedValue(new Error("down"));
     await expect(retryInvitedAcceptanceAtSignIn("en", ACCOUNT_AFTER)).resolves.toEqual({ kind: "none" });
+  });
+});
+
+describe("a LAPSED link accepts only its OWN invitation, never another one (review P1, 2026-12-04)", () => {
+  function lapsedPreview() {
+    preview.mockResolvedValue({
+      kind: "ok",
+      preview: {
+        invitationType: "join_platform",
+        externalSourceSlug: "nonstop",
+        organizationName: null,
+        status: "expired",
+        expiresAt: "2026-11-01T00:00:00Z",
+      },
+    });
+  }
+
+  it("the link's own invitation, still listed (registered in time), is accepted by id", async () => {
+    lapsedPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "own" });
+    mine([
+      { id: "other", invitationType: "join_platform", externalSourceSlug: "partner-b" },
+      { id: "own", invitationType: "join_platform", externalSourceSlug: "nonstop" },
+    ]);
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    const invited = await resolveInvitedWorkerContext(NEXT);
+    expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: "own" });
+    await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" });
+    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "own" }));
+    expect(acceptByToken).not.toHaveBeenCalled();
+  });
+
+  it("partner A's lapsed link with partner B's live referral: nothing is accepted, B is not substituted", async () => {
+    lapsedPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "own-a" });
+    // A is not listed (not registered in time); B is live and alone.
+    mine([{ id: "live-b", invitationType: "join_platform", externalSourceSlug: "partner-b" }]);
+    const invited = await resolveInvitedWorkerContext(NEXT);
+    expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: null, workerImplied: false });
+    expect(await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" })).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+    expect(acceptByToken).not.toHaveBeenCalled();
+  });
+
+  it("a link the caller is not the addressee of (no id) accepts nothing and reads no list", async () => {
+    lapsedPreview();
+    record.mockResolvedValue({ decision: null, invitationId: null });
+    const invited = await resolveInvitedWorkerContext(NEXT);
+    expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: null, workerImplied: false });
+    expect(listMine).not.toHaveBeenCalled();
   });
 });

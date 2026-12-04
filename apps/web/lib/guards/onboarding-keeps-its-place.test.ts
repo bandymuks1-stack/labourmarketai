@@ -35,7 +35,10 @@ describe("the onboarding wizard keeps its place", () => {
   });
 
   it("restores once after hydration, only known intents and a listed country", () => {
-    expect(wizard).toMatch(/FIRST_RUN_INTENTS as readonly string\[\]\)\.includes\(i\)/);
+    // Only known intents: restoredOnboardingDraft filters through isFirstRunIntent
+    // (lib/onboarding/first-run-intent.ts), and the invitation wins over the
+    // draft's roles (registered-in-time.test.ts).
+    expect(wizard).toMatch(/restoredOnboardingDraft\(draft, \{ skipRoleStep \}\)/);
     expect(wizard).toMatch(/countryOptions\.some\(\(o\) => o\.value === draft\.country\)/);
   });
 

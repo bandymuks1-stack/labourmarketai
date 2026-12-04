@@ -147,3 +147,39 @@ export function nextPathForIntents(intents: readonly FirstRunIntent[]): string |
   const qs = params.toString();
   return qs ? `/dashboard/start/company?${qs}` : "/dashboard/start/company";
 }
+
+/**
+ * WHAT A SAVED ONBOARDING DRAFT RESTORES (registration continuity,
+ * 2026-12-04). PURE.
+ *
+ *   - THE INVITATION WINS over the draft's roles: when the server settled
+ *     the role from the person's own invitation (`skipRoleStep`), the draft's
+ *     intents and step are not restored (an older employer-only draft never
+ *     replaces an invitation's worker context).
+ *   - THE DRAFT WINS over the landing default for professions: once a draft
+ *     carries catalogue professions (even none), they replace the landing
+ *     sentence's default, so a removed default stays removed on reload. A
+ *     draft saved before it carried professions (`null`) restores none.
+ *
+ * Null in the result = keep the current state.
+ */
+export function restoredOnboardingDraft(
+  draft: {
+    readonly step: 1 | 2;
+    readonly intents: readonly string[];
+    readonly professions: readonly string[] | null;
+  },
+  opts: { readonly skipRoleStep: boolean },
+): {
+  readonly intents: FirstRunIntent[] | null;
+  readonly step: 2 | null;
+  readonly professions: readonly string[] | null;
+} {
+  const restored = draft.intents.filter(isFirstRunIntent);
+  const rolesFromDraft = !opts.skipRoleStep && restored.length > 0;
+  return {
+    intents: rolesFromDraft ? restored : null,
+    step: rolesFromDraft && draft.step === 2 ? 2 : null,
+    professions: draft.professions,
+  };
+}

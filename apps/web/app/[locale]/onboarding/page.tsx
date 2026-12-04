@@ -70,6 +70,7 @@ export default async function OnboardingPage({
   // by construction (invitationImpliesWorkerContext): every ambiguous kind
   // still shows the picker.
   let inviteToken = inviteTokenFromNextPath(safeNext);
+  let tokenLapsed = false;
   let impliedWorker = false;
   // Finishing onboarding ALSO accepts the invitation (the wizard's finish), so
   // a staff invitation of a named organization shows the review sentence right
@@ -81,9 +82,12 @@ export default async function OnboardingPage({
       readMyInvitationDecision(inviteToken),
     ]);
     // A LAPSED LINK is not tried (the token door would only mark it expired):
-    // the invitation addressed to the verified e-mail decides below, exactly
-    // as resolveInvitedWorkerContext does for completeOnboarding.
-    if (preview.kind === "ok" && tokenInvitationLapsed(preview.preview)) inviteToken = null;
+    // only THAT invitation may still count, decided below exactly as
+    // resolveInvitedWorkerContext decides it for completeOnboarding.
+    if (preview.kind === "ok" && tokenInvitationLapsed(preview.preview)) {
+      inviteToken = null;
+      tokenLapsed = true;
+    }
     // The SAME rule completeOnboarding enforces (resolveInvitedWorkerContext):
     // a person joining an existing organization sets up no organization of
     // their own here (owner P0 2026-11-22).
@@ -122,17 +126,22 @@ export default async function OnboardingPage({
   // `join_platform` invitation for their verified e-mail is found here, so
   // onboarding uses it exactly as it uses a token (worker implied only for a
   // partner referral; accepted when the person finishes).
+  // A LAPSED LINK resolves ONLY its own invitation (never another one
+  // addressed to the same person): `safeNext` still carries the token.
+  let addressedInvitationId: string | null = null;
   if (!inviteToken) {
     // The role question is skipped from the same server decision that
     // completeOnboarding enforces (and that accepts the invitation there).
-    const invited = await resolveInvitedWorkerContext(null);
+    const invited = await resolveInvitedWorkerContext(tokenLapsed ? safeNext : null);
     impliedWorker = invited.workerImplied;
+    addressedInvitationId = invited.addressedInvitationId;
   }
 
   // The trades a partner declared about this invited worker, pre-filled for
   // them to edit (Nonstop referral P2). Only for a worker the invitation
-  // already implies; never for anyone else.
-  const declaredProfessions = impliedWorker ? await readDeclaredOnboardingProfessions() : [];
+  // already implies, and from THAT invitation when it is known; never for
+  // anyone else.
+  const declaredProfessions = impliedWorker ? await readDeclaredOnboardingProfessions(addressedInvitationId) : [];
 
   const supabase = await createClient();
   // ONE `profiles` read per request. This used to be its own SELECT; it is now

@@ -1,11 +1,12 @@
 -- @human-gate-approved — acknowledgement ONLY that this is an intentional RED
 -- change (SECURITY DEFINER functions, grants, an UPDATE inside a function
--- body). It is NOT the owner's approval: draft PR + needs-human-gate; the
--- owner approves and applies.
+-- body, a trigger on profiles). It is NOT the owner's approval: draft PR +
+-- needs-human-gate; the owner approves and applies.
 -- 20261204070000_invitation_registered_in_time_v1
 --
--- RED tier (needs-human-gate): adds one SECURITY DEFINER predicate and
+-- RED tier (needs-human-gate): adds one SECURITY DEFINER predicate,
 -- re-creates three SECURITY DEFINER functions (same signatures, same grants)
+-- and adds one BEFORE UPDATE trigger on profiles (onboarded_at set once),
 -- so that a partner referral stays visible and acceptable to its addressee
 -- who REGISTERED IN TIME. No table, column, RLS policy or row changes; nothing
 -- is mailed. NOT applied - production apply needs the owner's approval naming
@@ -32,10 +33,24 @@
 --     VERIFIED (session_email_verified_v1 - the existing mailbox-proof
 --     boundary; an unverified account still sees nothing);
 --   * the caller's account was created BEFORE the referral's expires_at
---     (registered while it was live);
+--     (registered while it was live). An account created before the referral
+--     was ISSUED also qualifies, deliberately: that is a partner referring a
+--     person who had already started an account and left it unfinished, and
+--     the row is addressed to that same VERIFIED address (the e-mail clause
+--     above), so it is the addressee's own referral, not a stranger's;
 --   * the caller had not finished onboarding while it was live (onboarded_at
 --     null, or on/after expires_at) - a person who finished in time had their
---     acceptance moment, and is not offered a lapsed row again.
+--     acceptance moment, and is not offered a lapsed row again. onboarded_at
+--     is a server-controlled signal from this migration on: once set, the
+--     signed-in user can no longer change or clear it on their own row
+--     (trigger trg_profiles_onboarded_at_keep below; it was writable through
+--     the own-row UPDATE policy, so clearing it could have revived a lapsed
+--     referral). complete_onboarding keeps it with coalesce(onboarded_at,
+--     now()), so the trigger never fires on the real path;
+--   * REVIVAL WINDOW = 90 days: now() < expires_at + interval '90 days'. A
+--     lapsed referral is not revived forever (coordinator recommendation,
+--     owner to confirm; the one number to change is that interval literal in
+--     invitation_registered_in_time_v1).
 -- The referral's own date is never changed (internal-validity rule: invitation
 -- links are not re-dated). A token holder who is not the addressee gains
 -- nothing: the rule reads the caller's own verified address.
@@ -53,6 +68,12 @@
 --     with "registered_in_time": true and "previous_status"), under FOR UPDATE.
 --     Idempotent: a second call answers already_accepted. Every other case
 --     goes to accept_invitation_apply_v2 unchanged.
+--
+--   * profiles: BEFORE UPDATE OF onboarded_at trigger
+--     trg_profiles_onboarded_at_keep (function profiles_onboarded_at_keep_v1,
+--     SECURITY INVOKER): a set onboarded_at cannot be changed or cleared by
+--     the authenticated/anon role unless the caller is_admin(). Owner-role
+--     paths (SECURITY DEFINER RPCs, service role) are untouched.
 --
 -- PRIVILEGES: authenticated EXECUTE on the new predicate; anon/public none.
 -- The three re-created functions keep exactly their production grants.
@@ -87,12 +108,38 @@ as $$
        and public.session_email_verified_v1()
        and u.created_at < i.expires_at
        and (p.onboarded_at is null or p.onboarded_at >= i.expires_at)
+       -- REVIVAL WINDOW (90 days; owner to confirm).
+       and now() < i.expires_at + interval '90 days'
      limit 1
   ), false);
 $$;
 
 revoke all on function public.invitation_registered_in_time_v1(uuid) from public, anon;
 grant execute on function public.invitation_registered_in_time_v1(uuid) to authenticated;
+
+-- onboarded_at is set once (server-controlled from here on): the signed-in
+-- user cannot change or clear it on their own row.
+create or replace function public.profiles_onboarded_at_keep_v1()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  if old.onboarded_at is not null
+     and new.onboarded_at is distinct from old.onboarded_at
+     and current_user in ('authenticated', 'anon')
+     and not public.is_admin() then
+    raise exception 'onboarded_at is set once' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+revoke all on function public.profiles_onboarded_at_keep_v1() from public, anon, authenticated;
+
+drop trigger if exists trg_profiles_onboarded_at_keep on public.profiles;
+create trigger trg_profiles_onboarded_at_keep
+  before update of onboarded_at on public.profiles
+  for each row execute function public.profiles_onboarded_at_keep_v1();
 
 create or replace function public.list_invitations_for_me_v1()
  returns jsonb
@@ -292,7 +339,7 @@ begin
       v_uses := v_row.use_count + 1;
       update public.invitations
          set use_count = v_uses,
-             status = case when v_uses >= max_uses then 'accepted' else 'pending' end,
+             status = case when v_uses >= max_uses then 'accepted' else status end,
              accepted_at = case when v_uses >= max_uses then now() else accepted_at end,
              accepted_by_profile_id = case when max_uses = 1 then uid else accepted_by_profile_id end
        where id = v_row.id;
