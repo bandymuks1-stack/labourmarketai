@@ -10,6 +10,7 @@ import {
   valueAfterTypedFilter,
 } from "@/components/ui/DarkListbox";
 import { countryOptionsForLocale, exactCountryOption, filterCountryOptions } from "@/lib/location/country-options";
+import { activeLocales } from "@/lib/i18n/config";
 import { countryCodesNamingWords, countryNameKey } from "@/lib/location/country-model";
 
 /**
@@ -262,7 +263,7 @@ describe("words that are exactly one country's name or alias are kept on a tap a
   });
 
   it("the ambiguity is language-independent: every locale's answer is the same", () => {
-    for (const locale of ["en", "lt", "de", "pl", "ru"]) {
+    for (const locale of activeLocales) {
       const opts = countryOptionsForLocale(locale);
       expect(typedChoice(opts, "Congo", filterCountryOptions, exactCountryOption)).toBeNull();
       expect(typedChoice(opts, "Niger", filterCountryOptions, exactCountryOption)?.value).toBe("NE");
