@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The caller's own `workers` row is read ONCE per render (DB load,
- * 2026-12-02). Production edge logs showed one profile load reading that row
- * nine times with nine column lists. These readers only needed columns the
+ * 2026-12-02). One profile load read that row several times, each with its
+ * own column list (measured in production; evidence in the private record).
+ * These readers only needed columns the
  * request-cached core row (`lib/data/worker-core.ts`) already carries, so they
  * read it from there; each keeps its own outcome for a failed read.
  */
