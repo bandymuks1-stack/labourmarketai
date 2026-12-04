@@ -95,7 +95,7 @@ export type BookingActionResult =
       kind: "conflict";
       /** 3.35 — the first day the offer collides with an already-accepted
        *  booking, when the worker's own accepted bookings could be read.
-       *  "View in calendar" opens that month, not the offer's start month. */
+       *  "View in calendar" opens that day, not the offer's start day. */
       clashFrom?: string;
     }
   /** The need this proposal belongs to was closed: the database refuses the
@@ -327,12 +327,15 @@ type RespondBookingInput = {
   acknowledgeClash?: boolean;
 };
 
+/** At most this many overlapping accepted bookings are read for a clash. */
+const CLASH_READ_CAP = 200;
+
 /**
  * 3.35 — the first day this offer collides with one of the worker's
  * already-accepted bookings, read under the worker's own permissions (the
  * same rows the bookings list shows them). Null when the offer or the
  * accepted bookings cannot be read; the calendar then opens the offer's
- * start month. Read-only, and never turns the conflict into anything else.
+ * start day. Read-only, and never turns the conflict into anything else.
  */
 async function clashFromFor(supabase: SupabaseClient, bookingId: string): Promise<string | null> {
   try {
@@ -344,15 +347,26 @@ async function clashFromFor(supabase: SupabaseClient, bookingId: string): Promis
     const o = (offer ?? null) as
       | { worker_id?: string | null; start_date?: string | null; expected_end_date?: string | null }
       | null;
-    if (!o?.worker_id || !o.start_date) return null;
+    // Both days go into the filter below: only plain ISO days are used.
+    if (!o?.worker_id || !o.start_date || !/^\d{4}-\d{2}-\d{2}$/.test(o.start_date)) return null;
+    if (o.expected_end_date && !/^\d{4}-\d{2}-\d{2}$/.test(o.expected_end_date)) return null;
+    const offerEnd = o.expected_end_date ?? o.start_date;
+    // Only bookings that overlap the offer are read, so the cap applies to
+    // relevant rows: started on or before the offer's end AND ended on or
+    // after its start (an open-ended booking occupies its start day only,
+    // as in the database's overlap constraint).
     const { data: rows } = await asAny(supabase)
       .from("booking_requests")
       .select("start_date, expected_end_date")
       .eq("worker_id", o.worker_id)
       .eq("status", "accepted")
       .neq("id", bookingId)
-      .lte("start_date", o.expected_end_date ?? o.start_date)
-      .limit(200);
+      .lte("start_date", offerEnd)
+      .or(`expected_end_date.gte.${o.start_date},and(expected_end_date.is.null,start_date.gte.${o.start_date})`)
+      .limit(CLASH_READ_CAP);
+    // At the cap the first clashing day may be among the unread rows: no
+    // guess — the calendar opens on the offer's start instead.
+    if ((rows ?? []).length >= CLASH_READ_CAP) return null;
     const accepted = ((rows ?? []) as { start_date?: string | null; expected_end_date?: string | null }[]).map(
       (r) => ({ startDate: r.start_date ?? null, endDate: r.expected_end_date ?? null }),
     );

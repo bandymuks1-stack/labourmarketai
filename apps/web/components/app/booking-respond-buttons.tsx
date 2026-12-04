@@ -33,7 +33,7 @@ export function BookingRespondButtons({
 }: {
   locale: string;
   bookingId: string;
-  /** The offered booking's start date: "View in calendar" opens its month. */
+  /** The offered booking's start date: "View in calendar" opens that day. */
   startDate?: string | null;
   labels: {
     accept: string;

@@ -29,16 +29,17 @@ export function firstClashDay(offer: DayRange, accepted: readonly DayRange[]): s
 
 /**
  * Where "View in calendar" leads from a booking clash (3.35): the planning
- * calendar opened (`?date=`, the calendar's own date parameter) on the month
- * of the first clashing day when it is known — an offer from 17 December to
- * 20 January that clashes on 15 January opens January, not December — and
- * otherwise on the offered booking's start date. Without a usable date, the
- * calendar's current month.
+ * calendar's DAY view (`?view=day&date=`, the calendar's own parameters) on
+ * the first clashing day when it is known, so one activation shows the
+ * booking it clashes with — an offer from 17 December to 20 January that
+ * clashes on 15 January opens 15 January. Otherwise the day view of the
+ * offered booking's start date. Without a usable date, the calendar as it
+ * opens by default.
  */
 export function bookingClashCalendarHref(
   startDate: string | null | undefined,
   clashFrom?: string | null,
 ): string {
   const day = clashFrom && ISO_DAY.test(clashFrom) ? clashFrom : startDate;
-  return day && ISO_DAY.test(day) ? `/dashboard/planning?date=${day}` : "/dashboard/planning";
+  return day && ISO_DAY.test(day) ? `/dashboard/planning?view=day&date=${day}` : "/dashboard/planning";
 }

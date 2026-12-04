@@ -20,7 +20,7 @@ export type BookingOffer = {
   proposerLine?: string | null;
   /** Set when the company changed an accepted booking: what was agreed before. */
   changedLine?: string | null;
-  /** The offered start date: "View in calendar" on a clash opens its month. */
+  /** The offered start date: "View in calendar" on a clash opens that day. */
   startDate?: string | null;
 };
 
@@ -120,7 +120,7 @@ export function WorkerBookingAction({
   // returns to the clash and its alternatives, not to the plain offer.
   const [clashSeen, setClashSeen] = useState(false);
   // 3.35 — the first clashing day the server reported: "View in calendar"
-  // opens that month rather than the offer's start month.
+  // opens that day rather than the offer's start day.
   const [clashFrom, setClashFrom] = useState<string | null>(null);
   const [pending, start] = useTransition();
 

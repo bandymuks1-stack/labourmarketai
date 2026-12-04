@@ -25,18 +25,25 @@ const DASH = read("app/[locale]/dashboard/page.tsx");
 const ACTIONS = read("lib/booking/booking-actions.ts");
 const EXECUTORS = read("lib/conversation/worker-executors.ts");
 
-describe("the calendar door opens the month of the clash", () => {
-  it("uses the calendar's own date parameter for the offered start date", () => {
-    expect(bookingClashCalendarHref("2026-12-17")).toBe("/dashboard/planning?date=2026-12-17");
+const DAY = "/dashboard/planning?view=day&date=";
+const PLANNING = read("app/[locale]/dashboard/planning/page.tsx");
+
+describe("the calendar door opens the DAY of the clash", () => {
+  it("uses the calendar's own day view and date parameter for the offered start date", () => {
+    expect(bookingClashCalendarHref("2026-12-17")).toBe(`${DAY}2026-12-17`);
   });
-  it("falls back to the calendar's current month without a usable date", () => {
+  it("the planning page reads those parameters: ?view=day shows the items of ?date", () => {
+    expect(PLANNING).toContain("const anchor = parseIsoDay(rawDate) ?? today;");
+    expect(PLANNING).toContain('const dayItems = view === "day" ? itemsForDay(visibleItems, anchor) : null;');
+  });
+  it("falls back to the calendar's default view without a usable date", () => {
     expect(bookingClashCalendarHref(null)).toBe("/dashboard/planning");
     expect(bookingClashCalendarHref("17.12.2026")).toBe("/dashboard/planning");
   });
-  it("opens the month of the first clashing day when it is known", () => {
-    expect(bookingClashCalendarHref("2026-12-17", "2027-01-15")).toBe("/dashboard/planning?date=2027-01-15");
-    expect(bookingClashCalendarHref("2026-12-17", null)).toBe("/dashboard/planning?date=2026-12-17");
-    expect(bookingClashCalendarHref("2026-12-17", "bad")).toBe("/dashboard/planning?date=2026-12-17");
+  it("opens the first clashing day itself when it is known", () => {
+    expect(bookingClashCalendarHref("2026-12-17", "2027-01-15")).toBe(`${DAY}2027-01-15`);
+    expect(bookingClashCalendarHref("2026-12-17", null)).toBe(`${DAY}2026-12-17`);
+    expect(bookingClashCalendarHref("2026-12-17", "bad")).toBe(`${DAY}2026-12-17`);
   });
 });
 
@@ -73,6 +80,16 @@ describe("the clash carries its first day from the server", () => {
     expect(ACTIONS).toContain("firstClashDay(");
     expect(ACTIONS).toMatch(/res\.kind !== "conflict" \|\| input\.decision !== "accepted"/);
   });
+  it("reads only bookings that overlap the offer, so the cap applies to relevant rows", () => {
+    expect(ACTIONS).toContain('.lte("start_date", offerEnd)');
+    expect(ACTIONS).toContain(
+      ".or(`expected_end_date.gte.${o.start_date},and(expected_end_date.is.null,start_date.gte.${o.start_date})`)",
+    );
+    expect(ACTIONS).toContain(".limit(CLASH_READ_CAP);");
+  });
+  it("at the cap it does not guess: the calendar opens on the offer's start", () => {
+    expect(ACTIONS).toContain("if ((rows ?? []).length >= CLASH_READ_CAP) return null;");
+  });
   it("the conversation executor passes it on", () => {
     expect(EXECUTORS).toContain("clashFrom: r.clashFrom");
   });
@@ -94,7 +111,7 @@ describe("bookings list: the clash offers its alternatives", () => {
     expect(conflict).toContain('data-testid="booking-accept-anyway"');
   });
 
-  it("links the calendar on the clash's month with the existing label", () => {
+  it("links the calendar on the clash's day with the existing label", () => {
     expect(conflict).toContain("href={bookingClashCalendarHref(startDate, state.clashFrom)}");
     expect(BUTTONS).toContain('setState({ kind: "conflict", clashFrom: res.clashFrom })');
     expect(conflict).toContain('t("actions.planning")');
