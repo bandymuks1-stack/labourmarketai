@@ -16,7 +16,7 @@ import { chipLinkClassName } from "@/components/ui/Chip";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { Notice } from "@/components/ui/Notice";
-import { inboxFocusOf, REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
+import { inboxFocusOf, inboxKeepsEntry, REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import { readReviewableJournalEntryIds } from "@/lib/journal/reviewable-count";
 import { readCounterpartyQueue } from "@/lib/journal/counterparty-review";
 import { queueBucket } from "@/lib/journal/counterparty-review-model";
@@ -69,8 +69,9 @@ export default async function InboxPage({
   // `?org=X` = THIS organization's inbox (the link's workspace,
   // lib/navigation/workspace-href.ts); `?outside=X` = entries from
   // organizations OTHER than X. Both were made while X was active, so both
-  // say so when it no longer is; only `outside` narrows the list.
-  const { outside, bound, unassignedOnly, focused } = inboxFocusOf(filters);
+  // say so when it no longer is; `outside` and `org` both narrow the list
+  // (other organizations / this one: inboxKeepsEntry).
+  const { bound, unassignedOnly, focused } = inboxFocusOf(filters);
   const workspace = focused || bound !== undefined ? await getWorkspaceContext() : null;
   const review = focused || bound !== undefined ? await getTranslations("companyModel.today") : null;
   if (bound !== undefined && workspace && review) {
@@ -140,11 +141,13 @@ export default async function InboxPage({
 
     const visible = rowsError ? [] : (rows ?? []);
     partial = visible.length < reviewableIds.length;
-    const unconfirmed = !focused ? visible : visible.filter((row) => {
+    // `?org=X` keeps only X's entries (the inverse of `outside`); the
+    // queue's own address decides, in one place (inboxKeepsEntry).
+    const unconfirmed = !focused && bound === undefined ? visible : visible.filter((row) => {
       const relation = row.engagement_contexts as unknown as { organization_id?: string | null } | null;
       const orgId = relation?.organization_id ?? null;
       organizationOfEntry.set(row.id, orgId);
-      return unassignedOnly ? orgId === null : orgId !== null && orgId !== outside;
+      return inboxKeepsEntry(filters, orgId);
     });
 
     // WHO CAN ACTUALLY DECIDE. Seeing the queue is `manages_organization()`;

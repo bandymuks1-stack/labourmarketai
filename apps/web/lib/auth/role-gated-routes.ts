@@ -72,6 +72,18 @@ export const ROLE_GATED_PREFIXES: readonly GatedPrefix[] = [
   { prefix: "/dashboard/talent", requirement: { kind: "admin" } },
 ] as const;
 
+/**
+ * Company pages whose `?org=` link (a notice or brief door made while that
+ * organization was active) may reach the page's own workspace recovery for a
+ * person who governs the named organization while another workspace is active
+ * and no `profile_roles.company` is held (an invited manager). The layout lets
+ * them through for someone who governs SOME organization; the page answers
+ * with the switch notice only when `?org=` names one they govern
+ * (`workspaceGovernsOrganization`) and otherwise meets the unchanged role
+ * gate. Every other company route keeps the active-workspace rule.
+ */
+export const ORG_LINK_RECOVERY_PATHS: readonly string[] = ["/dashboard/company/scouting"];
+
 /** `/lt/dashboard/company/people` → `/dashboard/company/people`. */
 export function stripLocaleSegment(
   pathname: string,

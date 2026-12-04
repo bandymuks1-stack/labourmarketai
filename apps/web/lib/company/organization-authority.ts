@@ -232,3 +232,27 @@ export function activeOrganizationAuthority(ctx: ActiveWorkspaceLike): {
 export function workspaceOpensCompanySpace(ctx: ActiveWorkspaceLike): boolean {
   return activeOrganizationAuthority(ctx).authority.canOpen;
 }
+
+/**
+ * Does the person govern the NAMED organization (an active governance
+ * membership, or ownership, in their own validated workspace list), whichever
+ * workspace is active? The SAME projection the gate's membership arm uses,
+ * asked of one organization instead of the active one. It opens nothing by
+ * itself: the education door uses it only so a link naming that organization
+ * (`?org=`) reaches its workspace gate, which renders nothing of another
+ * workspace and offers the switch instead.
+ */
+export function workspaceGovernsOrganization(
+  ctx: Pick<ActiveWorkspaceLike, "workspaces">,
+  organizationId: string | null | undefined,
+): boolean {
+  if (!organizationId) return false;
+  const wanted = organizationId.toLowerCase();
+  const target = ctx.workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === wanted);
+  return authorityForWorkspace(target).canOpen;
+}
+
+/** Any organization in the person's own list that opens the company space (not only the active one). */
+export function anyWorkspaceOpensCompanySpace(ctx: Pick<ActiveWorkspaceLike, "workspaces">): boolean {
+  return ctx.workspaces.some((w) => authorityForWorkspace(w).canOpen);
+}

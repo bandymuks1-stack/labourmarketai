@@ -114,3 +114,24 @@ export function inboxFocusOf(filters: { org?: InboxParam; outside?: InboxParam; 
   const unassignedOnly = filters?.coverage === "unassigned" && outside === undefined;
   return { outside, bound, unassignedOnly, focused: unassignedOnly || outside !== undefined };
 }
+
+/**
+ * Whether the detailed inbox keeps an entry of organization `orgId` (null:
+ * unreadable) for its address (PR #4014 review round 2). The `org` inbox is
+ * THIS organization's queue: only its entries, the inverse of `outside`.
+ *  - `?coverage=unassigned` → only entries whose organization is unreadable;
+ *  - `?outside=X` → only entries of a known organization other than X;
+ *  - `?org=X` → only X's entries (an unreadable one is not claimed for X);
+ *  - nothing → every reviewable entry.
+ */
+export function inboxKeepsEntry(
+  filters: { org?: InboxParam; outside?: InboxParam; coverage?: string } | undefined,
+  orgId: string | null,
+): boolean {
+  const { outside, unassignedOnly, focused } = inboxFocusOf(filters);
+  if (unassignedOnly) return orgId === null;
+  if (focused) return orgId !== null && orgId !== outside;
+  const own = filters?.org;
+  if (typeof own === "string" && own.trim() !== "") return orgId === own.trim();
+  return true;
+}

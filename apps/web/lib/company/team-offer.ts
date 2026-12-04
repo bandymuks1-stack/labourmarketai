@@ -89,8 +89,8 @@ const teamOfferCounterpart = resolveTeamOfferCounterpart;
  *  unbound, as before — never a reason to fail the write. */
 async function offerNotificationOrganization(
   supabase: SupabaseClient,
-  table: "customer_requests" | "team_demand_offers",
-  column: "organization_id" | "team_org_id",
+  table: "team_demand_offers",
+  column: "team_org_id",
   id: string,
 ): Promise<string | null> {
   try {
@@ -269,8 +269,10 @@ export async function offerTeamToDemand(input: {
       requestId: input.requestId,
       recipientProfileId: await teamOfferCounterpart(parsed.offerId, ctx.userId, "offered"),
       actorProfileId: ctx.userId,
-      // The need's workspace (null when unreadable): the owner's bell names it.
-      organizationId: await offerNotificationOrganization(ctx.supabase, "customer_requests", "organization_id", input.requestId),
+      // No organizationId: the offering team's session cannot read the
+      // buyer's unshared need (RLS), and `offer_team_to_demand_v1` does not
+      // return the need's organization, so the owner's bell stays unbound
+      // (SQL follow-up: return `organization_id` from the RPC).
     });
   }
   return { status: "ok", ...parsed };

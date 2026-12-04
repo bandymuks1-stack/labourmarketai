@@ -7,6 +7,8 @@ import { resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { workspaceGovernsOrganization } from "@/lib/company/organization-authority";
 import { readOrganizationCapabilitiesState } from "@/lib/organizations/capability-read";
 import { EmployerContextNotice } from "@/components/app/employer-context-notice";
 import { NeedDoorLink } from "@/components/app/need-door-link";
@@ -181,9 +183,32 @@ export default async function CompanyScoutingPage({
   // against the visible supply inside runScouting — never widening.
   const requestedFilters = parseScoutFilterParams(rawFilterParams);
   setRequestLocale(locale);
+  const t = await getTranslations("scouting");
+  // WORKSPACE RECOVERY BEFORE THE ROLE GATE (PR #4014): a `?org=` link
+  // naming an organization the person governs while another workspace is
+  // active answers "open <org>" here — a manager whose access is that
+  // membership (no `profile_roles.company`) is never redirected by the role
+  // gate first, and nothing of the active workspace renders. Anyone else, and
+  // any link without `?org=`, meets the unchanged role gate.
+  const requestedOrg = Array.isArray(org) ? org[0] : org;
+  const recoveryWorkspace = requestedOrg ? await getWorkspaceContext() : null;
+  if (
+    recoveryWorkspace && requestedOrg
+    && workspaceGovernsOrganization(recoveryWorkspace, requestedOrg)
+    && requestedOrg.toLowerCase() !== recoveryWorkspace.activeWorkspaceId.toLowerCase()
+  ) {
+    const elsewhere = await linkedWorkspaceNotice(requestedOrg);
+    if (elsewhere) {
+      return (
+        <section className="mx-auto flex w-full max-w-content flex-col gap-4" data-testid="scouting-workspace-recovery">
+          <PageTitle>{t("title")}</PageTitle>
+          {elsewhere}
+        </section>
+      );
+    }
+  }
   const viewerId = await requireRoleOrRedirect(locale, "company");
 
-  const t = await getTranslations("scouting");
   const tDisclosure = await getTranslations("common.disclosure");
 
   // W8 slice 1 — ACTING CONTEXT FIRST. Holding the company role gets you onto

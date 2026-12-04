@@ -500,7 +500,11 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const answered = await getBookingResponsesNewCount({ fallbackDays: 14 });
       if (answered > 0) {
         lines.push(t("briefEmployerBookingResponses", { count: answered }));
-        addLink("link:/dashboard/bookings", t("chipEmployerBookings"));
+        // UNBOUND on purpose: bookings are entity-bound and the person's
+        // across organizations — the count (`listMyBookings`) and the bookings
+        // page both read every accessible booking, not the active
+        // organization's, so `org=` would claim a scope neither has.
+        addChip("link:/dashboard/bookings", t("chipEmployerBookings"));
       }
     }
   } catch {

@@ -84,7 +84,8 @@ export function workspaceHref(path: string, workspaceId: string | null | undefin
  * conversation or brief makes is bound only when it opens one of these;
  * everything else is the PERSON's own (their account and LMC balance
  * `/dashboard/account#lmc`, profile, CV, journal, documents, settings,
- * opportunities, listings…) and stays bare, so a personal link never says
+ * opportunities, listings, bookings — entity-bound and listed across every
+ * organization by the bookings page…) and stays bare, so a personal link never says
  * "your workspace changed". `/dashboard/network` is the organization's only
  * for an invite (`invite=1`); its other areas are the person's network.
  * Keyed by the path relative to `/<locale>`, without query or hash.
@@ -92,7 +93,6 @@ export function workspaceHref(path: string, workspaceId: string | null | undefin
 const ORGANIZATION_SCOPED_DESTINATIONS: readonly RegExp[] = [
   /^\/dashboard\/company(\/|$)/,
   /^\/dashboard\/absences$/,
-  /^\/dashboard\/bookings$/,
   /^\/dashboard\/inbox(\/quick)?$/,
   /^\/dashboard\/learning$/,
   /^\/dashboard\/communication$/,
@@ -164,4 +164,53 @@ export function linkedWorkspaceState(
   if (activeWorkspaceId && activeWorkspaceId.toLowerCase() === target) return { kind: "none" };
   const member = workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === target);
   return member ? { kind: "changed", organizationId: member.id, name: member.name ?? "" } : { kind: "unavailable" };
+}
+
+/**
+ * WHAT THE DESTINATION GUARD RENDERS (PR #4014 review round 2). A notice above
+ * a page that still shows and acts on another workspace's data is not enough:
+ *  - `page`: no workspace named, the page answers it itself, or the link names
+ *    the active workspace → the page, unchanged. A page without `org` is
+ *    never hidden.
+ *  - `pending`: the link names a workspace and this navigation's read of the
+ *    active one has not answered → a neutral skeleton, nothing actionable.
+ *  - `replace`: the link names ANOTHER of the person's organizations → the
+ *    notice and its switch INSTEAD of the page.
+ *  - `notice`: the link names an organization that is not theirs → the
+ *    notice above the page (their active workspace is still theirs to use).
+ */
+export type WorkspaceGuardView =
+  | { readonly kind: "page" }
+  | { readonly kind: "pending" }
+  | { readonly kind: "replace"; readonly organizationId: string }
+  | { readonly kind: "notice" };
+
+export function workspaceGuardView(input: {
+  /** The navigation that needs a comparison (`workspaceGuardNavigation`), or null. */
+  readonly navigation: string | null;
+  /** The last answered read: which navigation it was for, and the active workspace. */
+  readonly current: { readonly navigation: string; readonly active: string | null } | null;
+  readonly linked: string | null;
+  readonly workspaces: readonly { readonly id: string; readonly kind: string; readonly name?: string }[];
+}): WorkspaceGuardView {
+  if (!input.navigation || !bindable(input.linked)) return { kind: "page" };
+  if (input.current?.navigation !== input.navigation) return { kind: "pending" };
+  const state = linkedWorkspaceState(input.linked, input.workspaces, input.current.active);
+  if (state.kind === "changed") return { kind: "replace", organizationId: state.organizationId };
+  if (state.kind === "unavailable") return { kind: "notice" };
+  return { kind: "page" };
+}
+
+/**
+ * The navigation the guard checks: the dashboard path and the workspace the
+ * link names, or null when there is nothing to check (no `org`, outside the
+ * dashboard, or a page that answers the param itself). Keyed WITHOUT the rest
+ * of the query, so a filter change on a page already checked for that
+ * workspace does not blank and remount it.
+ */
+export function workspaceGuardNavigation(pathname: string, params: ParamReader): string | null {
+  const path = dashboardPathOf(pathname);
+  const linked = linkedWorkspaceOf(params);
+  if (!path || !bindable(linked) || pageHandlesWorkspaceParam(path, params)) return null;
+  return `${path}|${linked.toLowerCase()}`;
 }

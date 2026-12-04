@@ -13,15 +13,19 @@ import {
   linkedWorkspaceOf,
   linkedWorkspaceState,
   pageHandlesWorkspaceParam,
+  workspaceGuardNavigation,
+  workspaceGuardView,
   workspaceHref,
   workspaceLinkHref,
 } from "@/lib/navigation/workspace-href";
-import { inboxFocusOf } from "@/lib/journal/review-scope";
+import { inboxFocusOf, inboxKeepsEntry } from "@/lib/journal/review-scope";
 import { accountPlanHref } from "@/lib/navigation/account-plan-href";
 import { learnerInviteHref, workerInviteHref } from "@/lib/navigation/work-areas";
 import { SPINE_SIGNALS, buildSpineNotifications, type SpineCounts } from "@/lib/notifications/spine-signals";
 import { notificationEventHref } from "@/lib/notifications/events";
 import { todayViewDecisions } from "@/lib/company/organization-today-view-model";
+import { anyWorkspaceOpensCompanySpace, workspaceGovernsOrganization } from "@/lib/company/organization-authority";
+import { ORG_LINK_RECOVERY_PATHS } from "@/lib/auth/role-gated-routes";
 
 /**
  * A LINK KEEPS THE WORKSPACE IT WAS MADE IN (owner 2026-12-04, root cause of
@@ -110,8 +114,54 @@ describe("one destination guard", () => {
     expect(layout).toContain("activeWorkspaceId={workspace.activeWorkspaceId}");
     const guard = read("components/app/organization/workspace-link-guard.tsx");
     expect(guard).toContain('"use client"');
-    expect(guard).toContain("pageHandlesWorkspaceParam(path, params)");
+    expect(guard).toContain("workspaceGuardNavigation(pathname ?? \"\", params)");
+    expect(code(join(WEB, "lib/navigation/workspace-href.ts"))).toContain("pageHandlesWorkspaceParam(path, params)");
     expect(guard).toContain("<WorkspaceChangedNotice");
+  });
+
+  it("another of the person's workspaces REPLACES the page; no `org` never hides it", () => {
+    const at = (path: string, query: string) => workspaceGuardNavigation(path, new URLSearchParams(query));
+    const nav = at("/lt/dashboard/absences", `org=${ORG}`);
+    expect(nav).toBe(`/dashboard/absences|${ORG}`);
+    // No `org`, a personal id, outside the dashboard, or a self-handled page: nothing to check.
+    expect(at("/lt/dashboard/absences", "")).toBeNull();
+    expect(at("/lt/dashboard/absences", "view=pending")).toBeNull();
+    expect(at("/lt/dashboard/absences", "org=personal")).toBeNull();
+    expect(at("/lt/jobs", `org=${ORG}`)).toBeNull();
+    expect(at("/lt/dashboard/inbox", `org=${ORG}`)).toBeNull();
+    // A filter change on the same page and workspace keeps the same check.
+    expect(at("/lt/dashboard/absences", `org=${ORG}&view=pending`)).toBe(nav);
+
+    const view = (navigation: string | null, active: string | null | "unread", linked: string | null = ORG) =>
+      workspaceGuardView({
+        navigation,
+        current: active === "unread" || !navigation ? null : { navigation, active },
+        linked,
+        workspaces,
+      });
+    expect(view(null, null, null)).toEqual({ kind: "page" });
+    expect(view(null, OTHER)).toEqual({ kind: "page" });
+    // The read has not answered for THIS navigation: nothing actionable.
+    expect(view(nav, "unread")).toEqual({ kind: "pending" });
+    expect(workspaceGuardView({ navigation: nav, current: { navigation: "/dashboard/x|y", active: ORG }, linked: ORG, workspaces }))
+      .toEqual({ kind: "pending" });
+    // The link's workspace is active → the page.
+    expect(view(nav, ORG)).toEqual({ kind: "page" });
+    // Another membership is active → the notice INSTEAD of the page.
+    expect(view(nav, OTHER)).toEqual({ kind: "replace", organizationId: ORG });
+    expect(view(nav, "personal")).toEqual({ kind: "replace", organizationId: ORG });
+    // A stranger organization → the notice above the person's own page.
+    expect(view(nav, OTHER, "0a1b2c3d-0000-4000-8000-00000000ffff")).toEqual({ kind: "notice" });
+
+    const guard = code(join(WEB, "components/app/organization/workspace-link-guard.tsx"));
+    expect(guard).toContain('if (view.kind === "page") return <>{children}</>;');
+    expect(guard).toContain('if (view.kind === "pending") return <>{pending}</>;');
+    // The replace branch renders the notice and NOT the children.
+    const replace = guard.slice(guard.indexOf('if (view.kind === "replace")'), guard.lastIndexOf("return ("));
+    expect(replace).toContain('<WorkspaceChangedNotice state="changed"');
+    expect(replace).not.toContain("children");
+    const layout = read("app/[locale]/dashboard/layout.tsx");
+    expect(layout).toMatch(/<WorkspaceLinkGuard[\s\S]*pending=\{<DashboardSectionLoading \/>\}[\s\S]*\{children\}[\s\S]*<\/WorkspaceLinkGuard>/);
   });
 
   it("compares with the active workspace read for THIS navigation, not the kept layout's copy", () => {
@@ -119,9 +169,7 @@ describe("one destination guard", () => {
     // The layout survives client navigation: the guard re-reads per navigation.
     expect(guard).toContain("readActiveWorkspaceIdAction()");
     expect(guard).toContain("}, [navigation, activeWorkspaceId]);");
-    expect(guard).toContain("linkedWorkspaceState(linked, workspaces, current.active)");
-    // Until this navigation's read answers, nothing is compared.
-    expect(guard).toContain("if (!navigation || current?.navigation !== navigation) return null;");
+    expect(guard).toContain("workspaceGuardView({ navigation, current, linked, workspaces })");
     expect(guard).not.toContain("linkedWorkspaceState(linkedWorkspaceOf(params), workspaces, activeWorkspaceId)");
     // The read goes through the ONE resolver.
     expect(read("lib/company/active-workspace-read-action.ts")).toContain("await getWorkspaceContext()");
@@ -169,6 +217,26 @@ describe("one destination guard", () => {
     expect(inboxFocusOf(Object.fromEntries(new URLSearchParams(`org=${ORG}`)))).toMatchObject({ focused: false, outside: undefined });
   });
 
+  it("the `org` inbox lists only that organization's entries (the inverse of `outside`)", () => {
+    // `?org=A`: A's entries only — never B's, never an unreadable one claimed for A.
+    expect(inboxKeepsEntry({ org: ORG }, ORG)).toBe(true);
+    expect(inboxKeepsEntry({ org: ORG }, OTHER)).toBe(false);
+    expect(inboxKeepsEntry({ org: ORG }, null)).toBe(false);
+    // `?outside=A`: other known organizations.
+    expect(inboxKeepsEntry({ outside: ORG }, ORG)).toBe(false);
+    expect(inboxKeepsEntry({ outside: ORG }, OTHER)).toBe(true);
+    expect(inboxKeepsEntry({ outside: ORG }, null)).toBe(false);
+    // `?coverage=unassigned`: only unreadable.
+    expect(inboxKeepsEntry({ coverage: "unassigned", org: ORG }, null)).toBe(true);
+    expect(inboxKeepsEntry({ coverage: "unassigned", org: ORG }, ORG)).toBe(false);
+    // Nothing named: every reviewable entry.
+    expect(inboxKeepsEntry(undefined, OTHER)).toBe(true);
+    expect(inboxKeepsEntry({}, null)).toBe(true);
+    const page = code(join(WEB, "app/[locale]/dashboard/inbox/page.tsx"));
+    expect(page).toContain("return inboxKeepsEntry(filters, orgId);");
+    expect(page).toContain("!focused && bound === undefined ? visible");
+  });
+
   it("the hand-copied notice blocks are one shared component", () => {
     for (const page of [
       "app/[locale]/dashboard/company/people/page.tsx",
@@ -184,11 +252,48 @@ describe("one destination guard", () => {
   });
 });
 
+describe("scouting: workspace recovery before the role gate", () => {
+  const managerOfA = {
+    workspaces: [
+      { id: "personal", kind: "personal" as const, name: "", accentIndex: 0 },
+      { id: ORG, kind: "organization" as const, name: "A", accentIndex: 0, relationship: "manager" as const },
+      { id: OTHER, kind: "organization" as const, name: "B", accentIndex: 0, relationship: "employee" as const },
+    ],
+  };
+
+  it("a manager whose access is membership in A governs A, not B", () => {
+    expect(workspaceGovernsOrganization(managerOfA as never, ORG)).toBe(true);
+    expect(workspaceGovernsOrganization(managerOfA as never, ORG.toUpperCase())).toBe(true);
+    expect(workspaceGovernsOrganization(managerOfA as never, OTHER)).toBe(false);
+    expect(workspaceGovernsOrganization(managerOfA as never, null)).toBe(false);
+    expect(anyWorkspaceOpensCompanySpace(managerOfA as never)).toBe(true);
+    expect(anyWorkspaceOpensCompanySpace({ workspaces: [managerOfA.workspaces[2]] } as never)).toBe(false);
+  });
+
+  it("the page answers `?org=` naming a governed organization BEFORE requireRoleOrRedirect", () => {
+    const page = code(join(WEB, "app/[locale]/dashboard/company/scouting/page.tsx"));
+    const recovery = page.indexOf("workspaceGovernsOrganization(recoveryWorkspace, requestedOrg)");
+    const gate = page.indexOf('await requireRoleOrRedirect(locale, "company")');
+    expect(recovery).toBeGreaterThan(-1);
+    expect(gate).toBeGreaterThan(recovery);
+    expect(page).toContain("await linkedWorkspaceNotice(requestedOrg)");
+  });
+
+  it("the layout lets only the recovery paths through, for someone who governs some organization", () => {
+    expect([...ORG_LINK_RECOVERY_PATHS]).toEqual(["/dashboard/company/scouting"]);
+    const layout = code(join(WEB, "app/[locale]/dashboard/layout.tsx"));
+    expect(layout).toContain("ORG_LINK_RECOVERY_PATHS.includes(gatedPath)");
+    expect(layout).toContain("anyWorkspaceOpensCompanySpace(workspace)");
+    expect(layout).toContain("!historyGrantPage && !orgLinkRecoveryPage");
+  });
+});
+
 describe("producers bind the workspace their count was read in", () => {
   it("the employer opening brief: no bare link chip; the learner invite names its institution", () => {
     const src = read("lib/conversation/opening-brief.ts");
     const employer = src.slice(src.indexOf("export async function loadEmployerOpeningBrief"));
-    expect(employer).not.toMatch(/addChip\("link:/);
+    // The only bare door is bookings: entity-bound, counted across organizations.
+    expect([...employer.matchAll(/addChip\("link:([^"]+)"/g)].map((m) => m[1])).toEqual(["/dashboard/bookings"]);
     expect(employer).toContain("addChip(`link:${workspaceLinkHref(chipId.slice(5), linkWorkspaceId)}`, label)");
     expect(employer).toContain("addChip(`link:${learnerInviteHref(ws.organizationId)}`");
   });
@@ -211,6 +316,9 @@ describe("producers bind the workspace their count was read in", () => {
       "/dashboard/documents",
       "/dashboard/opportunities#opportunities-saved",
       "/dashboard/network?area=requests",
+      // Entity-bound, listed across every organization by the bookings page.
+      "/dashboard/bookings",
+      "/dashboard/bookings?view=responses",
       "/dashboard/start/company?new=1",
       "/dashboard",
     ]) {
@@ -219,7 +327,6 @@ describe("producers bind the workspace their count was read in", () => {
     }
     for (const scoped of [
       "/dashboard/absences",
-      "/dashboard/bookings",
       "/dashboard/inbox",
       "/dashboard/inbox/quick",
       "/dashboard/learning",
@@ -239,6 +346,9 @@ describe("producers bind the workspace their count was read in", () => {
     const doors = [...brief.matchAll(/addLink\("link:([^"]+)"/g)].map((m) => m[1]!);
     expect(doors.length).toBeGreaterThan(0);
     for (const door of doors) expect(isOrganizationScopedDestination(door), door).toBe(true);
+    // The booking-response count reads every accessible booking: its door stays unbound.
+    expect(brief).toContain('addChip("link:/dashboard/bookings", t("chipEmployerBookings"));');
+    expect(brief).not.toContain('addLink("link:/dashboard/bookings"');
   });
 
   it("org-scoped spine signals name the workspace; personal ones stay bare", () => {
@@ -278,7 +388,12 @@ describe("producers bind the workspace their count was read in", () => {
     expect(emitters).toContain("if (facts.organizationId) metadata = { ...(metadata ?? {}), organizationId: facts.organizationId };");
     expect(emitters).toContain("...(facts.organizationId ? { organizationId: facts.organizationId } : {}),");
     expect(read("lib/agency/bridge-actions.ts")).toContain("organizationId: needRow?.organization_id ?? null,");
-    expect(read("lib/company/team-offer.ts")).toContain('offerNotificationOrganization(ctx.supabase, "team_demand_offers", "team_org_id", input.offerId)');
+    const teamOffer = code(join(WEB, "lib/company/team-offer.ts"));
+    expect(teamOffer).toContain('offerNotificationOrganization(ctx.supabase, "team_demand_offers", "team_org_id", input.offerId)');
+    // The supplier's session cannot read the buyer's unshared need and the
+    // offer RPC does not return its organization: no dead read pretends to
+    // bind the owner's bell (SQL follow-up).
+    expect(teamOffer).not.toContain('"customer_requests"');
     // The board row never carries organization_id and the worker may not read
     // the need's row: no dead branch pretends to bind it (SQL follow-up).
     expect(code(join(WEB, "lib/opportunities/interest.ts"))).not.toContain("visibleRow.organization_id");

@@ -22,13 +22,17 @@ import { deriveIsAdmin } from "@/lib/auth/admin-signal";
 import { readActiveRoleRows } from "@/lib/auth/profile-roles";
 import {
   DASHBOARD_PATHNAME_HEADER,
+  ORG_LINK_RECOVERY_PATHS,
   refusalDestination,
   routeRequirement,
 } from "@/lib/auth/role-gated-routes";
 import { readAdminUiHidden } from "@/lib/auth/admin-ui-pref";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
-import { workspaceOpensCompanySpace } from "@/lib/company/organization-authority";
+import {
+  anyWorkspaceOpensCompanySpace,
+  workspaceOpensCompanySpace,
+} from "@/lib/company/organization-authority";
 import { isHistoryGrantPath } from "@/lib/organization-evidence/history-grant-paths";
 import { hasLiveHistoryReadGrant } from "@/lib/organization-evidence/history-read-access";
 import type { SwitchableOrganization } from "@/lib/company/organization-switch";
@@ -223,7 +227,17 @@ export default async function DashboardLayout({
   // grant, or any other path: the refusal below is unchanged.
   const historyGrantPage =
     companyMembershipArm && isHistoryGrantPath(gatedPath) && (await hasLiveHistoryReadGrant());
-  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage) {
+  // A `?org=` LINK TO A COMPANY PAGE THAT RECOVERS THE WORKSPACE ITSELF
+  // (ORG_LINK_RECOVERY_PATHS, PR #4014): a manager whose access is a
+  // governance membership in A, standing in B, must reach the page's
+  // "open A" notice, not a role refusal. This frame cannot see the query, so
+  // it lets the path through for a person who governs SOME organization; the
+  // page admits only when `?org=` names one they govern and otherwise refuses
+  // exactly as before.
+  const orgLinkRecoveryPage =
+    companyMembershipArm && gatedPath !== null && ORG_LINK_RECOVERY_PATHS.includes(gatedPath)
+    && anyWorkspaceOpensCompanySpace(workspace);
+  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage && !orgLinkRecoveryPage) {
     redirect(refusalDestination(locale, requirement));
   }
 
@@ -340,19 +354,22 @@ export default async function DashboardLayout({
         }}>
           <Suspense fallback={<DashboardSectionLoading />}>
             <DashboardChrome nav={nav} headerTitle={tChat("headerTitle")}>
-              {/* A link that names its workspace (`?org=`) opened while
-                  another one is active says so, once, above the page. Its own
-                  boundary: it reads the search params on the client. */}
-              <Suspense fallback={null}>
+              {/* A link that names ANOTHER of the person's workspaces
+                  (`?org=`) shows the "workspace changed" notice INSTEAD of the
+                  page; no `org` → the page as is. Its own boundary: it reads
+                  the search params on the client. */}
+              <Suspense fallback={<DashboardSectionLoading />}>
                 <WorkspaceLinkGuard
                   workspaces={workspace.workspaces.map((w) => ({ id: w.id, kind: w.kind, name: w.name }))}
                   activeWorkspaceId={workspace.activeWorkspaceId}
                   labels={workspaceLinkLabels}
-                />
-              </Suspense>
-              {/* Keep the page's existing workspace-switch boundary inside the header. */}
-              <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
-                {children}
+                  pending={<DashboardSectionLoading />}
+                >
+                  {/* Keep the page's existing workspace-switch boundary inside the header. */}
+                  <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
+                    {children}
+                  </Suspense>
+                </WorkspaceLinkGuard>
               </Suspense>
             </DashboardChrome>
           </Suspense>
