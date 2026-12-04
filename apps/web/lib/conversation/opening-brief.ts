@@ -453,18 +453,16 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       // A learner's own request to join a group (J-12) waits for the
       // institution's answer. Counted only for the institution's decider and
       // only when the count is known; the door opens the programmes section AT
-      // the group holding them (or the list, when several groups hold some),
-      // where each is accepted or declined.
+      // the group holding them (or filtered to the groups holding them, when
+      // several do), where each is accepted or declined.
       if (lines.length < MAX_LINES) {
         const { readOpenCohortJoinRequests, joinRequestsHref } = await import("@/lib/education/programs");
         const requests = await readOpenCohortJoinRequests(ws.organizationId);
         if (requests !== null && requests.count > 0) {
           lines.push(t("briefEduJoinRequests", { count: requests.count }));
-          // TODO(brief-workspace-links): the door carries no workspace yet, like every
-          // brief door; the app-wide root-cause fix (one shared href helper on the
-          // existing `?org=` / workspace-changed pattern) is being designed separately
-          // and will cover this chip. Do not add a local variant here.
-          addChip(`link:${joinRequestsHref(requests.cohortId)}`, t("chipProgrammes"), lines.length - 1);
+          // The door names the institution (`org=`); TODO(brief-workspace-links):
+          // the destination check is the app-wide `workspaceHref` fix (own PR).
+          addChip(`link:${joinRequestsHref(requests.cohortId, ws.organizationId)}`, t("chipProgrammes"), lines.length - 1);
         }
       }
     }

@@ -51,7 +51,7 @@ export default async function CompanyEducationPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ view?: string | string[] }>;
+  searchParams: Promise<{ view?: string | string[]; pending?: string | string[] }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -82,7 +82,7 @@ export default async function CompanyEducationPage({
     redirect(`/${locale}/dashboard/company`);
   }
 
-  const { view } = await searchParams;
+  const { view, pending } = await searchParams;
   const section = sections.find(item => item.id === view);
   const labels = await getTranslations();
   return (
@@ -92,7 +92,7 @@ export default async function CompanyEducationPage({
         <>
           <PageBack href={educationPath} data-testid="education-back">{t("title")}</PageBack>
           {section.id === "learners" && <InstitutionLearnersSection organizationId={capabilityOrgId} />}
-          {section.id === "programs" && <InstitutionProgramsSection organizationId={capabilityOrgId} />}
+          {section.id === "programs" && <InstitutionProgramsSection organizationId={capabilityOrgId} pendingOnly={pending === "1"} />}
           {section.id === "recognition" && <InstitutionRecognitionSection organizationId={capabilityOrgId} />}
           {section.id === "demand" && <PublicDemandSection audience="institution" heading="h1" />}
         </>

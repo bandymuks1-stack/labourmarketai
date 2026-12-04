@@ -1,11 +1,13 @@
 "use client";
 
+import { Fragment } from "react";
 import { Check, FileText, Languages, Clock, CircleDashed } from "lucide-react";
 import { useWorldStateOptional } from "@/components/app/world-state/world-state-provider";
 import { AssistantMark } from "./assistant-identity";
 import { ChatAction, ChatActionRow } from "./chat-action";
 import { iconControl, iconInline } from "./icon-scale";
 import type { ChatMessage, ChoiceChip } from "./types";
+import { lineDoorHref } from "@/lib/company/company-home-field-model";
 
 /** Callbacks the thread wires into interactive messages. */
 export type MessageHandlers = {
@@ -42,6 +44,54 @@ function Chips({ chips, onChip }: { chips: ChoiceChip[]; onChip: (c: ChoiceChip)
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * A brief's lines arrive as one text joined by newlines. A line whose chip
+ * names it as its own (`ChoiceChip.line`, the same `lineDoorHref` mapping the
+ * company home uses) and only navigates (`link:`) opens that place itself, one
+ * activation from the fact to where it is acted on; every other line, and
+ * every text without such a chip, renders unchanged.
+ */
+const LINE_BREAK = "\n";
+
+function TextWithLineDoors({
+  text,
+  chips,
+  onChip,
+}: {
+  text: string;
+  chips: ChoiceChip[] | undefined;
+  onChip: (c: ChoiceChip) => void;
+}) {
+  const linkChips = (chips ?? []).filter((c) => c.id.startsWith("link:"));
+  const doorFor = (i: number) =>
+    lineDoorHref(linkChips, i) !== null ? (linkChips.find((c) => c.line === i) ?? null) : null;
+  if (!linkChips.some((c) => typeof c.line === "number")) return <>{text}</>;
+  return (
+    <>
+      {text.split(LINE_BREAK).map((line, i) => {
+        const door = doorFor(i);
+        return (
+          <Fragment key={i}>
+            {i > 0 ? LINE_BREAK : null}
+            {door ? (
+              <button
+                type="button"
+                onClick={() => onChip(door)}
+                data-testid={`chat-line-door-${i}`}
+                className="text-left underline decoration-ink-500 underline-offset-2 hover:decoration-brand-blue"
+              >
+                {line}
+              </button>
+            ) : (
+              line
+            )}
+          </Fragment>
+        );
+      })}
+    </>
   );
 }
 
@@ -267,7 +317,9 @@ export function ChatMessageView({
         <div className="min-w-0 max-w-[46rem] pt-0.5">
           {/* pre-line: structured server readbacks (criteria, summaries) send
               real newlines; collapsing them would mash facts into one line. */}
-          <div className="whitespace-pre-line text-body text-text-primary">{m.text}</div>
+          <div className="whitespace-pre-line text-body text-text-primary">
+            <TextWithLineDoors text={m.text} chips={m.chips} onChip={h.onChip} />
+          </div>
           {isLast && m.chips && m.chips.length > 0 && <Chips chips={m.chips} onChip={h.onChip} />}
         </div>
       </AssistantTurn>

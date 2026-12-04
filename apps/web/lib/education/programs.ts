@@ -327,13 +327,42 @@ export function cohortJoinRequestsAnchorId(cohortId: string): string {
 }
 
 /**
- * The brief's door to the waiting requests: the programmes view opened AT the
- * group holding them when they all wait in one group, else at the programmes
- * list itself, the one place that shows every group's requests.
+ * The programmes view's filter to the groups that hold waiting join requests
+ * (`?pending=1`): a narrowing of the page's own read, no query of its own.
  */
-export function joinRequestsHref(cohortId: string | null): string {
-  const anchor = cohortId ? cohortJoinRequestsAnchorId(cohortId) : "institution-programs-title";
-  return `/dashboard/company/education?view=programs#${anchor}`;
+export const JOIN_REQUESTS_PENDING_PARAM = "pending";
+
+/**
+ * The brief's door to the waiting requests, for the institution that holds
+ * them (`org=`, the same convention as `learnerInviteHref`): the programmes
+ * view opened AT the group holding them when they all wait in one group, else
+ * the programmes view filtered to the groups holding them (`pending=1`).
+ *
+ * TODO(brief-workspace-links): `org=` names the producing institution in the
+ * link; the destination's own check (switch to that workspace, or say the
+ * link belongs to another one) is the app-wide `workspaceHref` fix, landing
+ * in its own PR. Do not add a local variant here.
+ */
+export function joinRequestsHref(cohortId: string | null, organizationId: string): string {
+  const org = `org=${encodeURIComponent(organizationId)}`;
+  return cohortId
+    ? `/dashboard/company/education?view=programs&${org}#${cohortJoinRequestsAnchorId(cohortId)}`
+    : `/dashboard/company/education?view=programs&${JOIN_REQUESTS_PENDING_PARAM}=1&${org}#institution-programs-title`;
+}
+
+/**
+ * The `pending=1` narrowing: only the groups with a waiting join request, and
+ * only the programmes holding such a group. When nothing waits any more (all
+ * answered since the link was made), the whole list stands instead of an empty
+ * page that would read as "no programmes".
+ */
+export function programsWithPendingRequests<
+  P extends { readonly cohorts: ReadonlyArray<{ readonly requests: ReadonlyArray<unknown> }> },
+>(programs: readonly P[]): readonly P[] {
+  const narrowed = programs
+    .map((p) => ({ ...p, cohorts: p.cohorts.filter((c) => c.requests.length > 0) }))
+    .filter((p) => p.cohorts.length > 0);
+  return narrowed.length > 0 ? narrowed : programs;
 }
 
 /** The open join requests the brief points to (see `readOpenCohortJoinRequests`). */
