@@ -56,7 +56,9 @@ describe("the onboarding wizard keeps its place", () => {
 
   it("every storage access is guarded (private mode must not break onboarding)", () => {
     const helpers = wizard.slice(wizard.indexOf("function readOnboardingDraft"), wizard.indexOf("/** Role cards"));
-    expect((helpers.match(/try \{/g) ?? []).length).toBe(3);
+    // read, write, sweep (review round 15) and clear: each one guarded.
+    expect((helpers.match(/try \{/g) ?? []).length).toBe(4);
+    expect((helpers.match(/\} catch \{/g) ?? []).length).toBe(4);
   });
 
   it("forgets the draft when onboarding completes, on both success paths", () => {

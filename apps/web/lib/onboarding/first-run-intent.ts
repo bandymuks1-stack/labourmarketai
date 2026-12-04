@@ -256,3 +256,35 @@ export function onboardingDraftFresh(savedAt: unknown, now: number): boolean {
   const age = now - savedAt;
   return age >= 0 && age <= ONBOARDING_DRAFT_TTL_MS;
 }
+
+/**
+ * WHICH STORED ONBOARDING DRAFTS ARE SWEPT (review round 15, 2026-12-05).
+ * PURE. On every mount the wizard removes the per-account drafts in this
+ * browser (keys under `prefix`, ANY account) whose own valid `savedAt` is
+ * older than 30 days, so an abandoned draft on a shared browser no longer
+ * waits for its own account to return. Another account's draft with a
+ * missing, invalid or future `savedAt`, or a fresh one, is never touched;
+ * only the CURRENT account's own draft (`currentKey`) is also removed when it
+ * is not fresh (`onboardingDraftFresh`), as its read already does. Keys
+ * outside the prefix are never touched.
+ */
+export function expiredOnboardingDraftKeys(
+  prefix: string,
+  entries: ReadonlyArray<readonly [key: string, raw: string | null]>,
+  now: number,
+  currentKey: string | null = null,
+): string[] {
+  return entries.flatMap(([key, raw]) => {
+    if (!prefix || !key.startsWith(prefix)) return [];
+    let savedAt: unknown = undefined;
+    try {
+      const parsed: unknown = raw == null ? null : JSON.parse(raw);
+      if (parsed && typeof parsed === "object") savedAt = (parsed as { savedAt?: unknown }).savedAt;
+    } catch {
+      /* unreadable: no valid savedAt */
+    }
+    if (currentKey !== null && key === currentKey) return onboardingDraftFresh(savedAt, now) ? [] : [key];
+    const valid = typeof savedAt === "number" && Number.isFinite(savedAt);
+    return valid && now - (savedAt as number) > ONBOARDING_DRAFT_TTL_MS ? [key] : [];
+  });
+}

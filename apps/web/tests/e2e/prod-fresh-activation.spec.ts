@@ -195,7 +195,13 @@ test("fresh worker: onboarding keeps its place, then the first journal entry rea
       console.info(`[fresh] draft keys=${draft ? Object.keys(JSON.parse(draft)).sort().join(",") : "(none)"}`);
       expect(draft, "the wizard keeps a draft").not.toBeNull();
       expect(draft ?? "").not.toContain("QA-SYNTHETIC");
-      expect(Object.keys(JSON.parse(draft ?? "{}")).sort()).toEqual(["country", "intents", "professions", "step"]);
+      const parsedDraft = JSON.parse(draft ?? "{}") as Record<string, unknown>;
+      expect(Object.keys(parsedDraft).sort()).toEqual(["country", "intents", "professions", "savedAt", "step"]);
+      // savedAt is the epoch-ms moment the draft was written (the 30-day expiry reads it).
+      expect(typeof parsedDraft.savedAt, "savedAt is a number").toBe("number");
+      const savedAt = parsedDraft.savedAt as number;
+      expect(Number.isFinite(savedAt) && savedAt > 0 && savedAt <= Date.now() + 60_000, "savedAt is a valid timestamp").toBe(true);
+      expect(Date.now() - savedAt, "savedAt is recent").toBeLessThan(60 * 60 * 1000);
 
       // Reload — the place is kept.
       await page.reload();

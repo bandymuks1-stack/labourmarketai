@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   adoptableLegacyTabDraft,
   draftProfessionsToSave,
+  expiredOnboardingDraftKeys,
   draftRolesToSave,
   ONBOARDING_DRAFT_TTL_MS,
   onboardingDraftFresh,
@@ -263,14 +264,19 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     // legacy_autoconfirmed / legacy_confirmed rows nor social_provider.
     expect(helper).toMatch(/and v\.email = lower\(i\.invited_email\)\s+(--[^\n]*\n\s*)*and v\.method = 'mailbox_proof'\)/);
     expect(helper).not.toMatch(/legacy_autoconfirmed'|'legacy_confirmed'|'social_provider'/);
-    // A provider identity is proof ONLY for a consumer Gmail address, which
-    // Google never reassigns (review round 5); LinkedIn and every other
-    // domain need the mailbox proof.
+    // A provider identity is proof ONLY as a Google first identity (review
+    // round 5) - a consumer Gmail address or a Google Workspace domain alike
+    // (review round 15); LinkedIn and every other provider need the mailbox
+    // proof (fail-safe).
     // Review round 7: the Google proof counts only for an account created
     // on/after the invitation; it is a condition of the Google branch only.
     expect(helper).toMatch(/where ai\.user_id = u\.id\s+and u\.created_at >= i\.created_at\s+and ai\.provider = 'google'/);
     expect(helper.match(/u\.created_at >= i\.created_at/g)).toHaveLength(1);
-    expect(helper).toMatch(/and ai\.provider = 'google'\s+and split_part\(lower\(i\.invited_email\), '@', 2\) in \('gmail\.com', 'googlemail\.com'\)/);
+    expect(helper).toMatch(
+      /and ai\.provider = 'google'\s+and lower\(coalesce\(ai\.identity_data ->> 'email', ''\)\) = lower\(i\.invited_email\)/,
+    );
+    expect(helper).not.toMatch(/gmail\.com'|split_part\(/);
+    expect(helper.match(/ai\.provider = /g)).toHaveLength(1);
     expect(helper).not.toMatch(/linkedin_oidc/);
     // The signup (e-mail) identity is NOT mailbox proof (review round 4): it
     // exists before the address is ever confirmed.
@@ -843,5 +849,63 @@ describe("review round 14: an abandoned onboarding draft expires", () => {
     expect(onboardingDraftFresh("2026-12-01", NOW)).toBe(false);
     expect(onboardingDraftFresh(Number.NaN, NOW)).toBe(false);
     expect(onboardingDraftFresh(NOW + 60_000, NOW)).toBe(false);
+  });
+});
+
+describe("review round 15: every wizard mount sweeps expired drafts of any account", () => {
+  const NOW = Date.parse("2026-12-05T12:00:00Z");
+  const DAY = 24 * 60 * 60 * 1000;
+  const P = "lm.onboarding.draft.v1:";
+  const draft = (savedAt: unknown) => JSON.stringify({ step: 2, intents: ["work"], country: "LT", professions: null, savedAt });
+
+  it("removes any account's draft whose valid savedAt is older than 30 days; keeps fresh ones and foreign keys", () => {
+    const swept = expiredOnboardingDraftKeys(
+      P,
+      [
+        [`${P}acct-a`, draft(NOW - ONBOARDING_DRAFT_TTL_MS - 1)],
+        [`${P}acct-b`, draft(NOW - 40 * DAY)],
+        [`${P}acct-c`, draft(NOW - 1000)],
+        [`${P}acct-d`, draft(NOW - ONBOARDING_DRAFT_TTL_MS)],
+        ["lm.other.setting", draft(NOW - 90 * DAY)],
+        ["lm.onboarding.draft.v1", draft(NOW - 90 * DAY)],
+      ],
+      NOW,
+      `${P}acct-c`,
+    );
+    expect(swept).toEqual([`${P}acct-a`, `${P}acct-b`]);
+  });
+
+  it("another account's draft with a missing, invalid or future savedAt is left in place", () => {
+    expect(
+      expiredOnboardingDraftKeys(
+        P,
+        [
+          [`${P}x1`, draft(undefined)],
+          [`${P}x2`, "{not json"],
+          [`${P}x3`, null],
+          [`${P}x4`, draft(NOW + 60_000)],
+          [`${P}x5`, draft("2026-01-01")],
+          [`${P}x6`, draft(Number.NaN)],
+        ],
+        NOW,
+        `${P}mine`,
+      ),
+    ).toEqual([]);
+    expect(expiredOnboardingDraftKeys("", [[`${P}x1`, draft(NOW - 90 * DAY)]], NOW)).toEqual([]);
+  });
+
+  it("the current account's own draft is removed when it is not fresh, kept when fresh", () => {
+    for (const raw of [draft(undefined), "{not json", draft(NOW + 60_000), draft(NOW - 31 * DAY)]) {
+      expect(expiredOnboardingDraftKeys(P, [[`${P}mine`, raw]], NOW, `${P}mine`)).toEqual([`${P}mine`]);
+    }
+    expect(expiredOnboardingDraftKeys(P, [[`${P}mine`, draft(NOW - DAY)]], NOW, `${P}mine`)).toEqual([]);
+  });
+
+  it("the wizard sweeps on mount, before it reads its own draft", () => {
+    const wizard = read("components/app/onboarding-wizard.tsx");
+    expect(wizard).toMatch(/draftRestoredRef\.current = true;\s+sweepExpiredOnboardingDrafts\(draftKey\);\s+const draft = readOnboardingDraft\(draftKey\);/);
+    expect(wizard).toMatch(/expiredOnboardingDraftKeys\(prefix, entries, Date\.now\(\), current\)\) ls\.removeItem\(k\)/);
+    expect(wizard).toMatch(/const prefix = `\$\{ONBOARDING_DRAFT_KEY\}:`;/);
+    expect(wizard).toMatch(/const current = accountKey \? `\$\{prefix\}\$\{accountKey\}` : null;/);
   });
 });

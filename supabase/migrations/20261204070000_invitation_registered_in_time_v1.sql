@@ -58,8 +58,9 @@
 --         mailbox control (review round 9): autoconfirmed accounts never
 --         confirmed the address, legacy_confirmed also labels provider-
 --         asserted accounts, and a provider e-mail can be renamed;
---       - ONLY for a consumer Google address (@gmail.com / @googlemail.com):
---         the creation of the account's FIRST identity, a Google identity
+--       - ONLY for a Google identity (provider 'google'; a consumer Gmail
+--         address or a Google Workspace domain alike - review round 15): the
+--         creation of the account's FIRST identity, a Google identity
 --         carrying exactly that address, verified (review round 5) - and ONLY
 --         when the account was created on/after the invitation was created
 --         (review round 7; an account that existed before the invitation
@@ -71,20 +72,20 @@
 --     A provider identity carries only created_at, and its identity_data
 --     e-mail is refreshed at later sign-ins: an identity opened under another
 --     address and renamed to the invited one after the lapse must not count.
---     It is therefore proof only where the address cannot have been handed to
---     another account - a consumer Gmail address, which Google never
---     reassigns (Google Account Help, "Change the email address for your
---     Google Account": a new gmail.com address "can't be identical to any
---     existing or previously used address"; an old one "will remain as your
---     alternate email and no one else can use it. Even if you delete your
---     Google Account, no one can use your old Google Account email").
---     The Google proof counts only for an account created on/after the
---     invitation (u.created_at >= i.created_at; review rounds 6 and 7); an
---     older account needs the mailbox proof. Google branch: owner decision
---     pending (see above). A Google Workspace domain and every LinkedIn
---     identity need the mailbox proof instead.
---     TRADE-OFF: a person on such a domain who signed up with the provider
---     and never completed the e-mail proof before the lapse is not revived.
+--     It is therefore proof only as the account's FIRST identity, created
+--     while the referral was live, by an account opened on/after the
+--     invitation (u.created_at >= i.created_at; review rounds 6 and 7): the
+--     Google sign-in that opened the account is the moment the address was
+--     proved. An older account needs the mailbox proof. Review round 15: the
+--     branch is not limited to consumer Gmail addresses - a Google Workspace
+--     account (Google identity, organisation domain) cannot obtain the mailbox
+--     proof once its address counts as verified, so the Google identity is
+--     its only proof. Google branch: owner decision pending (see above).
+--     FAIL-SAFE: LinkedIn and every other provider need the mailbox proof
+--     (email_verifications_v1) from before the lapse; their identity is
+--     never proof here.
+--     TRADE-OFF: a person who signed up with such a provider and never
+--     completed the e-mail proof before the lapse is not revived.
 --     Why: an address can change hands. An account opened while the referral
 --     was live under ANOTHER address, which proves the invited (reassigned)
 --     mailbox only after the lapse, never revives the referral and never
@@ -258,8 +259,7 @@ as $$
        and u.created_at < i.expires_at
        -- PROOF OF THE INVITED ADDRESS BEFORE THE LAPSE (every account; see
        -- the header). Only two kinds of proof count: the mailbox proof, and
-       -- - for a consumer Google address only - the account's first Google
-       -- identity. The signup (e-mail) identity is NOT proof: it is created
+       -- the account's first Google identity (any domain; review round 15). The signup (e-mail) identity is NOT proof: it is created
        -- at registration, before the address is ever confirmed (review round
        -- 4). least() skips nulls; no proof at all -> null -> false.
        and least(
@@ -270,18 +270,15 @@ as $$
                  -- ONLY A REAL MAILBOX PROOF (review round 9): not the
                  -- backfilled legacy_* rows nor social_provider.
                  and v.method = 'mailbox_proof'),
-             -- A PROVIDER IDENTITY IS PROOF ONLY WHERE THE ADDRESS CANNOT HAVE
-             -- BEEN REASSIGNED (review round 5): auth.identities keeps only
-             -- created_at, while its identity_data e-mail is refreshed at
-             -- every later sign-in. An identity opened under another address
-             -- and renamed to the invited one after the lapse would otherwise
-             -- count. So: Google only, the address a consumer @gmail.com /
-             -- @googlemail.com mailbox (Google never hands such an address to
-             -- another account), the identity carries exactly the invited
-             -- address, verified, and it is the account's FIRST identity
-             -- (as email_is_verified_v1 trusts it). Every other domain - a
-             -- Google Workspace domain, any LinkedIn identity - needs the
-             -- mailbox proof (email_verifications_v1) from before the lapse.
+             -- A PROVIDER IDENTITY IS PROOF ONLY AS A GOOGLE FIRST IDENTITY
+             -- (review round 5): auth.identities keeps only created_at, while
+             -- its identity_data e-mail is refreshed at every later sign-in.
+             -- So: Google only (a consumer Gmail address or a Google Workspace
+             -- domain alike; review round 15), the identity carries exactly
+             -- the invited address, verified, and it is the account's FIRST
+             -- identity (as email_is_verified_v1 trusts it). LinkedIn and
+             -- every other provider (fail-safe) need the mailbox proof
+             -- (email_verifications_v1) from before the lapse.
              -- ONLY AN ACCOUNT OPENED ON/AFTER THE INVITATION WAS CREATED
              -- (review round 7); an account that predates the invitation
              -- needs the mailbox proof above instead.
@@ -290,7 +287,6 @@ as $$
                where ai.user_id = u.id
                  and u.created_at >= i.created_at
                  and ai.provider = 'google'
-                 and split_part(lower(i.invited_email), '@', 2) in ('gmail.com', 'googlemail.com')
                  and lower(coalesce(ai.identity_data ->> 'email', '')) = lower(i.invited_email)
                  and (ai.identity_data ->> 'email_verified') = 'true'
                  and not exists (

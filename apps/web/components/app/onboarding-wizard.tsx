@@ -36,6 +36,7 @@ import {
   asksForCurrentEducation,
   identitiesForIntents,
   adoptableLegacyTabDraft,
+  expiredOnboardingDraftKeys,
   draftProfessionsToSave,
   draftRolesToSave,
   nextPathForIntents,
@@ -65,7 +66,13 @@ import {
  *
  *  EXPIRY (review round 14): the draft carries `savedAt` and is discarded
  *  on read once it has not been saved for 30 days (`onboardingDraftFresh`),
- *  so an abandoned draft on a shared browser does not stay indefinitely. */
+ *  so an abandoned draft on a shared browser does not stay indefinitely.
+ *  SWEEP (review round 15): every wizard mount also removes the drafts of
+ *  ANY account in this browser whose own valid savedAt is older than 30 days
+ *  (`sweepExpiredOnboardingDrafts`), so an abandoned draft does not wait for
+ *  its own account to return. Another account's fresh draft, or one without
+ *  a valid savedAt, is left in place.
+ *  Sign-out has no hook here and does not clear the draft. */
 const ONBOARDING_DRAFT_KEY = "lm.onboarding.draft.v1";
 /** `professions` is null for a draft saved before it carried them. */
 type OnboardingDraft = { step: 1 | 2; intents: string[]; country: string; professions: string[] | null };
@@ -125,6 +132,23 @@ function writeOnboardingDraft(accountKey: string | null, d: OnboardingDraft): vo
     store.setItem(key, JSON.stringify({ ...d, savedAt: Date.now() }));
   } catch {
     /* storage unavailable: the wizard simply does not remember */
+  }
+}
+/** Remove every per-account draft in this browser whose valid savedAt is
+ *  older than 30 days, whichever account wrote it (`expiredOnboardingDraftKeys`). */
+function sweepExpiredOnboardingDrafts(accountKey: string | null): void {
+  try {
+    const ls = window.localStorage;
+    const prefix = `${ONBOARDING_DRAFT_KEY}:`;
+    const entries: Array<[string, string | null]> = [];
+    for (let i = 0; i < ls.length; i += 1) {
+      const k = ls.key(i);
+      if (k && k.startsWith(prefix)) entries.push([k, ls.getItem(k)]);
+    }
+    const current = accountKey ? `${prefix}${accountKey}` : null;
+    for (const k of expiredOnboardingDraftKeys(prefix, entries, Date.now(), current)) ls.removeItem(k);
+  } catch {
+    /* storage unavailable: nothing to sweep */
   }
 }
 function clearOnboardingDraft(accountKey: string | null): void {
@@ -431,6 +455,7 @@ export function OnboardingWizard({
   useEffect(() => {
     if (draftRestoredRef.current) return;
     draftRestoredRef.current = true;
+    sweepExpiredOnboardingDrafts(draftKey);
     const draft = readOnboardingDraft(draftKey);
     if (!draft) return;
     savedDraftRolesRef.current = { step: draft.step, intents: draft.intents };
