@@ -89,6 +89,9 @@ export type PlanningSourceStatus =
 export interface PlanningSourceState {
   readonly status: PlanningSourceStatus;
   readonly count: number;
+  /** Set when an "ok" read answered the server's row cap: rows past it may
+   *  exist, so an absent row is unknown, not absent (SEP-7). */
+  readonly mayBeCut?: boolean;
 }
 
 export interface PlanningSources {
@@ -193,7 +196,12 @@ async function readBookingItems(): Promise<{
       });
     }
   }
-  return { state: { status: "ok", count: items.length }, items };
+  return {
+    state: result.atReadCap
+      ? { status: "ok", count: items.length, mayBeCut: true }
+      : { status: "ok", count: items.length },
+    items,
+  };
 }
 
 /**

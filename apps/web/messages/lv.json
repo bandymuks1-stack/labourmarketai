@@ -299,7 +299,16 @@
       "generic": "[EN] Something went wrong. Please try again.",
       "invalidCredentials": "[EN] Incorrect email or password.",
       "invalidEmail": "[EN] Invalid email format.",
-      "passwordTooShort": "[EN] Password too short (at least {min} characters).",
+      "passwordTooShort": "Parole ir pārāk īsa (vismaz {min} rakstzīmes).",
+      "passwordRules": "Parolē jābūt vismaz vienai rakstzīmei no katras grupas: {classes}.",
+      "passwordRulesWithLength": "Parolē jābūt vismaz {min} rakstzīmēm un vismaz vienai rakstzīmei no katras grupas: {classes}.",
+      "passwordPwned": "Šī parole ir atrasta datu noplūdē. Lūdzu, izvēlieties citu.",
+      "passwordWeak": "Parole ir pārāk vāja. Lūdzu, izvēlieties garāku vai grūtāk uzminamu paroli.",
+      "passwordClassLower": "mazais burts",
+      "passwordClassUpper": "lielais burts",
+      "passwordClassLetter": "burts",
+      "passwordClassDigit": "cipars",
+      "passwordClassSymbol": "speciālā rakstzīme (!@#$%)",
       "rateLimited": "[EN] Too many attempts. Please try again later.",
       "userAlreadyRegistered": "[EN] This email is already registered. Sign in instead.",
       "oauth": {
@@ -506,9 +515,8 @@
       "confirm_password_label": "[EN] Confirm password",
       "error_generic": "[EN] Something went wrong. Please try again shortly.",
       "error_password_mismatch": "[EN] Passwords don't match.",
-      "error_password_short": "[EN] Password must be at least {min} characters.",
       "headline": "[EN] New password",
-      "invalid_body": "[EN] This password reset link is invalid or has expired.",
+      "invalid_body": "Šī saite nav derīga vai tai ir beidzies termiņš, vai arī tā tika atvērta citā pārlūkā, nevis tajā, kurā tā tika pieprasīta. Atveriet to tajā pārlūkā vai pieprasiet jaunu saiti šeit.",
       "invalid_title": "[EN] Link not valid",
       "password_label": "[EN] New password",
       "request_new": "[EN] Request a new link",
@@ -535,16 +543,13 @@
       "error_email": "[EN] Please enter a valid email address.",
       "error_generic": "[EN] Something went wrong. Please try again shortly.",
       "error_password_mismatch": "[EN] Passwords don't match.",
-      "error_password_number": "[EN] Password must include a number.",
       "error_password_short": "[EN] Password must be at least {min} characters.",
-      "error_password_special": "[EN] Password must include a special character.",
-      "error_password_uppercase": "[EN] Password must include an uppercase letter.",
       "google_label": "[EN] Continue with Google",
       "google_redirecting": "[EN] Redirecting...",
       "has_account": "[EN] Already have an account?",
       "headline": "[EN] Create your account",
       "login_link": "[EN] Sign in",
-      "password_help": "[EN] Min. 8 characters, 1 uppercase, 1 number, 1 special (!@#$%).",
+      "password_help": "Vismaz 8 rakstzīmes.",
       "password_label": "[EN] Password",
       "role": {
         "agency": "[EN] Agency",
@@ -559,9 +564,11 @@
       "inviteTo": "Jūs esat aicināti pievienoties {organization}.",
       "inviteNext": "Reģistrējoties jūs pievienosieties {organization}.",
       "submit_label": "[EN] Sign up",
+      "check_email_body_unresolved": "Ja saite tika nosūtīta, tā ir jūsu iesūtnē. Varat nosūtīt vēl vienu.",
       "resend_label": "Sūtīt saiti vēlreiz",
       "resend_sent": "Nosūtīts vēlreiz. Pārbaudiet iesūtni un mēstuļu mapi.",
-      "resend_wait": "Jaunu saiti varēsiet pieprasīt pēc {seconds} s."
+      "resend_wait": "Jaunu saiti varēsiet pieprasīt pēc {seconds} s.",
+      "throttled_body": "Uz šo adresi tikko jau tika nosūtīta saite, iespējams, citam nākamajam solim. Pārbaudiet savu pastkastīti."
     }
   },
   "common": {
@@ -3021,6 +3028,7 @@
     },
     "clash": {
       "acceptAnyway": "Zinu, ka pārklājas — tomēr pieņemt",
+      "opensInNewTab": "(atveras jaunā cilnē)",
       "stillStands": "Pieņemšana pārklāšanos nenovērsīs. Abas rezervācijas saglabā savus datumus, konflikts paliek redzams kalendārā, un jūsu lēmums tiek reģistrēts.",
       "acknowledged": "Pieņemts ar zināmu pārklāšanos. Joprojām pārklājas rezervācijas: {count}. Nekas nav atcelts vai paslēpts, un jūsu lēmums ir reģistrēts.",
       "notRecordable": "Šie datumi pārklājas ar jau pieņemtu rezervāciju, un šo pārklāšanos vēl nevar reģistrēt, tāpēc varat šo piedāvājumu noraidīt vai atstāt to atvērtu, lai uzņēmums varētu mainīt datumus."
@@ -8497,6 +8505,12 @@
       "notices": {
         "same_partner_already_accepted": "Jūs jau esat pieņēmuši šī partnera ieteikumu."
       }
+    }
+  },
+  "planning": {
+    "day": {
+      "focusMissing": "Atvērtā rezervācija vairs neaizņem šo dienu.",
+      "focusUnread": "Rezervācijas pašlaik neizdevās ielādēt, tāpēc atvērto rezervāciju nevar parādīt."
     }
   }
 }

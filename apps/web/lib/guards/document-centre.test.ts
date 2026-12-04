@@ -395,7 +395,7 @@ describe("6. honest degradation per source + the preparing gate stays", () => {
     const orgEnd = PAGE.indexOf("getWorkerDocumentCentre()");
     expect(orgEnd).toBeGreaterThan(0);
     const orgBranch = PAGE.slice(
-      PAGE.indexOf("ORG_ROLES.has(activeRole)"),
+      PAGE.indexOf("if (activeRoleOpensOrgRegister(activeRole)) {"),
       orgEnd,
     );
     expect(orgBranch.length).toBeGreaterThan(0);
