@@ -44,6 +44,9 @@ export type InvitedWorkerContext = {
   readonly externalSourceSlug: string | null;
   /** When the ADDRESSED invitation was created (my list only; null with a token). */
   readonly invitationCreatedAt: string | null;
+  /** The ADDRESSED invitation's date (my list only; null otherwise). Past it,
+   *  the row is on my list only because it is revivable (review round 5). */
+  readonly invitationExpiresAt?: string | null;
   readonly workerImplied: boolean;
 };
 
@@ -72,6 +75,7 @@ export async function resolveInvitedWorkerContext(
     return {
       inviteToken,
       addressedInvitationId: null,
+      invitationExpiresAt: null,
       invitationType: preview.kind === "ok" ? preview.preview.invitationType : null,
       externalSourceSlug: preview.kind === "ok" ? preview.preview.externalSourceSlug : null,
       invitationCreatedAt: null,
@@ -92,14 +96,29 @@ export async function resolveInvitedWorkerContext(
           })),
     };
   }
+  // A LINK WHOSE TOKEN CANNOT BE READ (review round 5): a sign-in or onboarding
+  // that came from a specific link never falls back to "the invitation
+  // addressed to me" - nothing is resolved instead.
+  if (nextNamesInviteLink(nextPath)) return NO_INVITATION;
   return resolveAddressedInvitation();
 }
+
+const NO_INVITATION: InvitedWorkerContext = {
+  inviteToken: null,
+  addressedInvitationId: null,
+  invitationType: null,
+  externalSourceSlug: null,
+  invitationCreatedAt: null,
+  invitationExpiresAt: null,
+  workerImplied: false,
+};
 
 type AddressedItem = Parameters<typeof addressedReferralImpliesWorker>[0] & {
   readonly id: string;
   readonly invitationType: string;
   readonly externalSourceSlug?: string | null;
   readonly createdAt?: string | null;
+  readonly expiresAt?: string | null;
 };
 
 function addressedContext(addressed: AddressedItem | null): InvitedWorkerContext {
@@ -109,6 +128,7 @@ function addressedContext(addressed: AddressedItem | null): InvitedWorkerContext
     invitationType: addressed?.invitationType ?? null,
     externalSourceSlug: addressed?.externalSourceSlug ?? null,
     invitationCreatedAt: addressed?.createdAt ?? null,
+    invitationExpiresAt: addressed?.expiresAt ?? null,
     workerImplied: addressed ? addressedReferralImpliesWorker(addressed) : false,
   };
 }
@@ -143,6 +163,7 @@ async function resolveLapsedTokenInvitation(
     invitationType: preview.invitationType,
     externalSourceSlug: preview.externalSourceSlug,
     invitationCreatedAt: null,
+    invitationExpiresAt: null,
     workerImplied: false,
   };
 }
@@ -208,11 +229,12 @@ function reasonCode(value: string): string {
 }
 
 /** May a SIGN-IN accept this invitation (review M1)? Pure; see above.
- *  `ownLapsedLink`: the invitation is the sign-in link's OWN lapsed partner
- *  referral, which the database already found registered in time
- *  (`invitation_registered_in_time_v1`: account and proof of the address
- *  before its date) - a stricter test than the account-age comparison below,
- *  which needs the creation time a token preview does not carry. */
+ *  `ownLapsedLink`: the invitation is a LAPSED partner referral the database
+ *  already found registered in time (`invitation_registered_in_time_v1`:
+ *  account and proof of the address before its date) - the sign-in link's own,
+ *  or the revivable row on my list (review round 5). The database rule then
+ *  decides, not the account-age comparison below (an account older than the
+ *  referral may still have registered for it in time). */
 export function signInMayAccept(
   invited: InvitedWorkerContext,
   accountCreatedAt: string | null | undefined,
@@ -323,7 +345,23 @@ export async function retryInvitedAcceptanceAtSignIn(
       });
     }
     const invited = await resolveInvitedWorkerContext(null);
-    return await acceptInvitedInvitation(invited, { locale, surface: "login", accountCreatedAt });
+    // A REVIVABLE ROW ON MY LIST (past its date, listed only through the
+    // database rule; review round 5): the database decides for THAT id
+    // (invitation_registered_in_time_v1), never the client-side account-age
+    // rule. A live row keeps the account-age rule (review M1).
+    const lapsedAt = Date.parse(invited.invitationExpiresAt ?? "");
+    const lapsed = Number.isFinite(lapsedAt) && lapsedAt <= Date.now();
+    const registeredInTime =
+      lapsed && invited.addressedInvitationId !== null
+        ? await invitationRegisteredInTime(invited.addressedInvitationId)
+        : false;
+    if (lapsed && !registeredInTime) return { kind: "none" };
+    return await acceptInvitedInvitation(invited, {
+      locale,
+      surface: "login",
+      accountCreatedAt,
+      ownLapsedLink: registeredInTime,
+    });
   } catch {
     return { kind: "none" };
   }

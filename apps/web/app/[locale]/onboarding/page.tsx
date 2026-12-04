@@ -135,12 +135,14 @@ export default async function OnboardingPage({
   // onboarding uses it exactly as it uses a token (worker implied only for a
   // partner referral; accepted when the person finishes).
   // A LAPSED LINK resolves ONLY its own invitation (never another one
-  // addressed to the same person): `safeNext` still carries the token.
+  // addressed to the same person): `safeNext` still carries the token. A link
+  // whose token cannot be read resolves nothing (review round 5); `next`
+  // without a link resolves the addressed invitation.
   let addressedInvitationId: string | null = null;
   if (!inviteToken) {
     // The role question is skipped from the same server decision that
     // completeOnboarding enforces (and that accepts the invitation there).
-    const invited = await resolveInvitedWorkerContext(tokenLapsed ? safeNext : null);
+    const invited = await resolveInvitedWorkerContext(safeNext);
     impliedWorker = invited.workerImplied;
     addressedInvitationId = invited.addressedInvitationId;
     if (!tokenLapsed) tradesInvitationId = addressedInvitationId;

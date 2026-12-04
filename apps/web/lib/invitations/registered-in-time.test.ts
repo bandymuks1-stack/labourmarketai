@@ -4,7 +4,13 @@ import { describe, expect, it } from "vitest";
 
 import { adoptableLegacyTabDraft, restoredOnboardingDraft } from "@/lib/onboarding/first-run-intent";
 
-import { nextNamesInviteLink, pickAddressedJoinPlatform, tokenInvitationLapsed } from "./model";
+import {
+  incomingAcceptUntil,
+  inviteTokenFromNextPath,
+  nextNamesInviteLink,
+  pickAddressedJoinPlatform,
+  tokenInvitationLapsed,
+} from "./model";
 
 /**
  * REGISTERED IN TIME (registration continuity, 2026-12-04).
@@ -146,7 +152,7 @@ describe("a lapsed link is not tried", () => {
     expect(page).toMatch(
       /myDecision !== "accepted" && preview\.kind === "ok" && tokenInvitationLapsed\(preview\.preview\)\) \{\s*inviteToken = null;\s*tokenLapsed = true;/,
     );
-    expect(page).toMatch(/resolveInvitedWorkerContext\(tokenLapsed \? safeNext : null\)/);
+    expect(page).toMatch(/resolveInvitedWorkerContext\(safeNext\)/);
     // The wizard never tries the lapsed token itself.
     expect(page).toMatch(/invitationToken=\{inviteToken\}/);
   });
@@ -196,7 +202,11 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(helper).not.toMatch(/u\.created_at > i\.created_at/);
     expect(helper).toMatch(/and u\.created_at < i\.expires_at\s+(--[^\n]*\n\s*)*and least\(/);
     expect(helper).toMatch(/select min\(v\.verified_at\)\s+from public\.email_verifications_v1 v/);
-    expect(helper).toMatch(/ai\.provider in \('google', 'linkedin_oidc'\)/);
+    // A provider identity is proof ONLY for a consumer Gmail address, which
+    // Google never reassigns (review round 5); LinkedIn and every other
+    // domain need the mailbox proof.
+    expect(helper).toMatch(/and ai\.provider = 'google'\s+and split_part\(lower\(i\.invited_email\), '@', 2\) in \('gmail\.com', 'googlemail\.com'\)/);
+    expect(helper).not.toMatch(/linkedin_oidc/);
     // The signup (e-mail) identity is NOT mailbox proof (review round 4): it
     // exists before the address is ever confirmed.
     expect(helper).not.toMatch(/ai\.provider = 'email'/);
@@ -249,11 +259,12 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(accept).toMatch(/return public\.accept_invitation_apply_v2\(p_invitation_id, uid\);/);
   });
 
-  it("one partner, one acceptance at a time: a per-(address, partner) lock before the rule (review round 3)", () => {
+  it("one partner, one acceptance: a per-(profile, partner) lock before the rule (review rounds 3 and 5)", () => {
     const accept = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.accept_invitation_by_id_v2"));
     expect(accept).toMatch(
-      /if v_type = 'join_platform' and v_slug is not null then\s+perform pg_advisory_xact_lock\(\s+hashtextextended\('invitation_partner_accept:' \|\| v_email \|\| ':' \|\| v_slug, 0\)\);/,
+      /if v_type = 'join_platform' and v_slug is not null then\s+perform pg_advisory_xact_lock\(\s+hashtextextended\('invitation_partner_accept:' \|\| uid::text \|\| ':' \|\| v_slug, 0\)\);/,
     );
+    expect(MIGRATION).not.toMatch(/'invitation_partner_accept:' \|\| v_(email|invited)/);
     // Taken before the revival rule AND before the live path delegates.
     const lock = accept.indexOf("pg_advisory_xact_lock");
     expect(lock).toBeLessThan(accept.indexOf("if public.invitation_registered_in_time_v1(p_invitation_id) then"));
@@ -277,7 +288,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
   it("the token door takes the same partner lock before the shared core (review round 4)", () => {
     const tokenDoor = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.accept_invitation_v2"));
     expect(tokenDoor).toMatch(
-      /perform pg_advisory_xact_lock\(\s+hashtextextended\('invitation_partner_accept:' \|\| v_invited \|\| ':' \|\| v_slug, 0\)\);/,
+      /perform pg_advisory_xact_lock\(\s+hashtextextended\('invitation_partner_accept:' \|\| uid::text \|\| ':' \|\| v_slug, 0\)\);/,
     );
     expect(tokenDoor).toMatch(/and v_invited = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\) then/);
     expect(tokenDoor.indexOf("pg_advisory_xact_lock")).toBeLessThan(
@@ -285,10 +296,15 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     );
   });
 
-  it("an expired, never-accepted referral can be revoked; an acceptance is never overwritten (review round 4)", () => {
+  it("only an expired personal partner referral can be revoked; an acceptance is never overwritten (review rounds 4 and 5)", () => {
     const revoke = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.revoke_invitation_v1"));
-    expect(revoke).toMatch(/if not \(v_status = 'pending'\s+or \(v_status = 'expired' and v_accepted_at is null\)\) then\s+return 'not_pending';/);
-    expect(revoke).toMatch(/where id = p_invitation_id\s+and accepted_at is null\s+and status in \('pending', 'expired'\);\s+if not found then return 'not_pending'; end if;/);
+    const revivable =
+      /\(?status = 'expired' and accepted_at is null\s+and invitation_type = 'join_platform'\s+and external_source_slug is not null\s+and max_uses = 1 and use_count = 0\)/g;
+    // The same state decides the answer AND conditions the write.
+    expect(revoke.match(revivable)).toHaveLength(2);
+    expect(revoke).toMatch(/if not \(v_status = 'pending' or coalesce\(v_revivable, false\)\) then\s+return 'not_pending';/);
+    expect(revoke).toMatch(/where id = p_invitation_id\s+and \(status = 'pending'\s+or \(status = 'expired'/);
+    expect(revoke).toMatch(/use_count = 0\)\);\s+if not found then return 'not_pending'; end if;/);
     // the same callers as before
     expect(revoke).toMatch(/and not public\.is_admin\(\)\s+and not public\.invitation_org_authority_v1\(v_org\) then\s+return 'not_authorized';/);
   });
@@ -321,6 +337,53 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
   });
 });
 
+describe("both doors give the same sibling answer (review round 5)", () => {
+  const sibling =
+    /if exists \(\s+select 1\s+from public\.invitation_acceptances a\s+join public\.invitations s on s\.id = a\.invitation_id\s+where a\.profile_id = uid\s+and a\.decision = 'accepted'\s+and s\.id <> (p_invitation_id|v_id)\s+and s\.external_source_slug = v_slug\)/;
+  it("by id and by token: another accepted referral from the partner -> already_accepted, nothing written", () => {
+    const byId = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.accept_invitation_by_id_v2"),
+      MIGRATION.indexOf("create or replace function public.accept_invitation_v2"),
+    );
+    const byToken = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.accept_invitation_v2"),
+      MIGRATION.indexOf("create or replace function public.revoke_invitation_v1"),
+    );
+    for (const door of [byId, byToken]) {
+      expect(door).toMatch(sibling);
+      const at = door.search(sibling);
+      // After the lock, before every write and before the shared core.
+      expect(door.indexOf("pg_advisory_xact_lock")).toBeLessThan(at);
+      expect(at).toBeLessThan(door.indexOf("return public.accept_invitation_apply_v2"));
+      const answer = door.slice(at, door.indexOf("end if;", door.indexOf("'same_source_accepted', true")));
+      expect(answer).toMatch(/return jsonb_build_object\('outcome', 'already_accepted'/);
+      expect(answer).not.toMatch(/insert into|update public/);
+    }
+    expect(byId.indexOf("'same_source_accepted', true")).toBeLessThan(
+      byId.indexOf("if public.invitation_registered_in_time_v1(p_invitation_id) then"),
+    );
+  });
+});
+
+describe("the explicit link is read from the path (review round 5)", () => {
+  it("a query string after the token is ignored, never read", () => {
+    expect(inviteTokenFromNextPath("/en/invite/abcdefghijklmnop1234?notice=expired")).toBe("abcdefghijklmnop1234");
+    expect(inviteTokenFromNextPath("/en/invite/?token=abcdefghijklmnop1234")).toBeNull();
+  });
+});
+
+describe("a revived row shows the end of its acceptance window (review round 5)", () => {
+  const now = Date.parse("2026-12-04T00:00:00Z");
+  it("live: its own date; lapsed (listed only when revivable): date + 90 days", () => {
+    expect(incomingAcceptUntil("2026-12-20T10:00:00.000Z", now)).toBe("2026-12-20T10:00:00.000Z");
+    expect(incomingAcceptUntil("2026-11-22T10:00:00.000Z", now)).toBe("2027-02-20T10:00:00.000Z");
+  });
+  it("the incoming list never shows the past date beside Accept", () => {
+    expect(read("components/app/invitation-list.tsx")).toMatch(
+      /date: formatUtcDate\(incomingAcceptUntil\(row\.expiresAt\), locale\)/,
+    );
+  });
+});
 describe("one acceptance per partner (review P2)", () => {
   it("a partner's other referral is never picked once one of theirs was accepted", () => {
     // Onboarding accepted the newer one; at the next sign-in the older one is

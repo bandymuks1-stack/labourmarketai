@@ -62,7 +62,13 @@ function partnerPreview(invitationType = "join_platform") {
 }
 
 function mine(
-  items: Array<{ id: string; invitationType: string; externalSourceSlug?: string | null; createdAt?: string }>,
+  items: Array<{
+    id: string;
+    invitationType: string;
+    externalSourceSlug?: string | null;
+    createdAt?: string;
+    expiresAt?: string;
+  }>,
 ) {
   listMine.mockResolvedValue({ status: "ok", items });
 }
@@ -382,5 +388,94 @@ describe("a SIGN-IN from a specific link considers only that link (review round 
     expect(signInMayAccept(ctx({ externalSourceSlug: null }), null, { ownLapsedLink: true })).toBe(false);
     expect(signInMayAccept(ctx({ invitationType: "join_team" }), null, { ownLapsedLink: true })).toBe(false);
     expect(signInMayAccept(ctx({ addressedInvitationId: null }), null, { ownLapsedLink: true })).toBe(false);
+  });
+});
+
+describe("review round 5: the explicit link and the revivable retry", () => {
+  const LAPSED = "2026-11-01T00:00:00Z";
+  function lapsedPreview() {
+    preview.mockResolvedValue({
+      kind: "ok",
+      preview: {
+        invitationType: "join_platform",
+        externalSourceSlug: "nonstop",
+        organizationName: null,
+        status: "expired",
+        expiresAt: LAPSED,
+      },
+    });
+  }
+
+  it("a link with a query string (?notice=expired) is still the link: its own invitation, never my list", async () => {
+    lapsedPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "own" });
+    rpc.mockResolvedValue({ data: true, error: null });
+    mine([{ id: "other", invitationType: "join_platform", externalSourceSlug: "nonstop" }]);
+    const invited = await resolveInvitedWorkerContext(`${NEXT}?notice=expired`);
+    expect(invited).toMatchObject({ addressedInvitationId: "own" });
+    expect(listMine).not.toHaveBeenCalled();
+  });
+
+  it("a link whose token cannot be read resolves nothing (no fallback to my list)", async () => {
+    mine([{ id: "other", invitationType: "join_platform", externalSourceSlug: "nonstop" }]);
+    const invited = await resolveInvitedWorkerContext("/en/invite/short?notice=expired");
+    expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: null, workerImplied: false });
+    expect(listMine).not.toHaveBeenCalled();
+  });
+
+  it("generic retry, revivable row on my list, account OLDER than the referral: the database rule decides -> accepted", async () => {
+    mine([
+      {
+        id: "rev",
+        invitationType: "join_platform",
+        externalSourceSlug: "nonstop",
+        createdAt: "2026-10-01T00:00:00Z",
+        expiresAt: LAPSED,
+      },
+    ]);
+    rpc.mockResolvedValue({ data: true, error: null });
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    const r = await retryInvitedAcceptanceAtSignIn("en", "2025-01-01T00:00:00Z");
+    expect(rpc).toHaveBeenCalledWith("invitation_registered_in_time_v1", { p_invitation_id: "rev" });
+    expect(r.kind).toBe("accepted");
+    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "rev" }));
+  });
+
+  it("generic retry, lapsed row the database does not find registered in time: nothing, whatever the account age", async () => {
+    mine([
+      {
+        id: "rev",
+        invitationType: "join_platform",
+        externalSourceSlug: "nonstop",
+        createdAt: "2026-10-01T00:00:00Z",
+        expiresAt: LAPSED,
+      },
+    ]);
+    rpc.mockResolvedValue({ data: false, error: null });
+    expect(await retryInvitedAcceptanceAtSignIn("en", "2026-10-02T00:00:00Z")).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+
+  it("generic retry, LIVE row: the account-age rule stays (review M1), the database rule is not asked", async () => {
+    mine([
+      {
+        id: "live",
+        invitationType: "join_platform",
+        externalSourceSlug: "nonstop",
+        createdAt: "2026-10-01T00:00:00Z",
+        expiresAt: "2099-01-01T00:00:00Z",
+      },
+    ]);
+    expect(await retryInvitedAcceptanceAtSignIn("en", "2025-01-01T00:00:00Z")).toEqual({ kind: "none" });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+
+  it("the database's sibling answer (already_accepted) is success, not a failure", async () => {
+    partnerPreview();
+    acceptByToken.mockResolvedValue({ status: "ok", outcome: "already_accepted" });
+    const r = await acceptInvitedInvitation(await resolveInvitedWorkerContext(NEXT), { locale: "en", surface: "onboarding" });
+    expect(r).toEqual({ kind: "accepted", outcome: "already_accepted" });
+    expect(funnel).not.toHaveBeenCalled();
   });
 });

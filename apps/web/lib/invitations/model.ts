@@ -481,13 +481,31 @@ export function declaredContextItems(raw: unknown): DeclaredContextItem[] {
  * owner decision 2026-10-06). The signup / onboarding pages receive the invite
  * landing as `?next=/{locale}/invite/{token}`; this reads the token back out of
  * exactly that shape and nothing else (url-safe, bounded, final path segment).
- * Anything else - a query string, a nested path, another route - is null, so a
- * crafted `next` can never name an arbitrary token source.
+ * The token is read from the PATH only: a query string or fragment after it
+ * (`?notice=expired`, review round 5) is ignored, never read, so the explicit
+ * link is still honoured. Anything else - a nested path, another route, a
+ * token outside the path - is null, so a crafted `next` can never name an
+ * arbitrary token source.
  */
 export function inviteTokenFromNextPath(next: string | null | undefined): string | null {
   if (!next) return null;
-  const m = /^\/(?:[a-z]{2}\/)?invite\/([A-Za-z0-9_-]{16,128})\/?$/.exec(next.trim());
+  const path = next.trim().split(/[?#]/)[0] ?? "";
+  const m = /^\/(?:[a-z]{2}\/)?invite\/([A-Za-z0-9_-]{16,128})\/?$/.exec(path);
   return m ? m[1] : null;
+}
+
+/** How long after its date a partner referral stays acceptable for a person
+ *  who registered in time (owner-approved 2026-12-04; the database's own
+ *  `invitation_registered_in_time_v1` window, migration 20261204070000). */
+export const REGISTERED_IN_TIME_WINDOW_DAYS = 90;
+
+/** The date to show beside Accept on my incoming list: a live row's own date;
+ *  a lapsed row there is listed only because it is revivable, so the end of
+ *  its acceptance window (date + 90 days), never the past date. Pure. */
+export function incomingAcceptUntil(expiresAt: string, now: number = Date.now()): string {
+  const at = Date.parse(expiresAt);
+  if (!Number.isFinite(at) || at > now) return expiresAt;
+  return new Date(at + REGISTERED_IN_TIME_WINDOW_DAYS * 86_400_000).toISOString();
 }
 
 /**
