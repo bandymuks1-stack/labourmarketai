@@ -7,7 +7,7 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
 import { DOCUMENT_EXPIRING_WINDOW_DAYS } from "@/lib/config/documents";
 import { notificationDedupeKey } from "./events";
-import { expiryWindowOpens } from "./event-emitters";
+import { earlierKeyCoversCurrentEnd, expiryWindowOpens } from "./event-emitters";
 
 /**
  * A RENEWED DOCUMENT IS REMINDED AGAIN (rows 2.18 / 3.29).
@@ -47,11 +47,90 @@ describe("document expiry dedupe key", () => {
 describe("both expiry emitters use the period and respect the earlier key", () => {
   const src = readFileSync(resolve(__dirname, "event-emitters.ts"), "utf8");
   it("worker and organization documents pass their validity end as the period", () => {
-    expect(src).toContain("dedupePeriod: doc.until,");
-    expect(src).toContain("dedupePeriod: until,");
+    expect(src.match(/dedupePeriod: doc\.until,/g)?.length).toBe(2);
+    expect(src).toContain('entityType: "worker_document"');
+    expect(src).toContain('entityType: "org_document"');
   });
-  it("a reminder already sent for this period under the earlier key is not repeated", () => {
-    expect(src).toContain("const announced = await announcedUnderEarlierKey(admin, recipient, expiring);");
-    expect(src).toContain("(await announcedUnderEarlierKey(admin, recipient, [{ id: row.id, until }])).has(row.id)");
+  it("both emitters make ONE earlier-key read for all their expiring documents", () => {
+    expect(src.match(/const announced = await announcedUnderEarlierKey\(admin, expiring\);/g)?.length).toBe(2);
+    // No per-row lookup left inside the organization loop.
+    expect(src).not.toMatch(/await announcedUnderEarlierKey\(admin, recipient/);
+  });
+  it("the organization emitter reaches only ACTIVE members (a creator who left hears nothing)", () => {
+    const org = src.slice(src.indexOf("export function emitOrgDocumentExpiringNotifications"));
+    expect(org).toContain("const members = await activeOrganizationMembers(");
+    expect(org).toContain("if (!recipient || !members.has(recipient)) continue;");
+    const helper = src.slice(src.indexOf("async function activeOrganizationMembers"));
+    expect(helper).toContain('.from("company_memberships")');
+    expect(helper).toContain('.eq("status", "active")');
+    expect(helper).toContain("if (error) return out;");
+  });
+  it("both emitters read the document's updated_at to tell a renewal from the announced period", () => {
+    expect(src).toContain('.select("id, status, valid_until, updated_at")');
+    expect(src).toContain('.select("id, expires_on, responsible_profile_id, created_by, updated_at")');
+  });
+});
+
+/**
+ * The earlier per-document key stored no end date, so an old announcement
+ * suppresses the new-key reminder ONLY when it is provably about the current
+ * end: the document has not changed since, and the announcement fell in the
+ * current end's window. Otherwise the reminder goes out (at most one repeat,
+ * never a missed one).
+ */
+describe("an earlier-key announcement covers the current end only when provable", () => {
+  it("SHORT RENEWAL: end 03-31 announced 03-10, renewed to 04-05 (window opens 03-06) — announced again", () => {
+    // The announcement (03-10) falls inside the NEW window, which is exactly
+    // the case the window-only rule got wrong.
+    expect(Date.parse("2027-03-10T08:00:00Z")).toBeGreaterThanOrEqual(expiryWindowOpens("2027-04-05"));
+    expect(
+      earlierKeyCoversCurrentEnd({
+        announcedAt: "2027-03-10T08:00:00Z",
+        until: "2027-04-05",
+        updatedAt: "2027-03-20T12:00:00Z",
+      }),
+    ).toBe(false);
+  });
+
+  it("unchanged since the announcement, inside its window — already announced, not repeated", () => {
+    expect(
+      earlierKeyCoversCurrentEnd({
+        announcedAt: "2027-03-10T08:00:00Z",
+        until: "2027-03-31",
+        updatedAt: "2027-01-02T09:00:00Z",
+      }),
+    ).toBe(true);
+  });
+
+  it("long renewal: the announcement predates the new window — announced again", () => {
+    expect(
+      earlierKeyCoversCurrentEnd({
+        announcedAt: "2027-03-10T08:00:00Z",
+        until: "2028-03-31",
+        updatedAt: "2027-03-20T12:00:00Z",
+      }),
+    ).toBe(false);
+  });
+
+  it("OVERLAPPING WINDOWS: legacy reminder Nov 25 for a Nov 30 end, renewed to Dec 20 — the December reminder is sent", () => {
+    // Nov 25 lies inside the Dec 20 window too; the renewal (updated after the
+    // reminder) is what proves the reminder was about the old end.
+    expect(Date.parse("2026-11-25T09:00:00Z")).toBeGreaterThanOrEqual(expiryWindowOpens("2026-12-20"));
+    expect(
+      earlierKeyCoversCurrentEnd({
+        announcedAt: "2026-11-25T09:00:00Z",
+        until: "2026-12-20",
+        updatedAt: "2026-11-28T10:00:00Z",
+      }),
+    ).toBe(false);
+  });
+
+  it("an unknown change time is doubt — announced (at most one repeat)", () => {
+    expect(
+      earlierKeyCoversCurrentEnd({ announcedAt: "2027-03-10T08:00:00Z", until: "2027-03-31", updatedAt: null }),
+    ).toBe(false);
+    expect(
+      earlierKeyCoversCurrentEnd({ announcedAt: "not a time", until: "2027-03-31", updatedAt: "2027-01-02T09:00:00Z" }),
+    ).toBe(false);
   });
 });

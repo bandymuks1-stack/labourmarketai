@@ -1427,37 +1427,119 @@ function isInsideExpiryWindow(dateOnly: string | null, now: Date): boolean {
   return ms >= 0 && ms < DOCUMENT_EXPIRING_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 }
 
+/** One expiring document as the earlier-key check needs it. */
+export interface ExpiringDocumentCandidate {
+  readonly id: string;
+  readonly recipient: string;
+  /** The current validity end (date-only). */
+  readonly until: string;
+  /** When the document row last changed (`updated_at`); null if unread. */
+  readonly updatedAt: string | null;
+}
+
+/**
+ * Did an announcement under the earlier per-document key
+ * (`document_expiring:<id>`, before the key named the period) cover the
+ * document's CURRENT validity end?
+ *
+ * That row stores no end date (its metadata is empty), so the end it was
+ * about is only provable from the document itself: it covered the current
+ * end when the document has NOT changed since the announcement (the end it
+ * spoke of is still the end) and the announcement fell inside the current
+ * end's window. A document changed after the announcement may have been
+ * renewed in place, possibly to a SHORT renewal whose new window opened
+ * before that announcement (end 03-31 announced 03-10, renewed to 04-05,
+ * window 03-06): it is announced again. Any doubt (a missing or unreadable
+ * time) also announces — at most one repeat, never a missed reminder.
+ */
+export function earlierKeyCoversCurrentEnd(input: {
+  readonly announcedAt: string;
+  readonly until: string;
+  readonly updatedAt: string | null;
+}): boolean {
+  const announced = Date.parse(input.announcedAt);
+  const updated = input.updatedAt === null ? Number.NaN : Date.parse(input.updatedAt);
+  const opens = expiryWindowOpens(input.until);
+  if (Number.isNaN(announced) || Number.isNaN(updated) || Number.isNaN(opens)) return false;
+  return updated <= announced && announced >= opens;
+}
+
 /**
  * Which expiring documents were ALREADY announced for their current validity
- * period under the earlier per-document key (`document_expiring:<id>`, before
- * the key named the period). A row with that key created on or after the
- * period's window opened announced THIS period: it is not announced again
- * under the new key. A row from before the window belongs to an earlier
- * period (the document was renewed in place), so the new period IS announced.
- * Unreadable = nothing known, so the store's own key decides (at worst one
- * repeat, never a missed reminder).
+ * end under the earlier per-document key — one read for every candidate and
+ * recipient. Returns `<recipient>:<document id>` pairs. Unreadable = nothing
+ * known, so the store's own key decides (at worst one repeat, never a missed
+ * reminder).
  */
 async function announcedUnderEarlierKey(
   admin: AdminClient,
-  recipient: string,
-  docs: readonly { id: string; until: string }[],
+  docs: readonly ExpiringDocumentCandidate[],
 ): Promise<Set<string>> {
   const out = new Set<string>();
   if (docs.length === 0) return out;
   try {
-    const keys = docs.map((d) => notificationDedupeKey("document_expiring", d.id));
+    const byKey = new Map<string, ExpiringDocumentCandidate[]>();
+    for (const d of docs) {
+      const key = notificationDedupeKey("document_expiring", d.id);
+      byKey.set(key, [...(byKey.get(key) ?? []), d]);
+    }
+    const recipients = [...new Set(docs.map((d) => d.recipient))];
     const { data, error } = await admin
       .from("notification_events")
-      .select("dedupe_key, created_at")
-      .eq("recipient_profile_id", recipient)
-      .in("dedupe_key", keys);
+      .select("recipient_profile_id, dedupe_key, created_at")
+      .in("recipient_profile_id", recipients)
+      .in("dedupe_key", [...byKey.keys()]);
     if (error) return out;
-    for (const row of (data ?? []) as { dedupe_key: string; created_at: string }[]) {
-      const doc = docs.find((d) => notificationDedupeKey("document_expiring", d.id) === row.dedupe_key);
-      if (doc && new Date(row.created_at).getTime() >= expiryWindowOpens(doc.until)) out.add(doc.id);
+    for (const row of (data ?? []) as {
+      recipient_profile_id: string;
+      dedupe_key: string;
+      created_at: string;
+    }[]) {
+      for (const doc of byKey.get(row.dedupe_key) ?? []) {
+        if (doc.recipient !== row.recipient_profile_id) continue;
+        if (
+          earlierKeyCoversCurrentEnd({
+            announcedAt: row.created_at,
+            until: doc.until,
+            updatedAt: doc.updatedAt,
+          })
+        ) {
+          out.add(`${doc.recipient}:${doc.id}`);
+        }
+      }
     }
   } catch {
     // Nothing known: fall through to the store's key.
+  }
+  return out;
+}
+
+/**
+ * Which of these profiles are ACTIVE members of the organization right now.
+ * Fail-closed: an unreadable membership read means nobody, so a former
+ * member is never notified about a register they can no longer see.
+ */
+async function activeOrganizationMembers(
+  admin: AdminClient,
+  organizationId: string,
+  profileIds: readonly (string | null)[],
+): Promise<Set<string>> {
+  const ids = [...new Set(profileIds.filter((p): p is string => !!p))];
+  const out = new Set<string>();
+  if (ids.length === 0) return out;
+  try {
+    const { data, error } = await admin
+      .from("company_memberships")
+      .select("profile_id")
+      .eq("organization_id", organizationId)
+      .eq("status", "active")
+      .in("profile_id", ids);
+    if (error) return out;
+    for (const row of (data ?? []) as { profile_id: string | null }[]) {
+      if (row.profile_id) out.add(row.profile_id);
+    }
+  } catch {
+    // Nothing known: nobody is notified.
   }
   return out;
 }
@@ -1499,7 +1581,7 @@ export function emitWorkerDocumentExpiringNotifications(workerId: string): void 
 
       const { data } = await admin
         .from("worker_documents")
-        .select("id, status, valid_until")
+        .select("id, status, valid_until, updated_at")
         .eq("worker_id", workerId)
         .eq("status", "ready")
         .not("valid_until", "is", null)
@@ -1507,12 +1589,19 @@ export function emitWorkerDocumentExpiringNotifications(workerId: string): void 
       const now = new Date();
       // One reminder per document PER VALIDITY PERIOD: a renewal updates the
       // same row (upsert_worker_document), so the period is the key.
-      const expiring = ((data ?? []) as { id: string; valid_until: string | null }[])
+      const expiring: ExpiringDocumentCandidate[] = (
+        (data ?? []) as { id: string; valid_until: string | null; updated_at: string | null }[]
+      )
         .filter((row) => isInsideExpiryWindow(row.valid_until, now))
-        .map((row) => ({ id: row.id, until: row.valid_until as string }));
-      const announced = await announcedUnderEarlierKey(admin, recipient, expiring);
+        .map((row) => ({
+          id: row.id,
+          recipient,
+          until: row.valid_until as string,
+          updatedAt: row.updated_at ?? null,
+        }));
+      const announced = await announcedUnderEarlierKey(admin, expiring);
       for (const doc of expiring) {
-        if (announced.has(doc.id)) continue;
+        if (announced.has(`${doc.recipient}:${doc.id}`)) continue;
         emitNotificationEventInBackground(admin, {
           recipientProfileId: recipient,
           eventType: "document_expiring",
@@ -1546,7 +1635,7 @@ export function emitOrgDocumentExpiringNotifications(
       const admin = createAdminClient();
       const { data } = await asAnyClient(admin)
         .from("org_documents")
-        .select("id, expires_on, responsible_profile_id, created_by")
+        .select("id, expires_on, responsible_profile_id, created_by, updated_at")
         .eq("organization_id", organizationId)
         .eq("status", "active")
         .not("expires_on", "is", null)
@@ -1555,15 +1644,28 @@ export function emitOrgDocumentExpiringNotifications(
       // Preference gate per DISTINCT recipient (completion v1), cached so a
       // register with one responsible person costs one read. Fail-open.
       const allowedByRecipient = new Map<string, boolean>();
-      for (const row of (data ?? []) as {
+      const expiring: ExpiringDocumentCandidate[] = [];
+      const rows = ((data ?? []) as {
         id: string;
         expires_on: string | null;
         responsible_profile_id: string | null;
         created_by: string;
-      }[]) {
-        if (!isInsideExpiryWindow(row.expires_on, now)) continue;
+        updated_at: string | null;
+      }[]).filter((row) => isInsideExpiryWindow(row.expires_on, now));
+      // Only a CURRENT member hears about the register. A creator who has
+      // left the organization can no longer read the entry (every member
+      // path of can_read_org_document_v1 needs an active membership), and a
+      // former member is not the one to act on it either, so the bell (whose
+      // key carries the validity end) never reaches anyone who has left.
+      // One read for the whole register; unreadable = nobody (fail-closed).
+      const members = await activeOrganizationMembers(
+        admin,
+        organizationId,
+        rows.map((row) => row.responsible_profile_id ?? row.created_by),
+      );
+      for (const row of rows) {
         const recipient = row.responsible_profile_id ?? row.created_by;
-        if (!recipient) continue;
+        if (!recipient || !members.has(recipient)) continue;
         let allowed = allowedByRecipient.get(recipient);
         if (allowed === undefined) {
           allowed = resolveChannelEnabled(
@@ -1574,15 +1676,24 @@ export function emitOrgDocumentExpiringNotifications(
           allowedByRecipient.set(recipient, allowed);
         }
         if (!allowed) continue;
-        const until = row.expires_on as string;
-        if ((await announcedUnderEarlierKey(admin, recipient, [{ id: row.id, until }])).has(row.id)) continue;
+        expiring.push({
+          id: row.id,
+          recipient,
+          until: row.expires_on as string,
+          updatedAt: row.updated_at ?? null,
+        });
+      }
+      // One earlier-key read for the whole register, like the worker emitter.
+      const announced = await announcedUnderEarlierKey(admin, expiring);
+      for (const doc of expiring) {
+        if (announced.has(`${doc.recipient}:${doc.id}`)) continue;
         emitNotificationEventInBackground(admin, {
-          recipientProfileId: recipient,
+          recipientProfileId: doc.recipient,
           eventType: "document_expiring",
           entityType: "org_document",
-          entityId: row.id,
+          entityId: doc.id,
           metadata: {},
-          dedupePeriod: until,
+          dedupePeriod: doc.until,
         });
       }
     } catch (err) {
