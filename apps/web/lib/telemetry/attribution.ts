@@ -25,6 +25,7 @@
 
 import type { FunnelMetadata } from "@/lib/telemetry/funnel-events";
 import { hasAnalyticsConsent } from "@/lib/consent/analytics-consent";
+import { signupRouteTemplate } from "@/lib/telemetry/signup-completed-canonical";
 
 const STORE_KEY = "lm.attr.first";
 const UTM_KEYS = [
@@ -126,7 +127,9 @@ export function captureFirstTouchAttribution(): FirstTouchAttribution | null {
   }
   const host = referrerHost();
   if (host) record.referrer_host = host;
-  const landing = sanitizeValue(window.location.pathname);
+  // The path's template (Codex P2): a first landing on an invitation or auth
+  // link never stores its token (lib/telemetry/signup-completed-canonical.ts).
+  const landing = sanitizeValue(signupRouteTemplate(window.location.pathname));
   if (landing) record.landing_path = landing;
 
   // Only persist when there is a real acquisition signal (a utm or an

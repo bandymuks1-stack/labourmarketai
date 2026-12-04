@@ -8,8 +8,9 @@
  * analytics consent only after onboarding, nothing would ever record it: a
  * re-submit is (correctly) not a new registration. SessionTelemetry, which
  * runs on every authenticated surface and only after an explicit yes, calls
- * this once per account on each device until it is settled, with the
- * device's first-touch record as the attribution fallback.
+ * this once per account on each device until it is settled (on mount, and
+ * when consent is given later), with the device's first-touch record as the
+ * attribution fallback.
  *
  * It reuses {@link recordSignupCompleted} (the same write, the same consent
  * rule, the same retry and timeout) and adds only the window: the account's

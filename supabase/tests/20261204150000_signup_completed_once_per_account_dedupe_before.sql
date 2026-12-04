@@ -13,6 +13,38 @@
 
 begin;
 
+-- …b3 (Codex P2: apply → record → rollback → re-apply): onboarded two days
+--      ago, its completion recorded by the REAL recorder while the migration
+--      is applied (the CI stack applied it). The drops below then stand for
+--      the rollback; part 2 is the re-apply, which must keep this row.
+insert into auth.users
+  (instance_id, id, aud, role, email, encrypted_password,
+   email_confirmed_at, created_at, updated_at,
+   raw_app_meta_data, raw_user_meta_data,
+   confirmation_token, recovery_token, email_change,
+   email_change_token_new, email_change_token_current,
+   phone_change, phone_change_token, reauthentication_token,
+   email_change_confirm_status, is_sso_user)
+values ('00000000-0000-0000-0000-000000000000', '5c0e0000-0000-4000-8000-0000000000b3',
+        'authenticated', 'authenticated', 'signup-dedupe.3@local.test', '',
+        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
+        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false);
+insert into public.profiles (id, email)
+values ('5c0e0000-0000-4000-8000-0000000000b3', 'signup-dedupe.3@local.test')
+on conflict (id) do nothing;
+update public.profiles set onboarded_at = now() - interval '2 days'
+ where id = '5c0e0000-0000-4000-8000-0000000000b3';
+do $$
+declare v_res text;
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', '5c0e0000-0000-4000-8000-0000000000b3', 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  v_res := public.record_signup_completed_v1('granted', '/onboarding', 'en', 'test@local', '{}'::jsonb, null);
+  reset role;
+  if v_res <> 'recorded' then raise exception 'FAIL D5 setup: the recorder answered %', v_res; end if;
+end $$;
+
 drop trigger if exists trg_pilot_events_signup_completed on public.pilot_events;
 drop index if exists public.uq_pilot_events_signup_completed_once;
 -- (the recorder and helper stay; part 2 re-creates them with create or replace)
@@ -49,5 +81,17 @@ values
   ('5c0e0000-0000-4000-8000-0000000000b1', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"preview"}', now() - interval '4 minutes'),
   ('5c0e0000-0000-4000-8000-0000000000b1', 'legacy-tab',    '/onboarding', 'en', 'signup_completed', 'info', '{}', now() - interval '9 days'),
   ('5c0e0000-0000-4000-8000-0000000000b2', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{}', now() - interval '1 minute');
+
+-- …b3, during the "rollback": a client writes the canonical label twice,
+--      once WITHOUT the recorder's mark at the right date, once WITH a forged
+--      mark at a wrong date. Both are claims; neither may survive.
+insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata, created_at)
+select '5c0e0000-0000-4000-8000-0000000000b3'::uuid, 'server:signup', '/onboarding', 'en', 'signup_completed', 'info',
+       '{"deploy_env":"production"}'::jsonb, p.onboarded_at
+  from public.profiles p where p.id = '5c0e0000-0000-4000-8000-0000000000b3'
+union all
+select '5c0e0000-0000-4000-8000-0000000000b3'::uuid, 'server:signup', '/onboarding', 'en', 'signup_completed', 'info',
+       '{"deploy_env":"production","recorder":"v1"}'::jsonb, p.onboarded_at - interval '1 day'
+  from public.profiles p where p.id = '5c0e0000-0000-4000-8000-0000000000b3';
 
 -- (part 2: the migration file runs here)

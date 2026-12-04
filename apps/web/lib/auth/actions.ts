@@ -256,9 +256,17 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // repaired at a later visit (lib/telemetry/signup-completed-actions.ts).
   // The device's first-touch record rides along (sent only after a yes) as
   // the fallback when the account record carries no campaign.
-  await recordSignupCompleted(user, wasOnboarded, parseAnalyticsConsent(formData.get("analytics_consent")), {
+  // The outcome is KEPT (Codex P1): a retryable failure is logged as pending.
+  // It cannot reach the browser through the redirect below, so the wizard
+  // marks this account's later-visit repair pending before it submits
+  // (lib/telemetry/signup-repair-marker.ts), and SessionTelemetry asks again
+  // at the next authenticated surface and whenever consent is given later.
+  const signupOutcome = await recordSignupCompleted(user, wasOnboarded, parseAnalyticsConsent(formData.get("analytics_consent")), {
     firstTouch: parseFirstTouchField(formData.get("analytics_first_touch")),
   });
+  if (signupOutcome === "failed") {
+    console.warn("[completeOnboarding] signup_completed pending: the later-visit repair records it");
+  }
 
   // THE ACCOUNT LANGUAGE IS THE ONE THE PERSON ONBOARDED IN (audit 2026-10-20).
   // The shell upsert above never overwrites (ignoreDuplicates), the signup

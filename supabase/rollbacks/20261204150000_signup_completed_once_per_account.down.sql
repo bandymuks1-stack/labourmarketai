@@ -6,8 +6,13 @@
 -- No data is removed: signup_completed rows already written stay, and any row
 -- the migration's step 2 relabelled keeps `session_id = 'server:signup:dup'`
 -- (a duplicate) or `'server:signup:untrusted'` (a client's pre-cutover claim);
--- the labels keep them distinguishable. A re-apply after this rollback treats
--- every 'server:signup' row as untrusted again (step 2a).
+-- the labels keep them distinguishable. The recorder's own rows keep
+-- 'server:signup' and its mark (metadata.recorder = 'v1', dated at the
+-- account's onboarded_at): a re-apply after this rollback keeps them
+-- canonical and relabels only the 'server:signup' rows without that mark
+-- (step 2a; Codex P2). Limit, stated in the migration: between this rollback
+-- and a re-apply a client could forge the mark for its OWN onboarded account
+-- only, at that completion's own date, once.
 -- After this rollback the app's recorder call
 -- (record_signup_completed_v1) answers PGRST202 ("function not found"), which the app treats as
 -- retryable: it records nothing and leaves the later-visit repair pending; roll the

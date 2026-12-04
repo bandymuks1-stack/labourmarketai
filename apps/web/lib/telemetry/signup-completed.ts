@@ -25,7 +25,11 @@
  * WHEN. At onboarding completion (lib/auth/actions.ts), and, when that write
  * was lost (both attempts failed) or consent was given later, once at a later
  * authenticated visit within {@link SIGNUP_RECORD_WINDOW_DAYS} of onboarding
- * (lib/telemetry/signup-completed-actions.ts, from SessionTelemetry).
+ * (lib/telemetry/signup-completed-actions.ts, from SessionTelemetry: on mount,
+ * and when consent is given later on the page or in another tab). The wizard
+ * marks the repair PENDING before it submits with a yes, because the
+ * onboarding write's outcome cannot reach the browser through the redirect
+ * (lib/telemetry/signup-repair-marker.ts; Codex P1).
  *
  * EXACTLY ONCE is held by the database, not by this module
  * (migration `20261204150000_signup_completed_once_per_account.sql`):

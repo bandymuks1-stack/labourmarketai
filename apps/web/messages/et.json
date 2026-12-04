@@ -8510,5 +8510,12 @@
       "focusMissing": "Avatud broneering ei hõiva enam seda päeva.",
       "focusUnread": "Broneeringuid ei õnnestunud praegu laadida, seega avatud broneeringut ei saa näidata."
     }
+  },
+  "telemetry": {
+    "campaigns": {
+      "col": {
+        "registrationCompleted": "Lõpetatud registreerimised"
+      }
+    }
   }
 }

@@ -501,10 +501,15 @@ export async function getAcquisitionFunnel(
 
   const rows = (data ?? []) as FunnelRow[];
   const adminIds = await readAdminIds(supabase);
+  // A read AT the cap kept only the newest rows of the window: an account's
+  // earliest in-window signup_completed row may be among the rows left out,
+  // so which row counts, and when, cannot be decided (Codex P2). The
+  // completed registrations are then UNKNOWN; no lookup is made.
+  const saturated = rows.length >= FUNNEL_MAX_ROWS;
   return summariseFunnel(
     rows,
     adminIds,
-    await readSignupContext(supabase, rows, funnelWindowStart(now), adminIds),
+    saturated ? null : await readSignupContext(supabase, rows, funnelWindowStart(now), adminIds),
   );
 }
 
@@ -700,7 +705,10 @@ export function summariseFunnel(
   // nowhere — neither the tile nor the campaign column.
   // Unknown (a lookup failed): no signup_completed row is counted anywhere,
   // and every campaign's signupCompleted is NULL, never an over-count.
-  const signupKnown = signup !== null;
+  // A saturated read (the cap kept only the newest rows) may have left out an
+  // account's earliest row of the window: the once-per-account choice cannot
+  // be made, so the count is unknown, never possibly wrong (Codex P2).
+  const signupKnown = signup !== null && !truncated;
   const countedSignups = signupKnown ? canonicalSignupCompletedRows(rows, signup) : new Set<FunnelRow>();
   for (const r of rows) {
     if (r.event_name === FUNNEL_EVENTS.signupCompleted && !countedSignups.has(r)) continue;

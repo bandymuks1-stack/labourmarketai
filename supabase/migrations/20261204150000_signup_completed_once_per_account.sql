@@ -87,13 +87,24 @@
 --      unless the row carries `deploy_env` <> 'production' or
 --      `preview_host = true` ('non_production'). The one environment rule of
 --      the canonical row, its unique index and the SQL reader.
---   2. RELABEL AND DEDUPE (non-destructive; only session_id changes):
---      a. on the FIRST apply (the step-5 trigger does not exist yet), EVERY
---         row labelled 'server:signup' is a client's claim (Codex P1: the old
+--   2. RELABEL AND DEDUPE (non-destructive; only session_id changes), under
+--      a BRIEF WRITE LOCK on pilot_events (Codex P1: SHARE ROW EXCLUSIVE,
+--      taken before the relabel and held through the index and the trigger
+--      to the end of this one transaction; reads go on, writers wait for the
+--      seconds the index build takes; lock_timeout 10 s, then the migration
+--      aborts with nothing changed and is applied again):
+--      a. on EVERY apply, a row labelled 'server:signup' WITHOUT the
+--         recorder's mark (metadata.recorder = 'v1', stamped by the step-5
+--         trigger on every recorder insert) dated at its account's completion
+--         (profiles.onboarded_at) is a client's claim (Codex P1: the old
 --         insert policy let a client choose session_id, and no server writer
---         of the label ever existed) and is relabelled
---         'server:signup:untrusted'. A re-apply after the rollback is a first
---         apply again: between the two, clients could write the label again;
+--         of the label existed before) and is relabelled
+--         'server:signup:untrusted'. A re-apply after the rollback therefore
+--         keeps the recorder's genuine rows (Codex P2). Limit, stated at the
+--         step: a client can forge the mark only while the migration is not
+--         applied, and such a row survives only as its own onboarded
+--         account's single row at that completion's date — what the recorder
+--         would write for it;
 --      b. on every apply, a 'server:signup' row of an account whose
 --         `profiles.onboarded_at` is not set is relabelled
 --         'server:signup:untrusted' (the recorder never writes one);
@@ -134,7 +145,8 @@
 --          now()), session_id = 'server:signup', locale bounded, and the
 --          route reduced to its template by `pilot_event_route_template_v1`
 --          (step 8: path only, no query string or fragment, an invitation or
---          auth token segment replaced by '[token]');
+--          auth token segment replaced by '[token]'), and so is the
+--          path-like attribution key `landing_path` (Codex P2);
 --          when the metadata carries no campaign key, the browser's
 --          first-touch campaign (p_attribution, six allowlisted keys,
 --          strings ≤ 120) is the fallback; `surface` from the account's
@@ -148,7 +160,8 @@
 --      anonymous insert, a service_role or direct insert. So a client insert
 --      can never become canonical, whatever session_id or created_at it sends.
 --      For the recorder's own insert it keeps created_at inside
---      [now() - 30 days, now()].
+--      [now() - 30 days, now()] and stamps the recorder's mark
+--      (metadata.recorder = 'v1', step 2a).
 --   6. READER: `ops_product_metrics_v1.signup_completed_7d` counts ACCOUNTS
 --      with `profiles.onboarded_at` set whose COUNTED completion (THE
 --      READING above: the canonical row's date, else the earliest legacy
@@ -219,8 +232,9 @@
 -- `surface` label and, as a fallback, the six first-touch campaign keys the
 -- person's own browser holds after an explicit analytics yes. No e-mail, name
 -- or identity id is copied anywhere, and no token rides in the route.
--- Updates: only the relabel / dedupe of step 2 and the attribution fill of
--- the caller's own canonical row.
+-- The recorder's mark (`recorder` = 'v1') is a constant, not a datum about
+-- the person. Updates: only the relabel / dedupe of step 2 and the
+-- attribution fill of the caller's own canonical row.
 --
 -- Carries NO human-gate annotation: RED class (SECURITY DEFINER + trigger +
 -- function replace + REVOKE + a guarded UPDATE), awaiting the owner's
@@ -234,7 +248,8 @@
 --   reader and index; restores the
 --   20261013140000 ops_product_metrics_v1 body verbatim; rows already written
 --   stay, relabelled rows keep their 'server:signup:dup' /
---   'server:signup:untrusted' label).
+--   'server:signup:untrusted' label; the recorder's rows keep their label
+--   and mark, so a re-apply keeps them canonical, step 2a).
 -- ════════════════════════════════════════════════════════════════════════
 
 -- P. PR #4003's onboarded_at write guard must be in place (apply order).
@@ -360,24 +375,48 @@ revoke all on function public.pilot_event_route_template_v1(text) from public;
 revoke all on function public.pilot_event_route_template_v1(text) from anon;
 revoke all on function public.pilot_event_route_template_v1(text) from authenticated;
 
--- 2a. FIRST APPLY (the step-5 trigger does not exist yet): every row labelled
---     'server:signup' is a client's claim (Codex P1; no server writer of the
---     label existed before this migration). Relabelled, never removed.
-do $untrusted$
-begin
-  if not exists (
-    select 1 from pg_trigger t
-     where t.tgrelid = 'public.pilot_events'::regclass
-       and t.tgname = 'trg_pilot_events_signup_completed'
-       and not t.tgisinternal
-  ) then
-    update public.pilot_events e
-       set session_id = 'server:signup:untrusted'
-     where e.event_name = 'signup_completed'
-       and e.session_id = 'server:signup';
-  end if;
-end
-$untrusted$;
+-- THE BRIEF WRITE LOCK (Codex P1). From here to the end of this migration's
+-- transaction (the relabel, the dedupe, the unique index and the trigger)
+-- no row of pilot_events can be inserted, updated or deleted; reads go on.
+-- Without it a client insert labelled 'server:signup' that commits between
+-- the relabel and the trigger would keep its label and be read as a
+-- completion. SHARE ROW EXCLUSIVE is the smallest mode that blocks every
+-- writer (ROW EXCLUSIVE) and keeps SELECT. Telemetry inserts wait for the
+-- seconds the index build takes (best-effort by contract). If the lock is
+-- not granted within lock_timeout, the whole migration aborts cleanly with
+-- nothing changed: apply it again. apply_migration (and the CLI) runs the
+-- file as ONE transaction, which LOCK TABLE requires.
+set local lock_timeout = '10s';
+lock table public.pilot_events in share row exclusive mode;
+
+-- 2a. Every row labelled 'server:signup' that the recorder did not write is
+--     a client's claim (Codex P1; no server writer of the label existed
+--     before this migration, and the old insert policy let a client choose
+--     its session_id). The recorder's own rows carry its mark (step 5 stamps
+--     metadata.recorder = 'v1' on every recorder insert) and are dated at the
+--     account's completion (`created_at` = `profiles.onboarded_at`, or the
+--     minute before when onboarding was stamped a moment ahead of the insert);
+--     a row WITHOUT both is relabelled 'server:signup:untrusted'. So a
+--     re-apply after the rollback keeps the genuine recorder rows (Codex P2:
+--     before, it relabelled them all and a past-window registration was lost
+--     for good). Relabelled, never removed.
+--     Limit, stated: while the migration is NOT applied (before the cutover,
+--     or between a rollback and a re-apply) a client could forge the mark;
+--     such a row survives only for the caller's OWN account, ONLY when its
+--     onboarding is complete, ONLY at that completion's own date, and once
+--     per environment (2c, the index): exactly what the recorder itself would
+--     write for that account with a 'granted' (see CONSENT), nothing more.
+update public.pilot_events e
+   set session_id = 'server:signup:untrusted'
+ where e.event_name = 'signup_completed'
+   and e.session_id = 'server:signup'
+   and not (
+     coalesce(e.metadata -> 'recorder' = '"v1"'::jsonb, false)
+     and exists (select 1 from public.profiles op
+                  where op.id = e.profile_id
+                    and op.onboarded_at is not null
+                    and e.created_at between op.onboarded_at - interval '1 minute' and op.onboarded_at)
+   );
 
 -- 2b. Every apply: a canonical label on an account that never finished
 --     onboarding is not a completion (the recorder never writes one).
@@ -429,6 +468,10 @@ begin
     raise exception 'signup_completed_refused' using errcode = 'P0001';
   end if;
   new.session_id := 'server:signup';
+  -- The recorder's mark (step 2a): a re-apply after the rollback tells its
+  -- rows from a client's claim. Stamped here, never taken from a caller (the
+  -- recorder rebuilds the metadata from the allowlist, which lacks it).
+  new.metadata := coalesce(new.metadata, '{}'::jsonb) || jsonb_build_object('recorder', 'v1');
   -- The recorder dates the row at the completion (profiles.onboarded_at);
   -- whatever it sends stays inside the 30-day window and never in the future.
   new.created_at := least(greatest(coalesce(new.created_at, now()), now() - interval '30 days'), now());
@@ -575,6 +618,14 @@ begin
   if not (v_meta ?| v_campaign_keys) then
     v_meta := v_meta || v_attr;
   end if;
+  -- A path-like attribution key is stored as its template, the same rule as
+  -- the route (Codex P2: a first landing on an invitation link must not keep
+  -- its token); the app applies it too (signup-completed-canonical.ts
+  -- templatePathAttribution). `referrer_host` is a host, not a path.
+  if jsonb_typeof(v_meta -> 'landing_path') = 'string' then
+    v_meta := v_meta || jsonb_build_object('landing_path',
+                public.pilot_event_route_template_v1(v_meta ->> 'landing_path'));
+  end if;
   -- The app's byte cap; over it, only the decided keys are kept.
   if octet_length(v_meta::text) > 2048 then
     v_meta := '{}'::jsonb;
@@ -655,7 +706,7 @@ end
 $$;
 
 comment on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) is
-  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per environment; dated at onboarded_at; metadata rebuilt from the app allowlist; route reduced to its template; one-way environment; attribution fill only into a row without any (also after a lost race). 20261204150000.';
+  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per environment; dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment; attribution fill only into a row without any (also after a lost race). 20261204150000.';
 
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from public;
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from anon;
@@ -878,4 +929,5 @@ grant execute on function public.signup_completed_synthetic_accounts_v1(uuid[]) 
 --   drop function if exists public.pilot_event_route_template_v1(text);
 --   (the relabels stay: relabelled rows are duplicates or client claims, and
 --   the 'server:signup:dup' / 'server:signup:untrusted' labels keep them
---   distinguishable.)
+--   distinguishable. The recorder's own rows keep 'server:signup' and their
+--   mark metadata.recorder = 'v1'; a re-apply keeps them canonical, step 2a.)

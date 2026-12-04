@@ -105,4 +105,32 @@ begin
   raise notice 'PASS D4 onboarded account: the recorder writes the real completion, counted once at it';
 end $$;
 
+-- ── D5. RE-APPLY AFTER THE ROLLBACK (Codex P2): the recorder's genuine row
+--        (its mark, dated at the completion) keeps 'server:signup'; the
+--        client's claims written while the migration was rolled back (no
+--        mark, or a forged mark at a wrong date) are relabelled untrusted.
+--        The account counts once, at its completion.
+do $$
+declare v_canon int; v_untrusted int; v_n int; v_first timestamptz; v_done timestamptz; v_mark jsonb;
+begin
+  select count(*) filter (where session_id = 'server:signup'),
+         count(*) filter (where session_id = 'server:signup:untrusted')
+    into v_canon, v_untrusted
+    from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000b3' and event_name = 'signup_completed';
+  if v_canon <> 1 or v_untrusted <> 2 then
+    raise exception 'FAIL D5: canonical % / untrusted % (want 1 / 2)', v_canon, v_untrusted;
+  end if;
+  select onboarded_at into v_done from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000b3';
+  select metadata -> 'recorder' into v_mark from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000b3' and event_name = 'signup_completed'
+     and session_id = 'server:signup';
+  if v_mark is distinct from '"v1"'::jsonb then raise exception 'FAIL D5: the kept row is not the recorder''s (%)', v_mark; end if;
+  select n, first_at into v_n, v_first from pg_temp.d_counted('5c0e0000-0000-4000-8000-0000000000b3');
+  if v_n <> 1 or v_first <> v_done then
+    raise exception 'FAIL D5: counted % at % (want 1 at the completion %)', v_n, v_first, v_done;
+  end if;
+  raise notice 'PASS D5 re-apply after the rollback keeps the recorder''s row; the claims are relabelled';
+end $$;
+
 rollback;

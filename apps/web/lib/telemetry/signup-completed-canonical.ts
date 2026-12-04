@@ -179,3 +179,21 @@ export function signupRouteTemplate(route: string | null | undefined): string {
   }
   return `/${out.join("/")}`.slice(0, 240);
 }
+
+/** Attribution keys that hold a PATH (Codex P2): stored as their template
+ *  ({@link signupRouteTemplate}), never as supplied, so a first landing on an
+ *  invitation link cannot carry its token into a row. `referrer_host` is a
+ *  host, not a path. The database recorder applies the same rule to the
+ *  same keys (`pilot_event_route_template_v1`, migration 20261204150000). */
+export const PATH_LIKE_ATTRIBUTION_KEYS: readonly string[] = ["landing_path"];
+
+/** Pure: `metadata` with every path-like attribution key reduced to its
+ *  template; every other key, and a non-string value, untouched. */
+export function templatePathAttribution<T extends Record<string, unknown>>(metadata: T): T {
+  const out: Record<string, unknown> = { ...metadata };
+  for (const key of PATH_LIKE_ATTRIBUTION_KEYS) {
+    const value = out[key];
+    if (typeof value === "string") out[key] = signupRouteTemplate(value);
+  }
+  return out as T;
+}

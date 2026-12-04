@@ -379,6 +379,20 @@ describe("signup_completed: one completed registration counts once (owner 2026-1
     // Every other column of the same rows is still stated.
     expect(summariseFunnel(dup, new Set(), finished("acct-1")).signupCompletedKnown).toBe(true);
   });
+  it("a read AT the row cap makes the number UNKNOWN: an account's earliest row may be cut (Codex P2)", () => {
+    // The newest FUNNEL_MAX_ROWS rows only: acct-1's earliest in-window row
+    // may be among the rows left out, so no row can be chosen.
+    const saturated = [
+      signup("acct-1", "2026-12-02T08:00:00Z", "c"),
+      ...many(FUNNEL_MAX_ROWS - 1, () => row(FUNNEL_EVENTS.landingViewed, campaign("welder-w1", "pl"))),
+    ];
+    const out = summariseFunnel(saturated, new Set(), finished("acct-1"));
+    expect(out.truncated).toBe(true);
+    expect(out.signupCompletedKnown).toBe(false);
+    expect(out.campaigns.find((x) => x.campaign === "welder-w1")!.signupCompleted).toBeNull();
+    // Below the cap the same account is stated.
+    expect(summariseFunnel(saturated.slice(0, 10), new Set(), finished("acct-1")).signupCompletedKnown).toBe(true);
+  });
 });
 
 describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (Codex P2)", () => {

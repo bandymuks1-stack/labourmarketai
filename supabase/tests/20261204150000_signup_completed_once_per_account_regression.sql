@@ -715,6 +715,46 @@ begin
   raise notice 'PASS C16 readers: one per countable account; a non-finisher and a dup never count';
 end $$;
 
+-- ── C26. LANDING_PATH (Codex P2): the first-touch path is stored as its
+--        template, like the route (one rule after the metadata and the
+--        browser's fallback are merged). c5 has a row without any campaign key (C24), so this
+--        call fills it ('attribution_filled') with the templated path.
+do $$
+declare v_res text; v_lp text;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000c5', 'granted',
+                             '{"landing_path":"https://labourmarket.ai/lt/invite/Zx81kQ_tok3n?ref=mail#top"}'::jsonb);
+  if v_res <> 'attribution_filled' then raise exception 'FAIL C26: %', v_res; end if;
+  select metadata ->> 'landing_path' into v_lp from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000c5' and event_name = 'signup_completed';
+  if v_lp is distinct from '/lt/invite/[token]' then raise exception 'FAIL C26: stored landing_path %', v_lp; end if;
+  raise notice 'PASS C26 landing_path stored as its template, never the token';
+end $$;
+
+-- ── C27. THE RECORDER'S MARK (Codex P2): every recorder row carries
+--        metadata.recorder = 'v1', stamped by the trigger; a caller cannot
+--        send another value (the metadata is rebuilt), and no client insert
+--        exists to carry it (C8).
+do $$
+declare v_res text; v_bad int;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a1', 'granted', '{"recorder":"forged"}'::jsonb);
+  if v_res not in ('exists', 'attribution_filled') then raise exception 'FAIL C27: %', v_res; end if;
+  select count(*) into v_bad from public.pilot_events
+   where event_name = 'signup_completed' and session_id = 'server:signup'
+     and profile_id::text like '5c0e0000-0000-4000-8000-0000000000%'
+     and created_at > now() - interval '31 days'
+     and metadata -> 'recorder' is distinct from '"v1"'::jsonb
+     and id not in (select id from public.pilot_events
+                     where profile_id in ('5c0e0000-0000-4000-8000-0000000000d1', '5c0e0000-0000-4000-8000-0000000000c6'));
+  if v_bad <> 0 then raise exception 'FAIL C27: % recorder rows without the mark', v_bad; end if;
+  if exists (select 1 from public.pilot_events where event_name = 'signup_completed'
+               and metadata ->> 'recorder' = 'forged') then
+    raise exception 'FAIL C27: a caller''s recorder value was stored';
+  end if;
+  raise notice 'PASS C27 every recorder row carries the recorder''s mark; a caller cannot set it';
+end $$;
+
 -- ── C19. Apply order (Codex P2 #1): the precondition is in the file ───
 --   (the refusal itself is exercised on a scratch database without PR
 --   #4003's trigger; here: the trigger this migration requires exists).

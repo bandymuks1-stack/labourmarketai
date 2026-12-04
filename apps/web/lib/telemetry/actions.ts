@@ -11,7 +11,11 @@ import {
   telemetryOriginFromEnv,
 } from "./production-host";
 import { firstTouchFromUserMetadata } from "./first-touch-user-metadata";
-import { SIGNUP_COMPLETED_DROPPED_KEYS, signupRouteTemplate } from "./signup-completed-canonical";
+import {
+  SIGNUP_COMPLETED_DROPPED_KEYS,
+  signupRouteTemplate,
+  templatePathAttribution,
+} from "./signup-completed-canonical";
 
 /**
  * Pilot telemetry server action — single entry point for any client-side
@@ -315,8 +319,12 @@ export async function recordTelemetryEvent(
     const consent = input.analyticsConsent === "granted" ? "granted" : "none";
     // No caller-supplied organization attribution on a registration (Codex
     // P2): the recorder drops these keys too; the server derives it if ever.
-    const signupMetadata = Object.fromEntries(
-      Object.entries(sanitizedMetadata).filter(([k]) => !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k)),
+    // A path-like attribution key (landing_path) travels as its template,
+    // never a token (Codex P2); the recorder applies the same rule.
+    const signupMetadata = templatePathAttribution(
+      Object.fromEntries(
+        Object.entries(sanitizedMetadata).filter(([k]) => !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k)),
+      ),
     );
     const { data: outcome, error: rpcError } = await rpcAny("record_signup_completed_v1", {
       p_consent: consent,
@@ -328,7 +336,7 @@ export async function recordTelemetryEvent(
       p_metadata: signupMetadata,
       p_attribution:
         consent === "granted" && input.omitAccountCampaign !== true
-          ? firstTouchFromUserMetadata(input.firstTouchFallback ?? null)
+          ? templatePathAttribution(firstTouchFromUserMetadata(input.firstTouchFallback ?? null))
           : {},
     });
     if (rpcError) {

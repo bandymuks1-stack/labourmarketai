@@ -4,7 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { isSyntheticViewer } from "@/lib/qa/synthetic-fixture";
 import type { RecordPilotEventResult } from "./actions";
-import { SIGNUP_COMPLETED_DROPPED_KEYS, signupRouteTemplate } from "./signup-completed-canonical";
+import {
+  PATH_LIKE_ATTRIBUTION_KEYS,
+  SIGNUP_COMPLETED_DROPPED_KEYS,
+  signupRouteTemplate,
+  templatePathAttribution,
+} from "./signup-completed-canonical";
 import {
   SIGNUP_COMPLETED_SOURCE,
   SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS,
@@ -16,6 +21,7 @@ import {
   recordSignupCompleted,
   shouldRecordSignupCompleted,
 } from "./signup-completed";
+import { SIGNUP_REPAIR_PENDING, isSignupRepairSettled } from "./signup-repair-marker";
 
 // The later-visit repair's IO (behaviour test below): the account read and
 // the recorder call. Every other test here passes its own `record`.
@@ -278,6 +284,9 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
     expect(repair).toContain("firstTouch: parseFirstTouchField(firstTouchValue)");
     expect(repair).not.toMatch(/\.from\("pilot_events"\)/);
   });
+  const marker = read(join(WEB, "lib", "telemetry", "signup-repair-marker.ts"));
+  const wizard = read(join(WEB, "components", "app", "onboarding-wizard.tsx"));
+  const onboardingAction = read(join(WEB, "lib", "auth", "actions.ts"));
   it("is asked only after an explicit yes, once per ACCOUNT on a device (Codex P2)", () => {
     const yes = beacon.indexOf("if (!hasAnalyticsConsent()) return;");
     const call = beacon.indexOf('repairSignupCompleted("granted", getFirstTouchAttribution())');
@@ -285,19 +294,44 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
     expect(call).toBeGreaterThan(yes);
     // The marker is per account (hashed id, never the id itself) and an
     // analytics item: purged with the rest on a refusal.
-    expect(beacon).toContain('const SIGNUP_REPAIR_KEY_PREFIX = "lm.funnel.signup_repair.";');
-    expect(beacon).toMatch(/crypto\.subtle\.digest\(\s*"SHA-256"/);
-    expect(beacon).toContain("return `${SIGNUP_REPAIR_KEY_PREFIX}${hex}`;");
+    expect(marker).toContain('export const SIGNUP_REPAIR_KEY_PREFIX = "lm.funnel.signup_repair.";');
+    expect(marker).toMatch(/crypto\.subtle\.digest\(\s*"SHA-256"/);
+    expect(marker).toContain("return `${SIGNUP_REPAIR_KEY_PREFIX}${hex}`;");
     expect(beacon).not.toMatch(/setItem\("lm\.funnel\.signup_repair"/);
+    expect(beacon).toContain('from "@/lib/telemetry/signup-repair-marker"');
   });
-  it("writes the marker only if consent still holds when the answer arrives (Codex P2)", () => {
+  it("writes the SETTLED marker only if consent still holds when the answer arrives (Codex P2)", () => {
     const fn = beacon.slice(beacon.indexOf("async function repairSignupOncePerAccount"));
     const answer = fn.indexOf("await repairSignupCompleted(");
     const recheck = fn.indexOf('if (result !== "done" || !key || !hasAnalyticsConsent()) return;');
-    const write = fn.indexOf("window.localStorage.setItem(key");
+    const write = fn.indexOf("writeSignupRepairMarker(key, SIGNUP_REPAIR_SETTLED);");
     expect(answer).toBeGreaterThan(0);
     expect(recheck).toBeGreaterThan(answer);
     expect(write).toBeGreaterThan(recheck);
+  });
+  it("only a SETTLED marker stops the repair; a pending or absent one asks (Codex P1)", () => {
+    expect(isSignupRepairSettled("1")).toBe(true);
+    for (const v of [SIGNUP_REPAIR_PENDING, null, undefined, "", "0", "done"]) expect(isSignupRepairSettled(v)).toBe(false);
+    expect(beacon).toContain("if (key && isSignupRepairSettled(window.localStorage.getItem(key))) return;");
+    expect(beacon).not.toMatch(/if \(key && window\.localStorage\.getItem\(key\)\) return;/);
+  });
+  it("the wizard marks the repair PENDING before it submits with a yes; the action keeps the outcome (Codex P1)", () => {
+    const pending = wizard.indexOf('if (analyticsChoice === "granted") await markSignupRepairPending();');
+    expect(pending).toBeGreaterThan(0);
+    expect(pending).toBeLessThan(wizard.indexOf("await completeOnboarding(form);"));
+    expect(marker).toMatch(/export async function markSignupRepairPending\(\): Promise<void> \{\s+if \(typeof window === "undefined" \|\| !hasAnalyticsConsent\(\)\) return;\s+writeSignupRepairMarker\(await signupRepairKey\(\), SIGNUP_REPAIR_PENDING\);/);
+    expect(onboardingAction).toContain("const signupOutcome = await recordSignupCompleted(");
+    expect(onboardingAction).toMatch(/if \(signupOutcome === "failed"\) \{\s+console\.warn\(/);
+  });
+  it("consent given AFTER mount (this page or another tab) runs the repair too (Codex P1)", () => {
+    expect(beacon).toContain("window.addEventListener(ANALYTICS_CONSENT_EVENT, onConsentChange);");
+    expect(beacon).toContain('window.addEventListener("storage", onStorage);');
+    expect(beacon).toContain("if (e.key === null || e.key === ANALYTICS_CONSENT_KEY) onConsentChange();");
+    expect(beacon).toMatch(/const onConsentChange = \(\) => \{\s+if \(hasAnalyticsConsent\(\)\) runSignupRepair\(\);/);
+    // Removed on unmount; one repair in flight at a time.
+    expect(beacon).toContain("window.removeEventListener(ANALYTICS_CONSENT_EVENT, onConsentChange);");
+    expect(beacon).toContain('window.removeEventListener("storage", onStorage);');
+    expect(beacon).toMatch(/if \(signupRepairInFlight\) return;/);
   });
 });
 
@@ -509,17 +543,51 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(skip).toBeLessThan(recorder.indexOf("from public.profiles"));
     expect(recorder.slice(skip, skip + 120)).toMatch(/return 'skipped';/);
   });
-  it("relabels every PRE-CUTOVER 'server:signup' row untrusted on the first apply (Codex P1)", () => {
-    const first = code.slice(code.indexOf("do $untrusted$"), code.indexOf("$untrusted$;"));
-    expect(first).toMatch(/t\.tgname = 'trg_pilot_events_signup_completed'/);
-    expect(first).toMatch(/set session_id = 'server:signup:untrusted'\s+where e\.event_name = 'signup_completed'\s+and e\.session_id = 'server:signup';/);
-    // Before the trigger and the index exist, i.e. before any recorder row.
-    expect(code.indexOf("do $untrusted$")).toBeLessThan(code.indexOf("create unique index"));
-    expect(code.indexOf("do $untrusted$")).toBeLessThan(code.indexOf("create trigger trg_pilot_events_signup_completed"));
+  it("relabels every 'server:signup' row the recorder did not write untrusted, on every apply (Codex P1/P2)", () => {
+    const at = code.indexOf("set session_id = 'server:signup:untrusted'");
+    const stmt = code.slice(code.lastIndexOf("update public.pilot_events", at), code.indexOf(";", at + 200) + 1);
+    expect(stmt).toMatch(/where e\.event_name = 'signup_completed'\s+and e\.session_id = 'server:signup'\s+and not \(/);
+    // The recorder's mark AND the completion's own date keep a row canonical.
+    expect(stmt).toContain(`coalesce(e.metadata -> 'recorder' = '"v1"'::jsonb, false)`);
+    expect(stmt).toMatch(/op\.onboarded_at is not null\s+and e\.created_at between op\.onboarded_at - interval '1 minute' and op\.onboarded_at/);
+    // No "first apply" switch any more: a re-apply after the rollback keeps
+    // the genuine recorder rows (Codex P2).
+    expect(code).not.toContain("do $untrusted$");
+    // Before the trigger and the index exist.
+    expect(at).toBeLessThan(code.indexOf("create unique index"));
+    expect(at).toBeLessThan(code.indexOf("create trigger trg_pilot_events_signup_completed"));
     // Every apply: a canonical label on a never-onboarded account.
     expect(code).toMatch(
       /set session_id = 'server:signup:untrusted'\s+where e\.event_name = 'signup_completed'\s+and e\.session_id = 'server:signup'\s+and not exists \(select 1 from public\.profiles op\s+where op\.id = e\.profile_id and op\.onboarded_at is not null\);/,
     );
+    // The rollback says what a re-apply keeps.
+    expect(read(ROLLBACK)).toMatch(/a re-apply after this rollback keeps them\s+--\s+canonical/);
+  });
+  it("the recorder's mark is stamped by the trigger, never taken from a caller (Codex P2)", () => {
+    expect(guard).toContain("new.metadata := coalesce(new.metadata, '{}'::jsonb) || jsonb_build_object('recorder', 'v1');");
+    // The recorder's allowlist (the app's) has no 'recorder' key.
+    expect(recorder).not.toContain("'recorder'");
+  });
+  it("takes a brief WRITE LOCK before the relabel, held through the index and the trigger (Codex P1)", () => {
+    const lock = code.indexOf("lock table public.pilot_events in share row exclusive mode;");
+    expect(lock).toBeGreaterThan(0);
+    expect(code.indexOf("set local lock_timeout = '10s';")).toBeLessThan(lock);
+    expect(lock).toBeLessThan(code.indexOf("update public.pilot_events"));
+    expect(lock).toBeLessThan(code.indexOf("create unique index"));
+    expect(lock).toBeLessThan(code.indexOf("create trigger trg_pilot_events_signup_completed"));
+    // ONE transaction (the lock lives to its end): no commit inside the file.
+    expect(code).not.toMatch(/^\s*(commit|begin)\s*;/im);
+    expect(sql).toMatch(/THE BRIEF WRITE LOCK \(Codex P1\)/);
+  });
+  it("stores landing_path as its template too (Codex P2: no token in first-touch metadata)", () => {
+    expect(recorder).toMatch(
+      /if jsonb_typeof\(v_meta -> 'landing_path'\) = 'string' then\s+v_meta := v_meta \|\| jsonb_build_object\('landing_path',\s+public\.pilot_event_route_template_v1\(v_meta ->> 'landing_path'\)\);/,
+    );
+    // After the campaign fallback merge, before the byte cap and the insert.
+    const t = recorder.indexOf("if jsonb_typeof(v_meta -> 'landing_path') = 'string' then");
+    expect(t).toBeGreaterThan(recorder.indexOf("v_meta := v_meta || v_attr;"));
+    expect(t).toBeLessThan(recorder.indexOf("octet_length(v_meta::text) > 2048"));
+    expect(read(REGRESSION)).toMatch(/C26\. LANDING_PATH/);
   });
   it("a raced call takes the 'exists' path and fills missing attribution, the same rule as the repair (Codex P2)", () => {
     expect(recorder).toMatch(/for v_round in 1 \.\. 2 loop/);
@@ -603,6 +671,9 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(read(DEDUPE_AFTER).trimEnd()).toMatch(/rollback;$/);
     expect(read(DEDUPE_AFTER)).toMatch(/D3\. The readers/);
     expect(read(DEDUPE_AFTER)).toMatch(/D4\. The same account once it HAS finished onboarding/);
+    expect(read(DEDUPE_AFTER)).toMatch(/D5\. RE-APPLY AFTER THE ROLLBACK \(Codex P2\)/);
+    expect(read(DEDUPE_BEFORE)).toMatch(/apply → record → rollback → re-apply/);
+    expect(regression).toMatch(/C27\. THE RECORDER'S MARK/);
     expect(read(DEDUPE_AFTER)).toMatch(/D1\. FIRST APPLY \(Codex P1\)/);
     expect(regression).toMatch(/C22\. The 30-day later-visit repair/);
     expect(regression).toMatch(/C24\. ROUTE TEMPLATE/);
@@ -655,6 +726,22 @@ describe("signupRouteTemplate (Codex P2: no token in the stored route)", () => {
   it("the app applies it before sending the route to the recorder", () => {
     const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
     expect(actionsSrc).toContain("p_route: signupRouteTemplate(route),");
+  });
+  it("landing_path (first-touch metadata) is reduced to its template too, in the app and at capture (Codex P2)", () => {
+    expect([...PATH_LIKE_ATTRIBUTION_KEYS]).toEqual(["landing_path"]);
+    expect(
+      templatePathAttribution({ landing_path: "/lt/invite/Zx81kQ_tok3n?x=1", utm_source: "/invite/keep", n: 3 }),
+    ).toEqual({ landing_path: "/lt/invite/[token]", utm_source: "/invite/keep", n: 3 });
+    expect(templatePathAttribution({ utm_campaign: "c" })).toEqual({ utm_campaign: "c" });
+    expect(templatePathAttribution({ landing_path: 5 })).toEqual({ landing_path: 5 });
+    const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
+    expect(actionsSrc).toContain("const signupMetadata = templatePathAttribution(");
+    expect(actionsSrc).toContain(
+      "? templatePathAttribution(firstTouchFromUserMetadata(input.firstTouchFallback ?? null))",
+    );
+    expect(read(join(WEB, "lib", "telemetry", "attribution.ts"))).toContain(
+      "const landing = sanitizeValue(signupRouteTemplate(window.location.pathname));",
+    );
   });
 });
 

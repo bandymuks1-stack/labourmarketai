@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { RoleIcon } from "@/components/app/role-icon";
 import { trackFunnel, trackFunnelFailure } from "@/lib/telemetry/task";
 import { getFirstTouchAttribution } from "@/lib/telemetry/attribution";
+import { markSignupRepairPending } from "@/lib/telemetry/signup-repair-marker";
 import { readAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { DarkListbox } from "@/components/ui/DarkListbox";
@@ -538,6 +539,11 @@ export function OnboardingWizard({
             console.error("[onboarding] invitation auto-accept failed:", e);
           }
         }
+        // The signup_completed write's outcome cannot come back through the
+        // action's redirect, so with a yes this account's later-visit repair
+        // is marked PENDING first: the next authenticated surface asks the
+        // server, which answers "exists" when the write landed (Codex P1).
+        if (analyticsChoice === "granted") await markSignupRepairPending();
         // An invitation found WITHOUT its token is accepted by
         // completeOnboarding on the server, after it settles the role.
         await completeOnboarding(form);
