@@ -147,7 +147,8 @@ describe("emitNotificationEvent", () => {
   it("writes the row with the deterministic dedupe key", async () => {
     const { client, ops } = fakeDb();
     const outcome = await emitNotificationEvent(client, INPUT);
-    expect(outcome).toEqual({ kind: "written" });
+    // The stored row id rides along (a caller may need to withdraw it).
+    expect(outcome).toEqual({ kind: "written", id: "33333333-3333-4333-8333-333333333333" });
     const insert = ops.find((o) => o.kind === "insert")!.payload as Record<
       string,
       unknown
