@@ -182,10 +182,15 @@ export default async function AccountPage({
   // contradict the real order control below. Same gate as /pricing.
   const billingWorkspace = (await resolveBillingSubject()).subject;
   const planWorkspace = org ? await getWorkspaceContext() : null;
-  const planTarget = planWorkspace?.workspaces.find(
-    (w) => w.kind === "organization" && w.id === org && w.id !== planWorkspace.activeWorkspaceId,
-  ) ?? null;
-  const tReview = planTarget ? await getTranslations("companyModel.today") : null;
+  // The link named ANOTHER organization than the active one: the plan below
+  // would be the active workspace's, so it is not shown at all. Either the
+  // person can still open the named one (the existing switch), or they no
+  // longer have it (said plainly, never a silent fall back to the active one).
+  const planElsewhere = !!planWorkspace && org !== planWorkspace.activeWorkspaceId;
+  const planTarget = planElsewhere
+    ? planWorkspace!.workspaces.find((w) => w.kind === "organization" && w.id === org) ?? null
+    : null;
+  const tReview = planElsewhere ? await getTranslations("companyModel.today") : null;
   const tOpenWorkspace = planTarget ? await getTranslations("companyWorkHistory.business.workspace") : null;
   const billingLive = isStripeActive(
     getBillingConfigFor(billingWorkspace?.type === "organization" ? billingWorkspace.id : null),
@@ -220,16 +225,23 @@ export default async function AccountPage({
           billing pilot. */}
       <DetailsHashOpener targetId="account-plan" />
       <Fold id="account-plan" title={tRoot("accountPlan.title")} testId="account-plan-fold" defaultOpen={billingLive}>
-        {planTarget && tReview && tOpenWorkspace ? (
-          <Notice
-            testId="account-plan-workspace-changed"
-            action={<OpenWorkspaceButton organizationId={planTarget.id}
-              label={planTarget.name ? tOpenWorkspace("open", { name: planTarget.name }) : tReview("openWorkspace")}
-              pendingLabel={tOpenWorkspace("opening")} errorLabel={tOpenWorkspace("error")} />}
-          >
-            {tReview("workspaceChanged")}
-          </Notice>
+        {planElsewhere && tReview ? (
+          planTarget && tOpenWorkspace ? (
+            <Notice
+              testId="account-plan-workspace-changed"
+              action={<OpenWorkspaceButton organizationId={planTarget.id}
+                label={planTarget.name ? tOpenWorkspace("open", { name: planTarget.name }) : tReview("openWorkspace")}
+                pendingLabel={tOpenWorkspace("opening")} errorLabel={tOpenWorkspace("error")} />}
+            >
+              {tReview("workspaceChanged")}
+            </Notice>
+          ) : (
+            <Notice testId="account-plan-workspace-unavailable">{tReview("workspaceUnavailable")}</Notice>
+          )
         ) : null}
+        {/* Another organization's plan was asked for: none of the active
+            workspace's plan, billing or balance is shown under that notice. */}
+        {planElsewhere ? null : (<>
         {/* Honest payment readiness — payments are not active yet (billing
             disabled). No pay-now, no subscription-active, no paid unlock. */}
         {!billingLive && (
@@ -287,6 +299,7 @@ export default async function AccountPage({
             and no screen showed a single number of it; this is that number, read
             server-side under the caller's own RLS. */}
         <LmcBalanceSection locale={locale} />
+        </>)}
 
       </Fold>
 

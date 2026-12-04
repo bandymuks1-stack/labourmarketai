@@ -54,6 +54,8 @@ import {
 } from "@/lib/estimate/estimate";
 import { cn } from "@/lib/utils";
 import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
+import { clearTabDraft, readTabDraft, writeTabDraft } from "@/lib/drafts/tab-draft";
+import { useTabDraftOwner } from "@/lib/drafts/use-tab-draft-owner";
 
 /** Required tools / equipment options (§8.6) — a CLOSED set of EXISTING
  *  canonical taxonomy skill slugs (lib/taxonomy/profession-skills.ts; labels
@@ -305,6 +307,76 @@ export function DemandRequestButton({
       setPrefillState("empty");
     }
   }
+
+  // FOLLOWING THE PLAN LINK LEAVES THIS PAGE (register 7.2): everything typed
+  // so far is kept as a tab draft (lib/drafts/tab-draft.ts) for this person,
+  // workspace and wizard, and restored on return — a newer tab draft wins
+  // over the saved-draft prefill. Kept until the need is saved; never a record.
+  const draftOwner = useTabDraftOwner(organizationId);
+  const draftSurface = `demand-request:${intent}:${repeatRequestId ?? "new"}`;
+  const tabRestored = useRef(false);
+  const tabSnapshot = (): Record<string, string> => ({
+    step: String(step),
+    role,
+    description,
+    location,
+    skills,
+    urgency,
+    notes,
+    workType,
+    country,
+    teamSize,
+    accommodation,
+    transport,
+    requiredTools: JSON.stringify(requiredTools),
+    teamComposition: JSON.stringify(teamComposition),
+    estimate: JSON.stringify(estimate),
+    adv: JSON.stringify(adv),
+  });
+  function keepForPlan() {
+    if (draftOwner) writeTabDraft(draftSurface, draftOwner, tabSnapshot());
+  }
+  useEffect(() => {
+    if (!draftOwner || tabRestored.current) return;
+    tabRestored.current = true;
+    const kept = readTabDraft(draftSurface, draftOwner);
+    if (!kept) return;
+    const parsed = <T,>(raw: string | undefined, fallback: T): T => {
+      try {
+        return raw ? (JSON.parse(raw) as T) : fallback;
+      } catch {
+        return fallback;
+      }
+    };
+    const keptStep = Number(kept.step);
+    setStep(keptStep === 2 || keptStep === 3 ? keptStep : 1);
+    setRole(kept.role ?? "");
+    setDescription(kept.description ?? "");
+    setLocation(kept.location ?? "");
+    setSkills(kept.skills ?? "");
+    if (kept.urgency) setUrgency(kept.urgency as DemandUrgency);
+    setNotes(kept.notes ?? "");
+    setWorkType(kept.workType ?? "");
+    setCountry(kept.country ?? "");
+    setTeamSize(kept.teamSize ?? "");
+    setAccommodation(kept.accommodation ?? "");
+    setTransport(kept.transport ?? "");
+    setRequiredTools(parsed<string[]>(kept.requiredTools, []));
+    setTeamComposition(parsed<{ teams: number; perTeam: number } | null>(kept.teamComposition, null));
+    setEstimate(parsed<EstimateInputs>(kept.estimate, EMPTY_ESTIMATE_INPUTS));
+    setAdv(parsed<AdvancedDemandFormState>(kept.adv, { ...EMPTY_ADVANCED_DEMAND_STATE }));
+  }, [draftOwner, draftSurface]);
+  // After a return, the kept draft follows what is typed; a saved need ends it.
+  const tabSnapshotKey = JSON.stringify(tabSnapshot());
+  useEffect(() => {
+    if (state === "done") {
+      clearTabDraft(draftSurface);
+      return;
+    }
+    if (draftOwner && tabRestored.current && readTabDraft(draftSurface, draftOwner)) {
+      writeTabDraft(draftSurface, draftOwner, JSON.parse(tabSnapshotKey) as Record<string, string>);
+    }
+  }, [state, draftOwner, draftSurface, tabSnapshotKey]);
 
   // Canonical-journey P3 — auto-continue from the company's OWN saved draft.
   // Runs once on mount, applies ONLY when the form is still untouched, and
@@ -1194,7 +1266,7 @@ export function DemandRequestButton({
         <p className="text-xs text-state-warning" role="alert" data-testid="demand-open-need-limit" data-next={state === "limitIndividual" ? "individual_plan" : "upgrade"}>
           {state === "limitIndividual" ? t("errorOpenNeedLimitIndividual") : t("errorOpenNeedLimitUpgrade")}
           {state === "limitUpgrade" ? (
-            <PlanLimitLink workspaceId={organizationId} testId="demand-open-need-limit-plan" />
+            <PlanLimitLink workspaceId={organizationId} testId="demand-open-need-limit-plan" onNavigate={keepForPlan} />
           ) : null}
         </p>
       )}

@@ -8484,5 +8484,12 @@
       "countryLabel": "Land",
       "errorCountry": "Velg landet der prosjektets sted ligger."
     }
+  },
+  "companyModel": {
+    "today": {
+      "workspaceChanged": "Det aktive arbeidsområdet ditt er endret. Velg organisasjonen der du åpnet dette varselet.",
+      "openWorkspace": "Åpne dette arbeidsområdet",
+      "workspaceUnavailable": "Dette arbeidsområdet er ikke tilgjengelig for kontoen din."
+    }
   }
 }

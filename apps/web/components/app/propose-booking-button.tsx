@@ -16,6 +16,7 @@ import { SAVE_TIMEOUT_MS, withTimeout } from "@/lib/async/with-timeout";
 import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
 import { PlanLimitLink } from "@/components/app/plan-limit-link";
 import { clearTabDraft, readTabDraft, writeTabDraft } from "@/lib/drafts/tab-draft";
+import { useTabDraftOwner } from "@/lib/drafts/use-tab-draft-owner";
 
 /**
  * Company "propose booking" for a shortlisted, contactable candidate (Stage 6).
@@ -84,18 +85,30 @@ export function ProposeBookingButton({
   // Following the plan link leaves this page; the typed date and note are
   // kept as a tab draft (lib/drafts/tab-draft.ts) for this need, worker and
   // workspace, and the form reopens with them on return. Never a record.
+  // The owner is the person AND the workspace (`<user>:<workspace>`, the
+  // tab-draft contract). The draft stays until the proposal is sent or the
+  // form is cancelled, so a second trip away and back still finds it.
   const draftSurface = `propose-booking:${variant}:${requestId}:${workerId}`;
-  const draftOwner = `workspace:${expectedWorkspaceId ?? ""}`;
+  const draftOwner = useTabDraftOwner(expectedWorkspaceId);
+  const restored = useRef(false);
   useEffect(() => {
+    if (!draftOwner || restored.current) return;
+    restored.current = true;
     const kept = readTabDraft(draftSurface, draftOwner);
     if (!kept) return;
-    clearTabDraft(draftSurface);
     setStartDate(kept.startDate ?? "");
     setNote(kept.note ?? "");
     setOpen(true);
-    // once, on arrival
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [draftOwner, draftSurface]);
+  // Typed again after a return: the kept draft follows the form.
+  useEffect(() => {
+    if (draftOwner && restored.current && readTabDraft(draftSurface, draftOwner)) {
+      writeTabDraft(draftSurface, draftOwner, { startDate, note });
+    }
+  }, [draftOwner, draftSurface, startDate, note]);
+  useEffect(() => {
+    if (state === "sent") clearTabDraft(draftSurface);
+  }, [state, draftSurface]);
 
   // Every send ends in a visible state and frees the button — never a
   // "Siunčiama…" that outlives the request (UX run 2026-10-24, row 5.13).
@@ -207,7 +220,10 @@ export function ProposeBookingButton({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={() => setOpen(false)}
+          onClick={() => {
+            clearTabDraft(draftSurface);
+            setOpen(false);
+          }}
           className="min-h-11"
         >
           {labels.cancel}
@@ -223,7 +239,9 @@ export function ProposeBookingButton({
           <PlanLimitLink
             workspaceId={expectedWorkspaceId}
             testId="propose-booking-plan-link"
-            onNavigate={() => writeTabDraft(draftSurface, draftOwner, { startDate, note })}
+            onNavigate={() => {
+              if (draftOwner) writeTabDraft(draftSurface, draftOwner, { startDate, note });
+            }}
           />
         </span>
       ) : state === "rate_limited" ? (

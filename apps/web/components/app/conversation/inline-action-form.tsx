@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/lib/i18n/navigation";
 import { PlanLimitLink } from "@/components/app/plan-limit-link";
+import { clearTabDraft, readTabDraft, writeTabDraft } from "@/lib/drafts/tab-draft";
+import { useTabDraftOwner } from "@/lib/drafts/use-tab-draft-owner";
 import {
   type FieldSpec,
   type FormState,
@@ -104,6 +106,33 @@ export function InlineActionForm({
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
   const [saving, start] = useTransition();
 
+  // Following the plan link leaves the chat: the values typed into THIS
+  // action's form are kept as a tab draft (lib/drafts/tab-draft.ts) for this
+  // person and workspace, and the same form reopens with them. Kept until the
+  // write lands; never a record.
+  const draftOwner = useTabDraftOwner(expectedWorkspaceId);
+  const draftSurface = `inline-action:${spec.actionId}`;
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!draftOwner || restored.current) return;
+    restored.current = true;
+    const kept = readTabDraft(draftSurface, draftOwner);
+    if (!kept?.values) return;
+    try {
+      const parsed = JSON.parse(kept.values) as Record<string, unknown>;
+      const next: FormState = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        if (typeof v === "string" || typeof v === "boolean") next[k] = v;
+      }
+      setValues((prev) => ({ ...prev, ...next }));
+    } catch {
+      /* an unreadable draft is simply not restored */
+    }
+  }, [draftOwner, draftSurface]);
+  function keepForPlan() {
+    if (draftOwner) writeTabDraft(draftSurface, draftOwner, { values: JSON.stringify(values) });
+  }
+
   // `text-body` (16px) is not only the reading size — iOS Safari AUTO-ZOOMS any
   // input whose font-size is below 16px, which yanks the whole page on focus.
   // `min-h-11` gives the field the same 44px target as every other control.
@@ -171,6 +200,7 @@ export function InlineActionForm({
           role_context: roleContextForAction(spec.actionId),
           success: true,
         });
+        clearTabDraft(draftSurface);
         setPhase({ kind: "done" });
         onDone?.(res);
         router.refresh();
@@ -276,7 +306,7 @@ export function InlineActionForm({
         <p role="alert" aria-live="polite" className="text-support text-state-danger" data-testid="inline-action-error">
           {phase.message}
           {phase.planLink ? (
-            <PlanLimitLink workspaceId={expectedWorkspaceId} testId="inline-action-plan-link" />
+            <PlanLimitLink workspaceId={expectedWorkspaceId} testId="inline-action-plan-link" onNavigate={keepForPlan} />
           ) : null}
         </p>
       )}

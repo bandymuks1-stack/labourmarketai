@@ -8484,5 +8484,12 @@
       "countryLabel": "Riik",
       "errorCountry": "Valige riik, kus projekti asukoht on."
     }
+  },
+  "companyModel": {
+    "today": {
+      "workspaceChanged": "Teie aktiivne tööruum on muutunud. Valige organisatsioon, milles selle teate avasite.",
+      "openWorkspace": "Ava see tööruum",
+      "workspaceUnavailable": "See tööruum ei ole teie kontole kättesaadav."
+    }
   }
 }

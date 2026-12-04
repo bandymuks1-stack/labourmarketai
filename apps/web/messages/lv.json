@@ -8484,5 +8484,12 @@
       "countryLabel": "Valsts",
       "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
     }
+  },
+  "companyModel": {
+    "today": {
+      "workspaceChanged": "Jūsu aktīvā darbvieta ir mainījusies. Izvēlieties organizāciju, kurā atvērāt šo paziņojumu.",
+      "openWorkspace": "Atvērt šo darbvietu",
+      "workspaceUnavailable": "Šī darbvieta jūsu kontam nav pieejama."
+    }
   }
 }
