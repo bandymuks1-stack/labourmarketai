@@ -2204,6 +2204,7 @@
         },
         "requestFrom": "Asks to join: {name}",
         "requestUnverified": "Name typed by the learner — not checked by anyone.",
+        "noPendingRequests": "No join requests are waiting.",
         "membersNotForRole": "Group members are not available to your role. Only the institution's own owner, admin or manager sees and changes membership."
       },
       "learners": {

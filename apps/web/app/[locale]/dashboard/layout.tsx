@@ -22,13 +22,17 @@ import { deriveIsAdmin } from "@/lib/auth/admin-signal";
 import { readActiveRoleRows } from "@/lib/auth/profile-roles";
 import {
   DASHBOARD_PATHNAME_HEADER,
+  EDUCATION_DOOR_PATH,
   refusalDestination,
   routeRequirement,
 } from "@/lib/auth/role-gated-routes";
 import { readAdminUiHidden } from "@/lib/auth/admin-ui-pref";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
-import { workspaceOpensCompanySpace } from "@/lib/company/organization-authority";
+import {
+  anyWorkspaceOpensCompanySpace,
+  workspaceOpensCompanySpace,
+} from "@/lib/company/organization-authority";
 import { isHistoryGrantPath } from "@/lib/organization-evidence/history-grant-paths";
 import { hasLiveHistoryReadGrant } from "@/lib/organization-evidence/history-read-access";
 import type { SwitchableOrganization } from "@/lib/company/organization-switch";
@@ -221,7 +225,16 @@ export default async function DashboardLayout({
   // grant, or any other path: the refusal below is unchanged.
   const historyGrantPage =
     companyMembershipArm && isHistoryGrantPath(gatedPath) && (await hasLiveHistoryReadGrant());
-  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage) {
+  // THE EDUCATION DOOR'S `?org=` LINK: a manager invited into an institution
+  // holds its governance membership but no `profile_roles.company`, and while
+  // another workspace is active this frame used to refuse before the page's
+  // workspace gate could offer the switch. This frame cannot see the query, so
+  // it lets the education path through for a person who governs SOME
+  // organization; the page admits only when `?org=` names one they govern
+  // (`workspaceGovernsOrganization`) and otherwise refuses exactly as before.
+  const educationOrgLinkPage =
+    companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH && anyWorkspaceOpensCompanySpace(workspace);
+  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage && !educationOrgLinkPage) {
     redirect(refusalDestination(locale, requirement));
   }
 

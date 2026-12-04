@@ -72,6 +72,14 @@ export const ROLE_GATED_PREFIXES: readonly GatedPrefix[] = [
   { prefix: "/dashboard/talent", requirement: { kind: "admin" } },
 ] as const;
 
+/**
+ * The education door. A `?org=` link to it may reach the page's own workspace
+ * gate for a person who governs the named organization while another workspace
+ * is active (see the dashboard layout and the page); every other company route
+ * keeps the active-workspace rule.
+ */
+export const EDUCATION_DOOR_PATH = "/dashboard/company/education";
+
 /** `/lt/dashboard/company/people` → `/dashboard/company/people`. */
 export function stripLocaleSegment(
   pathname: string,

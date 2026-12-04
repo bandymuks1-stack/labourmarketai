@@ -47,6 +47,7 @@ export async function InstitutionProgramsSection({
   const tProf = await getTranslations("professions");
   const tEdu = await getTranslations("cvSections.educationTypes");
   const read = await readInstitutionPrograms(organizationId);
+  const shown = read.status === "ok" ? (pendingOnly ? programsWithPendingRequests(read.programs) : read.programs) : [];
 
   const labels: ProgramFormLabels = {
     programName: t("form.programName"),
@@ -118,13 +119,16 @@ export async function InstitutionProgramsSection({
             })()}
             {read.programs.length === 0 ? (
               <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-empty">{t("empty")}</p>
+            ) : shown.length === 0 ? (
+              // `?pending=1` once every request was answered: said, not widened into the whole list.
+              <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-no-pending">{t("noPendingRequests")}</p>
             ) : (
               <ul
                 className="flex flex-col gap-4"
                 data-testid="institution-programs-list"
                 data-pending-only={pendingOnly ? "true" : undefined}
               >
-                {(pendingOnly ? programsWithPendingRequests(read.programs) : read.programs).map((p) => {
+                {shown.map((p) => {
                   // From the WHOLE programme, before the pending filter narrowed its groups.
                   const memberIds = programActiveMemberIds(read.programs.find((full) => full.id === p.id) ?? p);
                   return (
@@ -169,8 +173,7 @@ export async function InstitutionProgramsSection({
                           {p.cohorts.map((c) => (
                             <li
                               key={c.id}
-                              id={cohortJoinRequestsAnchorId(c.id)}
-                              className="flex scroll-mt-20 flex-col gap-2 rounded-md bg-ink-800/60 p-2"
+                              className="flex flex-col gap-2 rounded-md bg-ink-800/60 p-2"
                               data-testid={`cohort-${c.id}`}
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -213,6 +216,12 @@ export async function InstitutionProgramsSection({
                               {/* J-12: learners' own requests to join, decided here by
                                   the institution's authorised person. The learner
                                   is named only by what they typed on the request. */}
+                              {/* The brief's door lands HERE, on the group's request
+                                  list, not on its header: on a phone a long roster
+                                  above would hide the queue. Rendered even when
+                                  nothing waits, so a link followed after the last
+                                  answer still lands on this group. */}
+                              <div id={cohortJoinRequestsAnchorId(c.id)} className="scroll-mt-20" data-testid={`cohort-join-requests-anchor-${c.id}`}>
                               {c.requests.length > 0 ? (
                                 <ul className="flex flex-col gap-1.5" data-testid={`cohort-join-requests-${c.id}`}>
                                   {c.requests.map((r) => (
@@ -233,6 +242,7 @@ export async function InstitutionProgramsSection({
                                   ))}
                                 </ul>
                               ) : null}
+                              </div>
                               {read.membersVisible && c.joinRequestsOpen !== null ? (
                                 <JoinRequestsToggle cohortId={c.id} open={c.joinRequestsOpen} labels={labels} />
                               ) : null}

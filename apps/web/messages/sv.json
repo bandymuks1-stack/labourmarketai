@@ -2204,6 +2204,7 @@
         },
         "requestFrom": "Vill gå med: {name}",
         "requestUnverified": "Namnet har skrivits av deltagaren – inte kontrollerat av någon.",
+        "noPendingRequests": "Inga förfrågningar om att gå med väntar.",
         "membersNotForRole": "Gruppmedlemmar är inte tillgängliga för din roll. Endast institutionens egen ägare, administratör eller chef ser och ändrar medlemskap."
       },
       "learners": {

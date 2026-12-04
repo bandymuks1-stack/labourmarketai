@@ -11,6 +11,7 @@ import {
   governedActiveOrganizationId,
 } from "@/lib/company/active-organization";
 import { educationWorkspaceGate } from "@/lib/education/programs";
+import { workspaceGovernsOrganization } from "@/lib/company/organization-authority";
 import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
 import { Notice } from "@/components/ui/Notice";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
@@ -59,7 +60,16 @@ export default async function CompanyEducationPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await requireRoleOrRedirect(locale, "company");
+  const { view, pending, org } = await searchParams;
+  // A `?org=` link naming an institution the person governs reaches the
+  // workspace gate below even while another workspace is active and no
+  // `profile_roles.company` is held (an invited manager): the gate renders
+  // nothing of the other workspace and offers the switch. Anyone else, and any
+  // link without `?org=`, meets the unchanged role gate.
+  const requestedOrg = Array.isArray(org) ? org[0] : org;
+  if (!workspaceGovernsOrganization(await getWorkspaceContext(), requestedOrg)) {
+    await requireRoleOrRedirect(locale, "company");
+  }
   const t = await getTranslations("organizationDoors.pages.education");
   const tLearners = await getTranslations("roleDashboards.company.learners");
 
@@ -79,7 +89,6 @@ export default async function CompanyEducationPage({
   // A link meant for one institution (`?org=`, the brief's doors) never shows
   // another one's programmes: the existing workspace-changed notice with its
   // switch button, or the existing unavailable message (people, inbox).
-  const { view, pending, org } = await searchParams;
   if (org !== undefined) {
     const workspace = await getWorkspaceContext();
     const gate = educationWorkspaceGate(org, capabilityOrgId, workspace.workspaces, workspace.activeWorkspaceId);
