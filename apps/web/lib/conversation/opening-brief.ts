@@ -460,6 +460,10 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
         const requests = await readOpenCohortJoinRequests(ws.organizationId);
         if (requests !== null && requests.count > 0) {
           lines.push(t("briefEduJoinRequests", { count: requests.count }));
+          // TODO(brief-workspace-links): the door carries no workspace yet, like every
+          // brief door; the app-wide root-cause fix (one shared href helper on the
+          // existing `?org=` / workspace-changed pattern) is being designed separately
+          // and will cover this chip. Do not add a local variant here.
           addChip(`link:${joinRequestsHref(requests.cohortId)}`, t("chipProgrammes"), lines.length - 1);
         }
       }

@@ -373,10 +373,23 @@ export async function readOpenCohortJoinRequests(organizationId: string): Promis
     if (cohortsRes.error) return null;
     const cohorts = (cohortsRes.data ?? []) as Array<Record<string, unknown>>;
     if (cohorts.length >= COHORTS_READ_LIMIT) return null;
+    if (membershipReadMayBeCut(cohorts)) return null;
     return summarizeJoinRequests(cohorts);
   } catch {
     return null;
   }
+}
+
+/**
+ * The API caps one response at 1,000 rows (PostgREST max-rows). A group whose
+ * embedded membership list reached that size may have been cut short, so a
+ * count over it would be a partial number shown as exact: unknown instead.
+ */
+const MEMBERSHIP_ROWS_CAP = 1000;
+export function membershipReadMayBeCut(cohorts: ReadonlyArray<Record<string, unknown>>): boolean {
+  return cohorts.some(
+    (c) => Array.isArray(c.education_cohort_members) && c.education_cohort_members.length >= MEMBERSHIP_ROWS_CAP,
+  );
 }
 
 /** Pure half: `requested` membership rows across the cohorts, and the cohort holding them when only one does. */
