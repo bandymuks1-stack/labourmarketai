@@ -130,10 +130,13 @@ declare
 begin
   -- FIRST, before any read: the caller's own account, or a privileged server
   -- role (service_role, or a direct session without a request JWT).
+  -- NULL-safe (lib/guards/null-safe-authorization-guards.test.ts): allowed
+  -- only when the expression is proven TRUE; a NULL caller id is a refusal.
   if new.profile_id is null
-     or not (
+     or not coalesce(
        new.profile_id = v_uid
-       or (v_uid is null and coalesce(v_role, 'service_role') = 'service_role')
+       or (v_uid is null and coalesce(v_role, 'service_role') = 'service_role'),
+       false
      ) then
     raise exception 'signup_completed_refused' using errcode = 'P0001';
   end if;

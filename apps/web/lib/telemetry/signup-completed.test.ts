@@ -253,6 +253,8 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(own).toBeLessThan(fn.indexOf("from public.pilot_events"));
     expect(own).toBeLessThan(fn.indexOf("from auth.identities"));
     expect(fn).toMatch(/v_uid is null and coalesce\(v_role, 'service_role'\) = 'service_role'/);
+    // NULL-safe: a NULL caller id (anon, a JWT without sub) is a refusal.
+    expect(fn).toMatch(/or not coalesce\(\s+new\.profile_id = v_uid/);
   });
   it("answers every refusal with ONE generic error (no oracle)", () => {
     const raises = code.match(/raise exception '[^']+'/g) ?? [];

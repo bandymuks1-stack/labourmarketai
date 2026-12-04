@@ -236,6 +236,31 @@ begin
   raise notice 'PASS C10 another account: one generic refusal, no row, no oracle';
 end $$;
 
+-- ── C10b. NULL caller id (anon / authenticated JWT without sub): refused ─
+do $$
+declare v_role text; v_res text; v_n int;
+begin
+  foreach v_role in array array['anon', 'authenticated'] loop
+    perform set_config('request.jwt.claims', json_build_object('role', v_role)::text, true);
+    execute format('set local role %I', v_role);
+    begin
+      insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result)
+      values ('5c0e0000-0000-4000-8000-0000000000a6', 's', '/onboarding', 'en', 'signup_completed', 'info');
+      v_res := 'ok';
+    exception when others then
+      v_res := sqlstate || ' ' || sqlerrm;
+    end;
+    execute 'reset role';
+    if v_res <> 'P0001 signup_completed_refused' then
+      raise exception 'FAIL C10b: % without a caller id answered: %', v_role, v_res;
+    end if;
+  end loop;
+  select count(*) into v_n from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000a6' and event_name = 'signup_completed';
+  if v_n <> 0 then raise exception 'FAIL C10b: a row was written'; end if;
+  raise notice 'PASS C10b no caller id: the same generic refusal, no row';
+end $$;
+
 -- ── C11. Onboarded 2 days ago (the later-visit repair): accepted once ─
 do $$
 declare v_res text; v_n int;
