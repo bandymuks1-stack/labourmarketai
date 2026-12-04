@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { uploadForTranscription } from "./upload-client";
 
@@ -66,7 +66,21 @@ describe("uploadForTranscription - honest stages and failures", () => {
     expect(FakeXhr.last.headers.authorization).toBe("Bearer v1.tok.sig");
     expect(FakeXhr.last.headers["content-type"]).toBe("audio/webm");
     expect(FakeXhr.last.sent).toBeInstanceOf(Blob);
-    expect(FakeXhr.last.timeout).toBe(420_000);
+    expect(FakeXhr.last.timeout).toBe(600_000);
+  });
+
+  it("the processing budget starts when the upload completes, not when it starts", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(1_000_000);
+      void uploadForTranscription(input());
+      const x = FakeXhr.last;
+      vi.setSystemTime(1_000_000 + 250_000); // a slow 250 s upload
+      x.upload.onload?.();
+      expect(x.timeout).toBe(250_000 + 420_000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("progress and the 'uploaded' stage come ONLY from real events", async () => {
@@ -150,7 +164,7 @@ describe("uploadForTranscription - honest stages and failures", () => {
   });
 
   it("a timeout is a timeout", async () => {
-    const p = uploadForTranscription(input({ timeoutMs: 5000 }));
+    const p = uploadForTranscription(input({ sendTimeoutMs: 5000 }));
     expect(FakeXhr.last.timeout).toBe(5000);
     FakeXhr.last.ontimeout?.();
     expect(await p).toMatchObject({ ok: false, code: "timeout" });

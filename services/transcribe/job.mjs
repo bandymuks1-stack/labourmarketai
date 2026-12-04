@@ -1,0 +1,60 @@
+// One transcription job's subprocesses (ffmpeg, ffprobe, whisper).
+//
+// The job slot must stay held until every subprocess has really EXITED: a closed
+// browser tab must not free the slot while whisper keeps running, or a second
+// job would start beside it and both would be OOM-killed inside the memory cap.
+// So `run` settles only after the child's `exit` event, and `abort` kills the
+// running children; the caller releases the slot after `run` has settled.
+
+import { execFile } from "node:child_process";
+
+export function createJob() {
+  const children = new Set();
+  return {
+    aborted: false,
+    children,
+    /** Kill every running subprocess; later `run` calls refuse to spawn. */
+    abort() {
+      this.aborted = true;
+      for (const c of children) c.kill("SIGKILL");
+    },
+  };
+}
+
+/**
+ * execFile bounded by `timeoutMs`, settled only once the child has exited
+ * (a timeout or an abort kills it; the promise still waits for the exit).
+ */
+export function runInJob(job, cmd, args, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    if (job.aborted) {
+      reject(Object.assign(new Error("aborted"), { code: "ABORTED" }));
+      return;
+    }
+    let settle = null;
+    let exited = false;
+    const done = () => { if (settle && exited) settle(); };
+    const child = execFile(
+      cmd,
+      args,
+      { timeout: timeoutMs, killSignal: "SIGKILL", maxBuffer: 32 * 1024 * 1024 },
+      (err, stdout, stderr) => {
+        settle = err
+          ? () => reject(Object.assign(err, { stderr: String(stderr).slice(0, 500) }))
+          : () => resolve({ stdout: String(stdout), stderr: String(stderr) });
+        done();
+      },
+    );
+    // A child that never started (e.g. ENOENT) has no pid and never emits `exit`.
+    if (child.pid === undefined) {
+      exited = true;
+    } else {
+      job.children.add(child);
+      child.once("exit", () => {
+        job.children.delete(child);
+        exited = true;
+        done();
+      });
+    }
+  });
+}

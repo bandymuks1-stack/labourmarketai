@@ -41,8 +41,11 @@ services:
           memory: ${TRANSCRIBE_MEMORY:-3g}
     read_only: true
     tmpfs:
-      # uid 10001 is the image's non-root `transcribe` user.
-      - /tmp:uid=10001,gid=10001,mode=0700
+      # uid 10001 is the image's non-root `transcribe` user. tmpfs is RAM charged to
+      # the memory cap, so it is sized explicitly: one job holds the upload (<= 25 MiB)
+      # plus its decoded 16 kHz mono PCM, which ffmpeg caps at MAX_DURATION_SECONDS + 1
+      # (<= ~19 MB at 600 s), plus the small transcript-only idempotency cache.
+      - /tmp:uid=10001,gid=10001,mode=0700,size=64m
 
   caddy:
     profiles: ["standalone-tls"]

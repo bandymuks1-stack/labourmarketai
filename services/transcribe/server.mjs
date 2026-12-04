@@ -27,11 +27,11 @@
 //     sends X-Idempotency-Key (the web app never does), and is TTL-BOUNDED
 //     (default 600 s, hard max 3600 s), purged at start-up and every minute
 //   - per-subject rate limit for tokens, global limit for the master bearer
-//   - at most MAX_CONCURRENT_JOBS (default 1) requests in flight; the rest get 503 busy
+//   - at most MAX_CONCURRENT_JOBS (default 1) requests in flight; the rest get 503 busy.
+//     A slot frees only after its subprocesses exited; a closed client kills them (job.mjs)
 
 import { createServer } from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, writeFile, rm, readdir, stat, open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -44,6 +44,7 @@ import {
   parseAllowedOrigins,
   verifyUploadToken,
 } from "./upload-auth.mjs";
+import { createJob, runInJob } from "./job.mjs";
 
 const PORT = Number(process.env.PORT || 8085);
 const TOKEN = process.env.TRANSCRIBE_TOKEN || "";
@@ -145,16 +146,7 @@ function readBody(req, cap) {
   });
 }
 
-function run(cmd, args, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    execFile(cmd, args, { timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024 }, (err, stdout, stderr) => {
-      if (err) reject(Object.assign(err, { stderr: String(stderr).slice(0, 500) }));
-      else resolve({ stdout: String(stdout), stderr: String(stderr) });
-    });
-  });
-}
-
-async function probeDurationSeconds(file) {
+async function probeDurationSeconds(file, run) {
   const { stdout } = await run("ffprobe", [
     "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file,
   ], 20_000);
@@ -205,20 +197,24 @@ async function handleTranscribe(req, res) {
     return json(res, 503, { error: "busy, retry shortly", code: "busy" }, { ...cors.headers, "retry-after": String(BUSY_RETRY_AFTER_S) });
   }
   jobsInFlight += 1;
-  // Freed once: when the answer is flushed (the engine has exited by then; only the
-  // temp-dir cleanup remains) or when the handler ends, whichever comes first.
+  // The slot is freed only once no subprocess (ffmpeg, ffprobe, whisper) of this
+  // job is alive: when the answer is flushed (every `run` settles only after its
+  // child EXITED, and the answer comes after them) or when the handler ends. A
+  // client that closes the tab does NOT free it: the close kills the running
+  // subprocesses and the handler's end frees the slot after they exited.
+  const job = createJob();
   let held = true;
   const release = () => { if (held) { held = false; jobsInFlight -= 1; } };
-  res.once("finish", release);
-  res.once("close", release);
+  res.once("finish", () => { if (job.children.size === 0) release(); });
+  res.once("close", () => { if (!res.writableFinished) job.abort(); });
   try {
-    return await transcribeAuthenticated(req, res, auth, reply);
+    return await transcribeAuthenticated(req, auth, reply, (cmd, args, ms) => runInJob(job, cmd, args, ms));
   } finally {
     release();
   }
 }
 
-async function transcribeAuthenticated(req, res, auth, reply) {
+async function transcribeAuthenticated(req, auth, reply, run) {
   if (auth.kind === "token") {
     if (subjectLimiter.hit(auth.claims.sub)) return reply(429, { error: "rate limited", code: "rate_limited" });
     if (!replayGuard.consume(auth.claims)) return reply(401, { error: "token already used", code: "token_used" });
@@ -292,11 +288,13 @@ async function transcribeAuthenticated(req, res, auth, reply) {
   try {
     await writeFile(src, body, { mode: 0o600, flag: "wx" });
     try {
-      await run("ffmpeg", ["-y", "-i", src, "-ac", "1", "-ar", "16000", "-f", "wav", wav], 60_000);
+      // `-t` caps the decoded PCM at just over the duration limit, so a long, highly
+      // compressed upload can never fill the RAM-backed /tmp before the check below.
+      await run("ffmpeg", ["-y", "-i", src, "-t", String(MAX_DURATION_S + 1), "-ac", "1", "-ar", "16000", "-f", "wav", wav], 60_000);
     } catch {
       return reply(400, { error: "audio could not be decoded", code: "undecodable" });
     }
-    const duration = await probeDurationSeconds(wav).catch(() => null);
+    const duration = await probeDurationSeconds(wav, run).catch(() => null);
     if (duration == null) return reply(400, { error: "audio could not be read", code: "unreadable" });
     if (duration > MAX_DURATION_S) return reply(413, { error: "audio too long", code: "too_long" });
 

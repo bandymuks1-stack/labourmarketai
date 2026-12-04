@@ -56,8 +56,9 @@ hostname and proxies only `/healthz` and `/v1/transcribe` to it.
    curl -fsS http://127.0.0.1:8085/healthz       # local health before any public door
    ```
 4. nginx: install `services/transcribe/deploy/transcribe.labourmarket.ai.nginx.conf`
-   as `/etc/nginx/conf.d/domains/transcribe.conf`, place the certificate at the paths it
-   names, then `nginx -t && systemctl reload nginx`.
+   as `/etc/nginx/conf.d/domains/transcribe.conf` only once the certificate exists at
+   the paths it names (its 443 block refuses to load without it; see the two-step
+   bootstrap below), then `nginx -t && systemctl reload nginx`.
 5. Web app environment, one owner-approved step per variable, on the VPS:
    ```sh
    printf '%s' 'https://transcribe.labourmarket.ai' | sh /root/lm-prod/bin/lm-env-set.sh VOICE_TRANSCRIBE_URL
@@ -72,9 +73,31 @@ The main site sits behind a proxied Cloudflare record with an Origin CA certific
 For the transcription host either:
 
 - **DNS-only record (recommended)**: the request goes straight to nginx, so the
-  400 s `proxy_read_timeout` holds for long recordings. Issue a Let's Encrypt
-  certificate with the HTTP-01 webroot the vhost already serves
-  (`/var/www/letsencrypt`) and point `ssl_certificate*` at it.
+  400 s `proxy_read_timeout` holds for long recordings. The certificate comes from
+  Let's Encrypt over HTTP-01, in two steps, because the full vhost's 443 block needs
+  the certificate before nginx will load it:
+  1. Install only an HTTP block first, as `/etc/nginx/conf.d/domains/transcribe.conf`:
+     ```nginx
+     server {
+         listen 80;
+         server_name transcribe.labourmarket.ai;
+         location /.well-known/acme-challenge/ { root /var/www/letsencrypt; }
+         location / { return 404; }
+     }
+     ```
+     then `mkdir -p /var/www/letsencrypt && nginx -t && systemctl reload nginx`.
+  2. Obtain the certificate through that webroot, copy it to the paths the full vhost
+     names, then replace the file with the full vhost and reload:
+     ```sh
+     certbot certonly --webroot -w /var/www/letsencrypt -d transcribe.labourmarket.ai
+     install -m 644 /etc/letsencrypt/live/transcribe.labourmarket.ai/fullchain.pem /etc/ssl/labourmarket/transcribe.pem
+     install -m 600 /etc/letsencrypt/live/transcribe.labourmarket.ai/privkey.pem /etc/ssl/labourmarket/transcribe.key
+     cp services/transcribe/deploy/transcribe.labourmarket.ai.nginx.conf /etc/nginx/conf.d/domains/transcribe.conf
+     nginx -t && systemctl reload nginx
+     ```
+     Renewals keep working: the full vhost still serves the same webroot on port 80.
+     A renewal must copy the new files again (a certbot `--deploy-hook` running the two
+     `install` lines and `systemctl reload nginx`).
 - **Proxied record**: reuse an Origin CA certificate that covers
   `transcribe.labourmarket.ai`, but Cloudflare closes a request that gets no response
   within 100 s. Then lower `MAX_DURATION_SECONDS` (service env) and `VOICE_MAX_SECONDS`

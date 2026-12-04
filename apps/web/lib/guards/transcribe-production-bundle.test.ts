@@ -46,6 +46,25 @@ describe("transcribe production bundle", () => {
     expect(compose).not.toMatch(/TRANSCRIBE_TOKEN:\s*[0-9a-f]{32,}/i);
   });
 
+  it("sizes the RAM-backed /tmp and caps the decoded PCM before the duration check", () => {
+    expect(compose).toMatch(/- \/tmp:uid=10001,gid=10001,mode=0700,size=64m/);
+    const server = readFileSync(join(DEPLOY, "..", "server.mjs"), "utf8");
+    const ffmpeg = server.match(/run\("ffmpeg", \[[^\]]*\]/)?.[0] ?? "";
+    expect(ffmpeg).toContain('"-t", String(MAX_DURATION_S + 1)');
+    // upload (25 MiB) + PCM at 16 kHz mono 16-bit for MAX + 1 s must fit the tmpfs
+    const maxS = Number(compose.match(/MAX_DURATION_SECONDS: \$\{MAX_DURATION_SECONDS:-(\d+)\}/)?.[1]);
+    expect(25 * 1024 * 1024 + (maxS + 1) * 32_000).toBeLessThan(64 * 1024 * 1024);
+  });
+
+  it("holds the job slot until the subprocesses exit and kills them when the client leaves", () => {
+    const server = readFileSync(join(DEPLOY, "..", "server.mjs"), "utf8");
+    // a close (tab closed) never releases; it kills the subprocesses instead
+    expect(server).not.toMatch(/res\.once\("close", release\)/);
+    expect(server).toContain('res.once("close", () => { if (!res.writableFinished) job.abort(); });');
+    expect(server).toContain('res.once("finish", () => { if (job.children.size === 0) release(); });');
+    expect(server.replace(/\r/g, "")).toMatch(/finally \{\n\s*release\(\);/);
+  });
+
   it("keeps the container read-only with tmpfs and a memory cap", () => {
     expect(compose).toContain("read_only: true");
     expect(compose).toContain("tmpfs:");
