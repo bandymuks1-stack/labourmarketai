@@ -105,11 +105,20 @@ works (default 3600 s).
 ```
 
 *Magic Link*: same shape with `type=magiclink`; *Reset password*: `type=recovery` (the callback sends a
-verified recovery link to `/[locale]/auth/reset-password`); *Invite user*: `type=invite`; *Change email
-address*: `type=email_change`. Keep `rt={{ .RedirectTo }}` LAST: it carries the locale, `next` and the
-`flow` marker (`email_confirm` / `verify_email`), each validated by the callback (same origin, closed list,
-`getSafeReturnPath`). *Reauthentication* stays a `{{ .Token }}` code (no link). Leaving the defaults also
-works (the callback handles the PKCE `?code=` path and tells a cross-device user "confirmed — sign in here").
+verified recovery link to `/[locale]/auth/reset-password`); *Invite user*: `type=invite`. Keep
+`rt={{ .RedirectTo }}` LAST: it carries the locale, `next` and the `flow` marker (`email_confirm` /
+`verify_email`), each validated by the callback (same origin, closed list, `getSafeReturnPath`).
+*Change email address*: leave the default. The app never changes an address through Supabase (no
+`updateUser({ email })` anywhere), so this mail is never sent; a token_hash version would also land a
+person who opens the first of the two "secure email change" links without a session on a misleading
+login error. *Reauthentication* stays a `{{ .Token }}` code (no link). Leaving every default also works
+(the callback handles the PKCE `?code=` path and tells a cross-device user "confirmed — sign in here").
+
+**Order (binding):** switch to the token_hash templates only after PR #4007 is approved, merged and
+deployed AND its migration `20261204100000_confirm_my_email_token_hash_proof_v1` is applied. A token_hash
+link is verified with `verifyOtp` (GoTrue `POST /verify`), which signs the session with amr `otp` for every
+type, never `email/signup`; without that migration the signup confirmation signs the person in but does
+not record the mailbox proof.
 
 ### Step 4 — product mail (Vercel → Project → Settings → Environment Variables, Production)
 `INVITE_EMAIL_PROVIDER=resend` · `INVITE_EMAIL_API_KEY=<the same API key>` ·

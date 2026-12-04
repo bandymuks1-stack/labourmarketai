@@ -9,6 +9,7 @@ import {
   parseEmailVerification,
   parseRedirectToHint,
   parseRedirectToFlow,
+  isMailboxConfirmationType,
 } from "./email-confirm";
 
 const ORIGIN = "https://labourmarket.ai";
@@ -166,5 +167,17 @@ describe("parseRedirectToFlow (token_hash template rt)", () => {
     expect(parseRedirectToFlow(`${ORIGIN}/en/auth/reset-password`, ORIGIN)).toBeNull();
     expect(parseRedirectToFlow("not a url", ORIGIN)).toBeNull();
     expect(parseRedirectToFlow(null, ORIGIN)).toBeNull();
+  });
+});
+
+describe("isMailboxConfirmationType — which verified links confirm an address", () => {
+  it("signup and email do; every other type and no type do not", () => {
+    expect(isMailboxConfirmationType("signup")).toBe(true);
+    expect(isMailboxConfirmationType("email")).toBe(true);
+    for (const t of ["recovery", "magiclink", "invite", "email_change"] as const) {
+      expect(isMailboxConfirmationType(t)).toBe(false);
+    }
+    expect(isMailboxConfirmationType(null)).toBe(false);
+    expect(isMailboxConfirmationType(undefined)).toBe(false);
   });
 });

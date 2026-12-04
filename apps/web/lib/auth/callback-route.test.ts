@@ -771,6 +771,40 @@ describe("auth/callback route — signup confirmation records the mailbox proof"
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
+  it("token_hash type=email (e-mail OTP link) asks the same door: it confirms an address too", async () => {
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-new" } } });
+    profile(null);
+    rpcMock.mockResolvedValue({ data: { outcome: "verified" }, error: null });
+    await GET(buildRequest(`token_hash=${HASH}&type=email`), { params: Promise.resolve({ locale: "en" }) });
+    expect(rpcMock).toHaveBeenCalledTimes(1);
+    expect(rpcMock).toHaveBeenCalledWith("confirm_my_email_v1");
+  });
+
+  it("token_hash signup whose rt carries flow=email_confirm calls the door exactly once", async () => {
+    verifyOtpMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-new" } } });
+    profile(null);
+    rpcMock.mockResolvedValue({ data: { outcome: "verified" }, error: null });
+    const rt = `${ORIGIN}/en/auth/callback?flow=email_confirm`;
+    await GET(buildRequest(`token_hash=${HASH}&type=signup&rt=${encodeURIComponent(rt)}`), {
+      params: Promise.resolve({ locale: "lt" }),
+    });
+    expect(rpcMock).toHaveBeenCalledTimes(1);
+    expect(rpcMock).toHaveBeenCalledWith("confirm_my_email_v1");
+  });
+
+  it.each(["invite", "email_change"] as const)(
+    "token_hash type=%s without a proof flow records nothing",
+    async (type) => {
+      verifyOtpMock.mockResolvedValue({ error: null });
+      getUserMock.mockResolvedValue({ data: { user: { id: "u-x" } } });
+      profile("2025-01-01T00:00:00Z");
+      await GET(buildRequest(`token_hash=${HASH}&type=${type}`), { params: Promise.resolve({ locale: "en" }) });
+      expect(rpcMock).not.toHaveBeenCalled();
+    },
+  );
+
   it("a failing proof write never blocks the confirmation", async () => {
     verifyOtpMock.mockResolvedValue({ error: null });
     getUserMock.mockResolvedValue({ data: { user: { id: "u-new" } } });
@@ -905,14 +939,5 @@ describe("auth/callback route — token_hash links for every auth mail type", ()
     const rt = "https://evil.example/en/auth/callback?flow=verify_email";
     await GET(buildRequest(`token_hash=${HASH}&type=magiclink&rt=${encodeURIComponent(rt)}`), L);
     expect(rpcMock).not.toHaveBeenCalled();
-  });
-
-  it("email_change first leg opened without a session (secure email change) → no_user, honest bounce", async () => {
-    verifyOtpMock.mockResolvedValue({ error: null });
-    getUserMock.mockResolvedValue({ data: { user: null } });
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = await GET(buildRequest(`token_hash=${HASH}&type=email_change`), L);
-    expect(res.headers.get("location") ?? "").toContain("error=no_user");
-    errorSpy.mockRestore();
   });
 });

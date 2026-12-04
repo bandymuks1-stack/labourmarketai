@@ -18,6 +18,7 @@ import {
   parseRedirectToHint,
   parseRedirectToFlow,
   classifyMissingCode,
+  isMailboxConfirmationType,
 } from "@/lib/auth/email-confirm";
 import {
   VERIFY_RESULT_PARAM,
@@ -246,12 +247,15 @@ export async function GET(
       );
       verifyResult = vError ? "failed" : verifyOutcomeToParam(vData?.outcome);
       console.info("[auth/callback] email proof", { trace: traceId, result: verifyResult });
-    } else if (emailConfirmFlow || verification?.type === "signup") {
+    } else if (emailConfirmFlow || isMailboxConfirmationType(verification?.type)) {
       // SIGNUP CONFIRMATION = MAILBOX PROOF (owner decision 2026-12-01): the
       // person clicked the mailed signup link. Recorded through the SAME
       // database door, which accepts only a session whose signed `amr` says
-      // `email/signup` — never `email_confirmed_at` alone (auto-confirmed
-      // accounts carry it too). Idempotent; a failure never blocks sign-in.
+      // `email/signup` (PKCE return) or `otp` minted by the very verification
+      // that confirmed the address (token_hash link: GoTrue's POST /verify
+      // always issues `otp`; migration 20261204100000) — never
+      // `email_confirmed_at` alone (auto-confirmed accounts carry it too).
+      // Idempotent; a failure never blocks sign-in.
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const { data: sData, error: sError } = await (supabase as any).rpc("confirm_my_email_v1");

@@ -43,6 +43,15 @@ export const EMAIL_OTP_TYPES = [
 ] as const;
 export type EmailOtpType = (typeof EMAIL_OTP_TYPES)[number];
 
+/** The token_hash types whose successful verification CONFIRMS an address:
+ *  the mailed signup link (`signup`) and the e-mail OTP link (`email`).
+ *  After either, the callback asks the database door (`confirm_my_email_v1`)
+ *  to record the mailbox proof; the door itself decides from the signed
+ *  session (it records only when this verification confirmed the address). */
+export function isMailboxConfirmationType(type: EmailOtpType | null | undefined): boolean {
+  return type === "signup" || type === "email";
+}
+
 /** Marker the signup form puts on `emailRedirectTo` so the callback can tell
  *  an e-mail confirmation return from a Google return. Bounded identifier,
  *  never a secret. */
