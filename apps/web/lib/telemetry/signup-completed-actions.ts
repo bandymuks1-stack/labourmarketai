@@ -26,6 +26,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import {
+  firstTouchPredatesOnboarding,
   isWithinSignupRecordWindow,
   parseAnalyticsConsent,
   parseFirstTouchField,
@@ -37,6 +38,7 @@ export type SignupRepairResult = "done" | "retry";
 export async function repairSignupCompleted(
   consentValue: unknown,
   firstTouchValue: unknown = null,
+  firstTouchCapturedAtValue: unknown = null,
 ): Promise<SignupRepairResult> {
   // No yes: nothing is read and nothing is written.
   const consent = parseAnalyticsConsent(consentValue);
@@ -58,10 +60,13 @@ export async function repairSignupCompleted(
     if (!isWithinSignupRecordWindow(onboardedAt)) return "done";
     // The device's first-touch record is only a fallback: the recorder adds
     // it to a new row without a campaign, or to an existing canonical row
-    // that has none; a row with a campaign is never changed.
-    const outcome = await recordSignupCompleted(user, false, consent, {
-      firstTouch: parseFirstTouchField(firstTouchValue),
-    });
+    // that has none; a row with a campaign is never changed. It is sent only
+    // when the device captured it at or before this account's onboarding
+    // (Codex P2): a campaign first seen later did not bring the account.
+    const firstTouch = firstTouchPredatesOnboarding(firstTouchCapturedAtValue, onboardedAt)
+      ? parseFirstTouchField(firstTouchValue)
+      : null;
+    const outcome = await recordSignupCompleted(user, false, consent, { firstTouch });
     return outcome === "failed" ? "retry" : "done";
   } catch {
     return "retry";

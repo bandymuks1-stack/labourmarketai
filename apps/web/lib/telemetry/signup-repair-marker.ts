@@ -77,9 +77,16 @@ export async function signupRepairKey(): Promise<string | null> {
  *  the onboarding wizard calls it right before it submits, so the repair is
  *  asked at the next authenticated surface whatever the onboarding write's
  *  outcome was (it cannot reach the browser through the redirect). */
-export async function markSignupRepairPending(): Promise<void> {
-  if (typeof window === "undefined" || !hasAnalyticsConsent()) return;
-  writeSignupRepairMarker(await signupRepairKey(), SIGNUP_REPAIR_PENDING);
+export async function markSignupRepairPending(
+  deps: { readKey?: () => Promise<string | null>; consent?: () => boolean } = {},
+): Promise<void> {
+  const consent = deps.consent ?? hasAnalyticsConsent;
+  if (typeof window === "undefined" || !consent()) return;
+  const key = await (deps.readKey ?? signupRepairKey)();
+  // Re-checked AFTER the lookup (Codex P3): a refusal given while the key was
+  // being read wins, and no analytics item is written.
+  if (!consent()) return;
+  writeSignupRepairMarker(key, SIGNUP_REPAIR_PENDING);
 }
 
 /** What {@link submitOnboardingWithSignupConsent} needs; injected so the

@@ -133,6 +133,25 @@ export function isWithinSignupRecordWindow(
   return age >= -60_000 && age <= SIGNUP_RECORD_WINDOW_DAYS * 86_400_000;
 }
 
+/** Pure (Codex P2): may the later-visit repair credit this device's
+ *  first-touch campaign? Only when the device captured it AT OR BEFORE the
+ *  account's onboarding completed: a campaign first seen afterwards (an
+ *  organic sign-up, then a paid ad clicked on another device or after the
+ *  storage was cleared) did not bring the account. A missing or unreadable
+ *  capture time (a record stored before capture times existed) is never
+ *  credited. */
+export function firstTouchPredatesOnboarding(
+  capturedAt: unknown,
+  onboardedAt: string | null | undefined,
+): boolean {
+  if (typeof capturedAt !== "string" || capturedAt.length === 0 || capturedAt.length > 64) return false;
+  if (!onboardedAt) return false;
+  const captured = Date.parse(capturedAt);
+  const onboarded = Date.parse(onboardedAt);
+  if (!Number.isFinite(captured) || !Number.isFinite(onboarded)) return false;
+  return captured <= onboarded;
+}
+
 /** The recorder's closed-set answers that are FINAL (lib/telemetry/actions.ts
  *  turns them into `signup_completed_<answer>`), and the trigger's one
  *  explicit refusal (P0001 `signup_completed_refused`). A whole token only:

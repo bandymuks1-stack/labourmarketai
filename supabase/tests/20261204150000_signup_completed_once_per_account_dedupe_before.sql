@@ -48,7 +48,9 @@ end $$;
 -- THE ROLLBACK's first step (R0 of the rollback file, the same statement):
 -- while the guard stands, the recorder's rows join the cutover row's trusted
 -- list, so the cutover row is kept. Its cutover_at (the stack's apply) is
--- remembered for D6.
+-- remembered for D6. Taken under the rollback's first statement, the same
+-- SHARE ROW EXCLUSIVE write lock (Codex P2), held to the end of this file.
+lock table public.pilot_events in share row exclusive mode;
 update public.signup_completed_cutover c
    set recorder_row_ids = array(
          select distinct x.id

@@ -14,6 +14,7 @@ import {
   SIGNUP_COMPLETED_SOURCE,
   SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS,
   SIGNUP_RECORD_WINDOW_DAYS,
+  firstTouchPredatesOnboarding,
   isRetryableSignupCompletedFailure,
   isWithinSignupRecordWindow,
   parseAnalyticsConsent,
@@ -24,6 +25,7 @@ import {
 import {
   SIGNUP_REPAIR_PENDING,
   isSignupRepairSettled,
+  markSignupRepairPending,
   submitOnboardingWithSignupConsent,
 } from "./signup-repair-marker";
 
@@ -44,7 +46,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("./server-funnel", () => ({
-  recordServerFunnelEvent: () => repairIo.recorder!(),
+  recordServerFunnelEvent: (...args: unknown[]) => (repairIo.recorder as (...a: unknown[]) => Promise<unknown>)(...args),
 }));
 
 const WEB = resolve(__dirname, "..", "..");
@@ -289,15 +291,17 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
     expect(noYes).toBeGreaterThan(0);
     expect(repair.indexOf("createClient()")).toBeGreaterThan(noYes);
     expect(repair).toContain("isWithinSignupRecordWindow(onboardedAt)");
-    expect(repair).toContain("recordSignupCompleted(user, false, consent, {");
-    expect(repair).toContain("firstTouch: parseFirstTouchField(firstTouchValue)");
+    expect(repair).toMatch(
+      /const firstTouch = firstTouchPredatesOnboarding\(firstTouchCapturedAtValue, onboardedAt\)\s+\? parseFirstTouchField\(firstTouchValue\)\s+: null;/,
+    );
+    expect(repair).toContain("recordSignupCompleted(user, false, consent, { firstTouch })");
     expect(repair).not.toMatch(/\.from\("pilot_events"\)/);
   });
   const marker = read(join(WEB, "lib", "telemetry", "signup-repair-marker.ts"));
   const onboardingAction = read(join(WEB, "lib", "auth", "actions.ts"));
   it("is asked only after an explicit yes, once per ACCOUNT on a device (Codex P2)", () => {
     const yes = beacon.indexOf("if (!hasAnalyticsConsent()) return;");
-    const call = beacon.indexOf('repairSignupCompleted("granted", getFirstTouchAttribution())');
+    const call = beacon.indexOf('repairSignupCompleted("granted", getFirstTouchAttribution(), getFirstTouchCapturedAt())');
     expect(yes).toBeGreaterThan(0);
     expect(call).toBeGreaterThan(yes);
     // The marker is per account (hashed id, never the id itself) and an
@@ -328,7 +332,13 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
     const pending = fn.indexOf('if (steps.readChoice() === "granted") await steps.markPending();');
     expect(pending).toBeGreaterThan(0);
     expect(pending).toBeLessThan(fn.indexOf("await steps.submit(form);"));
-    expect(marker).toMatch(/export async function markSignupRepairPending\(\): Promise<void> \{\s+if \(typeof window === "undefined" \|\| !hasAnalyticsConsent\(\)\) return;\s+writeSignupRepairMarker\(await signupRepairKey\(\), SIGNUP_REPAIR_PENDING\);/);
+    // Consent re-checked AFTER the key lookup, right before the write (Codex P3).
+    const mark = marker.slice(marker.indexOf("export async function markSignupRepairPending"));
+    const lookup = mark.indexOf("await (deps.readKey ?? signupRepairKey)()");
+    const recheck = mark.indexOf("if (!consent()) return;", lookup);
+    expect(lookup).toBeGreaterThan(0);
+    expect(recheck).toBeGreaterThan(lookup);
+    expect(recheck).toBeLessThan(mark.indexOf("writeSignupRepairMarker(key, SIGNUP_REPAIR_PENDING);"));
     expect(onboardingAction).toContain("const signupOutcome = await recordSignupCompleted(");
     expect(onboardingAction).toMatch(/if \(signupOutcome === "failed"\) \{\s+console\.warn\(/);
   });
@@ -605,6 +615,26 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     const block = rb.slice(keep, rb.indexOf("$keep_recorder_rows$;", keep));
     expect(block).toMatch(/if v_kept = 0 then\s+[\s\S]*delete from public\.signup_completed_cutover where singleton;[\s\S]*raise exception[\s\S]*drop table public\.signup_completed_cutover;/);
     expect(rb).toContain("drop function if exists public.signup_completed_cutover_v1();");
+  });
+  it("the rollback takes the write lock first, before the id snapshot, held through DROP TRIGGER (Codex P2)", () => {
+    const body = read(ROLLBACK).replace(/^\s*--.*$/gm, "");
+    const TIMEOUT = "set local lock_timeout = '10s';";
+    const LOCK = "lock table public.pilot_events in share row exclusive mode;";
+    const begin = body.search(/^\s*begin\s*;/m);
+    expect(begin).toBeGreaterThanOrEqual(0);
+    // The first statements after BEGIN: the timeout, then the lock.
+    const afterBegin = body.slice(begin).replace(/^\s*begin\s*;\s*/, "");
+    expect(afterBegin.startsWith(TIMEOUT)).toBe(true);
+    expect(afterBegin.slice(TIMEOUT.length).trimStart().startsWith(LOCK)).toBe(true);
+    const lock = body.indexOf(LOCK);
+    expect(lock).toBeLessThan(body.indexOf("do $keep_recorder_rows$"));
+    expect(lock).toBeLessThan(body.indexOf("drop trigger if exists trg_pilot_events_signup_completed"));
+    // ONE transaction (the lock lives to COMMIT, after DROP TRIGGER).
+    expect(body.match(/^\s*begin\s*;/gim)?.length).toBe(1);
+    expect(body.match(/^\s*commit\s*;/gim)?.length).toBe(1);
+    expect(body.search(/^\s*commit\s*;/im)).toBeGreaterThan(
+      body.indexOf("drop trigger if exists trg_pilot_events_signup_completed"),
+    );
   });
   it("the recorder's mark is stamped by the trigger, never taken from a caller (Codex P2)", () => {
     expect(guard).toContain("new.metadata := coalesce(new.metadata, '{}'::jsonb) || jsonb_build_object('recorder', 'v1');");
@@ -903,5 +933,82 @@ describe("the onboarding submit reads the analytics choice AFTER every await (Co
     const { steps, log } = makeSteps(["maybe"]);
     await submitOnboardingWithSignupConsent(new FormData(), { ...steps, before: undefined });
     expect(log).toEqual(["read:maybe", "read:maybe", "submit:none:null"]);
+  });
+});
+
+describe("the later-visit repair credits only a campaign captured before onboarding (Codex P2)", () => {
+  const onboarded = () => new Date(Date.now() - 5 * 86_400_000).toISOString();
+  it("firstTouchPredatesOnboarding: at or before onboarding only; unknown is never credited", () => {
+    const at = "2026-12-01T10:00:00.000Z";
+    expect(firstTouchPredatesOnboarding("2026-12-01T09:00:00.000Z", at)).toBe(true);
+    expect(firstTouchPredatesOnboarding(at, at)).toBe(true);
+    expect(firstTouchPredatesOnboarding("2026-12-01T10:00:00.001Z", at)).toBe(false);
+    for (const bad of [null, undefined, "", "soon", 1733047200000, {}, "x".repeat(65)]) {
+      expect(firstTouchPredatesOnboarding(bad, at)).toBe(false);
+    }
+    expect(firstTouchPredatesOnboarding("2026-12-01T09:00:00.000Z", null)).toBe(false);
+  });
+  it("organic completion, then a paid campaign on another device: no campaign is credited", async () => {
+    const { repairSignupCompleted } = await import("./signup-completed-actions");
+    repairIo.onboardedAt = onboarded();
+    const recorder = vi.fn().mockResolvedValue(ok);
+    repairIo.recorder = recorder;
+    // The other device first saw the paid campaign AFTER the onboarding.
+    const capturedAfter = new Date(Date.now() - 86_400_000).toISOString();
+    await expect(
+      repairSignupCompleted("granted", { utm_source: "fb", utm_campaign: "paid-w2" }, capturedAfter),
+    ).resolves.toBe("done");
+    expect(recorder).toHaveBeenCalledTimes(1);
+    const meta = recorder.mock.calls[0]![1] as Record<string, unknown>;
+    expect(meta).not.toHaveProperty("firstTouchFallback");
+    // No capture time (a record from before capture times): no campaign either.
+    const legacy = vi.fn().mockResolvedValue(ok);
+    repairIo.recorder = legacy;
+    await repairSignupCompleted("granted", { utm_campaign: "paid-w2" });
+    expect(legacy.mock.calls[0]![1]).not.toHaveProperty("firstTouchFallback");
+  });
+  it("a campaign captured before the onboarding is still the fallback", async () => {
+    const { repairSignupCompleted } = await import("./signup-completed-actions");
+    repairIo.onboardedAt = onboarded();
+    const recorder = vi.fn().mockResolvedValue(ok);
+    repairIo.recorder = recorder;
+    const capturedBefore = new Date(Date.now() - 6 * 86_400_000).toISOString();
+    await repairSignupCompleted("granted", { utm_campaign: "welder-w1" }, capturedBefore);
+    expect(recorder.mock.calls[0]![1]).toMatchObject({ firstTouchFallback: { utm_campaign: "welder-w1" } });
+  });
+});
+
+describe("the pending marker re-checks consent right before it is written (Codex P3)", () => {
+  const install = () => {
+    const map = new Map<string, string>();
+    (globalThis as { window?: unknown }).window = {
+      localStorage: { setItem: (k: string, v: string) => void map.set(k, v), getItem: (k: string) => map.get(k) ?? null },
+    };
+    return map;
+  };
+  it("a refusal given during the key lookup writes nothing", async () => {
+    const map = install();
+    try {
+      let yes = true;
+      await markSignupRepairPending({
+        consent: () => yes,
+        readKey: async () => {
+          yes = false; // withdrawn while the session was read
+          return "lm.funnel.signup_repair.abc";
+        },
+      });
+      expect(map.size).toBe(0);
+    } finally {
+      delete (globalThis as { window?: unknown }).window;
+    }
+  });
+  it("a yes that holds writes the pending marker", async () => {
+    const map = install();
+    try {
+      await markSignupRepairPending({ consent: () => true, readKey: async () => "lm.funnel.signup_repair.abc" });
+      expect(map.get("lm.funnel.signup_repair.abc")).toBe(SIGNUP_REPAIR_PENDING);
+    } finally {
+      delete (globalThis as { window?: unknown }).window;
+    }
   });
 });

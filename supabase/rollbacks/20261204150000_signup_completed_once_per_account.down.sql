@@ -32,6 +32,16 @@
 
 begin;
 
+-- THE WRITE LOCK FIRST (Codex P2): the same brief SHARE ROW EXCLUSIVE lock the
+-- migration takes, as the first statement, BEFORE R0 snapshots the recorder's
+-- ids, held (one transaction) through DROP TRIGGER. Without it a recorder
+-- insert committing between the snapshot and the drop would be a genuine
+-- 'server:signup' row missing from recorder_row_ids, and a re-apply would
+-- relabel it untrusted. If the lock is not granted within lock_timeout the
+-- rollback aborts with nothing changed; run it again.
+set local lock_timeout = '10s';
+lock table public.pilot_events in share row exclusive mode;
+
 -- R0. The recorder's rows, by id, before the guard goes (see above).
 do $keep_recorder_rows$
 declare v_kept int;

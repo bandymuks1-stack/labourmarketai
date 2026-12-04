@@ -11,7 +11,7 @@ import {
 } from "@/lib/consent/analytics-consent";
 import { clearAccountCampaign } from "@/lib/consent/account-campaign";
 import { repairSignupCompleted } from "@/lib/telemetry/signup-completed-actions";
-import { getFirstTouchAttribution } from "@/lib/telemetry/attribution";
+import { getFirstTouchAttribution, getFirstTouchCapturedAt } from "@/lib/telemetry/attribution";
 import {
   LEGACY_SIGNUP_REPAIR_KEY,
   SIGNUP_REPAIR_SETTLED,
@@ -41,7 +41,9 @@ async function repairSignupOncePerAccount(): Promise<void> {
   if (!hasAnalyticsConsent()) return;
   let result: Awaited<ReturnType<typeof repairSignupCompleted>>;
   try {
-    result = await repairSignupCompleted("granted", getFirstTouchAttribution());
+    // The campaign rides with its capture time: the server credits it only
+    // when it was captured at or before this account's onboarding (Codex P2).
+    result = await repairSignupCompleted("granted", getFirstTouchAttribution(), getFirstTouchCapturedAt());
   } catch {
     return;
   }

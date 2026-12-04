@@ -9,7 +9,8 @@
  * (`lib/telemetry/actions.ts`), which caps every scalar at 200 chars.
  *
  * Privacy / safety contract:
- *   - First-touch is stored ONCE in `localStorage` (`lm.attr.first`) and is
+ *   - First-touch is stored ONCE in `localStorage` (`lm.attr.first`), with
+ *     its capture time (`captured_at`, never sent as campaign metadata), and is
  *     NEVER overwritten by a later visit — the original source wins.
  *   - Only the five `utm_*` params, the referrer HOST (not the full URL),
  *     and the landing PATH (not its query string) are kept.
@@ -87,19 +88,31 @@ function referrerHost(): string | undefined {
   }
 }
 
-function readStore(): FirstTouchAttribution | null {
+/** The stored record's capture time (Codex P2): kept beside the campaign in
+ *  the same item, never sent as campaign metadata. */
+const CAPTURED_AT_KEY = "captured_at";
+
+function readStoreRaw(): Record<string, unknown> | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(STORE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as FirstTouchAttribution;
+      return parsed as Record<string, unknown>;
     }
   } catch {
     /* localStorage / JSON unavailable — treat as no first-touch */
   }
   return null;
+}
+
+function readStore(): FirstTouchAttribution | null {
+  const stored = readStoreRaw();
+  if (!stored) return null;
+  const record = { ...stored };
+  delete record[CAPTURED_AT_KEY];
+  return record as FirstTouchAttribution;
 }
 
 /**
@@ -141,7 +154,10 @@ export function captureFirstTouchAttribution(): FirstTouchAttribution | null {
   if (!hasSignal) return null;
 
   try {
-    window.localStorage.setItem(STORE_KEY, JSON.stringify(record));
+    window.localStorage.setItem(
+      STORE_KEY,
+      JSON.stringify({ ...record, [CAPTURED_AT_KEY]: new Date().toISOString() }),
+    );
   } catch {
     /* storage full / blocked — attribution is best-effort */
   }
@@ -153,4 +169,16 @@ export function captureFirstTouchAttribution(): FirstTouchAttribution | null {
 export function getFirstTouchAttribution(): FirstTouchAttribution {
   if (!hasAnalyticsConsent()) return {};
   return readStore() ?? {};
+}
+
+/** When this device captured its first-touch record (ISO), or null: no
+ *  consent, no record, or a record stored before capture times existed. The
+ *  later-visit `signup_completed` repair sends it so the server credits the
+ *  campaign only when it was captured at or before the account's onboarding
+ *  (Codex P2; lib/telemetry/signup-completed-actions.ts). */
+export function getFirstTouchCapturedAt(): string | null {
+  if (!hasAnalyticsConsent()) return null;
+  const at = readStoreRaw()?.[CAPTURED_AT_KEY];
+  if (typeof at !== "string" || !Number.isFinite(Date.parse(at))) return null;
+  return at;
 }

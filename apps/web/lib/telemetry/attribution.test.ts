@@ -8,6 +8,7 @@ vi.mock("@/lib/consent/analytics-consent", () => ({ hasAnalyticsConsent: () => t
 import {
   captureFirstTouchAttribution,
   getFirstTouchAttribution,
+  getFirstTouchCapturedAt,
 } from "@/lib/telemetry/attribution";
 
 /**
@@ -151,5 +152,35 @@ describe("the merge contract the emitting surfaces rely on", () => {
     };
     expect(merged.landing_path).toBe("/explicit");
     expect(merged.utm_campaign).toBe("stored");
+  });
+});
+
+describe("the capture time rides beside the campaign, never in it (Codex P2)", () => {
+  it("a new capture stores captured_at; conversion metadata never carries it", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T10:00:00.000Z"));
+    try {
+      const store = memoryStore();
+      installWindow(store, "?utm_source=fb&utm_campaign=w1");
+      expect(captureFirstTouchAttribution()).toEqual({
+        utm_source: "fb",
+        utm_campaign: "w1",
+        landing_path: "/lt/jobs/abc",
+      });
+      expect(JSON.parse(store.map.get(KEY)!).captured_at).toBe("2026-12-01T10:00:00.000Z");
+      expect(getFirstTouchAttribution()).not.toHaveProperty("captured_at");
+      expect(captureFirstTouchAttribution()).not.toHaveProperty("captured_at");
+      expect(getFirstTouchCapturedAt()).toBe("2026-12-01T10:00:00.000Z");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("a record stored before capture times existed, or a broken one, has none", () => {
+    installWindow(memoryStore({ [KEY]: JSON.stringify({ utm_campaign: "old" }) }));
+    expect(getFirstTouchCapturedAt()).toBeNull();
+    installWindow(memoryStore({ [KEY]: JSON.stringify({ utm_campaign: "x", captured_at: "not a date" }) }));
+    expect(getFirstTouchCapturedAt()).toBeNull();
+    installWindow(memoryStore());
+    expect(getFirstTouchCapturedAt()).toBeNull();
   });
 });
