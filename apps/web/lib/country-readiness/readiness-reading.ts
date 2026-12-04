@@ -23,7 +23,12 @@
  *      showing "most of it" would hide which part was made up. The source a
  *      step displays is resolved FROM THE MATRIX, never from model text, and
  *      the "needs a legal check" flag is the matrix's own (the model may add
- *      it, never remove it).
+ *      it, never remove it). A cited row is not enough on its own: a step may
+ *      not bring a number (a date, a deadline, a count of days, an amount)
+ *      that its cited row does not hold, nor the summary or a limitation one
+ *      that no sent row holds (`introducesNumbers`). A number is the one kind
+ *      of invented detail a deterministic check can see; one voids the
+ *      reading like an invented ref.
  *
  * Pure. No IO, no env, no AI import — the server action owns the call.
  */
@@ -112,6 +117,24 @@ interface ReadingEnvelope {
   };
 }
 
+/** Digit runs, leading zeros dropped, so "01" and "1" are the same number. */
+function digitRuns(text: string): string[] {
+  return (text.match(/\d+/g) ?? []).map((d) => d.replace(/^0+(?=\d)/, ""));
+}
+
+/**
+ * True when `text` carries a number that `grounding` does not. Compared as
+ * digit runs: "183 days", "2026-01-01" and "€1,500" must each appear in the
+ * grounding as the same runs ("1 500" and "1,500" agree; "1500" does not, and
+ * then the matrix is shown alone). A leading list number ("1. ", "2) ") is
+ * not a claim. Numbers written out as words are not seen by this check.
+ */
+export function introducesNumbers(text: string, grounding: readonly string[]): boolean {
+  const known = new Set(grounding.flatMap(digitRuns));
+  const claim = text.replace(/^\s*\d+[.)]\s+/, "");
+  return digitRuns(claim).some((d) => !known.has(d));
+}
+
 /**
  * Accept a schema-valid envelope only if every citation names a row that was
  * sent. The run-core has already validated the SHAPE against the agent's
@@ -151,9 +174,27 @@ export function acceptCountryReading(
     return { ok: false, reason: "unsourced" };
   }
 
+  // What a row says, as the model received it: its key, source and statement.
+  const rowText = new Map(
+    payload.sourceRecords.map((r) => [r.ref, [r.ref, r.source, r.statement]] as const),
+  );
+  const allRowText = [...rowText.values()].flat();
+  const limitations = data.limitations.filter(
+    (l): l is string => typeof l === "string" && l.trim() !== "",
+  );
+  if (
+    introducesNumbers(data.summary, allRowText) ||
+    limitations.some((l) => introducesNumbers(l, allRowText))
+  ) {
+    return { ok: false, reason: "unsourced" };
+  }
+
   const steps: CountryReadingStep[] = [];
   for (const s of data.steps) {
     if (!known(s?.ref) || typeof s.step !== "string" || s.step.trim() === "") {
+      return { ok: false, reason: "unsourced" };
+    }
+    if (introducesNumbers(s.step, rowText.get(s.ref) ?? [])) {
       return { ok: false, reason: "unsourced" };
     }
     const row = rows.get(s.ref)!;
@@ -175,9 +216,7 @@ export function acceptCountryReading(
       summary: data.summary,
       steps,
       needsLegalCheck: matrixSaysCheck || data.needs_legal_review === true,
-      limitations: data.limitations.filter(
-        (l): l is string => typeof l === "string" && l.trim() !== "",
-      ),
+      limitations,
     },
   };
 }

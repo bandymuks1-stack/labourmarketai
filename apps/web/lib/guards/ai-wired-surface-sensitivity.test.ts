@@ -361,9 +361,34 @@ describe("the classes the gate names have not moved", () => {
       (a) => AGENT_TASK_TYPES[a] === "derive_workforce_requirements",
     );
     expect(agents).toEqual(["country_readiness"]);
-    // And that agent has exactly one call site, labelled as the matrix.
+    // And that agent has exactly ONE call site in all product code, labelled
+    // as the matrix: a second `runAiAgent("country_readiness"` anywhere (with
+    // another payload) would ride the same grant.
+    const callSites: string[] = [];
+    // A product file that names the task itself may only be a runtime
+    // definition (lib/ai/runtime) or the planning zone's routing AUDIT, which
+    // resolves a route and sends nothing.
+    const namesTask: string[] = [];
+    for (const dir of ["lib", "app", "components"]) {
+      for (const abs of walk(join(APP_ROOT, dir))) {
+        const r = rel(abs);
+        if (isTest(r)) continue;
+        const text = readFileSync(abs, "utf8");
+        for (const k of wiredKeysIn(text)) if (k === "country_readiness") callSites.push(r);
+        if (!r.startsWith("lib/ai/runtime/") && /"derive_workforce_requirements"/.test(text)) {
+          namesTask.push(r);
+        }
+      }
+    }
+    expect(callSites).toEqual(["lib/country-readiness/readiness-reading-actions.ts"]);
+    expect(namesTask).toEqual(["lib/workforce/planning-zone-view.ts"]);
+    const planning = readFileSync(join(APP_ROOT, "lib/workforce/planning-zone-view.ts"), "utf8");
+    expect(wiredKeysIn(planning)).toEqual([]);
+    expect(
+      [...planning.matchAll(/"derive_workforce_requirements"/g)].length,
+    ).toBe([...planning.matchAll(/resolveTaskRoute\("derive_workforce_requirements"/g)].length);
     const src = readFileSync(
-      join(process.cwd(), "lib/country-readiness/readiness-reading-actions.ts"),
+      join(APP_ROOT, "lib/country-readiness/readiness-reading-actions.ts"),
       "utf8",
     );
     expect(src).toMatch(/runAiAgent\(\s*"country_readiness"/);

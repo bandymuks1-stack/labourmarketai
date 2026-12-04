@@ -4,6 +4,7 @@ import { countryReadinessInputSchema } from "@/lib/ai/registry/agents/country-re
 import { getRequirements, READINESS_COUNTRIES, READINESS_SCOPES } from "./index";
 import {
   acceptCountryReading,
+  introducesNumbers,
   buildCountryReadingPayload,
   type CountryReadingPayload,
 } from "./readiness-reading";
@@ -143,5 +144,71 @@ describe("what is shown: every citation names a row that was sent", () => {
       ok: false,
       reason: "malformed",
     });
+  });
+});
+
+describe("what is shown: no number the cited rows do not hold", () => {
+  // A payload whose statements carry numbers, as real matrix statements can.
+  function numbered(): CountryReadingPayload {
+    const p = payload();
+    return {
+      ...p,
+      sourceRecords: p.sourceRecords.map((r, i) =>
+        i === 0 ? { ...r, statement: "Notify before work starts; keep records for 2 years (€1,500 fine)." } : r,
+      ),
+    };
+  }
+
+  it("a step may repeat its own row's numbers, in another format, and keep a list number", () => {
+    const p = numbered();
+    const first = p.sourceRecords[0].ref;
+    const env = envelopeFor(p);
+    env.data.steps = [{ ref: first, step: "1. Keep the records for 2 years; a missing one can cost 1 500 €." }];
+    expect(acceptCountryReading(env, p).ok).toBe(true);
+  });
+
+  it("a step that adds a date, a deadline or an amount its row does not hold voids the reading", () => {
+    const p = numbered();
+    const first = p.sourceRecords[0].ref;
+    for (const step of [
+      "Notify at least 5 days before work starts.",
+      "From 2026-01-01 the notification is mandatory.",
+      "Keep the records for 2 years; the fine is up to €20,000.",
+    ]) {
+      const env = envelopeFor(p);
+      env.data.steps = [{ ref: first, step }];
+      expect(acceptCountryReading(env, p), step).toEqual({ ok: false, reason: "unsourced" });
+    }
+  });
+
+  it("a number from ANOTHER row is not grounding for this step", () => {
+    const p = numbered();
+    const second = p.sourceRecords[1]?.ref;
+    expect(second, "fixture: NL worker_posted has two rows").toBeDefined();
+    const env = envelopeFor(p);
+    env.data.steps = [{ ref: second!, step: "Keep this for 2 years." }];
+    expect(acceptCountryReading(env, p)).toEqual({ ok: false, reason: "unsourced" });
+  });
+
+  it("the summary and a limitation may use any sent row's numbers, and no other", () => {
+    const p = numbered();
+    expect(acceptCountryReading(envelopeFor(p, { summary: "Records stay for 2 years." }), p).ok).toBe(true);
+    expect(acceptCountryReading(envelopeFor(p, { summary: "Allow 14 days." }), p)).toEqual({
+      ok: false,
+      reason: "unsourced",
+    });
+    expect(
+      acceptCountryReading(envelopeFor(p, { limitations: ["Rules changed in 2025."] }), p),
+    ).toEqual({ ok: false, reason: "unsourced" });
+  });
+});
+
+describe("introducesNumbers", () => {
+  it("compares digit runs, ignores leading zeros and a list number", () => {
+    expect(introducesNumbers("Within 8 days", ["8 dienos"])).toBe(false);
+    expect(introducesNumbers("On 01.05", ["1 May (5)"])).toBe(false);
+    expect(introducesNumbers("2) Ask for the A1", ["a1_certificate"])).toBe(false);
+    expect(introducesNumbers("Within 9 days", ["8 dienos"])).toBe(true);
+    expect(introducesNumbers("No numbers here", [])).toBe(false);
   });
 });
