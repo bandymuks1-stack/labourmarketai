@@ -186,17 +186,23 @@ const JOIN_REQUEST_COUNT_COLUMNS = "id, education_cohort_members(status)";
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function readCohorts(supabase: SupabaseClient, programIds: readonly string[], narrowColumns?: string): Promise<any> {
-  const query = (columns: string) =>
+  const query = (columns: string, limit = COHORTS_READ_LIMIT) =>
     asAny(supabase)
       .from("education_cohorts")
       .select(columns)
       .in("program_id", programIds)
       .is("archived_at", null)
       .order("created_at", { ascending: true })
-      .limit(COHORTS_READ_LIMIT);
+      .limit(limit);
   // A caller that needs only some columns (the brief's count) asks for those
-  // and nothing else: same rows, same order, same limit.
-  if (narrowColumns) return query(narrowColumns);
+  // and nothing else: same rows, same order. It reads ONE row past each bound
+  // (groups, and each group's membership rows), so a read that came back with
+  // more than the bound is known to be cut, and one exactly at it is complete.
+  if (narrowColumns) {
+    return query(narrowColumns, COHORTS_READ_LIMIT + 1).limit(MEMBERSHIP_ROWS_CAP + 1, {
+      referencedTable: "education_cohort_members",
+    });
+  }
   const full = await query(`${COHORT_COLUMNS}, ${JOIN_COLUMNS}`);
   if (!full.error || full.error.code !== "42703") return full;
   return query(`${COHORT_COLUMNS}, education_cohort_members(profile_id, status)`);
@@ -211,15 +217,20 @@ const COHORTS_READ_LIMIT = 300;
  * shape for the programmes section and for the brief's request count, so the
  * count never covers programmes the page does not show (or the reverse).
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function readActivePrograms(supabase: SupabaseClient, organizationId: string, columns: string): Promise<any> {
+function readActivePrograms(
+  supabase: SupabaseClient,
+  organizationId: string,
+  columns: string,
+  limit: number = PROGRAMS_READ_LIMIT,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+): Promise<any> {
   return asAny(supabase)
     .from("education_programs")
     .select(columns)
     .eq("organization_id", organizationId)
     .is("archived_at", null)
     .order("created_at", { ascending: true })
-    .limit(PROGRAMS_READ_LIMIT);
+    .limit(limit);
 }
 
 export async function readInstitutionPrograms(organizationId: string): Promise<InstitutionProgramsRead> {
@@ -439,18 +450,19 @@ export async function readOpenCohortJoinRequests(organizationId: string): Promis
   try {
     const supabase = await createClient();
     const [programsRes, deciderRes] = await Promise.all([
-      readActivePrograms(supabase, organizationId, "id"),
+      // One row past the bound: exactly 100 programmes is a complete read.
+      readActivePrograms(supabase, organizationId, "id", PROGRAMS_READ_LIMIT + 1),
       asAny(supabase).rpc("is_education_cohort_internal_decider_v1", { p_org: organizationId }),
     ]);
     if (programsRes.error || deciderRes.error || deciderRes.data !== true) return null;
     const programIds = ((programsRes.data ?? []) as Array<{ id: string }>).map((p) => String(p.id));
-    if (programIds.length >= PROGRAMS_READ_LIMIT) return null;
+    if (programIds.length > PROGRAMS_READ_LIMIT) return null;
     if (programIds.length === 0) return { count: 0, cohortId: null };
-    // The page's own cohort read: same order, same limit, same fallback.
+    // The page's own cohort read: same order, one row past its bound.
     const cohortsRes = await readCohorts(supabase, programIds, JOIN_REQUEST_COUNT_COLUMNS);
     if (cohortsRes.error) return null;
     const cohorts = (cohortsRes.data ?? []) as Array<Record<string, unknown>>;
-    if (cohorts.length >= COHORTS_READ_LIMIT) return null;
+    if (cohorts.length > COHORTS_READ_LIMIT) return null;
     if (membershipReadMayBeCut(cohorts)) return null;
     return summarizeJoinRequests(cohorts);
   } catch {
@@ -459,14 +471,16 @@ export async function readOpenCohortJoinRequests(organizationId: string): Promis
 }
 
 /**
- * The API caps one response at 1,000 rows (PostgREST max-rows). A group whose
- * embedded membership list reached that size may have been cut short, so a
- * count over it would be a partial number shown as exact: unknown instead.
+ * The bound on one group's membership rows in the brief's count. The count
+ * asks for one row more (`readCohorts`), so a group that came back with MORE
+ * than the bound may have been cut short and a count over it would be a
+ * partial number shown as exact: unknown instead. A group with exactly the
+ * bound is complete.
  */
 const MEMBERSHIP_ROWS_CAP = 1000;
 export function membershipReadMayBeCut(cohorts: ReadonlyArray<Record<string, unknown>>): boolean {
   return cohorts.some(
-    (c) => Array.isArray(c.education_cohort_members) && c.education_cohort_members.length >= MEMBERSHIP_ROWS_CAP,
+    (c) => Array.isArray(c.education_cohort_members) && c.education_cohort_members.length > MEMBERSHIP_ROWS_CAP,
   );
 }
 

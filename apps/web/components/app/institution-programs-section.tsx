@@ -119,6 +119,11 @@ export async function InstitutionProgramsSection({
             })()}
             {read.programs.length === 0 ? (
               <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-empty">{t("empty")}</p>
+            ) : pendingOnly && !read.membersVisible ? (
+              // `?pending=1` for someone who cannot read the queue (not the
+              // institution's own decider): the existing access state, never
+              // "nothing is waiting" — the requests are not known (decision 0022).
+              <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-pending-not-for-role">{t("membersNotForRole")}</p>
             ) : shown.length === 0 ? (
               // `?pending=1` once every request was answered: said, not widened into the whole list.
               <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-no-pending">{t("noPendingRequests")}</p>
@@ -241,6 +246,12 @@ export async function InstitutionProgramsSection({
                                     </li>
                                   ))}
                                 </ul>
+                              ) : read.membersVisible ? (
+                                // A saved link to this group after its last request was
+                                // answered lands on this line, not on an empty wrapper.
+                                <p className="text-meta text-text-muted" data-testid={`cohort-join-requests-none-${c.id}`}>
+                                  {t("noPendingRequests")}
+                                </p>
                               ) : null}
                               </div>
                               {read.membersVisible && c.joinRequestsOpen !== null ? (

@@ -251,8 +251,3 @@ export function workspaceGovernsOrganization(
   const target = ctx.workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === wanted);
   return authorityForWorkspace(target).canOpen;
 }
-
-/** Any organization in the person's own list that opens the company space (not only the active one). */
-export function anyWorkspaceOpensCompanySpace(ctx: Pick<ActiveWorkspaceLike, "workspaces">): boolean {
-  return ctx.workspaces.some((w) => authorityForWorkspace(w).canOpen);
-}

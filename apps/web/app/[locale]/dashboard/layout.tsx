@@ -29,10 +29,7 @@ import {
 import { readAdminUiHidden } from "@/lib/auth/admin-ui-pref";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
-import {
-  anyWorkspaceOpensCompanySpace,
-  workspaceOpensCompanySpace,
-} from "@/lib/company/organization-authority";
+import { workspaceOpensCompanySpace } from "@/lib/company/organization-authority";
 import { isHistoryGrantPath } from "@/lib/organization-evidence/history-grant-paths";
 import { hasLiveHistoryReadGrant } from "@/lib/organization-evidence/history-read-access";
 import type { SwitchableOrganization } from "@/lib/company/organization-switch";
@@ -229,11 +226,13 @@ export default async function DashboardLayout({
   // holds its governance membership but no `profile_roles.company`, and while
   // another workspace is active this frame used to refuse before the page's
   // workspace gate could offer the switch. This frame cannot see the query, so
-  // it lets the education path through for a person who governs SOME
-  // organization; the page admits only when `?org=` names one they govern
-  // (`workspaceGovernsOrganization`) and otherwise refuses exactly as before.
-  const educationOrgLinkPage =
-    companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH && anyWorkspaceOpensCompanySpace(workspace);
+  // it lets the education path through and leaves the decision to the page:
+  // the page admits only when `?org=` names an organization the person governs
+  // (`workspaceGovernsOrganization`), says a `?org=` institution that is no
+  // longer theirs is unavailable (a revoked only membership governs nothing,
+  // so this frame must not redirect first), and otherwise runs
+  // `requireRoleOrRedirect`, refusing exactly as before.
+  const educationOrgLinkPage = companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH;
   if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage && !educationOrgLinkPage) {
     redirect(refusalDestination(locale, requirement));
   }
