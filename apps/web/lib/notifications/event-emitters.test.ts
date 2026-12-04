@@ -56,6 +56,15 @@ function fakeAdmin() {
               error: state.insertErrorCode ? { code: state.insertErrorCode } : null,
             };
           },
+          // The emit's ON CONFLICT DO NOTHING + returning.
+          upsert: (payload: Insert) => ({
+            select: async () => {
+              state.inserts.push(payload);
+              return state.insertErrorCode
+                ? { data: null, error: { code: state.insertErrorCode } }
+                : { data: [{ id: "x" }], error: null };
+            },
+          }),
         };
       }
       throw new Error(`unexpected table in this test: ${table}`);

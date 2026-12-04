@@ -1187,6 +1187,44 @@ export const SCOPED_OWNER_WAIVERS = [
     approvedAt: "2026-11-28",
     owner: "Project owner approved only PR #3845 and these three criteria on /navigation/[section].",
   },
+  {
+    id: "public-acquisition-route-worker-guides",
+    axioms: ["A-01"],
+    scope:
+      "The public worker guides at /work-abroad/[guide] (Russian and Turkish country and profession-by-country guides), as public informational content only.",
+    // OWNER APPROVAL 2026-12-02, typed by hand in the coordinator chat, verbatim:
+    //   "#3178 patvirtinu waiver viešam /work-abroad/[guide] maršrutui pagal
+    //    /jobs ir /create-cv precedentą. Leidimas taikomas tik viešam
+    //    informaciniam turiniui, nesuteikiant prieigos prie privačių naudotojų
+    //    duomenų ar autentifikavimo reikalaujančių funkcijų."
+    // (In English: the waiver covers the public /work-abroad/[guide] route on
+    // the /jobs and /create-cv precedent; it applies to public informational
+    // content only and grants no access to private user data or to functions
+    // that require authentication.)
+    //
+    // Measured, not reasoned: `BASE_SHA=origin/main PR_NUMBER=3178 node
+    // .github/scripts/product-gate.mjs` reports exactly ONE finding on this
+    // route, `not_ai_controlled`. The other five pre-auth answers are already
+    // excused as notices by the route's owner-ruled A-14 block, and A-14 never
+    // excuses `aiControlled`, which is why this record exists.
+    //
+    // The owner's limit is enforced by a guard, not only stated here:
+    // `scoped-owner-waiver.test.ts` fails if the guide page or the guide
+    // modules import a database client, an auth or session reader, or any
+    // server action. A guide that reads private data or needs a sign-in is
+    // outside this waiver and must go back to the owner.
+    pullRequests: [3178],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: ["/work-abroad/[guide]", "apps/web/app/[locale]/(marketing)/work-abroad/[guide]/page.tsx"],
+    expectedFindings: [{ code: "not_ai_controlled", file: "/work-abroad/[guide]" }],
+    reason:
+      "A pre-authentication public guide has no workspace and no assistant to be driven by. This record excuses only the one aiControlled answer on this one route; the page reads no private user data and requires no authentication.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-12-02",
+    owner:
+      "Project owner, 2026-12-02 (chat, typed by hand): waiver for the public /work-abroad/[guide] route on the /jobs and /create-cv precedent, public informational content only, no access to private user data or authenticated functions (PR #3178).",
+  },
 ];
 
 /**

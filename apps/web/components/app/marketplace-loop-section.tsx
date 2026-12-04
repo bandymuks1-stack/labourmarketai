@@ -51,6 +51,8 @@ export type MarketplaceLabels = {
   partnershipRequest: string;
   /** Placeholder of the optional first message sent WITH a request. */
   requestMessagePlaceholder: string;
+  /** What the provider will see of the requester (owner request 2026-12-03). */
+  requestProfileNote?: string;
   remoteBadge: string;
   outgoingHeading: string;
   outgoingEmpty: string;
@@ -462,6 +464,11 @@ export function MarketplaceLoopSection({
                       className="mt-2 w-full rounded-md border border-ink-500 bg-ink-900/40 px-2 py-1.5 text-xs text-text-primary placeholder:text-text-muted"
                     />
                   )}
+                  {!openRequestOfferingIds.has(o.id) && labels.requestProfileNote ? (
+                    <p className="mt-1 text-meta text-text-muted" data-testid="marketplace-offer-profile-note">
+                      {labels.requestProfileNote}
+                    </p>
+                  ) : null}
                 </div>
                 {openRequestOfferingIds.has(o.id) ? (
                   <span
