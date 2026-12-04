@@ -3,21 +3,16 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * THE HOME'S LINKS ARE NEVER PREFETCHED (DB load, 2026-12-02).
+ * THE HOME'S LINKS ARE NEVER PREFETCHED (policy, 2026-12-02).
  *
- * Production edge logs of one worker's home load (walk role-routes
- * 46922652093) carried about 250 Supabase requests and 49 server-side
- * `/auth/v1/user` validations, against about 30 and 2 for an ordinary
- * dashboard page. The same second held 15 parallel validations followed by
- * the reads of whole pages (planning, journal, projects, numbers…). A
- * dashboard page has no loading boundary of its own below the shared
- * dashboard layout, so a viewport prefetch of one renders the WHOLE page on
- * the server: every home link in view cost a full page render nobody asked
- * for. Every other signed-in dashboard link already says `prefetch={false}`;
- * these did not.
+ * Every signed-in dashboard link says `prefetch={false}`; the home's links,
+ * the station switcher's cards and the dashboard's retry link did not. This
+ * guard keeps the policy. It is NOT the cause of the home's DB load: that was
+ * measured to be the fan-out of the home's mount-time server actions
+ * (evidence in the private record), fixed separately.
  *
  * A click still answers at once (the dashboard skeleton and the link's own
- * pending state); only the speculative server render goes.
+ * pending state).
  */
 const APP = join(__dirname, "..", "..");
 const read = (rel: string) => readFileSync(join(APP, rel), "utf8");
@@ -27,7 +22,11 @@ const FILES = [
   "components/app/home/home-trace.tsx",
   "components/app/home/home-employer-visibility.tsx",
   "components/app/area-switcher.tsx",
+  "app/[locale]/dashboard/page.tsx",
 ] as const;
+
+/** The real JSX prop: whitespace before it, so `data-prefetch={false}` does not count. */
+const PREFETCH_FALSE = /(?:^|\s)prefetch=\{\s*false\s*\}/;
 
 /** Every `<Link …>` opening tag in a file, comments removed. */
 function linkTags(src: string): string[] {
@@ -55,6 +54,14 @@ describe("home and station links are never prefetched", () => {
   it.each(FILES)("%s: every Link carries prefetch={false}", (rel) => {
     const tags = linkTags(read(rel));
     expect(tags.length).toBeGreaterThan(0);
-    for (const tag of tags) expect(tag, tag.slice(0, 120)).toMatch(/prefetch=\{false\}/);
+    for (const tag of tags) expect(tag, tag.slice(0, 120)).toMatch(PREFETCH_FALSE);
+  });
+
+  it("matches only the real prop, never a look-alike attribute", () => {
+    expect('<Link href="/dashboard" prefetch={false}').toMatch(PREFETCH_FALSE);
+    expect('<Link href="/dashboard"\n  prefetch={ false }').toMatch(PREFETCH_FALSE);
+    expect('<Link href="/dashboard" data-prefetch={false}').not.toMatch(PREFETCH_FALSE);
+    expect('<Link href="/dashboard" noprefetch={false}').not.toMatch(PREFETCH_FALSE);
+    expect('<Link href="/dashboard" prefetch={true}').not.toMatch(PREFETCH_FALSE);
   });
 });

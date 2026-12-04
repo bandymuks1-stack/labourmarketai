@@ -248,9 +248,8 @@ export function AreaSwitcher({
               >
                 <Link
                   href={item.href as "/dashboard"}
-                  // Never prefetched, like every signed-in dashboard link: a
-                  // prefetch of a dashboard page renders the whole page and its
-                  // reads on the server (see lib/guards/home-links-no-prefetch).
+                  // Never prefetched, like every signed-in dashboard link
+                  // (policy; see lib/guards/home-links-no-prefetch).
                   prefetch={false}
                   data-testid={item.testId}
                   data-area-index={i}

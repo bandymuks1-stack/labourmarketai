@@ -184,6 +184,7 @@ export default async function DashboardHomePage({
         <WorkspaceChip />
         <Link
           href="/dashboard"
+          prefetch={false}
           className="text-sm font-medium text-brand-blue underline-offset-4 hover:underline"
         >
           {tRead("retry")}
