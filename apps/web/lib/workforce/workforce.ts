@@ -4,6 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { callerCompanyId } from "@/lib/projects/projects";
+import { deriveIsAdmin } from "@/lib/auth/admin-signal";
+import { readActiveRoleRows } from "@/lib/auth/profile-roles";
+import { getSessionProfile } from "@/lib/auth/session-profile";
 import { isMigrationMissingCode } from "@/lib/tasks/task-model";
 import { getTeamBrigadesData } from "@/lib/company/team-brigades";
 import { mergeAssignedPeople, readTeamAssignedPeople } from "@/lib/projects/assigned-people";
@@ -611,12 +614,25 @@ export function ownerOnlySourceVisible(input: {
   return input.workerProfileId !== null && input.workerProfileId === input.callerId;
 }
 
-/** Whether the caller is a platform admin. Unreadable = not admin, the
- *  cautious reading: owner-only sources then count as not visible. */
-async function readCallerIsAdmin(supabase: SupabaseClient): Promise<boolean> {
+/** Whether the caller is a platform admin — the same dual signal as SQL
+ *  `is_admin()` (`deriveIsAdmin`), composed from the request-cached session
+ *  profile and the request-cached active role rows the dashboard shell and
+ *  page gate already read, so it adds no read of its own. Unanswered = not
+ *  admin, the cautious reading: owner-only sources then count as not
+ *  visible. */
+async function readCallerIsAdmin(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<boolean> {
   try {
-    const { data, error } = await asAny(supabase).rpc("is_admin");
-    return !error && data === true;
+    const [session, roleRows] = await Promise.all([
+      getSessionProfile(),
+      readActiveRoleRows(supabase, userId),
+    ]);
+    return deriveIsAdmin({
+      activeRole: session.profile?.active_role ?? null,
+      profileRoles: roleRows,
+    });
   } catch {
     return false;
   }
@@ -650,7 +666,7 @@ export async function getWorkforce(): Promise<WorkforceReadResult> {
     readDemandInputs(supabase, user.id),
     readProjectInputs(supabase, user.id),
     readBrigades(supabase),
-    readCallerIsAdmin(supabase),
+    readCallerIsAdmin(supabase, user.id),
   ]);
 
   const projectDates = new Map(

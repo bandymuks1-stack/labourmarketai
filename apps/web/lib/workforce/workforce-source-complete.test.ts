@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/lib/auth/session-profile", () => ({ getSessionProfile: vi.fn() }));
+vi.mock("@/lib/auth/profile-roles", () => ({ readActiveRoleRows: vi.fn() }));
 vi.mock("@/lib/projects/projects", () => ({ callerCompanyId: vi.fn() }));
 vi.mock("@/lib/company/team-brigades", () => ({ getTeamBrigadesData: vi.fn() }));
 vi.mock("@/lib/projects/assigned-people", () => ({
