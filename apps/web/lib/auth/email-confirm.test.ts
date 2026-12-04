@@ -11,6 +11,7 @@ import {
   parseRedirectToFlow,
   isMailboxConfirmationType,
   confirmFormFields,
+  isVerifyRateLimited,
 } from "./email-confirm";
 
 const ORIGIN = "https://labourmarket.ai";
@@ -210,5 +211,28 @@ describe("confirmFormFields (the /auth/confirm page: GET spends nothing, the but
     const many: Record<string, string> = { token_hash: H, type: "signup" };
     for (let i = 0; i < 11; i++) many[`k${i}`] = "v";
     expect(confirmFormFields(many)).toBeNull();
+  });
+});
+
+describe("isVerifyRateLimited (a 429 from verifyOtp is not a dead link)", () => {
+  it("HTTP 429 or GoTrue's over_request_rate_limit code", () => {
+    expect(isVerifyRateLimited({ status: 429 })).toBe(true);
+    expect(isVerifyRateLimited({ code: "over_request_rate_limit", status: 400 })).toBe(true);
+  });
+  it("an expired, invalid or missing error is not a rate limit", () => {
+    expect(isVerifyRateLimited({ status: 403, code: "otp_expired" })).toBe(false);
+    expect(isVerifyRateLimited({ status: 400, code: "validation_failed" })).toBe(false);
+    expect(isVerifyRateLimited(null)).toBe(false);
+    expect(isVerifyRateLimited(undefined)).toBe(false);
+  });
+});
+
+describe("confirmFormFields drops the page's own notice", () => {
+  const H = "8ce3b52e51545a2706f2a2d2dd344797ddb53112f9caa9fd418f404d";
+  it("?error=rate_limited is never carried into the POST", () => {
+    expect(confirmFormFields({ token_hash: H, type: "recovery", error: "rate_limited" })).toEqual([
+      ["token_hash", H],
+      ["type", "recovery"],
+    ]);
   });
 });

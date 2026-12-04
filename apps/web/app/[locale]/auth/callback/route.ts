@@ -19,6 +19,9 @@ import {
   parseRedirectToFlow,
   classifyMissingCode,
   isMailboxConfirmationType,
+  isVerifyRateLimited,
+  CONFIRM_PAGE_ERROR_PARAM,
+  CONFIRM_PAGE_RATE_LIMITED,
 } from "@/lib/auth/email-confirm";
 import {
   VERIFY_RESULT_PARAM,
@@ -62,8 +65,15 @@ export async function GET(
   const url = new URL(request.url);
   if (parseEmailVerification(url.searchParams)) {
     // A prefetching scanner stops here: the confirm page renders a button and
-    // spends nothing. The query is carried over unchanged (rt, next, flow).
-    const confirm = new URL(`/${urlLocale}/auth/confirm`, requestPublicOrigin(request));
+    // spends nothing. The query is carried over unchanged (rt, next, flow);
+    // the page opens in the locale a same-origin `rt` names.
+    const origin = requestPublicOrigin(request);
+    const rtLocale = parseRedirectToHint(
+      url.searchParams.get("rt"),
+      origin,
+      routing.locales as readonly string[],
+    ).locale;
+    const confirm = new URL(`/${rtLocale ?? urlLocale}/auth/confirm`, origin);
     confirm.search = url.search;
     return NextResponse.redirect(confirm, 303);
   }
@@ -238,6 +248,15 @@ async function handleCallback(request: Request, urlLocale: string, url: URL): Pr
           status: verifyError.status,
           name: verifyError.name,
         });
+        // TOO MANY REQUESTS is not a dead link: GoTrue refused before looking
+        // at the token, which is still valid. Back to the confirm page (same
+        // params, its own "try again" notice) to press the button again.
+        if (isVerifyRateLimited(verifyError)) {
+          const confirm = new URL(`/${locale}/auth/confirm`, origin);
+          confirm.search = url.search;
+          confirm.searchParams.set(CONFIRM_PAGE_ERROR_PARAM, CONFIRM_PAGE_RATE_LIMITED);
+          return NextResponse.redirect(confirm);
+        }
         // A dead PASSWORD-RESET link goes where a new one is asked for, with
         // the expired notice — never the signup "resend confirmation" flow.
         if (verification.type === "recovery") {

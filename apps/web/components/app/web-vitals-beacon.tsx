@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { trackWebVitals } from "@/lib/telemetry/task";
 import { hasAnalyticsConsent } from "@/lib/consent/analytics-consent";
-import { WEB_VITALS_SAMPLE_AFTER_MS } from "@/lib/telemetry/web-vitals";
+import { WEB_VITALS_SAMPLE_AFTER_MS, isAuthConfirmPath } from "@/lib/telemetry/web-vitals";
 
 /**
  * Sends ONE page-speed sample per page load, and only when the visitor has
@@ -19,6 +19,8 @@ export function WebVitalsBeacon() {
   useEffect(() => {
     if (typeof PerformanceObserver === "undefined") return;
     if (!hasAnalyticsConsent()) return;
+    // The e-mail confirm page holds a live one-time token: no measurement there.
+    if (isAuthConfirmPath(window.location.pathname)) return;
     // A page opened in a background tab is painted when the person arrives,
     // not when it loaded: its numbers would describe the wait, not the page.
     if (document.visibilityState !== "visible") return;

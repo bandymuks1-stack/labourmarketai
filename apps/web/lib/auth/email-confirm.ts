@@ -259,6 +259,8 @@ export function confirmFormFields(
 ): Array<[string, string]> | null {
   const fields: Array<[string, string]> = [];
   for (const [key, raw] of Object.entries(query)) {
+    // The page's own notice (`?error=rate_limited`) is not part of the link.
+    if (key === CONFIRM_PAGE_ERROR_PARAM) continue;
     for (const value of Array.isArray(raw) ? raw : raw === undefined ? [] : [raw]) {
       if (value.length > CONFIRM_FORM_MAX_VALUE) return null;
       fields.push([key, value]);
@@ -267,4 +269,22 @@ export function confirmFormFields(
   if (fields.length > CONFIRM_FORM_MAX_FIELDS) return null;
   if (!parseEmailVerification(new URLSearchParams(fields))) return null;
   return fields;
+}
+
+/** The confirm page's notice param; its one value today is `rate_limited`. */
+export const CONFIRM_PAGE_ERROR_PARAM = "error";
+export const CONFIRM_PAGE_RATE_LIMITED = "rate_limited";
+
+/**
+ * GoTrue refused the verification for TOO MANY REQUESTS (HTTP 429,
+ * `over_request_rate_limit`). The token was not looked at, so it is still
+ * valid: the person goes back to the confirm page to press the button again
+ * shortly — never to the "link expired" path, which would send them for a
+ * new mail they do not need.
+ */
+export function isVerifyRateLimited(
+  error: { status?: number; code?: string } | null | undefined,
+): boolean {
+  if (!error) return false;
+  return error.status === 429 || error.code === "over_request_rate_limit";
 }

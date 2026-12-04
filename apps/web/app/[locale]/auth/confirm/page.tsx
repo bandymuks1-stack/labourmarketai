@@ -1,8 +1,18 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { AuthConfirmUrlScrub } from "@/components/app/auth-confirm-url-scrub";
 import { authPageMetadata } from "@/lib/auth/auth-page-metadata";
-import { confirmFormFields } from "@/lib/auth/email-confirm";
+import {
+  CONFIRM_PAGE_ERROR_PARAM,
+  CONFIRM_PAGE_RATE_LIMITED,
+  confirmFormFields,
+  parseRedirectToHint,
+} from "@/lib/auth/email-confirm";
+import { routing } from "@/lib/i18n/routing";
+import { headersPublicOrigin } from "@/lib/mcp/public-origin";
 
 /**
  * Landing of every token_hash auth mail (signup, magic link, recovery, …).
@@ -10,13 +20,25 @@ import { confirmFormFields } from "@/lib/auth/email-confirm";
  * links, and a one-time token consumed by them would be a dead link for the
  * person. The single button POSTs the mailed params to `/[locale]/auth/callback`,
  * which verifies the token (`verifyOtp`) and routes exactly as before.
+ *
+ * THE TOKEN NEVER LEAVES IN A REFERER (review 2026-12-04): this page sends
+ * no Referer (`referrer: "no-referrer"` here, and the same response header
+ * for this path in next.config.ts, which covers the requests made before the
+ * meta tag is read), and on the first client render the query is dropped from
+ * the address bar (`AuthConfirmUrlScrub`); the hidden fields already hold it.
+ * The form's POST then carries `Origin: null` + `Sec-Fetch-Site: same-origin`,
+ * which the callback accepts as same-origin.
+ *
+ * LOCALE FROM `rt`: a template can link one locale-neutral path; when the
+ * mailed `rt` is a same-origin URL naming a known locale, the page moves to
+ * that locale (a GET redirect, still spending nothing).
  */
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
   params: Promise<{ locale: string }>;
-}) {
-  return authPageMetadata(params, "confirm");
+}): Promise<Metadata> {
+  return { ...(await authPageMetadata(params, "confirm")), referrer: "no-referrer" };
 }
 
 export default async function AuthConfirmPage({
@@ -28,9 +50,22 @@ export default async function AuthConfirmPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const fields = confirmFormFields(await searchParams);
+  const query = await searchParams;
+  const fields = confirmFormFields(query);
   if (!fields) redirect(`/${locale}/auth/login?error=missing_code`);
-  const t = await getTranslations({ locale, namespace: "auth.confirm" });
+
+  const rt = fields.find(([name]) => name === "rt")?.[1] ?? null;
+  const rtLocale = parseRedirectToHint(
+    rt,
+    headersPublicOrigin(await headers()),
+    routing.locales as readonly string[],
+  ).locale;
+  if (rtLocale && rtLocale !== locale) {
+    redirect(`/${rtLocale}/auth/confirm?${new URLSearchParams(fields).toString()}`);
+  }
+
+  const t = await getTranslations({ locale, namespace: "auth" });
+  const rateLimited = query[CONFIRM_PAGE_ERROR_PARAM] === CONFIRM_PAGE_RATE_LIMITED;
 
   return (
     <form
@@ -38,13 +73,19 @@ export default async function AuthConfirmPage({
       action={`/${locale}/auth/callback`}
       className="card-border flex flex-col gap-6 p-8"
     >
+      <AuthConfirmUrlScrub />
       <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
-        {t("headline")}
+        {t("confirm.headline")}
       </h1>
+      {rateLimited ? (
+        <p role="alert" className="text-sm text-state-danger" data-testid="auth-confirm-rate-limited">
+          {t("errors.rateLimited")}
+        </p>
+      ) : null}
       {fields.map(([name, value], i) => (
         <input key={`${name}-${i}`} type="hidden" name={name} value={value} />
       ))}
-      <Button type="submit">{t("submit_label")}</Button>
+      <Button type="submit">{t("confirm.submit_label")}</Button>
     </form>
   );
 }

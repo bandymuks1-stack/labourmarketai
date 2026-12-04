@@ -663,10 +663,11 @@ describe("auth/callback route — behind the VPS proxy (bind host in request.url
     profile("2025-01-01T00:00:00Z");
     const rt = `${ORIGIN}/en/auth/callback?flow=email_confirm&next=%2Fen%2Finvite%2Ftok123`;
     const qs = `token_hash=${HASH}&type=signup&rt=${encodeURIComponent(rt)}`;
-    // The mailed GET only hands over to the confirm page, on the PUBLIC origin.
+    // The mailed GET only hands over to the confirm page, on the PUBLIC origin,
+    // in the locale the rt names.
     const hop = await GET(proxied(`/lt/auth/callback?${qs}`), { params: Promise.resolve({ locale: "lt" }) });
     expect(hop.status).toBe(303);
-    expect(hop.headers.get("location")).toBe(`${ORIGIN}/lt/auth/confirm?${qs}`);
+    expect(hop.headers.get("location")).toBe(`${ORIGIN}/en/auth/confirm?${qs}`);
     expect(verifyOtpMock).not.toHaveBeenCalled();
     const res = await POST(
       new Request(`${BIND}/lt/auth/callback`, {
@@ -978,19 +979,27 @@ describe("auth/callback route — GET never consumes a token_hash (scanner prefe
   const L = { params: Promise.resolve({ locale: "lt" }) };
 
   it.each(["signup", "recovery", "magiclink", "email", "invite", "email_change"] as const)(
-    "GET with type=%s → 303 to the confirm page with the query unchanged; verifyOtp is never called",
+    "GET with type=%s → 303 to the confirm page (in the rt locale) with the query unchanged; verifyOtp is never called",
     async (type) => {
       const rt = `${ORIGIN}/en/auth/callback?flow=email_confirm&next=%2Fen%2Finvite%2Ftok`;
       const qs = `token_hash=${HASH}&type=${type}&rt=${encodeURIComponent(rt)}`;
       const res = await GET(buildRequest(qs), L);
       expect(res.status).toBe(303);
-      expect(res.headers.get("location")).toBe(`${ORIGIN}/lt/auth/confirm?${qs}`);
+      expect(res.headers.get("location")).toBe(`${ORIGIN}/en/auth/confirm?${qs}`);
       expect(verifyOtpMock).not.toHaveBeenCalled();
       expect(exchangeMock).not.toHaveBeenCalled();
       expect(getUserMock).not.toHaveBeenCalled();
       expect(rpcMock).not.toHaveBeenCalled();
     },
   );
+
+  it("GET without rt, or with a foreign rt, keeps the URL locale", async () => {
+    const plain = `token_hash=${HASH}&type=signup`;
+    expect((await GET(buildRequest(plain), L)).headers.get("location")).toBe(`${ORIGIN}/lt/auth/confirm?${plain}`);
+    const foreign = `token_hash=${HASH}&type=signup&rt=${encodeURIComponent("https://evil.example/en/x")}`;
+    expect((await GET(buildRequest(foreign), L)).headers.get("location")).toBe(`${ORIGIN}/lt/auth/confirm?${foreign}`);
+    expect(verifyOtpMock).not.toHaveBeenCalled();
+  });
 
   it("POST from the confirm page verifies the token and answers 303 (the browser follows with GET)", async () => {
     verifyOtpMock.mockResolvedValue({ error: null });
@@ -1053,5 +1062,46 @@ describe("auth/callback route — GET never consumes a token_hash (scanner prefe
     await POST(buildPost(`token_hash=${HASH}&type=signup&code=X&error=access_denied`), L);
     expect(exchangeMock).not.toHaveBeenCalled();
     expect(verifyOtpMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** Review 2026-12-04 (Codex P2): a rate-limited verification is not an
+ *  expired link. GoTrue refused before reading the token, which stays valid. */
+describe("auth/callback route — a rate-limited verifyOtp goes back to the confirm page", () => {
+  const L = { params: Promise.resolve({ locale: "lt" }) };
+
+  it.each(["recovery", "signup", "magiclink"] as const)(
+    "type=%s + 429 → 303 to the confirm page (rt locale, same params) with error=rate_limited",
+    async (type) => {
+      verifyOtpMock.mockResolvedValue({
+        error: { name: "AuthApiError", code: "over_request_rate_limit", status: 429 },
+      });
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const rt = `${ORIGIN}/en/auth/reset-password`;
+      const res = await POST(buildPost(`token_hash=${HASH}&type=${type}&rt=${encodeURIComponent(rt)}`), L);
+      expect(res.status).toBe(303);
+      const loc = new URL(res.headers.get("location") ?? "");
+      expect(loc.origin).toBe(ORIGIN);
+      expect(loc.pathname).toBe("/en/auth/confirm");
+      expect(loc.searchParams.get("error")).toBe("rate_limited");
+      expect(loc.searchParams.get("token_hash")).toBe(HASH);
+      expect(loc.searchParams.get("type")).toBe(type);
+      expect(loc.searchParams.get("rt")).toBe(rt);
+      expect(getUserMock).not.toHaveBeenCalled();
+      errorSpy.mockRestore();
+    },
+  );
+
+  it("a status-less over_request_rate_limit code is a rate limit too; an expired recovery link still is not", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    verifyOtpMock.mockResolvedValue({ error: { name: "AuthApiError", code: "over_request_rate_limit" } });
+    const limited = await POST(buildPost(`token_hash=${HASH}&type=recovery`), L);
+    expect(new URL(limited.headers.get("location") ?? "").pathname).toBe("/lt/auth/confirm");
+    verifyOtpMock.mockResolvedValue({ error: { name: "AuthApiError", code: "otp_expired", status: 403 } });
+    const expired = await POST(buildPost(`token_hash=${HASH}&type=recovery`), L);
+    const loc = new URL(expired.headers.get("location") ?? "");
+    expect(loc.pathname).toBe("/lt/auth/forgot-password");
+    expect(loc.searchParams.get("error")).toBe("link_expired");
+    errorSpy.mockRestore();
   });
 });

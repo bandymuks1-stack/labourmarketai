@@ -98,6 +98,15 @@ describe("security response headers (audit M-01)", () => {
     expect(value).not.toMatch(/microphone=\([^)]*(\*|https?:)/);
   });
 
+  it("the e-mail confirm page (live token_hash in its URL) sends no Referer at all, after the catch-all", async () => {
+    const rules = await loadHeaderRules();
+    const catchAllAt = rules.findIndex((r) => r.source === "/:path*");
+    const confirmAt = rules.findIndex((r) => r.source === "/:locale/auth/confirm");
+    expect(confirmAt).toBeGreaterThan(catchAllAt);
+    const value = rules[confirmAt].headers.find((h) => h.key.toLowerCase() === "referrer-policy")?.value;
+    expect(value).toBe("no-referrer");
+  });
+
   it("does not advertise the framework version", async () => {
     const mod = (await import("../../next.config")) as {
       default: { poweredByHeader?: boolean };
