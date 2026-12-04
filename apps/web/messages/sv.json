@@ -11905,7 +11905,8 @@
     },
     "day": {
       "empty": "Inget den här dagen.",
-      "focusMissing": "Bokningen du öppnade upptar inte längre den här dagen."
+      "focusMissing": "Bokningen du öppnade upptar inte längre den här dagen.",
+      "focusUnread": "Bokningarna kunde inte läsas in just nu, så bokningen du öppnade kan inte visas."
     },
     "year": {
       "hint": "Siffran anger hur många poster som infaller den månaden: bokningar, projekt, uppgifter, arbetsposter, ledighet och annat. En post som sträcker sig över flera månader räknas i var och en av dem.",

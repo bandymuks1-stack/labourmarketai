@@ -11444,7 +11444,8 @@
     },
     "day": {
       "empty": "Intet på denne dag.",
-      "focusMissing": "Den booking, du åbnede, optager ikke længere denne dag."
+      "focusMissing": "Den booking, du åbnede, optager ikke længere denne dag.",
+      "focusUnread": "Bookingerne kunne ikke indlæses lige nu, så den booking, du åbnede, kan ikke vises."
     },
     "year": {
       "hint": "Tallet viser, hvor mange elementer der falder i den måned: bookinger, projekter, opgaver, journalposter, fravær og andet. Et element, der strækker sig over flere måneder, tælles med i hver af dem.",

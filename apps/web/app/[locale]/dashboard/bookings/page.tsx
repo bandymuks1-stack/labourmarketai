@@ -177,7 +177,6 @@ export default async function BookingsPage({
                   locale={locale}
                   bookingId={row.id}
                   startDate={row.startDate}
-                  endDate={row.expectedEndDate}
                   labels={{
                     accept: t("actions.accept"),
                     decline: t("actions.decline"),

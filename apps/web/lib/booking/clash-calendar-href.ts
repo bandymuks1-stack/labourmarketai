@@ -87,10 +87,21 @@ export function planningFocusItemId(
 }
 
 /**
- * True when the day view was opened for a booking (`?focus=`) and no accepted
- * booking row for it is rendered: the page then says so instead of marking
- * nothing in silence.
+ * What the day view says when it was opened for a booking (`?focus=`) and no
+ * accepted booking row for it is rendered, instead of marking nothing in
+ * silence:
+ * - `"missing"` — the bookings were read, and that booking no longer blocks
+ *   the day (confirmed absence);
+ * - `"unread"` — the bookings could not be read (failed, or not available
+ *   here): unknown is not absence, so the page says the read failed and never
+ *   that the booking stopped blocking (decision 0022, SEP-7);
+ * - `null` — nothing to say (no `?focus=`, or its row is marked).
  */
-export function planningFocusMissing(focus: unknown, focusedId: string | null): boolean {
-  return typeof focus === "string" && focus.trim() !== "" && focusedId === null;
+export function planningFocusNote(
+  focus: unknown,
+  focusedId: string | null,
+  bookingSource: string,
+): "missing" | "unread" | null {
+  if (typeof focus !== "string" || focus.trim() === "" || focusedId !== null) return null;
+  return bookingSource === "ok" ? "missing" : "unread";
 }

@@ -175,12 +175,7 @@ export const WORKER_EXECUTORS: {
       // v3 path, byte-identical to before. Only an explicit acknowledgement
       // reaches v4, and only from a confirmation token minted for it.
       acknowledgeClash: input.acknowledgeClash ?? false,
-      // 3.35 review — the dates the card showed; absent stays absent.
-      ...(input.termsSeen ? { termsSeen: input.termsSeen } : {}),
     });
-    // Rescheduled since the card was shown: the same answer a moved state
-    // gets — the card says the offer changed and is reviewed again.
-    if (r.kind === "terms-changed") return { ok: false, code: "stale_confirmation" };
     if (r.kind === "ok") {
       return {
         ok: true,

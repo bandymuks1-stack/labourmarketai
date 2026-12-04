@@ -11905,7 +11905,8 @@
     },
     "day": {
       "empty": "An diesem Tag gibt es keine Einträge.",
-      "focusMissing": "Die geöffnete Buchung belegt diesen Tag nicht mehr."
+      "focusMissing": "Die geöffnete Buchung belegt diesen Tag nicht mehr.",
+      "focusUnread": "Die Buchungen konnten gerade nicht geladen werden, daher kann die geöffnete Buchung nicht angezeigt werden."
     },
     "year": {
       "hint": "Die Zahl zeigt, wie viele Einträge in diesen Monat fallen: Buchungen, Projekte, Aufgaben, Arbeitseinträge, Abwesenheiten und andere. Ein Eintrag über mehrere Monate zählt in jedem davon.",

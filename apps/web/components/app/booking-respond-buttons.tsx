@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { listMyBookings, respondBookingAction } from "@/lib/booking/booking-actions";
 import { settledAfterFailedDecline, type SettledBookingStatus } from "@/lib/booking/decline-failure";
-import { offerTermsSeen } from "@/lib/booking/offer-terms";
 import { DECLINE_REASON_KINDS, REASON_NOTE_MAX } from "@/lib/booking/booking-state";
 import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -31,17 +30,13 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 export function BookingRespondButtons({
   locale,
   bookingId,
-  startDate,
-  endDate,
+  startDate = null,
   labels,
 }: {
   locale: string;
   bookingId: string;
   /** The offered booking's start date: "View in calendar" opens that day. */
   startDate?: string | null;
-  /** The offered booking's end date. With `startDate`, the terms this row
-   *  shows: an answer is refused if the offer was rescheduled meanwhile. */
-  endDate?: string | null;
   labels: {
     accept: string;
     decline: string;
@@ -85,9 +80,6 @@ export function BookingRespondButtons({
      *  acknowledgement button is NOT shown again, so it cannot loop. */
     | { kind: "overlap-not-recordable"; failed?: "error" | "unavailable" }
     | { kind: "need-closed"; failed?: "error" | "unavailable" }
-    /** 3.35 review — the employer rescheduled the offer after this row was
-     *  shown: nothing was answered; the row (refreshed) is reviewed again. */
-    | { kind: "terms-changed" }
     | { kind: "unavailable" }
     | { kind: "error" }
   >({ kind: "idle" });
@@ -134,20 +126,8 @@ export function BookingRespondButtons({
         reasonKind: decision === "declined" ? reasonKind : null,
         reasonNote: decision === "declined" ? reasonNote : null,
         acknowledgeClash,
-        // 3.35 review — the dates this row showed; only when the page gave
-        // both, so an unknown date is never mistaken for a changed one.
-        ...(startDate !== undefined && endDate !== undefined
-          ? { termsSeen: offerTermsSeen(startDate, endDate) }
-          : {}),
       });
-      if (res.kind === "terms-changed") {
-        // A stale row (a clash above all) never answers terms the person did
-        // not see: the clash and its choices go, the row shows the new dates.
-        setAcceptOpen(false);
-        setDeclineOpen(false);
-        setState({ kind: "terms-changed" });
-        router.refresh();
-      } else if (res.kind === "ok") {
+      if (res.kind === "ok") {
         // Funnel: the worker acted on an offer. Fire-and-forget, bounded
         // scalars only (no booking id, no counterparty) — Worker Launch
         // Readiness v1. Does not alter the accept/decline flow (#857).
@@ -403,7 +383,7 @@ export function BookingRespondButtons({
             clash and its choices stay on screen here. */}
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
           <Link
-            href={bookingClashCalendarHref(startDate ?? null, state.clashFrom, state.clashBookingId)}
+            href={bookingClashCalendarHref(startDate, state.clashFrom, state.clashBookingId)}
             target="_blank"
             rel="noopener noreferrer"
             data-testid="booking-conflict-calendar"
@@ -510,11 +490,7 @@ export function BookingRespondButtons({
         </div>
       ) : null}
       {declineOpen ? declineForm() : null}
-      {state.kind === "terms-changed" ? (
-        <span className="text-meta text-state-warning" role="status" data-testid="booking-terms-changed">
-          {tBooking("errorStale")}
-        </span>
-      ) : state.kind === "unavailable" ? (
+      {state.kind === "unavailable" ? (
         <span className="text-meta text-text-muted">{labels.unavailable}</span>
       ) : state.kind === "error" ? (
         <span className="text-meta text-state-danger">{labels.error}</span>

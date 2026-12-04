@@ -11,7 +11,6 @@ import { ChatAction, ChatActionRow } from "@/components/app/conversation/chat/ch
 import { bookingClashCalendarHref } from "@/lib/booking/clash-calendar-href";
 import { listMyBookings } from "@/lib/booking/booking-actions";
 import { settledAfterFailedDecline, type SettledBookingStatus } from "@/lib/booking/decline-failure";
-import { offerTermsSeen } from "@/lib/booking/offer-terms";
 
 /** A worker's incoming booking offer, executed inline in the conversation.
  *  Declared beside the component that consumes it (it previously lived in the
@@ -26,9 +25,6 @@ export type BookingOffer = {
   changedLine?: string | null;
   /** The offered start date: "View in calendar" on a clash opens that day. */
   startDate?: string | null;
-  /** The offered end date. With `startDate`, the terms the card shows: an
-   *  answer is refused if the offer was rescheduled meanwhile. */
-  endDate?: string | null;
 };
 
 export type BookingActionLabels = {
@@ -101,8 +97,7 @@ export function WorkerBookingAction({
   subtitle,
   proposerLine = null,
   changedLine = null,
-  startDate,
-  endDate,
+  startDate = null,
   labels,
 }: {
   bookingId: string;
@@ -112,7 +107,6 @@ export function WorkerBookingAction({
   proposerLine?: string | null;
   changedLine?: string | null;
   startDate?: string | null;
-  endDate?: string | null;
   labels: BookingActionLabels;
 }) {
   const router = useRouter();
@@ -139,11 +133,6 @@ export function WorkerBookingAction({
   // …and the booking it clashes with there, which the calendar marks.
   const [clashBookingId, setClashBookingId] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  // 3.35 review — the dates this card shows, bound into the confirmation's
-  // input: an answer from a stale card (a clash above all) is refused when the
-  // employer rescheduled the offer meanwhile. Only when both are known.
-  const termsSeen =
-    startDate !== undefined && endDate !== undefined ? { termsSeen: offerTermsSeen(startDate, endDate) } : {};
 
   /** Where a cancelled step or a failure returns: once the clash was seen, the
    *  clash and its choices — never the plain offer, whose accept can only
@@ -182,7 +171,6 @@ export function WorkerBookingAction({
         bookingId,
         decision,
         ...(acknowledgeClash ? { acknowledgeClash: true } : {}),
-        ...termsSeen,
       });
       if (!prep.ok) {
         if (decision === "declined") await settleDeclineFailure(labels.errorGeneric);
@@ -201,7 +189,7 @@ export function WorkerBookingAction({
         "worker.respond-booking",
         // EXACTLY the input the token was minted for — `canonicalInputHash`
         // binds them, so any drift here is a stale-confirmation refusal.
-        { bookingId, decision, ...(acknowledgeClash ? { acknowledgeClash: true } : {}), ...termsSeen },
+        { bookingId, decision, ...(acknowledgeClash ? { acknowledgeClash: true } : {}) },
         { locale, confirmationToken: token },
       );
       if (res.ok) {
@@ -231,30 +219,13 @@ export function WorkerBookingAction({
         // button, which then visibly did nothing.
         setOverlapRefused(true);
         setPhase({ kind: "overlap-not-recordable" });
-      } else if (res.code === "stale_confirmation") {
-        // The offer moved since this card was shown (rescheduled, withdrawn,
-        // answered elsewhere). Its current state is read again: settled → that
-        // state; still open → the clash and its choices go and the card,
-        // refreshed with the new dates, is reviewed again from the start.
-        router.refresh();
-        let settled: SettledBookingStatus | null = null;
-        try {
-          settled = settledAfterFailedDecline(await listMyBookings(bookingId), bookingId);
-        } catch {
-          settled = null;
-        }
-        if (settled) {
-          setPhase({ kind: "settled", status: settled });
-        } else {
-          setClashSeen(false);
-          setOverlapRefused(false);
-          setClashFrom(null);
-          setClashBookingId(null);
-          setPhase({ kind: "error", message: labels.errorStale });
-        }
       } else {
-        if (decision === "declined") await settleDeclineFailure(labels.errorGeneric);
-        else settle(labels.errorGeneric);
+        const message =
+          res.code === "stale_confirmation"
+            ? labels.errorStale
+            : labels.errorGeneric;
+        if (decision === "declined") await settleDeclineFailure(message);
+        else settle(message);
       }
     });
   }
@@ -328,7 +299,7 @@ export function WorkerBookingAction({
               Neither is chosen for the person. The calendar opens in a NEW
               TAB, so this card keeps the clash and its choices on screen. */}
           <Link
-            href={bookingClashCalendarHref(startDate ?? null, clashFrom, clashBookingId)}
+            href={bookingClashCalendarHref(startDate, clashFrom, clashBookingId)}
             target="_blank"
             rel="noopener noreferrer"
             data-testid="conversation-booking-conflict-calendar"

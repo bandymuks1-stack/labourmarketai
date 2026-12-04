@@ -11905,7 +11905,8 @@
     },
     "day": {
       "empty": "Nothing on this day.",
-      "focusMissing": "The booking you opened no longer blocks this day."
+      "focusMissing": "The booking you opened no longer blocks this day.",
+      "focusUnread": "Bookings could not be loaded right now, so the booking you opened cannot be shown."
     },
     "year": {
       "hint": "The number is how many items fall in that month: bookings, projects, tasks, work entries, leave and others. An item spanning several months counts in each of them.",

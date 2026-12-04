@@ -11905,7 +11905,8 @@
     },
     "day": {
       "empty": "Niets op deze dag.",
-      "focusMissing": "De geopende boeking bezet deze dag niet meer."
+      "focusMissing": "De geopende boeking bezet deze dag niet meer.",
+      "focusUnread": "De boekingen konden nu niet worden geladen, dus de geopende boeking kan niet worden getoond."
     },
     "year": {
       "hint": "Het getal is hoeveel items in die maand vallen: reserveringen, projecten, taken, werkregistraties, verlof en andere. Een item over meerdere maanden telt in elk daarvan mee.",

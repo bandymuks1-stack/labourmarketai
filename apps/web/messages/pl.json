@@ -11905,7 +11905,8 @@
     },
     "day": {
       "empty": "Nic tego dnia.",
-      "focusMissing": "Otwarta rezerwacja nie zajmuje już tego dnia."
+      "focusMissing": "Otwarta rezerwacja nie zajmuje już tego dnia.",
+      "focusUnread": "Nie udało się teraz wczytać rezerwacji, więc otwartej rezerwacji nie można pokazać."
     },
     "year": {
       "hint": "Liczba pokazuje, ile pozycji przypada na ten miesiąc: rezerwacje, projekty, zadania, wpisy pracy, urlopy i inne. Pozycja obejmująca kilka miesięcy liczy się w każdym z nich.",

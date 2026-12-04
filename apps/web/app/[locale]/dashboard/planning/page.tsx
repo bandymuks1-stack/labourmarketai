@@ -51,7 +51,7 @@ import { PremiumActionCard } from "@/components/ui/premium-action-card";
 import { PLANNING_PATH, TIMESHEETS_PATH, planningOriginParams } from "@/lib/planning/timesheets-navigation";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
-import { planningFocusItemId, planningFocusMissing } from "@/lib/booking/clash-calendar-href";
+import { planningFocusItemId, planningFocusNote } from "@/lib/booking/clash-calendar-href";
 import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
 
 type PlanningPageProps = {
@@ -536,8 +536,12 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   // 3.35 — `?focus=<bookingId>` from a booking clash marks the booking that
   // blocked the offer, ONLY when it is one of the rows rendered here.
   const focusedId = dayItems ? planningFocusItemId(query.focus, dayItems) : null;
-  // …and says so when that booking is not among them as an accepted booking.
-  const focusMissing = dayItems ? planningFocusMissing(query.focus, focusedId) : false;
+  // …and says so when that booking is not among them as an accepted booking:
+  // "no longer blocks" only after a successful bookings read; a failed (or
+  // unavailable) read says the bookings could not be read instead.
+  const focusNote = dayItems
+    ? planningFocusNote(query.focus, focusedId, result.sources.booking.status)
+    : null;
   // THE DAY STAGE (premium day view, 2026-09-29): the same rhythm model the
   // week and month draw, over the FULL model — a filter changes the rows
   // shown below, never the day's recorded time.
@@ -957,9 +961,13 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
               {t("day.empty")}
             </p>
           )}
-          {focusMissing ? (
+          {focusNote === "missing" ? (
             <p className="text-sm text-text-secondary" role="status" data-testid="planning-focus-missing">
               {t("day.focusMissing")}
+            </p>
+          ) : focusNote === "unread" ? (
+            <p className="text-sm text-text-secondary" role="status" data-testid="planning-focus-unread">
+              {t("day.focusUnread")}
             </p>
           ) : null}
         </section>

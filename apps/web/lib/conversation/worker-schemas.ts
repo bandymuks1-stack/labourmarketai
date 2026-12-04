@@ -143,18 +143,6 @@ export const workerRespondBookingSchema = z.object({
    * requires its own confirmation, which is the intended cost.
    */
   acknowledgeClash: z.boolean().optional(),
-  /**
-   * 3.35 review — the offer's dates as the card showed them. OPTIONAL: when
-   * given, the answer is refused as stale if the employer rescheduled the
-   * offer meanwhile (`respondBookingAction`), so a stale card can never answer
-   * terms the person did not see. Absent → no comparison, as before.
-   */
-  termsSeen: z
-    .object({
-      startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
-      endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
-    })
-    .optional(),
 });
 
 export const workerExpressInterestSchema = z.object({

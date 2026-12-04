@@ -3626,7 +3626,6 @@ export function ConversationChat({
             proposerLine={o.proposerLine}
             changedLine={o.changedLine}
             startDate={o.startDate}
-            endDate={o.endDate}
             labels={bookingLabels}
           />,
         ),
