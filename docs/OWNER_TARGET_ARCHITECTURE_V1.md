@@ -419,7 +419,7 @@ Paths in the "Enforced by" column are under `apps/web/`.
 | Id | Principle | Primary source | Quote (≤ 15 words) | Enforced by |
 |---|---|---|---|---|
 | **P1** | **One person, one lifelong identity.** Every role, organization, workspace and project hangs off one person record. The same human is never split into a second person. | `PLATFORM_DOCTRINE.md` §5.1; decision 0025 (2026-10-17) | "One human ↔ exactly one `profiles` row, always." | `lib/guards/professional-experience-one-history.test.ts`, `lib/guards/people-ingestion-is-not-identity-invention.test.ts`. **To add:** confirmed link of two sign-ins to one person (OI-159), one primary personal context (OI-160) |
-| **P2** | **Roles are context and access attributes, not identities.** A role says how the person stands in a context and what they may do there. It never splits or reclassifies the person, and a display mode never grants data access. | §1.4 and SEP-5 (owner text 2026-09-07, reconciled 2026-09-14) | "These are relationships and contexts, never mutually exclusive identities" | SEP-5 in `lib/product-gate/semantic-separations.ts` via `lib/guards/owner-target-architecture.test.ts` (vocabulary only, OI-174). **To add:** no database access decision reads the display mode (OI-144); one relationship vocabulary (OI-162) |
+| **P2** | **Roles are context and access attributes, not identities.** A role says how the person stands in a context and what they may do there. It never splits or reclassifies the person, and a display mode never grants data access. | §1.4 and SEP-5 (owner text 2026-09-07, reconciled 2026-09-14) | "These are relationships and contexts, never mutually exclusive identities" | SEP-5 in `lib/product-gate/semantic-separations.ts` via `lib/guards/owner-target-architecture.test.ts` (vocabulary only, OI-174). **To add:** OI-144; one relationship vocabulary (OI-162) |
 | **P3** | **Organizations, workspaces and projects do not split history.** Work done anywhere, under any role, recorded by anyone, is one continuous history of the person. | Decision 0025 (2026-10-17) | "one continuous history, whoever recorded the work, in whichever organization it happened" | `lib/guards/professional-experience-one-history.test.ts`, `lib/journal/professional-experience.test.ts`. **To add:** OI-155, OI-156, OI-157, OI-158 |
 | **P4** | **Organization isolation never costs the person their history.** One organization's context never shows in another. Ending a relationship ends access, not the person's record of the work. | Decision 0024 (2026-10-11); decision 0033 (2026-11-19); decision 0030 rule 2 (2026-11-04) | "One organization's context never appears in another" | `lib/guards/memory-architecture-0024.test.ts`. **To add:** OI-142, OI-143, OI-145, OI-155, OI-158 |
 | **P5** | **The journal records actual activity.** An entry states work, learning or other professional activity that happened, in the context where it happened. An ended context is history, not a place for new activity. The person describes the work in their own words; the system never asks for technical ids. | `docs/product/WORK_JOURNAL_UNIVERSAL_MODEL_V1.md` (owner 2026-09-11); decision 0028 J-2 (2026-11-02) | "ONE Work Journal engine capable of representing work across the whole ESCO/ISCO occupational universe" | `lib/guards/journal-canonical-work-time.test.ts`, `lib/journal/work-time.test.ts`. **To add:** OI-153, OI-170, OI-171 |
@@ -437,8 +437,11 @@ is stale on that point:
 
 1. **Owner decisions**, as given by the owner and recorded in
    [`docs/program/COORDINATION_REGISTER.md`](program/COORDINATION_REGISTER.md)
-   (a decision given in chat counts once it is recorded there; AGENTS.md
-   "One register").
+   An explicit owner instruction given in chat takes effect immediately
+   (`CLAUDE.md` / `AGENTS.md` "Policy overrides"). Recording it in the
+   register is required for traceability, but recording never delays it and
+   never overrides a later owner instruction: a withdrawal or change given in
+   chat applies at once (AGENTS.md "One register").
 2. **§1.14 (P1–P11) and this canonical architecture**: what the product is.
 3. **`docs/PLATFORM_DOCTRINE.md`**: the binding technical and legal safety
    floor. No text above it authorizes an unsafe change. On what the product

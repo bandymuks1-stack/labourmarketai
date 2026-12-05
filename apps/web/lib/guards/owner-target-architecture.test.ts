@@ -245,7 +245,13 @@ describe("owner target architecture — one file, and it stays reconciled", () =
       expect(row, `principle P${n} is missing from §1.14`).toBeTruthy();
       const cells = row!.split(" | ");
       expect(cells.length, `P${n} row lost a column`).toBeGreaterThanOrEqual(5);
-      expect(row!, `P${n} names no primary source`).toMatch(/decision|Doctrine|DOCTRINE|SEP-|owner/i);
+      // Columns: | Id | Principle | Primary source | Quote | Enforced by |.
+      // Check the source and quote cells themselves, not a keyword anywhere in the row.
+      const source = cells[2].trim();
+      const quote = cells[3].trim().replace(/^"|"$/g, "").trim();
+      expect(source.length, `P${n} has an empty primary-source cell`).toBeGreaterThan(0);
+      expect(quote.length, `P${n} has an empty quote cell`).toBeGreaterThan(0);
+      expect(quote.split(/\s+/).length, `P${n} quote is longer than 15 words`).toBeLessThanOrEqual(15);
       expect(row!, `P${n} names no enforcing test`).toMatch(/\.test\.ts`/);
       // Every cited test exists — a principle "enforced" by a deleted file is not enforced.
       for (const m of row!.matchAll(/`(lib\/[^`]+\.test\.ts)`/g)) {
