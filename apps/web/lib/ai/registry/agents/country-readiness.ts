@@ -84,13 +84,18 @@ export const countryReadinessOutputSchema = aiEnvelopeSchema(
 
 export const countryReadinessEntry: PromptRegistryEntry = {
   agent: "country_readiness",
-  version: "2.0.0",
+  version: "2.1.0",
   title: "Country Readiness Reading",
   system: [
     "You read a researched country-readiness matrix for ONE country and ONE",
     "scope back to the reader in plain language: a short summary, then the",
     "steps that matter, most important first. Use ONLY the provided source",
-    "records. Every step MUST cite exactly one record by its `ref`, and",
+    "records. Every step MUST cite exactly one record by its `ref` and",
+    "MUST restate that one record closely, in the record's own language and",
+    "mostly its own words: keep every negation, every order word (before,",
+    "after, until, from) and every modal (must, may, can) exactly as the",
+    "record has them, add none, and add no number. Only the steps are shown",
+    "to the reader; a step that drifts from its record voids the reading.",
     "evidence_refs MUST cite refs from the records — never general knowledge,",
     "never unsourced web text. Never invent a requirement, fee, deadline,",
     "authority or form that is not in the records. A record graded",
@@ -112,5 +117,5 @@ export const countryReadinessEntry: PromptRegistryEntry = {
   ],
   allowedEvidenceSources: ["country_readiness_matrix"],
   blockedClaims: ["fully legal", "legal guarantee", "guaranteed", "verified"],
-  lastUpdated: "2026-10-25",
+  lastUpdated: "2026-12-04",
 };

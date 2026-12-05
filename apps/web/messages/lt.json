@@ -19039,7 +19039,6 @@
       "stepSource": "Šaltinis:",
       "stepLegalCheck": "reikia teisinio patikrinimo",
       "legalCheck": "Dalis to yra nacionalinė, o ne visos ES taisyklė, ir šiai šaliai nepatikrinta. Prieš tuo remiantis pasitikrinkite nacionalinėje institucijoje.",
-      "limitationsTitle": "Ko šis skaitymas negali pasakyti",
       "reviewNote": "Prieš ką nors darant palyginkite šį skaitymą su aukščiau esančiais reikalavimais.",
       "off": {
         "not_authenticated": "Prisijunkite, kad galėtumėte paprašyti paprasto paaiškinimo. Aukščiau esantys reikalavimai išsamūs ir be jo.",
@@ -19047,7 +19046,7 @@
         "no_research": "Šiai situacijai čia nėra ištirtų reikalavimų, todėl nėra ką paaiškinti.",
         "ai_off": "DI šiuo metu šioje paslaugoje išjungtas, todėl paprasto paaiškinimo nėra. Aukščiau esantys reikalavimai išsamūs ir be jo.",
         "ai_unavailable": "Paaiškinimo šiuo metu nepavyko parengti. Aukščiau esantys reikalavimai nepakito.",
-        "unsourced": "Paaiškinime buvo nurodytas reikalavimas, kurio nėra aukščiau esančiame sąraše, todėl jis atmestas, o ne parodytas. Aukščiau esantys reikalavimai nepakito."
+        "unsourced": "Paaiškinimas nepakankamai tiksliai atitiko aukščiau esančius reikalavimus, todėl jis atmestas, o ne parodytas. Aukščiau esantys reikalavimai nepakito."
       }
     }
   },

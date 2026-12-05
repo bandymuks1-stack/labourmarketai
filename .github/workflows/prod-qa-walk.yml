@@ -214,6 +214,10 @@ on:
         description: "Run even if the 24 h production-walk budget is used up (owner only)"
         type: boolean
         default: false
+      expect_country_reading:
+        description: "requirements-countries only: require a cited AI reading (after AI_COUNTRY_READING_ENABLED=true, decision 0035)"
+        type: boolean
+        default: false
 
   # CADENCE (2026-10-16, Vercel Hobby Active-CPU pause). Production walks are
   # Vercel compute: every document a walk loads is a signed-in, force-dynamic
@@ -573,6 +577,9 @@ jobs:
           # light unless a person dispatched the walk in the dark scheme (a choice input: no free text).
           PROD_QA_THEME: ${{ github.event_name == 'workflow_dispatch' && inputs.theme || 'light' }}
           PROD_QA_CALENDAR_RESUME_RUN: ${{ github.event_name == 'workflow_dispatch' && needs.debounce.outputs.spec == 'calendar-planning' && github.event.inputs.calendar_resume_run || '' }}
+          # requirements-countries only, a person's dispatch only (a boolean input: no free text). Off: the
+          # C-5 walk accepts the named ai_off state; on: only a cited reading passes (decision 0035).
+          PROD_QA_EXPECT_COUNTRY_READING: ${{ github.event_name == 'workflow_dispatch' && needs.debounce.outputs.spec == 'requirements-countries' && inputs.expect_country_reading && '1' || '0' }}
           SR1_READINGS_FILE: ${{ github.workspace }}/sr1-readings.jsonl
           # living-cv-screens only: the plaintext screens, outside the repository, destroyed below.
           PROD_QA_LCV_DIR: ${{ runner.temp }}/lcv

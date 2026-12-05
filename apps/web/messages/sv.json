@@ -19039,7 +19039,6 @@
       "stepSource": "Källa:",
       "stepLegalCheck": "behöver juridisk kontroll",
       "legalCheck": "En del av detta är nationellt snarare än EU-gemensamt och har inte verifierats för detta land. Bekräfta det hos den nationella myndigheten innan du förlitar dig på det.",
-      "limitationsTitle": "Vad denna tolkning inte kan säga dig",
       "reviewNote": "Jämför denna tolkning med kraven ovan innan du agerar utifrån den.",
       "off": {
         "not_authenticated": "Logga in för att be om en förklaring på vanlig svenska. Kraven ovan är kompletta utan den.",
@@ -19047,7 +19046,7 @@
         "no_research": "Det finns inga utredda krav för denna situation här, så det finns inget att förklara.",
         "ai_off": "AI är avstängt i denna tjänst just nu, så det finns ingen förklaring på vanlig svenska. Kraven ovan är kompletta utan den.",
         "ai_unavailable": "Tolkningen kunde inte tas fram just nu. Kraven ovan påverkas inte.",
-        "unsourced": "Tolkningen hänvisade till ett krav som inte finns i listan ovan, så den förkastades i stället för att visas. Kraven ovan påverkas inte."
+        "unsourced": "Tolkningen stämde inte tillräckligt exakt med kraven ovan, så den förkastades i stället för att visas. Kraven ovan påverkas inte."
       }
     }
   },

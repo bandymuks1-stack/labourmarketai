@@ -54,7 +54,7 @@ describe("the AI part is labelled, attributed and optional", () => {
   });
 
   it("names its author before its text, and shows every off reason as its own sentence", () => {
-    expect(src.indexOf("result.attribution")).toBeLessThan(src.indexOf("result.reading.summary"));
+    expect(src.indexOf("result.attribution")).toBeLessThan(src.indexOf("result.reading.steps"));
     expect(src).toMatch(/labels\.off\[result\.reason\]/);
     expect(src).toMatch(/country-readiness-reading-off/);
   });
@@ -73,6 +73,12 @@ describe("the AI part is labelled, attributed and optional", () => {
     // response is dropped unless it was asked for the current selection.
     expect(src).toMatch(/disabled=\{pending\}/);
     expect(src).toMatch(/requested\.current !== asked/);
+  });
+
+  it("strict mode: no free-form AI text is shown, only per-row steps (decision 0035)", () => {
+    expect(src).not.toMatch(/reading\.summary/);
+    expect(src).not.toMatch(/reading\.limitations/);
+    expect(src).not.toMatch(/limitationsTitle/);
   });
 
   it("each step shows the official source resolved from the matrix", () => {
@@ -107,7 +113,6 @@ describe("copy exists in all six active locales, and says what it is", () => {
         "stepSource",
         "stepLegalCheck",
         "legalCheck",
-        "limitationsTitle",
         "reviewNote",
       ]) {
         expect(typeof reading![key], `${locale}.${key}`).toBe("string");
@@ -122,4 +127,27 @@ describe("copy exists in all six active locales, and says what it is", () => {
       expect(JSON.stringify(reading)).not.toMatch(/\bdemo/i);
     });
   }
+});
+
+describe("after activation the production walk can require a cited reading (decision 0035)", () => {
+  it("prod-qa-walk.yml has a dispatch input, default off, passed to the C-5 spec only", () => {
+    const wf = readFileSync(join(APP, "..", "..", ".github", "workflows", "prod-qa-walk.yml"), "utf8");
+    expect(wf).toMatch(/\n      expect_country_reading:\n[^\n]*\n        type: boolean\n        default: false\n/);
+    expect(wf).toContain(
+      "PROD_QA_EXPECT_COUNTRY_READING: ${{ github.event_name == 'workflow_dispatch' && needs.debounce.outputs.spec == 'requirements-countries' && inputs.expect_country_reading && '1' || '0' }}",
+    );
+    const spec = read("tests/e2e/prod-requirements-countries.spec.ts");
+    expect(spec).toMatch(/process\.env\.PROD_QA_EXPECT_COUNTRY_READING === "1"/);
+  });
+
+  it("the default C-5 walk requires ai_off; only the expect flag requires a result", () => {
+    const spec = read("tests/e2e/prod-requirements-countries.spec.ts");
+    const c5 = spec.slice(spec.indexOf('test("C-5'));
+    const branch = c5.match(/if \(!expectReading\) \{([\s\S]*?)\} else \{([\s\S]*?)\n  \}/);
+    expect(branch, "C-5 branches on the expect flag").not.toBeNull();
+    const [, off, on] = branch!;
+    expect(off).toMatch(/expect\(reason[^)]*\)\.toBe\("ai_off"\)/);
+    expect(off).not.toMatch(/"result"/);
+    expect(on).toMatch(/expect\(reason[^)]*\)\.toBe\("result"\)/);
+  });
 });
