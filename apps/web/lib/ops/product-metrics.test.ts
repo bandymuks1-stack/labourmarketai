@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  METRIC_RULE_KEYS,
   RPC_CATALOGUE,
   SIGNUP_ARRIVALS_LEGACY_KEY,
   SIGNUP_DEFINITION_FIELD,
@@ -412,5 +413,32 @@ describe("signup_completed_7d is labelled by the definition in the SAME response
       "utf8",
     );
     expect(sql).toContain("'signup_completed_definition', 'accounts_v1',");
+  });
+  it("the new operator rule texts are translated (Codex P3, 2026-12-05): ruleKey in every catalog with adminMetrics", async () => {
+    // Each signup state names its translated rule.
+    const legacyRun = await computeProductMetrics(client({}), NOW);
+    expect(find(legacyRun, "signup_completed_7d")!.ruleKey).toBe("signupUnknownLegacy");
+    expect(find(legacyRun, SIGNUP_ARRIVALS_LEGACY_KEY)!.ruleKey).toBe("signupArrivalsLegacy");
+    const unknownRun = await computeProductMetrics(client({ [SIGNUP_DEFINITION_FIELD]: "accounts_v2" }), NOW);
+    expect(find(unknownRun, "signup_completed_7d")!.ruleKey).toBe("signupUnknownDefinition");
+    const accountsRun = await computeProductMetrics(client({ [SIGNUP_DEFINITION_FIELD]: "accounts_v1" }), NOW);
+    expect(find(accountsRun, "signup_completed_7d")!.ruleKey).toBe("signupCompletedAccounts");
+    expect(RPC_CATALOGUE.find((d) => d.key === "onboarding_completed_7d")!.ruleKey).toBe("onboardingCompleted");
+    // Every catalog that carries the operator page has every key, non-empty.
+    const dir = join(WEB, "messages");
+    let catalogs = 0;
+    for (const f of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
+      const j = JSON.parse(readFileSync(join(dir, f), "utf8"));
+      if (!j.adminMetrics) continue;
+      catalogs += 1;
+      for (const k of METRIC_RULE_KEYS) {
+        expect(typeof j.adminMetrics.rules?.[k], `${f} ${k}`).toBe("string");
+        expect(j.adminMetrics.rules[k].length, `${f} ${k}`).toBeGreaterThan(0);
+      }
+    }
+    expect(catalogs).toBeGreaterThanOrEqual(9);
+    // The page renders the translation when a key exists.
+    const section = readFileSync(join(WEB, "components", "admin", "product-metrics-section.tsx"), "utf8");
+    expect(section).toContain("{m.ruleKey ? t(`rules.${m.ruleKey}`) : m.rule}");
   });
 });

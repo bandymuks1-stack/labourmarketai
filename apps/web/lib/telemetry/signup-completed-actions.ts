@@ -60,10 +60,13 @@ import {
   parseFirstTouchField,
   recordSignupCompleted,
   signupRepairAccountKey,
+  signupRepairGraceRemainingMs,
 } from "./signup-completed";
 
 export type SignupRepairResult = "done" | "retry" | "retry_later";
-export type SignupRepairAnswer = { result: SignupRepairResult; account: string | null };
+/** `retryAfterMs` comes only with `retry_later`: the time left in the grace,
+ *  so the device schedules one retry at its end (Codex P2, 2026-12-05). */
+export type SignupRepairAnswer = { result: SignupRepairResult; account: string | null; retryAfterMs?: number };
 
 /** The session the route handler already authenticated (Codex P2, round
  *  16: the route checks the session BEFORE it reads the body), so the
@@ -100,7 +103,9 @@ export async function repairSignupCompleted(
     // The completing request's own write runs after its response (Codex P2,
     // round 23): inside the grace the repair never competes with it. Nothing
     // is written; the device keeps its marker pending and asks again later.
-    if (isSignupRepairTooEarly(onboardedAt)) return answer("retry_later");
+    if (isSignupRepairTooEarly(onboardedAt)) {
+      return { ...answer("retry_later"), retryAfterMs: signupRepairGraceRemainingMs(onboardedAt) };
+    }
     if (!isWithinSignupRecordWindow(onboardedAt)) return answer("done");
     // The device's first-touch record is only a fallback: the recorder adds
     // it to a new row without a campaign, or to an existing canonical row

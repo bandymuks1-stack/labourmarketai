@@ -64,7 +64,89 @@ export function signupRepairKeyFromAnswer(account: unknown): string | null {
 }
 
 /** The repair's answer (lib/telemetry/signup-completed-actions.ts). */
-export type SignupRepairAnswerShape = { result: "done" | "retry" | "retry_later"; account: string | null };
+export type SignupRepairAnswerShape = {
+  result: "done" | "retry" | "retry_later";
+  account: string | null;
+  /** Only with `retry_later`: the time left in the server's grace. */
+  retryAfterMs?: number;
+};
+
+/** The server's grace after onboarding (SIGNUP_REPAIR_GRACE_MS in
+ *  lib/telemetry/signup-completed.ts, server-only; pinned equal by a test):
+ *  the longest a scheduled retry ever waits for it. */
+export const SIGNUP_REPAIR_RETRY_MAX_MS = 5 * 60_000;
+/** Jitter added after the grace end, so the retry lands after the server's
+ *  own clock has passed it and tabs do not fire together. */
+export const SIGNUP_REPAIR_RETRY_JITTER_MIN_MS = 1_000;
+export const SIGNUP_REPAIR_RETRY_JITTER_SPAN_MS = 2_000;
+
+/** Pure: the delay of the one scheduled retry after `retry_later` (Codex P2,
+ *  2026-12-05): the grace the server reported (clamped to
+ *  [0, {@link SIGNUP_REPAIR_RETRY_MAX_MS}]; the whole grace when it sent
+ *  none) plus a small jitter. */
+export function signupRepairRetryDelayMs(
+  retryAfterMs: unknown,
+  random: () => number = Math.random,
+): number {
+  const base =
+    typeof retryAfterMs === "number" && Number.isFinite(retryAfterMs)
+      ? Math.min(SIGNUP_REPAIR_RETRY_MAX_MS, Math.max(0, retryAfterMs))
+      : SIGNUP_REPAIR_RETRY_MAX_MS;
+  const r = Math.min(1, Math.max(0, random()));
+  return Math.round(base + SIGNUP_REPAIR_RETRY_JITTER_MIN_MS + r * SIGNUP_REPAIR_RETRY_JITTER_SPAN_MS);
+}
+
+export type SignupRepairRetryTimers = {
+  setTimeout: (fn: () => void, ms: number) => unknown;
+  clearTimeout: (handle: unknown) => void;
+  now: () => number;
+};
+
+/** ONE pending retry of the repair on this page (Codex P2, 2026-12-05):
+ *  `retry_later` left the marker pending with nothing scheduled, so the row
+ *  waited for a later visit. `schedule` sets a single timer (a newer one
+ *  replaces it); `runIfDue` runs it early when the page becomes visible
+ *  again or navigates after the due time (a background tab's timer may be
+ *  throttled); `cancel` drops it when the page unmounts. The run itself is
+ *  the ordinary repair: consent and the settled marker are checked again. */
+export function createSignupRepairRetry(
+  run: () => void,
+  timers: SignupRepairRetryTimers = {
+    setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
+    clearTimeout: (h) => globalThis.clearTimeout(h as ReturnType<typeof setTimeout>),
+    now: () => Date.now(),
+  },
+) {
+  let handle: unknown = null;
+  let dueAt: number | null = null;
+  const fire = () => {
+    if (handle !== null) timers.clearTimeout(handle);
+    handle = null;
+    dueAt = null;
+    run();
+  };
+  return {
+    schedule(delayMs: number): void {
+      if (handle !== null) timers.clearTimeout(handle);
+      const ms = Math.max(0, Number.isFinite(delayMs) ? delayMs : SIGNUP_REPAIR_RETRY_MAX_MS);
+      dueAt = timers.now() + ms;
+      handle = timers.setTimeout(fire, ms);
+    },
+    runIfDue(): boolean {
+      if (dueAt === null || timers.now() < dueAt) return false;
+      fire();
+      return true;
+    },
+    cancel(): void {
+      if (handle !== null) timers.clearTimeout(handle);
+      handle = null;
+      dueAt = null;
+    },
+    pending(): boolean {
+      return dueAt !== null;
+    },
+  };
+}
 
 /** What {@link repairSignupOncePerAccount} needs; injected so the account
  *  rule is pinned by a behaviour test. */
@@ -78,6 +160,9 @@ export type SignupRepairSteps = {
   /** The server's repair, over its route handler (it authenticates on its
    *  own; askSignupRepairOverHttp). */
   ask: () => Promise<SignupRepairAnswerShape>;
+  /** Schedules ONE retry after `retry_later` (createSignupRepairRetry);
+   *  without it the next visit asks again. */
+  scheduleRetry?: (delayMs: number) => void;
 };
 
 /**
@@ -118,7 +203,9 @@ export async function repairSignupOncePerAccount(steps: SignupRepairSteps): Prom
   // "retry_later" (Codex P2, round 23): onboarding completed moments ago and
   // its own write may not have run yet; the server wrote nothing. The marker
   // stays PENDING (written so for the account the server named), never
-  // settled, so a later visit asks again.
+  // settled, so a later visit asks again. ONE retry is scheduled for the
+  // grace end (plus jitter) while the page stays mounted (Codex P2,
+  // 2026-12-05).
   if (answer?.result === "retry_later") {
     const pending = signupRepairKeyFromAnswer(answer.account);
     try {
@@ -128,6 +215,7 @@ export async function repairSignupOncePerAccount(steps: SignupRepairSteps): Prom
     } catch {
       /* localStorage unavailable */
     }
+    steps.scheduleRetry?.(signupRepairRetryDelayMs(answer.retryAfterMs));
     return;
   }
   if (answer?.result !== "done") return;
@@ -173,6 +261,9 @@ export async function askSignupRepairOverHttp(
   const json = (await res.json()) as Partial<SignupRepairAnswerShape> | null;
   const result = json?.result === "done" || json?.result === "retry_later" ? json.result : "retry";
   const account = typeof json?.account === "string" ? json.account : null;
+  if (result === "retry_later" && typeof json?.retryAfterMs === "number" && Number.isFinite(json.retryAfterMs)) {
+    return { result, account, retryAfterMs: Math.min(SIGNUP_REPAIR_RETRY_MAX_MS, Math.max(0, json.retryAfterMs)) };
+  }
   return { result, account };
 }
 

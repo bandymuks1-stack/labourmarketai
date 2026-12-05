@@ -309,6 +309,32 @@ export function redactRouteTokens(route: string): string {
  *  same keys (`pilot_event_route_template_v1`, migration 20261204150000). */
 export const PATH_LIKE_ATTRIBUTION_KEYS: readonly string[] = ["landing_path"];
 
+/** A bare host, optionally with a port: no scheme, path, query, user info
+ *  or spaces. The recorder applies the same pattern
+ *  (`^[a-z0-9.-]+(:[0-9]+)?$`, migration 20261204150000). */
+const BARE_HOST = /^[a-z0-9.-]+(:[0-9]+)?$/;
+
+/** Pure (Codex P2, 2026-12-05): `referrer_host` lower-cased and trimmed when
+ *  it is a bare host, else null (dropped, never stored). */
+export function bareReferrerHost(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const host = value.trim().toLowerCase();
+  return host.length > 0 && BARE_HOST.test(host) ? host : null;
+}
+
+/** Pure: a signup row's attribution: path-like keys as their template
+ *  ({@link templatePathAttribution}) and `referrer_host` only as a bare host
+ *  ({@link bareReferrerHost}; dropped otherwise). */
+export function signupAttribution<T extends Record<string, unknown>>(metadata: T): T {
+  const out: Record<string, unknown> = templatePathAttribution(metadata);
+  if ("referrer_host" in out) {
+    const host = bareReferrerHost(out.referrer_host);
+    if (host) out.referrer_host = host;
+    else delete out.referrer_host;
+  }
+  return out as T;
+}
+
 /** Pure: `metadata` with every path-like attribution key reduced to its
  *  template; every other key, and a non-string value, untouched. */
 export function templatePathAttribution<T extends Record<string, unknown>>(metadata: T): T {

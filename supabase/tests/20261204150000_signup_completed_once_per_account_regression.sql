@@ -1464,7 +1464,8 @@ begin
      or v_meta ->> 'utm_medium' is distinct from repeat(chr(233), 120)
      or v_meta ->> 'utm_campaign' is distinct from 'ab' || repeat(chr(128512), 59)
      or v_meta ->> 'utm_content' is distinct from repeat(chr(8364), 80)
-     or v_meta ->> 'referrer_host' is distinct from repeat(chr(128512), 59)
+     -- Not a bare host (Codex P2, 2026-12-05): dropped, never stored.
+     or v_meta ? 'referrer_host'
      or octet_length(v_meta::text) > 2048 then
     raise exception 'FAIL C38: % bytes %', octet_length(v_meta::text), v_meta;
   end if;
@@ -1747,6 +1748,65 @@ begin
     raise notice 'C44: ops_product_metrics_v1 sources absent here; body checked, call skipped';
   end if;
   raise notice 'PASS C44 a future-dated onboarded_at (past now() + 1 minute) is not a completion of the window';
+end $$;
+
+-- ── C45. referrer_host IS A BARE HOST (Codex P2, 2026-12-05): lower-cased
+--        and trimmed, `^[a-z0-9.-]+(:[0-9]+)?$`; a URL, a path, a query,
+--        user info or spaces are dropped, from the account record and from
+--        the caller alike.
+do $$
+declare v_res text; v_meta jsonb;
+begin
+  -- …80: the account record's host is normalized and kept.
+  perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000080'::uuid, now() - interval '1 hour', now(),
+                             '{"utm_source":"fb","referrer_host":"  WWW.Example.ORG:8080 "}'::jsonb);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000080', 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C45 a: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-000000000080' and event_name = 'signup_completed';
+  if v_meta ->> 'referrer_host' is distinct from 'www.example.org:8080' or v_meta ->> 'utm_source' is distinct from 'fb' then
+    raise exception 'FAIL C45 a: %', v_meta;
+  end if;
+  -- …81: an account record holding a URL with a path and query: dropped.
+  perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000081'::uuid, now() - interval '1 hour', now(),
+                             '{"utm_source":"fb","referrer_host":"https://evil.example/p?email=a@b.c"}'::jsonb);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000081', 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C45 b: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-000000000081' and event_name = 'signup_completed';
+  if v_meta ? 'referrer_host' or v_meta ->> 'utm_source' is distinct from 'fb' then
+    raise exception 'FAIL C45 b: %', v_meta;
+  end if;
+  -- …82: the caller's metadata and its first-touch record: a path, user
+  --      info or a space is dropped; a bare host passes.
+  perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000082'::uuid, now() - interval '1 hour', now(), null);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000082', 'granted',
+                             '{"utm_source":"mail","referrer_host":"user:pw@host.example"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C45 c: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-000000000082' and event_name = 'signup_completed';
+  if v_meta ? 'referrer_host' or v_meta ->> 'utm_source' is distinct from 'mail' then
+    raise exception 'FAIL C45 c: %', v_meta;
+  end if;
+  perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000083'::uuid, now() - interval '1 hour', now(), null);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000083', 'granted', '{}'::jsonb,
+                             '{"utm_source":"ig","referrer_host":"host.example/landing"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C45 d: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-000000000083' and event_name = 'signup_completed';
+  if v_meta ? 'referrer_host' or v_meta ->> 'utm_source' is distinct from 'ig' then
+    raise exception 'FAIL C45 d: %', v_meta;
+  end if;
+  perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000084'::uuid, now() - interval '1 hour', now(), null);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000084', 'granted', '{}'::jsonb,
+                             '{"utm_source":"ig","referrer_host":"Google.com"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C45 e: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-000000000084' and event_name = 'signup_completed';
+  if v_meta ->> 'referrer_host' is distinct from 'google.com' then
+    raise exception 'FAIL C45 e: %', v_meta;
+  end if;
+  raise notice 'PASS C45 referrer_host is stored only as a bare host (lower-cased); a URL, path, user info or space is dropped';
 end $$;
 
 -- ── C41. THE INDEX SHAPE IS EXACT (Codex P3, round 21): unique, partial,

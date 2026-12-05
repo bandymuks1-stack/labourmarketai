@@ -8,6 +8,8 @@ import type { RecordPilotEventResult } from "./actions";
 import {
   PATH_LIKE_ATTRIBUTION_KEYS,
   SIGNUP_COMPLETED_DROPPED_KEYS,
+  bareReferrerHost,
+  signupAttribution,
   signupRouteTemplate,
   templatePathAttribution,
 } from "./signup-completed-canonical";
@@ -21,22 +23,30 @@ import {
   isRetryableSignupCompletedFailure,
   isSignupRepairTooEarly,
   isWithinSignupRecordWindow,
+  onboardingCompletedInWindow,
+  SIGNUP_COMPLETION_CLOCK_SKEW_MS,
   parseAnalyticsConsent,
   parseFirstTouchField,
   recordSignupCompleted,
   shouldRecordSignupCompleted,
   signupRepairAccountKey,
+  signupRepairGraceRemainingMs,
 } from "./signup-completed";
 import {
   SIGNUP_REPAIR_KEY_PREFIX,
   SIGNUP_REPAIR_PENDING,
   SIGNUP_REPAIR_PENDING_WAIT_MS,
+  SIGNUP_REPAIR_RETRY_JITTER_MIN_MS,
+  SIGNUP_REPAIR_RETRY_JITTER_SPAN_MS,
+  SIGNUP_REPAIR_RETRY_MAX_MS,
   SIGNUP_REPAIR_SETTLED,
+  createSignupRepairRetry,
   isSignupRepairSettled,
   markSignupRepairPending,
   repairSignupOncePerAccount,
   signupRepairKeyFor,
   signupRepairKeyFromAnswer,
+  signupRepairRetryDelayMs,
   submitOnboardingWithSignupConsent,
 } from "./signup-repair-marker";
 
@@ -337,17 +347,11 @@ describe("the onboarding action records it once, after the RPC, with the form's 
     expect(beforeRpc).not.toMatch(
       /recordSignupCompleted|parseAnalyticsConsent|parseFirstTouchField|analytics_consent|analytics_first_touch|recordServerFunnelEvent|emitServerFunnelEvent|recordTelemetryEvent|trackFunnel|telemetry/i,
     );
-    // The one onboarded_at read (Codex P2, 2026-12-05: is THIS request the
-    // completion?) rides in the SAME Promise.all as the shell upsert, so the
-    // onboarding waits on no extra round trip.
-    expect(beforeRpc.match(/onboarded_at/g)?.length ?? 0).toBeGreaterThan(0);
-    const all = beforeRpc.indexOf("await Promise.all([");
-    const probe = beforeRpc.indexOf('supabase.from("profiles").select("onboarded_at").eq("id", user.id).maybeSingle(),');
-    const upsert = beforeRpc.indexOf(".upsert(", all);
-    expect(all).toBeGreaterThan(0);
-    expect(upsert).toBeGreaterThan(all);
-    expect(probe).toBeGreaterThan(upsert);
-    expect(beforeRpc.slice(all, probe)).not.toMatch(/\]\);/);
+    // NO onboarded_at read before the write (Codex P2, 2026-12-05,
+    // registration-blocking): "is THIS request the completion?" is decided
+    // in the after() step, from the request's own window around the RPC.
+    expect(beforeRpc).not.toContain("onboarded_at");
+    expect(beforeRpc).not.toContain("Promise.all(");
     // Every await before the RPC is a non-analytics step (named here).
     const awaitsBefore = [...beforeRpc.matchAll(/await\s+([A-Za-z_.]+)/g)].map((m) => m[1]);
     for (const a of awaitsBefore) expect(a, a).not.toMatch(/signup|analytic|telemetry|funnel/i);
@@ -358,6 +362,11 @@ describe("the onboarding action records it once, after the RPC, with the form's 
     expect(consentAt).toBeGreaterThan(thrown);
     expect(gateAt).toBeGreaterThan(consentAt);
     expect(recorded).toBeGreaterThan(gateAt);
+    // The completion read is inside after(), after the gate, before the recorder.
+    const readAt = code.indexOf('.select("onboarded_at")');
+    expect(readAt).toBeGreaterThan(code.indexOf("after(async () => {"));
+    expect(readAt).toBeGreaterThan(gateAt);
+    expect(readAt).toBeLessThan(recorded);
     expect(code).toContain('const firstTouch = parseFirstTouchField(formData.get("analytics_first_touch"));');
     expect(code.match(/\.select\("onboarded_at"\)/g)).toHaveLength(1);
   });
@@ -370,7 +379,8 @@ describe("the onboarding action records it once, after the RPC, with the form's 
     expect(recorded).toBeGreaterThan(consentAt);
     // The last write of the onboarding comes before the first analytics step.
     const writes = [
-      /\.from\("profiles"\)/g,
+      // Writes only: the completion READ in after() is not one.
+      /\.from\("profiles"\)(?!\s*\.select\("onboarded_at"\))/g,
       /\.update\(\{ locale: onboardedLocale \}\)/g,
       /\.update\(\{ active_role: primary \}\)/g,
       /supabase\.rpc\("(complete_onboarding|add_role)"/g,
@@ -1219,13 +1229,54 @@ describe("signupRouteTemplate (Codex P2: no token in the stored route)", () => {
     expect(templatePathAttribution({ utm_campaign: "c" })).toEqual({ utm_campaign: "c" });
     expect(templatePathAttribution({ landing_path: 5 })).toEqual({ landing_path: 5 });
     const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
-    expect(actionsSrc).toContain("const signupMetadata = templatePathAttribution(");
+    expect(actionsSrc).toContain("const signupMetadata = signupAttribution(");
     expect(actionsSrc).toContain(
-      "...templatePathAttribution(firstTouchFromUserMetadata(input.firstTouchFallback ?? null)),",
+      "...signupAttribution(firstTouchFromUserMetadata(input.firstTouchFallback ?? null)),",
     );
     expect(read(join(WEB, "lib", "telemetry", "attribution.ts"))).toContain(
       "const landing = sanitizeValue(signupRouteTemplate(window.location.pathname));",
     );
+  });
+});
+
+describe("referrer_host is a bare host, in the app and the recorder (Codex P2, 2026-12-05)", () => {
+  it("lower-cases and trims a host (with an optional port); drops anything else", () => {
+    expect(bareReferrerHost("  WWW.Example.ORG:8080 ")).toBe("www.example.org:8080");
+    expect(bareReferrerHost("google.com")).toBe("google.com");
+    for (const bad of [
+      "https://evil.example/p?email=a@b.c",
+      "host.example/landing",
+      "user:pw@host.example",
+      "host example",
+      "host.example?q=1",
+      "host.example#x",
+      "javascript:alert(1)",
+      "host.example:",
+      "",
+      "   ",
+      "höst.example",
+    ]) {
+      expect(bareReferrerHost(bad), bad).toBeNull();
+    }
+    expect(bareReferrerHost(7)).toBeNull();
+    expect(bareReferrerHost(null)).toBeNull();
+  });
+  it("signupAttribution normalizes or drops it and templates the landing path", () => {
+    expect(signupAttribution({ referrer_host: " Example.ORG ", landing_path: "/lt/invite/Zx81kQ_tok3n", utm_source: "fb" })).toEqual({
+      referrer_host: "example.org",
+      landing_path: "/lt/invite/[token]",
+      utm_source: "fb",
+    });
+    expect(signupAttribution({ referrer_host: "https://x.example/a", utm_source: "fb" })).toEqual({ utm_source: "fb" });
+    expect(signupAttribution({ utm_source: "fb" })).toEqual({ utm_source: "fb" });
+  });
+  it("the recorder applies the same pattern after lower/trim, and drops otherwise", () => {
+    const sql = read(MIGRATION);
+    expect(sql).toContain("and lower(btrim(v_campaign ->> 'referrer_host')) ~ '^[a-z0-9.-]+(:[0-9]+)?$' then");
+    expect(sql).toContain("v_campaign := v_campaign - 'referrer_host';");
+    // The same pattern both sides.
+    const src = read(join(WEB, "lib", "telemetry", "signup-completed-canonical.ts"));
+    expect(src).toContain("const BARE_HOST = /^[a-z0-9.-]+(:[0-9]+)?$/;");
   });
 });
 
@@ -1495,15 +1546,56 @@ describe("only the request that completed onboarding prefers the account campaig
   const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
   const funnel = read(join(WEB, "lib", "telemetry", "server-funnel.ts"));
   const sql = read(MIGRATION);
-  it("the action derives it on the server from onboarded_at before complete_onboarding, never from the form", () => {
+  it("GUARD (registration-blocking): no profiles read is awaited before complete_onboarding", () => {
     const fn = onboarding.slice(onboarding.indexOf("export async function completeOnboarding"));
     const code = fn.slice(0, fn.indexOf("\n}\n")).replace(/^\s*\/\/.*$/gm, "");
+    const rpcAt = code.indexOf('supabase.rpc("complete_onboarding"');
+    expect(rpcAt).toBeGreaterThan(0);
+    const beforeWrite = code.slice(0, rpcAt);
+    // The only profiles call before the write is the shell upsert.
+    expect(beforeWrite).not.toMatch(/\.from\("profiles"\)\s*\.select\(/);
+    expect(beforeWrite).not.toContain("onboarded_at");
+    expect(beforeWrite).not.toMatch(/onboardedBefore|completesOnboarding/);
+    // The window is noted around the write, and the value is read in after().
+    expect(code).toMatch(/const completionWindowStart = Date\.now\(\);\s+const \{ error \} = await supabase\.rpc\("complete_onboarding"/);
+    expect(code).toMatch(/\}\);\s+const completionWindowEnd = Date\.now\(\);\s+if \(error\) \{/);
+    const afterAt = code.indexOf("after(async () => {");
+    const readAt = code.indexOf('.select("onboarded_at")');
+    expect(afterAt).toBeGreaterThan(rpcAt);
+    expect(readAt).toBeGreaterThan(afterAt);
     expect(code).toMatch(
-      /const completesOnboarding =\s+!onboardedBefore\.error &&\s+\(\(onboardedBefore\.data as \{ onboarded_at\?: string \| null \} \| null\)\?\.onboarded_at \?\? null\) === null;/,
+      /onboardingCompletedInWindow\(\s+\(onboardedRead\.data as \{ onboarded_at\?: string \| null \} \| null\)\?\.onboarded_at,\s+completionWindowStart,\s+completionWindowEnd,\s+\)/,
     );
-    expect(code.indexOf("const completesOnboarding")).toBeLessThan(code.indexOf('supabase.rpc("complete_onboarding"'));
     expect(code).not.toMatch(/formData\.get\("(completed_now|completes_onboarding|onboarded)"\)/);
-    expect(code).toContain("completesOnboarding ? { firstTouch, completedNow: true } : { firstTouch, repaired: true },");
+    expect(code).toContain("completedNow ? { firstTouch, completedNow: true } : { firstTouch, repaired: true },");
+  });
+  it("onboardingCompletedInWindow: only the request whose window holds onboarded_at is the completion", () => {
+    const start = Date.parse("2026-12-05T10:00:00.000Z");
+    const end = start + 120;
+    const iso = (ms: number) => new Date(ms).toISOString();
+    // This request's own write.
+    expect(onboardingCompletedInWindow(iso(start + 10), start, end)).toBe(true);
+    // A resubmitted stale tab: onboarded long before.
+    expect(onboardingCompletedInWindow(iso(start - 60_000), start, end)).toBe(false);
+    // Clock tolerance on both edges, nothing beyond it.
+    expect(onboardingCompletedInWindow(iso(start - SIGNUP_COMPLETION_CLOCK_SKEW_MS), start, end)).toBe(true);
+    expect(onboardingCompletedInWindow(iso(start - SIGNUP_COMPLETION_CLOCK_SKEW_MS - 1), start, end)).toBe(false);
+    expect(onboardingCompletedInWindow(iso(end + SIGNUP_COMPLETION_CLOCK_SKEW_MS + 1), start, end)).toBe(false);
+    // Missing / unreadable / inverted window: not this request.
+    expect(onboardingCompletedInWindow(null, start, end)).toBe(false);
+    expect(onboardingCompletedInWindow("", start, end)).toBe(false);
+    expect(onboardingCompletedInWindow("not a date", start, end)).toBe(false);
+    expect(onboardingCompletedInWindow(iso(start), end, start)).toBe(false);
+  });
+  it("concurrent tabs: the tab whose window misses the first write is not the completion", () => {
+    // Tab A completes at t=10 (coalesce keeps it). Tab B submits from t=400.
+    const t0 = Date.parse("2026-12-05T10:00:00.000Z");
+    const written = new Date(t0 + 10).toISOString();
+    expect(onboardingCompletedInWindow(written, t0, t0 + 100)).toBe(true); // A
+    expect(onboardingCompletedInWindow(written, t0 + 400, t0 + 520)).toBe(false); // B: repair rule
+    // RESIDUAL (stated): windows that both hold the write both qualify; the
+    // recorder's per-account lock and the unique index keep one row.
+    expect(onboardingCompletedInWindow(written, t0 + 5, t0 + 90)).toBe(true);
   });
   it("completedNow reaches the recorder as completed_now, never together with a repair", async () => {
     const record = vi.fn().mockResolvedValue(ok);
@@ -1716,10 +1808,11 @@ describe("the repair never runs ahead of the completing request's own write (Cod
     const recorder = vi.fn().mockResolvedValue(ok);
     repairIo.recorder = recorder;
     repairIo.onboardedAt = new Date(Date.now() - 60_000).toISOString();
-    await expect(repairSignupCompleted("granted")).resolves.toEqual({
-      result: "retry_later",
-      account: signupRepairAccountKey("acct-r"),
-    });
+    const early = await repairSignupCompleted("granted");
+    expect(early).toMatchObject({ result: "retry_later", account: signupRepairAccountKey("acct-r") });
+    // The time left in the grace rides along, so the device retries once at its end.
+    expect(early.retryAfterMs).toBeGreaterThan(SIGNUP_REPAIR_GRACE_MS - 60_000 - 5_000);
+    expect(early.retryAfterMs).toBeLessThanOrEqual(SIGNUP_REPAIR_GRACE_MS - 60_000);
     expect(recorder).not.toHaveBeenCalled();
     // Past the grace the same call writes.
     repairIo.onboardedAt = new Date(Date.now() - SIGNUP_REPAIR_GRACE_MS - 1000).toISOString();
@@ -1755,6 +1848,141 @@ describe("the repair never runs ahead of the completing request's own write (Cod
       },
     });
     expect(map.size).toBe(0);
+  });
+});
+
+describe("retry_later schedules ONE retry at the grace end (Codex P2, 2026-12-05)", () => {
+  const fakeTimers = () => {
+    let t = 0;
+    const timers = new Map<number, { at: number; fn: () => void }>();
+    let next = 1;
+    return {
+      t: () => t,
+      advance(ms: number) {
+        t += ms;
+        for (const [h, x] of [...timers]) {
+          if (x.at <= t) {
+            timers.delete(h);
+            x.fn();
+          }
+        }
+      },
+      count: () => timers.size,
+      impl: {
+        setTimeout: (fn: () => void, ms: number) => {
+          const h = next++;
+          timers.set(h, { at: t + ms, fn });
+          return h;
+        },
+        clearTimeout: (h: unknown) => void timers.delete(h as number),
+        now: () => t,
+      },
+    };
+  };
+  it("the device's cap equals the server's grace", () => {
+    expect(SIGNUP_REPAIR_RETRY_MAX_MS).toBe(SIGNUP_REPAIR_GRACE_MS);
+  });
+  it("the server reports the time left in the grace, clamped", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    expect(signupRepairGraceRemainingMs("2026-12-10T11:59:00Z", now)).toBe(SIGNUP_REPAIR_GRACE_MS - 60_000);
+    expect(signupRepairGraceRemainingMs("2026-12-10T11:00:00Z", now)).toBe(0);
+    expect(signupRepairGraceRemainingMs("2026-12-10T12:10:00Z", now)).toBe(SIGNUP_REPAIR_GRACE_MS);
+    expect(signupRepairGraceRemainingMs("not a date", now)).toBe(0);
+  });
+  it("the delay is the reported grace plus a small jitter; none reported means the whole grace", () => {
+    expect(signupRepairRetryDelayMs(60_000, () => 0)).toBe(60_000 + SIGNUP_REPAIR_RETRY_JITTER_MIN_MS);
+    expect(signupRepairRetryDelayMs(60_000, () => 1)).toBe(
+      60_000 + SIGNUP_REPAIR_RETRY_JITTER_MIN_MS + SIGNUP_REPAIR_RETRY_JITTER_SPAN_MS,
+    );
+    expect(signupRepairRetryDelayMs(undefined, () => 0)).toBe(SIGNUP_REPAIR_RETRY_MAX_MS + SIGNUP_REPAIR_RETRY_JITTER_MIN_MS);
+    expect(signupRepairRetryDelayMs(10 * SIGNUP_REPAIR_RETRY_MAX_MS, () => 0)).toBe(
+      SIGNUP_REPAIR_RETRY_MAX_MS + SIGNUP_REPAIR_RETRY_JITTER_MIN_MS,
+    );
+    expect(signupRepairRetryDelayMs(-5, () => 0)).toBe(SIGNUP_REPAIR_RETRY_JITTER_MIN_MS);
+  });
+  it("retry_later schedules one retry; the retry settles the marker; done or a refusal schedules nothing", async () => {
+    const map = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+    };
+    const key = `${SIGNUP_REPAIR_KEY_PREFIX}${signupRepairAccountKey("acct-a")}`;
+    const clock = fakeTimers();
+    const answers = [
+      { result: "retry_later" as const, account: signupRepairAccountKey("acct-a"), retryAfterMs: 30_000 },
+      { result: "done" as const, account: signupRepairAccountKey("acct-a") },
+    ];
+    const ask = vi.fn(async () => answers.shift()!);
+    const runs: Promise<void>[] = [];
+    const run = () =>
+      runs.push(
+        repairSignupOncePerAccount({ readKey: async () => key, consent: () => true, storage: () => storage, ask, scheduleRetry }),
+      );
+    const retry = createSignupRepairRetry(run, clock.impl);
+    const scheduleRetry = vi.fn((ms: number) => retry.schedule(ms));
+    run();
+    await Promise.all(runs);
+    expect(map.get(key)).toBe(SIGNUP_REPAIR_PENDING);
+    expect(scheduleRetry).toHaveBeenCalledTimes(1);
+    const delay = scheduleRetry.mock.calls[0]![0];
+    expect(delay).toBeGreaterThanOrEqual(30_000 + SIGNUP_REPAIR_RETRY_JITTER_MIN_MS);
+    expect(delay).toBeLessThanOrEqual(30_000 + SIGNUP_REPAIR_RETRY_JITTER_MIN_MS + SIGNUP_REPAIR_RETRY_JITTER_SPAN_MS);
+    expect(clock.count()).toBe(1);
+    expect(retry.runIfDue()).toBe(false);
+    clock.advance(delay - 1);
+    expect(ask).toHaveBeenCalledTimes(1);
+    clock.advance(1);
+    await Promise.all(runs);
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(map.get(key)).toBe(SIGNUP_REPAIR_SETTLED);
+    expect(scheduleRetry).toHaveBeenCalledTimes(1);
+    expect(retry.pending()).toBe(false);
+    // A refusal given while the call ran: nothing scheduled.
+    map.clear();
+    let yes = true;
+    const none = vi.fn();
+    await repairSignupOncePerAccount({
+      readKey: async () => null,
+      consent: () => yes,
+      storage: () => storage,
+      ask: async () => {
+        yes = false;
+        return { result: "retry_later", account: signupRepairAccountKey("acct-a"), retryAfterMs: 1 };
+      },
+      scheduleRetry: none,
+    });
+    expect(none).not.toHaveBeenCalled();
+  });
+  it("a single timer: a newer schedule replaces it; a due retry runs on visibility/navigation; unmount cancels", () => {
+    const clock = fakeTimers();
+    const run = vi.fn();
+    const retry = createSignupRepairRetry(run, clock.impl);
+    retry.schedule(10_000);
+    retry.schedule(20_000);
+    expect(clock.count()).toBe(1);
+    clock.advance(10_000);
+    expect(run).not.toHaveBeenCalled();
+    // A throttled background timer: the page comes back after the due time.
+    clock.impl.setTimeout = () => 0; // nothing fires on its own any more
+    retry.schedule(5_000);
+    clock.advance(6_000);
+    expect(run).not.toHaveBeenCalled();
+    expect(retry.runIfDue()).toBe(true);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(retry.runIfDue()).toBe(false);
+    retry.schedule(5_000);
+    retry.cancel();
+    clock.advance(10_000);
+    expect(retry.runIfDue()).toBe(false);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+  it("SessionTelemetry wires the retry, the visibility re-run, the navigation re-run and the unmount cancel", () => {
+    const beacon = read(join(WEB, "components", "app", "session-telemetry.tsx"));
+    expect(beacon).toContain("scheduleRetry: (delayMs) => signupRepairRetry.schedule(delayMs),");
+    expect(beacon).toContain('if (document.visibilityState === "visible") signupRepairRetry.runIfDue();');
+    expect(beacon).toContain("signupRepairRetry.cancel();");
+    expect(beacon).toMatch(/useEffect\(\(\) => \{\s+if \(signupRepair\) signupRepairRetry\.runIfDue\(\);\s+\}, \[pathname, signupRepair\]\);/);
   });
 });
 

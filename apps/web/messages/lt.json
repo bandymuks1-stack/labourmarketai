@@ -10163,6 +10163,13 @@
       "rule": "Taisyklė",
       "window": "Laikotarpis"
     },
+    "rules": {
+      "signupCompletedAccounts": "paskyros, kurių pirmoji užbaigta registracija (signup_completed) patenka į laikotarpį; kiekviena skaičiuojama vieną kartą",
+      "onboardingCompleted": "paskyros, kurių pradinė sąranka užbaigta per laikotarpį (onboarded_at; fiksuojama serveryje, nepriklauso nuo sutikimo; sintetinės QA paskyros neįtraukiamos)",
+      "signupUnknownLegacy": "NEŽINOMA, kol nepritaikyta migracija 20261204150000: dabartinis skaitytuvas skaičiuoja neapdorotus įvykius, o ne užbaigtas registracijas",
+      "signupUnknownDefinition": "NEŽINOMA: atsakyme nurodytas nežinomas signup_completed apibrėžimas",
+      "signupArrivalsLegacy": "Senasis skaitytuvas: neapdoroti signup_completed įvykiai (atėjimai į pradinę sąranką, su pasikartojimais), o ne užbaigtos registracijos"
+    },
     "signals": {
       "title": "Perspėjimų taisyklės",
       "intro": "Kas valandą tikrina product-monitor eiga. Pažeidimas atidaro po vieną GitHub issue kiekvienam signalui ir uždaro jį, kai būsena atsistato."

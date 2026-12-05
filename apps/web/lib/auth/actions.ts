@@ -60,6 +60,7 @@ import {
 } from "@/lib/onboarding/first-run-intent";
 import { validateEducationInput } from "@/lib/worker/worker-education-model";
 import {
+  onboardingCompletedInWindow,
   parseAnalyticsConsent,
   parseFirstTouchField,
   recordSignupCompleted,
@@ -156,26 +157,12 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // RLS-safe (profiles_insert allows id = auth.uid(); ON CONFLICT DO NOTHING
   // never overwrites an existing row). No DB migration, no fake data — only the
   // user's own shell, exactly what the trigger provides.
-  // DOES THIS REQUEST COMPLETE THE ONBOARDING? (Codex P2, 2026-12-05) Read
-  // in the SAME round trip as the shell upsert (in parallel, so the
-  // onboarding waits on nothing extra): `onboarded_at` before
-  // complete_onboarding, which sets it only when it is null (server-
-  // controlled since PR #4003). A resubmitted stale tab finds it set; only
-  // the request that completes onboarding may let the signup row prefer the
-  // account's stored campaign (record_signup_completed_v1 `completed_now`).
-  // A failed read counts as "not this request": the repair's campaign rule.
-  const [{ error: ensureProfileErr }, onboardedBefore] = await Promise.all([
-    supabase
-      .from("profiles")
-      .upsert(
-        { id: user.id, email: user.email ?? null, locale },
-        { onConflict: "id", ignoreDuplicates: true },
-      ),
-    supabase.from("profiles").select("onboarded_at").eq("id", user.id).maybeSingle(),
-  ]);
-  const completesOnboarding =
-    !onboardedBefore.error &&
-    ((onboardedBefore.data as { onboarded_at?: string | null } | null)?.onboarded_at ?? null) === null;
+  const { error: ensureProfileErr } = await supabase
+    .from("profiles")
+    .upsert(
+      { id: user.id, email: user.email ?? null, locale },
+      { onConflict: "id", ignoreDuplicates: true },
+    );
   if (ensureProfileErr) {
     console.error("[completeOnboarding] ensure profile row failed", {
       code: ensureProfileErr.code,
@@ -232,6 +219,13 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
       .filter((id): id is string => typeof id === "string");
   }
 
+  // DOES THIS REQUEST COMPLETE THE ONBOARDING? (Codex P2, 2026-12-05,
+  // registration-blocking) Nothing is read before the onboarding write: the
+  // request only notes its own clock around complete_onboarding, which sets
+  // `onboarded_at` to coalesce(onboarded_at, now()). The after() step below
+  // reads the value once the response is sent; inside this window it is
+  // this request's completion (onboardingCompletedInWindow).
+  const completionWindowStart = Date.now();
   const { error } = await supabase.rpc("complete_onboarding", {
     p_role: primary,
     // RPC nullif()s empty strings; pass the (possibly empty) string rather
@@ -241,6 +235,7 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
     p_role_data: roleData(primary),
     ...(professionId ? { p_profession_id: professionId } : {}),
   });
+  const completionWindowEnd = Date.now();
   if (error) {
     console.error("[completeOnboarding] RPC failed", {
       code: error.code,
@@ -417,8 +412,8 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // is already onboarded whatever it answers. Whether to COUNT is the
   // database's once-per-account rule (a re-submit answers "exists"; an
   // account whose completion was never counted is counted once, dated at its
-  // onboarding, exactly as the later-visit repair); the "onboarded before"
-  // read above only decides which campaign rule applies.
+  // onboarding, exactly as the later-visit repair); the completion-window
+  // check below only decides which campaign rule applies.
   // A lost row is repaired at a later visit
   // (lib/telemetry/signup-completed-actions.ts). The device's first-touch
   // record rides along (sent only after a yes) as the fallback when the
@@ -447,19 +442,39 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // redirect at all. It is still this request's work (after() runs it once
   // the response is sent; nothing is queued beyond it), and a lost row is
   // still the later-visit repair's.
-  // ONLY THE COMPLETING REQUEST (Codex P2, 2026-12-05): when onboarded_at was
-  // already set before this request (a resubmitted stale tab), the call is
-  // a repair (`repaired`: no account campaign, no caller metadata campaign,
-  // only an in-window first touch); otherwise it carries `completed_now`.
+  // ONLY THE COMPLETING REQUEST (Codex P2, 2026-12-05): read AFTER the
+  // response, never before the onboarding write. When onboarded_at lies
+  // outside this request's complete_onboarding window (a resubmitted stale
+  // tab, or a concurrent tab that lost), the call is a repair (`repaired`:
+  // no account campaign, no caller metadata campaign, only an in-window
+  // first touch); otherwise it carries `completed_now`. A failed read is
+  // "not this request".
   const analyticsConsent = parseAnalyticsConsent(formData.get("analytics_consent"));
   if (analyticsConsent === "granted") {
     const firstTouch = parseFirstTouchField(formData.get("analytics_first_touch"));
     after(async () => {
+      let completedNow = false;
+      try {
+        const onboardedRead = await supabase
+          .from("profiles")
+          .select("onboarded_at")
+          .eq("id", user.id)
+          .maybeSingle();
+        completedNow =
+          !onboardedRead.error &&
+          onboardingCompletedInWindow(
+            (onboardedRead.data as { onboarded_at?: string | null } | null)?.onboarded_at,
+            completionWindowStart,
+            completionWindowEnd,
+          );
+      } catch {
+        completedNow = false;
+      }
       const signupOutcome = await recordSignupCompleted(
         user,
         null,
         analyticsConsent,
-        completesOnboarding ? { firstTouch, completedNow: true } : { firstTouch, repaired: true },
+        completedNow ? { firstTouch, completedNow: true } : { firstTouch, repaired: true },
       );
       if (signupOutcome === "failed") {
         console.warn("[completeOnboarding] signup_completed pending: the later-visit repair records it");

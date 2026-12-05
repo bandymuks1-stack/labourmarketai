@@ -181,6 +181,52 @@ export function isSignupRepairTooEarly(
   return now.getTime() - at < SIGNUP_REPAIR_GRACE_MS;
 }
 
+/** Pure (Codex P2, 2026-12-05): how long until the grace ends, in ms,
+ *  within [0, {@link SIGNUP_REPAIR_GRACE_MS}]. Sent with `retry_later` so
+ *  the device schedules ONE retry at the grace end instead of waiting for
+ *  the next visit (lib/telemetry/signup-repair-marker.ts). */
+export function signupRepairGraceRemainingMs(
+  onboardedAt: string | null | undefined,
+  now: Date = new Date(),
+): number {
+  const at = Date.parse(onboardedAt ?? "");
+  if (!Number.isFinite(at)) return 0;
+  return Math.min(SIGNUP_REPAIR_GRACE_MS, Math.max(0, SIGNUP_REPAIR_GRACE_MS - (now.getTime() - at)));
+}
+
+/** Clock tolerance between the app server and the database for
+ *  {@link onboardingCompletedInWindow}: `onboarded_at` is the database's
+ *  transaction time, the window is the app's clock (NTP-synced; a few ms
+ *  apart in practice). */
+export const SIGNUP_COMPLETION_CLOCK_SKEW_MS = 250;
+
+/** Pure (Codex P2, 2026-12-05, registration-blocking): did THIS request's
+ *  complete_onboarding set `onboarded_at`? The onboarding action reads
+ *  nothing before its write; it notes its own clock just before the RPC and
+ *  just after it returns, and the after() step reads `onboarded_at` once
+ *  the response is sent. complete_onboarding writes
+ *  `coalesce(onboarded_at, now())`, so the value lies inside the window only
+ *  when this request set it. A resubmitted stale tab finds an older value.
+ *  CONCURRENT TABS: a second submit whose window does not contain the first
+ *  one's write is not the completion. RESIDUAL (stated): two submits whose
+ *  windows BOTH contain the write (they started within the same few
+ *  milliseconds) both carry `completed_now`; the recorder's per-account lock
+ *  and the unique index keep one row (first write wins), and both read the
+ *  same account record, so the stored campaign is the same either way.
+ *  A missing or unreadable value is "not this request" (the repair rule). */
+export function onboardingCompletedInWindow(
+  onboardedAt: string | null | undefined,
+  windowStartMs: number,
+  windowEndMs: number,
+  skewMs: number = SIGNUP_COMPLETION_CLOCK_SKEW_MS,
+): boolean {
+  if (typeof onboardedAt !== "string" || onboardedAt.length === 0) return false;
+  const at = Date.parse(onboardedAt);
+  if (!Number.isFinite(at) || !Number.isFinite(windowStartMs) || !Number.isFinite(windowEndMs)) return false;
+  if (windowEndMs < windowStartMs) return false;
+  return at >= windowStartMs - skewMs && at <= windowEndMs + skewMs;
+}
+
 /** Pure (Codex P2): may the later-visit repair credit this device's
  *  first-touch campaign? Only when the device captured it INSIDE the
  *  account's own registration window: at or after the account was created

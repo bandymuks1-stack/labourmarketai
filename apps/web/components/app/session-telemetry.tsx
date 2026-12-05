@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { clearLegacySignupMarker, trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import {
@@ -13,6 +14,7 @@ import { clearAccountCampaign } from "@/lib/consent/account-campaign";
 import { getSignupRepairFirstTouch } from "@/lib/telemetry/attribution";
 import {
   askSignupRepairOverHttp,
+  createSignupRepairRetry,
   isRegistrationRoute,
   repairSignupOncePerAccount,
   signupRepairKey,
@@ -36,8 +38,17 @@ function repairSignupForThisDevice(): Promise<void> {
       const { firstTouch, capturedAt } = getSignupRepairFirstTouch();
       return askSignupRepairOverHttp({ consent: "granted", firstTouch, capturedAt });
     },
+    // `retry_later`: ONE retry at the grace end while this page stays
+    // mounted (Codex P2, 2026-12-05).
+    scheduleRetry: (delayMs) => signupRepairRetry.schedule(delayMs),
   });
 }
+
+/** The one scheduled retry of the repair on this page; it re-runs the
+ *  ordinary repair (consent and the settled marker checked again). */
+const signupRepairRetry = createSignupRepairRetry(() => {
+  if (hasAnalyticsConsent()) runSignupRepair();
+});
 
 /** One repair at a time on this page (mount and a consent change may meet). */
 let signupRepairInFlight: Promise<void> | null = null;
@@ -143,12 +154,27 @@ export function SessionTelemetry({ signupRepair = false }: { signupRepair?: bool
     const onStorage = (e: StorageEvent) => {
       if (e.key === null || e.key === ANALYTICS_CONSENT_KEY) onConsentChange();
     };
+    // A scheduled retry whose time has come runs when the page becomes
+    // visible again (a background tab's timer may be throttled).
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") signupRepairRetry.runIfDue();
+    };
     window.addEventListener(ANALYTICS_CONSENT_EVENT, onConsentChange);
     window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.removeEventListener(ANALYTICS_CONSENT_EVENT, onConsentChange);
       window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onVisibility);
+      // Scheduled only while the page stays mounted.
+      signupRepairRetry.cancel();
     };
   }, [signupRepair]);
+
+  // ... and at the next navigation inside this layout.
+  const pathname = usePathname();
+  useEffect(() => {
+    if (signupRepair) signupRepairRetry.runIfDue();
+  }, [pathname, signupRepair]);
   return null;
 }

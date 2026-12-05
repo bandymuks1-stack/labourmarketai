@@ -18,6 +18,7 @@ import {
 import {
   SIGNUP_COMPLETED_DROPPED_KEYS,
   redactRouteTokens,
+  signupAttribution,
   signupRouteTemplate,
   templatePathAttribution,
 } from "./signup-completed-canonical";
@@ -386,8 +387,9 @@ export async function recordTelemetryEvent(
     // No caller-supplied organization attribution on a registration (Codex
     // P2): the recorder drops these keys too; the server derives it if ever.
     // A path-like attribution key (landing_path) travels as its template,
-    // never a token (Codex P2); the recorder applies the same rule.
-    const signupMetadata = templatePathAttribution(
+    // never a token (Codex P2), and referrer_host only as a bare host
+    // (Codex P2, 2026-12-05); the recorder applies the same rules.
+    const signupMetadata = signupAttribution(
       Object.fromEntries(
         Object.entries(sanitizedMetadata).filter(([k]) => !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k)),
       ),
@@ -417,7 +419,7 @@ export async function recordTelemetryEvent(
       p_attribution:
         consent === "granted" && input.omitAccountCampaign !== true
           ? {
-              ...templatePathAttribution(firstTouchFromUserMetadata(input.firstTouchFallback ?? null)),
+              ...signupAttribution(firstTouchFromUserMetadata(input.firstTouchFallback ?? null)),
               ...(repaired && typeof input.firstTouchCapturedAt === "string" && input.firstTouchCapturedAt.length <= 64
                 ? { captured_at: input.firstTouchCapturedAt }
                 : {}),

@@ -973,6 +973,19 @@ begin
     v_campaign := v_campaign || jsonb_build_object('landing_path',
                     public.pilot_event_route_template_v1(v_campaign ->> 'landing_path'));
   end if;
+  -- `referrer_host` IS A BARE HOST (Codex P2, 2026-12-05): lower-cased and
+  -- trimmed, it must be `^[a-z0-9.-]+(:[0-9]+)?$` (no scheme, path, query,
+  -- user info or spaces); anything else is dropped, never stored. The app
+  -- applies the same rule (signup-completed-canonical.ts bareReferrerHost).
+  if v_campaign ? 'referrer_host' then
+    if jsonb_typeof(v_campaign -> 'referrer_host') = 'string'
+       and lower(btrim(v_campaign ->> 'referrer_host')) ~ '^[a-z0-9.-]+(:[0-9]+)?$' then
+      v_campaign := v_campaign || jsonb_build_object('referrer_host',
+                      lower(btrim(v_campaign ->> 'referrer_host')));
+    else
+      v_campaign := v_campaign - 'referrer_host';
+    end if;
+  end if;
   if v_campaign_src is not null then
     v_campaign := v_campaign || jsonb_build_object('campaign_source', v_campaign_src);
   end if;

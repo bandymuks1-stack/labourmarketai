@@ -10163,6 +10163,13 @@
       "rule": "Rule",
       "window": "Window"
     },
+    "rules": {
+      "signupCompletedAccounts": "accounts whose first completed registration (signup_completed) is in the window, each counted once",
+      "onboardingCompleted": "accounts whose onboarding completed in the window (onboarded_at; recorded on the server, not consent-gated; synthetic QA excluded)",
+      "signupUnknownLegacy": "UNKNOWN until migration 20261204150000 is applied: the live reader counts raw events, not completed registrations",
+      "signupUnknownDefinition": "UNKNOWN: the response names an unknown signup_completed definition",
+      "signupArrivalsLegacy": "Legacy reader: raw signup_completed events (onboarding arrivals, repeats included), not completed registrations"
+    },
     "signals": {
       "title": "Alert rules",
       "intro": "Evaluated hourly by the product-monitor workflow. A breach opens one GitHub issue per signal and closes it on recovery."

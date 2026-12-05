@@ -35,8 +35,23 @@ export interface Metric {
   readonly value: MetricValue;
   readonly source: string;
   readonly rule: string;
+  /** The operator page's translated rule (`adminMetrics.rules.<ruleKey>`),
+   *  when one exists; `rule` stays the English text for the monitor and
+   *  logs (Codex P3, 2026-12-05). */
+  readonly ruleKey?: MetricRuleKey;
   readonly window: string;
 }
+
+/** Rule texts the operator page shows from the catalogs
+ *  (`adminMetrics.rules.*`, every catalog that carries `adminMetrics`). */
+export const METRIC_RULE_KEYS = [
+  "signupCompletedAccounts",
+  "onboardingCompleted",
+  "signupUnknownLegacy",
+  "signupUnknownDefinition",
+  "signupArrivalsLegacy",
+] as const;
+export type MetricRuleKey = (typeof METRIC_RULE_KEYS)[number];
 
 export interface MetricsSnapshot {
   readonly computedAt: string;
@@ -93,8 +108,14 @@ export const RPC_CATALOGUE: readonly Def[] = [
   def("active_wau", "users", "pilot_events (production)", "distinct identified people with any event", "7 days"),
   def("active_mau", "users", "pilot_events (production)", "distinct identified people with any event", "30 days"),
   def("registration_started_7d", "users", "pilot_events", "registration_started events (anonymous included, no split)", "7 days"),
-  def("signup_completed_7d", "users", "pilot_events", "accounts whose first signup_completed (completed registration) is in the window, once each", "7 days"),
-  def("onboarding_completed_7d", "users", "profiles", "accounts whose onboarding completed in the window (onboarded_at; server-side, not consent-gated; synthetic QA excluded)", "7 days"),
+  {
+    ...def("signup_completed_7d", "users", "pilot_events", "accounts whose first signup_completed (completed registration) is in the window, once each", "7 days"),
+    ruleKey: "signupCompletedAccounts",
+  },
+  {
+    ...def("onboarding_completed_7d", "users", "profiles", "accounts whose onboarding completed in the window (onboarded_at; server-side, not consent-gated; synthetic QA excluded)", "7 days"),
+    ruleKey: "onboardingCompleted",
+  },
   def("first_real_action_30d", "users", "pilot_events", "activation: first real action", "30 days"),
   def("organizations_by_type_company", "users", "organizations", "active company organizations", "now"),
   def("organizations_by_type_agency", "users", "organizations", "active agency organizations", "now"),
@@ -228,6 +249,7 @@ export async function computeProductMetrics(client: SupabaseClient, now: number 
           signupReader === "legacy"
             ? "UNKNOWN until migration 20261204150000: the live reader counts raw events, not completed registrations"
             : "UNKNOWN: the response names an unknown signup_completed definition",
+        ruleKey: signupReader === "legacy" ? "signupUnknownLegacy" : "signupUnknownDefinition",
       });
       if (signupReader === "legacy") {
         metrics.push({
@@ -235,6 +257,7 @@ export async function computeProductMetrics(client: SupabaseClient, now: number 
           key: SIGNUP_ARRIVALS_LEGACY_KEY,
           value,
           rule: "LEGACY reader: raw signup_completed events (onboarding arrivals, repeats included), not completed registrations",
+          ruleKey: "signupArrivalsLegacy",
         });
       }
       continue;

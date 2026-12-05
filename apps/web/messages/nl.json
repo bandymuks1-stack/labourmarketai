@@ -10163,6 +10163,13 @@
       "rule": "Regel",
       "window": "Periode"
     },
+    "rules": {
+      "signupCompletedAccounts": "accounts waarvan de eerste voltooide registratie (signup_completed) in de periode valt, elk één keer geteld",
+      "onboardingCompleted": "accounts waarvan de onboarding in de periode is voltooid (onboarded_at; op de server vastgelegd, niet afhankelijk van toestemming; synthetische QA-accounts uitgesloten)",
+      "signupUnknownLegacy": "ONBEKEND totdat migratie 20261204150000 is toegepast: de huidige lezer telt ruwe gebeurtenissen, geen voltooide registraties",
+      "signupUnknownDefinition": "ONBEKEND: het antwoord noemt een onbekende definitie van signup_completed",
+      "signupArrivalsLegacy": "Oude lezer: ruwe signup_completed-gebeurtenissen (aankomsten bij de onboarding, herhalingen inbegrepen), geen voltooide registraties"
+    },
     "signals": {
       "title": "Alarmregels",
       "intro": "Elk uur geëvalueerd door de product-monitor-workflow. Een overschrijding opent één GitHub-issue per signaal en sluit het bij herstel."
