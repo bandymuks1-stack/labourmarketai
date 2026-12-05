@@ -9372,6 +9372,7 @@
       "eligible": "Diese Arbeitskraft hat eine offene Verfügbarkeit — Sie können sie über die Plattform kontaktieren.",
       "inConversation": "Sie sind mit dieser Arbeitskraft bereits im Gespräch — setzen Sie es unter Nachrichten fort.",
       "blocked": "Die Kommunikation wird verfügbar, wenn die Arbeitskraft eine offene Verfügbarkeit oder ein Verfügbar-ab-Datum hat.",
+      "pausedUnread": "Kontakt pausiert: Meldungen konnten gerade nicht gelesen werden, und jemand könnte sich zurückgezogen haben.",
       "interestDoor": "Diese Person hat selbst Interesse gezeigt — Sie können ihr schon jetzt schreiben, mit „In der Plattform kontaktieren“."
     },
     "request": {
@@ -9468,6 +9469,7 @@
     },
     "pool": {
       "factsUnreadable": "Ein Teil dessen, was diese Personen erfasst haben, konnte gerade nicht gelesen werden, daher ist diese Reihenfolge nicht verlässlich. Niemand wird hier mit weniger dargestellt, als er hat — es fehlen schlicht die Fakten für den Vergleich. Laden Sie gleich neu.",
+      "statesUnreadable": "Einige Kandidatenstatus (Meldungen, Auswahlliste, Buchungen, Gespräche) konnten gerade nicht gelesen werden. Eine fehlende Markierung unten heißt nicht, dass es nicht geschehen ist.",
       "historyUnavailable": "Von Organisationen gelieferte Historie konnte gerade nicht gelesen werden und wird daher nicht angezeigt. Das heißt nicht, dass es keine gibt, und die Reihenfolge oben hängt nicht davon ab.",
       "capped": "Es wurden nicht alle verglichen. Zu diesem Bedarf passen mehr sichtbare Arbeitskräfte, als in eine Liste passen. Deshalb wurden zuerst die {count} geladen, deren Qualifikationen, Beruf und Land am besten passen, nicht die neuesten Registrierungen. Grenzen Sie den Bedarf ein, damit die richtigen Personen verglichen werden.",
       "complete": "Alle {count} sichtbaren Arbeitskräfte wurden mit diesem Bedarf verglichen."
@@ -15662,6 +15664,7 @@
       "handRaisersNotAssessed": "Berufliche Passung nicht bewertet: Dieser Bedarf nennt keinen Beruf. Sie haben sich selbst gemeldet; Fähigkeiten, Qualifikationen oder Passung werden nicht behauptet.",
       "handRaiserBadge": "Berufliche Passung nicht bewertet",
       "candidatesRetrievalCapped": "Es waren mehr Menschen erreichbar, als wir diesmal ansehen konnten — diese Liste ist also nicht das gesamte Angebot.",
+      "candidatesStatesUnreadable": "Einige Kandidatenstatus (Meldungen, Auswahlliste, Buchungen, Gespräche) konnten gerade nicht gelesen werden. Eine fehlende Markierung unten heißt nicht, dass es nicht geschehen ist.",
       "candidatesEmpty": "Im sichtbaren Angebot passt derzeit niemand zu diesem Bedarf.",
       "candidatesCapped": "{shown} von {total} angezeigt.",
       "demandStatus": {
@@ -15689,6 +15692,7 @@
       "candidateNoteLabel": "Ihre Notiz",
       "candidateNotEligible": "Eine notwendige Bedingung ist nicht erfüllt, deshalb ist das keine zulässige Übereinstimmung.",
       "candidateCannotContact": "Ein Gespräch oder eine Buchung kann noch nicht beginnen: Diese Person hat keine Verfügbarkeit angegeben, die das erlaubt.",
+      "candidateContactPaused": "Kontakt pausiert: Meldungen konnten gerade nicht gelesen werden, und jemand könnte sich zurückgezogen haben.",
       "candidateGap": {
         "skills_missing": "Ein Teil der geforderten Fähigkeiten fehlt",
         "language_missing": "Eine geforderte Sprache fehlt",

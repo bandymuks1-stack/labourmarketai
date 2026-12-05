@@ -9372,6 +9372,7 @@
       "eligible": "Ten pracownik ma otwartą dostępność — mogą Państwo skontaktować się z nim na platformie.",
       "inConversation": "Rozmawiają Państwo już z tym pracownikiem — proszę kontynuować w Wiadomościach.",
       "blocked": "Komunikacja stanie się dostępna, gdy pracownik będzie miał otwartą dostępność lub datę dostępności od.",
+      "pausedUnread": "Kontakt wstrzymany: nie udało się teraz odczytać zgłoszeń, a ktoś mógł się wycofać.",
       "interestDoor": "Ta osoba sama zgłosiła zainteresowanie — mogą Państwo napisać do niej już teraz przyciskiem „Skontaktuj się w platformie”."
     },
     "request": {
@@ -9468,6 +9469,7 @@
     },
     "pool": {
       "factsUnreadable": "Części tego, co te osoby zapisały, nie udało się teraz odczytać, więc ta kolejność nie jest wiarygodna. Nikt nie jest tu pokazany jako mający mniej, niż ma — po prostu brakuje faktów do porównania. Proszę odświeżyć za chwilę.",
+      "statesUnreadable": "Nie udało się teraz odczytać niektórych stanów kandydatów (zgłoszeń, listy wybranych, rezerwacji, rozmów). Brak oznaczenia poniżej nie oznacza, że tego nie było.",
       "historyUnavailable": "Historii dostarczonej przez organizacje nie udało się teraz odczytać, więc nie jest pokazana. Nie znaczy to, że jej nie ma, a powyższa kolejność od niej nie zależy.",
       "capped": "Nie porównano wszystkich. Do tej potrzeby pasuje więcej widocznych pracowników, niż mieści jedna lista, więc pobrano najpierw tych {count}, których umiejętności, zawód i kraj odpowiadają jej najbardziej bezpośrednio — nigdy najnowsze rejestracje. Proszę zawęzić potrzebę, aby mieć pewność, że porównywane są właściwe osoby.",
       "complete": "Wszystkich {count} widocznych pracowników porównano z tą potrzebą."
@@ -15662,6 +15664,7 @@
       "handRaisersNotAssessed": "Dopasowanie zawodu nieocenione: ta potrzeba nie wskazuje zawodu. Zgłosiły się same; żadne umiejętności, kwalifikacje ani dopasowanie nie są stwierdzane.",
       "handRaiserBadge": "Dopasowanie zawodu nieocenione",
       "candidatesRetrievalCapped": "Dostępnych osób było więcej, niż mogliśmy teraz przejrzeć, więc ta lista nie obejmuje całej dostępnej puli.",
+      "candidatesStatesUnreadable": "Nie udało się teraz odczytać niektórych stanów kandydatów (zgłoszeń, listy wybranych, rezerwacji, rozmów). Brak oznaczenia poniżej nie oznacza, że tego nie było.",
       "candidatesEmpty": "Nikt w widocznej puli nie pasuje teraz do tej potrzeby.",
       "candidatesCapped": "Pokazano {shown} z {total}.",
       "demandStatus": {
@@ -15689,6 +15692,7 @@
       "candidateNoteLabel": "Państwa notatka",
       "candidateNotEligible": "Wymagany warunek nie jest spełniony, więc to nie jest kwalifikujące się dopasowanie.",
       "candidateCannotContact": "Rozmowa ani rezerwacja nie mogą się jeszcze zacząć: ta osoba nie podała dostępności, która by na to pozwalała.",
+      "candidateContactPaused": "Kontakt wstrzymany: nie udało się teraz odczytać zgłoszeń, a ktoś mógł się wycofać.",
       "candidateGap": {
         "skills_missing": "Brakuje niektórych wymaganych umiejętności",
         "language_missing": "Brakuje wymaganego języka",

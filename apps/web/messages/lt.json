@@ -9372,6 +9372,7 @@
       "eligible": "Šis darbuotojas turi laisvą prieinamumą — galite su juo susisiekti platformoje.",
       "inConversation": "Su šiuo darbuotoju jau kalbatės — tęskite pokalbį Žinutėse.",
       "blocked": "Komunikacija taps prieinama, kai darbuotojas turės laisvą prieinamumą arba datą „laisvas nuo“.",
+      "pausedUnread": "Kontaktas sustabdytas: pakeltų rankų dabar nepavyko perskaityti, o kas nors galėjo atsisakyti.",
       "interestDoor": "Šis žmogus pats parodė susidomėjimą — galite jam parašyti jau dabar, mygtuku „Susisiekti platformoje“."
     },
     "request": {
@@ -9468,6 +9469,7 @@
     },
     "pool": {
       "factsUnreadable": "Kai ko iš to, ką šie žmonės yra užfiksavę, dabar nepavyko perskaityti, todėl ši eilė nėra patikima. Niekas čia nėra parodytas turintis mažiau, nei turi — tiesiog trūksta faktų, pagal kuriuos lyginama. Perkraukite po akimirkos.",
+      "statesUnreadable": "Kai kurių kandidatų būsenų (pakeltų rankų, atrankos sąrašo, užsakymų, pokalbių) dabar nepavyko perskaityti. Žymos nebuvimas žemiau nereiškia, kad to nebuvo.",
       "historyUnavailable": "Organizacijų pateiktos istorijos dabar nepavyko perskaityti, todėl ji nerodoma. Tai nereiškia, kad jos nėra, o aukščiau pateikta tvarka nuo jos nepriklauso.",
       "capped": "Palyginti ne visi. Šį poreikį atitinka daugiau matomų darbuotojų, nei telpa į vieną sąrašą, todėl pirmiausia paimti {count} darbuotojai, kurių įgūdžiai, profesija ir šalis labiausiai atitinka poreikį, o ne naujausiai užsiregistravusieji. Patikslinkite poreikį, kad būtų palyginti tinkami žmonės.",
       "complete": "Su šiuo poreikiu palyginti visi {count} matomi darbuotojai."
@@ -15662,6 +15664,7 @@
       "handRaisersNotAssessed": "Profesijos atitiktis nevertinta: šis poreikis neįvardija profesijos. Ranką jie pakėlė patys; jokie gebėjimai, kvalifikacija ar tinkamumas nėra teigiami.",
       "handRaiserBadge": "Profesijos atitiktis nevertinta",
       "candidatesRetrievalCapped": "Žmonių buvo pasiekiama daugiau, nei šįkart spėjome peržiūrėti, todėl šis sąrašas nėra visa pasiūla.",
+      "candidatesStatesUnreadable": "Kai kurių kandidatų būsenų (pakeltų rankų, atrankos sąrašo, užsakymų, pokalbių) dabar nepavyko perskaityti. Žymos nebuvimas žemiau nereiškia, kad to nebuvo.",
       "candidatesEmpty": "Šiuo metu matomoje pasiūloje šiam poreikiui tinkančių žmonių nėra.",
       "candidatesCapped": "Rodoma {shown} iš {total}.",
       "demandStatus": {
@@ -15689,6 +15692,7 @@
       "candidateNoteLabel": "Jūsų pastaba",
       "candidateNotEligible": "Neįvykdyta viena būtina sąlyga, todėl tai nėra tinkamas atitikimas.",
       "candidateCannotContact": "Pokalbio ar rezervacijos pradėti dar negalima: šis žmogus nenurodė tai leidžiančio pasiekiamumo.",
+      "candidateContactPaused": "Kontaktas sustabdytas: pakeltų rankų dabar nepavyko perskaityti, o kas nors galėjo atsisakyti.",
       "candidateGap": {
         "skills_missing": "Trūksta dalies reikalingų įgūdžių",
         "language_missing": "Trūksta reikalingos kalbos",

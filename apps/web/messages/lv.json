@@ -2505,8 +2505,12 @@
     }
   },
   "scouting": {
+    "comms": {
+      "pausedUnread": "Saziņa uz laiku ir apturēta. Pašlaik neizdevās ielādēt intereses pieteikumus, un kāds var būt atsaucis savu pieteikumu."
+    },
     "pool": {
       "factsUnreadable": "Daļu no tā, ko šie cilvēki ir fiksējuši, tikko neizdevās nolasīt, tāpēc šī secība nav uzticama. Neviens šeit netiek rādīts ar mazāk, nekā viņam ir — vienkārši trūkst faktu, pēc kuriem salīdzināt. Pārlādējiet pēc brīža.",
+      "statesUnreadable": "[EN] Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "historyUnavailable": "Organizāciju sniegto vēsturi pašlaik nevarēja nolasīt, tāpēc tā netiek rādīta. Tas nenozīmē, ka tās nav, un iepriekšējā secība no tās nav atkarīga.",
       "capped": "Ne visi tika salīdzināti. Šai vajadzībai atbilst vairāk redzamu darbinieku, nekā ietilpst vienā sarakstā, tāpēc vispirms tika iegūti tie {count}, kuru prasmes, profesija un valsts atbilst vistiešāk — nekad jaunākie reģistrējumi. Sašauriniet vajadzību, lai būtu droši, ka tiek salīdzināti īstie cilvēki.",
       "complete": "Visi {count} redzamie darbinieki tika salīdzināti ar šo vajadzību."
@@ -4712,6 +4716,8 @@
     },
     "results": {
       "actionPlanLimit": "Rezervēšana nav iekļauta jūsu plānā. Skatiet savu plānu konta iestatījumos.",
+      "candidatesStatesUnreadable": "Pašlaik neizdevās ielādēt daļu informācijas par kandidātiem (intereses pieteikumus, atlasīto kandidātu sarakstu, rezervācijas un sarunas). Ja tālāk nav kādas atzīmes, attiecīgā darbība tomēr var būt veikta.",
+      "candidateContactPaused": "Saziņa uz laiku ir apturēta. Pašlaik neizdevās ielādēt intereses pieteikumus, un kāds var būt atsaucis savu pieteikumu.",
       "openFull": "Atvērt pilnekrānu",
       "station": {
         "profile": "Atvērt profilu",

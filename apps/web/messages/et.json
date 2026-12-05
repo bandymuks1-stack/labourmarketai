@@ -2505,8 +2505,12 @@
     }
   },
   "scouting": {
+    "comms": {
+      "pausedUnread": "Ühenduse võtmine on ajutiselt peatatud. Praegu ei õnnestunud huviavaldusi laadida ja keegi võis oma huviavalduse tagasi võtta."
+    },
     "pool": {
       "factsUnreadable": "Osa sellest, mille need inimesed on kirja pannud, ei õnnestunud praegu lugeda, seega see järjestus ei ole usaldusväärne. Kedagi ei näidata siin väiksemana, kui ta on — puuduvad lihtsalt võrdluse aluseks olevad faktid. Laadige hetke pärast uuesti.",
+      "statesUnreadable": "[EN] Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "historyUnavailable": "Organisatsioonide esitatud ajalugu ei õnnestunud praegu lugeda, seega seda ei näidata. See ei tähenda, et seda poleks, ja ülaltoodud järjestus sellest ei sõltu.",
       "capped": "Kõiki ei võrreldud. Sellele vajadusele sobib rohkem nähtavaid töötajaid, kui ühte nimekirja mahub, seega toodi esmalt need {count}, kelle oskused, amet ja riik vastavad sellele kõige otsesemalt — mitte kunagi kõige uuemad registreerumised. Piiritlege vajadus, et olla kindel, et võrreldakse õigeid inimesi.",
       "complete": "Kõiki {count} nähtavat töötajat võrreldi selle vajadusega."
@@ -4712,6 +4716,8 @@
     },
     "results": {
       "actionPlanLimit": "Broneerimine ei sisaldu teie plaanis. Vaadake oma plaani konto seadetes.",
+      "candidatesStatesUnreadable": "Osa kandidaatide andmeid (huviavaldused, eelvalik, broneeringud ja vestlused) ei õnnestunud praegu laadida. Kui allpool mõni märge puudub, võib vastav toiming siiski olla tehtud.",
+      "candidateContactPaused": "Ühenduse võtmine on ajutiselt peatatud. Praegu ei õnnestunud huviavaldusi laadida ja keegi võis oma huviavalduse tagasi võtta.",
       "openFull": "Ava täisekraan",
       "station": {
         "profile": "Ava profiil",

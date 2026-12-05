@@ -9372,6 +9372,7 @@
       "eligible": "Deze werknemer heeft open beschikbaarheid — u kunt via het platform contact opnemen.",
       "inConversation": "U bent al in gesprek met deze werknemer — ga verder in Berichten.",
       "blocked": "Communicatie wordt beschikbaar wanneer de werknemer open beschikbaarheid of een beschikbaar-vanaf-datum heeft.",
+      "pausedUnread": "Contact gepauzeerd: opgestoken handen konden nu niet worden gelezen en iemand kan zich hebben teruggetrokken.",
       "interestDoor": "Deze persoon heeft zelf interesse getoond — u kunt nu al schrijven met ‘Contact opnemen in het platform’."
     },
     "request": {
@@ -9468,6 +9469,7 @@
     },
     "pool": {
       "factsUnreadable": "Een deel van wat deze mensen hebben vastgelegd kon zojuist niet worden gelezen, dus deze volgorde is niet betrouwbaar. Niemand wordt hier met minder getoond dan hij heeft — de feiten achter de vergelijking ontbreken simpelweg. Laad zo meteen opnieuw.",
+      "statesUnreadable": "Sommige kandidaatstatussen (opgestoken handen, shortlist, boekingen, gesprekken) konden nu niet worden gelezen. Een ontbrekende markering hieronder betekent niet dat het niet is gebeurd.",
       "historyUnavailable": "De door organisaties aangeleverde geschiedenis kon nu niet worden gelezen en wordt daarom niet getoond. Dat betekent niet dat er geen is, en de volgorde hierboven hangt er niet van af.",
       "capped": "Niet iedereen is vergeleken. Er passen meer zichtbare werknemers bij deze vraag dan in één lijst passen, dus zijn eerst de {count} opgehaald van wie vaardigheden, beroep en land het beste aansluiten, niet de nieuwste registraties. Maak de vraag specifieker zodat de juiste mensen worden vergeleken.",
       "complete": "Alle {count} zichtbare werknemers zijn met deze vraag vergeleken."
@@ -15662,6 +15664,7 @@
       "handRaisersNotAssessed": "Beroepsmatch niet beoordeeld: deze behoefte noemt geen beroep. Ze hebben zich zelf gemeld; er worden geen vaardigheden, kwalificaties of match beweerd.",
       "handRaiserBadge": "Beroepsmatch niet beoordeeld",
       "candidatesRetrievalCapped": "Er waren meer mensen bereikbaar dan we deze keer konden bekijken, dus deze lijst is niet het hele aanbod.",
+      "candidatesStatesUnreadable": "Sommige kandidaatstatussen (opgestoken handen, shortlist, boekingen, gesprekken) konden nu niet worden gelezen. Een ontbrekende markering hieronder betekent niet dat het niet is gebeurd.",
       "candidatesEmpty": "Op dit moment past niemand in het zichtbare aanbod bij deze behoefte.",
       "candidatesCapped": "{shown} van {total} getoond.",
       "demandStatus": {
@@ -15689,6 +15692,7 @@
       "candidateNoteLabel": "Uw notitie",
       "candidateNotEligible": "Aan een noodzakelijke voorwaarde is niet voldaan, dus dit is geen geldige match.",
       "candidateCannotContact": "Een gesprek of boeking kan nog niet starten: deze persoon heeft geen beschikbaarheid opgegeven die dat toelaat.",
+      "candidateContactPaused": "Contact gepauzeerd: opgestoken handen konden nu niet worden gelezen en iemand kan zich hebben teruggetrokken.",
       "candidateGap": {
         "skills_missing": "Een deel van de gevraagde vaardigheden ontbreekt",
         "language_missing": "Een gevraagde taal ontbreekt",

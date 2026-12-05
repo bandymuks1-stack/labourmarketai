@@ -8911,6 +8911,7 @@
       "eligible": "Denne arbejdstager har åben tilgængelighed — du kan kontakte vedkommende på platformen.",
       "inConversation": "Du har allerede en samtale med denne arbejdstager — fortsæt den i Beskeder.",
       "blocked": "Kommunikation bliver mulig, når arbejdstageren har åben tilgængelighed eller en dato for, hvornår vedkommende er tilgængelig.",
+      "pausedUnread": "Kontakt er sat på pause: rakte hænder kunne ikke læses lige nu, og nogen kan have trukket sig.",
       "interestDoor": "Denne person har rakt hånden op for dette behov — du kan skrive til vedkommende nu med “Kontakt på platformen”."
     },
     "request": {
@@ -9007,6 +9008,7 @@
     },
     "pool": {
       "factsUnreadable": "Noget af det, disse personer har registreret, kunne ikke læses lige nu, så denne rækkefølge er ikke pålidelig. Ingen vises her med mindre, end de har — det er fakta bag sammenligningen, der mangler. Genindlæs om et øjeblik.",
+      "statesUnreadable": "Nogle kandidattilstande (rakte hænder, udvalgsliste, bookinger, samtaler) kunne ikke læses lige nu. En manglende markering nedenfor betyder ikke, at det ikke er sket.",
       "historyUnavailable": "Historik leveret af organisationer kunne ikke læses lige nu, så den vises ikke. Det betyder ikke, at der ingen er, og rækkefølgen ovenfor afhænger ikke af den.",
       "capped": "Ikke alle blev sammenlignet. Flere synlige arbejdere passer til dette behov, end én liste kan rumme, så de {count}, hvis kompetencer, fag og land passer mest direkte, blev hentet først — aldrig de nyeste registreringer. Indsnævr behovet for at være sikker på, at de rette personer sammenlignes.",
       "complete": "Alle {count} synlige arbejdere blev sammenlignet med dette behov."
@@ -15197,6 +15199,7 @@
       "handRaisersNotAssessed": "Faglig match ikke vurderet: dette behov angiver intet fag. De har selv rakt hånden op; ingen færdighed, kvalifikation eller egnethed antydes.",
       "handRaiserBadge": "Faglig match ikke vurderet",
       "candidatesRetrievalCapped": "Flere personer var tilgængelige, end vi kunne se på denne gang, så listen er ikke hele udbuddet.",
+      "candidatesStatesUnreadable": "Nogle kandidattilstande (rakte hænder, udvalgsliste, bookinger, samtaler) kunne ikke læses lige nu. En manglende markering nedenfor betyder ikke, at det ikke er sket.",
       "candidatesEmpty": "Ingen i det synlige udbud matcher dette behov lige nu.",
       "candidatesCapped": "Viser {shown} af {total}.",
       "demandStatus": {
@@ -15224,6 +15227,7 @@
       "candidateNoteLabel": "Din note",
       "candidateNotEligible": "En påkrævet betingelse er ikke opfyldt, så dette er ikke en gyldig match.",
       "candidateCannotContact": "En samtale eller en booking kan ikke starte endnu: denne person har ikke angivet en tilgængelighed, der tillader det.",
+      "candidateContactPaused": "Kontakt er sat på pause: rakte hænder kunne ikke læses lige nu, og nogen kan have trukket sig.",
       "candidateGap": {
         "skills_missing": "Nogle krævede færdigheder mangler",
         "language_missing": "Et krævet sprog mangler",
