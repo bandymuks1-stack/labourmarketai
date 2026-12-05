@@ -7,7 +7,12 @@ import {
   matchProfessionAcrossLocales,
   matchProfessionByLabel,
 } from "./public-vacancy-profession-match";
-import { __SOURCE_TERM_OCCUPATIONS, publisherTermsForTypedWord } from "./public-vacancy-source-terms";
+import {
+  __SOURCE_TERM_OCCUPATIONS,
+  boardPublisherTerms,
+  isPublisherTermForProfession,
+  publisherTermsForTypedWord,
+} from "./public-vacancy-source-terms";
 
 const catalogue = (locale: string) =>
   Object.entries(
@@ -20,7 +25,7 @@ const catalogue = (locale: string) =>
  * `Buchhalter`, `boekhouder` each answered "0 vacancies" while the board held
  * nursing and accounting ads in the publishers' languages.
  */
-describe("a typed job word with no catalogue profession", () => {
+describe("a typed job word with publisher search terms", () => {
   it("offers the nursing ads in every publisher language, for each reader language", () => {
     for (const word of ["slaugytoja", "nurse", "медсестра", "pielęgniarka", "Krankenschwester", "verpleegkundige"]) {
       expect(publisherTermsForTypedWord(word), word).toEqual([
@@ -66,15 +71,35 @@ describe("a typed job word with no catalogue profession", () => {
     expect(publisherTermsForTypedWord("")).toEqual([]);
   });
 
-  it("never shadows a catalogue profession: those words already become the filter", () => {
-    const all = activeLocales.map(catalogue);
-    for (const [key, o] of Object.entries(__SOURCE_TERM_OCCUPATIONS)) {
-      for (const word of o.typed) {
-        for (const options of all) {
-          expect(matchProfessionByLabel(word, options), `${key}: "${word}" is a catalogue word`).toBeNull();
+  it("only the promoted words overlap with the catalogue, always for the same role", () => {
+    const matches: Record<string, string> = {};
+    for (const locale of activeLocales) {
+      const options = catalogue(locale);
+      for (const [key, o] of Object.entries(__SOURCE_TERM_OCCUPATIONS)) {
+        for (const word of o.typed) {
+          const slug = matchProfessionByLabel(word, options);
+          if (slug === null) continue;
+          expect(slug).toBe(o.profession);
+          matches[[key, locale, word].join("/")] = slug;
         }
       }
     }
+    expect(matches).toEqual({
+      "accountant/en/accountant": "accountant",
+      "accountant/lt/buhalteris": "accountant",
+      "accountant/lt/buhalterė": "accountant",
+      "accountant/ru/бухгалтер": "accountant",
+      "accountant/pl/księgowy": "accountant",
+      "accountant/pl/księgowa": "accountant",
+      "accountant/de/buchhalter": "accountant",
+      "accountant/de/buchhalterin": "accountant",
+      "accountant/nl/boekhouder": "accountant",
+      "project_manager/en/project manager": "project_manager",
+      "project_manager/lt/projektų vadovas": "project_manager",
+      "project_manager/pl/kierownik projektu": "project_manager",
+      "project_manager/de/projektleiter": "project_manager",
+      "salesperson/de/vertriebsmitarbeiter": "sales_specialist",
+    });
   });
 
   it("no typed word names two occupations", () => {
@@ -93,7 +118,7 @@ describe("a phrase is not an inflected form of a one-word profession", () => {
   // Production 2026-11-14: /pl/jobs?q=kierownik projektu redirected to ?profession=driver.
   const pl = catalogue("pl");
   it("kierownik projektu is not a driver; kierowcy still is", () => {
-    expect(matchProfessionByLabel("kierownik projektu", pl)).toBeNull();
+    expect(matchProfessionByLabel("kierownik projektu", pl)).toBe("project_manager");
     expect(matchProfessionByLabel("kierowcy", pl)).toBe("driver");
     expect(matchProfessionByLabel("kierowców", pl)).toBe("driver");
   });
@@ -119,13 +144,61 @@ describe("English words that answered zero for an existing profession", () => {
   });
 });
 
+describe("untagged publisher ads remain reachable after catalogue promotion", () => {
+  const cases = [
+    ["accountant", "buhalteris", ["nb:regnskapsfører", "nb:regnskapsmedarbeider", "sv:redovisningsekonom", "sv:ekonomiassistent"]],
+    ["project_manager", "kierownik projektu", ["nb:prosjektleder", "sv:projektledare"]],
+    ["sales_specialist", "vertriebsmitarbeiter", ["nb:selger", "sv:säljare"]],
+  ] as const;
+
+  it.each(activeLocales)("keeps publisher links in text search on the %s board", (locale) => {
+    const own = catalogue(locale);
+    const others = activeLocales.filter((l) => l !== locale).map(catalogue);
+    const redirectTarget = (query: string) => {
+      const mapped = matchProfessionAcrossLocales(query, own, others);
+      return mapped && !isPublisherTermForProfession(query, mapped) ? mapped : null;
+    };
+    for (const [slug, typed, expected] of cases) {
+      expect(redirectTarget(typed)).toBe(slug);
+      const links = boardPublisherTerms(slug, "", false);
+      expect(links.map(({ language, term }) => [language, term].join(":"))).toEqual(expected);
+      for (const { term } of links) {
+        expect(redirectTarget(term), term).toBeNull();
+        expect(boardPublisherTerms(null, term, false)).toEqual([]);
+      }
+    }
+    expect(redirectTarget("welder")).toBe("welder");
+    expect(redirectTarget("bookkeeper")).toBeNull();
+    expect(boardPublisherTerms(null, "bookkeeper", false)).toEqual(boardPublisherTerms("accountant", "", false));
+  });
+
+  it("exempts only exact folded publisher words for their own profession", () => {
+    expect(isPublisherTermForProfession(" SÄLJARE ", "sales_specialist")).toBe(true);
+    expect(isPublisherTermForProfession("säljare", "accountant")).toBe(false);
+    expect(isPublisherTermForProfession("projektledare senior", "project_manager")).toBe(false);
+    expect(isPublisherTermForProfession("buhalteris", "accountant")).toBe(false);
+  });
+
+  it("does not widen saved, combined or unrelated searches", () => {
+    expect(boardPublisherTerms("accountant", "", true)).toEqual([]);
+    expect(boardPublisherTerms(null, "bookkeeper", true)).toEqual([]);
+    expect(boardPublisherTerms("accountant", "payroll", false)).toEqual([]);
+    expect(boardPublisherTerms("welder", "", false)).toEqual([]);
+    expect(boardPublisherTerms(null, "", false)).toEqual([]);
+  });
+});
+
 describe("the board shows the same-job links (source guard)", () => {
   const page = readFileSync(
     join(process.cwd(), "app", "[locale]", "(marketing)", "jobs", "page.tsx"),
     "utf8",
   );
-  it("only for a free-text search, as normal search links", () => {
-    expect(page).toContain("!profession && query && !wantsSaved ? publisherTermsForTypedWord(query) : []");
+  it("keeps normal text-search links above both empty and partial results", () => {
+    expect(page).toContain('if (!profession && query && sp.saved !== "1")');
+    expect(page).toContain("if (mapped && !isPublisherTermForProfession(query, mapped))");
+    expect(page).toContain("const publisherTerms = boardPublisherTerms(profession, query, wantsSaved)");
+    expect(page).toContain("{publisherTerms.length > 0 && (");
+    expect(page.indexOf("{publisherTerms.length > 0 && (")).toBeLessThan(page.indexOf("{result.vacancies.length === 0 ? ("));
     expect(page).toContain("href={`/jobs?q=${encodeURIComponent(t.term)}`}");
     expect(page).toContain('data-testid="public-jobs-same-job-search"');
   });

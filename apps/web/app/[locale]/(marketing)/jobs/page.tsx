@@ -6,7 +6,7 @@ import {
   professionRedirectHref,
 } from "@/lib/vacancy-store/public-vacancy-profession-match";
 import { readCountryParam } from "@/lib/vacancy-store/public-vacancy-country-param";
-import { publisherTermsForTypedWord } from "@/lib/vacancy-store/public-vacancy-source-terms";
+import { boardPublisherTerms, isPublisherTermForProfession } from "@/lib/vacancy-store/public-vacancy-source-terms";
 import { activeLocales } from "@/lib/i18n/config";
 import { buttonLinkClassName } from "@/components/ui/Button";
 import { buildPageMetadata, buildPageMetadataFor, resolveActiveLocale } from "@/lib/seo/metadata";
@@ -227,13 +227,13 @@ const RESULTS: L = {
 /** Named, so a zero result is an answer about THIS filter rather than a
  *  vague nothing. {profession} is the catalogue name in the reader's locale. */
 const EMPTY_FOR_PROFESSION: Record<ActiveLocale, (p: string) => string> = {
-  en: (p) => `No open jobs for ${p} right now.`,
-  lt: (p) => `Šiuo metu nėra laisvų darbo vietų: ${p}.`,
-  ru: (p) => `Сейчас нет открытых вакансий: ${p}.`,
-  nl: (p) => `Momenteel geen openstaande vacatures voor ${p}.`,
-  de: (p) => `Derzeit keine offenen Stellen für ${p}.`,
-  pl: (p) => `Obecnie brak otwartych ofert pracy: ${p}.`,
-  sv: (p) => `Det finns inga lediga jobb för ${p} just nu.`,
+  en: (p) => `No jobs found with the “${p}” filter.`,
+  lt: (p) => `Pagal filtrą „${p}“ darbo skelbimų nerasta.`,
+  ru: (p) => `По фильтру «${p}» вакансий не найдено.`,
+  nl: (p) => `Geen vacatures gevonden met het filter ‘${p}’.`,
+  de: (p) => `Mit dem Filter „${p}“ wurden keine Stellen gefunden.`,
+  pl: (p) => `Nie znaleziono ofert pracy z filtrem „${p}”.`,
+  sv: (p) => `Inga jobb hittades med filtret ”${p}”.`,
 };
 
 /**
@@ -489,7 +489,9 @@ export default async function JobsPage({
         }),
     );
     const mapped = matchProfessionAcrossLocales(query, professionOptions, others);
-    if (mapped) redirect({ href: professionRedirectHref(mapped, sp.page), locale: active });
+    if (mapped && !isPublisherTermForProfession(query, mapped)) {
+      redirect({ href: professionRedirectHref(mapped, sp.page), locale: active });
+    }
   }
   const page = boardPage(sp.page);
   const wantsSaved = sp.saved === "1";
@@ -560,10 +562,7 @@ export default async function JobsPage({
     ? { status: "ok" as const, vacancies: [], totalCount: 0, hasMore: false }
     : (earlyBoardSearch ?? (await runBoardSearch()));
 
-  // The same job in the publishers' own words, when the typed word has no
-  // catalogue profession. Empty for every other search.
-  const publisherTerms =
-    !profession && query && !wantsSaved ? publisherTermsForTypedWord(query) : [];
+  const publisherTerms = boardPublisherTerms(profession, query, wantsSaved);
 
   const pageHref = (p: number) => {
     const qs = new URLSearchParams();

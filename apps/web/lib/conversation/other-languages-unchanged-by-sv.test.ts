@@ -338,7 +338,29 @@ const PLAN_BY_SENTENCE: readonly Intended[] = [
   },
 ];
 
-const INTENDED: readonly Intended[] = [...PLAN_BY_SENTENCE, ...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS];
+// #1577 gives these statements a catalogue profession, preserving their labels.
+// The mixed first-person request also gains seek/workforce in the value reader.
+// The real-people doors guard pins its route to find-work for the person.
+const OFFICE_CATALOGUE: readonly Intended[] = [
+  { sentence: "Reikia 2 buhalterių Vilniuje", reader: "value", now: ["seek", "workforce", 2, null, "accountant", "Buhalteris", null, null] },
+  { sentence: "looking for a designer", reader: "value", now: ["seek", "workforce", null, null, "designer", "Designer", null, null] },
+  { sentence: "esu buhalteris, ieškau darbo", reader: "value", now: ["seek", "workforce", null, null, "accountant", null, null, null] },
+  { sentence: "wij zoeken een boekhouder", reader: "value", now: ["seek", "workforce", null, null, "accountant", "Boekhouder", null, null] },
+  { sentence: "dirbu inžinieriumi", reader: "value", now: [null, null, null, null, "engineer", null, null, null] },
+  { sentence: "Projektų vadovas", reader: "value", now: [null, null, null, null, "project_manager", null, null, null] },
+  { sentence: "Ich bin Buchhalter", reader: "value", now: [null, null, null, null, "accountant", null, null, null] },
+  { sentence: "I am an accountant", reader: "value", now: [null, null, null, null, "accountant", null, null, null] },
+  { sentence: "нужен бухгалтер", reader: "value", now: [null, null, null, null, "accountant", "Бухгалтер", null, null] },
+  { sentence: "esu projektų vadovas", reader: "value", now: [null, null, null, null, "project_manager", null, null, null] },
+  { sentence: "reikia buhalterio paslaugų", reader: "value", now: ["seek", "workforce", 1, null, "accountant", "Buhalteris", null, null] },
+  { sentence: "esu buhalterė", reader: "value", now: [null, null, null, null, "accountant", null, null, null] },
+  { sentence: "esu buhalteris", reader: "value", now: [null, null, null, null, "accountant", null, null, null] },
+  { sentence: "'esu buhalteris' is a profession statement with no catalogue slug", reader: "value", now: [null, null, null, null, "accountant", null, null, null] },
+  { sentence: "reikia teisininko paslaugų", reader: "value", now: ["seek", "workforce", 1, null, "lawyer", "Teisininkas", null, null] },
+  { sentence: "ieškome pardavimų specialisto Vilniuje", reader: "value", now: ["seek", "workforce", 1, null, "sales_specialist", "Pardavimų specialistas", null, null] },
+];
+
+const INTENDED: readonly Intended[] = [...PLAN_BY_SENTENCE, ...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS, ...OFFICE_CATALOGUE];
 
 /**
  * (c) A SENTENCE THAT STATES NO STATE WRITES NONE (review finding 4).
