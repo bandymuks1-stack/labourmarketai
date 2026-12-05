@@ -81,9 +81,10 @@ export const FUNNEL_EVENTS = {
   //    end-to-end. All carry ONLY bounded scalars already on the allowlist
   //    (surface / success / role_context) — no new metadata key, no schema
   //    or RLS change, no third-party tracker, no PII.
-  //    signup_completed fires once when a NEW signup first reaches an
-  //    authenticated surface (distinguished from a returning login via a
-  //    one-shot pending flag set at signup time — see lib/telemetry/task.ts).
+  //    signup_completed: ONE completed registration, recorded exactly once
+  //    per account by the server when the first onboarding completes
+  //    (lib/telemetry/signup-completed.ts; unique in the database since
+  //    20261204150000). No browser emits it.
   signupCompleted: "signup_completed",
   cvUploadStarted: "cv_upload_started",
   cvUploadSucceeded: "cv_upload_succeeded",
@@ -407,7 +408,8 @@ export type FunnelMetadata = {
   utm_medium?: string;
   utm_campaign?: string;
   utm_content?: string;
-  utm_term?: string;
+  // No `utm_term`: it can carry the visitor's own typed search query, so it
+  // is never stored on any event (owner verification 2026-12-05).
   /** Referrer HOST only (e.g. 'google.com') — never the full referrer URL. */
   referrer_host?: string;
   /** The path (no query) the visitor first landed on, e.g. '/for-workers'. */

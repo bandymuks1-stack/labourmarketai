@@ -8,7 +8,9 @@ import { completeOnboarding, type Role } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 import { RoleIcon } from "@/components/app/role-icon";
 import { trackFunnel, trackFunnelFailure } from "@/lib/telemetry/task";
-import { getFirstTouchAttribution } from "@/lib/telemetry/attribution";
+import { getFirstTouchAttribution, getStoredFirstTouchRecord } from "@/lib/telemetry/attribution";
+import { markSignupRepairPending, submitOnboardingWithSignupConsent } from "@/lib/telemetry/signup-repair-marker";
+import { readAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { DarkListbox } from "@/components/ui/DarkListbox";
 import {
@@ -514,21 +516,42 @@ export function OnboardingWizard({
     });
     start(async () => {
       try {
-        if (invitationToken) {
-          try {
-            await acceptInvitationAfterSignup({
-              token: invitationToken,
-              locale,
-              surface: "onboarding",
-              reviewNotice: invitationReviewNotice ? REVIEW_NOTICE_VERSION : null,
-            });
-          } catch (e) {
-            console.error("[onboarding] invitation auto-accept failed:", e);
-          }
-        }
-        // An invitation found WITHOUT its token is accepted by
+        // The person's analytics choice on this device (it lives in this
+        // browser's storage, so the server cannot read it) and, only after a
+        // yes, this device's first-touch campaign (the server's fallback when
+        // the account record carries none): the server records
+        // signup_completed only on an explicit yes. Both are read AFTER every
+        // await, right before the payload is built (Codex P2), so a choice
+        // withdrawn while the invitation is accepted is what is sent.
+        // With a yes, the later-visit repair is marked PENDING first: the
+        // write's outcome cannot come back through the action's redirect
+        // (Codex P1). An invitation found WITHOUT its token is accepted by
         // completeOnboarding on the server, after it settles the role.
-        await completeOnboarding(form);
+        await submitOnboardingWithSignupConsent(form, {
+          before: async () => {
+            if (invitationToken) {
+              try {
+                await acceptInvitationAfterSignup({
+                  token: invitationToken,
+                  locale,
+                  surface: "onboarding",
+                  reviewNotice: invitationReviewNotice ? REVIEW_NOTICE_VERSION : null,
+                });
+              } catch (e) {
+                console.error("[onboarding] invitation auto-accept failed:", e);
+              }
+            }
+          },
+          readChoice: () => readAnalyticsConsent()?.choice ?? "none",
+          // RESIDUAL (stated, Codex P2): on a shared browser this device
+          // record may be another person's earlier click. The recorder uses
+          // it only when the account record has no campaign of its own, and
+          // replaces it with the account's campaign later; the same exposure
+          // as the browser event on main, which read this same record.
+          readFirstTouch: () => getStoredFirstTouchRecord(),
+          markPending: markSignupRepairPending,
+          submit: completeOnboarding,
+        });
         clearOnboardingDraft();
         // Reached only if the runtime resolves the action instead of
         // throwing NEXT_REDIRECT — exactly one of these two success

@@ -197,10 +197,11 @@ export default async function OnboardingPage({
           (funnel order inversion) and onboarding drop-offs count as
           "never logged in" (audit F-T4). Dedup key prevents double-fire
           once the user later reaches the dashboard in the same tab.
-          surface="onboarding": this is the ONE surface allowed to emit
-          `signup_completed` from the pending marker — every genuinely new
-          account passes through here first. */}
-      <SessionTelemetry surface="onboarding" />
+          `signup_completed` is recorded by the server when onboarding
+          completes (lib/telemetry/signup-completed.ts), not here, and its
+          later-visit repair never runs here (no `signupRepair`): it must
+          not compete with the onboarding form's action. */}
+      <SessionTelemetry />
       <FirstTouchAccountCopy />
       <AmbientGlow />
       {/* V8 W4-B: language stays switchable DURING onboarding — the wizard

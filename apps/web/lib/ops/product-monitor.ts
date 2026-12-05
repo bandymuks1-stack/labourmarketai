@@ -44,8 +44,8 @@ export const MONITOR_INTERVAL = "hourly (GitHub Actions cron, ±15 min)";
 const RESPONDER = "owner via GitHub issue (label monitor) → Claude Code session fixes";
 
 export const SIGNALS: readonly SignalDefinition[] = [
-  { id: "signup-broken", severity: "P1", condition: "registration_started ≥ 3 in 7 days AND signup_completed = 0 in 7 days", interval: MONITOR_INTERVAL, responder: RESPONDER },
-  { id: "signup-unfinished", severity: "P2", condition: "registration_started ≥ 10 in 7 days AND signup_completed / registration_started < 20 %", interval: MONITOR_INTERVAL, responder: RESPONDER },
+  { id: "signup-broken", severity: "P1", condition: "registration_started ≥ 3 in 7 days AND onboarding_completed = 0 in 7 days", interval: MONITOR_INTERVAL, responder: RESPONDER },
+  { id: "signup-unfinished", severity: "P2", condition: "registration_started ≥ 10 in 7 days AND onboarding_completed / registration_started < 20 %", interval: MONITOR_INTERVAL, responder: RESPONDER },
   { id: "invites-failing", severity: "P2", condition: "invitations with delivery_failed in 90 days ≥ 1", interval: MONITOR_INTERVAL, responder: RESPONDER },
   { id: "invites-expiring-unused", severity: "P3", condition: "REAL invitations still pending past expiry in 90 days ≥ 5", interval: MONITOR_INTERVAL, responder: RESPONDER },
   { id: "team-formation-stalled", severity: "P2", condition: "REAL brigades exist AND none has an active member", interval: MONITOR_INTERVAL, responder: RESPONDER },
@@ -72,18 +72,33 @@ export function evaluateSignals(s: MetricsSnapshot, p: MonitorProbes): SignalRes
   };
   const val = (n: number | null) => (n === null ? "unknown" : String(n));
 
+  // SIGNUP HEALTH COMPARES LIKE WITH LIKE (Codex P2, round 16). The
+  // completion side is `onboarding_completed_7d`: accounts whose onboarding
+  // completed (profiles.onboarded_at), server-side, NOT consent-gated, an
+  // aggregate from the ops function. Never the consent-gated
+  // `signup_completed_7d`: a person who starts with analytics consent and
+  // finishes without it (another device, a withdrawal) would make it 0 while
+  // registration works, a false P1. The started side (consent-gated) can only
+  // be SMALLER than the people who really finished, so a mismatch can never
+  // raise a BREACH by itself. Missing (the ops body before migration
+  // 20261204150000) → UNKNOWN, never a guess.
+  // RESIDUAL (Codex P2, 2026-12-05; stated, no code change): onboarded_at
+  // has no environment, so onboardings finished on a PREVIEW deployment
+  // (same database) count as completions too and can keep this alert at OK
+  // while production registration is broken. Same root as the open owner
+  // decision on environment trust (no trusted per-deployment credential).
   {
     const started = metricTotal(metric(s, "registration_started_7d"));
-    const done = metricTotal(metric(s, "signup_completed_7d"));
-    set("signup-broken", started === null || done === null ? "UNKNOWN" : started >= 3 && done === 0 ? "BREACH" : "OK", `started ${val(started)}, completed ${val(done)} (7 d)`);
+    const done = metricTotal(metric(s, "onboarding_completed_7d"));
+    set("signup-broken", started === null || done === null ? "UNKNOWN" : started >= 3 && done === 0 ? "BREACH" : "OK", `started ${val(started)}, onboarding completed ${val(done)} (7 d)`);
   }
   {
     const started = metricTotal(metric(s, "registration_started_7d"));
-    const done = metricTotal(metric(s, "signup_completed_7d"));
+    const done = metricTotal(metric(s, "onboarding_completed_7d"));
     set(
       "signup-unfinished",
       started === null || done === null ? "UNKNOWN" : started >= 10 && done / started < 0.2 ? "BREACH" : "OK",
-      `started ${val(started)}, completed ${val(done)} (7 d)`,
+      `started ${val(started)}, onboarding completed ${val(done)} (7 d)`,
     );
   }
   {

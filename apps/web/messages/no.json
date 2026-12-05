@@ -8510,5 +8510,21 @@
       "focusMissing": "Bookingen du åpnet, opptar ikke lenger denne dagen.",
       "focusUnread": "Bookingene kunne ikke lastes inn akkurat nå, så bookingen du åpnet kan ikke vises."
     }
+  },
+  "telemetry": {
+    "campaigns": {
+      "col": {
+        "registrationCompleted": "Fullførte registreringer"
+      }
+    }
+  },
+  "adminMetrics": {
+    "rules": {
+      "signupCompletedAccounts": "kontoer der den første fullførte registreringen (signup_completed) er i perioden, hver telt én gang",
+      "onboardingCompleted": "kontoer der oppstarten ble fullført i perioden (onboarded_at; registrert på serveren, ikke avhengig av samtykke; syntetiske testkontoer utelatt)",
+      "signupUnknownLegacy": "UKJENT til migrering 20261204150000 er tatt i bruk: den nåværende leseren teller rå hendelser, ikke fullførte registreringer",
+      "signupUnknownDefinition": "UKJENT: svaret oppgir en ukjent signup_completed-definisjon",
+      "signupArrivalsLegacy": "Eldre leser: rå signup_completed-hendelser (ankomster til oppstarten, gjentakelser inkludert), ikke fullførte registreringer"
+    }
   }
 }

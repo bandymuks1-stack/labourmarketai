@@ -119,6 +119,10 @@ Binding until the owner changes them. Full text, conditions and parameters: priv
 |---|---|---|
 | H | Whose CV the production walk photographs | Verbatim: "Ekrano nuotraukoms naudoti sintetinį profilį arba anonimizuotą „Darbuotojas Nr. 1“ profilį. Neatskleisti realių darbuotojų vardų, kontaktų, nuotraukų ar kitų identifikuojančių duomenų. Patikrinti, kad Living CV teisingai atvaizduoja faktinę darbo istoriją, valandas, kompetencijas ir patvirtintus darbo įrodymus." Realised in #3772 (carries #3766 and #3763): only the synthetic cast worker's own `/cv`, its own entry confirmed by the synthetic employer, facts checked; no read grant, no real organization. **Each dispatch adds one synthetic 6 h journal entry to `qa.worker+multiw` plus its confirmation by the synthetic owner; nothing is deleted. At 30 walk entries the walk writes nothing more and reports "cap reached — owner cleanup".** Walk dispatch after merge by the coordinator |
 
+### Metric definition change, pending — `signup_completed` (#4001)
+
+- **Trend break at #4001's deploy** ([#4001](https://github.com/bandymuks1-stack/labourmarketai/pull/4001)): `signup_completed` changes from a browser event at arrival to one row per account (all environments), recorded when onboarding first completes, with analytics consent. Weekly counts before and after the deploy are not comparable. Order and details: the PR. Status: draft, RED, awaiting the owner. Record the deploy date here when it lands.
+
 ### Merges, 2026-12-03 UTC
 
 - **Merged** (owner approval by PR number in chat, 2026-12-03; CI green; independent review of each head commit clean): #3983 manager project page reads in two waves `207c0741`; #3984 task page reads in one wave `91eed33d`; #3985 a failed own-projects read (also a failed auth call) is not "no projects" `33fc2321`; #3986 phone: a reopened booking names the agreed dates `ca24c357`; #3988 unread saved job ads are not "none", no "· 0" count `cf19140f`; #3989 phone: a capped project list says when ended projects are left out `bf01464c`; #3990 a failed unread read is not "nothing new" `6f8a7e84`; #3993 the request initiator is told everything the recipient will see `4995a52c`.
