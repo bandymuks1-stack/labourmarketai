@@ -922,11 +922,18 @@
       "rulePeriods": "The period tiles count journal entries only. A period provided by an organisation is never split into days or weeks.",
       "ruleRoles": "Leadership or ownership is part of your professional history but adds no hours: an organisation's project hours are its people's work, not your personal hours. A confirmation state never hides experience — the part a manager confirmed is shown separately.",
       "periodsLabel": "Journal periods",
-      "totalLabel": "Professional experience in total",
+      "totalLabel": "Professional activity time in total",
+      "categoryLearning": "Learning {hours} h",
+      "categoryWork": "Work {hours} h",
+      "categoryOther": "Other professional activity {hours} h",
+      "mayOverlap": "Up to {hours} h may be the same activity recorded twice, so the total is shown as a range.",
+      "rangeValue": "{min}–{max} h",
       "totalSub": "Work journal {journal} h · organisation history {org} h",
       "totalSubJournalOnly": "Work journal only — organisation history could not be read",
       "totalSource": "Every piece of work counted once · sources shown separately",
       "totalSourceConfirmed": "Every piece of work counted once · {confirmed} h confirmed by a manager",
+      "totalSourceRange": "Sources shown separately",
+      "totalSourceRangeConfirmed": "{confirmed} h confirmed by a manager · sources shown separately",
       "breakdownTitle": "What it is made of",
       "personalRecords": "Personal records (no organisation)",
       "orgUnnamed": "Organisation without a name",
@@ -945,7 +952,9 @@
       "notCounted": {
         "describes_journal_entry": "the organisation's record describes your journal entry — the same work is already counted",
         "period_spans_day_records": "the period total spans the same organisation's day records — it may be their summary",
-        "journal_within_organization_period": "the journal days fall inside a period the same organisation stated — the organisation's figure already stands"
+        "journal_within_organization_period": "the journal days fall inside a period the same organisation stated — the organisation's figure already stands",
+        "probable_same_work": "same day, project and similar duration as your journal entry — may describe the same work; listed, not added",
+        "same_time_as_journal": "its clock time lies within your journal's time that day — the same time, already counted"
       },
       "rolesUnknown": "Your relationships to organisations could not be read right now — roles are not listed; the hours are unchanged.",
       "source": {

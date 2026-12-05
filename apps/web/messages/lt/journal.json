@@ -922,11 +922,18 @@
       "rulePeriods": "Laikotarpių kortelės skaičiuoja tik žurnalo įrašus. Organizacijos pateiktas laikotarpis nedalijamas į dienas ar savaites.",
       "ruleRoles": "Vadovavimas ar nuosavybė yra jūsų profesinės istorijos dalis, tačiau valandų neprideda: organizacijos projektų valandos yra jos žmonių darbas, ne jūsų asmeninės valandos. Patvirtinimo būsena patirties neslepia — patvirtinta dalis rodoma atskirai.",
       "periodsLabel": "Žurnalo laikotarpiai",
-      "totalLabel": "Profesinė patirtis iš viso",
+      "totalLabel": "Profesinės veiklos laikas iš viso",
+      "categoryLearning": "Mokymasis {hours} val.",
+      "categoryWork": "Darbas {hours} val.",
+      "categoryOther": "Kita profesinė veikla {hours} val.",
+      "mayOverlap": "Iki {hours} val. gali būti ta pati veikla, užrašyta du kartus, todėl suma rodoma intervalu.",
+      "rangeValue": "{min}–{max} val.",
       "totalSub": "Darbo žurnalas {journal} val. · organizacijų istorija {org} val.",
       "totalSubJournalOnly": "Tik darbo žurnalas — organizacijų istorijos nepavyko perskaityti",
       "totalSource": "Kiekvienas darbas skaičiuojamas vieną kartą · šaltiniai rodomi atskirai",
       "totalSourceConfirmed": "Kiekvienas darbas skaičiuojamas vieną kartą · {confirmed} val. patvirtino vadovas",
+      "totalSourceRange": "Šaltiniai rodomi atskirai",
+      "totalSourceRangeConfirmed": "{confirmed} val. patvirtino vadovas · šaltiniai rodomi atskirai",
       "breakdownTitle": "Iš ko susideda",
       "personalRecords": "Asmeniniai įrašai (be organizacijos)",
       "orgUnnamed": "Organizacija be pavadinimo",
@@ -945,7 +952,9 @@
       "notCounted": {
         "describes_journal_entry": "organizacijos įrašas aprašo jūsų žurnalo įrašą — tas pats darbas jau suskaičiuotas",
         "period_spans_day_records": "laikotarpio suma apima tos pačios organizacijos dienų įrašus — gali būti jų santrauka",
-        "journal_within_organization_period": "žurnalo dienos patenka į tos pačios organizacijos nurodytą laikotarpį — organizacijos suma jau galioja"
+        "journal_within_organization_period": "žurnalo dienos patenka į tos pačios organizacijos nurodytą laikotarpį — organizacijos suma jau galioja",
+        "probable_same_work": "ta pati diena, projektas ir panaši trukmė kaip jūsų žurnalo įraše — gali būti tas pats darbas; parodyta, nepridėta",
+        "same_time_as_journal": "jo laikas patenka į jūsų žurnalo tos dienos laiką — tas pats laikas jau suskaičiuotas"
       },
       "rolesUnknown": "Jūsų ryšių su organizacijomis dabar nepavyko perskaityti — vaidmenys nerodomi, valandos nepasikeitė.",
       "source": {

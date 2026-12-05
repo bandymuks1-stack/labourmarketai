@@ -18,6 +18,7 @@ export function buildIdentityFacts({
   t,
   organizationHistoryHours = null,
   professionalExperienceHours = null,
+  professionalExperienceMinHours = null,
 }: {
   readonly allTime: WorkPeriodTotals | null | undefined;
   readonly truncated: boolean;
@@ -46,6 +47,9 @@ export function buildIdentityFacts({
    *  organization history adds to the journal; otherwise the journal figure
    *  already IS the total. */
   readonly professionalExperienceHours?: number | null;
+  /** The total's lower end when same-day records may be the same work
+   *  (owner 2026-12-05): the fact then reads "min–max", never one figure. */
+  readonly professionalExperienceMinHours?: number | null;
 }): IdentityFact[] {
   const n0 = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   // A journal read that hit its ceiling makes the TOTAL unknown, not a lower
@@ -71,7 +75,10 @@ export function buildIdentityFacts({
     organizationHistoryHours > 0
       ? [
           {
-            value: n0.format(professionalExperienceHours),
+            value:
+              professionalExperienceMinHours !== null && professionalExperienceMinHours < professionalExperienceHours
+                ? `${n0.format(professionalExperienceMinHours)}–${n0.format(professionalExperienceHours)}`
+                : n0.format(professionalExperienceHours),
             label: t("experienceTotal"),
             tone: "evidence",
             testid: "player-card-fact-experience-total",

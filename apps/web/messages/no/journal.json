@@ -331,5 +331,21 @@
     "weekAgo": "For en uke siden",
     "calendar": "Kalender",
     "earlier": "Tidligere oppføringer"
+  },
+  "intelligence": {
+    "experience": {
+      "totalLabel": "Faglig aktivitetstid totalt",
+      "categoryLearning": "Læring {hours} t",
+      "categoryWork": "Arbeid {hours} t",
+      "categoryOther": "Annen faglig aktivitet {hours} t",
+      "mayOverlap": "Opptil {hours} t kan være den samme aktiviteten registrert to ganger, derfor vises totalen som et intervall.",
+      "rangeValue": "{min}–{max} t",
+      "totalSourceRange": "Kildene vises hver for seg",
+      "totalSourceRangeConfirmed": "{confirmed} t bekreftet av en leder · kildene vises hver for seg",
+      "notCounted": {
+        "probable_same_work": "samme dag, prosjekt og lignende varighet som journalføringen din — kan beskrive det samme arbeidet; vist, ikke lagt til",
+        "same_time_as_journal": "klokkeslettet ligger innenfor tiden i journalen din den dagen — samme tid, allerede talt med"
+      }
+    }
   }
 }

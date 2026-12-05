@@ -1895,7 +1895,8 @@
       "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
       "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
       "untitled": "Work without a name in the source"
-    }
+    },
+    "professionalExperienceTotalRange": "Kutsetegevuse aeg kokku: {min}–{max} h — {journal} h tööpäevikus ja {organization} h organisatsiooni ajaloos. Kuni {hours} h võib olla sama tegevus, mis on kirja pandud kaks korda, seega on kogusumma esitatud vahemikuna; allikad on näidatud eraldi."
   },
   "todayScreen": {
     "eyebrow": "[EN] Today",
@@ -3098,7 +3099,7 @@
     "available": "Saadaval",
     "availableFrom": "Alates {date}",
     "experienceYears": "{n} a kogemust",
-    "recordedExperienceHours": "Nähtavates tööarvestuse kirjetes: {hours} h",
+    "recordedExperienceHours": "Kutsetegevus nähtavates kirjetes: {hours} h",
     "skillsTitle": "Oskused",
     "skillsEmpty": "Pole oskusi, mida sul on lubatud näha.",
     "skillVerified": "[EN] Confirmed by a manager's record",

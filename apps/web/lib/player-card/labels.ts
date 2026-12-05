@@ -43,6 +43,7 @@ export async function buildPlayerCardLabels(
      *  profile hub passes; absent → the strip shows the journal only. */
     readonly organizationHistoryHours?: number | null;
     readonly professionalExperienceHours?: number | null;
+    readonly professionalExperienceMinHours?: number | null;
   } = {},
 ): Promise<PlayerCardLabels> {
   const locale = await getLocale();
@@ -144,6 +145,7 @@ export async function buildPlayerCardLabels(
     t: (key, values) => tIdentity(key, values),
     organizationHistoryHours: opts.organizationHistoryHours ?? null,
     professionalExperienceHours: opts.professionalExperienceHours ?? null,
+    professionalExperienceMinHours: opts.professionalExperienceMinHours ?? null,
   });
 
   return {

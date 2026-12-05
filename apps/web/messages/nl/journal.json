@@ -922,11 +922,18 @@
       "rulePeriods": "De periodetegels tellen alleen dagboekregistraties. Een door een organisatie aangeleverde periode wordt nooit over dagen of weken verdeeld.",
       "ruleRoles": "Leiding of eigendom hoort bij uw beroepshistorie maar voegt geen uren toe: de projecturen van een organisatie zijn het werk van haar mensen, niet uw persoonlijke uren. Een bevestigingsstatus verbergt nooit ervaring — het bevestigde deel wordt apart getoond.",
       "periodsLabel": "Dagboekperiodes",
-      "totalLabel": "Beroepservaring in totaal",
+      "totalLabel": "Beroepsactiviteit in totaal",
+      "categoryLearning": "Leren {hours} u",
+      "categoryWork": "Werk {hours} u",
+      "categoryOther": "Overige beroepsactiviteit {hours} u",
+      "mayOverlap": "Tot {hours} u kan dezelfde activiteit zijn die twee keer is vastgelegd; het totaal wordt daarom als bereik getoond.",
+      "rangeValue": "{min}–{max} u",
       "totalSub": "Werkjournaal {journal} u · organisatiehistorie {org} u",
       "totalSubJournalOnly": "Alleen werkjournaal — de organisatiehistorie kon niet worden gelezen",
       "totalSource": "Elk stuk werk één keer geteld · bronnen apart getoond",
       "totalSourceConfirmed": "Elk stuk werk één keer geteld · {confirmed} u bevestigd door een leidinggevende",
+      "totalSourceRange": "Bronnen apart getoond",
+      "totalSourceRangeConfirmed": "{confirmed} u bevestigd door een leidinggevende · bronnen apart getoond",
       "breakdownTitle": "Waaruit het bestaat",
       "personalRecords": "Persoonlijke registraties (zonder organisatie)",
       "orgUnnamed": "Organisatie zonder naam",
@@ -945,7 +952,9 @@
       "notCounted": {
         "describes_journal_entry": "de registratie van de organisatie beschrijft uw journaalinvoer — hetzelfde werk is al geteld",
         "period_spans_day_records": "het periodetotaal omvat dagregistraties van dezelfde organisatie — het kan hun samenvatting zijn",
-        "journal_within_organization_period": "de journaaldagen vallen binnen een periode die dezelfde organisatie opgaf — het cijfer van de organisatie geldt al"
+        "journal_within_organization_period": "de journaaldagen vallen binnen een periode die dezelfde organisatie opgaf — het cijfer van de organisatie geldt al",
+        "probable_same_work": "zelfde dag, project en vergelijkbare duur als uw journaalinvoer — kan hetzelfde werk beschrijven; getoond, niet opgeteld",
+        "same_time_as_journal": "het tijdstip valt binnen de tijd van uw journaal die dag — dezelfde tijd is al geteld"
       },
       "rolesUnknown": "Uw relaties met organisaties konden nu niet worden gelezen — rollen worden niet getoond; de uren zijn ongewijzigd.",
       "source": {

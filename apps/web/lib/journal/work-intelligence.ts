@@ -203,6 +203,15 @@ export type WorkIntelligenceOrganizationRecord = {
   /** Set only when the organization explicitly tied the row to a journal
    *  entry — the journal then already counts that work. */
   readonly journalEntryId: string | null;
+  /** The project the record's work object belongs to (`work_objects.project_id`,
+   *  timesheet lines), when the reader resolved it under the caller's RLS.
+   *  Imported records name theirs in `context.project`. Read only by the
+   *  same-day classification; never changes an hour. */
+  readonly projectId?: string | null;
+  /** The clock span of the record (HH:MM), when its source states one. No
+   *  organization source records clock times today; absent = not placed in
+   *  the day. */
+  readonly clock?: { readonly start: string; readonly end: string } | null;
   /** What the record can say about the work behind the hours (project,
    *  client, capacity, source, proof facts) - carried, never summed, and
    *  absent where the record does not hold it. Imported evidence only. */
@@ -473,7 +482,16 @@ export type JournalAllTimeLine = {
   /** Hours per work day (`YYYY-MM-DD`, ascending) — only days that carry
    *  hours. Lets a reading tell which of the line's hours fall inside a span
    *  an organization stated, without inventing a distribution. */
-  readonly hoursByDay: readonly { readonly day: string; readonly hours: number; readonly confirmedHours: number }[];
+  readonly hoursByDay: readonly {
+    readonly day: string;
+    readonly hours: number;
+    readonly confirmedHours: number;
+    /** The clock spans (`work_start`–`work_end`, HH:MM) the day's entries
+     *  stated, when EVERY entry with hours on the day stated one; absent when
+     *  any entry carries no clock times (the day's time is then not placed).
+     *  Read only by the same-day classification of professional-experience.ts. */
+    readonly clockSpans?: readonly { readonly start: string; readonly end: string }[];
+  }[];
   readonly firstWorkedDay: string | null;
   readonly lastWorkedDay: string | null;
 };
@@ -1212,9 +1230,13 @@ export function deriveWorkIntelligence(
       hours: number;
       confirmed: number;
       entries: number;
-      days: Map<string, { hours: number; confirmed: number }>;
+      days: Map<string, { hours: number; confirmed: number; spans: { start: string; end: string }[]; untimed: boolean }>;
     }
   >();
+  const clockOf = (metrics: WorkIntelligenceEntry["metrics"], slug: string): string | null => {
+    const v = metrics.find((m) => m.metric_slug === slug)?.value_text ?? null;
+    return typeof v === "string" && /^\d{2}:\d{2}$/.test(v.trim()) ? v.trim() : null;
+  };
   for (const d of derived) {
     const ctx = d.entry.engagementContextId ?? null;
     const project = d.entry.projectId ?? null;
@@ -1229,9 +1251,13 @@ export function deriveWorkIntelligence(
     const approved = d.entry.reviewResult === "approved";
     if (approved) a.confirmed += d.time.totalHours;
     if (d.time.totalHours > 0) {
-      const day = a.days.get(d.time.day) ?? { hours: 0, confirmed: 0 };
+      const day = a.days.get(d.time.day) ?? { hours: 0, confirmed: 0, spans: [], untimed: false };
       day.hours += d.time.totalHours;
       if (approved) day.confirmed += d.time.totalHours;
+      const start = clockOf(d.entry.metrics, "work_start");
+      const end = clockOf(d.entry.metrics, "work_end");
+      if (start && end) day.spans.push({ start, end });
+      else day.untimed = true;
       a.days.set(d.time.day, day);
     }
   }
@@ -1239,7 +1265,12 @@ export function deriveWorkIntelligence(
     .map((a) => {
       const hoursByDay = [...a.days.entries()]
         .sort(([x], [y]) => x.localeCompare(y))
-        .map(([day, v]) => ({ day, hours: round2(v.hours), confirmedHours: round2(v.confirmed) }));
+        .map(([day, v]) => ({
+          day,
+          hours: round2(v.hours),
+          confirmedHours: round2(v.confirmed),
+          ...(!v.untimed && v.spans.length > 0 ? { clockSpans: v.spans } : {}),
+        }));
       return {
         engagementContextId: a.ctx,
         projectId: a.project,
