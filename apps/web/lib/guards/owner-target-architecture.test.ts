@@ -233,6 +233,63 @@ describe("owner target architecture — one file, and it stays reconciled", () =
     expect(s).toMatch(/SEP-7/);
   });
 
+  it("§1.14 carries P1–P11, each with a source, a quote and an enforcing test or a tracked gap (owner 2026-12-05)", () => {
+    // The owner ruled that the foundational concept is unchanged and that
+    // implementation deviating from it is what gets fixed. A principle with no
+    // test and no open item is a principle nobody will notice breaking.
+    const s = read(CANONICAL);
+    expect(s).toMatch(/### 1\.14 Person-centred foundational principles/);
+    const register = read("docs/program/COORDINATION_REGISTER.md");
+    for (let n = 1; n <= 11; n++) {
+      const row = s.split("\n").find((l) => l.startsWith(`| **P${n}** |`));
+      expect(row, `principle P${n} is missing from §1.14`).toBeTruthy();
+      const cells = row!.split(" | ");
+      expect(cells.length, `P${n} row lost a column`).toBeGreaterThanOrEqual(5);
+      expect(row!, `P${n} names no primary source`).toMatch(/decision|Doctrine|DOCTRINE|SEP-|owner/i);
+      expect(row!, `P${n} names no enforcing test`).toMatch(/\.test\.ts`/);
+      // Every cited test exists — a principle "enforced" by a deleted file is not enforced.
+      for (const m of row!.matchAll(/`(lib\/[^`]+\.test\.ts)`/g)) {
+        expect(existsSync(resolve(REPO, "apps/web", m[1])), `P${n} cites ${m[1]}, which does not exist`).toBe(true);
+      }
+      // Every "to add" names an open item that exists in the one register.
+      for (const m of row!.matchAll(/OI-(\d+)/g)) {
+        expect(register, `P${n} cites OI-${m[1]}, which is not in the coordination register`).toContain(`| OI-${m[1]} |`);
+      }
+    }
+  });
+
+  it("§1.14.1 states the one document hierarchy, and superseded provisions are annotated, not deleted", () => {
+    const s = read(CANONICAL);
+    expect(s).toMatch(/#### 1\.14\.1 Document hierarchy/);
+    expect(prose(CANONICAL)).toMatch(/Superseded provisions are annotated, never deleted/);
+    for (const rel of [
+      "docs/DECISIONS/0006-profession-specific-journals.md",
+      "docs/DECISIONS/0009-five-skill-verification-levels.md",
+      "docs/DECISIONS/0012-multi-role-per-user.md",
+      "docs/product/canonical-identity-workspace-contract-v1.md",
+    ]) {
+      expect(s, `${rel} is annotated but not in the §9 registry`).toContain(rel);
+      const doc = read(rel);
+      expect(doc, `${rel} lost its status annotation`).toMatch(/## Status annotation \(appended 2026-12-05/);
+      expect(doc, `${rel} lost its top pointer`).toMatch(/SUPERSEDED IN PART/);
+    }
+    expect(s).toContain("docs/PROJECT_VISION.md");
+    expect(read("docs/PROJECT_VISION.md")).toMatch(/NOT the canonical vision/);
+  });
+
+  it("CLAUDE.md and AGENTS.md require the owner's approval by PR number for every merge (owner 2026-11-10, 2026-12-05)", () => {
+    // The former envelope let GREEN PRs merge with zero humans. The owner's
+    // order replaces it; a reflow must not quietly bring it back.
+    for (const f of ["CLAUDE.md", "AGENTS.md"]) {
+      const doc = prose(f);
+      expect(doc, f).toMatch(/Every merge into `main` needs the owner's approval naming that PR number/);
+      expect(doc, f).toMatch(/Agents never enable GitHub auto-merge/);
+      expect(doc, f).not.toMatch(/\*\*GREEN class → zero-human auto-merge/);
+      expect(doc, f).not.toMatch(/Claude Code controls merge timing/);
+      expect(doc, f).toMatch(/RED class → hard human gate/);
+    }
+  });
+
   it("keeps the open owner decisions visible and unresolved by agents", () => {
     const s = read(CANONICAL);
     for (const id of ["PER-11", "ORG-2", "EVID-2", "EVID-6", "MKT-7", "GOV-1"]) {
