@@ -1169,3 +1169,32 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
   await expect(worker).toHaveURL(`${BASE}/lt/dashboard?category=services`);
   await expect(worker.getByTestId("goal-panel")).toHaveAttribute("data-goal", "services");
 });
+
+test("J-NAV native. the company can return from organization areas without JavaScript", async ({ browser }) => {
+  // Reuse the company already signed in by the serial local journey. Keep its
+  // cookies in memory and leave its original browser context alone.
+  const native = await browser.newContext({
+    baseURL: BASE,
+    storageState: await as(CO).context().storageState(),
+    viewport: { width: 375, height: 667 },
+    isMobile: true,
+    hasTouch: true,
+    javaScriptEnabled: false,
+  });
+  try {
+    const page = await native.newPage();
+    await page.goto("/lt/dashboard?category=organization");
+    const back = page.getByTestId("organization-door-directory").getByTestId("navigation-back");
+    await expect(back).toHaveAttribute("href", "/lt/dashboard?category=menu#organization-areas-link");
+    expect(await back.evaluate((link) => link.closest("[hidden]") === null),
+      "the native Back link must not be stranded in hidden streamed HTML").toBe(true);
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu#organization-areas-link`);
+    const opener = page.getByTestId("organization-areas-link");
+    await expect(opener).toBeInViewport({ ratio: 1 });
+    await expect(opener).toBeFocused();
+  } finally {
+    await native.close();
+  }
+});
