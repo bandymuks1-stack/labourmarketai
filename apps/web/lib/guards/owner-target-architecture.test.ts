@@ -257,7 +257,14 @@ describe("owner target architecture — one file, and it stays reconciled", () =
       for (const m of row!.matchAll(/`(lib\/[^`]+\.test\.ts)`/g)) {
         expect(existsSync(resolve(REPO, "apps/web", m[1])), `P${n} cites ${m[1]}, which does not exist`).toBe(true);
       }
-      // Every "to add" names an open item that exists in the one register.
+      // Every "to add" clause cites at least one open item, and every cited
+      // open item exists in the one register. A gap without an OI id is a gap
+      // nobody tracks.
+      const toAdd = [...row!.matchAll(/\bto add\b[:*\s]*([^|]*)/gi)];
+      for (const clause of toAdd) {
+        const ids = [...clause[1].matchAll(/OI-(\d+)/g)];
+        expect(ids.length, `P${n} has a "To add" clause citing no OI id: ${clause[0].trim()}`).toBeGreaterThan(0);
+      }
       for (const m of row!.matchAll(/OI-(\d+)/g)) {
         expect(register, `P${n} cites OI-${m[1]}, which is not in the coordination register`).toContain(`| OI-${m[1]} |`);
       }
