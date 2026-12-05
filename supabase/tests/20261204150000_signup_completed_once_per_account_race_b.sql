@@ -53,7 +53,7 @@ begin
   perform set_config('request.jwt.claims',
     '{"sub":"5c0e0000-0000-4000-8000-0000000000e1","role":"authenticated"}', true);
   execute 'set local role authenticated';
-  v := public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-b', '{}'::jsonb,
+  v := public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-b', '{"completed_now":true}'::jsonb,
                                          '{"utm_campaign":"race-b","utm_source":"mail"}'::jsonb);
   execute 'reset role';
   perform set_config('lm_race.answer', v, false);
@@ -107,7 +107,7 @@ begin
     '{"sub":"5c0e0000-0000-4000-8000-0000000000e3","role":"authenticated"}', true);
   execute 'set local role authenticated';
   v := public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-b2',
-                                         '{"deploy_env":"preview"}'::jsonb, '{}'::jsonb);
+                                         '{"deploy_env":"preview","completed_now":true}'::jsonb, '{}'::jsonb);
   execute 'reset role';
   perform set_config('lm_race.answer2', v, false);
 end $$;
@@ -184,7 +184,7 @@ begin
   v_t0 := clock_timestamp();
   begin
     execute 'set local role authenticated';
-    v := public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-b3', '{}'::jsonb, '{}'::jsonb);
+    v := public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-b3', '{"completed_now":true}'::jsonb, '{}'::jsonb);
     raise exception 'FAIL R4: the second recorder call did not wait for the stalled one (answered %)', v;
   exception when lock_not_available then
     null;

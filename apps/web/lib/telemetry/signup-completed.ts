@@ -294,6 +294,12 @@ export type RecordSignupCompletedOptions = {
    *  `repaired` and stores no locale or build (the return visit's are not
    *  the registration's). Only the repair action sets it. */
   repaired?: boolean;
+  /** The onboarding action only, when ITS request completed the onboarding
+   *  (profiles.onboarded_at was null before its complete_onboarding; Codex
+   *  P2, 2026-12-05): the recorder then prefers the account's stored
+   *  campaign. Without it a non-repair call takes the repair's campaign
+   *  rule. Ignored on a repair. */
+  completedNow?: boolean;
   /** The later-visit repair only: the device's capture time of
    *  `firstTouch` (ISO 8601). The recorder credits a repair's campaign only
    *  from a first touch captured inside [account created_at, onboarded_at]
@@ -347,6 +353,7 @@ export async function recordSignupCompleted(
           analyticsConsent: "granted",
           ...(firstTouch ? { firstTouchFallback: firstTouch } : {}),
           ...(opts.repaired === true ? { signupRepaired: true } : {}),
+          ...(opts.completedNow === true && opts.repaired !== true ? { signupCompletedNow: true } : {}),
           ...(firstTouch && opts.repaired === true && typeof opts.firstTouchCapturedAt === "string"
             ? { firstTouchCapturedAt: opts.firstTouchCapturedAt }
             : {}),

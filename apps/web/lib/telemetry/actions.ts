@@ -84,6 +84,11 @@ export type TelemetryEventInput = {
    *  the return visit's are not the registration's (Codex P3, round 11; the
    *  recorder applies the same rule). It can only remove data. */
   signupRepaired?: boolean;
+  /** `signup_completed` only, server-side callers only: the onboarding
+   *  request that completed the onboarding. Sent to the recorder as
+   *  `completed_now: true`; only then may the row prefer the account's stored
+   *  campaign (Codex P2, 2026-12-05). Never with `signupRepaired`. */
+  signupCompletedNow?: boolean;
   /** `signup_completed` repair only: the capture time of
    *  `firstTouchFallback`, sent to the recorder as `captured_at`; the
    *  recorder credits a repair's campaign only inside the account's
@@ -404,7 +409,11 @@ export async function recordTelemetryEvent(
       // A repair's locale and build are the return visit's: unknown.
       p_locale: repaired ? null : locale,
       p_app_version: repaired ? null : stampedAppVersion || appVersion,
-      p_metadata: repaired ? { ...signupMetadata, repaired: true } : signupMetadata,
+      p_metadata: repaired
+        ? { ...signupMetadata, repaired: true }
+        : input.signupCompletedNow === true
+          ? { ...signupMetadata, completed_now: true }
+          : signupMetadata,
       p_attribution:
         consent === "granted" && input.omitAccountCampaign !== true
           ? {

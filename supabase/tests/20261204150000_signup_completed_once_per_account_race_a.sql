@@ -67,7 +67,7 @@ begin;
 select set_config('request.jwt.claims',
   '{"sub":"5c0e0000-0000-4000-8000-0000000000e1","role":"authenticated"}', true);
 set local role authenticated;
-select 'A=' || public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-a', '{}'::jsonb, '{}'::jsonb);
+select 'A=' || public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-a', '{"completed_now":true}'::jsonb, '{}'::jsonb);
 reset role;
 -- 2. A's row is inserted and NOT committed. Wait until B queues on the gate,
 --    then open it.
@@ -141,7 +141,7 @@ select set_config('request.jwt.claims',
   '{"sub":"5c0e0000-0000-4000-8000-0000000000e3","role":"authenticated"}', true);
 set local role authenticated;
 select 'A2=' || public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-a2',
-                                                  '{"deploy_env":"production"}'::jsonb, '{}'::jsonb);
+                                                  '{"deploy_env":"production","completed_now":true}'::jsonb, '{}'::jsonb);
 reset role;
 do $$
 declare i int := 0;
@@ -216,10 +216,29 @@ begin;
 select set_config('request.jwt.claims',
   '{"sub":"5c0e0000-0000-4000-8000-0000000000e4","role":"authenticated"}', true);
 set local role authenticated;
-select 'A3=' || public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-a3', '{}'::jsonb, '{}'::jsonb);
+select 'A3=' || public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-a3', '{"completed_now":true}'::jsonb, '{}'::jsonb);
 reset role;
 -- The recorder now stalls: open the gate for B, then hold the transaction
--- until B has finished its checks.
+-- until B has finished its checks. The gate opens only once B is QUEUED on
+-- it, as in phases 1 and 2 (a B still busy with phase 2 would otherwise
+-- find the gate already released and never see it held).
+do $$
+declare i int := 0;
+begin
+  loop
+    exit when exists (
+      select 1
+        from pg_stat_activity a
+       where a.application_name = 'signup_race_b3'
+         and a.wait_event_type = 'Lock'
+         and a.wait_event = 'advisory'
+         and pg_backend_pid() = any (pg_blocking_pids(a.pid)));
+    i := i + 1;
+    if i > 400 then raise exception 'FAIL R0: session B never queued on the third race gate'; end if;
+    perform pg_sleep(0.05);
+    perform pg_stat_clear_snapshot();
+  end loop;
+end $$;
 select pg_advisory_unlock(5204, 1503);
 do $$
 declare i int := 0;

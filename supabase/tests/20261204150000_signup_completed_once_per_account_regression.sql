@@ -240,7 +240,10 @@ begin
   return 'ok';
 end $$;
 
--- The recorder, called as the signed-in person.
+-- The recorder, called as the signed-in person. A call that is not a
+-- repair carries the completing request's mark (`completed_now`, what the
+-- onboarding action sends when its request completed onboarding) unless the
+-- case states the mark itself (C42: a stale tab sends none).
 create or replace function pg_temp.record_as(p_uid uuid, p_consent text, p_meta jsonb,
                                              p_attr jsonb default null, p_route text default '/onboarding')
 returns text language plpgsql as $$
@@ -251,7 +254,10 @@ begin
          else json_build_object('sub', p_uid, 'role', 'authenticated')::text end, true);
   execute 'set local role authenticated';
   begin
-    v := public.record_signup_completed_v1(p_consent, p_route, 'en', 'test@local', p_meta, p_attr);
+    v := public.record_signup_completed_v1(p_consent, p_route, 'en', 'test@local',
+           case when jsonb_typeof(p_meta) = 'object' and not (p_meta ? 'repaired') and not (p_meta ? 'completed_now')
+                then p_meta || '{"completed_now":true}'::jsonb else p_meta end,
+           p_attr);
   exception when others then
     execute 'reset role';
     return sqlstate || ' ' || sqlerrm;
@@ -879,6 +885,7 @@ begin
     select count(*) into v_ref
       from public.profiles op join auth.users su on su.id = op.id
      where op.onboarded_at > now() - interval '7 days'
+       and op.onboarded_at <= now() + interval '1 minute'
        and not public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data);
     if (v_ops ->> 'onboarding_completed_7d')::int is distinct from v_ref then
       raise exception 'FAIL C16: ops onboarding_completed_7d % <> onboarded accounts %', v_ops ->> 'onboarding_completed_7d', v_ref;
@@ -897,7 +904,7 @@ do $$
 declare v_res text; v_lp text;
 begin
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000c5', 'granted',
-                             '{"landing_path":"https://labourmarket.ai/lt/invite/Zx81kQ_tok3n?ref=mail#top"}'::jsonb);
+                             '{"utm_source":"mail","landing_path":"https://labourmarket.ai/lt/invite/Zx81kQ_tok3n?ref=mail#top"}'::jsonb);
   if v_res <> 'attribution_filled' then raise exception 'FAIL C26: %', v_res; end if;
   select metadata ->> 'landing_path' into v_lp from public.pilot_events
    where profile_id = '5c0e0000-0000-4000-8000-0000000000c5' and event_name = 'signup_completed';
@@ -1584,6 +1591,162 @@ begin
     raise exception 'FAIL C40: row count';
   end if;
   raise notice 'PASS C40 a repair never reads the account metadata; only a first touch captured in [created_at, onboarded_at] fills an empty campaign';
+end $$;
+
+-- Synthetic accounts …71..…79 for C42..C44, created inside this transaction.
+create or replace function pg_temp.mk_account(p_uid uuid, p_created timestamptz, p_onboarded timestamptz, p_user_meta jsonb)
+returns void language plpgsql as $$
+begin
+  insert into auth.users
+    (instance_id, id, aud, role, email, encrypted_password,
+     email_confirmed_at, created_at, updated_at,
+     raw_app_meta_data, raw_user_meta_data,
+     confirmation_token, recovery_token, email_change,
+     email_change_token_new, email_change_token_current,
+     phone_change, phone_change_token, reauthentication_token,
+     email_change_confirm_status, is_sso_user)
+  values ('00000000-0000-0000-0000-000000000000', p_uid,
+          'authenticated', 'authenticated', 'signup-once.' || right(p_uid::text, 2) || '@local.test', '',
+          p_created, p_created, p_created,
+          '{"provider":"email","providers":["email"]}'::jsonb,
+          '{"locale":"en"}'::jsonb || coalesce(p_user_meta, '{}'::jsonb), '', '', '', '', '', '', '', '', 0, false);
+  insert into public.profiles (id, email) values (p_uid, 'signup-once.' || right(p_uid::text, 2) || '@local.test')
+    on conflict (id) do nothing;
+  update public.profiles set onboarded_at = p_onboarded where id = p_uid;
+end $$;
+
+-- ── C42. ONLY THE COMPLETING REQUEST READS THE ACCOUNT METADATA (Codex P2,
+--        2026-12-05). A resubmitted stale onboarding tab is not the
+--        completion: without the completing request's mark (or with it for
+--        an onboarding older than 10 minutes) the account record is not
+--        read and the caller's metadata campaign keys are ignored, exactly
+--        like a repair; the row is not marked repaired and keeps the locale.
+do $$
+declare v_res text; v_meta jsonb; v_row record;
+begin
+  -- …71: no mark (stale tab): the account campaign added after signup is ignored.
+  perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000071'::uuid, now() - interval '1 hour', now(),
+                             '{"utm_source":"added-after-signup","utm_campaign":"late"}'::jsonb);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000071', 'granted',
+                             '{"completed_now":false,"utm_source":"added-after-signup"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C42 g1: %', v_res; end if;
+  select locale, metadata into v_row from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-000000000071' and event_name = 'signup_completed';
+  if v_row.metadata ?| array['utm_source', 'utm_campaign', 'campaign_source', 'completed_now', 'repaired']
+     or v_row.locale is distinct from 'en' then
+    raise exception 'FAIL C42 g1: a non-completing call read the account campaign: % %', v_row.locale, v_row.metadata;
+  end if;
+  -- …72: the mark, but the onboarding is 11 minutes old: repair rule.
+  perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000072'::uuid, now() - interval '1 hour',
+                             now() - interval '11 minutes', '{"utm_source":"acct-g2"}'::jsonb);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000072', 'granted', '{"completed_now":true}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C42 g2: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-000000000072' and event_name = 'signup_completed';
+  if v_meta ?| array['utm_source', 'campaign_source'] then
+    raise exception 'FAIL C42 g2: an 11-minute-old onboarding read the account campaign: %', v_meta;
+  end if;
+  -- …73: the mark, onboarding now: the account campaign wins (the immediate write).
+  perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000073'::uuid, now() - interval '1 hour', now(),
+                             '{"utm_source":"acct-g3"}'::jsonb);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000073', 'granted', '{"completed_now":true}'::jsonb,
+                             '{"utm_source":"browser"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C42 g3: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-000000000073' and event_name = 'signup_completed';
+  if v_meta ->> 'utm_source' is distinct from 'acct-g3' or v_meta ->> 'campaign_source' is distinct from 'account'
+     or v_meta ? 'completed_now' then
+    raise exception 'FAIL C42 g3: %', v_meta;
+  end if;
+  -- …74: no mark, a first touch WITHOUT a capture time: not used (repair rule).
+  perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000074'::uuid, now() - interval '1 hour', now(), null);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000074', 'granted', '{"completed_now":false}'::jsonb,
+                             '{"utm_source":"no-time"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C42 g4: %', v_res; end if;
+  if exists (select 1 from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-000000000074'
+               and event_name = 'signup_completed' and metadata ? 'utm_source') then
+    raise exception 'FAIL C42 g4: a non-completing call took a first touch without a capture time';
+  end if;
+  raise notice 'PASS C42 only the request that completed onboarding (mark, <= 10 minutes) reads the account campaign';
+end $$;
+
+-- ── C43. A LANDING PATH ALONE IS NOT A CAMPAIGN (Codex P2, 2026-12-05).
+--        An older account record with only landing_path neither wins over a
+--        caller's real campaign nor blocks a later fill.
+do $$
+declare v_res text; v_meta jsonb;
+begin
+  -- …75: account landing_path only + browser real campaign: the browser's wins.
+  perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000075'::uuid, now() - interval '1 hour', now(),
+                             '{"landing_path":"/lt/jobs"}'::jsonb);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000075', 'granted', '{}'::jsonb,
+                             '{"utm_source":"fb","utm_campaign":"w5"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C43 g5: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-000000000075' and event_name = 'signup_completed';
+  if v_meta ->> 'utm_source' is distinct from 'fb' or v_meta ->> 'campaign_source' is distinct from 'first_touch' then
+    raise exception 'FAIL C43 g5: a landing-path-only account record won: %', v_meta;
+  end if;
+  -- …76: account landing_path only, nothing else: stored as context, NO
+  --     campaign_source; a later real campaign fills the row.
+  perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000076'::uuid, now() - interval '1 hour', now(),
+                             '{"landing_path":"/lt/jobs","referrer_host":"example.org"}'::jsonb);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000076', 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C43 g6: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-000000000076' and event_name = 'signup_completed';
+  if v_meta ? 'campaign_source' or v_meta ?| array['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'] then
+    raise exception 'FAIL C43 g6: a landing path alone counted as a campaign: %', v_meta;
+  end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000076', 'granted', '{}'::jsonb,
+                             '{"utm_source":"mail","utm_medium":"email"}'::jsonb);
+  if v_res <> 'attribution_filled' then raise exception 'FAIL C43 g6: a landing-path-only row blocked a fill: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-000000000076' and event_name = 'signup_completed';
+  if v_meta ->> 'utm_source' is distinct from 'mail' or v_meta ->> 'campaign_source' is distinct from 'first_touch'
+     or v_meta ? 'landing_path' then
+    raise exception 'FAIL C43 g6 fill: %', v_meta;
+  end if;
+  -- A row with a REAL campaign still blocks every later fill.
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000076', 'granted', '{}'::jsonb, '{"utm_source":"other"}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C43 g6 second fill: %', v_res; end if;
+  -- A caller metadata landing path alone: the browser's real campaign is still read.
+  perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000077'::uuid, now() - interval '1 hour', now(), null);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-000000000077', 'granted', '{"landing_path":"/lt"}'::jsonb,
+                             '{"utm_campaign":"w7"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C43 g7: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-000000000077' and event_name = 'signup_completed';
+  if v_meta ->> 'utm_campaign' is distinct from 'w7' or v_meta ->> 'campaign_source' is distinct from 'first_touch' then
+    raise exception 'FAIL C43 g7: %', v_meta;
+  end if;
+  raise notice 'PASS C43 a landing path or referrer alone is no campaign: it never wins and never blocks a fill';
+end $$;
+
+-- ── C44. A FUTURE-DATED onboarded_at IS IGNORED by onboarding_completed_7d
+--        (Codex P2, 2026-12-05): body checked; the live count where the
+--        reader's sources exist.
+do $$
+declare v_before int; v_after int;
+begin
+  if (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
+       not like '%where op.onboarded_at > now() - interval ''7 days'' and op.onboarded_at <= now() + interval ''1 minute'' and not public.is_synthetic_qa_account_v1%' then
+    raise exception 'FAIL C44: onboarding_completed_7d does not clamp a future-dated onboarded_at';
+  end if;
+  if to_regclass('public.team_demand_offers') is not null then
+    v_before := (public.ops_product_metrics_v1() ->> 'onboarding_completed_7d')::int;
+    perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000078'::uuid, now() - interval '1 hour',
+                               now() + interval '3 days', null);
+    perform pg_temp.mk_account('5c0e0000-0000-4000-8000-000000000079'::uuid, now() - interval '1 hour',
+                               now() + interval '30 seconds', null);
+    v_after := (public.ops_product_metrics_v1() ->> 'onboarding_completed_7d')::int;
+    if v_after is distinct from v_before + 1 then
+      raise exception 'FAIL C44: onboarding_completed_7d % -> % (one in-skew row counts, the future one never)', v_before, v_after;
+    end if;
+  else
+    raise notice 'C44: ops_product_metrics_v1 sources absent here; body checked, call skipped';
+  end if;
+  raise notice 'PASS C44 a future-dated onboarded_at (past now() + 1 minute) is not a completion of the window';
 end $$;
 
 -- ── C41. THE INDEX SHAPE IS EXACT (Codex P3, round 21): unique, partial,

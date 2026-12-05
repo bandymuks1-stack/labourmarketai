@@ -277,8 +277,11 @@ describe("monitor signals", () => {
     const line = sql.split("\n").find((l) => l.trimStart().startsWith("'onboarding_completed_7d',"))!;
     expect(line).toBeDefined();
     // A count of accounts, from profiles.onboarded_at, synthetic QA excluded; no pilot_events (consent) read.
-    expect(line).toMatch(/^\s*'onboarding_completed_7d', \(select count\(\*\) from public\.profiles op join auth\.users su on su\.id = op\.id where op\.onboarded_at > now\(\) - interval '7 days' and not public\.is_synthetic_qa_account_v1\(su\.email, su\.raw_app_meta_data\)\),$/);
+    expect(line).toMatch(/^\s*'onboarding_completed_7d', \(select count\(\*\) from public\.profiles op join auth\.users su on su\.id = op\.id where op\.onboarded_at > now\(\) - interval '7 days' and op\.onboarded_at <= now\(\) \+ interval '1 minute' and not public\.is_synthetic_qa_account_v1\(su\.email, su\.raw_app_meta_data\)\),$/);
     expect(line).not.toMatch(/pilot_events/);
+    // A future-dated onboarded_at (past now() + 1 minute of skew) is no
+    // completion of the window (Codex P2, 2026-12-05).
+    expect(line).toContain("and op.onboarded_at <= now() + interval '1 minute'");
     // The function stays service_role only.
     expect(sql).toContain("revoke all on function public.ops_product_metrics_v1() from authenticated;");
     expect(RPC_CATALOGUE.find((d) => d.key === "onboarding_completed_7d")?.source).toBe("profiles");

@@ -77,6 +77,9 @@ type ServerFunnelOptions = {
   /** `signup_completed` only: written by the later-visit repair (the row is
    *  marked `repaired`, with no locale or build; 20261204150000). */
   signupRepaired?: boolean;
+  /** `signup_completed` only: this request completed the onboarding (the
+   *  recorder's `completed_now`, 20261204150000). Ignored on a repair. */
+  signupCompletedNow?: boolean;
   /** `signup_completed` repair only: the device's capture time of
    *  `firstTouchFallback` (the recorder checks it against the account's
    *  registration window). */
@@ -130,6 +133,7 @@ export async function recordServerFunnelEvent(
       ...(opts.analyticsConsent ? { analyticsConsent: opts.analyticsConsent } : {}),
       ...(withCampaign && opts.firstTouchFallback ? { firstTouchFallback: opts.firstTouchFallback } : {}),
       ...(opts.signupRepaired === true ? { signupRepaired: true } : {}),
+      ...(opts.signupCompletedNow === true && opts.signupRepaired !== true ? { signupCompletedNow: true } : {}),
       ...(withCampaign && opts.signupRepaired === true && typeof opts.firstTouchCapturedAt === "string"
         ? { firstTouchCapturedAt: opts.firstTouchCapturedAt }
         : {}),

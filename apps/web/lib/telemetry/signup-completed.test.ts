@@ -330,23 +330,34 @@ describe("the onboarding action records it once, after the RPC, with the form's 
     expect(rpc).toBeGreaterThan(0);
     expect(thrown).toBeGreaterThan(rpc);
     // Nothing analytics-related before the onboarding write: no consent or
-    // first-touch read, no recorder, no telemetry call, no onboarded_at probe.
+    // first-touch read, no recorder, no telemetry call.
     const beforeRpc = code.slice(0, rpc);
     expect(beforeRpc).not.toMatch(
-      /recordSignupCompleted|parseAnalyticsConsent|parseFirstTouchField|analytics_consent|analytics_first_touch|onboarded_at|recordServerFunnelEvent|emitServerFunnelEvent|recordTelemetryEvent|trackFunnel|telemetry/i,
+      /recordSignupCompleted|parseAnalyticsConsent|parseFirstTouchField|analytics_consent|analytics_first_touch|recordServerFunnelEvent|emitServerFunnelEvent|recordTelemetryEvent|trackFunnel|telemetry/i,
     );
+    // The one onboarded_at read (Codex P2, 2026-12-05: is THIS request the
+    // completion?) rides in the SAME Promise.all as the shell upsert, so the
+    // onboarding waits on no extra round trip.
+    expect(beforeRpc.match(/onboarded_at/g)?.length ?? 0).toBeGreaterThan(0);
+    const all = beforeRpc.indexOf("await Promise.all([");
+    const probe = beforeRpc.indexOf('supabase.from("profiles").select("onboarded_at").eq("id", user.id).maybeSingle(),');
+    const upsert = beforeRpc.indexOf(".upsert(", all);
+    expect(all).toBeGreaterThan(0);
+    expect(upsert).toBeGreaterThan(all);
+    expect(probe).toBeGreaterThan(upsert);
+    expect(beforeRpc.slice(all, probe)).not.toMatch(/\]\);/);
     // Every await before the RPC is a non-analytics step (named here).
     const awaitsBefore = [...beforeRpc.matchAll(/await\s+([A-Za-z_.]+)/g)].map((m) => m[1]);
     for (const a of awaitsBefore) expect(a, a).not.toMatch(/signup|analytic|telemetry|funnel/i);
     // After the RPC succeeded: consent read once, the recorder only with a yes.
     const consentAt = code.indexOf('const analyticsConsent = parseAnalyticsConsent(formData.get("analytics_consent"));');
     const gateAt = code.indexOf('if (analyticsConsent === "granted") {');
-    const recorded = code.indexOf("await recordSignupCompleted(user, null, analyticsConsent, {");
+    const recorded = code.indexOf("await recordSignupCompleted(");
     expect(consentAt).toBeGreaterThan(thrown);
     expect(gateAt).toBeGreaterThan(consentAt);
     expect(recorded).toBeGreaterThan(gateAt);
-    expect(code).toContain('firstTouch: parseFirstTouchField(formData.get("analytics_first_touch"))');
-    expect(code).not.toContain('.select("onboarded_at")');
+    expect(code).toContain('const firstTouch = parseFirstTouchField(formData.get("analytics_first_touch"));');
+    expect(code.match(/\.select\("onboarded_at"\)/g)).toHaveLength(1);
   });
   it("every onboarding write (profile, locale, professions, roles, education, invitation) runs BEFORE the telemetry (Codex P2 round 16)", () => {
     const fn = actions.slice(actions.indexOf("export async function completeOnboarding"));
@@ -652,11 +663,11 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(recorder).toMatch(/length\(p_attribution ->> v_key\) between 1 and 120/);
     // The browser's record is read only when the caller's metadata has no campaign.
     // On a repair only with a capture time inside the registration window (Codex P2 round 21).
-    expect(recorder).toMatch(/if v_caller = '\{\}'::jsonb and jsonb_typeof\(p_attribution\) = 'object'\s+and \(not v_repaired or v_captured_ok\) then/);
+    expect(recorder).toMatch(/if not \(v_caller \?\| v_real_campaign_keys\) and jsonb_typeof\(p_attribution\) = 'object'\s+and \(not v_campaign_repair or v_captured_ok\) then/);
     // A canonical row WITH any campaign (account or first_touch) is never
     // changed; only one without a campaign is filled (Codex P2, round 17).
-    expect(recorder).toMatch(/and not \(e\.metadata \?\| v_campaign_keys\);/);
-    expect(recorder).toMatch(/if v_campaign_src is not null\s+and not \(v_row_meta \?\| v_campaign_keys\) then/);
+    expect(recorder).toMatch(/and not \(e\.metadata \?\| v_real_campaign_keys\);/);
+    expect(recorder).toMatch(/if v_campaign_src is not null\s+and not \(v_row_meta \?\| v_real_campaign_keys\) then/);
     expect(recorder).not.toMatch(/campaign_source' is distinct from 'account'/);
     expect(recorder).toMatch(/v_provider in \('email', 'google', 'linkedin_oidc', 'facebook'\)/);
     expect(recorder).not.toMatch(/\bexecute\s+(format|'|\w+\s*;)/i);
@@ -763,7 +774,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
     expect(actionsSrc).toContain("p_locale: repaired ? null : locale,");
     expect(actionsSrc).toContain("p_app_version: repaired ? null : stampedAppVersion || appVersion,");
-    expect(actionsSrc).toContain("p_metadata: repaired ? { ...signupMetadata, repaired: true } : signupMetadata,");
+    expect(actionsSrc).toMatch(/p_metadata: repaired\s+\? \{ \.\.\.signupMetadata, repaired: true \}\s+:/);
     expect(read(REGRESSION)).toMatch(/C34\. A LATER-VISIT REPAIR ROW/);
   });
   it("a campaign fill never takes the row's metadata over 2048 bytes (Codex P3 round 10)", () => {
@@ -777,7 +788,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     const g = body.indexOf("do $rb_guard$");
     expect(g).toBeGreaterThan(0);
     const block = body.slice(g, body.indexOf("$rb_guard$;", g));
-    expect(block).toContain("'2111cd753e6f640be28b71af9ae82e85'");
+    expect(block).toContain("'cddffee16871f6bcdd2f3bf789f9f3ed'");
     expect(block).toMatch(/raise exception/);
     // Before anything changes (after the lock).
     expect(g).toBeLessThan(body.indexOf("do $keep_recorder_rows$"));
@@ -797,7 +808,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(read(join(WEB, "lib", "telemetry", "first-touch-user-metadata.ts"))).toContain("export const CAMPAIGN_VALUE_MAX_BYTES = 240;");
     expect(read(REGRESSION)).toContain("PASS C38");
     expect(recorder).toMatch(
-      /if v_acct <> '\{\}'::jsonb then\s+v_campaign := v_acct;\s+v_campaign_src := 'account';\s+elsif v_caller <> '\{\}'::jsonb then\s+v_campaign := v_caller;\s+v_campaign_src := 'first_touch';/,
+      /if v_acct \?\| v_real_campaign_keys then\s+v_campaign := v_acct;\s+v_campaign_src := 'account';\s+elsif v_caller \?\| v_real_campaign_keys then\s+v_campaign := v_caller;\s+v_campaign_src := 'first_touch';/,
     );
     // The caller's campaign keys never ride in the metadata on their own.
     expect(recorder).toContain("v_meta := v_meta - v_campaign_keys;");
@@ -1179,7 +1190,7 @@ describe("telemetry actions route signup_completed to the recorder only", () => 
   it("sends no organization attribution with the registration, and the error code for precise retry (Codex P2)", () => {
     const route = actionsSrc.slice(actionsSrc.indexOf('if (eventName === "signup_completed") {'), actionsSrc.indexOf('await fromAny("pilot_events").insert('));
     expect(route).toContain("filter(([k]) => !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k))");
-    expect(route).toContain("p_metadata: repaired ? { ...signupMetadata, repaired: true } : signupMetadata,");
+    expect(route).toMatch(/p_metadata: repaired\s+\? \{ \.\.\.signupMetadata, repaired: true \}\s+: input\.signupCompletedNow === true\s+\? \{ \.\.\.signupMetadata, completed_now: true \}\s+: signupMetadata,/);
     expect(route).not.toContain("p_metadata: sanitizedMetadata");
     expect(route).toContain('message: `pilot_events insert rejected: [${String(rpcError.code ?? "unknown").slice(0, 16)}]');
   });
@@ -1460,7 +1471,7 @@ describe("a later-visit repair never reads the account metadata (Codex P2 round 
   });
   it("the recorder: account metadata only on the immediate write; a repair only an in-window first touch", () => {
     expect(sql).toContain("v_repaired := coalesce((p_metadata -> 'repaired') = 'true'::jsonb, false);");
-    const start = sql.search(/ {2}if v_repaired then\r?\n {4}if jsonb_typeof\(p_attribution\) = 'object'/);
+    const start = sql.search(/ {2}if v_campaign_repair then\r?\n {4}if jsonb_typeof\(p_attribution\) = 'object'/);
     const end = sql.indexOf("  elsif jsonb_typeof(v_user_meta) = 'object' then");
     expect(start).toBeGreaterThan(0);
     expect(end).toBeGreaterThan(start);
@@ -1468,8 +1479,92 @@ describe("a later-visit repair never reads the account metadata (Codex P2 round 
     expect(repairBranch).not.toContain("v_acct :=");
     expect(repairBranch).toContain("v_captured_at >= date_trunc('milliseconds', v_created_at)");
     expect(repairBranch).toContain("v_captured_at <= v_onboarded_at");
-    expect(sql).toMatch(/if not v_repaired then\s+foreach v_key in array v_campaign_keys loop\s+if v_meta \? v_key then/);
-    expect(sql).toContain("and (not v_repaired or v_captured_ok) then");
+    expect(sql).toMatch(/if not v_campaign_repair then\s+foreach v_key in array v_campaign_keys loop\s+if v_meta \? v_key then/);
+    expect(sql).toContain("and (not v_campaign_repair or v_captured_ok) then");
+  });
+});
+
+describe("only the request that completed onboarding prefers the account campaign (Codex P2, 2026-12-05)", () => {
+  const onboarding = read(join(WEB, "lib", "auth", "actions.ts"));
+  const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
+  const funnel = read(join(WEB, "lib", "telemetry", "server-funnel.ts"));
+  const sql = read(MIGRATION);
+  it("the action derives it on the server from onboarded_at before complete_onboarding, never from the form", () => {
+    const fn = onboarding.slice(onboarding.indexOf("export async function completeOnboarding"));
+    const code = fn.slice(0, fn.indexOf("\n}\n")).replace(/^\s*\/\/.*$/gm, "");
+    expect(code).toMatch(
+      /const completesOnboarding =\s+!onboardedBefore\.error &&\s+\(\(onboardedBefore\.data as \{ onboarded_at\?: string \| null \} \| null\)\?\.onboarded_at \?\? null\) === null;/,
+    );
+    expect(code.indexOf("const completesOnboarding")).toBeLessThan(code.indexOf('supabase.rpc("complete_onboarding"'));
+    expect(code).not.toMatch(/formData\.get\("(completed_now|completes_onboarding|onboarded)"\)/);
+    expect(code).toContain("completesOnboarding ? { firstTouch, completedNow: true } : { firstTouch, repaired: true },");
+  });
+  it("completedNow reaches the recorder as completed_now, never together with a repair", async () => {
+    const record = vi.fn().mockResolvedValue(ok);
+    await recordSignupCompleted(person, null, "granted", { record, completedNow: true });
+    expect(record.mock.calls[0]![1]).toMatchObject({ signupCompletedNow: true });
+    expect(record.mock.calls[0]![1]).not.toHaveProperty("signupRepaired");
+    record.mockClear();
+    await recordSignupCompleted(person, null, "granted", { record, completedNow: true, repaired: true });
+    expect(record.mock.calls[0]![1]).not.toHaveProperty("signupCompletedNow");
+    expect(record.mock.calls[0]![1]).toMatchObject({ signupRepaired: true });
+    record.mockClear();
+    await recordSignupCompleted(person, null, "granted", { record });
+    expect(record.mock.calls[0]![1]).not.toHaveProperty("signupCompletedNow");
+    expect(funnel).toContain("...(opts.signupCompletedNow === true && opts.signupRepaired !== true ? { signupCompletedNow: true } : {}),");
+    expect(actionsSrc).toMatch(/: input\.signupCompletedNow === true\s+\? \{ \.\.\.signupMetadata, completed_now: true \}/);
+  });
+  it("the recorder reads the account record only with the mark, for an onboarding at most 10 minutes old", () => {
+    expect(sql).toContain("v_completed_now := not v_repaired\n                       and coalesce((p_metadata -> 'completed_now') = 'true'::jsonb, false);".replace(/\n/g, sql.includes("\r\n") ? "\r\n" : "\n"));
+    expect(sql).toMatch(/v_campaign_repair := v_repaired\s+or not v_completed_now\s+or v_onboarded_at < now\(\) - interval '10 minutes';/);
+    // `completed_now` is never stored: not in the allowlist.
+    const allow = /v_allowed_keys constant text\[\] := array\[([\s\S]*?)\];/.exec(sql)![1]!;
+    expect(allow).not.toContain("completed_now");
+  });
+});
+
+describe("a landing path alone is not a campaign (Codex P2, 2026-12-05)", () => {
+  const sql = read(MIGRATION);
+  it("the real campaign keys are the four utm keys; landing_path and referrer_host are context only", () => {
+    const m = /v_real_campaign_keys constant text\[\] :=\s+array\[([^\]]*)\]/.exec(sql);
+    expect(m).not.toBeNull();
+    const keys = m![1]!.split(",").map((k) => k.trim().replace(/'/g, ""));
+    expect(keys).toEqual(["utm_source", "utm_medium", "utm_campaign", "utm_content"]);
+    expect(keys).not.toContain("landing_path");
+    expect(keys).not.toContain("referrer_host");
+  });
+  it("a campaign_source is given only to a source with a real key; context-only keys never win", () => {
+    expect(sql).toMatch(
+      /if v_acct \?\| v_real_campaign_keys then\s+v_campaign := v_acct;\s+v_campaign_src := 'account';\s+elsif v_caller \?\| v_real_campaign_keys then\s+v_campaign := v_caller;\s+v_campaign_src := 'first_touch';\s+elsif v_acct <> '\{\}'::jsonb then\s+v_campaign := v_acct;\s+elsif v_caller <> '\{\}'::jsonb then\s+v_campaign := v_caller;\s+end if;/,
+    );
+  });
+});
+
+describe("the onboarding redirect never waits on the signup recording (Codex P3, 2026-12-05)", () => {
+  const onboarding = read(join(WEB, "lib", "auth", "actions.ts"));
+  const pkg = JSON.parse(read(join(WEB, "package.json"))) as { dependencies: Record<string, string> };
+  it("the recording runs inside after() (next/server); nothing on the redirect path awaits it", () => {
+    // after() is stable from Next 15.1; this app runs 15.5.
+    const [major, minor] = pkg.dependencies.next!.replace(/^[^\d]*/, "").split(".").map(Number);
+    expect(major! > 15 || (major === 15 && minor! >= 1)).toBe(true);
+    expect(onboarding).toContain('import { after } from "next/server";');
+    const fn = onboarding.slice(onboarding.indexOf("export async function completeOnboarding"));
+    const code = fn.slice(0, fn.indexOf("\n}\n")).replace(/^\s*\/\/.*$/gm, "");
+    const gate = code.indexOf('if (analyticsConsent === "granted") {');
+    const afterAt = code.indexOf("after(async () => {", gate);
+    const recorded = code.indexOf("await recordSignupCompleted(");
+    expect(gate).toBeGreaterThan(0);
+    expect(afterAt).toBeGreaterThan(gate);
+    // The only recorder call is inside the after() callback.
+    expect(recorded).toBeGreaterThan(afterAt);
+    expect(code.match(/recordSignupCompleted\(/g)).toHaveLength(1);
+    const callbackEnd = code.indexOf("\n    });", afterAt);
+    expect(callbackEnd).toBeGreaterThan(recorded);
+    // After the callback: the revalidation and the redirects, nothing awaited on telemetry.
+    const rest = code.slice(callbackEnd);
+    expect(rest).toContain("redirect(");
+    expect(rest).not.toMatch(/recordSignupCompleted|signupOutcome|await\s+after/);
+    expect(code.slice(gate, afterAt)).not.toMatch(/\bawait\b/);
   });
 });
 

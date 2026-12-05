@@ -3,6 +3,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { activeLocales } from "@/lib/i18n/config";
 import { getSafeReturnPath, isSafeReturnPath } from "@/lib/auth/redirect";
@@ -155,12 +156,26 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // RLS-safe (profiles_insert allows id = auth.uid(); ON CONFLICT DO NOTHING
   // never overwrites an existing row). No DB migration, no fake data — only the
   // user's own shell, exactly what the trigger provides.
-  const { error: ensureProfileErr } = await supabase
-    .from("profiles")
-    .upsert(
-      { id: user.id, email: user.email ?? null, locale },
-      { onConflict: "id", ignoreDuplicates: true },
-    );
+  // DOES THIS REQUEST COMPLETE THE ONBOARDING? (Codex P2, 2026-12-05) Read
+  // in the SAME round trip as the shell upsert (in parallel, so the
+  // onboarding waits on nothing extra): `onboarded_at` before
+  // complete_onboarding, which sets it only when it is null (server-
+  // controlled since PR #4003). A resubmitted stale tab finds it set; only
+  // the request that completes onboarding may let the signup row prefer the
+  // account's stored campaign (record_signup_completed_v1 `completed_now`).
+  // A failed read counts as "not this request": the repair's campaign rule.
+  const [{ error: ensureProfileErr }, onboardedBefore] = await Promise.all([
+    supabase
+      .from("profiles")
+      .upsert(
+        { id: user.id, email: user.email ?? null, locale },
+        { onConflict: "id", ignoreDuplicates: true },
+      ),
+    supabase.from("profiles").select("onboarded_at").eq("id", user.id).maybeSingle(),
+  ]);
+  const completesOnboarding =
+    !onboardedBefore.error &&
+    ((onboardedBefore.data as { onboarded_at?: string | null } | null)?.onboarded_at ?? null) === null;
   if (ensureProfileErr) {
     console.error("[completeOnboarding] ensure profile row failed", {
       code: ensureProfileErr.code,
@@ -399,10 +414,11 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // lock_timeout: migration 20261204150000). Without an explicit yes nothing analytics-
   // related runs at all. With a yes, the recorder is the only step, bounded
   // in total by SIGNUP_RECORD_TOTAL_BUDGET_MS, and never throws; the account
-  // is already onboarded whatever it answers. There is no "was it onboarded
-  // before" read: the database's once-per-account rule decides (a re-submit
-  // answers "exists"; an account whose completion was never counted is
-  // counted once, dated at its onboarding, exactly as the later-visit repair).
+  // is already onboarded whatever it answers. Whether to COUNT is the
+  // database's once-per-account rule (a re-submit answers "exists"; an
+  // account whose completion was never counted is counted once, dated at its
+  // onboarding, exactly as the later-visit repair); the "onboarded before"
+  // read above only decides which campaign rule applies.
   // A lost row is repaired at a later visit
   // (lib/telemetry/signup-completed-actions.ts). The device's first-touch
   // record rides along (sent only after a yes) as the fallback when the
@@ -417,20 +433,38 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // wizard reads it after its last await, lib/telemetry/signup-repair-marker.ts).
   // The server cannot observe a withdrawal made later in another tab: the
   // choice lives in the browser's storage. That value is used by at most the
-  // two attempts of THIS call, inside THIS request (recordSignupCompleted:
-  // the second only after a retryable failure of the first, within the total
-  // budget); nothing is queued, scheduled or retried after the request ends,
+  // two attempts of THIS call, inside THIS request's after() step
+  // (recordSignupCompleted: the second only after a retryable failure of the
+  // first, within the total budget); nothing is queued, scheduled or retried
+  // after that step ends,
   // and the wizard does no further signup_completed work after the action
   // returns or redirects. Any later attempt is the later-visit repair, which
   // re-reads the device's CURRENT choice and sends nothing without a yes.
+  // THE REDIRECT NEVER WAITS ON IT (Codex P3, 2026-12-05, registration
+  // latency, owner priority): the recording runs AFTER the response, through
+  // Next's after() (next/server), with the values read here; the bounded
+  // attempts (SIGNUP_RECORD_TOTAL_BUDGET_MS) no longer delay the onboarding
+  // redirect at all. It is still this request's work (after() runs it once
+  // the response is sent; nothing is queued beyond it), and a lost row is
+  // still the later-visit repair's.
+  // ONLY THE COMPLETING REQUEST (Codex P2, 2026-12-05): when onboarded_at was
+  // already set before this request (a resubmitted stale tab), the call is
+  // a repair (`repaired`: no account campaign, no caller metadata campaign,
+  // only an in-window first touch); otherwise it carries `completed_now`.
   const analyticsConsent = parseAnalyticsConsent(formData.get("analytics_consent"));
   if (analyticsConsent === "granted") {
-    const signupOutcome = await recordSignupCompleted(user, null, analyticsConsent, {
-      firstTouch: parseFirstTouchField(formData.get("analytics_first_touch")),
+    const firstTouch = parseFirstTouchField(formData.get("analytics_first_touch"));
+    after(async () => {
+      const signupOutcome = await recordSignupCompleted(
+        user,
+        null,
+        analyticsConsent,
+        completesOnboarding ? { firstTouch, completedNow: true } : { firstTouch, repaired: true },
+      );
+      if (signupOutcome === "failed") {
+        console.warn("[completeOnboarding] signup_completed pending: the later-visit repair records it");
+      }
     });
-    if (signupOutcome === "failed") {
-      console.warn("[completeOnboarding] signup_completed pending: the later-visit repair records it");
-    }
   }
 
   revalidatePath(`/${locale}/dashboard`);
