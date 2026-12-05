@@ -27,7 +27,7 @@
 import type { FunnelMetadata } from "@/lib/telemetry/funnel-events";
 import { hasAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import { signupRouteTemplate } from "@/lib/telemetry/signup-completed-canonical";
-import { capCampaignValue } from "@/lib/telemetry/first-touch-user-metadata";
+import { USER_METADATA_FIRST_TOUCH_KEYS, capCampaignValue } from "@/lib/telemetry/first-touch-user-metadata";
 
 const STORE_KEY = "lm.attr.first";
 const UTM_KEYS = [
@@ -185,8 +185,11 @@ export function getFirstTouchCapturedAt(): string | null {
   return at;
 }
 
-/** The keys a first-touch record may carry (the capture writes no other). */
-const FIRST_TOUCH_KEYS = [...UTM_KEYS, "referrer_host", "landing_path"] as const;
+/** The keys the signup_completed payloads send: the six the recorder keeps
+ *  (lib/telemetry/first-touch-user-metadata.ts). Never `utm_term`, which a
+ *  search campaign can fill with the visitor's own typed query, and which
+ *  the recorder discards anyway (Codex P3, round 15). */
+const SIGNUP_FIRST_TOUCH_KEYS = USER_METADATA_FIRST_TOUCH_KEYS;
 
 /** What the later-visit `signup_completed` repair sends. */
 export type SignupRepairFirstTouch = {
@@ -201,9 +204,11 @@ const NO_REPAIR_FIRST_TOUCH: SignupRepairFirstTouch = Object.freeze({ firstTouch
  * stored record BEFORE anything leaves the device (Codex P2, round 12). A
  * record without a valid capture time (one stored before capture times
  * existed, perhaps with a full invitation landing path) sends NOTHING: the
- * server would not credit it anyway. Otherwise only the allowlisted keys
- * with plain string values survive, sanitized, and `landing_path` is
- * reduced to its route template (no invitation or auth token).
+ * server would not credit it anyway. Otherwise only the six keys the
+ * recorder keeps (no `utm_term`) with plain string values survive,
+ * sanitized, and `landing_path` is reduced to its route template (no
+ * invitation or auth token). The onboarding submit applies the same rule
+ * (lib/telemetry/signup-repair-marker.ts submitOnboardingWithSignupConsent).
  */
 export function signupRepairFirstTouchPayload(
   stored: Record<string, unknown> | null | undefined,
@@ -214,7 +219,7 @@ export function signupRepairFirstTouchPayload(
     return NO_REPAIR_FIRST_TOUCH;
   }
   const record: FirstTouchAttribution = {};
-  for (const key of FIRST_TOUCH_KEYS) {
+  for (const key of SIGNUP_FIRST_TOUCH_KEYS) {
     const raw = stored[key];
     if (typeof raw !== "string") continue;
     const value = sanitizeValue(key === "landing_path" ? signupRouteTemplate(raw) : raw);
@@ -229,4 +234,13 @@ export function signupRepairFirstTouchPayload(
 export function getSignupRepairFirstTouch(): SignupRepairFirstTouch {
   if (!hasAnalyticsConsent()) return NO_REPAIR_FIRST_TOUCH;
   return signupRepairFirstTouchPayload(readStoreRaw());
+}
+
+/** This device's stored first-touch record AS STORED (with its capture
+ *  time), or null without consent. Only for the onboarding submit, which
+ *  validates it with {@link signupRepairFirstTouchPayload} before anything
+ *  leaves the device (Codex P2, round 15). */
+export function getStoredFirstTouchRecord(): Record<string, unknown> | null {
+  if (!hasAnalyticsConsent()) return null;
+  return readStoreRaw();
 }

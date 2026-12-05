@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import {
   RPC_CATALOGUE,
   SIGNUP_ARRIVALS_LEGACY_KEY,
-  SIGNUP_READER_PROBE_RPC,
-  classifySignupReaderProbe,
+  SIGNUP_DEFINITION_FIELD,
+  signupReaderFromResponse,
   computeProductMetrics,
   metricReal,
   metricTotal,
@@ -315,11 +315,14 @@ describe("the service-role metrics section stays behind the superadmin gate", ()
   }, 30_000);
 });
 
-describe("signup_completed_7d is labelled by the reader that answered (Codex P2, 2026-12-05)", () => {
-  const client = (probe: { data: unknown; error: unknown }) =>
+describe("signup_completed_7d is labelled by the definition in the SAME response (Codex P2, rounds 14-15)", () => {
+  const calls: string[] = [];
+  const client = (payload: Record<string, unknown>) =>
     ({
-      rpc: async (fn: string) =>
-        fn === SIGNUP_READER_PROBE_RPC ? probe : { data: { signup_completed_7d: 9, registration_started_7d: 12 }, error: null },
+      rpc: async (fn: string) => {
+        calls.push(fn);
+        return { data: { signup_completed_7d: 9, registration_started_7d: 12, ...payload }, error: null };
+      },
       from: () => {
         const b: any = { select: () => b, gte: () => b, limit: () => b, then: (r: (v: unknown) => void) => r({ data: [], error: null }) };
         return b;
@@ -327,31 +330,40 @@ describe("signup_completed_7d is labelled by the reader that answered (Codex P2,
     }) as any;
   const find = (s: Awaited<ReturnType<typeof computeProductMetrics>>, k: string) => s.metrics.find((m) => m.key === k);
 
-  it("the once-per-account reader (migration present): completed registrations", async () => {
-    const s = await computeProductMetrics(client({ data: null, error: null }), NOW);
+  it("the once-per-account body (definition accounts_v1): completed registrations, from ONE call", async () => {
+    calls.length = 0;
+    const s = await computeProductMetrics(client({ [SIGNUP_DEFINITION_FIELD]: "accounts_v1" }), NOW);
     expect(find(s, "signup_completed_7d")!.value).toBe(9);
     expect(find(s, SIGNUP_ARRIVALS_LEGACY_KEY)).toBeUndefined();
+    // No second request decides the label (no probe RPC).
+    expect(calls).toEqual(["ops_product_metrics_v1"]);
   });
-  it("the OLD reader (function missing): never 'completed registrations'; the raw number is legacy arrivals", async () => {
-    for (const code of ["PGRST202", "42883"]) {
-      const s = await computeProductMetrics(client({ data: null, error: { code } }), NOW);
-      const completed = find(s, "signup_completed_7d")!;
-      expect(completed.value).toBeNull();
-      expect(completed.rule).toMatch(/^UNKNOWN until migration 20261204150000/);
-      const legacy = find(s, SIGNUP_ARRIVALS_LEGACY_KEY)!;
-      expect(legacy.value).toBe(9);
-      expect(legacy.rule).toMatch(/LEGACY reader: raw signup_completed events \(onboarding arrivals/);
-      expect(legacy.rule).toContain("not completed registrations");
-      // The monitor's signup signals read the completed count: UNKNOWN, not a raw-event comparison.
-      const sig = evaluateSignals(s, { searchMedianMs: 700 }).find((x) => x.id === "signup-broken")!;
-      expect(sig.state).toBe("UNKNOWN");
-    }
+  it("the OLD body (no definition field): never 'completed registrations'; the raw number is legacy arrivals", async () => {
+    const s = await computeProductMetrics(client({}), NOW);
+    const completed = find(s, "signup_completed_7d")!;
+    expect(completed.value).toBeNull();
+    expect(completed.rule).toMatch(/^UNKNOWN until migration 20261204150000/);
+    const legacy = find(s, SIGNUP_ARRIVALS_LEGACY_KEY)!;
+    expect(legacy.value).toBe(9);
+    expect(legacy.rule).toMatch(/LEGACY reader: raw signup_completed events \(onboarding arrivals/);
+    expect(legacy.rule).toContain("not completed registrations");
+    // The monitor's signup signals read the completed count: UNKNOWN, not a raw-event comparison.
+    const sig = evaluateSignals(s, { searchMedianMs: 700 }).find((x) => x.id === "signup-broken")!;
+    expect(sig.state).toBe("UNKNOWN");
   });
-  it("an unreadable probe is UNKNOWN; a permission refusal means the function exists", async () => {
-    expect(classifySignupReaderProbe({ code: "08006" })).toBe("unknown");
-    expect(classifySignupReaderProbe({ code: "42501" })).toBe("accounts");
-    const s = await computeProductMetrics(client({ data: null, error: { code: "08006" } }), NOW);
+  it("an unknown definition is UNKNOWN, never a count", async () => {
+    expect(signupReaderFromResponse({ [SIGNUP_DEFINITION_FIELD]: "accounts_v2" })).toBe("unknown");
+    expect(signupReaderFromResponse({ [SIGNUP_DEFINITION_FIELD]: null })).toBe("unknown");
+    expect(signupReaderFromResponse({})).toBe("legacy");
+    const s = await computeProductMetrics(client({ [SIGNUP_DEFINITION_FIELD]: "accounts_v2" }), NOW);
     expect(find(s, "signup_completed_7d")!.value).toBeNull();
     expect(find(s, SIGNUP_ARRIVALS_LEGACY_KEY)).toBeUndefined();
+  });
+  it("the migration's body carries the same definition word", async () => {
+    const sql = await readFile(
+      join(WEB, "..", "..", "supabase", "migrations", "20261204150000_signup_completed_once_per_account.sql"),
+      "utf8",
+    );
+    expect(sql).toContain("'signup_completed_definition', 'accounts_v1',");
   });
 });

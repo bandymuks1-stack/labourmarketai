@@ -70,7 +70,10 @@ describe("the browser bounds the campaign before the onboarding submit", () => {
     const form = new FormData();
     await submitOnboardingWithSignupConsent(form, {
       readChoice: () => "granted",
-      readFirstTouch: () => Object.fromEntries(USER_METADATA_FIRST_TOUCH_KEYS.map((k) => [k, huge])),
+      readFirstTouch: () => ({
+        ...Object.fromEntries(USER_METADATA_FIRST_TOUCH_KEYS.map((k) => [k, huge])),
+        captured_at: "2026-12-01T10:00:00.000Z",
+      }),
       markPending: async () => undefined,
       submit,
     });

@@ -23,6 +23,7 @@
 import { hasAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import { createClient } from "@/lib/supabase/client";
 import { boundCampaignRecord } from "@/lib/telemetry/first-touch-user-metadata";
+import { signupRepairFirstTouchPayload } from "@/lib/telemetry/attribution";
 
 /** The retired device-wide marker (one marker for every account). */
 export const LEGACY_SIGNUP_REPAIR_KEY = "lm.funnel.signup_repair";
@@ -74,7 +75,8 @@ export type SignupRepairSteps = {
   consent: () => boolean;
   /** This device's localStorage, or null. */
   storage: () => Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
-  /** The server action (it authenticates on its own). */
+  /** The server's repair, over its route handler (it authenticates on its
+   *  own; askSignupRepairOverHttp). */
   ask: () => Promise<SignupRepairAnswerShape>;
 };
 
@@ -120,6 +122,42 @@ export async function repairSignupOncePerAccount(steps: SignupRepairSteps): Prom
   } catch {
     /* localStorage unavailable */
   }
+}
+
+/** The route handler of the repair (app/api/telemetry/signup-repair). */
+export const SIGNUP_REPAIR_ENDPOINT = "/api/telemetry/signup-repair";
+
+/** Path segments of the pages that start or submit registration or
+ *  onboarding: the repair never runs there (Codex P2, round 15). */
+const REGISTRATION_SEGMENTS = new Set(["onboarding", "auth", "invite", "oauth"]);
+
+/** Pure: is this pathname a registration / onboarding / auth page (with or
+ *  without the locale prefix)? The later-visit repair never runs on one, so
+ *  it can never compete with the registration's own form action. */
+export function isRegistrationRoute(pathname: string | null | undefined): boolean {
+  const segments = (pathname ?? "").split(/[?#]/)[0]!.split("/").filter(Boolean);
+  return segments.slice(0, 2).some((segment) => REGISTRATION_SEGMENTS.has(segment.toLowerCase()));
+}
+
+/** Ask the server for the repair over a plain same-origin fetch to its route
+ *  handler, never a Server Action (Codex P2, round 15): a Server Action
+ *  shares the page's action queue; a fetch does not. Any non-2xx answer or
+ *  unreadable body is "retry" with no account (a later visit asks again). */
+export async function askSignupRepairOverHttp(
+  body: { consent: "granted"; firstTouch: unknown; capturedAt: unknown },
+  fetchImpl: typeof fetch = fetch,
+): Promise<SignupRepairAnswerShape> {
+  const res = await fetchImpl(SIGNUP_REPAIR_ENDPOINT, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) return { result: "retry", account: null };
+  const json = (await res.json()) as Partial<SignupRepairAnswerShape> | null;
+  const result = json?.result === "done" ? "done" : "retry";
+  const account = typeof json?.account === "string" ? json.account : null;
+  return { result, account };
 }
 
 /** Write a marker value; storage unavailable is silent. */
@@ -192,8 +230,9 @@ export type OnboardingSubmitSteps = {
   before?: () => Promise<void>;
   /** The person's analytics choice on this device, read when called. */
   readChoice: () => string | null | undefined;
-  /** This device's first-touch campaign (empty without a yes). */
-  readFirstTouch: () => Record<string, unknown>;
+  /** This device's stored first-touch record, as stored with its capture
+   *  time (null / empty without a yes); validated here before it is sent. */
+  readFirstTouch: () => Record<string, unknown> | null;
   /** Marks the later-visit repair PENDING (with a yes). */
   markPending: () => Promise<void>;
   /** The onboarding action. */
@@ -228,9 +267,15 @@ export async function submitOnboardingWithSignupConsent(
   form.set("analytics_consent", choice === "granted" || choice === "refused" ? choice : "none");
   form.delete("analytics_first_touch");
   if (choice === "granted") {
-    // Bounded by bytes before sending (Codex P2, 2026-12-05): a record stored
-    // before the byte cap may hold 120 multibyte characters per value.
-    const firstTouch = boundCampaignRecord(steps.readFirstTouch());
+    // The SAME validation as the later-visit repair's payload (Codex P2,
+    // round 15): a record without a valid capture time (stored before
+    // capture times existed, perhaps with a raw invitation landing path)
+    // sends nothing; otherwise only the six recorder keys survive and
+    // `landing_path` is its route template (no invitation or auth token).
+    // Then bounded by bytes (Codex P2, 2026-12-05): a record stored before
+    // the byte cap may hold 120 multibyte characters per value.
+    const { firstTouch: validated } = signupRepairFirstTouchPayload(steps.readFirstTouch());
+    const firstTouch = boundCampaignRecord(validated ?? {});
     if (Object.keys(firstTouch).length > 0) form.set("analytics_first_touch", JSON.stringify(firstTouch));
   }
   await steps.submit(form);

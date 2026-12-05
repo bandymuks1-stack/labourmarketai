@@ -198,7 +198,9 @@ export default async function OnboardingPage({
           "never logged in" (audit F-T4). Dedup key prevents double-fire
           once the user later reaches the dashboard in the same tab.
           `signup_completed` is recorded by the server when onboarding
-          completes (lib/telemetry/signup-completed.ts), not here. */}
+          completes (lib/telemetry/signup-completed.ts), not here, and its
+          later-visit repair never runs here (no `signupRepair`): it must
+          not compete with the onboarding form's action. */}
       <SessionTelemetry />
       <FirstTouchAccountCopy />
       <AmbientGlow />

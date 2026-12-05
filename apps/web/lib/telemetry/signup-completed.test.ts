@@ -413,7 +413,7 @@ describe("the onboarding action records it once, after the RPC, with the form's 
     // consent fields itself, before an await.
     expect(wizard).toContain("await submitOnboardingWithSignupConsent(form, {");
     expect(wizard).toContain('readChoice: () => readAnalyticsConsent()?.choice ?? "none",');
-    expect(wizard).toContain("readFirstTouch: () => getFirstTouchAttribution(),");
+    expect(wizard).toContain("readFirstTouch: () => getStoredFirstTouchRecord(),");
     expect(wizard).toContain("markPending: markSignupRepairPending,");
     expect(wizard).toContain("submit: completeOnboarding,");
     expect(wizard).not.toMatch(/form\.set\("analytics_(consent|first_touch)"/);
@@ -438,7 +438,10 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
   const repair = read(join(WEB, "lib", "telemetry", "signup-completed-actions.ts"));
   const beacon = read(join(WEB, "components", "app", "session-telemetry.tsx"));
   it("reuses recordSignupCompleted, refuses without a yes before any read, and holds the window", () => {
-    expect(repair).toMatch(/^"use server";/);
+    // Not a Server Action (Codex P2, round 15): reached only through its
+    // route handler, so it never occupies the Server Action queue.
+    expect(repair).not.toMatch(/^\s*["']use server["']/m);
+    expect(repair).toContain('import "server-only";');
     const noYes = repair.indexOf('if (consent !== "granted") return { result: "done", account: null };');
     expect(noYes).toBeGreaterThan(0);
     expect(repair.indexOf("createClient()")).toBeGreaterThan(noYes);
@@ -456,7 +459,8 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
     // the repair itself checks consent again right before the call.
     expect(beacon).toContain("if (!hasAnalyticsConsent()) return;");
     expect(beacon).toContain("const { firstTouch, capturedAt } = getSignupRepairFirstTouch();");
-    expect(beacon).toContain('return repairSignupCompleted("granted", firstTouch, capturedAt);');
+    expect(beacon).toContain('return askSignupRepairOverHttp({ consent: "granted", firstTouch, capturedAt });');
+    expect(beacon).not.toMatch(/repairSignupCompleted|signup-completed-actions/);
     expect(beacon).not.toMatch(/getFirstTouchAttribution\(\)/);
     expect(beacon).toContain("consent: hasAnalyticsConsent,");
     const fnA = marker.slice(marker.indexOf("export async function repairSignupOncePerAccount"));
@@ -725,7 +729,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     const g = body.indexOf("do $rb_guard$");
     expect(g).toBeGreaterThan(0);
     const block = body.slice(g, body.indexOf("$rb_guard$;", g));
-    expect(block).toContain("'2701c69b56c67b42116ac218d7ed96ed'");
+    expect(block).toContain("'217e7a4116e595c4e3acfe1ed13fe277'");
     expect(block).toMatch(/raise exception/);
     // Before anything changes (after the lock).
     expect(g).toBeLessThan(body.indexOf("do $keep_recorder_rows$"));
@@ -1215,7 +1219,9 @@ describe("the onboarding submit reads the analytics choice AFTER every await (Co
         log.push(`read:${c}`);
         return c;
       }),
-      readFirstTouch: vi.fn(() => opts.firstTouch ?? { utm_campaign: "welder-w1" }),
+      readFirstTouch: vi.fn(
+        (): Record<string, unknown> | null => opts.firstTouch ?? { utm_campaign: "welder-w1", captured_at: "2026-12-01T10:00:00.000Z" },
+      ),
       markPending: vi.fn(async () => {
         log.push("pending");
       }),

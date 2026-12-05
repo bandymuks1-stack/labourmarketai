@@ -317,7 +317,8 @@ export default async function DashboardLayout({
         <Suspense key={workspace.activeWorkspaceId} fallback={null}>
           <SpineStream activeRole={activeRole} />
         </Suspense>
-        <SessionTelemetry />
+        {/* After onboarding: the only place the signup_completed repair runs. */}
+        <SessionTelemetry signupRepair />
         {/* A page from the build before a deploy reloads once instead of
             failing its next action ("Failed to find Server Action"). */}
         <StaleBuildRecovery />

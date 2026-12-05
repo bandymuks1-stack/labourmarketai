@@ -129,29 +129,26 @@ export const RPC_CATALOGUE: readonly Def[] = [
 type RpcPayload = Record<string, unknown>;
 
 /**
- * WHICH `signup_completed_7d` READER IS LIVE (Codex P2, 2026-12-05). The app
- * deploys BEFORE migration 20261204150000 (its APPLY ORDER). Until it is in,
- * `ops_product_metrics_v1` is the old body, which counts raw
+ * WHICH `signup_completed_7d` DEFINITION ANSWERED (Codex P2, rounds 14-15).
+ * The app deploys BEFORE migration 20261204150000 (its APPLY ORDER). Until
+ * it is in, `ops_product_metrics_v1` is the old body, which counts raw
  * `signup_completed` events: arrivals on onboarding, not completed
- * registrations once per account. That migration (and only it) creates
- * `signup_completed_cutover_v1` and its rollback drops it together with the
- * old body's return, so the function's presence tells the two readers apart.
- * The probe is read-only (the function returns a timestamp, null for a
- * caller that is not a platform admin).
+ * registrations once per account. The migration's body (and only it) adds
+ * `signup_completed_definition: 'accounts_v1'` to its result, so the count
+ * and its definition come from ONE response: no second request that could
+ * see another version (a rollback or apply in between).
  */
-export const SIGNUP_READER_PROBE_RPC = "signup_completed_cutover_v1";
+export const SIGNUP_DEFINITION_FIELD = "signup_completed_definition";
+export const SIGNUP_DEFINITION_ACCOUNTS = "accounts_v1";
 export type SignupReader = "accounts" | "legacy" | "unknown";
 
-/** Pure: the probe's error → which reader answered. Missing function
- *  (PostgREST PGRST202, Postgres 42883) = legacy; no error or "not granted"
- *  (42501: the function exists) = the once-per-account reader; anything else
- *  = unknown. */
-export function classifySignupReaderProbe(error: { code?: string | null } | null | undefined): SignupReader {
-  if (!error) return "accounts";
-  const code = String(error.code ?? "");
-  if (code === "PGRST202" || code === "42883") return "legacy";
-  if (code === "42501") return "accounts";
-  return "unknown";
+/** Pure: the definition field of the same response → which reader answered.
+ *  Absent = the old body (legacy raw events); 'accounts_v1' = once per
+ *  account; any other value = unknown (never labelled as completed
+ *  registrations). */
+export function signupReaderFromResponse(flat: Record<string, unknown>): SignupReader {
+  if (!Object.prototype.hasOwnProperty.call(flat, SIGNUP_DEFINITION_FIELD)) return "legacy";
+  return flat[SIGNUP_DEFINITION_FIELD] === SIGNUP_DEFINITION_ACCOUNTS ? "accounts" : "unknown";
 }
 
 const SIGNUP_COMPLETED_KEY = "signup_completed_7d";
@@ -216,11 +213,8 @@ export async function computeProductMetrics(client: SupabaseClient, now: number 
   const { data, error } = await client.rpc(METRICS_RPC);
   const flat = !error && data && typeof data === "object" ? flatten(data as RpcPayload) : null;
   if (!flat) unknown.push({ source: METRICS_RPC, reason: error?.code ?? "no_result" });
-  // Which signup reader answered: the probe runs only when there is a number
-  // to label.
-  const signupReader: SignupReader = flat
-    ? classifySignupReaderProbe((await client.rpc(SIGNUP_READER_PROBE_RPC)).error)
-    : "accounts";
+  // Which signup definition answered: read from the SAME response.
+  const signupReader: SignupReader = flat ? signupReaderFromResponse(flat) : "accounts";
   for (const d of RPC_CATALOGUE) {
     const value = flat ? asValue(flat[d.key]) : null;
     if (d.key === SIGNUP_COMPLETED_KEY && signupReader !== "accounts") {
@@ -232,7 +226,7 @@ export async function computeProductMetrics(client: SupabaseClient, now: number 
         rule:
           signupReader === "legacy"
             ? "UNKNOWN until migration 20261204150000: the live reader counts raw events, not completed registrations"
-            : "UNKNOWN: the reader version could not be read",
+            : "UNKNOWN: the response names an unknown signup_completed definition",
       });
       if (signupReader === "legacy") {
         metrics.push({

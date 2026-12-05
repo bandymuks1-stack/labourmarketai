@@ -10,9 +10,13 @@ import {
   readAnalyticsConsent,
 } from "@/lib/consent/analytics-consent";
 import { clearAccountCampaign } from "@/lib/consent/account-campaign";
-import { repairSignupCompleted } from "@/lib/telemetry/signup-completed-actions";
 import { getSignupRepairFirstTouch } from "@/lib/telemetry/attribution";
-import { repairSignupOncePerAccount, signupRepairKey } from "@/lib/telemetry/signup-repair-marker";
+import {
+  askSignupRepairOverHttp,
+  isRegistrationRoute,
+  repairSignupOncePerAccount,
+  signupRepairKey,
+} from "@/lib/telemetry/signup-repair-marker";
 
 /** The repair, once per account on this device (lib/telemetry/
  *  signup-repair-marker.ts repairSignupOncePerAccount): the settled marker
@@ -26,9 +30,11 @@ function repairSignupForThisDevice(): Promise<void> {
     // when it was captured inside this account's registration window. It is
     // validated and templated HERE, before it leaves the device; a record
     // without a capture time sends nothing (Codex P2, round 12).
+    // A plain fetch to the route handler, never a Server Action (Codex P2,
+    // round 15): it can never queue ahead of a form action.
     ask: () => {
       const { firstTouch, capturedAt } = getSignupRepairFirstTouch();
-      return repairSignupCompleted("granted", firstTouch, capturedAt);
+      return askSignupRepairOverHttp({ consent: "granted", firstTouch, capturedAt });
     },
   });
 }
@@ -36,6 +42,9 @@ function repairSignupForThisDevice(): Promise<void> {
 /** One repair at a time on this page (mount and a consent change may meet). */
 let signupRepairInFlight: Promise<void> | null = null;
 function runSignupRepair(): void {
+  // Never on a registration / onboarding / auth page (Codex P2, round 15),
+  // whoever mounted this: the repair waits until onboarding is complete.
+  if (isRegistrationRoute(window.location.pathname)) return;
   if (signupRepairInFlight) return;
   signupRepairInFlight = repairSignupForThisDevice().finally(() => {
     signupRepairInFlight = null;
@@ -56,19 +65,26 @@ function runSignupRepair(): void {
  * `signup_completed` is NOT emitted here (2026-12-04): the server records it
  * once per account when onboarding completes (lib/telemetry/signup-completed.ts).
  * With consent, this asks the server ONCE PER ACCOUNT on this device to
- * repair a row that was lost or waited for consent (repairSignupCompleted;
+ * repair a row that was lost or waited for consent (app/api/telemetry/signup-repair;
  * the database keeps it to one row per account, within 30 days of
  * onboarding). The device remembers only that it asked, under a key hashed
  * from the account id (`lm.funnel.signup_repair.<hash>`, removed with every
  * other analytics item on a refusal); the marker is written only if consent
  * still holds when the answer arrives.
  *
+ * THE REPAIR RUNS ONLY WHERE `signupRepair` IS SET: the dashboard layout,
+ * after onboarding is complete. The onboarding page mounts this WITHOUT it,
+ * and a registration / onboarding / auth path never runs it whatever the
+ * prop (Codex P2, round 15: the repair must never compete with the
+ * registration's own form action). It goes over a plain fetch to its route
+ * handler, not a Server Action.
+ *
  * The beacons run once on mount. The repair ALSO runs when analytics consent
  * is given later on this page or in another tab (Codex P1): it listens to the
  * consent-change event and to the storage event of the consent key, and does
  * nothing while the answer is not an explicit yes.
  */
-export function SessionTelemetry() {
+export function SessionTelemetry({ signupRepair = false }: { signupRepair?: boolean } = {}) {
   const ran = useRef(false);
   useEffect(() => {
     if (ran.current) return;
@@ -84,7 +100,7 @@ export function SessionTelemetry() {
     if (!hasAnalyticsConsent()) return;
 
     // signup_completed repair — once per ACCOUNT on this device until settled.
-    runSignupRepair();
+    if (signupRepair) runSignupRepair();
 
     // login_succeeded — once per tab session.
     try {
@@ -109,13 +125,14 @@ export function SessionTelemetry() {
     } catch {
       /* localStorage unavailable — skip silently */
     }
-  }, []);
+    // Once per mount (`ran`); the prop is read at that mount.
+  }, [signupRepair]);
 
   // Consent given AFTER mount (the banner here, or another tab): ask for the
   // repair then, not only at the next full page load (Codex P1). Its own
   // effect, so a development double-mount keeps the listeners.
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !signupRepair) return;
     const onConsentChange = () => {
       if (hasAnalyticsConsent()) runSignupRepair();
     };
@@ -128,6 +145,6 @@ export function SessionTelemetry() {
       window.removeEventListener(ANALYTICS_CONSENT_EVENT, onConsentChange);
       window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [signupRepair]);
   return null;
 }

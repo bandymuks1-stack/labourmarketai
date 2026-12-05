@@ -6,7 +6,7 @@
 -- helper and the admin synthetic-id reader, and restores ops_product_metrics_v1 to the
 -- 20261013140000 body VERBATIM (md5 1c73da29de1863deefc64c1677afe098).
 -- It refuses first (step RG, nothing changed) unless the current body is the
--- one this migration installed (md5 2701c69b56c67b42116ac218d7ed96ed) or the
+-- one this migration installed (md5 217e7a4116e595c4e3acfe1ed13fe277) or the
 -- restored one: a later change to the reader is never undone blindly.
 -- No data is removed: signup_completed rows already written stay, and any row
 -- the migration's step 2 relabelled keeps `session_id = 'server:signup:dup'`
@@ -60,7 +60,7 @@ lock table public.pilot_events in share row exclusive mode;
 
 -- RG. DRIFT GUARD (Codex P2, round 10): the reader this rollback replaces
 -- must still be the body the migration installed (md5
--- 2701c69b56c67b42116ac218d7ed96ed), or the 20261013140000 body it restores
+-- 217e7a4116e595c4e3acfe1ed13fe277), or the 20261013140000 body it restores
 -- (1c73da29de1863deefc64c1677afe098: an already rolled-back database, where
 -- the restore changes nothing). Any other body is a LATER change that a
 -- blind restore of the old snapshot would silently undo: the rollback stops
@@ -71,8 +71,8 @@ begin
   select md5(p.prosrc) into v_md5
     from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname = 'ops_product_metrics_v1';
-  if v_md5 is null or v_md5 not in ('2701c69b56c67b42116ac218d7ed96ed', '1c73da29de1863deefc64c1677afe098') then
-    raise exception 'ops_product_metrics_v1 drifted since 20261204150000 (md5 %, expected 2701c69b56c67b42116ac218d7ed96ed); a later change replaced it, restoring the 20261013140000 body would undo that change. Rollback stopped, nothing changed', coalesce(v_md5, 'missing');
+  if v_md5 is null or v_md5 not in ('217e7a4116e595c4e3acfe1ed13fe277', '1c73da29de1863deefc64c1677afe098') then
+    raise exception 'ops_product_metrics_v1 drifted since 20261204150000 (md5 %, expected 217e7a4116e595c4e3acfe1ed13fe277); a later change replaced it, restoring the 20261013140000 body would undo that change. Rollback stopped, nothing changed', coalesce(v_md5, 'missing');
   end if;
 end
 $rb_guard$;

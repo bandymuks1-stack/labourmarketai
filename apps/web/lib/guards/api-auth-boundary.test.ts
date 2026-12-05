@@ -58,6 +58,10 @@ const CLASSIFICATION: Record<
     class: "public",
     why: "The pre-auth funnel. Anonymous by design, rate-limited, its own client.",
   },
+  "telemetry/signup-repair/route.ts": {
+    class: "cookie-only",
+    why: "The signup_completed later-visit repair (Codex P2, round 15): a same-origin fetch from the signed-in dashboard instead of a Server Action, so it never queues ahead of a form action. Rate-limited, 4 KB body, the person's own account only (the recorder reads auth.uid()); a non-browser client has no analytics consent to state.",
+  },
   "billing/portal/route.ts": {
     class: "cookie-only",
     why: "Money surface. It redirects a BROWSER to Stripe's hosted portal, so a non-browser caller has nothing to do with the response. No product need, and billing is where a mistake is least recoverable.",

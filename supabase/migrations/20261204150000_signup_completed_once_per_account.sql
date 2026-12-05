@@ -116,7 +116,7 @@
 --   0. GUARD: `ops_product_metrics_v1` must still be the body production runs
 --      (md5 1c73da29de1863deefc64c1677afe098 =
 --      20261013140000_ops_product_metrics_staff_acceptance_v2.sql, or this
---      migration's own body md5 2701c69b56c67b42116ac218d7ed96ed on a re-run); otherwise
+--      migration's own body md5 217e7a4116e595c4e3acfe1ed13fe277 on a re-run); otherwise
 --      the whole migration stops before changing anything.
 --   1. `pilot_event_environment_v1(metadata)` — IMMUTABLE, pure: 'production'
 --      unless the row carries `deploy_env` <> 'production' or
@@ -243,7 +243,11 @@
 --      READING above: the canonical row's date, else the earliest legacy
 --      row of an onboarding completed before the cutover) is in the last 7
 --      days (was: every row), synthetic QA accounts
---      excluded. Every other metric is byte-identical.
+--      excluded. The result also carries `signup_completed_definition` =
+--      'accounts_v1' (Codex P2, round 15): the app labels the count by that
+--      field of the SAME response; a response without it (the old body) is
+--      never shown as completed registrations. Every other metric is
+--      byte-identical.
 --   7. `is_synthetic_qa_account_v1(email, app_metadata)` — IMMUTABLE, pure,
 --      no client role: the app's synthetic QA identity rule in SQL.
 --   8. `pilot_event_route_template_v1(route)` — IMMUTABLE, pure, no client
@@ -335,7 +339,7 @@
 --   and the two-session race (…_race_a.sql with …_race_b.sql, concurrently).
 -- ROLLBACK: supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql
 --   (it first refuses, changing nothing, unless ops_product_metrics_v1 is
---   still this migration's body, md5 2701c69b56c67b42116ac218d7ed96ed, or
+--   still this migration's body, md5 217e7a4116e595c4e3acfe1ed13fe277, or
 --   already the restored one: a later reader change is never undone blindly;
 --   then, while the guard still stands, it adds the ids of every
 --   'server:signup' row — all the recorder's, the guard refused every other
@@ -377,7 +381,7 @@ begin
    where p.pronamespace = 'public'::regnamespace and p.proname = 'ops_product_metrics_v1';
   -- 1c73…: the 20261013140000 body (production 2026-12-04); e629…: this
   -- migration's own body (a re-run, e.g. the isolated dedupe case).
-  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '2701c69b56c67b42116ac218d7ed96ed') then
+  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '217e7a4116e595c4e3acfe1ed13fe277') then
     raise exception 'ops_product_metrics_v1 drifted (md5 %), expected 1c73da29de1863deefc64c1677afe098; migration stopped', v_md5;
   end if;
 end
@@ -1104,6 +1108,9 @@ select jsonb_build_object(
   'active_mau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active),
   'registration_started_7d', (select count(*) from events where event_name = 'registration_started' and created_at > now() - interval '7 days'),
   'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%' and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at from public.pilot_events sc join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null where sc.event_name = 'signup_completed' and public.pilot_event_environment_v1(sc.metadata) = 'production' and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),
+  -- Which definition signup_completed_7d has, in the SAME response (Codex P2):
+  -- the app labels the number by this field, never by a second request.
+  'signup_completed_definition', 'accounts_v1',
   'first_real_action_30d',   (select count(*) from events where event_name = 'first_real_action'),
   'organizations_by_type_company', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'company'),
   'organizations_by_type_agency',  (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'agency'),

@@ -1,16 +1,20 @@
-"use server";
-
 /**
  * The LATER-VISIT REPAIR of `signup_completed` (Codex P2, 2026-12-04).
  *
  * Onboarding records the row once, right after `complete_onboarding`
  * (lib/auth/actions.ts). If both of its attempts failed, or the person gave
  * analytics consent only after onboarding, nothing would ever record it: a
- * re-submit is (correctly) not a new registration. SessionTelemetry, which
- * runs on every authenticated surface and only after an explicit yes, calls
- * this once per account on each device until it is settled (on mount, and
- * when consent is given later), with the device's first-touch record as the
- * attribution fallback.
+ * re-submit is (correctly) not a new registration. SessionTelemetry on the
+ * DASHBOARD (after onboarding is complete, never on the onboarding or auth
+ * pages), only after an explicit yes, asks for this once per account on each
+ * device until it is settled (on mount, and when consent is given later),
+ * with the device's first-touch record as the attribution fallback.
+ *
+ * TRANSPORT (Codex P2, round 15): this is NOT a Server Action (no
+ * "use server"). The browser reaches it through the route handler
+ * app/api/telemetry/signup-repair/route.ts with a plain fetch, so it can
+ * never occupy the page's Server Action queue ahead of a registration or
+ * onboarding form action.
  *
  * It reuses {@link recordSignupCompleted} (the same write, the same consent
  * rule, the same retry and timeout) and adds only the window: the account's

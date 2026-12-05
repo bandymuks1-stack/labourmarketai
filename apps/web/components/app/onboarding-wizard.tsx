@@ -8,7 +8,7 @@ import { completeOnboarding, type Role } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 import { RoleIcon } from "@/components/app/role-icon";
 import { trackFunnel, trackFunnelFailure } from "@/lib/telemetry/task";
-import { getFirstTouchAttribution } from "@/lib/telemetry/attribution";
+import { getFirstTouchAttribution, getStoredFirstTouchRecord } from "@/lib/telemetry/attribution";
 import { markSignupRepairPending, submitOnboardingWithSignupConsent } from "@/lib/telemetry/signup-repair-marker";
 import { readAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -548,7 +548,7 @@ export function OnboardingWizard({
           // it only when the account record has no campaign of its own, and
           // replaces it with the account's campaign later; the same exposure
           // as the browser event on main, which read this same record.
-          readFirstTouch: () => getFirstTouchAttribution(),
+          readFirstTouch: () => getStoredFirstTouchRecord(),
           markPending: markSignupRepairPending,
           submit: completeOnboarding,
         });

@@ -834,12 +834,20 @@ begin
        not like '%and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval ''7 days''%' then
     raise exception 'FAIL C16: ops_product_metrics_v1 does not count countable accounts';
   end if;
+  -- The definition rides in the SAME response (Codex P2, round 15).
+  if (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
+       not like '%''signup_completed_definition'', ''accounts_v1'',%' then
+    raise exception 'FAIL C16: ops_product_metrics_v1 does not carry signup_completed_definition';
+  end if;
   -- …and, where its sources exist (the full local stack), returns it.
   if to_regclass('public.team_demand_offers') is not null then
     v_ops := public.ops_product_metrics_v1();
     select count(*) into v_ref from pg_temp.first_counted() f where f.first_at > now() - interval '7 days';
     if (v_ops ->> 'signup_completed_7d')::int <> v_ref then
       raise exception 'FAIL C16: ops signup_completed_7d % <> accounts %', v_ops ->> 'signup_completed_7d', v_ref;
+    end if;
+    if v_ops ->> 'signup_completed_definition' is distinct from 'accounts_v1' then
+      raise exception 'FAIL C16: definition %', v_ops ->> 'signup_completed_definition';
     end if;
   else
     raise notice 'C16: ops_product_metrics_v1 sources absent here; body checked, call skipped';
