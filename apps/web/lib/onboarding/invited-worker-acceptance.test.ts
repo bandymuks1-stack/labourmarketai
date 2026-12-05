@@ -879,3 +879,77 @@ describe("review round 28: the onboarding page opens the link ONCE", () => {
     expect(page).toMatch(/resolveInvitedWorkerContext\(safeNext, tokenReads\)/);
   });
 });
+
+describe("review round 30: the submit accepts only the referral the page showed", () => {
+  const A = "11111111-2222-3333-4444-555555555555";
+  const B = "99999999-8888-7777-6666-555555555555";
+  const partner = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    invitationType: "join_platform",
+    externalSourceSlug: "nonstop",
+    createdAt: "2026-10-23T10:00:00Z",
+    expiresAt: "2099-01-01T00:00:00Z",
+    sameSourceAccepted: false,
+    ...over,
+  });
+
+  it("the page shows A; B from the same partner arrives before Finish: A is accepted, never B", async () => {
+    listMine.mockResolvedValue({ status: "ok", items: [partner(A)] });
+    const rendered = await resolveInvitedWorkerContext(null);
+    expect(rendered.addressedInvitationId).toBe(A);
+    // B is newer: the generic picker would now take it.
+    listMine.mockResolvedValue({ status: "ok", items: [partner(B, { createdAt: "2026-11-01T10:00:00Z" }), partner(A)] });
+    expect((await resolveInvitedWorkerContext(null)).addressedInvitationId).toBe(B);
+    const submitted = await resolveInvitedWorkerContext(null, undefined, { displayedAddressedId: A });
+    expect(submitted).toMatchObject({ addressedInvitationId: A, workerImplied: true });
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    await acceptInvitedInvitation(submitted, { locale: "en", surface: "onboarding" });
+    expect(acceptById).toHaveBeenCalledTimes(1);
+    expect(acceptById.mock.calls[0][0]).toMatchObject({ invitationId: A });
+  });
+
+  it("the page showed no referral: the submit accepts nothing, even when one arrived meanwhile", async () => {
+    listMine.mockResolvedValue({ status: "ok", items: [partner(B)] });
+    for (const shown of [null, "", "   "]) {
+      const submitted = await resolveInvitedWorkerContext(null, undefined, { displayedAddressedId: shown });
+      expect(submitted).toMatchObject({ addressedInvitationId: null, workerImplied: false });
+      expect(await acceptInvitedInvitation(submitted, { locale: "en", surface: "onboarding" })).toEqual({ kind: "none" });
+    }
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+
+  it("the shown id is re-checked: not mine, answered, not join_platform, oversized or unreadable -> nothing", async () => {
+    listMine.mockResolvedValue({ status: "ok", items: [partner(B)] });
+    expect((await resolveInvitedWorkerContext(null, undefined, { displayedAddressedId: A })).addressedInvitationId).toBeNull();
+    listMine.mockResolvedValue({ status: "ok", items: [partner(A, { sameSourceAccepted: true }), partner(B)] });
+    expect((await resolveInvitedWorkerContext(null, undefined, { displayedAddressedId: A })).addressedInvitationId).toBeNull();
+    listMine.mockResolvedValue({ status: "ok", items: [partner(A, { invitationType: "join_organization" })] });
+    expect((await resolveInvitedWorkerContext(null, undefined, { displayedAddressedId: A })).addressedInvitationId).toBeNull();
+    listMine.mockResolvedValue({ status: "ok", items: [partner(A)] });
+    expect(
+      (await resolveInvitedWorkerContext(null, undefined, { displayedAddressedId: "x".repeat(65) })).addressedInvitationId,
+    ).toBeNull();
+    listMine.mockResolvedValue({ status: "error" });
+    expect((await resolveInvitedWorkerContext(null, undefined, { displayedAddressedId: A })).addressedInvitationId).toBeNull();
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+
+  it("a link in next still decides by the link, not by the posted id", async () => {
+    partnerPreview();
+    const submitted = await resolveInvitedWorkerContext(NEXT, undefined, { displayedAddressedId: A });
+    expect(submitted).toMatchObject({ inviteToken: TOKEN, addressedInvitationId: null });
+  });
+
+  it("the page posts the id it rendered and completeOnboarding hands it to the resolver", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const root = join(__dirname, "..", "..");
+    const page = readFileSync(join(root, "app", "[locale]", "onboarding", "page.tsx"), "utf8");
+    expect(page).toMatch(/addressedInvitationId=\{addressedInvitationId\}/);
+    const wizard = readFileSync(join(root, "components", "app", "onboarding-wizard.tsx"), "utf8");
+    expect(wizard).toMatch(/form\.set\("addressed_invitation_id", addressedInvitationId\)/);
+    const actions = readFileSync(join(root, "lib", "auth", "actions.ts"), "utf8");
+    expect(actions).toMatch(/formData\.get\("addressed_invitation_id"\)/);
+    expect(actions).toMatch(/\{ displayedAddressedId: typeof rawDisplayed === "string" \? rawDisplayed : null \}/);
+  });
+});

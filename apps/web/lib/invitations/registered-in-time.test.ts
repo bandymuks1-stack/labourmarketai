@@ -1024,11 +1024,29 @@ describe("review round 25: a sign-in toward a focused invitation accepts nothing
 
 describe("review round 26: the one invitation id a focused next names", () => {
   const A = "11111111-2222-3333-4444-555555555555";
-  it("reads the query id and/or the anchor, raw or encoded", () => {
+  it("reads the top-level query id and/or the anchor", () => {
     expect(focusedInvitationIdFromNext(incomingInvitationHref(A))).toBe(A);
     expect(focusedInvitationIdFromNext(`/lt/dashboard/network?invitation=${A}`)).toBe(A);
     expect(focusedInvitationIdFromNext(`/lt/dashboard/network#incoming-invitation-${A}`)).toBe(A);
-    expect(focusedInvitationIdFromNext(encodeURIComponent(`/lt/dashboard/network?invitation=${A}`))).toBe(A);
+    // The value itself is decoded once (URLSearchParams), as the inbox reads it.
+    expect(focusedInvitationIdFromNext(`/lt/dashboard/network?invitation=${encodeURIComponent(A)}`)).toBe(A);
+    expect(focusedInvitationIdFromNext(`/lt/dashboard/network?%69nvitation=${A}`)).toBe(A);
+  });
+  it("review round 30: the URL is parsed first; an id inside other text is never the target", () => {
+    const B = "99999999-8888-7777-6666-555555555555";
+    // An encoded WHOLE path has no top-level parameter: unfocused (and
+    // nextFocusesInvitation still marks it focused, so onboarding settles nothing).
+    expect(focusedInvitationIdFromNext(encodeURIComponent(`/lt/dashboard/network?invitation=${A}`))).toBeNull();
+    expect(nextFocusesInvitation(encodeURIComponent(`/lt/dashboard/network?invitation=${A}`))).toBe(true);
+    // Dashboard search text that mentions an invitation id.
+    expect(focusedInvitationIdFromNext(`/en/dashboard?q=x%26invitation%3D${B}`)).toBeNull();
+    expect(focusedInvitationIdFromNext(`/en/dashboard?q=invitation%3D${B}`)).toBeNull();
+    expect(focusedInvitationIdFromNext(`/en/dashboard/network%3Finvitation%3D${B}`)).toBeNull();
+    expect(focusedInvitationIdFromNext(`/en/dashboard?say=%23incoming-invitation-${B}`)).toBeNull();
+    // Search text beside a real top-level focus never replaces it.
+    expect(focusedInvitationIdFromNext(`/en/dashboard/network?q=x%26invitation%3D${B}&invitation=${A}`)).toBe(A);
+    // An absolute or protocol-relative next names its own query only.
+    expect(focusedInvitationIdFromNext(`//evil.example/x?y=%26invitation%3D${B}`)).toBeNull();
   });
   it("no single readable id: null", () => {
     expect(focusedInvitationIdFromNext("/lt/dashboard/network?view=pending-invitations")).toBeNull();

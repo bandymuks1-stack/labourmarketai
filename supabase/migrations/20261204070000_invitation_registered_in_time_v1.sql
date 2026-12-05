@@ -283,7 +283,13 @@
 --     the old address in its JWT, and is never answered as that address
 --     (the read is false; the by-id door answers not_found, the token door
 --     email_mismatch; nothing is written) - the same current-address rule
---     invitation_registered_in_time_v1 applies since review round 11.
+--     invitation_registered_in_time_v1 applies since review round 11. The
+--     inbox (every call, by id or not), the onboarding suggestions' pending
+--     rows, the by-id door for EVERY invitation, and the token accept and
+--     decline doors for EVERY addressed invitation ask it too (review round
+--     30): one identity rule on every path - session e-mail = the account's
+--     current e-mail = the invited address. A session from before an e-mail
+--     change gets no row, not_found (by id) or email_mismatch (token).
 --
 -- INDEXES (additive, review round 17): the inbox and the onboarding
 -- suggestions now read expired rows too, so the pending-only address index
@@ -626,6 +632,13 @@ begin
   if not public.session_email_verified_v1() then
     return jsonb_build_object('items', '[]'::jsonb, 'email_unverified', true);
   end if;
+  -- ONLY FOR THE CURRENT ADDRESS (review round 30): a session issued before
+  -- an e-mail change carries the old address in its JWT. It is answered
+  -- nothing - no row by id, live or revived, and no list - so no private
+  -- message or inviter detail of an invitation to the old address is shown.
+  if not public.invitation_account_email_current_v1() then
+    return jsonb_build_object('items', '[]'::jsonb);
+  end if;
   select coalesce(jsonb_agg(item order by item ->> 'created_at' desc), '[]'::jsonb)
     into v_items
     from (
@@ -757,6 +770,8 @@ begin
         from public.invitations i
        where v_email <> ''
          and public.session_email_verified_v1()
+         -- The CURRENT address only (review round 30), as the inbox.
+         and public.invitation_account_email_current_v1()
          and lower(i.invited_email) = v_email
          and i.status in ('pending', 'expired')
          and ((i.status = 'pending' and i.expires_at > now())
@@ -985,13 +1000,12 @@ begin
   if not found or v_invited is null or v_email = '' or v_invited <> v_email then
     return jsonb_build_object('outcome', 'not_found');
   end if;
-  -- THE ACCOUNT'S CURRENT ADDRESS (review round 29): a partner referral is
-  -- answered - the sibling notice included - only when the session e-mail is
-  -- also the account's current e-mail. A session from before an e-mail change
-  -- gets not_found, as for any address that is not the caller's; nothing is
-  -- written.
-  if v_type = 'join_platform' and v_slug is not null
-     and not public.invitation_account_email_current_v1() then
+  -- THE ACCOUNT'S CURRENT ADDRESS (review round 29; EVERY invitation since
+  -- review round 30): a row is answered - the sibling notice included - only
+  -- when the session e-mail is also the account's current e-mail. A session
+  -- from before an e-mail change gets not_found, as for any address that is
+  -- not the caller's; nothing is written.
+  if not public.invitation_account_email_current_v1() then
     return jsonb_build_object('outcome', 'not_found');
   end if;
   -- ONE PARTNER, ONE ACCEPTANCE (20261204070000, review rounds 3 and 5):
@@ -1125,8 +1139,11 @@ begin
   -- before an e-mail change gets the core's own answer for a session that is
   -- not the addressee, email_mismatch; nothing is written. (After the token
   -- re-check: a retired link still answers not_found first.)
-  if v_addressee
-     and nullif(trim(coalesce(v_invited, '')), '') is not null
+  -- EVERY ADDRESSED ROW since review round 30 (not only a partner's): an
+  -- addressed invitation of any kind is never accepted by a session whose
+  -- e-mail is no longer the account's. An addressless link is unchanged.
+  if nullif(trim(coalesce(v_invited, '')), '') is not null
+     and public.invitation_session_email_matches_v1(v_invited)
      and not public.invitation_account_email_current_v1() then
     return jsonb_build_object('outcome', 'email_mismatch');
   end if;
@@ -1344,6 +1361,13 @@ begin
     return jsonb_build_object('outcome', 'not_found');
   end if;
   if not public.invitation_session_email_matches_v1(v_row.invited_email) then
+    return jsonb_build_object('outcome', 'email_mismatch');
+  end if;
+  -- THE ACCOUNT'S CURRENT ADDRESS (review round 30): an ADDRESSED row is
+  -- declined only by a session whose e-mail is still the account's, as the
+  -- accept doors require; nothing is written otherwise.
+  if nullif(trim(coalesce(v_row.invited_email, '')), '') is not null
+     and not public.invitation_account_email_current_v1() then
     return jsonb_build_object('outcome', 'email_mismatch');
   end if;
   if exists (select 1 from public.invitation_acceptances

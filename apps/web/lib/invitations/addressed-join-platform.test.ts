@@ -61,7 +61,14 @@ describe("onboarding wiring", () => {
 
   it("the wizard never accepts an addressed invitation itself — the server does", () => {
     expect(wizard).not.toMatch(/acceptInvitationByIdAction/);
-    expect(wizard).not.toMatch(/addressedInvitationId/);
+    // Review round 30: the wizard only POSTS the id the page rendered it for
+    // (`addressed_invitation_id`); the server re-checks and accepts it.
+    const uses = wizard.split("\n").filter((l) => l.includes("addressedInvitationId")).map((l) => l.trim());
+    expect(uses).toEqual([
+      "addressedInvitationId = null,",
+      "addressedInvitationId?: string | null;",
+      'if (addressedInvitationId) form.set("addressed_invitation_id", addressedInvitationId);',
+    ]);
   });
 
   it("completeOnboarding accepts it AFTER settling the role and BEFORE redirecting (review on #2846)", () => {

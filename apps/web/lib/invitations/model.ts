@@ -591,24 +591,29 @@ export function onboardingPathFromDashboard(locale: string, requested: string | 
 
 /**
  * THE ONE INVITATION ID a focused `next` names (review round 26): the
- * `invitation` query value and/or the `incoming-invitation-<id>` anchor, read
- * the same way as `nextFocusesInvitation` (raw and one decoding pass). Null
- * when nothing readable is named (the incoming list itself, an empty or
- * oversized value) or when the path names MORE THAN ONE id (query and anchor
- * disagree). A REPEATED `invitation` key - even twice the same id - is
+ * TOP-LEVEL `invitation` query value and/or the `incoming-invitation-<id>`
+ * anchor. Null when nothing readable is named (the incoming list itself, an
+ * empty or oversized value) or when the path names MORE THAN ONE id (query and
+ * anchor disagree). A REPEATED `invitation` key - even twice the same id - is
  * ambiguous too (review round 29): the query value goes through the SAME
  * parser the incoming list uses (`focusedIncomingInvitationId`, which gets an
  * array for a repeated key and answers null), so onboarding settles nothing
- * where the inbox focuses nothing. Pure.
+ * where the inbox focuses nothing.
+ * THE URL IS PARSED FIRST, NEVER DECODED AS A WHOLE (review round 30): the raw
+ * `next` goes through URL / URLSearchParams exactly as the inbox page reads its
+ * own address, and only the two values are decoded. An id inside another
+ * parameter's text (`?q=x%26invitation%3D<id>`) or an encoded whole path is
+ * not a top-level parameter and names nothing; `nextFocusesInvitation` still
+ * sees it as focused, so onboarding settles NOTHING for it (never the generic
+ * picker). Pure.
  */
 export function focusedInvitationIdFromNext(next: string | null | undefined): string | null {
   if (!next) return null;
-  const raw = next.trim();
-  let decoded = raw;
+  let url: URL;
   try {
-    decoded = decodeURIComponent(raw);
+    url = new URL(next.trim(), "http://next.invalid");
   } catch {
-    decoded = raw;
+    return null;
   }
   const decodeOnce = (value: string): string => {
     try {
@@ -619,26 +624,18 @@ export function focusedInvitationIdFromNext(next: string | null | undefined): st
   };
   const ids = new Set<string>();
   let unreadable = false;
-  const note = (value: string) => {
-    const v = decodeOnce(value.trim());
+  const anchor = /(?:^|[^A-Za-z0-9_-])incoming-invitation-(.*)$/.exec(url.hash.replace(/^#/, ""));
+  if (anchor) {
+    const v = decodeOnce((anchor[1] ?? "").trim());
     if (v.length === 0 || v.length > 64) unreadable = true;
     else ids.add(v);
-  };
-  for (const candidate of [raw, decoded]) {
-    const hashAt = candidate.indexOf("#");
-    const beforeHash = hashAt >= 0 ? candidate.slice(0, hashAt) : candidate;
-    const hash = hashAt >= 0 ? candidate.slice(hashAt + 1) : "";
-    const anchor = /(?:^|[^A-Za-z0-9_-])incoming-invitation-(.*)$/.exec(hash);
-    if (anchor) note(anchor[1] ?? "");
-    const qAt = beforeHash.indexOf("?");
-    if (qAt < 0) continue;
-    const values: string[] = [];
-    for (const pair of beforeHash.slice(qAt + 1).split("&")) {
-      const eq = pair.indexOf("=");
-      const key = (eq >= 0 ? pair.slice(0, eq) : pair).trim().toLowerCase();
-      if (key === "invitation") values.push(decodeOnce((eq >= 0 ? pair.slice(eq + 1) : "").trim()));
-    }
-    if (values.length === 0) continue;
+  }
+  // URLSearchParams decodes each key and value once; nothing else is decoded.
+  const values: string[] = [];
+  for (const [key, value] of url.searchParams) {
+    if (key.trim().toLowerCase() === "invitation") values.push(value.trim());
+  }
+  if (values.length > 0) {
     const one = focusedIncomingInvitationId(values.length === 1 ? values[0] : values);
     if (one === null) unreadable = true;
     else ids.add(one);

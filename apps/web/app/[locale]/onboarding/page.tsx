@@ -306,6 +306,7 @@ export default async function OnboardingPage({
           defaultIntents={impliedWorker ? ["work"] : handoff.intents}
           skipRoleStep={impliedWorker}
           invitationToken={inviteToken}
+          addressedInvitationId={addressedInvitationId}
           invitationReviewNotice={invitationReviewNotice}
           defaultProfessionSlug={handoff.professionSlug}
           defaultProfessions={declaredProfessions}

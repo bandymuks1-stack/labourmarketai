@@ -208,6 +208,7 @@ export function OnboardingWizard({
   defaultIntents = [],
   skipRoleStep = false,
   invitationToken = null,
+  addressedInvitationId = null,
   invitationReviewNotice = null,
   defaultProfessionSlug = null,
   defaultProfessions = [],
@@ -237,6 +238,12 @@ export function OnboardingWizard({
    *  finish the profile - the e-mail binding still decides; nothing here grants
    *  a consent. Already accepted at signup -> `already_accepted`, harmless. */
   invitationToken?: string | null;
+  /** The referral found WITHOUT a link that this page was rendered for (its
+   *  trades and role come from it; review round 30). Posted back as
+   *  `addressed_invitation_id`: finishing accepts only THAT referral (the
+   *  server re-checks it is still the caller's and still eligible) or none -
+   *  never a newer one that arrived while the form was open. */
+  addressedInvitationId?: string | null;
   /** The review sentence, localized, when finishing here accepts a staff
    *  invitation of a named organization (owner decision 1). Shown right above
    *  the button that accepts; only then does the accept carry the notice. */
@@ -614,6 +621,7 @@ export function OnboardingWizard({
     // dragged back to the organisation setup.
     const cameThroughDoor = doorIntents.length > 0;
     if (returnTo && !cameThroughDoor) form.set("next", returnTo);
+    if (addressedInvitationId) form.set("addressed_invitation_id", addressedInvitationId);
     else {
       const routedNext = nextPathForIntents(intentList);
       if (routedNext) form.set("next", routedNext);

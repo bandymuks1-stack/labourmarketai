@@ -17,6 +17,7 @@ import { acceptInvitationAction, acceptInvitationByIdAction } from "@/lib/invita
 import { listInvitationsForMe, readIncomingInvitationById, readSameSourceAnswer } from "@/lib/invitations/network";
 import { readMyInvitationRecord } from "@/lib/invitations/my-decision";
 import { readPublicInvitationPreview, type PublicPreviewResult } from "@/lib/invitations/public-preview";
+import { focusedIncomingInvitationId } from "@/lib/planning/planning-model";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { createClient } from "@/lib/supabase/server";
@@ -72,9 +73,23 @@ export type InviteTokenReads = {
   readonly record: Awaited<ReturnType<typeof readMyInvitationRecord>>;
 };
 
+/**
+ * THE SUBMIT OF A RENDERED ONBOARDING PAGE (review round 30). `completeOnboarding`
+ * passes the referral id the page was rendered for (`addressed_invitation_id`;
+ * null when the page showed none). Without a link, the submit then resolves
+ * ONLY that row - the caller's own, still eligible (`resolveFocusedInvitation`)
+ * - or nothing; it never re-runs the newest-referral picker, which could take
+ * a referral B that arrived while the form showed A. Omitted (the page render
+ * itself and the sign-in retry): the picker decides, as before.
+ */
+export type OnboardingSubmit = {
+  readonly displayedAddressedId: string | null;
+};
+
 export async function resolveInvitedWorkerContext(
   nextPath: string | null,
   reads?: InviteTokenReads,
+  submit?: OnboardingSubmit,
 ): Promise<InvitedWorkerContext> {
   const inviteToken = inviteTokenFromNextPath(nextPath);
   if (inviteToken) {
@@ -152,6 +167,8 @@ export async function resolveInvitedWorkerContext(
   // itself). ONLY that row may settle the role and be accepted - never the
   // generic picker, which could take a different referral B in its place.
   if (nextFocusesInvitation(nextPath)) return resolveFocusedInvitation(focusedInvitationIdFromNext(nextPath));
+  // THE ROW THE PAGE SHOWED, or nothing (review round 30).
+  if (submit) return resolveFocusedInvitation(focusedIncomingInvitationId(submit.displayedAddressedId?.trim() || undefined));
   return resolveAddressedInvitation();
 }
 
