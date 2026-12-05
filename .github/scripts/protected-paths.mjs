@@ -86,7 +86,16 @@ export function protectedHits(changedFiles, list) {
 
 /** Remove HTML comments so template placeholders never count as answers. */
 function stripComments(s) {
-  return s.replace(/<!--[\s\S]*?-->/g, "");
+  // Repeat until stable (nested / re-formed markers), then drop an unclosed
+  // comment to the end: nothing inside a comment ever counts as an answer.
+  let prev;
+  let out = s;
+  do {
+    prev = out;
+    out = out.replace(/<!--[\s\S]*?-->/g, "");
+  } while (out !== prev);
+  const open = out.indexOf("<!--");
+  return open === -1 ? out : out.slice(0, open);
 }
 
 function answerOf(section, letter) {
