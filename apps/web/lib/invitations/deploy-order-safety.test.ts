@@ -215,6 +215,12 @@ describe("the focused invitation past the 50-row cap (review round 22)", () => {
     expect(readById).not.toHaveBeenCalled();
   });
 
+  it("listed: the focused row is moved FIRST, the rest keep their order (review round 26)", async () => {
+    const r = await resolveFocusedIncomingInvitation("row-3", many(5), vi.fn());
+    expect(r.gone).toBe(false);
+    expect(r.items.map((i) => i.id)).toEqual(["row-3", "row-0", "row-1", "row-2", "row-4"]);
+  });
+
   it("not listed on a list below the cap: gone, nothing read", async () => {
     const readById = vi.fn();
     const r = await resolveFocusedIncomingInvitation("x", many(3), readById);

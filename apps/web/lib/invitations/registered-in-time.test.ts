@@ -14,6 +14,7 @@ import {
 
 import {
   answeredBySamePartner,
+  focusedInvitationIdFromNext,
   INCOMING_INVITATIONS_LIMIT,
   incomingRowRevived,
   inviteTokenFromNextPath,
@@ -944,6 +945,36 @@ describe("review round 25: a sign-in toward a focused invitation accepts nothing
       retry.indexOf("nextFocusesInvitation(nextPath)"),
     );
     expect(retry.indexOf("acceptInvitedInvitation(")).toBeGreaterThan(retry.indexOf("nextFocusesInvitation(nextPath)"));
+  });
+});
+
+describe("review round 26: the one invitation id a focused next names", () => {
+  const A = "11111111-2222-3333-4444-555555555555";
+  it("reads the query id and/or the anchor, raw or encoded", () => {
+    expect(focusedInvitationIdFromNext(incomingInvitationHref(A))).toBe(A);
+    expect(focusedInvitationIdFromNext(`/lt/dashboard/network?invitation=${A}`)).toBe(A);
+    expect(focusedInvitationIdFromNext(`/lt/dashboard/network#incoming-invitation-${A}`)).toBe(A);
+    expect(focusedInvitationIdFromNext(encodeURIComponent(`/lt/dashboard/network?invitation=${A}`))).toBe(A);
+  });
+  it("no single readable id: null", () => {
+    expect(focusedInvitationIdFromNext("/lt/dashboard/network?view=pending-invitations")).toBeNull();
+    expect(focusedInvitationIdFromNext("/lt/dashboard/network?invitation=")).toBeNull();
+    expect(focusedInvitationIdFromNext(`/lt/dashboard/network?invitation=${"x".repeat(65)}`)).toBeNull();
+    expect(focusedInvitationIdFromNext(`/x?invitation=${A}#incoming-invitation-other`)).toBeNull();
+    expect(focusedInvitationIdFromNext(`/x?invitation=${A}&invitation=other`)).toBeNull();
+    expect(focusedInvitationIdFromNext(null)).toBeNull();
+    expect(focusedInvitationIdFromNext("/en/dashboard")).toBeNull();
+  });
+  it("onboarding never falls back to the generic picker for a focused next", () => {
+    const resolver = read("lib/onboarding/invited-worker-context.ts");
+    const main = resolver.slice(
+      resolver.indexOf("export async function resolveInvitedWorkerContext"),
+      resolver.indexOf("export async function linkAnsweredBySamePartner"),
+    );
+    expect(main).toMatch(
+      /if \(nextFocusesInvitation\(nextPath\)\) return resolveFocusedInvitation\(focusedInvitationIdFromNext\(nextPath\)\);/,
+    );
+    expect(main.indexOf("nextFocusesInvitation(nextPath)")).toBeLessThan(main.indexOf("return resolveAddressedInvitation()"));
   });
 });
 

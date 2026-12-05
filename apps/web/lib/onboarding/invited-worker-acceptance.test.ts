@@ -8,8 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 vi.mock("server-only", () => ({}));
 
-const { acceptByToken, acceptById, listMine, preview, decision, record, funnel, rpc, sameSource } = vi.hoisted(() => ({
+const { acceptByToken, acceptById, listMine, byId, preview, decision, record, funnel, rpc, sameSource } = vi.hoisted(() => ({
   rpc: vi.fn(),
+  byId: vi.fn(),
   sameSource: vi.fn(),
   record: vi.fn(),
   acceptByToken: vi.fn(),
@@ -25,6 +26,7 @@ vi.mock("@/lib/invitations/actions", () => ({
 }));
 vi.mock("@/lib/invitations/network", () => ({
   listInvitationsForMe: () => listMine(),
+  readIncomingInvitationById: (...a: unknown[]) => byId(...a),
   readSameSourceAnswer: (...a: unknown[]) => sameSource(...a),
 }));
 vi.mock("@/lib/invitations/public-preview", () => ({
@@ -79,7 +81,7 @@ function mine(
 }
 
 beforeEach(() => {
-  for (const m of [acceptByToken, acceptById, listMine, preview, decision, record, funnel, rpc, sameSource]) m.mockReset();
+  for (const m of [acceptByToken, acceptById, listMine, byId, preview, decision, record, funnel, rpc, sameSource]) m.mockReset();
   decision.mockResolvedValue(null);
   // The database's same-partner answer for the link's own id: no other
   // referral from the partner accepted. No id -> unknown (null), as the
@@ -756,5 +758,74 @@ describe("review round 19: a second referral from a partner already answered", (
     // an unknown answer - there is no same-partner rule there.
     sameSource.mockResolvedValue("function_missing");
     expect(await linkAnsweredBySamePartner(base)).toBe(false);
+  });
+});
+
+describe("review round 26: onboarding toward a focused invitation uses ONLY that row", () => {
+  const A = "11111111-2222-3333-4444-555555555555";
+  const B = "99999999-8888-7777-6666-555555555555";
+  const FOCUS_A = `/en/dashboard/network?view=pending-invitations&invitation=${A}#incoming-invitation-${A}`;
+  const partner = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    invitationType: "join_platform",
+    externalSourceSlug: "nonstop",
+    createdAt: "2026-10-23T10:00:00Z",
+    expiresAt: "2099-01-01T00:00:00Z",
+    sameSourceAccepted: false,
+    ...over,
+  });
+
+  it("the focused row A is the one settled and accepted at onboarding, even beside B", async () => {
+    listMine.mockResolvedValue({ status: "ok", items: [partner(B), partner(A, { externalSourceSlug: "other" })] });
+    const invited = await resolveInvitedWorkerContext(FOCUS_A);
+    expect(invited.addressedInvitationId).toBe(A);
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" });
+    expect(acceptById).toHaveBeenCalledTimes(1);
+    expect(acceptById.mock.calls[0][0]).toMatchObject({ invitationId: A });
+  });
+
+  it("focused A not on my list: nothing, never the generic pick of B", async () => {
+    listMine.mockResolvedValue({ status: "ok", items: [partner(B)] });
+    const invited = await resolveInvitedWorkerContext(FOCUS_A);
+    expect(invited).toMatchObject({ addressedInvitationId: null, workerImplied: false });
+    expect(byId).not.toHaveBeenCalled();
+    const r = await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" });
+    expect(r).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+  });
+
+  it("focused A ineligible (not join_platform, or answered by the same partner): nothing, B untouched", async () => {
+    listMine.mockResolvedValue({ status: "ok", items: [partner(B), partner(A, { invitationType: "join_organization" })] });
+    expect((await resolveInvitedWorkerContext(FOCUS_A)).addressedInvitationId).toBeNull();
+    listMine.mockResolvedValue({ status: "ok", items: [partner(B), partner(A, { sameSourceAccepted: true })] });
+    expect((await resolveInvitedWorkerContext(FOCUS_A)).addressedInvitationId).toBeNull();
+  });
+
+  it("the incoming list itself, an unreadable or a conflicting focus: nothing", async () => {
+    listMine.mockResolvedValue({ status: "ok", items: [partner(B)] });
+    for (const next of [
+      "/en/dashboard/network?view=pending-invitations",
+      "/en/dashboard/network?invitation=",
+      `/en/dashboard/network?invitation=${A}#incoming-invitation-${B}`,
+      `/en/dashboard/network?invitation=${A}&invitation=${B}`,
+    ]) {
+      expect((await resolveInvitedWorkerContext(next)).addressedInvitationId).toBeNull();
+    }
+  });
+
+  it("past the 50-row cap the focused row is asked for by id, and only it", async () => {
+    const full = Array.from({ length: 50 }, (_, k) => partner(`row-${k}`, { externalSourceSlug: null }));
+    listMine.mockResolvedValue({ status: "ok", items: full });
+    byId.mockResolvedValue({ status: "ok", item: partner(A) });
+    expect((await resolveInvitedWorkerContext(FOCUS_A)).addressedInvitationId).toBe(A);
+    expect(byId).toHaveBeenCalledWith(A);
+    byId.mockResolvedValue({ status: "unknown" });
+    expect((await resolveInvitedWorkerContext(FOCUS_A)).addressedInvitationId).toBeNull();
+  });
+
+  it("an unreadable list resolves nothing", async () => {
+    listMine.mockResolvedValue({ status: "error" });
+    expect((await resolveInvitedWorkerContext(FOCUS_A)).addressedInvitationId).toBeNull();
   });
 });

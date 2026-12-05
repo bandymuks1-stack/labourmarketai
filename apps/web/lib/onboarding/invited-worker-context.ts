@@ -2,6 +2,8 @@ import "server-only";
 
 import {
   addressedReferralImpliesWorker,
+  focusedInvitationIdFromNext,
+  INCOMING_INVITATIONS_LIMIT,
   invitationImpliesWorkerContext,
   invitationJoinsExistingOrganization,
   inviteTokenFromNextPath,
@@ -12,7 +14,7 @@ import {
   tokenInvitationLapsed,
 } from "@/lib/invitations/model";
 import { acceptInvitationAction, acceptInvitationByIdAction } from "@/lib/invitations/actions";
-import { listInvitationsForMe, readSameSourceAnswer } from "@/lib/invitations/network";
+import { listInvitationsForMe, readIncomingInvitationById, readSameSourceAnswer } from "@/lib/invitations/network";
 import { readMyInvitationRecord } from "@/lib/invitations/my-decision";
 import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -128,6 +130,11 @@ export async function resolveInvitedWorkerContext(
   // THE RENEWAL RESULT PAGE's sign-in (review round 14) carries no invitation
   // identity: nothing is resolved, so nothing is accepted in its place.
   if (nextIsAfterRenewal(nextPath)) return NO_INVITATION;
+  // A FOCUSED INVITATION (review round 26): onboarding reached from one row of
+  // the Network inbox (`invitation=<id>`, its anchor, or the incoming list
+  // itself). ONLY that row may settle the role and be accepted - never the
+  // generic picker, which could take a different referral B in its place.
+  if (nextFocusesInvitation(nextPath)) return resolveFocusedInvitation(focusedInvitationIdFromNext(nextPath));
   return resolveAddressedInvitation();
 }
 
@@ -196,6 +203,27 @@ function addressedContext(addressed: AddressedItem | null): InvitedWorkerContext
 async function resolveAddressedInvitation(): Promise<InvitedWorkerContext> {
   const mine = await listInvitationsForMe();
   return addressedContext(mine.status === "ok" ? pickAddressedJoinPlatform(mine.items) : null);
+}
+
+/** THE ONE FOCUSED INVITATION (review round 26), or nothing. It must be on
+ *  the caller's OWN list for their verified address (or, past the 50-row cap,
+ *  answered by id by the same read) and pass the same eligibility as the
+ *  generic pick, applied to that row alone (`pickAddressedJoinPlatform`:
+ *  `join_platform`, not answered by the same partner). No id, a row that is
+ *  not the caller's, an unread answer or an ineligible row → no invitation;
+ *  another row is never taken instead. */
+async function resolveFocusedInvitation(focusedId: string | null): Promise<InvitedWorkerContext> {
+  if (!focusedId) return NO_INVITATION;
+  const mine = await listInvitationsForMe();
+  if (mine.status !== "ok") return NO_INVITATION;
+  let row = mine.items.find((i) => i.id === focusedId) ?? null;
+  if (!row && mine.items.length >= INCOMING_INVITATIONS_LIMIT) {
+    const one = await readIncomingInvitationById(focusedId);
+    row = one.status === "ok" && one.item && one.item.id === focusedId ? one.item : null;
+  }
+  if (!row) return NO_INVITATION;
+  const picked = pickAddressedJoinPlatform([row], Date.now(), false);
+  return picked && picked.id === focusedId ? addressedContext(picked) : NO_INVITATION;
 }
 
 /** A lapsed link: the link's OWN invitation (its id, read from the signed-in

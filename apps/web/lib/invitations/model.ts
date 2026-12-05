@@ -575,6 +575,55 @@ export function nextFocusesInvitation(next: string | null | undefined): boolean 
 }
 
 /**
+ * THE ONE INVITATION ID a focused `next` names (review round 26): the
+ * `invitation` query value and/or the `incoming-invitation-<id>` anchor, read
+ * the same way as `nextFocusesInvitation` (raw and one decoding pass). Null
+ * when nothing readable is named (the incoming list itself, an empty or
+ * oversized value) or when the path names MORE THAN ONE id (query and anchor
+ * disagree, a repeated key): an ambiguous focus settles nothing. Pure.
+ */
+export function focusedInvitationIdFromNext(next: string | null | undefined): string | null {
+  if (!next) return null;
+  const raw = next.trim();
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    decoded = raw;
+  }
+  const decodeOnce = (value: string): string => {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  };
+  const ids = new Set<string>();
+  let unreadable = false;
+  const note = (value: string) => {
+    const v = decodeOnce(value.trim());
+    if (v.length === 0 || v.length > 64) unreadable = true;
+    else ids.add(v);
+  };
+  for (const candidate of [raw, decoded]) {
+    const hashAt = candidate.indexOf("#");
+    const beforeHash = hashAt >= 0 ? candidate.slice(0, hashAt) : candidate;
+    const hash = hashAt >= 0 ? candidate.slice(hashAt + 1) : "";
+    const anchor = /(?:^|[^A-Za-z0-9_-])incoming-invitation-(.*)$/.exec(hash);
+    if (anchor) note(anchor[1] ?? "");
+    const qAt = beforeHash.indexOf("?");
+    if (qAt < 0) continue;
+    for (const pair of beforeHash.slice(qAt + 1).split("&")) {
+      const eq = pair.indexOf("=");
+      const key = (eq >= 0 ? pair.slice(0, eq) : pair).trim().toLowerCase();
+      if (key === "invitation") note(eq >= 0 ? pair.slice(eq + 1) : "");
+    }
+  }
+  if (unreadable || ids.size !== 1) return null;
+  return [...ids][0] ?? null;
+}
+
+/**
  * Whether an addressed invitation CANONICALLY implies worker (person)
  * onboarding, so the first-run role picker is redundant. Deliberately narrow:
  * only an external-source referral of a person (the source's own consent notice
@@ -681,13 +730,21 @@ export const INCOMING_INVITATIONS_LIMIT = 50;
  *   - the database says it is not the caller's (answered, withdrawn, past its
  *     window): `gone`, the one short note;
  *   - no answer (an error, an older database): neither shown nor called gone.
+ * A LISTED focused row is moved to the TOP too (review round 26): a sign-in
+ * redirect keeps the query id but drops the `#incoming-invitation-<id>`
+ * fragment, so the row the person opened must not depend on the anchor to be
+ * seen. The rest keep their order.
  */
 export async function resolveFocusedIncomingInvitation<T extends { id: string }>(
   focusedId: string | null,
   items: readonly T[],
   readById: (id: string) => Promise<{ status: "ok"; item: T | null } | { status: "unknown" }>,
 ): Promise<{ items: T[]; gone: boolean }> {
-  if (focusedId === null || items.some((i) => i.id === focusedId)) return { items: [...items], gone: false };
+  if (focusedId === null) return { items: [...items], gone: false };
+  const listedAt = items.findIndex((i) => i.id === focusedId);
+  if (listedAt >= 0) {
+    return { items: [items[listedAt], ...items.filter((_, k) => k !== listedAt)], gone: false };
+  }
   if (items.length < INCOMING_INVITATIONS_LIMIT) return { items: [...items], gone: true };
   const one = await readById(focusedId);
   if (one.status !== "ok") return { items: [...items], gone: false };
