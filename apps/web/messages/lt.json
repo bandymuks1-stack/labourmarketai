@@ -13341,6 +13341,7 @@
       "openBookings": "Atidaryti rezervacijas"
     },
     "title": "Agentūros pasiūlyti kandidatai",
+    "unavailable": "Agentūrų pasiūlytų kandidatų šiam poreikiui dabar nepavyko perskaityti.",
     "subtitle": "Prijungta personalo agentūra pasiūlė šiuos darbuotojus šiam poreikiui. Peržiūrėkite, susisiekite arba rezervuokite juos tais pačiais valdikliais žemiau.",
     "via": "Per",
     "worker": {
@@ -15086,6 +15087,7 @@
       "projectCreateIntro": "Naujas projektas. Pavadinimas ir miestas — ir žmones galėsite priskirti čia pat.",
       "projectCreatedNext": "Projektas sukurtas. Čia pat priskirkite žmones — arba grįžkite prie jo vėliau iš „Mano projektai“.",
       "clientOffersIntro": "Agentūrų pasiūlyti kandidatai jūsų poreikiams:",
+      "clientOffersUnavailable": "Agentūrų pasiūlytų kandidatų dabar nepavyko perskaityti iki galo.",
       "clientOffersNone": "Jūsų atviriems poreikiams dar niekas nepasiūlė kandidatų, brigados ar įmonės.",
       "clientBridgeInvitesIntro": "Agentūros, kviečiančios bendradarbiauti:",
       "clientBridgeShareIntro": "Poreikiai, kuriais galite pasidalinti su prijungta agentūra:",
@@ -15355,6 +15357,7 @@
       "voiceOpen": "Kalbėti",
       "voiceBareYes": "Ištartas „taip“ nėra patvirtinimas. Patvirtinkite kortelės mygtuku arba pasakykite, ką norite daryti.",
       "teamOffersIntro": "Brigados ir įmonės, pasiūliusios save jūsų poreikiams:",
+      "teamOffersUnavailable": "Brigadų ir įmonių pasiūlymų dabar nepavyko perskaityti iki galo.",
       "teamOfferStatusAgreed": "sutarta iš esmės",
       "chipTeamOfferAgree": "Sutarti iš esmės",
       "chipTeamOfferThread": "Rašyti",

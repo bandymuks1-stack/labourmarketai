@@ -13341,6 +13341,7 @@
       "openBookings": "Buchungen öffnen"
     },
     "title": "Von der Agentur vorgeschlagene Kandidaten",
+    "unavailable": "Die von Agenturen für diesen Bedarf vorgeschlagenen Kandidaten konnten gerade nicht gelesen werden.",
     "subtitle": "Eine verbundene Personalagentur hat diese Mitarbeiter für diese Anfrage vorgeschlagen. Prüfen, kontaktieren oder buchen Sie sie mit denselben Steuerelementen unten.",
     "via": "Über",
     "worker": {
@@ -15086,6 +15087,7 @@
       "projectCreateIntro": "Ein neues Projekt. Name und Stadt — danach weisen Sie hier direkt Leute zu.",
       "projectCreatedNext": "Projekt angelegt. Weisen Sie hier direkt Leute zu — oder kommen Sie später über „Meine Projekte“ darauf zurück.",
       "clientOffersIntro": "Von Agenturen vorgeschlagene Kandidaten für Ihre Bedarfe:",
+      "clientOffersUnavailable": "Die von Agenturen vorgeschlagenen Kandidaten konnten gerade nicht vollständig gelesen werden.",
       "clientOffersNone": "Für Ihren offenen Bedarf hat noch niemand Kandidaten, ein Team oder ein Unternehmen angeboten.",
       "clientBridgeInvitesIntro": "Agenturen, die Sie zur Zusammenarbeit einladen:",
       "clientBridgeShareIntro": "Bedarfe, die Sie mit einer verbundenen Agentur teilen können:",
@@ -15355,6 +15357,7 @@
       "voiceOpen": "Sprechen",
       "voiceBareYes": "Ein gesprochenes „Ja“ ist keine Bestätigung. Bestätigen Sie mit der Schaltfläche auf der Karte oder sagen Sie, was Sie tun möchten.",
       "teamOffersIntro": "Teams und Unternehmen, die sich für Ihren Bedarf angeboten haben:",
+      "teamOffersUnavailable": "Die Angebote von Brigaden und Firmen konnten gerade nicht vollständig gelesen werden.",
       "teamOfferStatusAgreed": "grundsätzlich vereinbart",
       "chipTeamOfferAgree": "Grundsätzlich zustimmen",
       "chipTeamOfferThread": "Schreiben",

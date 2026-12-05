@@ -13341,6 +13341,7 @@
       "openBookings": "Boekingen openen"
     },
     "title": "Door bureau voorgestelde kandidaten",
+    "unavailable": "Door bureaus voor deze behoefte aangeboden kandidaten konden nu niet worden gelezen.",
     "subtitle": "Een verbonden uitzendbureau stelde deze werknemers voor deze aanvraag voor. Beoordeel, contacteer of boek ze met dezelfde bedieningselementen hieronder.",
     "via": "Via",
     "worker": {
@@ -15086,6 +15087,7 @@
       "projectCreateIntro": "Een nieuw project. Naam en stad — daarna wijst u hier meteen mensen toe.",
       "projectCreatedNext": "Project aangemaakt. Wijs hier meteen mensen toe — of kom er later op terug via “Mijn projecten”.",
       "clientOffersIntro": "Kandidaten die bureaus voor uw behoeften hebben aangeboden:",
+      "clientOffersUnavailable": "Door bureaus aangeboden kandidaten konden nu niet volledig worden gelezen.",
       "clientOffersNone": "Nog niemand heeft kandidaten, een ploeg of een bedrijf aangeboden voor uw open behoeften.",
       "clientBridgeInvitesIntro": "Bureaus die u uitnodigen om samen te werken:",
       "clientBridgeShareIntro": "Behoeften die u met een gekoppeld bureau kunt delen:",
@@ -15355,6 +15357,7 @@
       "voiceOpen": "Spreken",
       "voiceBareYes": "Een uitgesproken “ja” is geen bevestiging. Bevestig met de knop op de kaart, of zeg wat u wilt doen.",
       "teamOffersIntro": "Ploegen en bedrijven die zich voor uw behoeften hebben aangeboden:",
+      "teamOffersUnavailable": "De aanbiedingen van brigades en bedrijven konden nu niet volledig worden gelezen.",
       "teamOfferStatusAgreed": "in principe akkoord",
       "chipTeamOfferAgree": "In principe akkoord",
       "chipTeamOfferThread": "Schrijven",

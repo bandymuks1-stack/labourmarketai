@@ -13341,6 +13341,7 @@
       "openBookings": "Öppna bokningar"
     },
     "title": "Kandidater föreslagna av bemanningsföretag",
+    "unavailable": "Kandidater som bemanningsföretag erbjudit för detta behov kunde inte läsas just nu.",
     "subtitle": "Ett kopplat bemanningsföretag föreslog de här arbetstagarna för den här förfrågan. Granska, kontakta eller boka dem med samma kontroller nedan.",
     "via": "Via",
     "worker": {
@@ -15086,6 +15087,7 @@
       "projectCreateIntro": "Ett nytt projekt. Namn och stad — sedan tilldelar du folk direkt här.",
       "projectCreatedNext": "Projekt skapat. Tilldela folk direkt här — eller återkom till det senare från ”Mina projekt”.",
       "clientOffersIntro": "Kandidater som bemanningsföretag erbjudit för era behov:",
+      "clientOffersUnavailable": "Kandidater som bemanningsföretag erbjudit kunde inte läsas fullständigt just nu.",
       "clientOffersNone": "Ingen har ännu erbjudit kandidater, ett arbetslag eller ett företag för dina öppna förfrågningar.",
       "clientBridgeInvitesIntro": "Bemanningsföretag som bjuder in dig till samarbete:",
       "clientBridgeShareIntro": "Behov som du kan dela med ett anslutet bemanningsföretag:",
@@ -15355,6 +15357,7 @@
       "voiceOpen": "Tala",
       "voiceBareYes": "Ett uttalat ”ja” är ingen bekräftelse. Tryck på knappen på kortet för att bekräfta, eller säg vad du vill göra.",
       "teamOffersIntro": "Arbetslag och företag som erbjudits för dina förfrågningar:",
+      "teamOffersUnavailable": "Erbjudanden från brigader och företag kunde inte läsas fullständigt just nu.",
       "teamOfferStatusAgreed": "överenskommet i princip",
       "chipTeamOfferAgree": "Kom överens i princip",
       "chipTeamOfferThread": "Skriv",
