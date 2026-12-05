@@ -17136,7 +17136,8 @@
       "refresh": "Atnaujinti iš žurnalo",
       "submit": "Pateikti tvirtinti",
       "sync": "Atnaujinti būseną",
-      "exportCsv": "Atsisiųsti CSV"
+      "exportCsv": "Atsisiųsti CSV",
+      "exportXlsx": "Atsisiųsti Excel"
     },
     "org": {
       "title": "Komandos žiniaraščiai",

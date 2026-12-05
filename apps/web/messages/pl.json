@@ -17136,7 +17136,8 @@
       "refresh": "Odśwież z dziennika",
       "submit": "Wyślij do zatwierdzenia",
       "sync": "Odśwież status",
-      "exportCsv": "Pobierz CSV"
+      "exportCsv": "Pobierz CSV",
+      "exportXlsx": "Pobierz Excel"
     },
     "org": {
       "title": "Karty czasu pracy zespołu",
