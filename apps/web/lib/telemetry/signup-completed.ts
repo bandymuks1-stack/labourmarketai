@@ -134,22 +134,33 @@ export function isWithinSignupRecordWindow(
 }
 
 /** Pure (Codex P2): may the later-visit repair credit this device's
- *  first-touch campaign? Only when the device captured it AT OR BEFORE the
- *  account's onboarding completed: a campaign first seen afterwards (an
- *  organic sign-up, then a paid ad clicked on another device or after the
- *  storage was cleared) did not bring the account. A missing or unreadable
- *  capture time (a record stored before capture times existed) is never
- *  credited. */
-export function firstTouchPredatesOnboarding(
+ *  first-touch campaign? Only when the device captured it INSIDE the
+ *  account's own registration window: at or after the account was created
+ *  (`auth.users.created_at`, server-known) and at or before its onboarding
+ *  completed (`profiles.onboarded_at`).
+ *  - after the onboarding: a campaign first seen later (an organic sign-up,
+ *    then a paid ad clicked on another device or after the storage was
+ *    cleared) did not bring the account;
+ *  - before the account existed: on a SHARED browser the record may be
+ *    someone else's earlier click, so the repair does not credit it (Codex
+ *    P2, 2026-12-05). The onboarding submit itself (lib/auth/actions.ts)
+ *    still carries the device's campaign; only this later fallback narrows.
+ *  RESIDUAL (stated): another person who clicks an ad on the same browser
+ *  between this account's creation and its onboarding is still credited.
+ *  A missing or unreadable time (a record stored before capture times
+ *  existed) is never credited. */
+export function firstTouchWithinSignupWindow(
   capturedAt: unknown,
+  accountCreatedAt: string | null | undefined,
   onboardedAt: string | null | undefined,
 ): boolean {
   if (typeof capturedAt !== "string" || capturedAt.length === 0 || capturedAt.length > 64) return false;
-  if (!onboardedAt) return false;
+  if (!accountCreatedAt || !onboardedAt) return false;
   const captured = Date.parse(capturedAt);
+  const created = Date.parse(accountCreatedAt);
   const onboarded = Date.parse(onboardedAt);
-  if (!Number.isFinite(captured) || !Number.isFinite(onboarded)) return false;
-  return captured <= onboarded;
+  if (!Number.isFinite(captured) || !Number.isFinite(created) || !Number.isFinite(onboarded)) return false;
+  return captured >= created && captured <= onboarded;
 }
 
 /** The recorder's closed-set answers that are FINAL (lib/telemetry/actions.ts

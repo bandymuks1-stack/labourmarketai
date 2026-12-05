@@ -261,6 +261,17 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // marks this account's later-visit repair pending before it submits
   // (lib/telemetry/signup-repair-marker.ts), and SessionTelemetry asks again
   // at the next authenticated surface and whenever consent is given later.
+  // CONSENT IS THE CHOICE AT SUBMIT (Codex P2, 2026-12-05): the form's value
+  // is read ONCE, here, and is the person's choice when they submitted (the
+  // wizard reads it after its last await, lib/telemetry/signup-repair-marker.ts).
+  // The server cannot observe a withdrawal made later in another tab: the
+  // choice lives in the browser's storage. That value is used by at most the
+  // two attempts of THIS call, inside THIS request (recordSignupCompleted:
+  // the second only after a retryable failure of the first, each at most 2 s);
+  // nothing is queued, scheduled or retried after the request ends, and the
+  // wizard does no further signup_completed work after the action returns or
+  // redirects. Any later attempt is the later-visit repair, which re-reads the
+  // device's CURRENT choice and sends nothing without a yes.
   const signupOutcome = await recordSignupCompleted(user, wasOnboarded, parseAnalyticsConsent(formData.get("analytics_consent")), {
     firstTouch: parseFirstTouchField(formData.get("analytics_first_touch")),
   });

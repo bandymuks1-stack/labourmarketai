@@ -8,18 +8,27 @@
 -- (a duplicate) or `'server:signup:untrusted'` (a client's pre-cutover claim);
 -- the labels keep them distinguishable. The recorder's own rows keep
 -- 'server:signup'.
--- THE CUTOVER ROW (decision, Codex P2): FIRST, while the insert guard still
--- stands, the ids of every 'server:signup' row (all written by the recorder:
--- the guard refused every other insert since the cutover, and no client role
--- may update pilot_events) are added to
+-- THE CUTOVER ROW (decision, Codex P2, 2026-12-05): the rollback NEVER
+-- deletes the cutover row and never drops its table. FIRST, while the insert
+-- guard still stands, the ids of every 'server:signup' row (all written by
+-- the recorder: the guard refused every other insert since the cutover, and
+-- no client role may update pilot_events) are added to
 -- signup_completed_cutover.recorder_row_ids. The table and its one row are
--- KEPT only when that list is non-empty: it is the only proof a re-apply has
--- that those rows are genuine (a client may write any label and any metadata
--- between this rollback and a re-apply, the recorder mark included), and its
--- cutover_at stays the first apply's. A re-apply then keeps exactly those
--- rows canonical and relabels every other 'server:signup' row untrusted
--- (step 2a). With an empty list nothing needs preserving: the one row is
--- deleted, the table asserted empty and dropped; a re-apply is a first apply.
+-- then KEPT, whether or not that list is empty:
+--   - the list is the only proof a re-apply has that those rows are genuine
+--     (a client may write any label and any metadata between this rollback
+--     and a re-apply, the recorder mark included); a re-apply keeps exactly
+--     those rows canonical and relabels every other 'server:signup' row
+--     untrusted (step 2a);
+--   - its cutover_at stays the FIRST apply's: a re-apply inserts with
+--     `on conflict do nothing`, so the legacy rule (a legacy arrival counts
+--     only for an onboarding completed before the cutover) never moves, even
+--     when the recorder wrote nothing before the rollback. Deleting an empty
+--     list's row would let a re-apply set a LATER cutover and count legacy
+--     arrivals of the rolled-back window that the first apply had excluded.
+-- The kept table holds one timestamp and row ids, no datum about a person;
+-- RLS stays on with no policy and no client grant. To remove it for good, a
+-- separate, deliberate change drops it after the migration is abandoned.
 -- After this rollback the app's recorder call
 -- (record_signup_completed_v1) answers PGRST202 ("function not found"), which the app treats as
 -- retryable: it records nothing and leaves the later-visit repair pending; roll the
@@ -44,7 +53,6 @@ lock table public.pilot_events in share row exclusive mode;
 
 -- R0. The recorder's rows, by id, before the guard goes (see above).
 do $keep_recorder_rows$
-declare v_kept int;
 begin
   if to_regclass('public.signup_completed_cutover') is null then
     return;
@@ -68,17 +76,8 @@ begin
                         and e.session_id = 'server:signup') x
               order by x.id);
   end if;
-  select coalesce(sum(cardinality(c.recorder_row_ids)), 0) into v_kept
-    from public.signup_completed_cutover c;
-  if v_kept = 0 then
-    -- Nothing to preserve: the one settings row goes, the table must then be
-    -- empty, and only then is it dropped.
-    delete from public.signup_completed_cutover where singleton;
-    if exists (select 1 from public.signup_completed_cutover) then
-      raise exception 'signup_completed_cutover not empty; rollback stopped';
-    end if;
-    drop table public.signup_completed_cutover;
-  end if;
+  -- The cutover row and its table are KEPT, even with an empty list (see
+  -- the header): nothing in this rollback deletes or drops them.
 end
 $keep_recorder_rows$;
 

@@ -174,8 +174,9 @@ export function getFirstTouchAttribution(): FirstTouchAttribution {
 /** When this device captured its first-touch record (ISO), or null: no
  *  consent, no record, or a record stored before capture times existed. The
  *  later-visit `signup_completed` repair sends it so the server credits the
- *  campaign only when it was captured at or before the account's onboarding
- *  (Codex P2; lib/telemetry/signup-completed-actions.ts). */
+ *  campaign only when it was captured inside the account's registration
+ *  window: at or after the account's creation and at or before its
+ *  onboarding (Codex P2; lib/telemetry/signup-completed-actions.ts). */
 export function getFirstTouchCapturedAt(): string | null {
   if (!hasAnalyticsConsent()) return null;
   const at = readStoreRaw()?.[CAPTURED_AT_KEY];

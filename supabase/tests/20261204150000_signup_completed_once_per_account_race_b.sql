@@ -12,20 +12,28 @@
 
 \set ON_ERROR_STOP 1
 
--- Wait (≤ 20 s) until A holds its uncommitted row.
+-- The handshake (see …_race_a.sql): B names itself, waits until A holds
+-- the gate (5204, 1501), then queues on it. A releases it only after its row
+-- is inserted and still uncommitted AND B is queued, so B's call starts
+-- exactly then; A
+-- commits only once it sees B blocked by A's transaction in the recorder.
+set lock_timeout = '30s';
+set application_name = 'signup_race_b';
 do $$
 declare i int := 0;
 begin
   loop
-    -- A fresh view of the other sessions on every round (the statistics
-    -- snapshot is otherwise kept for the whole transaction).
-    perform pg_stat_clear_snapshot();
-    exit when exists (select 1 from pg_stat_activity where application_name = 'signup_race_a_holding');
+    exit when exists (
+      select 1 from pg_locks l
+       where l.locktype = 'advisory' and l.classid = 5204 and l.objid = 1501
+         and l.objsubid = 2 and l.granted and l.pid <> pg_backend_pid());
     i := i + 1;
-    if i > 200 then raise exception 'FAIL R0: session A never reached its uncommitted insert'; end if;
-    perform pg_sleep(0.1);
+    if i > 400 then raise exception 'FAIL R0: session A never took the race gate'; end if;
+    perform pg_sleep(0.05);
   end loop;
 end $$;
+select pg_advisory_lock(5204, 1501);
+select pg_advisory_unlock(5204, 1501);
 
 -- Blocks on A's uncommitted row in the unique index until A commits.
 do $$
@@ -44,8 +52,9 @@ do $$
 declare v_answer text; v_n int; v_meta jsonb;
 begin
   v_answer := current_setting('lm_race.answer', true);
-  -- B started only once A held its uncommitted row (R0), so B could finish
-  -- only after A committed: this answer is the raced path.
+  -- B started only once A held its uncommitted row, and A committed only
+  -- once B waited on it in the unique index (the handshake): this answer is
+  -- the raced path.
   if v_answer is distinct from 'attribution_filled' then
     raise exception 'FAIL R1: the raced call answered % (want attribution_filled)', v_answer;
   end if;

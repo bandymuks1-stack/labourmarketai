@@ -547,6 +547,11 @@ begin
      or not public.is_synthetic_qa_account_v1('someone@local.test', '{"qa_synthetic":true}'::jsonb)
      or public.is_synthetic_qa_account_v1('someone@local.test', '{"qa_synthetic":"true"}'::jsonb)
      or public.is_synthetic_qa_account_v1('worker.qa@labourmarket.ai', '{}'::jsonb)
+     -- The dots are literal (Codex P3): not 'qa' + any character, not any
+     -- character in place of the domain's dot.
+     or public.is_synthetic_qa_account_v1('qatar@labourmarket.ai', '{}'::jsonb)
+     or public.is_synthetic_qa_account_v1('qa-x@labourmarket.ai', '{}'::jsonb)
+     or public.is_synthetic_qa_account_v1('qa.walk@labourmarketxai', '{}'::jsonb)
      or public.is_synthetic_qa_account_v1(null, null) then
     raise exception 'FAIL C20: is_synthetic_qa_account_v1 differs from the app rule';
   end if;

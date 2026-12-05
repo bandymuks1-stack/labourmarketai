@@ -213,8 +213,9 @@
 -- SYNTHETIC. Production walks create and onboard QA accounts; a walk must
 -- not change the statistics. The rule is the app's own isSyntheticViewer
 -- (lib/qa/synthetic-fixture.ts): `app_metadata.qa_synthetic` is boolean
--- true, or the e-mail matches `^qa.[^@]*@labourmarket.ai$` (case-insensitive),
--- the same pattern, pinned equal by lib/telemetry/signup-completed.test.ts.
+-- true, or the e-mail matches `^qa\.[^@]*@labourmarket\.ai$` (case-insensitive,
+-- dots literal: Codex P3), the same pattern, pinned equal by
+-- lib/telemetry/signup-completed.test.ts.
 -- The recorder skips such an account and the 7-day reader excludes it.
 --
 -- ENVIRONMENT. All deployments share this one project and one API, and
@@ -274,12 +275,11 @@
 --   readers and index; restores the 20261013140000 ops_product_metrics_v1
 --   body verbatim; rows already written stay, relabelled rows keep their
 --   'server:signup:dup' / 'server:signup:untrusted' label.
---   DECISION (the cutover row): the rollback KEEPS the cutover table and its
---   row only when the recorder wrote at least one row — that row is the ONLY
---   proof a re-apply has that those rows are genuine, and its `cutover_at`
---   stays the first apply's, so the legacy rule does not move. With no
---   recorder row it deletes the one row, asserts the table is empty and drops
---   it; a re-apply is then a first apply with a new cutover.)
+--   DECISION (the cutover row, Codex P2 2026-12-05): the rollback NEVER
+--   deletes the cutover row or drops its table, even when the recorder wrote
+--   no row — its `recorder_row_ids` is the ONLY proof a re-apply has that
+--   those rows are genuine, and its `cutover_at` stays the first apply's, so
+--   a re-apply (`on conflict do nothing`) never moves the legacy rule.)
 -- ════════════════════════════════════════════════════════════════════════
 
 -- P. PR #4003's onboarded_at write guard must be in place (apply order).
@@ -348,7 +348,7 @@ parallel safe
 set search_path = pg_catalog
 as $$
   select coalesce(p_app_metadata -> 'qa_synthetic' = 'true'::jsonb, false)
-      or coalesce(p_email, '') ~* '^qa.[^@]*@labourmarket.ai$'
+      or coalesce(p_email, '') ~* '^qa\.[^@]*@labourmarket\.ai$'
 $$;
 
 comment on function public.is_synthetic_qa_account_v1(text, jsonb) is
@@ -1019,5 +1019,5 @@ grant execute on function public.signup_completed_cutover_v1() to authenticated;
 --   the 'server:signup:dup' / 'server:signup:untrusted' labels keep them
 --   distinguishable. The recorder's own rows keep 'server:signup'; their ids
 --   in the kept cutover row make a re-apply keep them canonical, step 2a.
---   The cutover table is kept only when that list is non-empty; otherwise
---   its one row is deleted, the table asserted empty and dropped.)
+--   The cutover table and its row are ALWAYS kept (never deleted, never
+--   dropped), so a re-apply keeps the first apply's cutover_at.)

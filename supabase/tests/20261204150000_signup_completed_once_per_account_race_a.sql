@@ -9,9 +9,28 @@
 -- transaction open; B (with a campaign) races past the existence check,
 -- waits on the unique index, loses when A commits, and must then fill the
 -- campaign into A's row (Codex P2). B asserts and removes the fixture.
+--
+-- THE HANDSHAKE (Codex P3, 2026-12-05): no sleep decides the order.
+--   1. A takes the session advisory lock (5204, 1501) FIRST, before anything
+--      else; B waits until it sees that lock held, then queues on it.
+--   2. A records inside its open transaction, waits until it sees B QUEUED
+--      on the advisory lock (so B cannot miss the gate), then RELEASES it:
+--      B can only start its call once A's row is inserted and still
+--      uncommitted.
+--   3. A commits only once it sees B BLOCKED BY A's OWN transaction on a
+--      transactionid lock (pg_blocking_pids): B is inside the recorder,
+--      waiting on A's uncommitted key in the unique index. The unique-index
+--      branch (`exception when unique_violation`) is therefore what B takes.
+-- Every wait is bounded (lock_timeout, and 20 s loops that raise FAIL).
 -- =====================================================================
 
 \set ON_ERROR_STOP 1
+
+-- 1. The gate, taken before anything else (session level: not released by
+--    COMMIT, released explicitly in step 2).
+set lock_timeout = '30s';
+select pg_advisory_lock(5204, 1501);
+set application_name = 'signup_race_a';
 
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
@@ -37,8 +56,47 @@ select set_config('request.jwt.claims',
 set local role authenticated;
 select 'A=' || public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-a', '{}'::jsonb, '{}'::jsonb);
 reset role;
--- B waits for this name, then calls while A's row is still uncommitted.
-set application_name = 'signup_race_a_holding';
-select pg_sleep(4);
+-- 2. A's row is inserted and NOT committed. Wait until B queues on the gate,
+--    then open it.
+do $$
+declare i int := 0;
+begin
+  loop
+    exit when exists (
+      select 1
+        from pg_stat_activity a
+       where a.application_name = 'signup_race_b'
+         and a.wait_event_type = 'Lock'
+         and a.wait_event = 'advisory'
+         and pg_backend_pid() = any (pg_blocking_pids(a.pid)));
+    i := i + 1;
+    if i > 400 then raise exception 'FAIL R0: session B never queued on the race gate'; end if;
+    perform pg_sleep(0.05);
+    perform pg_stat_clear_snapshot();
+  end loop;
+end $$;
+select pg_advisory_unlock(5204, 1501);
+-- 3. Commit only once B waits on THIS transaction inside the recorder (the
+--    unique index's wait for an uncommitted duplicate key).
+do $$
+declare i int := 0;
+begin
+  loop
+    exit when exists (
+      select 1
+        from pg_stat_activity a
+       where a.application_name = 'signup_race_b'
+         and a.wait_event_type = 'Lock'
+         and a.wait_event = 'transactionid'
+         and pg_backend_pid() = any (pg_blocking_pids(a.pid)));
+    i := i + 1;
+    if i > 400 then
+      raise exception 'FAIL R0: session B never waited on A''s uncommitted row in the unique index';
+    end if;
+    perform pg_sleep(0.05);
+    perform pg_stat_clear_snapshot();
+  end loop;
+  raise notice 'A: B is blocked by this transaction on the unique index; committing';
+end $$;
 commit;
 set application_name = 'signup_race_a_done';

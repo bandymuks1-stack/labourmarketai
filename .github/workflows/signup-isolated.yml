@@ -293,6 +293,20 @@ jobs:
           $P < supabase/tests/20261204150000_signup_completed_once_per_account_race_b.sql
           wait "$A" || { cat "$RUNNER_TEMP/signup-race-a.log"; exit 1; }
 
+      # D7: the REAL rollback, then the REAL migration again, on this throwaway
+      # stack (Codex P2, 2026-12-05): the rollback never deletes the cutover
+      # row, and the re-apply keeps the first apply's cutover_at. The stack
+      # ends with the migration applied, as before this step.
+      - name: signup_completed once per account — rollback keeps the cutover
+        run: |
+          set -euo pipefail
+          cat supabase/tests/20261204150000_signup_completed_once_per_account_rollback_cutover_before.sql \
+              supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql \
+              supabase/tests/20261204150000_signup_completed_once_per_account_rollback_cutover_between.sql \
+              supabase/migrations/20261204150000_signup_completed_once_per_account.sql \
+              supabase/tests/20261204150000_signup_completed_once_per_account_rollback_cutover_after.sql \
+            | docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1
+
       # The same heap the other build jobs give `next build` (quality.yml, e2e-smoke.yml,
       # deploy-vps.yml). Its type-check worker passes 2 GB on this code base; without the
       # setting the build depends on Node's default for the runner's memory, next to a

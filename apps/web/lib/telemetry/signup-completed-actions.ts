@@ -26,7 +26,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import {
-  firstTouchPredatesOnboarding,
+  firstTouchWithinSignupWindow,
   isWithinSignupRecordWindow,
   parseAnalyticsConsent,
   parseFirstTouchField,
@@ -61,9 +61,15 @@ export async function repairSignupCompleted(
     // The device's first-touch record is only a fallback: the recorder adds
     // it to a new row without a campaign, or to an existing canonical row
     // that has none; a row with a campaign is never changed. It is sent only
-    // when the device captured it at or before this account's onboarding
-    // (Codex P2): a campaign first seen later did not bring the account.
-    const firstTouch = firstTouchPredatesOnboarding(firstTouchCapturedAtValue, onboardedAt)
+    // when the device captured it INSIDE this account's registration window
+    // (Codex P2): at or after the account's creation (auth.users.created_at,
+    // from the server's own session, never the browser) and at or before its
+    // onboarding. A campaign first seen later did not bring the account; one
+    // captured before the account existed may be another person's click on
+    // a shared browser. RESIDUAL: another person's click on the same browser
+    // inside that window is still credited.
+    const accountCreatedAt = typeof user.created_at === "string" ? user.created_at : null;
+    const firstTouch = firstTouchWithinSignupWindow(firstTouchCapturedAtValue, accountCreatedAt, onboardedAt)
       ? parseFirstTouchField(firstTouchValue)
       : null;
     const outcome = await recordSignupCompleted(user, false, consent, { firstTouch });

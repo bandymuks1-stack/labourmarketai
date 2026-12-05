@@ -14,7 +14,7 @@ import {
   SIGNUP_COMPLETED_SOURCE,
   SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS,
   SIGNUP_RECORD_WINDOW_DAYS,
-  firstTouchPredatesOnboarding,
+  firstTouchWithinSignupWindow,
   isRetryableSignupCompletedFailure,
   isWithinSignupRecordWindow,
   parseAnalyticsConsent,
@@ -33,11 +33,14 @@ import {
 // the recorder call. Every other test here passes its own `record`.
 const repairIo = vi.hoisted(() => ({
   onboardedAt: null as string | null,
+  createdAt: null as string | null,
   recorder: null as null | (() => Promise<unknown>),
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: { id: "acct-r", email: "someone@example.test", app_metadata: {} } } }) },
+    auth: { getUser: async () => ({
+      data: { user: { id: "acct-r", email: "someone@example.test", app_metadata: {}, created_at: repairIo.createdAt ?? undefined } },
+    }) },
     from: () => ({
       select: () => ({
         eq: () => ({ maybeSingle: async () => ({ data: { onboarded_at: repairIo.onboardedAt }, error: null }) }),
@@ -255,6 +258,24 @@ describe("the onboarding action records it once, after the RPC, with the form's 
     expect(rpc).toBeGreaterThan(prior);
     expect(recorded).toBeGreaterThan(thrown);
   });
+  it("the submitted consent is used by ONE call inside the request: at most two attempts, nothing after it (Codex P2)", () => {
+    const code = actions.replace(/^\s*\/\/.*$/gm, "");
+    // One read of the form's consent, one recorder call: no loop, no queue,
+    // no later retry with the submit-time value.
+    expect(code.match(/formData\.get\("analytics_consent"\)/g)).toHaveLength(1);
+    expect(code.match(/recordSignupCompleted\(/g)).toHaveLength(1);
+    expect(actions).toMatch(/CONSENT IS THE CHOICE AT SUBMIT \(Codex P2, 2026-12-05\)/);
+    // The recorder itself: the second attempt only after a retryable failure
+    // of the first, and nothing else (pinned by behaviour above).
+    const signup = read(join(WEB, "lib", "telemetry", "signup-completed.ts"));
+    const body = signup.slice(signup.indexOf("export async function recordSignupCompleted"));
+    expect(body.slice(0, body.indexOf("\n}\n")).match(/await attempt\(\)/g)).toHaveLength(2);
+    // The wizard does no signup_completed work after the action.
+    const after = wizard.slice(wizard.indexOf("submit: completeOnboarding,"));
+    expect(after.slice(0, after.indexOf('console.error("[onboarding] completeOnboarding failed:"'))).not.toMatch(
+      /recordSignupCompleted|repairSignupCompleted|markSignupRepairPending\(|analytics_consent/,
+    );
+  });
   it("the wizard sends the device's analytics choice, and its first-touch only after a yes, read at the submit (Codex P2)", () => {
     // The wizard hands the reads to submitOnboardingWithSignupConsent, which
     // calls them after every await (behaviour test below); it never builds the
@@ -292,7 +313,7 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
     expect(repair.indexOf("createClient()")).toBeGreaterThan(noYes);
     expect(repair).toContain("isWithinSignupRecordWindow(onboardedAt)");
     expect(repair).toMatch(
-      /const firstTouch = firstTouchPredatesOnboarding\(firstTouchCapturedAtValue, onboardedAt\)\s+\? parseFirstTouchField\(firstTouchValue\)\s+: null;/,
+      /const accountCreatedAt = typeof user\.created_at === "string" \? user\.created_at : null;\s+const firstTouch = firstTouchWithinSignupWindow\(firstTouchCapturedAtValue, accountCreatedAt, onboardedAt\)\s+\? parseFirstTouchField\(firstTouchValue\)\s+: null;/,
     );
     expect(repair).toContain("recordSignupCompleted(user, false, consent, { firstTouch })");
     expect(repair).not.toMatch(/\.from\("pilot_events"\)/);
@@ -541,17 +562,23 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
       meta.qa_synthetic === true || new RegExp(m![1]!, "i").test(email);
     const fixture = read(join(WEB, "lib", "qa", "synthetic-fixture.ts"));
     expect(fixture).toContain(`/${m![1]}/i.test(user.email ?? "")`);
-    for (const [email, meta] of [
-      ["qa.walk@labourmarket.ai", {}],
-      ["QA.Invited@LabourMarket.ai", {}],
-      ["qa-x@labourmarket.ai", {}],
-      ["worker.qa@labourmarket.ai", {}],
-      ["qa.walk@labourmarket.ai.evil.test", {}],
-      ["someone@example.test", { qa_synthetic: true }],
-      ["someone@example.test", { qa_synthetic: "true" }],
-      ["someone@example.test", {}],
+    // The dots are literal (Codex P3): exactly ^qa\.[^@]*@labourmarket\.ai$.
+    expect(m![1]).toBe("^qa\\.[^@]*@labourmarket\\.ai$");
+    for (const [email, meta, synthetic] of [
+      ["qa.walk@labourmarket.ai", {}, true],
+      ["QA.Invited@LabourMarket.ai", {}, true],
+      ["qa.@labourmarket.ai", {}, true],
+      ["qa-x@labourmarket.ai", {}, false],
+      ["qatar@labourmarket.ai", {}, false],
+      ["qa.walk@labourmarketxai", {}, false],
+      ["worker.qa@labourmarket.ai", {}, false],
+      ["qa.walk@labourmarket.ai.evil.test", {}, false],
+      ["someone@example.test", { qa_synthetic: true }, true],
+      ["someone@example.test", { qa_synthetic: "true" }, false],
+      ["someone@example.test", {}, false],
     ] as const) {
       expect(sqlRule(email, meta)).toBe(isSyntheticViewer({ email, app_metadata: meta }));
+      expect(isSyntheticViewer({ email, app_metadata: meta })).toBe(synthetic);
     }
     for (const role of ["public", "anon", "authenticated"]) {
       expect(sql).toContain(`revoke all on function public.is_synthetic_qa_account_v1(text, jsonb) from ${role};`);
@@ -583,7 +610,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
       /set session_id = 'server:signup:untrusted'\s+where e\.event_name = 'signup_completed'\s+and e\.session_id = 'server:signup'\s+and not exists \(select 1 from public\.profiles op\s+where op\.id = e\.profile_id and op\.onboarded_at is not null\);/,
     );
   });
-  it("records the cutover once, durably; the rollback keeps it only to preserve recorder rows (Codex P2)", () => {
+  it("records the cutover once, durably; the rollback always keeps it (Codex P2)", () => {
     // One row, first apply's time, never moved by a re-apply.
     expect(code).toContain("singleton        boolean primary key default true check (singleton),");
     expect(code).toMatch(/insert into public\.signup_completed_cutover \(singleton, cutover_at\)\s+values \(true, now\(\)\)\s+on conflict \(singleton\) do nothing;/);
@@ -606,14 +633,18 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(sql).toContain("grant execute on function public.signup_completed_cutover_v1() to authenticated;");
     const funnel = read(join(WEB, "lib", "admin", "conversion-funnel.ts"));
     expect(funnel).toContain('rpc("signup_completed_cutover_v1")');
-    // The rollback: ids first, while the guard stands; the table goes only
-    // when it preserves nothing, after an emptiness assertion.
+    // The rollback: ids first, while the guard stands; the cutover row and
+    // its table are NEVER deleted or dropped (Codex P2 2026-12-05), so a
+    // re-apply keeps the first apply's cutover_at (D7 in CI).
     const rb = read(ROLLBACK);
     const keep = rb.indexOf("do $keep_recorder_rows$");
     expect(keep).toBeGreaterThan(0);
     expect(keep).toBeLessThan(rb.indexOf("drop trigger if exists trg_pilot_events_signup_completed"));
-    const block = rb.slice(keep, rb.indexOf("$keep_recorder_rows$;", keep));
-    expect(block).toMatch(/if v_kept = 0 then\s+[\s\S]*delete from public\.signup_completed_cutover where singleton;[\s\S]*raise exception[\s\S]*drop table public\.signup_completed_cutover;/);
+    const rbCode = rb.replace(/^\s*--.*$/gm, "");
+    expect(rbCode).not.toMatch(/delete\s+from\s+public\.signup_completed_cutover/i);
+    expect(rbCode).not.toMatch(/drop\s+table[^;]*signup_completed_cutover/i);
+    expect(rbCode).not.toMatch(/truncate[^;]*signup_completed_cutover/i);
+    expect(rb).toMatch(/the rollback NEVER\s+-- deletes the cutover row and never drops its table/);
     expect(rb).toContain("drop function if exists public.signup_completed_cutover_v1();");
   });
   it("the rollback takes the write lock first, before the id snapshot, held through DROP TRIGGER (Codex P2)", () => {
@@ -751,7 +782,24 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(regression).toMatch(/C22\. The 30-day later-visit repair/);
     expect(regression).toMatch(/C24\. ROUTE TEMPLATE/);
     expect(read(RACE_B)).toMatch(/FAIL R1: the raced call answered % \(want attribution_filled\)/);
-    expect(read(RACE_A)).toMatch(/set application_name = 'signup_race_a_holding';\s+select pg_sleep\(4\);\s+commit;/);
+    // The race is ordered by an advisory-lock handshake, never by a sleep
+    // (Codex P3): A commits only once B waits on A's uncommitted row.
+    const raceA = read(RACE_A);
+    const raceB = read(RACE_B);
+    expect(raceA).not.toMatch(/pg_sleep\([1-9]/);
+    expect(raceB).not.toMatch(/pg_sleep\([1-9]/);
+    expect(raceA.indexOf("select pg_advisory_lock(5204, 1501);")).toBeLessThan(raceA.indexOf("insert into auth.users"));
+    const recordA = raceA.indexOf("public.record_signup_completed_v1(");
+    const unlockA = raceA.indexOf("select pg_advisory_unlock(5204, 1501);");
+    expect(unlockA).toBeGreaterThan(recordA);
+    expect(raceA.slice(recordA, unlockA)).toContain("a.wait_event = 'advisory'");
+    const waitIndex = raceA.indexOf("a.wait_event = 'transactionid'");
+    expect(waitIndex).toBeGreaterThan(unlockA);
+    expect(raceA.slice(waitIndex)).toMatch(/pg_backend_pid\(\) = any \(pg_blocking_pids\(a\.pid\)\)[\s\S]*\ncommit;/);
+    expect(raceB.indexOf("select pg_advisory_lock(5204, 1501);")).toBeLessThan(raceB.indexOf("public.record_signup_completed_v1("));
+    // D7: the real rollback, then the real migration, in CI.
+    expect(read(join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_rollback_cutover_between.sql"))).toMatch(/FAIL D7: the rollback dropped the cutover table/);
+    expect(read(join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_rollback_cutover_after.sql"))).toMatch(/FAIL D7: the re-apply moved the cutover/);
     const workflow = read(join(REPO, ".github", "workflows", "signup-isolated.yml"));
     expect(workflow).toContain("supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql");
     expect(workflow).toMatch(
@@ -759,6 +807,9 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     );
     expect(workflow).toContain("< supabase/tests/20261204150000_signup_completed_once_per_account_race_a.sql > \"$RUNNER_TEMP/signup-race-a.log\" 2>&1 &");
     expect(workflow).toContain("< supabase/tests/20261204150000_signup_completed_once_per_account_race_b.sql");
+    expect(workflow).toMatch(
+      /cat supabase\/tests\/20261204150000_signup_completed_once_per_account_rollback_cutover_before\.sql \\\s+supabase\/rollbacks\/20261204150000_signup_completed_once_per_account\.down\.sql \\\s+supabase\/tests\/20261204150000_signup_completed_once_per_account_rollback_cutover_between\.sql \\\s+supabase\/migrations\/20261204150000_signup_completed_once_per_account\.sql \\\s+supabase\/tests\/20261204150000_signup_completed_once_per_account_rollback_cutover_after\.sql/,
+    );
   });
   it("the human-gate annotation is optional here: absent before the owner's approval, present after", () => {
     // RED class either way; the PR stays draft + needs-human-gate until approved.
@@ -936,21 +987,29 @@ describe("the onboarding submit reads the analytics choice AFTER every await (Co
   });
 });
 
-describe("the later-visit repair credits only a campaign captured before onboarding (Codex P2)", () => {
+describe("the later-visit repair credits only a campaign captured inside the account's registration window (Codex P2)", () => {
   const onboarded = () => new Date(Date.now() - 5 * 86_400_000).toISOString();
-  it("firstTouchPredatesOnboarding: at or before onboarding only; unknown is never credited", () => {
+  const created = () => new Date(Date.now() - 7 * 86_400_000).toISOString();
+  it("firstTouchWithinSignupWindow: from the account's creation to its onboarding only; unknown is never credited", () => {
+    const createdAt = "2026-12-01T08:00:00.000Z";
     const at = "2026-12-01T10:00:00.000Z";
-    expect(firstTouchPredatesOnboarding("2026-12-01T09:00:00.000Z", at)).toBe(true);
-    expect(firstTouchPredatesOnboarding(at, at)).toBe(true);
-    expect(firstTouchPredatesOnboarding("2026-12-01T10:00:00.001Z", at)).toBe(false);
+    expect(firstTouchWithinSignupWindow("2026-12-01T09:00:00.000Z", createdAt, at)).toBe(true);
+    expect(firstTouchWithinSignupWindow(at, createdAt, at)).toBe(true);
+    expect(firstTouchWithinSignupWindow(createdAt, createdAt, at)).toBe(true);
+    expect(firstTouchWithinSignupWindow("2026-12-01T10:00:00.001Z", createdAt, at)).toBe(false);
+    // Before the account existed: on a shared browser, possibly someone else's click.
+    expect(firstTouchWithinSignupWindow("2026-12-01T07:59:59.999Z", createdAt, at)).toBe(false);
     for (const bad of [null, undefined, "", "soon", 1733047200000, {}, "x".repeat(65)]) {
-      expect(firstTouchPredatesOnboarding(bad, at)).toBe(false);
+      expect(firstTouchWithinSignupWindow(bad, createdAt, at)).toBe(false);
     }
-    expect(firstTouchPredatesOnboarding("2026-12-01T09:00:00.000Z", null)).toBe(false);
+    expect(firstTouchWithinSignupWindow("2026-12-01T09:00:00.000Z", createdAt, null)).toBe(false);
+    expect(firstTouchWithinSignupWindow("2026-12-01T09:00:00.000Z", null, at)).toBe(false);
+    expect(firstTouchWithinSignupWindow("2026-12-01T09:00:00.000Z", "never", at)).toBe(false);
   });
   it("organic completion, then a paid campaign on another device: no campaign is credited", async () => {
     const { repairSignupCompleted } = await import("./signup-completed-actions");
     repairIo.onboardedAt = onboarded();
+    repairIo.createdAt = created();
     const recorder = vi.fn().mockResolvedValue(ok);
     repairIo.recorder = recorder;
     // The other device first saw the paid campaign AFTER the onboarding.
@@ -967,13 +1026,32 @@ describe("the later-visit repair credits only a campaign captured before onboard
     await repairSignupCompleted("granted", { utm_campaign: "paid-w2" });
     expect(legacy.mock.calls[0]![1]).not.toHaveProperty("firstTouchFallback");
   });
-  it("a campaign captured before the onboarding is still the fallback", async () => {
+  it("a shared browser: a campaign captured BEFORE this account existed is not credited", async () => {
     const { repairSignupCompleted } = await import("./signup-completed-actions");
     repairIo.onboardedAt = onboarded();
+    repairIo.createdAt = created();
     const recorder = vi.fn().mockResolvedValue(ok);
     repairIo.recorder = recorder;
-    const capturedBefore = new Date(Date.now() - 6 * 86_400_000).toISOString();
-    await repairSignupCompleted("granted", { utm_campaign: "welder-w1" }, capturedBefore);
+    // Someone else clicked the ad on this browser a month ago.
+    const capturedEarlier = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    await repairSignupCompleted("granted", { utm_campaign: "someone-else" }, capturedEarlier);
+    expect(recorder).toHaveBeenCalledTimes(1);
+    expect(recorder.mock.calls[0]![1]).not.toHaveProperty("firstTouchFallback");
+    // No server-known creation time: nothing is credited either.
+    repairIo.createdAt = null;
+    const unknown = vi.fn().mockResolvedValue(ok);
+    repairIo.recorder = unknown;
+    await repairSignupCompleted("granted", { utm_campaign: "welder-w1" }, new Date(Date.now() - 6 * 86_400_000).toISOString());
+    expect(unknown.mock.calls[0]![1]).not.toHaveProperty("firstTouchFallback");
+  });
+  it("a campaign captured between the account's creation and its onboarding is still the fallback", async () => {
+    const { repairSignupCompleted } = await import("./signup-completed-actions");
+    repairIo.onboardedAt = onboarded();
+    repairIo.createdAt = created();
+    const recorder = vi.fn().mockResolvedValue(ok);
+    repairIo.recorder = recorder;
+    const capturedInside = new Date(Date.now() - 6 * 86_400_000).toISOString();
+    await repairSignupCompleted("granted", { utm_campaign: "welder-w1" }, capturedInside);
     expect(recorder.mock.calls[0]![1]).toMatchObject({ firstTouchFallback: { utm_campaign: "welder-w1" } });
   });
 });

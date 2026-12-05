@@ -147,9 +147,10 @@ begin
   raise notice 'PASS D5 re-apply after the rollback keeps the recorder''s row (by id); every claim, a perfectly forged one included, is relabelled';
 end $$;
 
--- ── D6. THE CUTOVER (Codex P2): recorded once, kept by the rollback (it
---        holds a recorder row's id) and NOT moved by the re-apply; a legacy
---        arrival counts only for an onboarding completed BEFORE it.
+-- ── D6. THE CUTOVER (Codex P2): recorded once, kept by the rollback
+--        (always: it is never deleted, D7 runs the real rollback) and NOT
+--        moved by the re-apply; a legacy arrival counts only for an
+--        onboarding completed BEFORE it.
 do $$
 declare v_rows int; v_at timestamptz; v_b4 int; v_b5 int; v_b5_at timestamptz;
 begin
