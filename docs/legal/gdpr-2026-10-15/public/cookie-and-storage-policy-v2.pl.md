@@ -10,7 +10,7 @@
 > - Obecna strona: `apps/web/messages/en.json` → `legal.cookies`
 >
 > **Otwarte decyzje:**
-> 1. [OWNER DECISION: dodać baner zgody przed zapisaniem elementów analitycznych z §4 ALBO uczynić telemetrię niezbędną / wyłącznie zagregowaną i usunąć `lm.attr.first`, `lm.funnel.*` oraz `lm.pilot.session`. **Obecnie elementy te są zapisywane bez zgody i nie istnieje żaden baner.** Niniejszej polityki nie wolno publikować w obecnym brzmieniu, dopóki jedna z opcji nie zostanie wdrożona.]
+> 1. **2026-11-03** · Dane analityczne z przeglądarki przetwarzamy i opcjonalne zdarzenie analityczne zakończenia rejestracji zapisujemy dopiero po uzyskaniu wyraźnej zgody na analitykę w tej przeglądarce. Decyzję można w każdej chwili zmienić w sekcji „Ustawienia plików cookie” w stopce. [LAWYER: Sprawdzić okres 365 dni.]
 > 2. [LAWYER: czy na gruncie prawa litewskiego ma zastosowanie jakiekolwiek wyłączenie dla analityki. Wykładnia domyślna: brak wyłączenia dla analityki powiązanej z profilem]
 > 3. [LAWYER: kwalifikacja elementów „funkcjonalnych” z §3, o które użytkownik wyraźnie nie prosił (liczniki użycia, ostatnio oglądane oferty)]
 > 4. [OWNER: potwierdzić okres ważności pliku cookie logowania — wartość domyślna biblioteki, nieustawiona w naszym kodzie]
@@ -42,7 +42,7 @@ Elementy te nie wymagają zgody. Bez nich usługa, o którą prosisz, nie może 
 | `sb-<project>-auth-token-code-verifier` | plik cookie | krótki, wyłącznie na etapie logowania | zabezpiecza logowanie przez Google (PKCE) |
 | `lm_active_workspace` | plik cookie (niedostępny dla skryptów strony) | 180 dni | zapamiętuje, w której przestrzeni roboczej (osobistej lub organizacji) pracujesz |
 | `lmai:command-finder-speech-consent:v1` | pamięć lokalna | do czasu wyczyszczenia | rejestruje, że zaakceptowałeś(-aś) informację o dyktowaniu głosowym |
-| `lm.oauth.trace` | pamięć sesji | do zamknięcia karty | losowy identyfikator pomagający nam prześledzić nieudane logowanie |
+| `lm.consent.analytics.v1` | pamięć lokalna | Decyzja ważna przez 365 dni | Zapisujemy decyzję i jej datę, aby ją respektować. Po upływie terminu pytamy ponownie. Dane nie są wtedy automatycznie usuwane. |
 | `lm-chunk-reload` | pamięć sesji | do zamknięcia karty | zapobiega zapętlonemu przeładowywaniu strony po aktualizacji |
 
 ## 3. Elementy preferencji i elementy funkcjonalne
@@ -55,6 +55,7 @@ Zapamiętują dokonane przez Ciebie wybory lub zachowują Twoją pracę podczas 
 | `lm_tz` | plik cookie | 1 rok | Twoja strefa czasowa, aby dni i godziny wyświetlały się prawidłowo |
 | `lm_hide_admin_ui` | plik cookie | 1 rok | wyłącznie dla administratorów systemu: czy elementy sterujące administratora są ukryte. Nie zmienia żadnych uprawnień |
 | `theme` | pamięć lokalna | do czasu wyczyszczenia | jasny lub ciemny motyw |
+| `lm.oauth.trace` | pamięć sesji | do zamknięcia karty | losowy identyfikator pomagający nam prześledzić nieudane logowanie |
 | `lm.communication.writeLanguage` | pamięć lokalna | do czasu wyczyszczenia | język, w którym piszesz wiadomości |
 | `lmai:voice-speech-language` | pamięć lokalna | do czasu wyczyszczenia | język dyktowania |
 | `lm.search-location.v1` | pamięć lokalna | do czasu wyczyszczenia | wybrana przez Ciebie lokalizacja wyszukiwania. Może być dokładna i pozostaje na Twoim urządzeniu |
@@ -71,15 +72,17 @@ Zapamiętują dokonane przez Ciebie wybory lub zachowują Twoją pracę podczas 
 
 Mierzymy, jak korzysta się z produktu: do których stron i kroków docierają użytkownicy, kroki rejestracji, codzienną aktywność oraz to, która kampania przyprowadziła odwiedzającego. Zdarzenia są przechowywane na naszych własnych serwerach i powiązane z Twoim kontem, jeśli jesteś zalogowany(-a).
 
-[OWNER DECISION: baner lub rezygnacja] **Elementy te są ustawiane dopiero po wyrażeniu przez Ciebie zgody.** Swój wybór możesz w każdej chwili zmienić w [OWNER DECISION: miejsce zmiany wyboru, np. link w stopce „Ustawienia plików cookie”].
+**Dane analityczne z przeglądarki przetwarzamy i opcjonalne zdarzenie analityczne zakończenia rejestracji zapisujemy dopiero po uzyskaniu wyraźnej zgody na analitykę w tej przeglądarce.** Decyzję można w każdej chwili zmienić w sekcji „Ustawienia plików cookie” w stopce. Lokalne dane analityczne nie wygasają automatycznie. Dane karty pozostają do jej zamknięcia. Oba rodzaje danych można usunąć wcześniej.
+
+Aby wykrywać problemy z rejestracją, osobno zliczamy konta, których konfigurację zakończono w ciągu ostatnich 7 dni. Korzystamy w tym celu z czasu zakończenia konfiguracji i uwzględniamy również konta osób, które odmówiły zgody na analitykę.
 
 | Nazwa | Typ | Okres ważności | Cel |
 |---|---|---|---|
-| `lm.attr.first` | pamięć lokalna | do czasu wyczyszczenia | dane kampanii z pierwszej wizyty (tagi `utm_*`, strona odsyłająca, strona docelowa). Przy rejestracji są kopiowane do rekordu Twojego konta |
+| `lm.attr.first` | pamięć lokalna | do czasu wyczyszczenia | W pamięci lokalnej możemy zapisać parametry kampanii (utm_source, utm_medium, utm_campaign, utm_content), witrynę odsyłającą, wzorzec adresu strony wejściowej oraz czas pierwszej zarejestrowanej wizyty. Dane kampanii mogą zostać skopiowane na nowe konto. Czas wizyty pozwala sprawdzić, czy poprzedzała ona rejestrację. |
 | `lm.funnel.last_seen_day` | pamięć lokalna | do czasu wyczyszczenia | ostatni dzień Twojej aktywności, do liczenia dziennie aktywnych użytkowników |
-| `lm.funnel.signup_repair.<hash>` | pamięć lokalna | do czasu wyczyszczenia | dla każdego konta zalogowanego na tym urządzeniu – że ta przeglądarka zakończyła sprawdzanie jego rejestracji (policzona lub niepodlegająca liczeniu) albo że sprawdzanie jeszcze trwa; nazwa to skrót (hash), a nie identyfikator konta |
-| `lm.pilot.session` | pamięć sesji | do zamknięcia karty | losowy identyfikator sesji wysyłany z każdym zdarzeniem analitycznym |
-| `lm.funnel.*` (na przykład `landing_fired`, `login_succeeded`, `pricing_viewed.pricing`) | pamięć sesji | do zamknięcia karty | zapobiega podwójnemu liczeniu tego samego zdarzenia analitycznego |
+| `lm.funnel.signup_repair.<hash>` | pamięć lokalna | do czasu wyczyszczenia | Pamięć lokalna zawiera ostatni dzień aktywności oraz znacznik dla każdego konta. Pokazuje on, czy sprawdzanie rejestracji zakończono (została zliczona lub nie kwalifikuje się do zliczenia), czy nadal czeka na sprawdzenie. Nazwa zawiera skrót obliczony z identyfikatora konta. Można go powiązać z kontem. Podczas kolejnej wizyty w ciągu 30 dni od zakończenia wstępnej konfiguracji możemy jeszcze zliczyć rejestrację. Liczymy ją raz na konto. Termin dotyczy sprawdzenia. |
+| `lm.pilot.session` | pamięć sesji | do zamknięcia karty | Losowy identyfikator łączy zdarzenia pomiarowe w jednej karcie przeglądarki. |
+| `lm.funnel.<event>` (na przykład `lm.funnel.landing_fired`, `lm.funnel.login_succeeded`, `pricing_viewed.pricing`) | pamięć sesji | do zamknięcia karty | zapobiega podwójnemu liczeniu tego samego zdarzenia analitycznego |
 
 Jeśli nie wyrazisz zgody, produkt działa tak samo.
 
@@ -97,7 +100,7 @@ Sama analiza opiera się na naszym prawnie uzasadnionym interesie polegającym n
 - Ustawienia przeglądarki pozwalają w każdej chwili usunąć pliki cookie i dane witryny (pamięć lokalną i pamięć sesji).
 - Jeśli usuniesz pliki cookie logowania, zostaniesz wylogowany(-a).
 - Pamięć sesji jest czyszczona po zamknięciu karty.
-- [OWNER DECISION: wybór zgody w produkcie dla §4, po jego wdrożeniu]
+- Decyzję można w każdej chwili zmienić w sekcji „Ustawienia plików cookie” w stopce. W razie odmowy lub wycofania zgody usuwamy dostępne dane analityczne z tej przeglądarki i bieżącej karty. Jeśli użytkownik jest zalogowany, wysyłamy też do serwera żądanie usunięcia danych kampanii z konta.
 
 ## 7. Zmiany
 

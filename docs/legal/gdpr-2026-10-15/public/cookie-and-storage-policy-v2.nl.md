@@ -10,7 +10,7 @@
 > - Huidige pagina: `apps/web/messages/en.json` → `legal.cookies`
 >
 > **Openstaande beslissingen:**
-> 1. [OWNER DECISION: een toestemmingsbanner toevoegen voordat de analyse-items in §4 worden opgeslagen, OF telemetrie beperken tot wat strikt noodzakelijk is / uitsluitend geaggregeerd en `lm.attr.first`, `lm.funnel.*` en `lm.pilot.session` verwijderen. **Momenteel worden deze items zonder toestemming opgeslagen en is er geen banner.** Dit beleid mag in de huidige formulering pas worden gepubliceerd wanneer een van beide opties is uitgevoerd.]
+> 1. **2026-11-03** · We verwerken analysegegevens uit deze browser en registreren een afgeronde registratie als optionele analysegebeurtenis pas nadat u in deze browser uitdrukkelijk toestemming voor analyse hebt gegeven. De keuze kan op elk moment worden aangepast via ‘Cookie-instellingen’ onderaan de pagina. [LAWYER: Controleer de termijn van 365 dagen.]
 > 2. [LAWYER: of naar Litouws recht een uitzondering voor analyse van toepassing is. Standaardlezing: geen voor aan een profiel gekoppelde analyse]
 > 3. [LAWYER: classificatie van de „functionele” items in §3 waarom de gebruiker niet uitdrukkelijk heeft gevraagd (gebruikstellers, recent bekeken vacatures)]
 > 4. [OWNER: de levensduur van de inlogcookie bevestigen — standaardwaarde van de bibliotheek, niet in onze code ingesteld]
@@ -42,7 +42,7 @@ Voor deze items is geen toestemming nodig. Zonder deze items kan de dienst waaro
 | `sb-<project>-auth-token-code-verifier` | cookie | kort, alleen voor de inlogstap | beveiligt het inloggen met Google (PKCE) |
 | `lm_active_workspace` | cookie (niet leesbaar voor scripts van de pagina) | 180 dagen | onthoudt in welke werkruimte (persoonlijk of organisatie) u werkt |
 | `lmai:command-finder-speech-consent:v1` | lokale opslag | totdat u die wist | legt vast dat u de kennisgeving over spraakdictatie hebt geaccepteerd |
-| `lm.oauth.trace` | sessieopslag | totdat het tabblad wordt gesloten | een willekeurige ID waarmee wij een mislukte inlogpoging kunnen traceren |
+| `lm.consent.analytics.v1` | lokale opslag | Keuze 365 dagen geldig | Bewaart de keuze en de datum om de keuze te respecteren. Na afloop vragen we opnieuw om een keuze. De opgeslagen gegevens worden dan niet automatisch gewist. |
 | `lm-chunk-reload` | sessieopslag | totdat het tabblad wordt gesloten | voorkomt dat de pagina na een update in een lus herlaadt |
 
 ## 3. Voorkeurs- en functionele items
@@ -55,6 +55,7 @@ Deze items onthouden keuzes die u hebt gemaakt, of bewaren uw werk terwijl u een
 | `lm_tz` | cookie | 1 jaar | uw tijdzone, zodat dagen en tijden juist worden weergegeven |
 | `lm_hide_admin_ui` | cookie | 1 jaar | alleen voor beheerders: of beheerknoppen verborgen zijn. Wijzigt geen rechten |
 | `theme` | lokale opslag | totdat u die wist | licht of donker thema |
+| `lm.oauth.trace` | sessieopslag | totdat het tabblad wordt gesloten | een willekeurige ID waarmee wij een mislukte inlogpoging kunnen traceren |
 | `lm.communication.writeLanguage` | lokale opslag | totdat u die wist | de taal waarin u berichten schrijft |
 | `lmai:voice-speech-language` | lokale opslag | totdat u die wist | dicteertaal |
 | `lm.search-location.v1` | lokale opslag | totdat u die wist | de zoeklocatie die u hebt gekozen. Die kan nauwkeurig zijn en blijft op uw apparaat |
@@ -71,15 +72,17 @@ Deze items onthouden keuzes die u hebt gemaakt, of bewaren uw werk terwijl u een
 
 Wij meten hoe het product wordt gebruikt: welke pagina's en stappen mensen bereiken, registratiestappen, dagelijkse activiteit en welke campagne een bezoeker heeft aangetrokken. Gebeurtenissen worden op onze eigen servers opgeslagen en, als u bent ingelogd, aan uw account gekoppeld.
 
-[OWNER DECISION: banner of schrappen] **Deze items worden pas geplaatst nadat u toestemming hebt gegeven.** U kunt uw keuze op elk moment wijzigen via [OWNER DECISION: waar de keuze wordt gewijzigd, bijv. de link „Cookie-instellingen” in de footer].
+**We verwerken analysegegevens uit deze browser en registreren een afgeronde registratie als optionele analysegebeurtenis pas nadat u in deze browser uitdrukkelijk toestemming voor analyse hebt gegeven.** De keuze kan op elk moment worden aangepast via ‘Cookie-instellingen’ onderaan de pagina. Lokale analysegegevens verlopen niet automatisch. Gegevens in een tabblad blijven bewaard tot het sluit. Beide kunnen eerder worden gewist.
+
+Om problemen bij de registratie te signaleren, tellen we apart hoeveel accounts in de afgelopen 7 dagen volledig zijn ingesteld. Hiervoor gebruiken we het tijdstip waarop de inrichting is voltooid. Ook accounts waarvoor analyse is geweigerd tellen mee.
 
 | Naam | Type | Levensduur | Doel |
 |---|---|---|---|
-| `lm.attr.first` | lokale opslag | totdat u die wist | campagnegegevens van het eerste bezoek (`utm_*`-tags, verwijzende website, landingspagina). Bij de registratie worden deze in uw accountgegevens overgenomen |
+| `lm.attr.first` | lokale opslag | totdat u die wist | Lokale opslag. Van het eerste vastgelegde bezoek kunnen we campagnetags (utm_source, utm_medium, utm_campaign, utm_content), de verwijzende website, het adrespatroon van de landingspagina en het tijdstip bewaren. We kunnen campagnegegevens naar een nieuw account kopiëren. Met het tijdstip controleren we of het bezoek aan de registratie voorafging. |
 | `lm.funnel.last_seen_day` | lokale opslag | totdat u die wist | de laatste dag waarop u actief was, om dagelijks actieve gebruikers te tellen |
-| `lm.funnel.signup_repair.<hash>` | lokale opslag | totdat u die wist | voor elk account dat op dit apparaat is aangemeld, dat deze browser de controle van de registratie ervan heeft afgerond (geteld of niet telbaar) of dat de controle nog openstaat; de naam is een hash, niet de account-ID |
-| `lm.pilot.session` | sessieopslag | totdat het tabblad wordt gesloten | een willekeurige sessie-ID die met elke analysegebeurtenis wordt meegestuurd |
-| `lm.funnel.*` (bijvoorbeeld `landing_fired`, `login_succeeded`, `pricing_viewed.pricing`) | sessieopslag | totdat het tabblad wordt gesloten | voorkomt dat dezelfde analysegebeurtenis twee keer wordt geteld |
+| `lm.funnel.signup_repair.<hash>` | lokale opslag | totdat u die wist | De lokale opslag bevat de laatste actieve dag en een markering per account. Die geeft aan of de controle van de registratie is afgerond (geteld of niet telbaar) of nog openstaat. De naam bevat een hash die is afgeleid van de account-ID. Die hash kan aan het account worden gekoppeld. Bij een later bezoek kunnen we de registratie tot 30 dagen na de eerste inrichting alsnog meetellen. We tellen één keer per account. Deze termijn geldt voor de controle. |
+| `lm.pilot.session` | sessieopslag | totdat het tabblad wordt gesloten | Een willekeurige code koppelt meetgebeurtenissen in hetzelfde browsertabblad aan elkaar. |
+| `lm.funnel.<event>` (bijvoorbeeld `lm.funnel.landing_fired`, `lm.funnel.login_succeeded`, `pricing_viewed.pricing`) | sessieopslag | totdat het tabblad wordt gesloten | voorkomt dat dezelfde analysegebeurtenis twee keer wordt geteld |
 
 Als u geen toestemming geeft, werkt het product op dezelfde manier.
 
@@ -97,7 +100,7 @@ De analyse zelf is gebaseerd op ons gerechtvaardigd belang bij het verbeteren va
 - Via uw browserinstellingen kunt u cookies en sitegegevens (lokale opslag en sessieopslag) op elk moment verwijderen.
 - Als u de inlogcookies verwijdert, wordt u uitgelogd.
 - Sessieopslag wordt gewist wanneer u het tabblad sluit.
-- [OWNER DECISION: de toestemmingskeuze in het product voor §4, zodra die is gebouwd]
+- De keuze kan op elk moment worden aangepast via ‘Cookie-instellingen’ onderaan de pagina. Bij weigering of intrekking verwijderen we de toegankelijke analysegegevens uit deze browser en het huidige tabblad. Als u bent ingelogd, vragen we de server ook de campagnegegevens uit uw account te verwijderen.
 
 ## 7. Wijzigingen
 

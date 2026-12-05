@@ -9,7 +9,7 @@
 > - Dabartinis puslapis: `apps/web/messages/lt.json` → `legal.cookies`
 >
 > **Atviri sprendimai:**
-> 1. [OWNER DECISION: įdiegti sutikimo juostą, kad 4 skyriaus analitikos įrašai būtų daromi tik po sutikimo, ARBA telemetriją padaryti griežtai būtiną / tik agreguotą ir pašalinti `lm.attr.first`, `lm.funnel.*` ir `lm.pilot.session`. **Šiuo metu šie įrašai daromi be sutikimo, juostos nėra.** Šios politikos negalima skelbti tokios, kokia ji parašyta, kol neįgyvendintas vienas iš variantų.]
+> 1. **2026-11-03** · Tik gavę aiškų sutikimą dėl analitikos šioje naršyklėje tvarkome naršyklės analitikos duomenis ir įrašome pasirenkamąjį registracijos užbaigimo įvykį. Pasirinkimą bet kada galima pakeisti puslapio apačioje spustelėjus „Slapukų nustatymai“. [LAWYER: Patikrinti 365 dienų terminą.]
 > 2. [LAWYER: ar pagal Lietuvos teisę taikoma kokia nors analitikos išimtis. Numatytasis vertinimas: su profiliu susietai analitikai — netaikoma]
 > 3. [LAWYER: 3 skyriaus „funkcinių“ įrašų, kurių naudotojas aiškiai neprašė (naudojimo skaitikliai, neseniai peržiūrėti darbai), klasifikacija]
 > 4. [OWNER: patvirtinti prisijungimo slapuko galiojimo laiką — tai bibliotekos numatytoji reikšmė, mūsų kode nenustatyta]
@@ -41,7 +41,7 @@ Trečiųjų šalių reklamos slapukų nenaudojame. Nenaudojame jokios trečiųj�
 | `sb-<project>-auth-token-code-verifier` | slapukas | trumpai, tik prisijungimo metu | apsaugo prisijungimą per Google (PKCE) |
 | `lm_active_workspace` | slapukas (puslapio skriptai jo negali nuskaityti) | 180 dienų | įsimena, kurioje darbo erdvėje (asmeninėje ar organizacijos) dirbate |
 | `lmai:command-finder-speech-consent:v1` | vietinė saugykla | kol išvalysite | įsimena, kad sutikote su balso diktavimo pranešimu |
-| `lm.oauth.trace` | seanso saugykla | kol uždarysite skirtuką | atsitiktinis ID, padedantis atsekti nepavykusį prisijungimą |
+| `lm.consent.analytics.v1` | vietinė saugykla | Pasirinkimas galioja 365 dienas | Saugome pasirinkimą ir jo datą, kad galėtume jo laikytis. Terminui pasibaigus prašome pasirinkti iš naujo. Įrašai dėl to automatiškai neištrinami. |
 | `lm-chunk-reload` | seanso saugykla | kol uždarysite skirtuką | neleidžia puslapiui po atnaujinimo persikrauti be galo |
 
 ## 3. Nuostatų ir funkciniai įrašai
@@ -54,6 +54,7 @@ Jie įsimena jūsų pasirinkimus arba išsaugo jūsų darbą, kol naudojatės fu
 | `lm_tz` | slapukas | 1 metai | jūsų laiko juosta, kad dienos ir laikas būtų rodomi teisingai |
 | `lm_hide_admin_ui` | slapukas | 1 metai | tik administratoriams: ar paslėpti administratoriaus valdikliai. Teisių nekeičia |
 | `theme` | vietinė saugykla | kol išvalysite | šviesi ar tamsi tema |
+| `lm.oauth.trace` | seanso saugykla | kol uždarysite skirtuką | atsitiktinis ID, padedantis atsekti nepavykusį prisijungimą |
 | `lm.communication.writeLanguage` | vietinė saugykla | kol išvalysite | kalba, kuria rašote žinutes |
 | `lmai:voice-speech-language` | vietinė saugykla | kol išvalysite | diktavimo kalba |
 | `lm.search-location.v1` | vietinė saugykla | kol išvalysite | jūsų pasirinkta paieškos vieta. Ji gali būti tiksli ir lieka jūsų įrenginyje |
@@ -70,15 +71,17 @@ Jie įsimena jūsų pasirinkimus arba išsaugo jūsų darbą, kol naudojatės fu
 
 Matuojame, kaip naudojamasi produktu: kuriuos puslapius ir žingsnius žmonės pasiekia, registracijos žingsnius, dienos aktyvumą ir kuri kampanija atvedė lankytoją. Įvykiai saugomi mūsų pačių serveriuose; jei esate prisijungę, jie susiejami su jūsų paskyra.
 
-[OWNER DECISION: juosta arba atsisakyti] **Šie įrašai daromi tik jums sutikus.** Savo pasirinkimą galite bet kada pakeisti [OWNER DECISION: kur keičiamas pasirinkimas, pvz., poraštės nuoroda „Slapukų nustatymai“].
+**Tik gavę aiškų sutikimą dėl analitikos šioje naršyklėje tvarkome naršyklės analitikos duomenis ir įrašome pasirenkamąjį registracijos užbaigimo įvykį.** Pasirinkimą bet kada galima pakeisti puslapio apačioje spustelėjus „Slapukų nustatymai“. Vietinės saugyklos analitikos įrašai neturi automatinio ištrynimo termino. Skirtuko įrašai saugomi iki jo uždarymo. Visus šiuos įrašus galima išvalyti anksčiau.
+
+Kad aptiktume registracijos sutrikimus, atskirai skaičiuojame, kiek paskyrų sąrankų užbaigta per pastarąsias 7 dienas. Skaičiuojame pagal sąrankos užbaigimo laiką, įskaitant ir tas paskyras, kurių naudotojai atsisakė analitikos.
 
 | Pavadinimas | Tipas | Galiojimas | Paskirtis |
 |---|---|---|---|
-| `lm.attr.first` | vietinė saugykla | kol išvalysite | pirmojo apsilankymo kampanijos duomenys (`utm_*` žymos, nukreipusi svetainė, pirmas puslapis). Registruojantis jie nukopijuojami į jūsų paskyros įrašą |
+| `lm.attr.first` | vietinė saugykla | kol išvalysite | Vietinėje saugykloje gali būti pirmojo užfiksuoto apsilankymo kampanijos žymos (utm_source, utm_medium, utm_campaign, utm_content), nukreipusi svetainė, pirmojo puslapio adreso šablonas ir įrašymo laikas. Kampanijos duomenys gali būti nukopijuoti į naują paskyrą. Pagal laiką tikriname, ar apsilankymas įvyko prieš registraciją. |
 | `lm.funnel.last_seen_day` | vietinė saugykla | kol išvalysite | paskutinė diena, kai buvote aktyvūs, — dienos aktyvių naudotojų skaičiavimui |
-| `lm.funnel.signup_repair.<hash>` | vietinė saugykla | kol išvalysite | kiekvienai šiame įrenginyje prisijungusiai paskyrai – kad ši naršyklė baigė tikrinti jos registraciją (suskaičiuota arba neskaičiuojama) arba kad tikrinimas dar neužbaigtas; pavadinime maišos reikšmė, ne paskyros identifikatorius |
-| `lm.pilot.session` | seanso saugykla | kol uždarysite skirtuką | atsitiktinis seanso ID, siunčiamas su kiekvienu analitikos įvykiu |
-| `lm.funnel.*` (pvz., `landing_fired`, `login_succeeded`, `pricing_viewed.pricing`) | seanso saugykla | kol uždarysite skirtuką | neleidžia to paties analitikos įvykio suskaičiuoti du kartus |
+| `lm.funnel.signup_repair.<hash>` | vietinė saugykla | kol išvalysite | Vietinėje saugykloje įrašoma paskutinė aktyvumo diena. Kiekvienos paskyros žymė rodo, ar registracijos patikra baigta (registracija įskaityta arba negali būti įskaityta), ar dar laukiama patikros. Žymės pavadinime naudojama iš paskyros identifikatoriaus gauta maišos reikšmė. Ji leidžia susieti žymę su paskyra. Per 30 dienų nuo pradinės paskyros sąrankos pabaigos apsilankius dar kartą galima įskaityti anksčiau neįskaitytą registraciją. Kiekviena paskyra skaičiuojama vieną kartą. Šis terminas taikomas patikrai. |
+| `lm.pilot.session` | seanso saugykla | kol uždarysite skirtuką | Atsitiktinis identifikatorius susieja viename naršyklės skirtuke užfiksuotus matavimo įvykius. |
+| `lm.funnel.<event>` (pvz., `lm.funnel.landing_fired`, `lm.funnel.login_succeeded`, `pricing_viewed.pricing`) | seanso saugykla | kol uždarysite skirtuką | neleidžia to paties analitikos įvykio suskaičiuoti du kartus |
 
 Jei nesutinkate, produktas veikia taip pat.
 
@@ -96,7 +99,7 @@ Pati analizė grindžiama mūsų teisėtu interesu tobulinti produktą (BDAR 6 s
 - Naršyklės nustatymuose bet kada galite ištrinti slapukus ir svetainės duomenis (vietinę ir seanso saugyklą).
 - Ištrynus prisijungimo slapukus, būsite atjungti.
 - Seanso saugykla išvaloma uždarius skirtuką.
-- [OWNER DECISION: produkte esantis 4 skyriaus sutikimo pasirinkimas, kai jis bus sukurtas]
+- Pasirinkimą bet kada galima pakeisti puslapio apačioje spustelėjus „Slapukų nustatymai“. Atsisakius analitikos arba atšaukus sutikimą pašaliname pasiekiamus analitikos įrašus iš šios naršyklės ir esamo skirtuko. Jei naudotojas prisijungęs, taip pat siunčiame serveriui prašymą pašalinti kampanijos duomenis iš paskyros.
 
 ## 7. Pakeitimai
 

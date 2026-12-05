@@ -8309,9 +8309,9 @@
     },
     "control": {
       "title": "Kasutuse mõõtmine ja kampaania omistamine",
-      "granted": "Sa lubasid. Võid nõusoleku igal ajal tagasi võtta; siis eemaldatakse kirjed sellest seadmest.",
-      "refused": "Sa keeldusid. Sellesse seadmesse ei salvestata mõõtmiseks midagi.",
-      "undecided": "Sa pole veel valinud, seega mõõtmiseks ei salvestata midagi.",
+      "granted": "Lubasid mõõtmise. Võid nõusoleku igal ajal tagasi võtta.",
+      "refused": "Keeldusid selles brauseris mõõtmisest.",
+      "undecided": "Kehtivat valikut ei ole. Mõõtmine on selles brauseris välja lülitatud.",
       "allow": "Luba",
       "refuse": "Keeldu"
     }
