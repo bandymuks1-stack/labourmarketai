@@ -303,6 +303,7 @@ export async function resolveEvidenceRowAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
   const rowId = text(form, "row_id");
@@ -328,6 +329,7 @@ export async function resolveEvidenceLabelAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
   const sessionId = text(form, "session_id");
@@ -362,6 +364,7 @@ export async function resolveTimeSemanticsAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
   const sessionId = text(form, "session_id");
@@ -401,6 +404,7 @@ export async function createEvidencePersonAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
   const displayName = text(form, "display_name");
@@ -440,6 +444,7 @@ export async function commitEvidenceImportAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
   const sessionId = text(form, "session_id");
@@ -508,6 +513,7 @@ export async function withdrawEvidenceImportAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
   const sessionId = text(form, "session_id");
@@ -541,6 +547,7 @@ export async function attestSessionRecordsAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
   const sessionId = text(form, "session_id");
@@ -565,6 +572,7 @@ export async function attestEvidenceRecordAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
   const recordId = text(form, "record_id");
@@ -599,6 +607,7 @@ export async function attributePersonToPerformingCompanyAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
   const personId = text(form, "person_id");

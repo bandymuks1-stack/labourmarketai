@@ -119,7 +119,9 @@ describe("one destination guard", () => {
     }
     expect(read("components/app/organization/workspace-changed-notice.tsx")).toContain('state === "read-failed"');
     // The inbox's own check answers the same way.
-    expect(read("app/[locale]/dashboard/inbox/page.tsx")).toMatch(/membershipsComplete === false\s*\?\s*<WorkspaceChangedNotice state="read-failed"/);
+    // (round 9: through the one review-organization check the report shares.)
+    expect(read("app/[locale]/dashboard/inbox/page.tsx")).toMatch(/access\.kind === "read-failed"\s*\?\s*<WorkspaceChangedNotice state="read-failed"/);
+    expect(read("lib/journal/review-scope.ts")).toContain('return workspace.membershipsComplete === false ? { kind: "read-failed" } : { kind: "unavailable" };');
   });
 
   it("reads one param, `org`, with the two older spellings as aliases only", () => {
@@ -1018,10 +1020,10 @@ describe("PR #4014 round 8", () => {
   it("the invite form never sends an organization that dropped out of its options", () => {
     const A = { id: ORG }, B = { id: OTHER };
     expect(allowedInvitationOrganization(ORG, [A, B])).toBe(ORG);
-    // A revoked: the first allowed option, which the select then shows.
-    expect(allowedInvitationOrganization(ORG, [B])).toBe(OTHER);
+    // A revoked: no organization — never a silent fallback (round 9).
+    expect(allowedInvitationOrganization(ORG, [B])).toBe("");
     expect(allowedInvitationOrganization(ORG, [])).toBe("");
-    expect(allowedInvitationOrganization("", [B])).toBe(OTHER);
+    expect(allowedInvitationOrganization("", [B])).toBe("");
     expect(allowedInvitationOrganization(undefined, [])).toBe("");
     const panel = code(join(WEB, "components/app/invite-panel.tsx"));
     expect(panel).toContain("const organizationId = allowedInvitationOrganization(chosenOrganizationId, organizations);");

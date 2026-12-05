@@ -120,6 +120,13 @@ export interface PlanningItem {
   readonly counterpart: string | null;
   /** The related organization (company that proposed a booking, project org). */
   readonly organization: string | null;
+  /** The source's OWN organization id when the read carries it (a project's
+   *  `organization_id`). Optional: a link made from this row names it
+   *  (PR #4014 round 9); absent → the link stays bare. */
+  readonly organizationId?: string | null;
+  /** The project the row belongs to, by id (a project band is its own; a
+   *  task names its project). Optional, never guessed. */
+  readonly projectId?: string | null;
 }
 
 /**

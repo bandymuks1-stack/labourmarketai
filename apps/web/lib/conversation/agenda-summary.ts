@@ -12,9 +12,20 @@ import {
 } from "@/lib/planning/planning-model";
 import {
   buildWorkContext,
+  dayOrganizationOf,
   deriveNextBestActions,
   type NextBestAction,
 } from "@/lib/conversation/context-intelligence";
+import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
+
+/**
+ * A suggestion as the chat renders it. The day chip carries the planning
+ * link the SERVER wrote (PR #4014 round 9): bound to the one organization the
+ * day's deadlines belong to, bare when none or several.
+ */
+export type AgendaSuggestion =
+  | Exclude<NextBestAction, { kind: "reserve-tomorrow" }>
+  | (Extract<NextBestAction, { kind: "reserve-tomorrow" }> & { readonly href: string });
 
 /**
  * Conversation "show my calendar" — a THIN presentation adapter over the
@@ -44,7 +55,7 @@ export type AgendaChatResult =
       /** Context Intelligence (rebuild phase 3): the next logical steps the
        *  REAL data supports — the client renders them as the EXISTING chip
        *  mechanisms (logwork chip, link: chips). Empty = nothing to suggest. */
-      suggestions: NextBestAction[];
+      suggestions: AgendaSuggestion[];
     };
 
 /** Bounded output: the chat shows at most this many day lines. */
@@ -83,7 +94,11 @@ export async function loadContextBrief(
   // Context Intelligence: derive the deterministic work context + at most
   // two next-step suggestions from the SAME already-read rows.
   const workContext = buildWorkContext(planning.items, todayIso);
-  const suggestions = deriveNextBestActions(workContext, todayIso);
+  const suggestions: AgendaSuggestion[] = deriveNextBestActions(workContext, todayIso).map((s) =>
+    s.kind === "reserve-tomorrow"
+      ? { ...s, href: workspaceLinkHref(`/dashboard/planning?view=day&date=${s.day}`, dayOrganizationOf(planning.items, s.day)) }
+      : s,
+  );
 
   const suggestionLines = suggestions.map((s) => {
     switch (s.kind) {

@@ -99,6 +99,28 @@ export function buildWorkContext(
   };
 }
 
+/**
+ * THE ORGANIZATION A DAY'S DEADLINES BELONG TO (PR #4014 round 9). The day
+ * chip opens the planning page — an organization destination — for the
+ * deadlines that landed on `day`. Each deadline's organization is its own
+ * (`organizationId`) or that of the project it belongs to (the project band
+ * the same read returned). Exactly one organization → that id; none, or
+ * several → null (the chip stays bare; ambiguity is never guessed). Pure.
+ */
+export function dayOrganizationOf(items: readonly PlanningItem[], day: string): string | null {
+  const projectOrganization = new Map<string, string>();
+  for (const it of items) {
+    if (it.sourceType === "project" && it.organizationId) projectOrganization.set(it.sourceId, it.organizationId);
+  }
+  const organizations = new Set<string>();
+  for (const it of items) {
+    if (!DEADLINE_SOURCES.has(it.sourceType) || it.startDate !== day) continue;
+    const own = it.organizationId ?? (it.projectId ? projectOrganization.get(it.projectId) : undefined);
+    if (own) organizations.add(own);
+  }
+  return organizations.size === 1 ? [...organizations][0]! : null;
+}
+
 /** The next logical step the REAL data supports. Order = priority. */
 export type NextBestAction =
   | { kind: "overdue-tasks"; count: number }

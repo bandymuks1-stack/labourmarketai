@@ -25,6 +25,7 @@ import {
   MAX_CAMPAIGN_USES_WITH_CONTEXT,
   MAX_CAMPAIGN_USES_WITHOUT_CONTEXT,
   allowedInvitationOrganization,
+  invitationOrganizationUnavailable,
   MAX_EMAILS_PER_ACTION,
   ORG_INVITATION_TYPES,
   RELATIONSHIP_INVITE_CHOICES,
@@ -103,6 +104,7 @@ function InvitePanelForm({
   const t = useTranslations("network.invite");
   // The ONE localized relationship vocabulary — the same words the CV prints.
   const tRelationships = useTranslations("relationshipTypes");
+  const tWorkspace = useTranslations("companyModel.today");
   /**
    * THE FORM OPENS WHEN SOMEBODY ASKS FOR IT.
    *
@@ -138,12 +140,15 @@ function InvitePanelForm({
   const [proposedRole, setProposedRole] = useState("");
   const [message, setMessage] = useState("");
   const [chosenOrganizationId, setOrganizationId] = useState(
-    defaultOrganizationId ?? organizations[0]?.id ?? "",
+    defaultOrganizationId || organizations[0]?.id || "",
   );
   // What the form shows AND sends: the choice while it is still allowed, else
-  // the first allowed option (round 8) — a revoked organization that dropped
-  // out of the options is never sent from stale state.
+  // NONE (rounds 8–9) — a revoked organization that dropped out of the
+  // options is never sent from stale state, and never silently replaced by
+  // another one: the person chooses explicitly.
   const organizationId = allowedInvitationOrganization(chosenOrganizationId, organizations);
+  // The address named an organization this person may not invite for.
+  const namedOrganizationUnavailable = invitationOrganizationUnavailable(defaultOrganizationId, organizations);
   const [projectId, setProjectId] = useState(
     defaultProjectId ?? projects[0]?.id ?? "",
   );
@@ -241,6 +246,8 @@ function InvitePanelForm({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (sending) return;
+    // No organization chosen for an organization invitation: nothing is sent.
+    if (needsOrg && organizationId === "") return;
     setSending(true);
     setResult(null);
     setLinkResult(null);
@@ -440,6 +447,12 @@ function InvitePanelForm({
           </label>
         )}
 
+        {needsOrg && namedOrganizationUnavailable && organizationId === "" && (
+          <p role="status" className="text-sm text-text-secondary" data-testid="invite-organization-unavailable">
+            {tWorkspace("workspaceUnavailable")}
+          </p>
+        )}
+
         {needsOrg && !preset && (
           <label className="flex flex-col gap-1 text-xs text-text-secondary">
             {t("organizationLabel")}
@@ -447,8 +460,10 @@ function InvitePanelForm({
               value={organizationId}
               onChange={(e) => setOrganizationId(e.target.value)}
               data-testid="invite-organization"
+              required
               className={`${fieldHeight} rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary`}
             >
+              {organizationId === "" && <option value="" disabled />}
               {organizations.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
@@ -601,7 +616,7 @@ function InvitePanelForm({
 
         <button
           type="submit"
-          disabled={sending || (mode === "email" && emails.trim().length === 0)}
+          disabled={sending || (mode === "email" && emails.trim().length === 0) || (needsOrg && organizationId === "")}
           data-testid="invite-submit"
           className="inline-flex min-h-11 items-center justify-center rounded-md bg-gradient-cta px-4 py-2 text-sm font-semibold text-text-on-brand transition-opacity hover:opacity-90 disabled:opacity-50"
         >

@@ -246,7 +246,7 @@ async function readAssignedProjectItems(): Promise<{
   }
   const res = await asAny(supabase)
     .from("projects")
-    .select("id, title, city, start_date, end_date, status")
+    .select("id, title, city, start_date, end_date, status, organization_id")
     .in("id", ids)
     .in("status", [...PLANNED_PROJECT_STATUSES])
     .limit(PLANNING_PROJECT_READ_LIMIT);
@@ -260,6 +260,7 @@ async function readAssignedProjectItems(): Promise<{
     start_date: string | null;
     end_date: string | null;
     status: string;
+    organization_id?: string | null;
   };
   const rows = (res.data ?? []) as Row[];
   const items: PlanningItem[] = rows.map((p) => ({
@@ -274,6 +275,8 @@ async function readAssignedProjectItems(): Promise<{
     statusKey: statusKeyForSource("project", p.status),
     href: hrefForSource("project", p.id),
     roleContext: "assigned" as const,
+    organizationId: p.organization_id ?? null,
+    projectId: p.id,
     // §7.1: the project IS the project context; its city is the place and
     // the band is the duration.
     ...planningMeta({
@@ -412,7 +415,7 @@ async function readProjectItems(): Promise<{
 
   const res = await asAny(supabase)
     .from("projects")
-    .select("id, title, city, start_date, end_date, status")
+    .select("id, title, city, start_date, end_date, status, organization_id")
     .or(orFilter)
     .in("status", [...PLANNED_PROJECT_STATUSES])
     .order("start_date", { ascending: true, nullsFirst: false })
@@ -429,6 +432,7 @@ async function readProjectItems(): Promise<{
     start_date: string | null;
     end_date: string | null;
     status: string;
+    organization_id?: string | null;
   };
   const seen = new Set<string>();
   const rows = ((res.data ?? []) as Row[]).filter((p) => {
@@ -457,6 +461,8 @@ async function readProjectItems(): Promise<{
     statusKey: statusKeyForSource("project", p.status),
     href: hrefForSource("project", p.id),
     roleContext: "managed" as const,
+    organizationId: p.organization_id ?? null,
+    projectId: p.id,
     ...planningMeta({
       project: p.title,
       place: p.city,
@@ -650,6 +656,7 @@ async function readTaskItems(): Promise<{
       statusKey: statusKeyForSource("task", task.status),
       href: hrefForSource("task", task.id, task.projectId),
       roleContext: "mine",
+      projectId: task.projectId,
       // A due-dated task carries its real clock time when one was set.
       ...planningMeta({ startTime: clockTime(task.dueAt) }),
     });

@@ -17,7 +17,7 @@ import { chipLinkClassName } from "@/components/ui/Chip";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { Notice } from "@/components/ui/Notice";
-import { inboxFocusOf, inboxKeepsEntry, REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
+import { inboxFocusOf, inboxKeepsEntry, REVIEW_ACCESS_HELP, reviewOrganizationAccess } from "@/lib/journal/review-scope";
 import { readReviewableJournalEntryIds } from "@/lib/journal/reviewable-count";
 import { readCounterpartyQueue } from "@/lib/journal/counterparty-review";
 import { queueBucket } from "@/lib/journal/counterparty-review-model";
@@ -78,14 +78,15 @@ export default async function InboxPage({
   const workspace = focused || bound !== undefined ? await getWorkspaceContext() : null;
   const review = focused || bound !== undefined ? await getTranslations("companyModel.today") : null;
   if (bound !== undefined && workspace && review) {
-    const target = workspace.workspaces.find((w) => w.kind === "organization" && w.id === bound);
-    if (!target || target.id !== workspace.activeWorkspaceId) {
+    // The ONE review-organization check, shared with the report (round 9).
+    const access = reviewOrganizationAccess(bound, workspace);
+    if (access.kind !== "active") {
       const labels = await workspaceNoticeLabels();
       const title = <h1>{review(focused ? "otherPending" : "reviewTitle")}</h1>;
       // Not in an INCOMPLETE membership list: unknown, so try again (decision 0022).
-      return target
-        ? <WorkspaceChangedNotice state="changed" organizationId={target.id} labels={labels} title={title} />
-        : workspace.membershipsComplete === false
+      return access.kind === "changed"
+        ? <WorkspaceChangedNotice state="changed" organizationId={access.organizationId} labels={labels} title={title} />
+        : access.kind === "read-failed"
           ? <WorkspaceChangedNotice state="read-failed" labels={labels} title={title} />
           : <WorkspaceChangedNotice state="unavailable" labels={labels} title={title}
             unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;

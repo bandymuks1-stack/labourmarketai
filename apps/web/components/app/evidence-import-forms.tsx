@@ -345,6 +345,7 @@ export function EvidenceRowResolve({
         <form action={resolve} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="row_id" value={rowId} />
           <input type="hidden" name="session_id" value={sessionId} />
+          <DisplayedWorkspaceField />
           {people.length > 0 && (
             <label className="flex min-w-48 flex-col gap-1">
               <span className={labelText}>{labels.choosePerson}</span>
@@ -384,6 +385,7 @@ export function EvidenceRowResolve({
         <form action={create} className="mt-2 flex flex-wrap items-end gap-2">
           <input type="hidden" name="row_id" value={rowId} />
           <input type="hidden" name="session_id" value={sessionId} />
+          <DisplayedWorkspaceField />
           <label className="flex min-w-48 flex-col gap-1">
             <span className={labelText}>{labels.displayName}</span>
             <input
@@ -509,6 +511,7 @@ export function EvidenceCommitForm({
       data-testid="evidence-commit-form"
     >
       <input type="hidden" name="session_id" value={sessionId} />
+      <DisplayedWorkspaceField />
       <input
         type="hidden"
         name="confirmation_token"
@@ -651,6 +654,7 @@ export function EvidenceWithdrawForm({
       data-testid="evidence-withdraw-form"
     >
       <input type="hidden" name="session_id" value={sessionId} />
+      <DisplayedWorkspaceField />
       <label className="flex max-w-md flex-col gap-1">
         <span className={labelText}>{labels.note}</span>
         <input name="note" maxLength={1000} className={field} />
@@ -710,6 +714,7 @@ export function EvidenceAttestForm({
     >
       {recordId && <input type="hidden" name="record_id" value={recordId} />}
       <input type="hidden" name="session_id" value={sessionId} />
+      <DisplayedWorkspaceField />
       <label className="flex min-w-40 flex-col gap-1">
         <span className={labelText}>{labels.attestRole}</span>
         <select name="actor_role" className={field} defaultValue={defaultRole}>
@@ -784,6 +789,7 @@ export function EvidenceLabelResolveForm({
       data-label-key={labelKey}
     >
       <input type="hidden" name="session_id" value={sessionId} />
+      <DisplayedWorkspaceField />
       <input type="hidden" name="label_key" value={labelKey} />
       <p className="text-sm text-text-primary">
         {labels.question}: <span className="font-semibold">“{sourceLabel}”</span>
@@ -873,6 +879,7 @@ export function EvidenceTimeSemanticsForm({
       data-rows={rowIds.length}
     >
       <input type="hidden" name="session_id" value={sessionId} />
+      <DisplayedWorkspaceField />
       {rowIds.map((id) => (
         <input key={id} type="hidden" name="row_id" value={id} />
       ))}

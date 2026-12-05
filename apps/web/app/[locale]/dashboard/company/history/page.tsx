@@ -14,6 +14,7 @@ import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { HistoryQualitySection } from "@/components/app/organization/history-quality-section";
 import { HistoryDuplicateReview } from "@/components/app/organization/history-duplicate-review";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/history");
@@ -71,6 +72,35 @@ export default async function CompanyHistoryPage({
           <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         </header>
         <CompanyWorkHistory locale={locale} organizationId={org} />
+        {place ? (
+          <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
+            <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />
+          </section>
+        ) : null}
+      </div>
+    );
+  }
+
+  // OPENED FOR ANOTHER WORKSPACE (PR #4014 round 9): a link named
+  // organization A (`?org=`) while B is the active workspace. The recorded
+  // history is A's read (the loader checks the caller may read A), but every
+  // write below — quality fixes, duplicate decisions, the performing-company
+  // panel, the import, its sessions and the photo import — acts on the ACTIVE
+  // workspace, B. So they are not rendered: the page shows A's history under
+  // the one "your workspace changed, open A" notice, and the import doors
+  // return once A is the active workspace.
+  const otherWorkspace = org
+    ? await linkedWorkspaceNotice(org, { testId: "company-history-workspace-notice" })
+    : null;
+  if (otherWorkspace) {
+    return (
+      <div className="flex flex-col gap-6" data-testid="company-history" data-access="other-workspace">
+        <header className="flex flex-col gap-1">
+          <PageTitle>{t("title")}</PageTitle>
+          <p className="text-sm text-text-secondary">{t("subtitle")}</p>
+        </header>
+        {otherWorkspace}
+        <CompanyWorkHistory locale={locale} organizationId={org} workspaceNotice={false} />
         {place ? (
           <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
             <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />

@@ -4033,7 +4033,8 @@ export function ConversationChat({
               : s.kind === "log-today"
                 ? { id: "logwork", label: labels.chipLogWork }
                 : {
-                    id: `link:/dashboard/planning?view=day&date=${s.day}`,
+                    // The server bound the day to its deadlines' organization (round 9).
+                    id: `link:${s.href}`,
                     label: labels.navCalendar,
                   },
           );

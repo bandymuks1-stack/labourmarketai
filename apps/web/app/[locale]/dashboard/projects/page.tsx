@@ -61,7 +61,7 @@ import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
-import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { keepWorkspaceParam, rowWorkspaceOf, workspaceHref } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects");
@@ -221,7 +221,9 @@ export default async function ProjectsPage({
             {myProjects.map((p) => (
               <li key={p.projectId}>
                 <Link
-                  href={keepWorkspaceParam(`/dashboard/projects/${p.projectId}`, currentOrg)}
+                  // The list spans organizations: each card names ITS
+                  // project's organization, never the active one (round 9).
+                  href={workspaceHref(`/dashboard/projects/${p.projectId}`, rowWorkspaceOf(p.organizationId, workspace.workspaces)) as "/dashboard"}
                   data-testid="worker-project-card"
                   className="card-border flex flex-col gap-2 p-4 transition-colors hover:border-brand-blue"
                 >

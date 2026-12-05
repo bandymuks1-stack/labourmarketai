@@ -7,6 +7,10 @@ import { formatUtcDate } from "@/lib/time/display";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { reviewOrganizationAccess } from "@/lib/journal/review-scope";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/inbox/report");
@@ -41,6 +45,31 @@ export default async function ReviewReportPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
+
+  // `?org=X` is read for X only while the caller may still review for X
+  // (round 9): the SAME check the `org` inbox runs (reviewOrganizationAccess).
+  // A well-formed id is not enough — a revoked membership, another active
+  // workspace or a malformed value answers with the notice and the way back,
+  // never with an empty report that reads as "nothing to review".
+  if (rawOrg !== undefined) {
+    const access = reviewOrganizationAccess(organizationId, await getWorkspaceContext());
+    if (access.kind !== "active") {
+      const [labels, review] = await Promise.all([workspaceNoticeLabels(), getTranslations("companyModel.today")]);
+      const title = <h1>{t("title")}</h1>;
+      return (
+        <div className="flex flex-col gap-4" data-testid="review-report-organization-notice">
+          {access.kind === "changed" ? (
+            <WorkspaceChangedNotice state="changed" organizationId={access.organizationId} labels={labels} title={title} />
+          ) : access.kind === "read-failed" ? (
+            <WorkspaceChangedNotice state="read-failed" labels={labels} title={title} />
+          ) : (
+            <WorkspaceChangedNotice state="unavailable" labels={labels} title={title}
+              unavailableDestination={{ href: "/dashboard/inbox", label: review("reviewTitle") }} />
+          )}
+        </div>
+      );
+    }
+  }
 
   const report = await getReviewReport(
     (slug) => tSkill(slug),

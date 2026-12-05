@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 
+import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 import type { EvidenceImportActionState } from "@/lib/organization-evidence/import-actions";
 
 export interface PerformingCompanyFormLabels {
@@ -42,6 +43,7 @@ export function PerformingCompanyForm({
       data-person={personId}
     >
       <input type="hidden" name="person_id" value={personId} />
+      <DisplayedWorkspaceField />
       <label className="flex min-w-44 flex-col gap-1">
         <span className="font-mono text-meta uppercase tracking-label text-text-muted">{labels.performedBy}</span>
         <Select

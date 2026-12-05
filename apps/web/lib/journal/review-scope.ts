@@ -131,6 +131,38 @@ export function inboxFocusOf(filters: { org?: InboxParam; outside?: InboxParam; 
 }
 
 /**
+ * MAY THE CALLER REVIEW FOR THE ORGANIZATION A LINK NAMED (PR #4014 round 9).
+ * The ONE check the `org` inbox and its report both run: the named
+ * organization must be one of the caller's organization workspaces AND the
+ * active one (the review authority and the RLS reads act for the active
+ * workspace). Another of their organizations → "your workspace changed, open
+ * it"; not in a membership list known to be incomplete → unknown, try again
+ * (decision 0022); otherwise → unavailable. Pure.
+ */
+export type ReviewOrganizationAccess =
+  | { readonly kind: "active" }
+  | { readonly kind: "changed"; readonly organizationId: string }
+  | { readonly kind: "read-failed" }
+  | { readonly kind: "unavailable" };
+
+export function reviewOrganizationAccess(
+  bound: unknown,
+  workspace: {
+    readonly workspaces: readonly { readonly id: string; readonly kind: string }[];
+    readonly activeWorkspaceId: string | null | undefined;
+    readonly membershipsComplete?: boolean;
+  },
+): ReviewOrganizationAccess {
+  const named = typeof bound === "string" ? bound.trim().toLowerCase() : "";
+  const target = named === ""
+    ? undefined
+    : workspace.workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === named);
+  if (target && target.id === workspace.activeWorkspaceId) return { kind: "active" };
+  if (target) return { kind: "changed", organizationId: target.id };
+  return workspace.membershipsComplete === false ? { kind: "read-failed" } : { kind: "unavailable" };
+}
+
+/**
  * Whether the detailed inbox keeps an entry of organization `orgId` (null:
  * unreadable) for its address (PR #4014 review round 2). The `org` inbox is
  * THIS organization's queue: only its entries, the inverse of `outside`.

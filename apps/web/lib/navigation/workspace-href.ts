@@ -194,6 +194,25 @@ export function renderedWorkspaceOf(urlOrg: string | null | undefined, activeWor
   return bindable(activeWorkspaceId) ? activeWorkspaceId : null;
 }
 
+/**
+ * A ROW'S OWN ORGANIZATION (PR #4014 round 9). A list that spans
+ * organizations (the worker's projects, read across every assignment) binds
+ * each link to the organization of ITS row, never to the active workspace.
+ * Only an organization that is one of the person's workspaces binds: a
+ * project of an organization they are not a member of (reached through an
+ * agency or a team) stays bare, because the destination gate would answer
+ * "unavailable" for a link the person can open. No organization → null.
+ */
+export function rowWorkspaceOf(
+  organizationId: string | null | undefined,
+  workspaces: readonly { readonly id: string; readonly kind: string }[],
+): string | null {
+  if (!bindable(organizationId)) return null;
+  const target = organizationId.toLowerCase();
+  const member = workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === target);
+  return member ? member.id : null;
+}
+
 /** The workspace a destination was opened for: `org`, else an alias. */
 export function linkedWorkspaceOf(params: { get(name: string): string | null }): string | null {
   for (const name of [WORKSPACE_PARAM, ...WORKSPACE_PARAM_ALIASES]) {

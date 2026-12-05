@@ -73,10 +73,13 @@ export function span(first: string | null, last: string | null, locale: string):
 export async function CompanyWorkHistory({
   locale,
   organizationId = null,
+  workspaceNotice = true,
 }: {
   locale: string;
   /** `?org=` — an organization the caller belongs to, opened by name. */
   organizationId?: string | null;
+  /** False when the page already shows the one workspace notice above (round 9). */
+  workspaceNotice?: boolean;
 }) {
   const load = await loadHistory(locale, organizationId);
   if (load.kind === "hidden") return null;
@@ -151,7 +154,7 @@ export async function CompanyWorkHistory({
 
       {/* Opened for a named organization that is not the active workspace:
           the people / projects doors read the ACTIVE one, so offer the switch. */}
-      {organizationId ? <WorkspaceNotice organizationId={load.organizationId} name={organizationName} /> : null}
+      {organizationId && workspaceNotice ? <WorkspaceNotice organizationId={load.organizationId} name={organizationName} /> : null}
 
       <BusinessHistoryOverview
         business={load.business}
