@@ -21,11 +21,10 @@
 #
 # "Must wait" is measured: the second session takes at least HOLD-1 seconds,
 # proving it blocked on the first one's lock instead of slipping past it.
-# Synthetic rows only (@local.test); every run uses fresh ids (a random run
-# prefix), so a rerun never meets an earlier run's rows or audit trail. Removed on
-# exit: the last-owner trigger refuses to delete an organization's last owner
-# membership, so the cleanup turns it off for its own delete only, inside one
-# transaction. Never point this at production.
+# Synthetic rows only (@local.test). A fresh UUID namespace isolates each run.
+# The job discards the entire local stack with supabase stop --no-backup.
+# Deleting individual fixtures would cascade into append-only history.
+# For a local replay, use a disposable cluster and discard it after the run.
 # =====================================================================
 set -euo pipefail
 
@@ -37,26 +36,17 @@ psql_q() {
   else docker exec -i "$DB_CONTAINER" psql -U postgres -X -q -v ON_ERROR_STOP=1 -tA "$@"; fi
 }
 
-RUN=$(printf '%04x' $(( (RANDOM << 1 ^ RANDOM ^ $$) & 65535 )))
-X="d15c${RUN}-0000-4000-8000-0000000c"  # + 4 hex: this run's synthetic ids
+if [ "${GITHUB_ACTIONS:-}" != true ] || [ -n "${PSQL_CMD:-}" ] || [ "$DB_CONTAINER" != supabase_db_labourmarketai ]; then
+  [ "${GOVERNANCE_RACE_DISPOSABLE:-}" = 1 ] || { echo "Requires a disposable test database"; exit 1; }
+fi
+RUN=$(psql_q -c 'select gen_random_uuid()')
+X="${RUN:0:32}"  # append four hex digits for each synthetic id
 P="${X}00e0"                            # owner pointer of every organization
 R="${X}a000"                            # main organization
 fail() { echo "::error::$*"; exit 1; }
 
-cleanup() {
-  psql_q >/dev/null <<SQL || echo "::warning::governance race cleanup failed (run ${RUN})"
-begin;
-alter table public.company_memberships disable trigger protect_last_owner;
-delete from public.company_memberships where organization_id::text like '${X}%' or profile_id::text like '${X}%';
-alter table public.company_memberships enable trigger protect_last_owner;
-delete from public.engagement_contexts where organization_id::text like '${X}%' or profile_id::text like '${X}%';
-delete from public.customer_requests where id::text like '${X}%' or profile_id::text like '${X}%';
-delete from public.organizations where id::text like '${X}%';
-delete from auth.users where id::text like '${X}%';
-commit;
-SQL
-}
-trap cleanup EXIT
+TMP=$(mktemp -d)
+trap 'rm -rf -- "$TMP"' EXIT
 
 # ── Fixtures ────────────────────────────────────────────────────────────
 psql_q >/dev/null <<SQL
@@ -179,7 +169,6 @@ SQL
 }
 out_of() { grep -h '^OUT ' "$1" | sed 's/^OUT //'; }
 q() { psql_q -c "$1"; }
-TMP=$(mktemp -d)
 
 # race <name> <actor1> <expr1> <actor2> <expr2>: 1 starts and holds, 2 starts 1 s later.
 race() {
@@ -360,6 +349,10 @@ if [ "$(erased 0601)" != 0 ]; then
 fi
 [ "$(erased 0601)" = 0 ] && [ "$(memberships_of 0601)" = 0 ] && [ "$(owners a600)" = 1 ] \
   || fail "Z1: erased $(erased 0601), memberships $(memberships_of 0601), owners $(owners a600)"
+# The executor must preserve the audit receipt and pseudonymise its subject.
+[ "$(q "select count(*) from public.audit_logs where entity_id = '${X}f601'
+          and action = 'membership_revoke' and payload->>'revoked_profile_id' <> '${X}0601'")" = 1 ] \
+  || fail "Z1: revocation audit was lost or its subject was not pseudonymised"
 echo "PASS Z1 revocation holds the lock, erasure waits: no deadlock, person erased, one owner stays"
 
 # Z2: the erasure holds every lock it needs; the revocation waits, then finds nothing.
@@ -378,5 +371,4 @@ case "$FIRST" in "true|"*) ;; *) fail "Z2: erasure answered '$FIRST'" ;; esac
 [ "$(erased 0602)" = 0 ] && [ "$(owners a700)" = 1 ] || fail "Z2: erased $(erased 0602), owners $(owners a700)"
 echo "PASS Z2 erasure holds the lock, revocation waits: no deadlock, answered not_found"
 
-rm -rf "$TMP"
 echo "PASS governance races"

@@ -222,15 +222,18 @@ describe("20261205090000 — the engagement door closes the governance membershi
     const token = body.slice(body.indexOf("select a.id into v_auth_id"), body.indexOf("returning a.* into v_auth;"));
     expect(body.indexOf("select a.id into v_auth_id")).toBeGreaterThan(lock);
     expect(token).toMatch(
-      /where a\.token_digest = encode\(sha256\(convert_to\(p_token, 'utf8'\)\), 'hex'\)\s+and a\.request_id = p_request_id\s+and a\.consumed_at is null\s+for update;\s+v_consumed_at := clock_timestamp\(\);/,
+      /where a\.token_digest = encode\(sha256\(convert_to\(p_token, 'utf8'\)\), 'hex'\)\s+and a\.request_id = p_request_id\s+and a\.consumed_at is null\s+for update;\s+update public\.privacy_erasure_authorizations_v3 a/,
     );
     expect(token).toMatch(
-      /set consumed_at = v_consumed_at\s+where a\.id = v_auth_id\s+and a\.consumed_at is null\s+and a\.expires_at > v_consumed_at/,
+      /set consumed_at = now\(\)\s+where a\.id = v_auth_id\s+and a\.consumed_at is null\s+and a\.expires_at > clock_timestamp\(\)/,
     );
+    // The journal guard recognizes the executor through the transaction timestamp.
+    const evidence = read("supabase/migrations/20261023132610_journal_evidence_integrity_v1.sql");
+    expect(bodyOf(evidence, "journal_evidence_erasure_executing_v1")).toContain("a.consumed_at = now()");
     // Only the lock acquisition and token consumption differ from the prior body.
     const previous = bodyOf(read("supabase/migrations/20261109120000_privacy_cancel_account_deletion.sql"), "erase_user_account_v3");
     const without = body
-      .replace(/\n  v_lock_org uuid;\n  v_auth_id uuid;\n  v_consumed_at timestamptz;/, "")
+      .replace(/\n  v_lock_org uuid;\n  v_auth_id uuid;/, "")
       .replace(/for v_lock_org in[\s\S]*?end loop;/, "")
       .replace(token, previous.slice(previous.indexOf("update public.privacy_erasure_authorizations_v3 a"), previous.indexOf("returning a.* into v_auth;")));
     expect(without.replace(/\n\s*\n/g, "\n")).toBe(previous.replace(/\n\s*\n/g, "\n"));
@@ -249,10 +252,13 @@ describe("20261205090000 — the engagement door closes the governance membershi
     for (const c of ["PASS isolation", "PASS Z0", "PASS Z1", "PASS Z2", "erase_user_account_v3", "locked_revoke"]) {
       expect(race).toContain(c);
     }
-    // Fresh ids per run; the cleanup removes the last owner membership too.
-    expect(race).toMatch(/X="d15c\$\{RUN\}-/);
-    expect(race).toContain("alter table public.company_memberships disable trigger protect_last_owner;");
-    expect(race).toContain("alter table public.company_memberships enable trigger protect_last_owner;");
+    // The disposable stack owns all synthetic rows, including append-only history.
+    expect(race).toContain("GOVERNANCE_RACE_DISPOSABLE");
+    expect(race).toContain("select gen_random_uuid()");
+    expect(race).toContain('X="${RUN:0:32}"');
+    expect(race).toContain("revocation audit was lost or its subject was not pseudonymised");
+    expect(race).not.toMatch(/disable trigger|delete from public\.engagement_contexts/i);
+    expect(wf).toContain("supabase stop --no-backup");
     const regression = read("supabase/tests/20261205090000_end_org_membership_closes_governance_membership_regression.sql");
     for (const c of ["FAIL R1", "FAIL R2", "FAIL N4", "FAIL S", "FAIL H paused", "FAIL N2 paused", "FAIL N3 paused", "FAIL R2 paused"]) {
       expect(regression).toContain(c);

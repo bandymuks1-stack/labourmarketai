@@ -36,7 +36,7 @@ BEGIN
   IF md5(pg_get_functiondef('public.company_memberships_protect_last_owner()'::regprocedure)) <> 'd307e648bf5f938dea4c3b016bc0c0c7' THEN
     RAISE EXCEPTION 'company_memberships_protect_last_owner is not the 20261205090000 revision; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.erase_user_account_v3(uuid,text,uuid)'::regprocedure)) <> '4dedd456fa609b391b358a94e42fd93b' THEN
+  IF md5(pg_get_functiondef('public.erase_user_account_v3(uuid,text,uuid)'::regprocedure)) <> '88869fe385aad9411d1096c91a7b0db2' THEN
     RAISE EXCEPTION 'erase_user_account_v3 is not the 20261205090000 revision; review required';
   END IF;
 END

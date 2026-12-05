@@ -838,7 +838,6 @@ declare
   v_req_status text;
   v_lock_org uuid;
   v_auth_id uuid;
-  v_consumed_at timestamptz;
 begin
   if p_request_id is null or p_token is null or p_token !~ '^[0-9a-f]{64}$' then
     return jsonb_build_object('erased', false, 'refusals', jsonb_build_array(jsonb_build_object('reason', 'authorization invalid, expired or already used')));
@@ -884,19 +883,20 @@ begin
   end loop;
 
   -- 9.1 Lock the candidate first. Both the authorization row and the earlier
-  -- locks can make us wait beyond expiry. Use one instant for check and use.
+  -- locks can make us wait beyond expiry. Check the wall clock only after
+  -- both waits. Keep now() as the transaction marker required by
+  -- journal_evidence_erasure_executing_v1 for authorized audit scrubbing.
   select a.id into v_auth_id
     from public.privacy_erasure_authorizations_v3 a
    where a.token_digest = encode(sha256(convert_to(p_token, 'UTF8')), 'hex')
      and a.request_id = p_request_id
      and a.consumed_at is null
      for update;
-  v_consumed_at := clock_timestamp();
   update public.privacy_erasure_authorizations_v3 a
-     set consumed_at = v_consumed_at
+     set consumed_at = now()
    where a.id = v_auth_id
      and a.consumed_at is null
-     and a.expires_at > v_consumed_at
+     and a.expires_at > clock_timestamp()
   returning a.* into v_auth;
   if v_auth.id is null then
     return jsonb_build_object('erased', false, 'refusals', jsonb_build_array(jsonb_build_object('reason', 'authorization invalid, expired or already used')));

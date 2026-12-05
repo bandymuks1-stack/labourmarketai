@@ -83,9 +83,10 @@ company profile). It is NOT employment:
   or SERIALIZABLE (`owner_departure_requires_read_committed`, SQLSTATE `0A000`)
   because a fixed snapshot can miss a departure committed during the wait.
   Account erasure (`erase_user_account_v3`) locks the person's organizations
-  in sorted order and then the matching unused authorization. It samples the
-  clock after both waits to check expiry and record consumption at one instant.
-  An expired authorization stays unused.
+  in sorted order and then the matching unused authorization. It checks expiry
+  against the wall clock after both waits. An expired authorization stays unused.
+  For a valid token, `consumed_at = now()` identifies the executing transaction
+  to the evidence guard until the executor records its outcome.
 - membership creates NO project assignment and ends none;
 - membership never alters the person's identity (no `profiles` /
   `profile_roles` writes);
