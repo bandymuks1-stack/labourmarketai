@@ -664,11 +664,13 @@ export async function acceptInvitationByIdAction(input: {
   /** `REVIEW_NOTICE_VERSION` only when that surface showed the review sentence. */
   reviewNotice?: string | null;
   /**
-   * A LIVE ROW ONLY (review round 20; the sign-in retry): the database
-   * refuses to revive a lapsed referral (p_allow_revival = false), under the
-   * row lock, even when the row lapsed after the app read its date.
+   * MAY THIS CALL REVIVE a lapsed referral the person registered for in time
+   * (review round 21)? Only a surface where the person accepts THAT row
+   * themselves passes true: the Network list, the chat, onboarding. Absent
+   * (the sign-in retry): the database accepts a LIVE row only and refuses a
+   * lapsed one under its row lock (`p_allow_revival` defaults to false).
    */
-  liveOnly?: boolean;
+  allowRevival?: boolean;
 }): Promise<SimpleInvitationResult> {
   const supabase = await createClient();
   const {
@@ -679,13 +681,13 @@ export async function acceptInvitationByIdAction(input: {
   // v1 by-id function while v2 is not applied.
   let { data, error } = await asAny(supabase).rpc(
     "accept_invitation_by_id_v2",
-    input.liveOnly
-      ? { p_invitation_id: input.invitationId, p_allow_revival: false }
+    input.allowRevival === true
+      ? { p_invitation_id: input.invitationId, p_allow_revival: true }
       : { p_invitation_id: input.invitationId },
   );
-  if (error && input.liveOnly && isMissingV2(error)) {
-    // Before 20261204070000 the door has no p_allow_revival and never
-    // revives a lapsed row: the id alone is the same live-only acceptance.
+  if (error && input.allowRevival === true && isMissingV2(error)) {
+    // Before 20261204070000 the door has no p_allow_revival (and nothing to
+    // revive): the id alone is the same acceptance.
     ({ data, error } = await asAny(supabase).rpc("accept_invitation_by_id_v2", {
       p_invitation_id: input.invitationId,
     }));

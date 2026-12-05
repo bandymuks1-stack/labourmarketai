@@ -53,6 +53,7 @@ import { EndedEngagementNotice } from "./ended-engagement-notice";
 import { parseEndedEngagementId } from "@/lib/engagements/engagements-result-contract";
 import { RequestsSection } from "./requests-section";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { focusedIncomingInvitationId } from "@/lib/planning/planning-model";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { NEW_ORGANIZATION_HREF } from "@/lib/navigation/work-areas";
 
@@ -109,11 +110,14 @@ export default async function NetworkPage({
     email_verify?: string;
     view?: string;
     sentInvitation?: string | string[];
+    /** The incoming invitation a calendar item points at (review round 21):
+     *  compared with the listed ids only, never rendered. */
+    invitation?: string | string[];
   }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { q, type, org, project, relationship, invite, wf, instance, engagement, req, reqStatus, reqType, rev, dec, area, email_verify, view, sentInvitation } =
+  const { q, type, org, project, relationship, invite, wf, instance, engagement, req, reqStatus, reqType, rev, dec, area, email_verify, view, sentInvitation, invitation } =
     await searchParams;
   // The invitation door, for the two empty states below. The search text is
   // kept so the reader lands back on the same screen with the panel open.
@@ -240,6 +244,12 @@ export default async function NetworkPage({
 
   if (!openArea && view === "pending-invitations") {
     const incoming = await listInvitationsForMe();
+    // A calendar item named an invitation that is no longer on this list
+    // (answered, withdrawn or past its window): one short note, never a list
+    // that silently lacks it (review round 21).
+    const focusedId = focusedIncomingInvitationId(invitation);
+    const focusedGone =
+      focusedId !== null && incoming.status === "ok" && !incoming.items.some((i) => i.id === focusedId);
     // The same mailbox proof as the bell gates both sources together.
     const roster = incoming.status === "ok"
       ? await resolveWorkerInvitations(locale, await listMyPendingWorkerInvitations())
@@ -247,6 +257,11 @@ export default async function NetworkPage({
     return (
       <div className="flex flex-col gap-4" data-testid="network-pending-invitations">
         <PageTitle>{t("incoming.title")}</PageTitle>
+        {focusedGone && (
+          <p role="status" className="text-sm text-text-secondary" data-testid="network-invitation-gone">
+            {t("incoming.notices.not_found")}
+          </p>
+        )}
         {incoming.status === "email_unverified" ? (
           <VerifyEmailPrompt
             locale={locale}

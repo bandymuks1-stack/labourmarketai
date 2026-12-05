@@ -1183,9 +1183,19 @@ export function projectIncomingInvitationItem(
 }
 
 /** One incoming invitation's row on the incoming list (its anchor id is
- *  `incoming-invitation-<id>`, IncomingInvitationList). */
+ *  `incoming-invitation-<id>`, IncomingInvitationList). The id travels in the
+ *  QUERY too (`invitation=<id>`, review round 21), which the server reads: an
+ *  invitation no longer on the list (answered, withdrawn, lapsed past its
+ *  window) gets one short note instead of a list that silently lacks it. */
 export function incomingInvitationHref(invitationId: string): string {
-  return `/dashboard/network?view=pending-invitations#incoming-invitation-${encodeURIComponent(invitationId)}`;
+  const id = encodeURIComponent(invitationId);
+  return `/dashboard/network?view=pending-invitations&invitation=${id}#incoming-invitation-${id}`;
+}
+
+/** The `invitation` query value of the incoming list, or null when absent or
+ *  not one id (an array, empty). Only compared with listed ids, never shown. */
+export function focusedIncomingInvitationId(value: string | string[] | undefined): string | null {
+  return typeof value === "string" && value.length > 0 && value.length <= 64 ? value : null;
 }
 
 /**

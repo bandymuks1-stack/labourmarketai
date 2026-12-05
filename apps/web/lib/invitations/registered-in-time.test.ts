@@ -338,7 +338,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(MIGRATION).toMatch(/revoke all on function public\.accept_invitation_revival_v1\(uuid\) from public, anon, authenticated;/);
     expect(MIGRATION).not.toMatch(/grant execute on function public\.accept_invitation_revival_v1/);
     // The e-mail boundary checks stay ahead of the revival in the by-id door.
-    expect(accept).toMatch(/if coalesce\(p_allow_revival, true\) then\s+v_revived := public\.accept_invitation_revival_v1\(p_invitation_id\);\s+if v_revived is not null then\s+return v_revived;\s+end if;\s+end if;/);
+    expect(accept).toMatch(/if coalesce\(p_allow_revival, false\) then\s+v_revived := public\.accept_invitation_revival_v1\(p_invitation_id\);\s+if v_revived is not null then\s+return v_revived;\s+end if;\s+end if;/);
     expect(accept.indexOf("'email_unverified'")).toBeLessThan(accept.indexOf("accept_invitation_revival_v1"));
     expect(accept.indexOf("'not_found'")).toBeLessThan(accept.indexOf("accept_invitation_revival_v1"));
     expect(accept).toMatch(/return public\.accept_invitation_apply_v2\(p_invitation_id, uid\);/);
@@ -1076,7 +1076,7 @@ describe("review round 19", () => {
     const resolver = read("lib/onboarding/invited-worker-context.ts");
     expect(resolver).toMatch(/await linkAnsweredBySamePartner\(\{[\s\S]*?\}\)\s*\)\s*\{\s*return NO_INVITATION;/);
     // Unknown counts as answered.
-    expect(resolver).toMatch(/return \(await readSameSourceAnswer\(link\.invitationId\)\) !== false;/);
+    expect(resolver).toMatch(/const answer = await readSameSourceAnswer\(link\.invitationId\);\s+[\s\S]{0,200}?if \(answer === "function_missing"\) return false;\s+return answer !== false;/);
   });
 
   it("a revived row is told apart by the server's dates, never the browser clock", () => {
@@ -1131,15 +1131,15 @@ describe("review round 20", () => {
     return MIGRATION.slice(start, MIGRATION.indexOf("$function$;", start) + 11);
   };
 
-  it("the by-id door takes p_allow_revival (default true); false never runs the revival step", () => {
+  it("the by-id door takes p_allow_revival (default false); only true runs the revival step", () => {
     expect(MIGRATION).toMatch(
-      /create or replace function public\.accept_invitation_by_id_v2\(\s+p_invitation_id uuid,\s+p_allow_revival boolean default true\)/,
+      /create or replace function public\.accept_invitation_by_id_v2\(\s+p_invitation_id uuid,\s+p_allow_revival boolean default false\)/,
     );
     const door = fnOf("accept_invitation_by_id_v2");
     // The revival step runs ONLY under the flag; the live core (row lock,
     // 'expired' for a lapsed row) answers otherwise.
     const revival = door.indexOf("v_revived := public.accept_invitation_revival_v1(p_invitation_id);");
-    expect(door.lastIndexOf("if coalesce(p_allow_revival, true) then", revival)).toBeGreaterThan(-1);
+    expect(door.lastIndexOf("if coalesce(p_allow_revival, false) then", revival)).toBeGreaterThan(-1);
     expect(door.match(/accept_invitation_revival_v1/g)).toHaveLength(1);
     // The one-argument door is dropped only after its md5 guard and a
     // dependency guard; the new one keeps its production ACL exactly.
@@ -1162,13 +1162,17 @@ describe("review round 20", () => {
     );
   });
 
-  it("the sign-in retry asks the database for a live row only; other callers keep the one-argument call", () => {
+  it("the by-id door is safe by default: a one-argument call never revives (review round 21)", () => {
+    const door = fnOf("accept_invitation_by_id_v2");
+    expect(door).toContain("p_allow_revival boolean default false)");
+    expect(door).toMatch(/if coalesce\(p_allow_revival, false\) then\s+v_revived := public\.accept_invitation_revival_v1\(p_invitation_id\);/);
+    expect(door).not.toMatch(/default true/);
     const actions = read("lib/invitations/actions.ts");
     expect(actions).toMatch(
-      /input\.liveOnly\s+\? \{ p_invitation_id: input\.invitationId, p_allow_revival: false \}\s+: \{ p_invitation_id: input\.invitationId \}/,
+      /input\.allowRevival === true\s+\? \{ p_invitation_id: input\.invitationId, p_allow_revival: true \}\s+: \{ p_invitation_id: input\.invitationId \}/,
     );
     const ctx = read("lib/onboarding/invited-worker-context.ts");
-    expect(ctx).toMatch(/liveOnly: opts\.surface === "login",/);
+    expect(ctx).toMatch(/allowRevival: opts\.surface === "onboarding",/);
   });
 
   it("the duplicate-partner read and the token door use the SAME e-mail rule", () => {

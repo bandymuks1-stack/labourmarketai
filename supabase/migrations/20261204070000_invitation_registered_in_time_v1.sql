@@ -128,13 +128,19 @@
 --   * list_my_referral_context_v1(...): the 20261201090000 body with the same
 --     widening in its 'pending' branch only.
 --   * accept_invitation_by_id_v2(uuid) -> accept_invitation_by_id_v2(uuid,
---     p_allow_revival boolean default true) (review round 20): the SAME door
---     with one parameter. The one-argument call keeps its meaning (every
---     existing caller); p_allow_revival = false asks for a LIVE row only - the
---     sign-in retry passes it, so a row that lapses between the app's date
---     check and the call is never revived there: the revival step is not
---     run, and the shared core refuses the lapsed row under its own row lock
---     ('expired'). A new argument list cannot be CREATE OR REPLACEd, so the
+--     p_allow_revival boolean default false) (review rounds 20 and 21): the
+--     SAME door with one parameter. SAFE BY DEFAULT (review round 21): the
+--     one-argument call - every caller of the app deployed before this
+--     migration, and the new app's sign-in retry - accepts a LIVE row only,
+--     exactly as before: the revival step is not run, and the shared core
+--     refuses a lapsed row under its own row lock ('expired'), however
+--     recently the caller saw it live. Only an explicit p_allow_revival =
+--     true revives - the new app passes it from the surfaces where the
+--     person accepts that row themselves (the Network list's Accept, the
+--     chat's accept, and onboarding of a not-yet-onboarded account). So
+--     either deploy order is safe: an old app on the new database never
+--     revives silently, and a new app on the old database falls back to the
+--     one-argument call (which never revives there). A new argument list cannot be CREATE OR REPLACEd, so the
 --     one-argument function is dropped (after its md5 guard and a dependency
 --     guard) and re-created with the parameter, its production grants
 --     restored exactly (EXECUTE: owner and authenticated only). The rollback
@@ -735,7 +741,7 @@ drop function if exists public.accept_invitation_by_id_v2(uuid);
 
 create or replace function public.accept_invitation_by_id_v2(
   p_invitation_id uuid,
-  p_allow_revival boolean default true)
+  p_allow_revival boolean default false)
  returns jsonb
  language plpgsql
  security definer
@@ -805,10 +811,12 @@ begin
   -- verified addressee registered for in time is accepted by the shared
   -- revival step (the same one the token door uses). Null: not that case,
   -- the shared core answers, unchanged.
-  -- LIVE ONLY (p_allow_revival = false; review round 20): the revival step
-  -- is not run. The shared core locks the row and refuses it when it has
-  -- lapsed by now ('expired'), however recently the caller saw it live.
-  if coalesce(p_allow_revival, true) then
+  -- LIVE ONLY unless the caller asks (p_allow_revival defaults to false;
+  -- review rounds 20 and 21): the revival step is not run. The shared core
+  -- locks the row and refuses it when it has lapsed by now ('expired'),
+  -- however recently the caller saw it live. A one-argument call (an app
+  -- deployed before this migration, the sign-in retry) never revives.
+  if coalesce(p_allow_revival, false) then
     v_revived := public.accept_invitation_revival_v1(p_invitation_id);
     if v_revived is not null then
       return v_revived;

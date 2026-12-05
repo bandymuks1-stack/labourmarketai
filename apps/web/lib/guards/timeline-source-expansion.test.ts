@@ -12,6 +12,7 @@ import {
   itemsForDay,
   projectFinanceItem,
   projectIncomingInvitationItem,
+  focusedIncomingInvitationId,
   projectSentInvitationItem,
   type FinancePlanningInput,
   type IncomingInvitationPlanningInput,
@@ -97,7 +98,7 @@ describe("source integrity — real records, real links, honest degradation", ()
       "/dashboard/network",
     );
     expect(projectIncomingInvitationItem(incomingInvitation).href).toBe(
-      `/dashboard/network?view=pending-invitations#incoming-invitation-${incomingInvitation.id}`,
+      `/dashboard/network?view=pending-invitations&invitation=${incomingInvitation.id}#incoming-invitation-${incomingInvitation.id}`,
     );
   });
 
@@ -358,13 +359,30 @@ describe("invitation status/date semantics", () => {
       acceptUntil: "2026-09-29T09:00:00Z",
     });
     expect(revived.href).toBe(
-      `/dashboard/network?view=pending-invitations#incoming-invitation-${incomingInvitation.id}`,
+      `/dashboard/network?view=pending-invitations&invitation=${incomingInvitation.id}#incoming-invitation-${incomingInvitation.id}`,
     );
     const list = readFileSync(
       join(ROOT, "components", "app", "invitation-list.tsx"),
       "utf8",
     );
     expect(list).toContain("id={`incoming-invitation-${row.id}`}");
+  });
+
+  it("an invitation the list no longer holds gets one short server-rendered note (review round 21)", () => {
+    expect(focusedIncomingInvitationId("abc")).toBe("abc");
+    expect(focusedIncomingInvitationId(undefined)).toBeNull();
+    expect(focusedIncomingInvitationId("")).toBeNull();
+    expect(focusedIncomingInvitationId(["a", "b"])).toBeNull();
+    expect(focusedIncomingInvitationId("x".repeat(65))).toBeNull();
+    const page = readFileSync(
+      join(ROOT, "app", "[locale]", "dashboard", "network", "page.tsx"),
+      "utf8",
+    );
+    expect(page).toMatch(
+      /const focusedGone =\s+focusedId !== null && incoming\.status === "ok" && !incoming\.items\.some\(\(i\) => i\.id === focusedId\);/,
+    );
+    // The existing localized "not found" notice of the same list: no new key.
+    expect(page).toMatch(/\{focusedGone && \([\s\S]{0,200}?\{t\("incoming\.notices\.not_found"\)\}/);
   });
 });
 

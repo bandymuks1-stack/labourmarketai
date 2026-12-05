@@ -258,6 +258,8 @@ export function IncomingInvitationList({
       const r = await acceptInvitationByIdAction({
         invitationId: id,
         locale,
+        // The person accepts THIS row here: a revived referral may be accepted.
+        allowRevival: true,
         noticeSurface: "network",
         // Only when this row showed the review sentence (rendered below).
         reviewNotice: rowShowsReviewNotice(row) ? REVIEW_NOTICE_VERSION : null,

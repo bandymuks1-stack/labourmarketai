@@ -139,7 +139,9 @@ export async function resolveInvitedWorkerContext(
  * (the role question is shown; A's context, if any, is read as for anyone).
  * Asked for THIS link's id (`invitation_same_source_accepted_v1`). UNKNOWN
  * counts as answered: no id (the caller is not the link's addressee, or the
- * read failed) or no database answer settles nothing. The caller's OWN
+ * read failed) or no database answer settles nothing. A database without the
+ * read (before migration 20261204070000, PGRST202 / 42883) is not unknown:
+ * it has no same-partner rule anywhere, so the link is NOT answered there. The caller's OWN
  * accepted link is never "another" referral. Shared by the onboarding page
  * and `completeOnboarding` (through `resolveInvitedWorkerContext`).
  */
@@ -151,7 +153,11 @@ export async function linkAnsweredBySamePartner(link: {
 }): Promise<boolean> {
   if (link.myDecision === "accepted") return false;
   if (link.invitationType !== "join_platform" || !link.externalSourceSlug) return false;
-  return (await readSameSourceAnswer(link.invitationId)) !== false;
+  const answer = await readSameSourceAnswer(link.invitationId);
+  // Before the migration (review round 21) the doors have no same-partner
+  // rule: a live partner link is not answered, exactly as before.
+  if (answer === "function_missing") return false;
+  return answer !== false;
 }
 
 const NO_INVITATION: InvitedWorkerContext = {
@@ -346,11 +352,12 @@ export async function acceptInvitedInvitation(
           invitationId: invited.addressedInvitationId as string,
           locale: opts.locale,
           noticeSurface: opts.surface === "onboarding" ? "onboarding" : "network",
-          // A SIGN-IN ACCEPTS A LIVE ROW ONLY (review round 20): the app's
-          // date check above can be overtaken by the clock before the call,
-          // so the database is asked to refuse a revival itself
-          // (accept_invitation_by_id_v2 p_allow_revival = false).
-          liveOnly: opts.surface === "login",
+          // ONLY ONBOARDING MAY REVIVE (review rounds 20 and 21): the person
+          // finishing onboarding accepts the row they were settled from. A
+          // sign-in accepts a LIVE row only - the app's date check above can
+          // be overtaken by the clock, so the database refuses a revival
+          // itself (accept_invitation_by_id_v2 without p_allow_revival).
+          allowRevival: opts.surface === "onboarding",
         });
     if (res.status !== "ok") {
       result = { kind: "failed", reason: reasonCode(res.status) };

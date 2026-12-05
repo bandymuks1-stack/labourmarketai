@@ -151,7 +151,7 @@ describe("onboarding finish — no token (mail opened elsewhere, plain signup)",
     expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: "inv-1", invitationType: "join_platform" });
     const r = await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" });
     expect(r.kind).toBe("accepted");
-    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "inv-1", noticeSurface: "onboarding", liveOnly: false }));
+    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "inv-1", noticeSurface: "onboarding", allowRevival: true }));
   });
 
   it("an unproven mailbox finds nothing and accepts nothing (the verified-email boundary is unchanged)", async () => {
@@ -189,8 +189,9 @@ describe("retry at the next sign-in (onboarded person) — review M1", () => {
     const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT_AFTER);
     expect(r.kind).toBe("accepted");
     expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "inv-9", noticeSurface: "network" }));
-    // A LIVE row only (review round 20): the database refuses a revival itself.
-    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ liveOnly: true }));
+    // A LIVE row only (review rounds 20 and 21): the sign-in never asks for a
+    // revival, so the database's default refuses one itself.
+    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ allowRevival: false }));
   });
 
   it("a row that lapses between the app's date check and the call is not accepted at sign-in (review round 20)", async () => {
@@ -199,7 +200,7 @@ describe("retry at the next sign-in (onboarded person) — review M1", () => {
     acceptById.mockResolvedValue({ status: "ok", outcome: "expired" });
     const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT_AFTER);
     expect(r).toEqual({ kind: "failed", reason: "expired" });
-    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "inv-9", liveOnly: true }));
+    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "inv-9", allowRevival: false }));
   });
 
   it("a person-to-person join_platform invite (no partner source) is NOT accepted at sign-in", async () => {
@@ -699,6 +700,17 @@ describe("review round 19: a second referral from a partner already answered", (
     expect(await resolveInvitedWorkerContext(NEXT)).toMatchObject({ inviteToken: null, workerImplied: false });
   });
 
+  it("before the migration (the read is missing, review round 21) a live partner link is NOT answered: the old behaviour", async () => {
+    partnerPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "ref-b", invitationType: "join_platform", externalSourceSlug: "nonstop" });
+    sameSource.mockResolvedValue("function_missing");
+    acceptByToken.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    const invited = await resolveInvitedWorkerContext(NEXT);
+    expect(invited).toMatchObject({ inviteToken: TOKEN, workerImplied: true });
+    expect(await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" })).toMatchObject({ kind: "accepted" });
+    expect(acceptByToken).toHaveBeenCalledWith(expect.objectContaining({ token: TOKEN }));
+  });
+
   it("UNKNOWN counts as answered: the link's id unread (no addressee answer)", async () => {
     partnerPreview();
     record.mockResolvedValue(null);
@@ -740,5 +752,9 @@ describe("review round 19: a second referral from a partner already answered", (
     expect(await linkAnsweredBySamePartner(base)).toBe(false);
     sameSource.mockResolvedValue(null);
     expect(await linkAnsweredBySamePartner(base)).toBe(true);
+    // Review round 21: a missing read (database before the migration) is not
+    // an unknown answer - there is no same-partner rule there.
+    sameSource.mockResolvedValue("function_missing");
+    expect(await linkAnsweredBySamePartner(base)).toBe(false);
   });
 });

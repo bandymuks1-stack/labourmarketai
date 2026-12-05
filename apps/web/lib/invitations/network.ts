@@ -295,18 +295,26 @@ export async function readSameSourceAccepted(invitationId: string): Promise<bool
 
 /**
  * The SAME answer, keeping UNKNOWN apart (review round 19): true / false as
- * the database said, null when it did not answer (no id, an error, the
- * database before the migration). Onboarding treats null like true: a
- * referral it cannot prove unanswered settles nothing.
+ * the database said, null when it did not answer (no id, an error).
+ * Onboarding treats null like true: a referral it cannot prove unanswered
+ * settles nothing. "function_missing" (review round 21): the database runs
+ * BEFORE migration 20261204070000 (PostgREST PGRST202 / Postgres 42883) - no
+ * door there has the same-partner rule, so the old behaviour stands and
+ * onboarding does not treat the link as answered.
  */
-export async function readSameSourceAnswer(invitationId: string | null): Promise<boolean | null> {
+export type SameSourceAnswer = boolean | null | "function_missing";
+
+export async function readSameSourceAnswer(invitationId: string | null): Promise<SameSourceAnswer> {
   if (!invitationId) return null;
   try {
     const supabase = await createClient();
     const { data, error } = await asAny(supabase).rpc("invitation_same_source_accepted_v1", {
       p_invitation_id: invitationId,
     });
-    return !error && typeof data === "boolean" ? data : null;
+    if (error) {
+      return error.code === "PGRST202" || error.code === "42883" ? "function_missing" : null;
+    }
+    return typeof data === "boolean" ? data : null;
   } catch {
     return null;
   }
