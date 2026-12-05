@@ -56,7 +56,7 @@ describe("onboarding wiring", () => {
   const complete = actions.slice(actions.indexOf("export async function completeOnboarding"));
 
   it("looks the invitation up ONLY when no live token came in ?next= (a lapsed one resolves only itself)", () => {
-    expect(page).toMatch(/if \(!inviteToken\) \{[\s\S]{0,200}const invited = await resolveInvitedWorkerContext\(safeNext\);/);
+    expect(page).toMatch(/if \(!inviteToken\) \{[\s\S]{0,200}const invited = await resolveInvitedWorkerContext\(safeNext, tokenReads\);/);
   });
 
   it("the wizard never accepts an addressed invitation itself — the server does", () => {

@@ -582,6 +582,20 @@ export function nextFocusesInvitation(next: string | null | undefined): boolean 
  * oversized value) or when the path names MORE THAN ONE id (query and anchor
  * disagree, a repeated key): an ambiguous focus settles nothing. Pure.
  */
+/**
+ * WHERE THE SHELL SENDS A PERSON WITH UNFINISHED ONBOARDING (review round 28).
+ * A focused invitation link (`/dashboard/network?view=pending-invitations&
+ * invitation=<id>`) opened before onboarding is finished keeps that address as
+ * onboarding's `next`, so the focused-invitation resolver (review round 26)
+ * settles only THAT row. Any other address keeps the bare `/onboarding` it
+ * always had. `requested` must already be sanitised (`getSafeReturnPath`).
+ */
+export function onboardingPathFromDashboard(locale: string, requested: string | null | undefined): string {
+  const bare = `/${locale}/onboarding`;
+  if (!requested || !nextFocusesInvitation(requested)) return bare;
+  return `${bare}?next=${encodeURIComponent(requested)}`;
+}
+
 export function focusedInvitationIdFromNext(next: string | null | undefined): string | null {
   if (!next) return null;
   const raw = next.trim();
@@ -729,7 +743,9 @@ export const INCOMING_INVITATIONS_LIMIT = 50;
  *   - found: it is shown first, with the rest of the list;
  *   - the database says it is not the caller's (answered, withdrawn, past its
  *     window): `gone`, the one short note;
- *   - no answer (an error, an older database): neither shown nor called gone.
+ *   - no answer (an error, an older database): neither shown nor called gone,
+ *     but `unread` (review round 28): the page says the read failed and to try
+ *     again, never a silent list of the other rows (decision 0022).
  * A LISTED focused row is moved to the TOP too (review round 26): a sign-in
  * redirect keeps the query id but drops the `#incoming-invitation-<id>`
  * fragment, so the row the person opened must not depend on the anchor to be
@@ -739,17 +755,17 @@ export async function resolveFocusedIncomingInvitation<T extends { id: string }>
   focusedId: string | null,
   items: readonly T[],
   readById: (id: string) => Promise<{ status: "ok"; item: T | null } | { status: "unknown" }>,
-): Promise<{ items: T[]; gone: boolean }> {
-  if (focusedId === null) return { items: [...items], gone: false };
+): Promise<{ items: T[]; gone: boolean; unread: boolean }> {
+  if (focusedId === null) return { items: [...items], gone: false, unread: false };
   const listedAt = items.findIndex((i) => i.id === focusedId);
   if (listedAt >= 0) {
-    return { items: [items[listedAt], ...items.filter((_, k) => k !== listedAt)], gone: false };
+    return { items: [items[listedAt], ...items.filter((_, k) => k !== listedAt)], gone: false, unread: false };
   }
-  if (items.length < INCOMING_INVITATIONS_LIMIT) return { items: [...items], gone: true };
+  if (items.length < INCOMING_INVITATIONS_LIMIT) return { items: [...items], gone: true, unread: false };
   const one = await readById(focusedId);
-  if (one.status !== "ok") return { items: [...items], gone: false };
-  if (one.item && one.item.id === focusedId) return { items: [one.item, ...items], gone: false };
-  return { items: [...items], gone: true };
+  if (one.status !== "ok") return { items: [...items], gone: false, unread: true };
+  if (one.item && one.item.id === focusedId) return { items: [one.item, ...items], gone: false, unread: false };
+  return { items: [...items], gone: true, unread: false };
 }
 
 export function pickAddressedJoinPlatform<

@@ -240,6 +240,7 @@ export function IncomingInvitationList({
   locale,
   focusedId = null,
   focusedGone = false,
+  focusedUnread = false,
 }: {
   items: IncomingInvitationRow[];
   locale: string;
@@ -247,6 +248,9 @@ export function IncomingInvitationList({
   focusedId?: string | null;
   /** The server no longer lists that invitation (review round 21). */
   focusedGone?: boolean;
+  /** The list was full and that invitation's own read did not answer
+   *  (review round 28): the read-failed note, never silence. */
+  focusedUnread?: boolean;
 }) {
   const t = useTranslations("network.incoming");
   const tTypes = useTranslations("network.invite.types");
@@ -308,13 +312,19 @@ export function IncomingInvitationList({
   }
 
   const goneNote = focusedInvitationGoneNoteShown(focusedGone, focusedId, answeredIds);
-  if (items.length === 0 && !notice && !goneNote) return null;
+  const unreadNote = focusedUnread && Boolean(focusedId) && !goneNote;
+  if (items.length === 0 && !notice && !goneNote && !unreadNote) return null;
 
   return (
     <div className="flex flex-col gap-2">
       {goneNote && (
         <p role="status" className="text-sm text-text-secondary" data-testid="network-invitation-gone">
           {t("notices.not_found")}
+        </p>
+      )}
+      {unreadNote && (
+        <p role="status" className="text-sm text-text-secondary" data-testid="network-invitation-unread">
+          {t("notices.error")}
         </p>
       )}
       {notice && (

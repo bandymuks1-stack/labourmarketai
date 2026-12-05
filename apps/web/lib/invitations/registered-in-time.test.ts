@@ -214,7 +214,7 @@ describe("a lapsed link is not tried", () => {
     expect(page).toMatch(
       /myDecision !== "accepted" && preview\.kind === "ok" && tokenInvitationLapsed\(preview\.preview\)\) \{\s*inviteToken = null;\s*tokenLapsed = true;/,
     );
-    expect(page).toMatch(/resolveInvitedWorkerContext\(safeNext\)/);
+    expect(page).toMatch(/resolveInvitedWorkerContext\(safeNext, tokenReads\)/);
     // The wizard never tries the lapsed token itself.
     expect(page).toMatch(/invitationToken=\{inviteToken\}/);
   });
@@ -1204,7 +1204,7 @@ describe("review round 17", () => {
     // resolver decides it (resolveInvitedWorkerContext answers NO_INVITATION
     // for a declined link: workerImplied false).
     expect(page).toMatch(/impliedWorker =\s+inviteToken !== null &&/);
-    expect(page).toMatch(/if \(!inviteToken\) \{[\s\S]*?const invited = await resolveInvitedWorkerContext\(safeNext\);\s*impliedWorker = invited\.workerImplied;/);
+    expect(page).toMatch(/if \(!inviteToken\) \{[\s\S]*?const invited = await resolveInvitedWorkerContext\(safeNext, tokenReads\);\s*impliedWorker = invited\.workerImplied;/);
     expect(page).toMatch(/skipRoleStep=\{impliedWorker\}/);
     const resolver = read("lib/onboarding/invited-worker-context.ts");
     expect(resolver).toMatch(/if \(myDecision === "declined"\) return NO_INVITATION;/);

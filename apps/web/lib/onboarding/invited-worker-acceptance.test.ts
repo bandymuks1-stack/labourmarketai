@@ -829,3 +829,53 @@ describe("review round 26: onboarding toward a focused invitation uses ONLY that
     expect((await resolveInvitedWorkerContext(FOCUS_A)).addressedInvitationId).toBeNull();
   });
 });
+
+describe("review round 28: the onboarding page opens the link ONCE", () => {
+  it("reads handed over for the same token are reused: no second public preview (no second open_count)", async () => {
+    partnerPreview();
+    const reads = {
+      token: TOKEN,
+      preview: {
+        kind: "ok" as const,
+        preview: {
+          invitationType: "join_platform",
+          status: "pending",
+          organizationName: null,
+          projectTitle: null,
+          inviterName: null,
+          relationshipSlug: null,
+          campaignLabel: null,
+          externalSourceSlug: "nonstop",
+          locale: null,
+          expiresAt: "2099-01-01T00:00:00Z",
+        },
+      },
+      record: { decision: null, invitationId: "ref-b", invitationType: "join_platform", externalSourceSlug: "nonstop" },
+    };
+    sameSource.mockResolvedValue(true);
+    const invited = await resolveInvitedWorkerContext(NEXT, reads as never);
+    // The duplicate partner link: the same answer as with fresh reads ...
+    expect(invited).toMatchObject({ inviteToken: null, workerImplied: false });
+    expect(sameSource).toHaveBeenCalledWith("ref-b");
+    // ... without opening the link again.
+    expect(preview).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it("reads made for ANOTHER token are never reused", async () => {
+    partnerPreview();
+    const reads = { token: "other-token", preview: { kind: "not_found" as const }, record: null };
+    const invited = await resolveInvitedWorkerContext(NEXT, reads as never);
+    expect(preview).toHaveBeenCalledTimes(1);
+    expect(invited).toMatchObject({ inviteToken: TOKEN, workerImplied: true });
+  });
+
+  it("the onboarding page hands its own reads to the resolver", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const page = readFileSync(join(__dirname, "..", "..", "app", "[locale]", "onboarding", "page.tsx"), "utf8");
+    expect(page.match(/readPublicInvitationPreview\(/g)).toHaveLength(1);
+    expect(page).toMatch(/tokenReads = \{ token: inviteToken, preview, record \};/);
+    expect(page).toMatch(/resolveInvitedWorkerContext\(safeNext, tokenReads\)/);
+  });
+});

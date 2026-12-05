@@ -21,7 +21,11 @@ import {
   invitationJoinsExistingOrganization,
   tokenInvitationLapsed,
 } from "@/lib/invitations/model";
-import { linkAnsweredBySamePartner, resolveInvitedWorkerContext } from "@/lib/onboarding/invited-worker-context";
+import {
+  linkAnsweredBySamePartner,
+  resolveInvitedWorkerContext,
+  type InviteTokenReads,
+} from "@/lib/onboarding/invited-worker-context";
 import { readMyInvitationRecord } from "@/lib/invitations/my-decision";
 import { readDeclaredOnboardingProfessions } from "@/lib/invitations/my-referral-context";
 import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
@@ -80,11 +84,15 @@ export default async function OnboardingPage({
   // a staff invitation of a named organization shows the review sentence right
   // above that button (owner decision 1).
   let invitationReviewNotice: string | null = null;
+  // The link's reads, made ONCE per request (review round 28): the public
+  // preview counts the link as opened, so the resolver below reuses them.
+  let tokenReads: InviteTokenReads | undefined;
   if (inviteToken) {
     const [preview, record] = await Promise.all([
       readPublicInvitationPreview(inviteToken, { emitOpened: false }),
       readMyInvitationRecord(inviteToken),
     ]);
+    tokenReads = { token: inviteToken, preview, record };
     const myDecision = record?.decision ?? null;
     tradesInvitationId = record?.invitationId ?? null;
     // A LINK THE PERSON DECLINED (review round 17): the page takes the SAME
@@ -166,7 +174,7 @@ export default async function OnboardingPage({
   if (!inviteToken) {
     // The role question is skipped from the same server decision that
     // completeOnboarding enforces (and that accepts the invitation there).
-    const invited = await resolveInvitedWorkerContext(safeNext);
+    const invited = await resolveInvitedWorkerContext(safeNext, tokenReads);
     impliedWorker = invited.workerImplied;
     addressedInvitationId = invited.addressedInvitationId;
     if (!tokenLapsed) tradesInvitationId = addressedInvitationId;

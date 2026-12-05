@@ -23,7 +23,8 @@ vi.mock("@/lib/telemetry/server-funnel", () => ({ emitServerFunnelEvent: vi.fn()
 
 const { acceptInvitationByIdAction, acceptInvitationAction } = await import("./actions");
 const { readSameSourceAnswer, listInvitationsForMe, readIncomingInvitationById } = await import("./network");
-const { resolveFocusedIncomingInvitation, INCOMING_INVITATIONS_LIMIT, acceptOutcomeOf } = await import("./model");
+const { resolveFocusedIncomingInvitation, INCOMING_INVITATIONS_LIMIT, acceptOutcomeOf, onboardingPathFromDashboard } =
+  await import("./model");
 const { readReferralFeed, readMyReferralByInvitation, REFERRAL_FEED_PAGE } = await import("./my-referral-context");
 
 beforeEach(() => rpc.mockReset());
@@ -205,6 +206,31 @@ describe("list_invitations_for_me_v1 — revived rows only when asked (review ro
   });
 });
 
+describe("unfinished onboarding keeps a focused invitation (review round 28)", () => {
+  const A = "11111111-2222-3333-4444-555555555555";
+  it("a focused invitation address rides as onboarding's next", () => {
+    const focused = `/en/dashboard/network?view=pending-invitations&invitation=${A}`;
+    expect(onboardingPathFromDashboard("en", focused)).toBe(`/en/onboarding?next=${encodeURIComponent(focused)}`);
+  });
+
+  it("any other address, or none, keeps the bare onboarding", () => {
+    expect(onboardingPathFromDashboard("en", "/en/dashboard")).toBe("/en/onboarding");
+    expect(onboardingPathFromDashboard("en", "/en/dashboard/journal?x=1")).toBe("/en/onboarding");
+    expect(onboardingPathFromDashboard("lt", null)).toBe("/lt/onboarding");
+  });
+
+  it("the shell and the middleware carry the sanitised address", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const layout = readFileSync(join(__dirname, "..", "..", "app", "[locale]", "dashboard", "layout.tsx"), "utf8");
+    expect(layout).toMatch(
+      /redirect\(onboardingPathFromDashboard\(locale, requested \? getSafeReturnPath\(requested, locale\) : null\)\)/,
+    );
+    const mw = readFileSync(join(__dirname, "..", "..", "middleware.ts"), "utf8");
+    expect(mw).toMatch(/headers\.set\(\s*DASHBOARD_RETURN_HEADER,\s*getSafeReturnPath\(/);
+  });
+});
+
 describe("the focused invitation past the 50-row cap (review round 22)", () => {
   const many = (n: number) => Array.from({ length: n }, (_, k) => ({ id: `row-${k}` }));
 
@@ -224,7 +250,7 @@ describe("the focused invitation past the 50-row cap (review round 22)", () => {
   it("not listed on a list below the cap: gone, nothing read", async () => {
     const readById = vi.fn();
     const r = await resolveFocusedIncomingInvitation("x", many(3), readById);
-    expect(r).toEqual({ items: many(3), gone: true });
+    expect(r).toEqual({ items: many(3), gone: true, unread: false });
     expect(readById).not.toHaveBeenCalled();
   });
 
@@ -246,17 +272,33 @@ describe("the focused invitation past the 50-row cap (review round 22)", () => {
     expect(r.gone).toBe(true);
   });
 
-  it("a FULL list and no answer: neither shown nor called gone", async () => {
+  it("a FULL list and no answer: neither shown nor called gone, but unread (review round 28)", async () => {
     const r = await resolveFocusedIncomingInvitation(
       "x",
       many(INCOMING_INVITATIONS_LIMIT),
       async () => ({ status: "unknown" }),
     );
-    expect(r).toEqual({ items: many(INCOMING_INVITATIONS_LIMIT), gone: false });
+    expect(r).toEqual({ items: many(INCOMING_INVITATIONS_LIMIT), gone: false, unread: true });
   });
 
   it("no focused id: the list as it is", async () => {
-    expect(await resolveFocusedIncomingInvitation(null, many(2), vi.fn())).toEqual({ items: many(2), gone: false });
+    expect(await resolveFocusedIncomingInvitation(null, many(2), vi.fn())).toEqual({
+      items: many(2),
+      gone: false,
+      unread: false,
+    });
+  });
+
+  it("only an UNANSWERED by-id read is unread; a listed, found or gone row is not (review round 28)", async () => {
+    const full = many(INCOMING_INVITATIONS_LIMIT);
+    expect((await resolveFocusedIncomingInvitation("row-3", full, vi.fn())).unread).toBe(false);
+    expect((await resolveFocusedIncomingInvitation("x", many(3), vi.fn())).unread).toBe(false);
+    expect(
+      (await resolveFocusedIncomingInvitation("x", full, async () => ({ status: "ok", item: { id: "x" } }))).unread,
+    ).toBe(false);
+    expect((await resolveFocusedIncomingInvitation("x", full, async () => ({ status: "ok", item: null }))).unread).toBe(
+      false,
+    );
   });
 });
 

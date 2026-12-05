@@ -5,6 +5,7 @@ import { createServerClient } from "@supabase/ssr";
 import { routing } from "@/lib/i18n/routing";
 import {
   DASHBOARD_PATHNAME_HEADER,
+  DASHBOARD_RETURN_HEADER,
   isDashboardPath,
   stripLocaleSegment,
 } from "@/lib/auth/role-gated-routes";
@@ -306,7 +307,15 @@ function withGateHeaders(request: NextRequest): NextRequest {
   if (!dashboard && !onboarding) return request;
 
   const headers = new Headers(request.headers);
-  if (dashboard) headers.set(DASHBOARD_PATHNAME_HEADER, path);
+  if (dashboard) {
+    headers.set(DASHBOARD_PATHNAME_HEADER, path);
+    // The address with its query, sanitised (review round 28): the shell keeps
+    // a focused invitation in onboarding's `next` from it.
+    headers.set(
+      DASHBOARD_RETURN_HEADER,
+      getSafeReturnPath(`${request.nextUrl.pathname}${request.nextUrl.search}`, locale),
+    );
+  }
   if (onboarding) {
     // Always set, even with no `?next=`: `getSafeReturnPath` already answers
     // the default (`/<locale>/dashboard`) for a missing or rejected value, so

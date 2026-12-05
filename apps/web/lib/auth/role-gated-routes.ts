@@ -46,6 +46,16 @@ import { type Role } from "@/lib/auth/actions";
 export const DASHBOARD_PATHNAME_HEADER = "x-lm-dashboard-path";
 
 /**
+ * The requested dashboard address WITH its query (review round 28), already
+ * passed through `getSafeReturnPath` by the middleware. The shell uses it for
+ * one thing only: a person with unfinished onboarding who opened a focused
+ * invitation (`?invitation=<id>`) keeps that invitation in onboarding's
+ * `next`, instead of landing on a bare `/onboarding` that has forgotten it.
+ * No authorization rides on it; the shell sanitises it again.
+ */
+export const DASHBOARD_RETURN_HEADER = "x-lm-dashboard-return";
+
+/**
  * ADMIN IS NOT A WORKSPACE ROLE. `requireSuperadmin` recognises it from a DUAL
  * signal (`profiles.active_role === 'admin'` OR a `profile_roles` admin row —
  * see `lib/auth/admin-signal.ts`), which is why it cannot be expressed as one

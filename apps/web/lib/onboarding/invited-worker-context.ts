@@ -16,7 +16,7 @@ import {
 import { acceptInvitationAction, acceptInvitationByIdAction } from "@/lib/invitations/actions";
 import { listInvitationsForMe, readIncomingInvitationById, readSameSourceAnswer } from "@/lib/invitations/network";
 import { readMyInvitationRecord } from "@/lib/invitations/my-decision";
-import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
+import { readPublicInvitationPreview, type PublicPreviewResult } from "@/lib/invitations/public-preview";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { createClient } from "@/lib/supabase/server";
@@ -60,15 +60,32 @@ export type InvitedWorkerContext = {
   readonly workerImplied: boolean;
 };
 
+/**
+ * The link's two reads, when the caller already made them for THIS token
+ * (review round 28). The public preview is the read that counts the link as
+ * opened (`open_count`), so the onboarding page hands over its own reads
+ * instead of making the resolver open the same link a second time.
+ */
+export type InviteTokenReads = {
+  readonly token: string;
+  readonly preview: PublicPreviewResult;
+  readonly record: Awaited<ReturnType<typeof readMyInvitationRecord>>;
+};
+
 export async function resolveInvitedWorkerContext(
   nextPath: string | null,
+  reads?: InviteTokenReads,
 ): Promise<InvitedWorkerContext> {
   const inviteToken = inviteTokenFromNextPath(nextPath);
   if (inviteToken) {
-    const [preview, record] = await Promise.all([
-      readPublicInvitationPreview(inviteToken, { emitOpened: false }),
-      readMyInvitationRecord(inviteToken),
-    ]);
+    // Reads made for ANOTHER token are never reused.
+    const [preview, record] =
+      reads && reads.token === inviteToken
+        ? [reads.preview, reads.record]
+        : await Promise.all([
+            readPublicInvitationPreview(inviteToken, { emitOpened: false }),
+            readMyInvitationRecord(inviteToken),
+          ]);
     const myDecision = record?.decision ?? null;
     // A LINK THE PERSON DECLINED (review round 16): their answer stands.
     // Nothing is resolved from it - no role is settled by it and nothing is

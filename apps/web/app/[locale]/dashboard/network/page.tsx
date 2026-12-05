@@ -258,8 +258,11 @@ export default async function NetworkPage({
           incoming.items,
           readIncomingInvitationById,
         )
-      : { items: [], gone: false };
+      : { items: [], gone: false, unread: false };
     const focusedGone = focused.gone;
+    // A FULL list whose by-id read did not answer (review round 28): the
+    // focused row is neither shown nor called gone, and the page says so.
+    const focusedUnread = focused.unread;
     // The same mailbox proof as the bell gates both sources together.
     const roster = incoming.status === "ok"
       ? await resolveWorkerInvitations(locale, await listMyPendingWorkerInvitations())
@@ -285,6 +288,7 @@ export default async function NetworkPage({
               locale={locale}
               focusedId={focusedId}
               focusedGone={focusedGone}
+              focusedUnread={focusedUnread}
             />
             {focused.items.length === 0 && !roster && (
               <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>

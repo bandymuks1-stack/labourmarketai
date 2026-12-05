@@ -390,12 +390,18 @@ describe("invitation status/date semantics", () => {
     expect(page).toMatch(/const focusedGone = focused\.gone;/);
     // The list renders the note (review round 27), from the server's answer.
     expect(page).toMatch(
-      /<IncomingInvitationList\s+items=\{focused\.items\}\s+locale=\{locale\}\s+focusedId=\{focusedId\}\s+focusedGone=\{focusedGone\}\s+\/>/,
+      /<IncomingInvitationList\s+items=\{focused\.items\}\s+locale=\{locale\}\s+focusedId=\{focusedId\}\s+focusedGone=\{focusedGone\}\s+focusedUnread=\{focusedUnread\}\s+\/>/,
     );
+    // An unanswered by-id read on a full list says so (review round 28).
+    expect(page).toMatch(/const focusedUnread = focused\.unread;/);
     const list = readFileSync(join(ROOT, "components", "app", "invitation-list.tsx"), "utf8");
     // The existing localized "not found" notice of the same list: no new key.
     expect(list).toMatch(
       /\{goneNote && \([\s\S]{0,200}?data-testid="network-invitation-gone"[\s\S]{0,80}?\{t\("notices\.not_found"\)\}/,
+    );
+    // The existing localized "try again" notice: no new key (review round 28).
+    expect(list).toMatch(
+      /\{unreadNote && \([\s\S]{0,200}?data-testid="network-invitation-unread"[\s\S]{0,80}?\{t\("notices\.error"\)\}/,
     );
   });
 
@@ -414,7 +420,7 @@ describe("invitation status/date semantics", () => {
     // Every successful decision (accept AND decline) records the row.
     expect(list.match(/if \(r\.status === "ok"\) setAnsweredIds\(/g)?.length).toBe(2);
     // The notice survives the refresh that empties the list.
-    expect(list).toMatch(/if \(items\.length === 0 && !notice && !goneNote\) return null;/);
+    expect(list).toMatch(/if \(items\.length === 0 && !notice && !goneNote && !unreadNote\) return null;/);
     const page = readFileSync(
       join(ROOT, "app", "[locale]", "dashboard", "network", "page.tsx"),
       "utf8",
