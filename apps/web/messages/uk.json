@@ -6763,6 +6763,7 @@
       "needsFollowUp": "Потрібне подальше звернення",
       "openReviewItems": "Відкриті пункти розгляду",
       "instructionsSent": "Надіслано інструкцій",
+      "readinessUnknownNote": "Для деяких людей не вдалося прочитати навички чи записи про роботу, тому їхня готовність невідома",
       "openHint": "Показати список"
     },
     "actionsTitle": "Дії",
@@ -6778,6 +6779,7 @@
     "worker": {
       "readyChip": "Готовий: навички та докази роботи",
       "notReadyChip": "Ще не готовий",
+      "readinessUnknownChip": "Невідомо",
       "declaredSkills": "Заявлені навички",
       "confirmedSkills": "Підтверджені навички",
       "evidence": "Докази роботи",

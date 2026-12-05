@@ -6763,6 +6763,7 @@
       "needsFollowUp": "Wymaga kontaktu",
       "openReviewItems": "Otwarte pozycje do przeglądu",
       "instructionsSent": "Wysłano instrukcje",
+      "readinessUnknownNote": "Nie udało się odczytać umiejętności lub zapisów pracy niektórych osób, więc ich gotowość jest nieznana",
       "openHint": "Pokaż listę"
     },
     "actionsTitle": "Działania",
@@ -6778,6 +6779,7 @@
     "worker": {
       "readyChip": "Gotowy: umiejętności i dowody pracy",
       "notReadyChip": "Jeszcze niegotowy",
+      "readinessUnknownChip": "Nieznane",
       "declaredSkills": "Zadeklarowane umiejętności",
       "confirmedSkills": "Potwierdzone umiejętności",
       "evidence": "Dowody pracy",

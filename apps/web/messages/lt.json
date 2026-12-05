@@ -6763,6 +6763,7 @@
       "needsFollowUp": "Reikia susisiekti",
       "openReviewItems": "Laukia peržiūros",
       "instructionsSent": "Išsiųsti nurodymai",
+      "readinessUnknownNote": "Kai kurių žmonių įgūdžių ar darbo įrašų nepavyko perskaityti, todėl jų pasirengimas nežinomas",
       "openHint": "Rodyti sąrašą"
     },
     "actionsTitle": "Veiksmai",
@@ -6778,6 +6779,7 @@
     "worker": {
       "readyChip": "Pasiruošęs: įgūdžiai ir darbo įrodymai",
       "notReadyChip": "Dar nepasiruošęs",
+      "readinessUnknownChip": "Nežinoma",
       "declaredSkills": "Nurodyti įgūdžiai",
       "confirmedSkills": "Patvirtinti įgūdžiai",
       "evidence": "Darbo įrašai",

@@ -6763,6 +6763,7 @@
       "needsFollowUp": "Требуется связаться",
       "openReviewItems": "Открытые проверки",
       "instructionsSent": "Отправленные инструкции",
+      "readinessUnknownNote": "Для некоторых людей не удалось прочитать навыки или записи о работе, поэтому их готовность неизвестна",
       "openHint": "Показать список"
     },
     "actionsTitle": "Действия",
@@ -6778,6 +6779,7 @@
     "worker": {
       "readyChip": "Готов: навыки и подтверждения работы",
       "notReadyChip": "Пока не готов",
+      "readinessUnknownChip": "Неизвестно",
       "declaredSkills": "Указанные навыки",
       "confirmedSkills": "Подтверждённые навыки",
       "evidence": "Подтверждения работы",
