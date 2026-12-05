@@ -129,6 +129,12 @@ export default async function InboxPage({
   const boundOrganization = !focused && typeof filters?.org === "string" && filters.org.trim() !== ""
     ? filters.org.trim()
     : null;
+  // `?org=X` and the account-wide reviewable-id set (round 8): the RPC has no
+  // organization filter and its reviewability rule (the SECURITY DEFINER
+  // review authority) cannot be expressed in a direct query, so X's entries
+  // are read from the set. When the set reached the cap, X's entries may be
+  // among the cut ones: the X inbox then says "may be incomplete" and shows
+  // "—", never a silent short list or "nothing to review".
   // A CAPPED READ IS AN INCOMPLETE LIST (round 7): the reviewable-id set and
   // the entry read each return at most INBOX_READ_CAP rows (PostgREST
   // `max_rows`). A read that reaches the cap may have cut entries, so the
@@ -446,8 +452,9 @@ export default async function InboxPage({
             {t("counterparty.queue.openLink")}
             {counterpartyToDecide > 0 ? ` (${counterpartyToDecide})` : ""}
           </Link>
+          {/* The `org` inbox's report is the same organization's (round 8). */}
           <Link
-            href="/dashboard/inbox/report"
+            href={workspaceHref("/dashboard/inbox/report", boundOrganization)}
             className={chipLinkClassName(false)}
             data-testid="inbox-report-link"
           >

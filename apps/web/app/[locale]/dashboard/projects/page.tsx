@@ -60,8 +60,8 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
-import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
-import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects");
@@ -93,8 +93,9 @@ export default async function ProjectsPage({
   // (lib/navigation/workspace-link-gate.tsx).
   const linkGate = await workspaceLinkGate("/dashboard/projects", searchParams);
   if (linkGate) return linkGate;
-  // In-page links keep the `org` this page was opened with (round 7).
-  const currentOrg = workspaceParamOf(await searchParams);
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
   const sp = await searchParams;
   const showArchived = sp.archived === "1";
   // Finished projects are paged (an organization's history can be 180+):

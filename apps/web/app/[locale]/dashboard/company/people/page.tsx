@@ -5,8 +5,9 @@ import { OfferNoticePanel } from "../offer-notice-panel";
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
-import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
-import { keepWorkspaceParam, workspaceHref, workspaceParamOf } from "@/lib/navigation/workspace-href";
+import { linkedOrganizationAdmissible } from "@/lib/auth/org-link-recovery";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceHref } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { ManagerScopeNotice } from "@/components/app/organization/manager-scope-notice";
@@ -160,9 +161,31 @@ export default async function CompanyPeoplePage({
     roleGate: () => requireRoleOrRedirect(locale, "company"),
   });
   if (linkGate) return linkGate;
+  // `?org=` is the one workspace param (lib/navigation/workspace-href.ts);
+  // `?organization=` is its older alias.
+  const reviewedParam = sp.org ?? sp.organization;
+  const reviewedOrganizationId = isUuid(reviewedParam) ? reviewedParam.toLowerCase() : null;
+  const reviewTitle = reviewMode === "off" ? (await getTranslations("orgMembers"))("reviewOff")
+    : reviewMode === "recorded" ? (await getTranslations("roleDashboards.company.decisions"))("reviewOff") : null;
+  // MEMBER REVIEW RECOVERY BEFORE THE ROLE GATE (PR #4014 round 8): the link
+  // gate skips this mode, so a `?org=A` member review link opened by a person
+  // who governs A (access by membership, no `profile_roles.company`) while
+  // another workspace is active answers "open A" here, never a role refusal.
+  // The ONE rule the layout admits by (`linkedOrganizationAdmissible`); a
+  // person who does not govern A meets the unchanged role gate.
+  if (reviewMode && reviewTitle && reviewedOrganizationId) {
+    const recoveryWorkspace = await getWorkspaceContext();
+    if (
+      linkedOrganizationAdmissible(recoveryWorkspace, reviewedOrganizationId)
+      && reviewedOrganizationId !== recoveryWorkspace.activeWorkspaceId.toLowerCase()
+    ) {
+      return <ReviewWorkspaceRecovery organizationId={reviewedOrganizationId} title={reviewTitle} />;
+    }
+  }
   await requireRoleOrRedirect(locale, "company");
-  // In-page links keep the `org` this page was opened with (round 7).
-  const currentOrg = workspaceParamOf(await searchParams);
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const t = await getTranslations("organizationDoors.pages.people");
   const tNetwork = await getTranslations("network");
@@ -172,12 +195,6 @@ export default async function CompanyPeoplePage({
     return <OfferNoticePanel employer={employerCtx} surface="people" rawKind={sp.offerNotice} rawOrganizationId={sp.org}
       rawOfferId={sp.offer} backLabel={t("title")} />;
   }
-  // `?org=` is the one workspace param (lib/navigation/workspace-href.ts);
-  // `?organization=` is its older alias.
-  const reviewedParam = sp.org ?? sp.organization;
-  const reviewedOrganizationId = isUuid(reviewedParam) ? reviewedParam.toLowerCase() : null;
-  const reviewTitle = reviewMode === "off" ? (await getTranslations("orgMembers"))("reviewOff")
-    : reviewMode === "recorded" ? (await getTranslations("roleDashboards.company.decisions"))("reviewOff") : null;
   if (reviewMode && reviewTitle && (!reviewedOrganizationId || employerCtx.kind !== "ok"
     || employerCtx.organizationId !== reviewedOrganizationId)) {
     return <ReviewWorkspaceRecovery organizationId={reviewedOrganizationId} title={reviewTitle} />;

@@ -3,8 +3,8 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { BadgeCheck, BookOpen, TrendingUp, Users } from "lucide-react";
 
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
-import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
-import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
@@ -66,8 +66,9 @@ export default async function CompanyEducationPage({
   });
   if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
-  // In-page links keep the `org` this page was opened with (round 7).
-  const currentOrg = workspaceParamOf(await searchParams);
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
   const t = await getTranslations("organizationDoors.pages.education");
   const tLearners = await getTranslations("roleDashboards.company.learners");
 

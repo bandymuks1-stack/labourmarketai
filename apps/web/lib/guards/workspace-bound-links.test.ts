@@ -14,6 +14,7 @@ import {
   linkedWorkspaceOf,
   linkedWorkspaceState,
   pageHandlesWorkspaceParam,
+  renderedWorkspaceOf,
   workspaceHref,
   workspaceLinkGateApplies,
   workspaceLinkHref,
@@ -26,8 +27,8 @@ import { notificationEventHref } from "@/lib/notifications/events";
 import { todayViewDecisions } from "@/lib/company/organization-today-view-model";
 import { anyWorkspaceOpensCompanySpace, workspaceGovernsOrganization } from "@/lib/company/organization-authority";
 import { ORG_LINK_RECOVERY_PATHS } from "@/lib/auth/role-gated-routes";
-import { linkedOrganizationAdmissible, orgLinkRecoveryOrganization } from "@/lib/auth/org-link-recovery";
-import { invitePanelPresetKey } from "@/lib/invitations/model";
+import { linkedOrganizationAdmissible, orgLinkRecoveryOrganization, pageRecoversBeforeRoleGate } from "@/lib/auth/org-link-recovery";
+import { allowedInvitationOrganization, invitePanelPresetKey } from "@/lib/invitations/model";
 
 /**
  * A LINK KEEPS THE WORKSPACE IT WAS MADE IN (owner 2026-12-04, root cause of
@@ -359,7 +360,8 @@ describe("every company page: `?org=` workspace recovery (round 3)", () => {
     expect(recover("/dashboard/admin", `?org=${ORG}`)).toBeNull();
     expect(recover("/dashboard/company/history", `?org=${ORG}`)).toBeNull();
     expect(recover("/dashboard/company/people/abc", `?org=${ORG}`)).toBeNull();
-    expect(recover("/dashboard/company/people", `?org=${ORG}&view=members&review=off`)).toBeNull();
+    // People's member review recovers itself before its role gate (round 8).
+    expect(recover("/dashboard/company/people", `?org=${ORG}&view=members&review=off`)).toBe(ORG);
     expect(recover("/dashboard/company/partners", `?org=${ORG}&offerNotice=team`)).toBeNull();
     // Scouting answers its notices itself, before its gate.
     expect(recover("/dashboard/company/scouting", `?org=${ORG}&offerNotice=team`)).toBe(ORG);
@@ -909,5 +911,123 @@ describe("PR #4014 round 7", () => {
     expect(memberReviewModeOf("members", ["off"])).toBeNull();
     const people = code(join(WEB, "app/[locale]/dashboard/company/people/page.tsx"));
     expect(people).toContain("const reviewMode = memberReviewModeOf(requestedView, sp.review);");
+  });
+});
+
+describe("PR #4014 round 8", () => {
+  const STRANGER = "0a1b2c3d-0000-4000-8000-00000000ffff";
+  const managerOfA = {
+    activeWorkspaceId: OTHER,
+    workspaces: [
+      { id: "personal", kind: "personal" as const, name: "", accentIndex: 0 },
+      { id: ORG, kind: "organization" as const, name: "A", accentIndex: 0, relationship: "manager" as const },
+      { id: OTHER, kind: "organization" as const, name: "B", accentIndex: 0, relationship: "employee" as const },
+    ],
+  };
+  const recover = (path: string, search: string, workspace: object = managerOfA) =>
+    orgLinkRecoveryOrganization({ path, search, workspace: workspace as never });
+  const GATED_LIST_PAGES = [
+    "company/page.tsx", "company/education/page.tsx", "company/needs/page.tsx", "company/people/page.tsx",
+    "company/planning/page.tsx", "company/projects/new/page.tsx", "company/settings/page.tsx",
+    "company/partners/page.tsx", "company/scouting/page.tsx", "planning/page.tsx", "projects/page.tsx",
+  ].map((f) => `app/[locale]/dashboard/${f}`);
+
+  it("a page's links bind to the workspace it RENDERED for: its `org`, else the active organization", () => {
+    expect(renderedWorkspaceOf(ORG, OTHER)).toBe(ORG);
+    expect(renderedWorkspaceOf(null, ORG)).toBe(ORG);
+    expect(renderedWorkspaceOf(" ", ORG)).toBe(ORG);
+    expect(renderedWorkspaceOf(undefined, "personal")).toBeNull();
+    expect(renderedWorkspaceOf(null, null)).toBeNull();
+    // A bare Company page rendered for A: its New Project link names A.
+    expect(keepWorkspaceParam("/dashboard/company/projects/new", renderedWorkspaceOf(null, ORG)))
+      .toBe(`/dashboard/company/projects/new?org=${ORG}`);
+    const gate = code(join(WEB, "lib/navigation/workspace-link-gate.tsx"));
+    expect(gate).toContain("export async function pageWorkspaceOf(searchParams: SearchParamsInput): Promise<string | null> {");
+    expect(gate).toContain("return renderedWorkspaceOf(null, workspace.activeWorkspaceId);");
+  });
+
+  it.each(GATED_LIST_PAGES)("%s takes its in-page binding from pageWorkspaceOf, after its gate", (file) => {
+    const src = code(join(WEB, file));
+    expect(src).toContain("const currentOrg = await pageWorkspaceOf(searchParams);");
+    expect(src).not.toContain("workspaceParamOf(");
+    expect(src.indexOf("if (linkGate) return linkGate;")).toBeLessThan(src.indexOf("const currentOrg = await pageWorkspaceOf("));
+  });
+
+  it("the company hub's New Project link goes through the page's rendered workspace", () => {
+    const hub = code(join(WEB, "app/[locale]/dashboard/company/page.tsx"));
+    expect(hub).toContain('href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg)');
+  });
+
+  it("People's member review recovers BEFORE its role gate, under the one admissible rule", () => {
+    expect(pageRecoversBeforeRoleGate("/dashboard/company/people", new URLSearchParams("view=members&review=off"))).toBe(true);
+    expect(pageRecoversBeforeRoleGate("/dashboard/company/people", new URLSearchParams("view=members&review=recorded"))).toBe(true);
+    expect(pageRecoversBeforeRoleGate("/dashboard/company/people", new URLSearchParams("view=team&review=off"))).toBe(false);
+    expect(pageRecoversBeforeRoleGate("/dashboard/company/people", new URLSearchParams("view=members&review=off&review=off"))).toBe(false);
+    expect(pageRecoversBeforeRoleGate("/dashboard/company/scouting", new URLSearchParams())).toBe(true);
+    expect(pageRecoversBeforeRoleGate("/dashboard/company/needs", new URLSearchParams())).toBe(false);
+    // The layout admits the governor of A to People's member review of A.
+    expect(recover("/dashboard/company/people", `?org=${ORG}&view=members&review=off`)).toBe(ORG);
+    expect(recover("/dashboard/company/people", `?org=${ORG}&view=members&review=recorded`)).toBe(ORG);
+    const people = code(join(WEB, "app/[locale]/dashboard/company/people/page.tsx"));
+    const recovery = people.indexOf("linkedOrganizationAdmissible(recoveryWorkspace, reviewedOrganizationId)");
+    expect(recovery).toBeGreaterThan(-1);
+    expect(recovery).toBeLessThan(people.indexOf('await requireRoleOrRedirect(locale, "company");'));
+    expect(people).toMatch(/&& reviewedOrganizationId !== recoveryWorkspace\.activeWorkspaceId\.toLowerCase\(\)\s*\) \{\s*return <ReviewWorkspaceRecovery organizationId=\{reviewedOrganizationId\} title=\{reviewTitle\} \/>;/);
+  });
+
+  it("SECURITY: a person who does not govern the named organization is still refused", () => {
+    // An employee-only membership, a stranger, and no governance at all.
+    expect(recover("/dashboard/company/people", `?org=${OTHER}&view=members&review=off`, { ...managerOfA, activeWorkspaceId: "personal" })).toBeNull();
+    expect(recover("/dashboard/company/people", `?org=${STRANGER}&view=members&review=off`)).toBeNull();
+    const employeeOnly = { ...managerOfA, workspaces: [managerOfA.workspaces[0], managerOfA.workspaces[2]] };
+    expect(recover("/dashboard/company/people", `?org=${ORG}&view=members&review=off`, employeeOnly)).toBeNull();
+    expect(linkedOrganizationAdmissible(employeeOnly as never, ORG)).toBe(false);
+    expect(linkedOrganizationAdmissible({ ...managerOfA, activeWorkspaceId: "personal" } as never, OTHER)).toBe(false);
+    // The older alias never recovers in the layout.
+    expect(recover("/dashboard/company/people", `?organization=${ORG}&view=members&review=off`)).toBeNull();
+  });
+
+  it("the `org` inbox never silently loses A's entries behind the account-wide capped set", () => {
+    const page = code(join(WEB, "app/[locale]/dashboard/inbox/page.tsx"));
+    // The set reaching the cap makes the A inbox incomplete, before any filter.
+    expect(page).toContain("let pendingCapped = !loadFailed && reviewableIds.length >= INBOX_READ_CAP;");
+    expect(page.indexOf("let pendingCapped =")).toBeLessThan(page.indexOf("const entriesQuery ="));
+    expect(page).toContain("pendingCapped && pending.length === 0 ? (");
+    expect(page).toContain('{loadFailed || pendingCapped ? "—" : pending.length}');
+  });
+
+  it("the `org` inbox links to the SAME organization's report, which narrows in its query", () => {
+    const inbox = code(join(WEB, "app/[locale]/dashboard/inbox/page.tsx"));
+    expect(inbox).toContain('href={workspaceHref("/dashboard/inbox/report", boundOrganization)}');
+    expect(inbox).not.toContain('href="/dashboard/inbox/report"');
+    expect(workspaceHref("/dashboard/inbox/report", ORG)).toBe(`/dashboard/inbox/report?org=${ORG}`);
+    expect(pageHandlesWorkspaceParam("/dashboard/inbox/report", new URLSearchParams())).toBe(true);
+    const report = code(join(WEB, "app/[locale]/dashboard/inbox/report/page.tsx"));
+    expect(report).toContain("const organizationId = isUuid(rawOrg) ? rawOrg.toLowerCase() : null;");
+    expect(report).toContain("{ organizationId },");
+    expect(report).toContain('{report.totals.confirmations ?? "—"}');
+    expect(report.match(/tJournal\("inbox\.mayBeIncomplete"\)/g)).toHaveLength(2);
+    const loader = code(join(WEB, "lib/journal/review-report.ts"));
+    expect(loader).toContain('.eq("engagement_contexts.organization_id", organizationId)');
+    expect(loader).toContain("engagement_contexts!inner(organization_id)");
+    expect(loader).toContain("let mayBeIncomplete = !loadFailed && reviewableIds.length >= REVIEW_REPORT_READ_CAP;");
+    // Account-wide review totals are never claimed for one organization.
+    expect(loader).toContain("const evidence = organizationId ? null : await getManagerEvidence();");
+  });
+
+  it("the invite form never sends an organization that dropped out of its options", () => {
+    const A = { id: ORG }, B = { id: OTHER };
+    expect(allowedInvitationOrganization(ORG, [A, B])).toBe(ORG);
+    // A revoked: the first allowed option, which the select then shows.
+    expect(allowedInvitationOrganization(ORG, [B])).toBe(OTHER);
+    expect(allowedInvitationOrganization(ORG, [])).toBe("");
+    expect(allowedInvitationOrganization("", [B])).toBe(OTHER);
+    expect(allowedInvitationOrganization(undefined, [])).toBe("");
+    const panel = code(join(WEB, "components/app/invite-panel.tsx"));
+    expect(panel).toContain("const organizationId = allowedInvitationOrganization(chosenOrganizationId, organizations);");
+    // The select, the preset line and the send all read that one value.
+    expect(panel).toContain("value={organizationId}");
+    expect(panel.match(/organizationId: needsOrg \? organizationId : null/g)).toHaveLength(2);
+    expect(panel).not.toMatch(/needsOrg \? chosenOrganizationId/);
   });
 });

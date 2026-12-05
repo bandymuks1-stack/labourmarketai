@@ -3,8 +3,8 @@ import { BusinessHistoryOverview } from "@/components/app/organization/business-
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
-import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
-import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
@@ -95,8 +95,9 @@ export default async function CompanySettingsPage({
   });
   if (linkGate) return linkGate;
   const userId = await requireRoleOrRedirect(locale, "company");
-  // In-page links keep the `org` this page was opened with (round 7).
-  const currentOrg = workspaceParamOf(await searchParams);
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
   const t = await getTranslations("organizationDoors.pages.settings");
   // RETURN TO THE ACTION (owner 2026-11-22): the student invite needs the
   // `training_provider` capability first, so it sends the person here with

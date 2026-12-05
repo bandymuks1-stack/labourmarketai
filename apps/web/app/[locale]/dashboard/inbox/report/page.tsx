@@ -6,6 +6,7 @@ import { PrintButton } from "@/components/app/print-button";
 import { formatUtcDate } from "@/lib/time/display";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/inbox/report");
@@ -19,10 +20,15 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/inbox/report")
  */
 export default async function ReviewReportPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  /** `?org=`: the organization inbox's report (PR #4014 round 8). */
+  searchParams?: Promise<{ org?: string | string[] }>;
 }) {
   const { locale } = await params;
+  const rawOrg = (await searchParams)?.org;
+  const organizationId = isUuid(rawOrg) ? rawOrg.toLowerCase() : null;
   setRequestLocale(locale);
   const t = await getTranslations("reviewReport");
   const tSkill = await getTranslations("skillNames");
@@ -39,7 +45,9 @@ export default async function ReviewReportPage({
   const report = await getReviewReport(
     (slug) => tSkill(slug),
     (slug) => tUnit(slug),
+    { organizationId },
   );
+  const pendingUnknown = report.loadFailed || report.mayBeIncomplete;
 
   const fmtDate = (iso: string) => formatUtcDate(iso, displayLocale) ?? "";
 
@@ -58,23 +66,23 @@ export default async function ReviewReportPage({
           <span>
             {t("totals.pending")}:{" "}
             <span className="font-semibold text-text-primary">
-              {report.loadFailed ? "—" : report.totals.pendingEntries}
+              {pendingUnknown ? "—" : report.totals.pendingEntries}
             </span>
           </span>
           <span>
             {t("totals.workers")}:{" "}
-            <span className="font-semibold text-text-primary">{report.loadFailed ? "—" : report.totals.workers}</span>
+            <span className="font-semibold text-text-primary">{pendingUnknown ? "—" : report.totals.workers}</span>
           </span>
           <span>
             {t("totals.confirmations")}:{" "}
             <span className="font-semibold text-text-primary">
-              {report.totals.confirmations}
+              {report.totals.confirmations ?? "—"}
             </span>
           </span>
           <span>
             {t("totals.corrections")}:{" "}
             <span className="font-semibold text-text-primary">
-              {report.totals.correctionsRequested}
+              {report.totals.correctionsRequested ?? "—"}
             </span>
           </span>
         </div>
@@ -89,10 +97,19 @@ export default async function ReviewReportPage({
         <p role="status" className="text-sm text-state-warning" data-testid="review-report-load-failed">
           {tJournal("inbox.loadFailed")}
         </p>
+      ) : report.mayBeIncomplete && report.workers.length === 0 ? (
+        <p role="status" className="text-sm text-text-secondary" data-testid="review-report-may-be-incomplete">
+          {tJournal("inbox.mayBeIncomplete")}
+        </p>
       ) : report.workers.length === 0 ? (
         <p className="text-sm text-text-secondary">{t("empty")}</p>
       ) : (
         <div className="flex flex-col gap-5">
+          {report.mayBeIncomplete ? (
+            <p role="status" className="text-sm text-text-secondary" data-testid="review-report-may-be-incomplete">
+              {tJournal("inbox.mayBeIncomplete")}
+            </p>
+          ) : null}
           {report.workers.map((w) => (
             <section key={w.workerKey} className="card-border flex flex-col gap-3 p-4">
               <h2 className="break-words font-display text-base font-semibold text-text-primary">

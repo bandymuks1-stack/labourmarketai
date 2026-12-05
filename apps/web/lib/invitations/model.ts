@@ -612,3 +612,21 @@ export function invitePanelPresetKey(props: {
     .map((value) => value ?? "")
     .join("|");
 }
+
+/**
+ * THE ORGANIZATION THE INVITE FORM SENDS (PR #4014 round 8). The form keeps
+ * its chosen organization in state, while the allowed options come from the
+ * server and can change under it (an authority revoked, a re-render after a
+ * switch). A choice that is no longer among the options is never sent: the
+ * form falls back to the first allowed option, or to none when there is no
+ * option left. The select, the preset line and the send all read this one
+ * value, so what is shown is what is sent. `create_invitation_v1/v2` still
+ * re-check the organization server-side.
+ */
+export function allowedInvitationOrganization(
+  chosen: string | null | undefined,
+  options: readonly { readonly id: string }[],
+): string {
+  if (chosen && options.some((o) => o.id === chosen)) return chosen;
+  return options[0]?.id ?? "";
+}

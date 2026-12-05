@@ -7,7 +7,7 @@ import { resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
-import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { linkedOrganizationAdmissible } from "@/lib/auth/org-link-recovery";
@@ -192,8 +192,9 @@ export default async function CompanyScoutingPage({
     roleGate: () => requireRoleOrRedirect(locale, "company"),
   });
   if (linkGate) return linkGate;
-  // In-page links keep the `org` this page was opened with (round 7).
-  const currentOrg = org;
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
   const t = await getTranslations("scouting");
   // NOTICE RECOVERY BEFORE THE ROLE GATE (PR #4014): a `?org=` link
   // naming an organization the person governs while another workspace is

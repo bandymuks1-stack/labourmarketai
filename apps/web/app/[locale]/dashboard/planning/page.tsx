@@ -53,8 +53,8 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { planningFocusItemId, planningFocusNote } from "@/lib/booking/clash-calendar-href";
 import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
-import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
-import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 
 type PlanningPageProps = {
   params: Promise<{ locale: string }>;
@@ -169,8 +169,9 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   // (lib/navigation/workspace-link-gate.tsx).
   const linkGate = await workspaceLinkGate("/dashboard/planning", searchParams);
   if (linkGate) return linkGate;
-  // In-page links keep the `org` this page was opened with (round 7).
-  const currentOrg = workspaceParamOf(await searchParams);
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const query = await searchParams;
   const { source: rawSource, view: rawView, date: rawDate } = query;

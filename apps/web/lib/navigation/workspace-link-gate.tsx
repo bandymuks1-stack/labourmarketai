@@ -8,7 +8,9 @@ import { getWorkspaceContext } from "@/lib/company/active-organization";
 import {
   linkedWorkspaceOf,
   linkedWorkspaceState,
+  renderedWorkspaceOf,
   workspaceLinkGateApplies,
+  workspaceParamOf,
 } from "@/lib/navigation/workspace-href";
 import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 
@@ -77,4 +79,19 @@ export async function workspaceLinkGate(
       )}
     </div>
   );
+}
+
+/**
+ * The workspace an organization page's in-page links bind to
+ * (`keepWorkspaceParam`, PR #4014 round 8): the page's URL `org` (the gate
+ * above already compared it with the active workspace), else the active
+ * organization workspace the page rendered for — read from the SAME
+ * request-cached `getWorkspaceContext()` the page's own reads use, so it is
+ * the workspace of this render, never a later one. Personal binds nothing.
+ */
+export async function pageWorkspaceOf(searchParams: SearchParamsInput): Promise<string | null> {
+  const fromUrl = workspaceParamOf(await searchParams);
+  if (fromUrl) return fromUrl;
+  const workspace = await getWorkspaceContext();
+  return renderedWorkspaceOf(null, workspace.activeWorkspaceId);
 }

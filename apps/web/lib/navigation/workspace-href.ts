@@ -65,6 +65,8 @@ export const WORKSPACE_PARAM_SELF_HANDLED: Readonly<Record<string, (params: Para
   "/dashboard/documents": (params) => params.has("orgDocument"),
   "/dashboard/inbox": () => true,
   "/dashboard/inbox/quick": () => true,
+  // The review report narrows itself to `org` (the `org` inbox's report, round 8).
+  "/dashboard/inbox/report": () => true,
   "/dashboard/network": () => true,
   "/dashboard/start/company": () => true,
 };
@@ -173,6 +175,23 @@ export function keepWorkspaceParam<T extends string>(href: T, currentOrg: string
   if (dashboardPath === null) return href;
   const destination = dashboardPath + href.slice(pathname.length);
   return (isOrganizationScopedDestination(destination) ? workspaceHref(href, org) : href) as T;
+}
+
+/**
+ * THE WORKSPACE A PAGE RENDERED FOR (PR #4014 round 8). A gated organization
+ * page opened WITHOUT `org` (a bare menu link) still rendered one
+ * organization's data: the active workspace of that same request. Its in-page
+ * links must name that organization too, or a switch made in another tab
+ * between the render and the click opens the next page for another
+ * organization. So the page's binding is its URL `org` (already compared with
+ * the active workspace by the gate), else the request's active organization
+ * workspace; the personal workspace binds nothing. Pure: the server helper
+ * `pageWorkspaceOf` (workspace-link-gate.tsx) supplies the active id.
+ */
+export function renderedWorkspaceOf(urlOrg: string | null | undefined, activeWorkspaceId: string | null | undefined): string | null {
+  const fromUrl = typeof urlOrg === "string" ? urlOrg.trim() : "";
+  if (fromUrl !== "") return fromUrl;
+  return bindable(activeWorkspaceId) ? activeWorkspaceId : null;
 }
 
 /** The workspace a destination was opened for: `org`, else an alias. */

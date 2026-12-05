@@ -24,6 +24,7 @@ import {
   invitePanelPresetKey,
   MAX_CAMPAIGN_USES_WITH_CONTEXT,
   MAX_CAMPAIGN_USES_WITHOUT_CONTEXT,
+  allowedInvitationOrganization,
   MAX_EMAILS_PER_ACTION,
   ORG_INVITATION_TYPES,
   RELATIONSHIP_INVITE_CHOICES,
@@ -136,9 +137,13 @@ function InvitePanelForm({
   const [invitedName, setInvitedName] = useState("");
   const [proposedRole, setProposedRole] = useState("");
   const [message, setMessage] = useState("");
-  const [organizationId, setOrganizationId] = useState(
+  const [chosenOrganizationId, setOrganizationId] = useState(
     defaultOrganizationId ?? organizations[0]?.id ?? "",
   );
+  // What the form shows AND sends: the choice while it is still allowed, else
+  // the first allowed option (round 8) — a revoked organization that dropped
+  // out of the options is never sent from stale state.
+  const organizationId = allowedInvitationOrganization(chosenOrganizationId, organizations);
   const [projectId, setProjectId] = useState(
     defaultProjectId ?? projects[0]?.id ?? "",
   );

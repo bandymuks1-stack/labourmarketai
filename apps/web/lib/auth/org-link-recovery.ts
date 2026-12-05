@@ -1,5 +1,6 @@
 import { ORG_LINK_RECOVERY_PATHS, routeRequirement } from "@/lib/auth/role-gated-routes";
 import { workspaceGovernsOrganization, type ActiveWorkspaceLike } from "@/lib/company/organization-authority";
+import { memberReviewModeOf } from "@/lib/journal/review-scope";
 import { WORKSPACE_PARAM, workspaceLinkGateApplies } from "@/lib/navigation/workspace-href";
 
 /**
@@ -22,7 +23,8 @@ import { WORKSPACE_PARAM, workspaceLinkGateApplies } from "@/lib/navigation/work
  *  - something replaces the page until the switch: the page's gate compares
  *    this request (`workspaceLinkGateApplies`, not a page that answers the
  *    param itself), or the page recovers before its own gate
- *    (`ORG_LINK_RECOVERY_PATHS`).
+ *    (`ORG_LINK_RECOVERY_PATHS`, or People in its member review mode,
+ *    `pageRecoversBeforeRoleGate`).
  *
  * It opens nothing: the switch it leads to is the existing membership-checked
  * one, and the page's data is never rendered under it. Pure.
@@ -46,6 +48,26 @@ export function linkedOrganizationAdmissible(
   return !workspace.workspaces.some((w) => w.kind === "organization" && w.id.toLowerCase() === wanted);
 }
 
+/** A param given exactly once (a repeated one reads as no value, as the page reads it). */
+function single(params: URLSearchParams, name: string): string | null {
+  const all = params.getAll(name);
+  return all.length === 1 ? all[0]! : null;
+}
+
+/**
+ * Company pages that answer a `?org=` link THEMSELVES, before their own role
+ * gate: the paths that do so in every mode (`ORG_LINK_RECOVERY_PATHS`), and
+ * People in EXACTLY its member review mode (PR #4014 round 8) — the mode the
+ * destination gate skips (`WORKSPACE_PARAM_SELF_HANDLED`), whose own
+ * `ReviewWorkspaceRecovery` runs before `requireRoleOrRedirect` under this
+ * same rule. Pure.
+ */
+export function pageRecoversBeforeRoleGate(path: string, params: URLSearchParams): boolean {
+  if (ORG_LINK_RECOVERY_PATHS.includes(path)) return true;
+  return path === "/dashboard/company/people"
+    && memberReviewModeOf(single(params, "view"), single(params, "review")) !== null;
+}
+
 export function orgLinkRecoveryOrganization(input: {
   /** Locale-stripped dashboard path (the middleware's path header). */
   readonly path: string | null | undefined;
@@ -62,6 +84,6 @@ export function orgLinkRecoveryOrganization(input: {
   if (!named) return null;
   if (!linkedOrganizationAdmissible(workspace, named)) return null;
   if (named.toLowerCase() === workspace.activeWorkspaceId.toLowerCase()) return null;
-  const replaced = ORG_LINK_RECOVERY_PATHS.includes(path) || workspaceLinkGateApplies(path, params);
+  const replaced = pageRecoversBeforeRoleGate(path, params) || workspaceLinkGateApplies(path, params);
   return replaced ? named : null;
 }
