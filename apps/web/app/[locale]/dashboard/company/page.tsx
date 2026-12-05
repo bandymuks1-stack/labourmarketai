@@ -7,7 +7,7 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
-import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
+import { keepWorkspaceParam, workspaceLinkHref, workspaceParamOf } from "@/lib/navigation/workspace-href";
 import { actsAsAgency, resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import {
@@ -80,6 +80,8 @@ export default async function CompanyDashboardPage({
   const linkGate = await workspaceLinkGate("/dashboard/company", searchParams, { roleGate: () => requireRoleOrRedirect(locale, "company") });
   if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the `org` this page was opened with (round 7).
+  const currentOrg = workspaceParamOf(await searchParams);
 
   const t = await getTranslations("roleDashboards.company");
   const tDoors = await getTranslations("organizationDoors.pages.now");
@@ -241,19 +243,19 @@ export default async function CompanyDashboardPage({
   const primaryActions = [
     {
       key: "project",
-      href: "/dashboard/company/projects/new",
+      href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg),
       label: tDoors("newProject"),
       icon: <FolderPlus className="h-4 w-4" aria-hidden />,
     },
     {
       key: "invite",
-      href: "/dashboard/network?invite=1&type=join_as_employee",
+      href: keepWorkspaceParam("/dashboard/network?invite=1&type=join_as_employee", currentOrg),
       label: tDoors("invite"),
       icon: <UserPlus className="h-4 w-4" aria-hidden />,
     },
     {
       key: "history",
-      href: "/dashboard/company/history",
+      href: keepWorkspaceParam("/dashboard/company/history", currentOrg),
       label: tDoors("importHistory"),
       icon: <History className="h-4 w-4" aria-hidden />,
     },

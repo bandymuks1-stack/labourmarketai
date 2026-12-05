@@ -7,6 +7,7 @@ import { readActsAsAgency } from "@/lib/company/agency-capability-read";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
@@ -87,6 +88,8 @@ export default async function CompanyPartnersPage({
   });
   if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the `org` this page was opened with (round 7).
+  const currentOrg = (await searchParams)?.org;
 
   const t = await getTranslations("organizationDoors.pages.partners");
   const tCompany = await getTranslations("roleDashboards.company");
@@ -313,9 +316,9 @@ export default async function CompanyPartnersPage({
             </header>
             <div className="grid gap-2 sm:grid-cols-3">
               {[
-                { key: "roster", href: "/dashboard/company/people#company-team" },
-                { key: "offer", href: "/dashboard/company/needs?audience=offer#demand-intake" },
-                { key: "scouting", href: "/dashboard/company/scouting" },
+                { key: "roster", href: keepWorkspaceParam("/dashboard/company/people#company-team", currentOrg) },
+                { key: "offer", href: keepWorkspaceParam("/dashboard/company/needs?audience=offer#demand-intake", currentOrg) },
+                { key: "scouting", href: keepWorkspaceParam("/dashboard/company/scouting", currentOrg) },
               ].map((a) => (
                 <Link
                   key={a.key}

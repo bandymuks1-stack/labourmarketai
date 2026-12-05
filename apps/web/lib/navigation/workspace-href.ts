@@ -1,4 +1,5 @@
 import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
+import { memberReviewModeOf } from "@/lib/journal/review-scope";
 
 /**
  * A LINK KEEPS THE WORKSPACE IT WAS MADE IN (owner 2026-12-04).
@@ -29,7 +30,17 @@ export const WORKSPACE_PARAM = "org" as const;
  */
 export const WORKSPACE_PARAM_ALIASES = ["organization", "outside"] as const;
 
-type ParamReader = { get(name: string): string | null; has(name: string): boolean };
+type ParamReader = {
+  get(name: string): string | null;
+  getAll(name: string): string[];
+  has(name: string): boolean;
+};
+
+/** A param's value when it is given exactly once (a page reads a repeated one as no value). */
+function single(params: ParamReader, name: string): string | null {
+  const all = params.getAll(name);
+  return all.length === 1 ? all[0]! : null;
+}
 
 /**
  * Pages that read the workspace param THEMSELVES and render their own answer
@@ -41,9 +52,12 @@ type ParamReader = { get(name: string): string | null; has(name: string): boolea
 export const WORKSPACE_PARAM_SELF_HANDLED: Readonly<Record<string, (params: ParamReader) => boolean>> = {
   "/dashboard/account": () => true,
   "/dashboard/company/history": () => true,
-  // The people page answers in its review mode (`?view=members&review=`) and
-  // for an offer notice (OfferNoticePanel → linkedWorkspaceNotice).
-  "/dashboard/company/people": (params) => params.has("review") || params.has("offerNotice"),
+  // The people page answers EXACTLY in its member review mode (`view=members`
+  // with a recognized `review`, round 7 — the page's own `memberReviewModeOf`)
+  // and for an offer notice (OfferNoticePanel → linkedWorkspaceNotice). Any
+  // other `review` combination is the ordinary page, so the gate compares.
+  "/dashboard/company/people": (params) =>
+    memberReviewModeOf(single(params, "view"), single(params, "review")) !== null || params.has("offerNotice"),
   "/dashboard/company/partners": (params) => params.has("offerNotice"),
   // The scouting page answers for an offer or interest notice.
   "/dashboard/company/scouting": (params) => params.has("offerNotice") || params.has("interestNotice"),
@@ -123,6 +137,42 @@ export function isOrganizationScopedDestination(href: string): boolean {
  */
 export function workspaceLinkHref(href: string, workspaceId: string | null | undefined): string {
   return isOrganizationScopedDestination(href) ? workspaceHref(href, workspaceId) : href;
+}
+
+/**
+ * The `org` a page's own `searchParams` carry (one non-empty value), or null.
+ * Read only to keep it on the page's in-page links ({@link keepWorkspaceParam});
+ * the page's gate has already compared it with the active workspace.
+ */
+export function workspaceParamOf(searchParams: unknown): string | null {
+  if (!searchParams || typeof searchParams !== "object") return null;
+  const value = (searchParams as Record<string, unknown>)[WORKSPACE_PARAM];
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
+/**
+ * IN-PAGE NAVIGATION KEEPS THE WORKSPACE (PR #4014 round 7). A gated
+ * organization page opened with `?org=X` renders only when X is the active
+ * workspace (its gate answered otherwise), so its own links to organization
+ * destinations — the roster timeline's Next / Previous, a door to People, a
+ * back link — carry the SAME `org=X` and stay bound after a switch made in
+ * another tab. A page opened without `org` keeps its links bare; a personal
+ * destination stays bare ({@link workspaceLinkHref}).
+ *
+ * `currentOrg` is the page's own `searchParams.org` (a repeated or empty
+ * value binds nothing). The result is the same route with one more query
+ * param, so it keeps the caller's route type.
+ */
+export function keepWorkspaceParam<T extends string>(href: T, currentOrg: string | readonly string[] | null | undefined): T {
+  const org = typeof currentOrg === "string" ? currentOrg.trim() : "";
+  if (org === "") return href;
+  // A locale-prefixed href (`/lt/dashboard/x`) is classified by its dashboard path.
+  const queryOrHashAt = href.search(/[?#]/);
+  const pathname = queryOrHashAt === -1 ? href : href.slice(0, queryOrHashAt);
+  const dashboardPath = dashboardPathOf(pathname);
+  if (dashboardPath === null) return href;
+  const destination = dashboardPath + href.slice(pathname.length);
+  return (isOrganizationScopedDestination(destination) ? workspaceHref(href, org) : href) as T;
 }
 
 /** The workspace a destination was opened for: `org`, else an alias. */

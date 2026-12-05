@@ -149,13 +149,15 @@ function planningHref(opts: {
   date?: string | null;
   source?: PlanningSourceType | null;
   today: string;
+  /** The page's own `org` (round 7): the calendar's links keep it. */
+  workspace?: string | null;
 }): string {
   const params = new URLSearchParams();
   if (opts.view) params.set("view", opts.view);
   if (opts.date && opts.date !== opts.today) params.set("date", opts.date);
   if (opts.source) params.set("source", opts.source);
   const qs = params.toString();
-  return qs ? `/dashboard/planning?${qs}` : "/dashboard/planning";
+  return keepWorkspaceParam(qs ? `/dashboard/planning?${qs}` : "/dashboard/planning", opts.workspace);
 }
 
 export default async function PlanningPage({ params, searchParams }: PlanningPageProps) {
@@ -166,6 +168,8 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   // (lib/navigation/workspace-link-gate.tsx).
   const linkGate = await workspaceLinkGate("/dashboard/planning", searchParams);
   if (linkGate) return linkGate;
+  // In-page links keep the `org` this page was opened with (round 7).
+  const currentOrg = workspaceParamOf(await searchParams);
 
   const query = await searchParams;
   const { source: rawSource, view: rawView, date: rawDate } = query;
@@ -176,7 +180,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
     return (
       <div className="flex flex-col gap-6" id="timesheets" data-testid="planning-timesheets-view">
         <PageBack
-          href={calendarOrigin ? PLANNING_PATH + "?" + calendarOrigin : PLANNING_PATH}
+          href={keepWorkspaceParam(calendarOrigin ? PLANNING_PATH + "?" + calendarOrigin : PLANNING_PATH, currentOrg)}
           prefetch={false}
           data-testid="planning-timesheets-back"
         >
@@ -607,7 +611,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
       )}
       <div className="w-full sm:max-w-sm">
         <PremiumActionCard
-          href={calendarOrigin ? TIMESHEETS_PATH + "&" + calendarOrigin : TIMESHEETS_PATH}
+          href={keepWorkspaceParam(calendarOrigin ? TIMESHEETS_PATH + "&" + calendarOrigin : TIMESHEETS_PATH, currentOrg)}
           label={tAll("timesheets.title")}
           icon={ClipboardList}
           prefetch={false}
@@ -626,7 +630,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         {PLANNING_VIEWS.map((v) => (
           <Link
             key={v}
-            href={planningHref({ view: v, date: anchor, source: sourceFilter, today }) as "/dashboard"}
+            href={planningHref({ view: v, date: anchor, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
             aria-current={view === v ? "true" : undefined}
             data-testid={`planning-view-${v}`}
             className={`${CHIP_BASE} ${view === v ? CHIP_ACTIVE : CHIP_IDLE}`}
@@ -643,7 +647,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         data-testid="planning-date-nav"
       >
         <Link
-          href={planningHref({ view, date: prev, source: sourceFilter, today }) as "/dashboard"}
+          href={planningHref({ view, date: prev, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
           aria-label={t("nav.prev")}
           data-testid="planning-nav-prev"
           className={`${CHIP_BASE} ${CHIP_IDLE}`}
@@ -651,14 +655,14 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
           ←
         </Link>
         <Link
-          href={planningHref({ view, source: sourceFilter, today }) as "/dashboard"}
+          href={planningHref({ view, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
           data-testid="planning-nav-today"
           className={`${CHIP_BASE} ${anchor === today ? CHIP_ACTIVE : CHIP_IDLE}`}
         >
           {t("nav.today")}
         </Link>
         <Link
-          href={planningHref({ view, date: next, source: sourceFilter, today }) as "/dashboard"}
+          href={planningHref({ view, date: next, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
           aria-label={t("nav.next")}
           data-testid="planning-nav-next"
           className={`${CHIP_BASE} ${CHIP_IDLE}`}
@@ -678,6 +682,8 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
           data-testid="planning-date-picker"
         >
           <input type="hidden" name="view" value={view} />
+          {/* A GET form: its `org` travels as a field (round 7). */}
+          {currentOrg ? <input type="hidden" name="org" value={currentOrg} /> : null}
           {sourceFilter ? <input type="hidden" name="source" value={sourceFilter} /> : null}
           <label className="sr-only" htmlFor="planning-date-input">
             {t("nav.dateLabel")}
@@ -703,7 +709,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         data-testid="planning-filters"
       >
         <Link
-          href={planningHref({ view, date: anchor, source: null, today }) as "/dashboard"}
+          href={planningHref({ view, date: anchor, source: null, today, workspace: currentOrg }) as "/dashboard"}
           aria-current={sourceFilter === null ? "true" : undefined}
           data-testid="planning-filter-all"
           className={`${CHIP_BASE} ${sourceFilter === null ? CHIP_ACTIVE : CHIP_IDLE}`}
@@ -715,7 +721,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         ).map((s) => (
           <Link
             key={s}
-            href={planningHref({ view, date: anchor, source: s, today }) as "/dashboard"}
+            href={planningHref({ view, date: anchor, source: s, today, workspace: currentOrg }) as "/dashboard"}
             aria-current={sourceFilter === s ? "true" : undefined}
             data-testid={`planning-filter-${s}`}
             className={`${CHIP_BASE} ${sourceFilter === s ? CHIP_ACTIVE : CHIP_IDLE}`}
@@ -747,7 +753,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
             <span className="text-text-muted">{t("filterNote")}</span>
           ) : null}
           <Link
-            href={planningHref({ view, date: anchor, source: null, today }) as "/dashboard"}
+            href={planningHref({ view, date: anchor, source: null, today, workspace: currentOrg }) as "/dashboard"}
             data-testid="planning-filter-clear"
             className="font-medium text-brand-blue hover:underline"
           >
@@ -803,7 +809,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
             {monthGrid.weeks.flat().map((cell) => (
               <Link
                 key={cell.day}
-                href={planningHref({ view: "day", date: cell.day, source: sourceFilter, today }) as "/dashboard"}
+                href={planningHref({ view: "day", date: cell.day, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
                 data-testid={`planning-month-cell-${cell.day}`}
                 className={`relative flex min-h-16 min-w-0 flex-col items-start gap-1 overflow-hidden rounded-lg border px-1.5 py-1.5 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:min-h-24 sm:px-2.5 sm:py-2 ${
                   cell.isToday
@@ -950,7 +956,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
           rhythm={weekRhythm}
           locale={locale}
           dayViewHref={(day: string) =>
-            planningHref({ view: "day", date: day, source: sourceFilter, today })
+            planningHref({ view: "day", date: day, source: sourceFilter, today, workspace: currentOrg })
           }
         />
         </div>
@@ -995,7 +1001,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
           {yearCells.map((m) => (
             <Link
               key={m.month}
-              href={planningHref({ view: "month", date: `${m.month}-01`, source: sourceFilter, today }) as "/dashboard"}
+              href={planningHref({ view: "month", date: `${m.month}-01`, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
               data-testid={`planning-year-${m.month}`}
               className={`flex flex-col items-start gap-1 rounded-md border px-3 py-2.5 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
                 m.isCurrent
@@ -1038,7 +1044,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
               {agenda.weekStrip.map((d) => (
                 <Link
                   key={d.day}
-                  href={planningHref({ view: "day", date: d.day, source: sourceFilter, today }) as "/dashboard"}
+                  href={planningHref({ view: "day", date: d.day, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
                   data-testid={`planning-strip-${d.day}`}
                   className={`flex min-w-0 flex-col items-center gap-0.5 rounded-md border px-1 py-2 transition-colors hover:border-brand-blue ${
                     d.isToday
@@ -1136,7 +1142,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
             data-testid="planning-past-note"
           >
             <Link
-              href={planningHref({ view: "month", date: anchor, source: sourceFilter, today }) as "/dashboard"}
+              href={planningHref({ view: "month", date: anchor, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
               data-testid="planning-past-link"
               className={`${CHIP_BASE} ${CHIP_IDLE}`}
             >

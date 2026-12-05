@@ -63,6 +63,7 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]/operations");
@@ -111,6 +112,8 @@ export default async function ProjectOperationsPage({
   // (lib/navigation/workspace-link-gate.tsx).
   const linkGate = await workspaceLinkGate(`/dashboard/projects/${id}/operations`, searchParams);
   if (linkGate) return linkGate;
+  // In-page links keep the `org` this page was opened with (round 7).
+  const currentOrg = workspaceParamOf(await searchParams);
   const sp = await searchParams;
   const notice = sp.notice && OPS_NOTICES.has(sp.notice) ? sp.notice : null;
   const t = await getTranslations("projectOps");
@@ -132,7 +135,7 @@ export default async function ProjectOperationsPage({
     // but an ASSIGNED worker is routed to their permitted project view
     // instead of a dead explanatory page.
     const workerView = await getWorkerProjectView(id);
-    if (workerView) redirect(`/${locale}/dashboard/projects/${id}`);
+    if (workerView) redirect(keepWorkspaceParam(`/${locale}/dashboard/projects/${id}`, currentOrg));
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-4">
         <PageTitle>{t("eyebrow")}</PageTitle>
@@ -810,7 +813,7 @@ export default async function ProjectOperationsPage({
                     </a>
                   ) : (
                     <Link
-                      href={a.href as "/dashboard"}
+                      href={keepWorkspaceParam(a.href as "/dashboard", currentOrg)}
                       className="flex min-h-11 items-center gap-2 rounded-md border border-ink-600 px-3 py-2 transition-colors duration-fast hover:border-brand-blue"
                     >
                       {body}
@@ -831,7 +834,7 @@ export default async function ProjectOperationsPage({
       {/* Canonical Pakviesti (core-network area B): invite a person into
           THIS project via the one invitation surface, project preselected. */}
       <Link
-        href={`/dashboard/network?invite=1&type=join_project&project=${id}` as "/dashboard"}
+        href={keepWorkspaceParam(`/dashboard/network?invite=1&type=join_project&project=${id}` as "/dashboard", currentOrg)}
         data-testid="project-invite-link"
         className="flex w-fit items-center gap-2 rounded-md border border-brand-blue/50 px-4 py-2 text-sm font-medium text-brand-blue transition-colors hover:border-brand-blue"
       >
@@ -850,7 +853,7 @@ export default async function ProjectOperationsPage({
           labels={labels}
           locale={locale}
           projectId={id}
-          csvHref={`/${locale}/dashboard/projects/${id}/operations/report`}
+          csvHref={keepWorkspaceParam(`/${locale}/dashboard/projects/${id}/operations/report`, currentOrg)}
         />
       </div>
 
@@ -1026,7 +1029,7 @@ export default async function ProjectOperationsPage({
           {tCentre("evidence.note")}
         </p>
         <Link
-          href={`/dashboard/projects/${id}` as "/dashboard"}
+          href={keepWorkspaceParam(`/dashboard/projects/${id}` as "/dashboard", currentOrg)}
           data-testid="ops-evidence-gallery-link"
           className="text-sm text-brand-blue hover:underline"
         >

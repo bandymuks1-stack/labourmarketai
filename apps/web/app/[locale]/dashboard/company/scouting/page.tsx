@@ -8,6 +8,7 @@ import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { linkedOrganizationAdmissible } from "@/lib/auth/org-link-recovery";
 import { readOrganizationCapabilitiesState } from "@/lib/organizations/capability-read";
@@ -191,6 +192,8 @@ export default async function CompanyScoutingPage({
     roleGate: () => requireRoleOrRedirect(locale, "company"),
   });
   if (linkGate) return linkGate;
+  // In-page links keep the `org` this page was opened with (round 7).
+  const currentOrg = org;
   const t = await getTranslations("scouting");
   // NOTICE RECOVERY BEFORE THE ROLE GATE (PR #4014): a `?org=` link
   // naming an organization the person governs while another workspace is
@@ -296,7 +299,7 @@ export default async function CompanyScoutingPage({
                 <p className="text-sm text-text-secondary">
                   {signal.status === "withdrawn" ? tPersonal("status.withdrawn") : t(`ack.status.${signal.status}`)}
                 </p>
-                <Link href={`/${locale}/dashboard/company/scouting?request=${signal.requestId}`} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-open-need">
+                <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${signal.requestId}`, currentOrg)} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-open-need">
                   {tPersonal("viewDemand")} →
                 </Link>
               </>
@@ -493,14 +496,14 @@ export default async function CompanyScoutingPage({
 
   // Shareable filter links: preserve the selected demand, toggle one facet.
   const filterHref = (next: Partial<ScoutFilters>): string => {
-    if (!selected) return `/${locale}/dashboard/company/scouting`;
+    if (!selected) return keepWorkspaceParam(`/${locale}/dashboard/company/scouting`, currentOrg);
     const active = result?.kind === "ok" ? result.filters : requestedFilters;
     const merged = { ...active, ...next };
     const params = new URLSearchParams({ request: selected });
     if (merged.skill) params.set("skill", merged.skill);
     if (merged.country) params.set("country", merged.country);
     if (merged.availableNow) params.set("available", "1");
-    return `/${locale}/dashboard/company/scouting?${params.toString()}`;
+    return keepWorkspaceParam(`/${locale}/dashboard/company/scouting?${params.toString()}`, currentOrg);
   };
 
   // W10 slice 3: "we did not compare everyone" is true when the pool budget
@@ -691,7 +694,7 @@ export default async function CompanyScoutingPage({
             <>
               <p className="text-sm text-text-secondary">{tPartners("subtitle")}</p>
               <Link
-                href={`/${locale}/dashboard/company/partners`}
+                href={keepWorkspaceParam(`/${locale}/dashboard/company/partners`, currentOrg)}
                 className={buttonLinkClassName("secondary", "sm")}
                 data-testid="scouting-no-demands-partners"
               >
@@ -700,7 +703,7 @@ export default async function CompanyScoutingPage({
             </>
           ) : tOrganization ? (
             <Link
-              href={`/${locale}/dashboard/company/needs`}
+              href={keepWorkspaceParam(`/${locale}/dashboard/company/needs`, currentOrg)}
               className={buttonLinkClassName("secondary", "sm")}
               data-testid="scouting-no-demands-needs"
             >
@@ -723,7 +726,7 @@ export default async function CompanyScoutingPage({
           {demands.map((d, i) => (
             <Link
               key={d.id}
-              href={`/${locale}/dashboard/company/scouting?request=${d.id}`}
+              href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${d.id}`, currentOrg)}
               aria-current={selected === d.id ? "page" : undefined}
               className={`${chipLinkClassName(selected === d.id)} max-w-full${
                 !showAllNeeds && i >= PICKER_VISIBLE && selected !== d.id ? " max-sm:hidden" : ""
@@ -765,7 +768,7 @@ export default async function CompanyScoutingPage({
           ))}
           {!showAllNeeds && demands.length > PICKER_VISIBLE ? (
             <Link
-              href={`/${locale}/dashboard/company/scouting?${selected ? `request=${selected}&` : ""}needs=all`}
+              href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?${selected ? `request=${selected}&` : ""}needs=all`, currentOrg)}
               className={`${chipLinkClassName(false)} sm:hidden`}
               data-testid="scouting-needs-show-all"
             >
@@ -1146,7 +1149,7 @@ export default async function CompanyScoutingPage({
                       {actsForClient ? (
                         <p className="text-meta text-text-muted" data-testid={`scout-agency-present-${h.workerId}`}>
                           {t("agencyPresent.note")}{" "}
-                          <Link href={`/${locale}/dashboard/company/partners`} className="text-brand-blue hover:underline">
+                          <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/partners`, currentOrg)} className="text-brand-blue hover:underline">
                             {t("agencyPresent.link")} →
                           </Link>
                         </p>
@@ -1301,7 +1304,7 @@ export default async function CompanyScoutingPage({
               Rendered in every empty case, so the page never ends without a
               next action. */}
           <Link
-            href={`/${locale}/dashboard/company/needs#demand-intake`}
+            href={keepWorkspaceParam(`/${locale}/dashboard/company/needs#demand-intake`, currentOrg)}
             className="inline-flex min-h-11 items-center text-sm font-medium text-brand-blue hover:text-brand-champagne"
             data-testid="scouting-empty-edit-need"
           >
@@ -1631,7 +1634,7 @@ export default async function CompanyScoutingPage({
                 {actsForClient ? (
                   <p className="text-meta text-text-muted" data-testid={`scout-agency-present-${c.workerId}`}>
                     {t("agencyPresent.note")}{" "}
-                    <Link href={`/${locale}/dashboard/company/partners`} className="text-brand-blue hover:underline">
+                    <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/partners`, currentOrg)} className="text-brand-blue hover:underline">
                       {t("agencyPresent.link")} →
                     </Link>
                   </p>

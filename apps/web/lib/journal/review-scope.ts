@@ -30,7 +30,22 @@ export function outsideOrganizationQueueHref(organizationId: string) {
   return `/dashboard/inbox?outside=${encodeURIComponent(organizationId)}`;
 }
 
-export function membersWithoutReviewHref(organizationId: string | null, review: "off" | "recorded") {
+/** The People page's member review modes (`/dashboard/company/people?view=members&review=`). */
+export const MEMBER_REVIEW_MODES = ["off", "recorded"] as const;
+export type MemberReviewMode = (typeof MEMBER_REVIEW_MODES)[number];
+
+/**
+ * The People page's member review mode, or null: ONLY `view=members` with a
+ * recognized `review` (one value each). The page answers its workspace param
+ * itself exactly then (lib/navigation/workspace-href.ts), so both read here.
+ */
+export function memberReviewModeOf(view: unknown, review: unknown): MemberReviewMode | null {
+  return view === "members" && typeof review === "string" && (MEMBER_REVIEW_MODES as readonly string[]).includes(review)
+    ? (review as MemberReviewMode)
+    : null;
+}
+
+export function membersWithoutReviewHref(organizationId: string | null, review: MemberReviewMode) {
   const params = new URLSearchParams({ view: "members", review });
   if (organizationId) params.set("organization", organizationId);
   return `/dashboard/company/people?${params}#org-members`;

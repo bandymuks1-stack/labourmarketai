@@ -2,6 +2,7 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { PageBack } from "@/components/app/premium/page-back";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
 import { ProjectContextCreateForm } from "@/components/app/project-context-create-form";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -35,13 +36,15 @@ export default async function NewProjectContextPage({
   });
   if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the `org` this page was opened with (round 7).
+  const currentOrg = workspaceParamOf(await searchParams);
 
   const t = await getTranslations("companyOps.createProject");
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <PageBack href="/dashboard/company">{t("backToDashboard")}</PageBack>
+        <PageBack href={keepWorkspaceParam("/dashboard/company", currentOrg)}>{t("backToDashboard")}</PageBack>
         <PageTitle>{t("title")}</PageTitle>
         <p className="text-sm text-text-secondary">{t("subtitle")}</p>
       </header>

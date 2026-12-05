@@ -451,7 +451,8 @@
       "projectOnCard": "Projekt: {name}",
       "noProjectOnCard": "Utan projekt"
     },
-    "loadFailed": "Granskningskön kunde inte läsas in. Det betyder inte att det inte finns något att granska — försök igen."
+    "loadFailed": "Granskningskön kunde inte läsas in. Det betyder inte att det inte finns något att granska — försök igen.",
+    "mayBeIncomplete": "För många poster för att läsa på en gång, så listan kan vara ofullständig."
   },
   "listEmpty": "Du har inga arbetsposter ännu – dina poster visas här.",
   "listEmptyTitle": "Börja bygga upp arbetsposter",

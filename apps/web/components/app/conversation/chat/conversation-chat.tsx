@@ -4132,13 +4132,13 @@ export function ConversationChat({
           setTyping(false);
           if (res.kind === "not-agency") {
             assistant(labels.agencyNotAgencyWorkspace, [
-              { id: "link:/dashboard/company", label: labels.chipCompanyHub },
+              { id: `link:${res.hubHref}`, label: labels.chipCompanyHub },
             ]);
             return;
           }
           if (res.kind !== "ok") {
             assistant(labels.agencyUnavailable, [
-              { id: "link:/dashboard/company", label: labels.chipCompanyHub },
+              { id: `link:${res.kind === "no-company" ? "/dashboard/company" : res.hubHref}`, label: labels.chipCompanyHub },
             ]);
             return;
           }
@@ -4157,7 +4157,7 @@ export function ConversationChat({
             );
             assistant([labels.agencyProposalsIntro, ...lines].join("\n"), [
               { id: "agency:demand", label: labels.chipClientDemand },
-              { id: "link:/dashboard/company", label: labels.chipCompanyHub },
+              { id: `link:${res.hubHref}`, label: labels.chipCompanyHub },
             ]);
             return;
           }
@@ -4492,13 +4492,13 @@ export function ConversationChat({
         setTyping(false);
         if (res.kind !== "ok") {
           assistant(labels.agencyUnavailable, [
-            { id: "link:/dashboard/company/partners", label: labels.chipCompanyHub },
+            { id: `link:${res.kind === "no-company" ? "/dashboard/company/partners" : res.partnersHref}`, label: labels.chipCompanyHub },
           ]);
           return;
         }
         if (res.invites.length === 0 && res.shareable.length === 0) {
           assistant(labels.clientBridgeNone, [
-            { id: "link:/dashboard/company/partners", label: labels.chipCompanyHub },
+            { id: `link:${res.partnersHref}`, label: labels.chipCompanyHub },
           ]);
           return;
         }
@@ -5476,13 +5476,13 @@ export function ConversationChat({
             }
             if (res.kind === "not-institution") {
               assistant(labels.eduNotInstitution, [
-                { id: "link:/dashboard/company", label: labels.chipEduCapabilities },
+                { id: `link:${res.capabilitiesHref}`, label: labels.chipEduCapabilities },
               ]);
               return;
             }
             if (res.kind !== "ok") {
               assistant(res.line, [
-                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
+                { id: `link:${res.programmesHref}`, label: labels.chipProgrammes },
               ]);
               return;
             }
@@ -5526,13 +5526,13 @@ export function ConversationChat({
           }
           if (res.kind === "not-institution") {
             assistant(labels.eduNotInstitution, [
-              { id: "link:/dashboard/company", label: labels.chipEduCapabilities },
+              { id: `link:${res.capabilitiesHref}`, label: labels.chipEduCapabilities },
             ]);
             return;
           }
           if (res.kind !== "ok") {
             assistant(labels.eduUnavailable, [
-              { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
+              { id: `link:${res.programmesHref}`, label: labels.chipProgrammes },
             ]);
             return;
           }
@@ -5568,7 +5568,7 @@ export function ConversationChat({
             // membership — say so instead of "no learners yet".
             if (!res.membersVisible) {
               assistant(labels.eduMembersNotForRole, [
-                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
+                { id: `link:${res.programmesHref}`, label: labels.chipProgrammes },
               ]);
               return;
             }

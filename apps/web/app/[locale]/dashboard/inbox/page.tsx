@@ -40,7 +40,7 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/inbox", "journ
 const FIELD_LABEL_SLUGS = new Set(["site_name", "tile_type", "area_done"]);
 const PENDING_EVIDENCE_ANCHOR = "inbox-pending-entries";
 /** PostgREST `max_rows` (supabase/config.toml): a read this long may be cut. */
-const CONFIRMATION_READ_CAP = 1000;
+const INBOX_READ_CAP = 1000;
 
 /** Manager review inbox (§13.2 + slice manager-review-evidence-result-v1).
  *  Lists ONLY the real reviewable entries: the gated set from the SECURITY
@@ -125,6 +125,16 @@ export default async function InboxPage({
     (r) => queueBucket(r) === "to_decide",
   ).length;
 
+  // `?org=X` (not a focused view): THIS organization's inbox.
+  const boundOrganization = !focused && typeof filters?.org === "string" && filters.org.trim() !== ""
+    ? filters.org.trim()
+    : null;
+  // A CAPPED READ IS AN INCOMPLETE LIST (round 7): the reviewable-id set and
+  // the entry read each return at most INBOX_READ_CAP rows (PostgREST
+  // `max_rows`). A read that reaches the cap may have cut entries, so the
+  // count is UNKNOWN ("—") and the page says the list may be incomplete.
+  let pendingCapped = !loadFailed && reviewableIds.length >= INBOX_READ_CAP;
+
   let pending: InboxEntry[] = [];
   const organizationOfEntry = new Map<string, string | null>();
   let partial = false;
@@ -134,18 +144,32 @@ export default async function InboxPage({
     // (can_view_worker: student grants no worker visibility), so an inner join
     // dropped every student entry the institution may read AND review. The
     // name falls back to NO_READABLE_NAME; the entry itself stays reviewable.
-    const { data: rows, error: rowsError } = await supabase
-      .from("journal_entries")
-      .select(
-        `id, original_text, created_at, worker_id, engagement_contexts(organization_id), journal_entry_metrics(metric_slug, value_text, value_numeric, unit_slug, source, created_at), workers(${WORKER_NAME_FIELDS})`,
-      )
-      .in("id", reviewableIds)
-      .order("created_at", { ascending: true });
+    // `?org=X` NARROWS IN THE QUERY (round 7, as the confirmations below):
+    // an inner join on the entry's engagement organization, so X's entries
+    // are never lost behind a capped page of every organization's rows.
+    const entriesQuery = supabase.from("journal_entries");
+    const { data: rows, error: rowsError } = boundOrganization
+      ? await entriesQuery
+        .select(
+          `id, original_text, created_at, worker_id, engagement_contexts!inner(organization_id), journal_entry_metrics(metric_slug, value_text, value_numeric, unit_slug, source, created_at), workers(${WORKER_NAME_FIELDS})`,
+        )
+        .in("id", reviewableIds)
+        .eq("engagement_contexts.organization_id", boundOrganization)
+        .order("created_at", { ascending: true })
+        .limit(INBOX_READ_CAP)
+      : await entriesQuery
+        .select(
+          `id, original_text, created_at, worker_id, engagement_contexts(organization_id), journal_entry_metrics(metric_slug, value_text, value_numeric, unit_slug, source, created_at), workers(${WORKER_NAME_FIELDS})`,
+        )
+        .in("id", reviewableIds)
+        .order("created_at", { ascending: true })
+        .limit(INBOX_READ_CAP);
     // The ids answered but the entries did not: the manager must not be
     // shown an empty queue over rows that exist.
     if (rowsError) loadFailed = true;
 
     const visible = rowsError ? [] : (rows ?? []);
+    if (!rowsError && visible.length >= INBOX_READ_CAP) pendingCapped = true;
     partial = visible.length < reviewableIds.length;
     // `?org=X` keeps only X's entries (the inverse of `outside`); the
     // queue's own address decides, in one place (inboxKeepsEntry).
@@ -289,7 +313,8 @@ export default async function InboxPage({
       <section className="flex flex-col gap-4" data-testid="outside-organization-queue">
         <PageTitle>{review(unassignedOnly ? "unassignedAction" : "otherPending")}</PageTitle>
         {(loadFailed || partial) && <Notice tone="warning">{t("inbox.loadFailed")}</Notice>}
-        {!loadFailed && !partial && pending.length === 0 && <p>{t("inbox.emptyTitle")}</p>}
+        {!loadFailed && !partial && pendingCapped && <Notice tone="warning">{t("inbox.mayBeIncomplete")}</Notice>}
+        {!loadFailed && !partial && !pendingCapped && pending.length === 0 && <p>{t("inbox.emptyTitle")}</p>}
         <ul className="flex flex-col gap-3">
           {pending.map((e) => (
             <li key={e.id}>
@@ -312,25 +337,22 @@ export default async function InboxPage({
   // pending list above (inboxKeepsEntry), so "confirmed" and "automatic"
   // count X's entries only, never every organization's under X's list.
   // THE FILTER RUNS BEFORE THE CAP (round 6): the read returns at most
-  // CONFIRMATION_READ_CAP rows (PostgREST `max_rows`), so `?org=X` narrows IN
+  // INBOX_READ_CAP rows (PostgREST `max_rows`), so `?org=X` narrows IN
   // THE QUERY (inner join on the entry's engagement organization) — never
   // after a capped page of every organization's rows. A read that still
   // reaches the cap is an incomplete count: UNKNOWN ("—"), never a number.
   let confirmedCount: number | null = null;
   let autoConfirmedCount = 0;
-  const boundOrganization = !focused && typeof filters?.org === "string" && filters.org.trim() !== ""
-    ? filters.org.trim()
-    : null;
   const confirmationsQuery = supabase.from("journal_entry_confirmations");
   const { data: confRows, error: confError } = boundOrganization
     ? await confirmationsQuery
       .select("entry_id, confirmation_scope, created_at, confirmer_id, journal_entries!inner(workers(profile_id), engagement_contexts!inner(organization_id))")
       .eq("journal_entries.engagement_contexts.organization_id", boundOrganization)
-      .limit(CONFIRMATION_READ_CAP)
+      .limit(INBOX_READ_CAP)
     : await confirmationsQuery
       .select("entry_id, confirmation_scope, created_at, confirmer_id, journal_entries(workers(profile_id), engagement_contexts(organization_id))")
-      .limit(CONFIRMATION_READ_CAP);
-  if (!confError && Array.isArray(confRows) && confRows.length < CONFIRMATION_READ_CAP) {
+      .limit(INBOX_READ_CAP);
+  if (!confError && Array.isArray(confRows) && confRows.length < INBOX_READ_CAP) {
     // Only a decision by someone else confirms an entry (EVID-2), so each row names its entry's author.
     const counted = countConfirmedEntriesFromRows(
       (confRows as unknown as (ConfirmationRow & {
@@ -369,7 +391,7 @@ export default async function InboxPage({
           <span>
             {t("inbox.summary.pending")}:{" "}
             <span className="font-semibold text-text-primary">
-              {loadFailed ? "—" : pending.length}
+              {loadFailed || pendingCapped ? "—" : pending.length}
             </span>
           </span>
           <span>
@@ -408,8 +430,9 @@ export default async function InboxPage({
           </p>
         ) : null}
         <div className="flex flex-wrap gap-2">
+          {/* The `org` inbox's quick review is the same organization's (round 7). */}
           <Link
-            href="/dashboard/inbox/quick"
+            href={workspaceHref("/dashboard/inbox/quick", boundOrganization)}
             className={chipLinkClassName(false)}
             data-testid="inbox-quick-link"
           >
@@ -441,6 +464,10 @@ export default async function InboxPage({
         >
           {t("inbox.loadFailed")}
         </p>
+      ) : pendingCapped && pending.length === 0 ? (
+        <p role="status" className="text-sm text-text-secondary" data-testid="inbox-may-be-incomplete">
+          {t("inbox.mayBeIncomplete")}
+        </p>
       ) : pending.length === 0 ? (
         <EmptyState
           testId="inbox-empty-state"
@@ -449,11 +476,18 @@ export default async function InboxPage({
           next={t("inbox.emptyNext")}
         />
       ) : (
-        <ul id={PENDING_EVIDENCE_ANCHOR} className="flex scroll-mt-20 flex-col gap-3">
-          {pending.map((e) => (
-            <JournalInboxEntry key={e.id} entry={e} />
-          ))}
-        </ul>
+        <>
+          {pendingCapped ? (
+            <p role="status" className="text-sm text-text-secondary" data-testid="inbox-may-be-incomplete">
+              {t("inbox.mayBeIncomplete")}
+            </p>
+          ) : null}
+          <ul id={PENDING_EVIDENCE_ANCHOR} className="flex scroll-mt-20 flex-col gap-3">
+            {pending.map((e) => (
+              <JournalInboxEntry key={e.id} entry={e} />
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

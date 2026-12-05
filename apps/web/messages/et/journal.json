@@ -116,7 +116,8 @@
       "entryDeleted": "Sissekanne on kustutatud — kaart ei ole enam aktuaalne ja eemaldatakse loendist.",
       "staleTerminalHint": "Midagi ei salvestatud. Kui töötaja salvestas uuema versiooni, ilmub see postkasti uue kaardina."
     },
-    "loadFailed": "Ülevaatuse järjekorda ei õnnestunud laadida. See ei tähenda, et üle vaadata pole midagi — proovi uuesti."
+    "loadFailed": "Ülevaatuse järjekorda ei õnnestunud laadida. See ei tähenda, et üle vaadata pole midagi — proovi uuesti.",
+    "mayBeIncomplete": "Kirjeid on korraga lugemiseks liiga palju, seega võib see loend olla puudulik."
   },
   "listEmpty": "[EN] No entries yet.",
   "listTitle": "[EN] Entries",

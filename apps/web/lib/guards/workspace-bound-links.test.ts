@@ -10,6 +10,7 @@ import {
   WORKSPACE_PARAM_ALIASES,
   dashboardPathOf,
   isOrganizationScopedDestination,
+  keepWorkspaceParam,
   linkedWorkspaceOf,
   linkedWorkspaceState,
   pageHandlesWorkspaceParam,
@@ -17,7 +18,7 @@ import {
   workspaceLinkGateApplies,
   workspaceLinkHref,
 } from "@/lib/navigation/workspace-href";
-import { inboxFocusOf, inboxKeepsEntry } from "@/lib/journal/review-scope";
+import { inboxFocusOf, inboxKeepsEntry, memberReviewModeOf } from "@/lib/journal/review-scope";
 import { accountPlanHref } from "@/lib/navigation/account-plan-href";
 import { learnerInviteHref, workerInviteHref } from "@/lib/navigation/work-areas";
 import { SPINE_SIGNALS, buildSpineNotifications, type SpineCounts } from "@/lib/notifications/spine-signals";
@@ -167,7 +168,7 @@ describe("one destination guard", () => {
     expect(at("/lt/jobs", `org=${ORG}`)).toBe(false);
     expect(at("/dashboard/bookings", `org=${ORG}`)).toBe(false);
     expect(at("/dashboard/company/history", `org=${ORG}`)).toBe(false);
-    expect(at("/dashboard/company/people", `org=${ORG}&review=off`)).toBe(false);
+    expect(at("/dashboard/company/people", `org=${ORG}&view=members&review=off`)).toBe(false);
     // The account-wide queues are not organization pages (round 4).
     expect(at("/dashboard/absences", `org=${ORG}`)).toBe(false);
     expect(at("/dashboard/inbox", `org=${ORG}`)).toBe(false);
@@ -182,7 +183,7 @@ describe("one destination guard", () => {
     expect(pageHandlesWorkspaceParam("/dashboard/account", none)).toBe(true);
     expect(pageHandlesWorkspaceParam("/dashboard/inbox", none)).toBe(true);
     expect(pageHandlesWorkspaceParam("/dashboard/company/people/abc", none)).toBe(true);
-    expect(pageHandlesWorkspaceParam("/dashboard/company/people", new URLSearchParams("review=off"))).toBe(true);
+    expect(pageHandlesWorkspaceParam("/dashboard/company/people", new URLSearchParams("view=members&review=off"))).toBe(true);
     expect(pageHandlesWorkspaceParam("/dashboard/company/people", new URLSearchParams("view=team"))).toBe(false);
     expect(pageHandlesWorkspaceParam("/dashboard/company/scouting", new URLSearchParams("offerNotice=team"))).toBe(true);
     expect(pageHandlesWorkspaceParam("/dashboard/absences", none)).toBe(false);
@@ -196,7 +197,7 @@ describe("one destination guard", () => {
       .map((f) => "/" + rel(f).replace(/^app\/\[locale\]\//, "").replace(/\/page\.tsx$/, ""))
       .map((p) => p.replace(/\/\[[^\]]+\]/g, "/x"))
       .filter((p) => {
-        const everyMode = new URLSearchParams("review=off&offerNotice=team&interestNotice=x&orgDocument=x");
+        const everyMode = new URLSearchParams("view=members&review=off&offerNotice=team&interestNotice=x&orgDocument=x");
         return !pageHandlesWorkspaceParam(p, everyMode);
       });
     expect(unhandled).toEqual([]);
@@ -358,7 +359,7 @@ describe("every company page: `?org=` workspace recovery (round 3)", () => {
     expect(recover("/dashboard/admin", `?org=${ORG}`)).toBeNull();
     expect(recover("/dashboard/company/history", `?org=${ORG}`)).toBeNull();
     expect(recover("/dashboard/company/people/abc", `?org=${ORG}`)).toBeNull();
-    expect(recover("/dashboard/company/people", `?org=${ORG}&review=off`)).toBeNull();
+    expect(recover("/dashboard/company/people", `?org=${ORG}&view=members&review=off`)).toBeNull();
     expect(recover("/dashboard/company/partners", `?org=${ORG}&offerNotice=team`)).toBeNull();
     // Scouting answers its notices itself, before its gate.
     expect(recover("/dashboard/company/scouting", `?org=${ORG}&offerNotice=team`)).toBe(ORG);
@@ -722,9 +723,10 @@ describe("PR #4014 round 6", () => {
     const page = code(join(WEB, "app/[locale]/dashboard/inbox/page.tsx"));
     expect(page).toContain("journal_entries!inner(workers(profile_id), engagement_contexts!inner(organization_id))");
     expect(page).toContain('.eq("journal_entries.engagement_contexts.organization_id", boundOrganization)');
-    expect(page.match(/\.limit\(CONFIRMATION_READ_CAP\)/g)).toHaveLength(2);
-    expect(page).toContain("confRows.length < CONFIRMATION_READ_CAP");
-    expect(page).toContain("const CONFIRMATION_READ_CAP = 1000;");
+    // Two confirmation reads and two pending reads (round 7).
+    expect(page.match(/\.limit\(INBOX_READ_CAP\)/g)).toHaveLength(4);
+    expect(page).toContain("confRows.length < INBOX_READ_CAP");
+    expect(page).toContain("const INBOX_READ_CAP = 1000;");
     expect(read("..", "..", "supabase", "config.toml")).toMatch(/max_rows = 1000/);
   });
 
@@ -743,5 +745,169 @@ describe("PR #4014 round 6", () => {
     expect(people).toMatch(/: unknown\s*\?\s*<WorkspaceChangedNotice state="read-failed"/);
     const docs = code(join(WEB, "app/[locale]/dashboard/documents/page.tsx"));
     expect(docs).toMatch(/!owning && workspace\.membershipsComplete === false\) \{\s*panel = \(\s*<WorkspaceChangedNotice state="read-failed"/);
+  });
+});
+
+describe("PR #4014 round 7", () => {
+  it("the `org` inbox narrows its pending read IN the query, and a capped read is unknown", () => {
+    const page = code(join(WEB, "app/[locale]/dashboard/inbox/page.tsx"));
+    const pendingRead = page.slice(page.indexOf('const entriesQuery = supabase.from("journal_entries");'));
+    expect(pendingRead).toContain("engagement_contexts!inner(organization_id), journal_entry_metrics");
+    expect(pendingRead).toContain('.eq("engagement_contexts.organization_id", boundOrganization)');
+    expect(pendingRead.slice(0, pendingRead.indexOf("if (rowsError) loadFailed = true;")).match(/\.limit\(INBOX_READ_CAP\)/g)).toHaveLength(2);
+    // The bound organization is decided BEFORE the pending read, once.
+    expect(page.indexOf("const boundOrganization =")).toBeLessThan(page.indexOf("const entriesQuery ="));
+    expect(page.match(/const boundOrganization =/g)).toHaveLength(1);
+    // Either read reaching the cap makes the list incomplete: "—", never a count.
+    expect(page).toContain("let pendingCapped = !loadFailed && reviewableIds.length >= INBOX_READ_CAP;");
+    expect(page).toContain("if (!rowsError && visible.length >= INBOX_READ_CAP) pendingCapped = true;");
+    expect(page).toContain('{loadFailed || pendingCapped ? "—" : pending.length}');
+    expect(page).toContain("pendingCapped && pending.length === 0 ? (");
+    expect(page.match(/t\("inbox\.mayBeIncomplete"\)/g)!.length).toBeGreaterThanOrEqual(3);
+    // An incomplete list never claims "nothing to review".
+    expect(page).toContain("!loadFailed && !partial && !pendingCapped && pending.length === 0");
+    for (const locale of ["en", "lt", "da", "de", "et", "lv", "nl", "no", "pl", "ru", "sv", "uk"]) {
+      const messages = JSON.parse(read("messages", locale, "journal.json")) as { inbox: Record<string, unknown> };
+      expect(typeof messages.inbox.mayBeIncomplete, locale).toBe("string");
+    }
+  });
+
+  it("keepWorkspaceParam: an organization destination keeps the page's `org`; nothing else changes", () => {
+    expect(keepWorkspaceParam("/dashboard/company/planning?from=2026-12-07", ORG))
+      .toBe(`/dashboard/company/planning?from=2026-12-07&org=${ORG}`);
+    expect(keepWorkspaceParam("/lt/dashboard/company/needs#demand-intake", ORG)).toBe(`/lt/dashboard/company/needs?org=${ORG}#demand-intake`);
+    expect(keepWorkspaceParam("/dashboard/projects/abc", ORG)).toBe(`/dashboard/projects/abc?org=${ORG}`);
+    expect(keepWorkspaceParam("/dashboard/network?invite=1&type=join_project", ORG)).toBe(`/dashboard/network?invite=1&type=join_project&org=${ORG}`);
+    // No `org` on the current URL, a repeated or empty one, or a personal destination: unchanged.
+    expect(keepWorkspaceParam("/dashboard/company/planning", undefined)).toBe("/dashboard/company/planning");
+    expect(keepWorkspaceParam("/dashboard/company/planning", [ORG, OTHER])).toBe("/dashboard/company/planning");
+    expect(keepWorkspaceParam("/dashboard/company/planning", " ")).toBe("/dashboard/company/planning");
+    expect(keepWorkspaceParam("/dashboard/company/planning", "personal")).toBe("/dashboard/company/planning");
+    for (const personal of ["/dashboard/communication", "/lt/dashboard/communication", "/dashboard/inbox", "/dashboard/candidates", "/dashboard"]) {
+      expect(keepWorkspaceParam(personal, ORG), personal).toBe(personal);
+    }
+    // An `org` the link already names is kept as written.
+    expect(keepWorkspaceParam(`/dashboard/company/history?org=${OTHER}`, ORG)).toBe(`/dashboard/company/history?org=${OTHER}`);
+  });
+
+  describe("on every gated organization page, in-page organization links go through the helper", () => {
+    const gatedPages = SOURCES.filter((f) => /app[\\/]\[locale\][\\/]dashboard[\\/].*page\.tsx$/.test(f)).filter((f) => {
+      const sample = pagePathOf(f).replace(/\/\[[^\]]+\]/g, "/x");
+      return isOrganizationScopedDestination(sample) && !pageHandlesWorkspaceParam(sample, new URLSearchParams());
+    });
+    const ORG_PATH = /(?:\/\$\{locale\})?\/dashboard\/(?:company|projects|planning)\b|\/dashboard\/network\?invite=1/g;
+    // A call that takes the path as data, not as a link the page renders.
+    const PATH_DATA_CALLS = /\b(?:keepWorkspaceParam|workspaceLinkHref|workspaceHref|workspaceLinkGate|dashboardPageMetadata|revalidatePath)$/;
+    /** Whether `at` is inside an (unclosed) call of a helper, within its statement. */
+    const insideHelper = (src: string, at: number): boolean => {
+      let depth = 0;
+      for (let i = at - 1; i >= 0 && at - i < 600; i--) {
+        const c = src[i];
+        if (c === ";") return false;
+        if (c === ")") depth += 1;
+        else if (c === "(") {
+          if (depth > 0) depth -= 1;
+          else if (PATH_DATA_CALLS.test(src.slice(Math.max(0, i - 40), i))) return true;
+        }
+      }
+      return false;
+    };
+    it.each(gatedPages.map((f) => [pagePathOf(f), f] as const))("%s", (_path, file) => {
+      const src = code(file);
+      const bare: string[] = [];
+      const constants: string[] = [];
+      for (const match of src.matchAll(ORG_PATH)) {
+        const at = match.index!;
+        const lineStart = src.lastIndexOf("\n", at) + 1;
+        const declared = /const (\w+)\s*=\s*["`]$/.exec(src.slice(lineStart, at));
+        if (declared) { constants.push(declared[1]!); continue; }
+        // A GET form's action: its `org` travels as a hidden field (asserted below).
+        if (/\baction=\{`$/.test(src.slice(lineStart, at))) continue;
+        if (!insideHelper(src, at)) bare.push(src.slice(lineStart, src.indexOf("\n", at)).trim());
+      }
+      // A path constant is used only through the helper too.
+      for (const name of constants) {
+        for (const use of src.matchAll(new RegExp(`\\b${name}\\b`, "g"))) {
+          const at = use.index!;
+          const lineStart = src.lastIndexOf("\n", at) + 1;
+          if (/\bconst\s+$/.test(src.slice(lineStart, at))) continue;
+          if (!insideHelper(src, at)) bare.push(src.slice(lineStart, src.indexOf("\n", at)).trim());
+        }
+      }
+      expect(bare, _path).toEqual([]);
+    });
+  });
+
+  it("the roster timeline's Next / Previous and the date jump keep `org`", () => {
+    const planning = code(join(WEB, "app/[locale]/dashboard/company/planning/page.tsx"));
+    expect(planning).toMatch(/return keepWorkspaceParam\(\s*\(s \? `\/dashboard\/company\/planning\?\$\{s\}` : "\/dashboard\/company\/planning"\)/);
+    expect(planning).toContain('{currentOrg ? <input type="hidden" name="org" value={currentOrg} /> : null}');
+    const calendar = code(join(WEB, "app/[locale]/dashboard/planning/page.tsx"));
+    expect(calendar).toContain('{currentOrg ? <input type="hidden" name="org" value={currentOrg} /> : null}');
+    expect(calendar).toContain("return keepWorkspaceParam(qs ? `/dashboard/planning?${qs}` : \"/dashboard/planning\", opts.workspace);");
+    expect(calendar.match(/today, workspace: currentOrg \}\)/g)).toHaveLength(12);
+  });
+
+  it("the inbox Quick review link keeps the inbox's `org`", () => {
+    const inbox = code(join(WEB, "app/[locale]/dashboard/inbox/page.tsx"));
+    expect(inbox).toContain('href={workspaceHref("/dashboard/inbox/quick", boundOrganization)}');
+  });
+
+  it("a chat chip from a server answer about one organization carries the `org` the SERVER bound", () => {
+    // The server adapters bind each chip href to the organization they read.
+    const education = code(join(WEB, "lib/conversation/education-workspace.ts"));
+    expect(education).toContain("const programmesHref = workspaceHref(EDUCATION_PROGRAMMES_PATH, organizationId);");
+    expect(education).toContain('capabilitiesHref: workspaceHref(EDUCATION_CAPABILITIES_PATH, organizationId)');
+    expect(education.match(/kind: "unavailable", programmesHref/g)).toHaveLength(2);
+    const answers = code(join(WEB, "lib/conversation/education-answers.ts"));
+    expect(answers).toContain("const programmesHref = workspaceHref(EDUCATION_PROGRAMMES_PATH, organizationId);");
+    expect(answers.match(/kind: "unavailable", line: t\("[A-Za-z]+"\), programmesHref/g)).toHaveLength(2);
+    const agency = code(join(WEB, "lib/conversation/agency-workspace.ts"));
+    expect(agency).toContain("const hubHref = workspaceHref(AGENCY_CHAT_HUB_PATH, company.organizationId);");
+    expect(agency).not.toMatch(/return \{ kind: "(not-agency|needs-migration|error)" \}/);
+    const client = code(join(WEB, "lib/conversation/client-bridge.ts"));
+    expect(client).toContain("const partnersHref = workspaceHref(CLIENT_BRIDGE_PARTNERS_PATH, company.organizationId);");
+    expect(client).not.toMatch(/return \{ kind: "(needs-migration|error)" \}/);
+    // The chat opens the server's href; a bare path is left only where no
+    // server answer exists (a failed call: `.catch`, or "no organization").
+    const chat = code(join(WEB, "components/app/conversation/chat/conversation-chat.tsx"));
+    const region = (from: string, to: string) => chat.slice(chat.indexOf(from), chat.indexOf(to, chat.indexOf(from)));
+    const educationThen = [
+      region("loadEducationAnswerForChat(mode)", ".catch("),
+      region("loadEducationWorkspaceForChat()", ".catch("),
+    ].join("\n");
+    expect(educationThen).not.toContain('"link:/dashboard/company');
+    expect(educationThen.match(/`link:\$\{res\.programmesHref\}`/g)).toHaveLength(3);
+    expect(educationThen.match(/`link:\$\{res\.capabilitiesHref\}`/g)).toHaveLength(2);
+    const agencyThen = region("loadAgencyBridgeForChat()", ".catch(");
+    expect(agencyThen).not.toContain('"link:/dashboard/company');
+    expect(agencyThen.match(/res\.hubHref/g)).toHaveLength(3);
+    const clientThen = region("loadClientBridgeForChat()", ".catch(");
+    expect(clientThen).not.toContain('"link:/dashboard/company');
+    expect(clientThen.match(/res\.partnersHref/g)).toHaveLength(2);
+    // What the chip id then holds: the bound path, verbatim.
+    expect(`link:${workspaceHref("/dashboard/company/education?view=programs#institution-programs-title", ORG)}`.slice(5))
+      .toBe(`/dashboard/company/education?view=programs&org=${ORG}#institution-programs-title`);
+  });
+
+  it("People exempts EXACTLY its member review mode; any other `review` goes through the gate", () => {
+    const at = (query: string) => workspaceLinkGateApplies("/dashboard/company/people", new URLSearchParams(query));
+    expect(at(`org=${ORG}&view=members&review=off`)).toBe(false);
+    expect(at(`org=${ORG}&view=members&review=recorded`)).toBe(false);
+    expect(at(`org=${ORG}&offerNotice=team`)).toBe(false);
+    expect(at(`org=${ORG}&view=team&review=off`)).toBe(true);
+    expect(at(`org=${ORG}&review=off`)).toBe(true);
+    expect(at(`org=${ORG}&view=members&review=other`)).toBe(true);
+    expect(at(`org=${ORG}&view=members&view=members&review=off`)).toBe(true);
+    expect(at(`org=${ORG}&view=members`)).toBe(true);
+    // B active, `?org=A&view=team&review=off`: the gate's notice, not the page.
+    expect(linkedWorkspaceState(ORG, [{ id: ORG, kind: "organization", name: "A" }, { id: OTHER, kind: "organization", name: "B" }], OTHER))
+      .toEqual({ kind: "changed", organizationId: ORG, name: "A" });
+    // The page and the gate read the mode through the ONE helper.
+    expect(memberReviewModeOf("members", "off")).toBe("off");
+    expect(memberReviewModeOf("team", "off")).toBeNull();
+    expect(memberReviewModeOf("members", ["off"])).toBeNull();
+    const people = code(join(WEB, "app/[locale]/dashboard/company/people/page.tsx"));
+    expect(people).toContain("const reviewMode = memberReviewModeOf(requestedView, sp.review);");
   });
 });

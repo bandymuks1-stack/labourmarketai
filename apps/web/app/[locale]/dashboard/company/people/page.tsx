@@ -6,6 +6,7 @@ import { OfferNoticePanel } from "../offer-notice-panel";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceHref, workspaceParamOf } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { ManagerScopeNotice } from "@/components/app/organization/manager-scope-notice";
@@ -22,7 +23,7 @@ import {
 } from "@/lib/company/company-workers";
 import { getOrgMembersData, readOrgMemberReviewSelection } from "@/lib/operations/org-members";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
-import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
+import { memberReviewModeOf, REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import { getTeamBrigadesData } from "@/lib/company/team-brigades";
 import { listManagedProjects } from "@/lib/projects/projects";
 import { getWorkerReadiness } from "@/lib/company/worker-readiness";
@@ -114,7 +115,7 @@ async function MemberReviewStation({ organizationId, mode, title }: {
     <section id="org-members" className="flex scroll-mt-20 flex-col gap-4" data-testid="company-people-review"
       data-review={mode}>
       <header className="flex flex-col gap-1">
-        <PageBack href={`${PEOPLE_HREF}${MEMBERS_LINK}`} prefetch={false}>{labels.title}</PageBack>
+        <PageBack href={workspaceHref(`${PEOPLE_HREF}${MEMBERS_LINK}`, organizationId)} prefetch={false}>{labels.title}</PageBack>
         <PageTitle>{title}</PageTitle>
       </header>
       {selection.kind === "unavailable" ? (
@@ -149,7 +150,7 @@ export default async function CompanyPeoplePage({
   const rawLc = typeof sp.lc === "string" ? sp.lc : "";
   const lifecycleNotice = isLifecycleNotice(rawLc) ? rawLc : null;
   const requestedView = typeof sp.view === "string" ? sp.view : lifecycleNotice ? "employment" : "team";
-  const reviewMode = requestedView === "members" && (sp.review === "off" || sp.review === "recorded") ? sp.review : null;
+  const reviewMode = memberReviewModeOf(requestedView, sp.review);
   const wantsTeam = !["menu", "import", "members", "employment", "more"].includes(requestedView);
   // A `?org=` link naming another workspace: the switch (or "unavailable")
   // INSTEAD of the page, decided in this request before any read
@@ -160,6 +161,8 @@ export default async function CompanyPeoplePage({
   });
   if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the `org` this page was opened with (round 7).
+  const currentOrg = workspaceParamOf(await searchParams);
 
   const t = await getTranslations("organizationDoors.pages.people");
   const tNetwork = await getTranslations("network");
@@ -440,7 +443,7 @@ export default async function CompanyPeoplePage({
         {view === "menu" ? (
           <PageBack href={dashboardGoalHref("menu")}>{tNav("areas")}</PageBack>
         ) : (
-          <PageBack href={PEOPLE_MENU_HREF} data-testid="company-people-back">{t("title")}</PageBack>
+          <PageBack href={keepWorkspaceParam(PEOPLE_MENU_HREF, currentOrg)} data-testid="company-people-back">{t("title")}</PageBack>
         )}
         <PageTitle>{titles[view]}</PageTitle>
         {showTeam && <p
@@ -478,7 +481,7 @@ export default async function CompanyPeoplePage({
             key: "team",
             icon: Users,
             label: workersLabels.title,
-            href: PEOPLE_HREF,
+            href: keepWorkspaceParam(PEOPLE_HREF, currentOrg),
             prefetch: false,
             emphasis: inviteLeads ? "default" : "primary",
             testId: "company-people-team-card",
@@ -487,7 +490,7 @@ export default async function CompanyPeoplePage({
             key: "brigades",
             icon: Network,
             label: tBrigades("title"),
-            href: `${PEOPLE_HREF}#team-brigades`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}#team-brigades`, currentOrg),
             prefetch: false,
             testId: "company-people-brigades-card",
           },
@@ -498,7 +501,7 @@ export default async function CompanyPeoplePage({
             label: tImport("title"),
             hint: tRoster("title"),
             hintAlways: true,
-            href: `${PEOPLE_HREF}?view=import`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}?view=import`, currentOrg),
             prefetch: false,
             testId: "company-people-import-card",
           }] : []),
@@ -506,7 +509,7 @@ export default async function CompanyPeoplePage({
             key: "members",
             icon: UserRoundCheck,
             label: orgMembers ? orgMembersLabels.title : tManagerEvidence("title"),
-            href: `${PEOPLE_HREF}?view=members`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}?view=members`, currentOrg),
             prefetch: false,
             testId: "company-people-members-card",
           }] : []),
@@ -514,7 +517,7 @@ export default async function CompanyPeoplePage({
             key: "employment",
             icon: ClipboardList,
             label: tLifecycle("title"),
-            href: `${PEOPLE_HREF}?view=employment`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}?view=employment`, currentOrg),
             prefetch: false,
             testId: "company-people-employment-card",
           }] : []),
@@ -576,7 +579,7 @@ export default async function CompanyPeoplePage({
                   </li>
                 ))}
               </ul>
-              <Link href={`${PEOPLE_HREF}${MEMBERS_LINK}` as "/dashboard"} className="w-fit text-sm text-brand-blue hover:underline">
+              <Link href={keepWorkspaceParam(`${PEOPLE_HREF}${MEMBERS_LINK}` as "/dashboard", currentOrg)} className="w-fit text-sm text-brand-blue hover:underline">
                 {tInviteLinked("manage")}
               </Link>
             </section>

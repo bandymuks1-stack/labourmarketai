@@ -61,6 +61,7 @@ import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects");
@@ -92,6 +93,8 @@ export default async function ProjectsPage({
   // (lib/navigation/workspace-link-gate.tsx).
   const linkGate = await workspaceLinkGate("/dashboard/projects", searchParams);
   if (linkGate) return linkGate;
+  // In-page links keep the `org` this page was opened with (round 7).
+  const currentOrg = workspaceParamOf(await searchParams);
   const sp = await searchParams;
   const showArchived = sp.archived === "1";
   // Finished projects are paged (an organization's history can be 180+):
@@ -217,7 +220,7 @@ export default async function ProjectsPage({
             {myProjects.map((p) => (
               <li key={p.projectId}>
                 <Link
-                  href={`/dashboard/projects/${p.projectId}`}
+                  href={keepWorkspaceParam(`/dashboard/projects/${p.projectId}`, currentOrg)}
                   data-testid="worker-project-card"
                   className="card-border flex flex-col gap-2 p-4 transition-colors hover:border-brand-blue"
                 >
@@ -522,7 +525,7 @@ export default async function ProjectsPage({
             ariaLabel={t("deck.label")}
             testId="projects-action-deck"
             items={[
-              { key: "new", href: "/dashboard/company/projects/new", icon: FolderPlus, label: t("deck.new"), hint: t("deck.newHint"), emphasis: "primary", wide: true, testId: "company-action-primary" },
+              { key: "new", href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg), icon: FolderPlus, label: t("deck.new"), hint: t("deck.newHint"), emphasis: "primary", wide: true, testId: "company-action-primary" },
               { key: "assign", href: rosterAssignable ? "#assign-worker" : "#project-teams", icon: UserPlus, label: t("deck.assign"), hint: t("deck.assignHint"), testId: "projects-deck-assign" },
               { key: "teams", href: "#project-teams", icon: UsersRound, label: t("deck.teams"), hint: t("deck.teamsHint"), testId: "projects-deck-teams" },
             ]}
@@ -582,7 +585,7 @@ export default async function ProjectsPage({
               projektų kortelės create context funkcijos"): the card's own
               create-context link stays beside the page's primary tile. */}
           <Link
-            href="/dashboard/company/projects/new"
+            href={keepWorkspaceParam("/dashboard/company/projects/new", currentOrg)}
             className="w-fit rounded-md border border-brand-blue/40 px-3 py-1 text-xs font-medium text-brand-blue hover:bg-brand-blue/10"
             data-testid="company-ops-projects-create"
           >
@@ -603,7 +606,7 @@ export default async function ProjectsPage({
         data-testid="projects-archive-toggle"
       >
         <Link
-          href="/dashboard/projects"
+          href={keepWorkspaceParam("/dashboard/projects", currentOrg)}
           aria-current={!showArchived ? "page" : undefined}
           className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${!showArchived ? "bg-brand-blue/15 text-text-primary ring-1 ring-brand-blue/50" : "text-text-muted hover:text-text-primary"}`}
           data-testid="projects-view-active"
@@ -612,7 +615,7 @@ export default async function ProjectsPage({
           {t("archiveToggle.active")} <span className="tabular-nums text-text-muted">{activeTotal}</span>
         </Link>
         <Link
-          href={"/dashboard/projects?archived=1" as "/dashboard"}
+          href={keepWorkspaceParam("/dashboard/projects?archived=1" as "/dashboard", currentOrg)}
           aria-current={showArchived ? "page" : undefined}
           className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${showArchived ? "bg-brand-blue/15 text-text-primary ring-1 ring-brand-blue/50" : "text-text-muted hover:text-text-primary"}`}
           data-testid="projects-view-archived"
@@ -635,7 +638,7 @@ export default async function ProjectsPage({
         <nav className="flex items-center gap-4" aria-label={t("archiveToggle.pagesLabel")} data-testid="projects-archived-pages">
           {hasPrevPage ? (
             <Link
-              href={`/dashboard/projects?archived=1&page=${finishedPage}` as "/dashboard"}
+              href={keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage}` as "/dashboard", currentOrg)}
               className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-blue hover:underline"
               data-testid="projects-archived-prev"
             >
@@ -644,7 +647,7 @@ export default async function ProjectsPage({
           ) : null}
           {hasNextPage ? (
             <Link
-              href={`/dashboard/projects?archived=1&page=${finishedPage + 2}` as "/dashboard"}
+              href={keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage + 2}` as "/dashboard", currentOrg)}
               className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-blue hover:underline"
               data-testid="projects-archived-next"
             >

@@ -4,6 +4,7 @@ import { BusinessHistoryOverview } from "@/components/app/organization/business-
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
@@ -94,6 +95,8 @@ export default async function CompanySettingsPage({
   });
   if (linkGate) return linkGate;
   const userId = await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the `org` this page was opened with (round 7).
+  const currentOrg = workspaceParamOf(await searchParams);
   const t = await getTranslations("organizationDoors.pages.settings");
   // RETURN TO THE ACTION (owner 2026-11-22): the student invite needs the
   // `training_provider` capability first, so it sends the person here with
@@ -187,11 +190,11 @@ export default async function CompanySettingsPage({
       : null;
   if (cvTab && livingCv) {
     const tabHref = Object.fromEntries(
-      ORGANIZATION_LIVING_TABS.map((k) => [k, `/${locale}/dashboard/company/settings?cv=${k}`]),
+      ORGANIZATION_LIVING_TABS.map((k) => [k, keepWorkspaceParam(`/${locale}/dashboard/company/settings?cv=${k}`, currentOrg)]),
     ) as Record<OrganizationLivingTab, string>;
     return (
       <div className="flex min-w-0 flex-col gap-4" data-testid="company-settings-living-cv">
-        <PageBack href="/dashboard/company/settings">{t("title")}</PageBack>
+        <PageBack href={keepWorkspaceParam("/dashboard/company/settings", currentOrg)}>{t("title")}</PageBack>
         <CompanyTeamProfile
           view={livingCv}
           t={tRoot}
@@ -204,7 +207,7 @@ export default async function CompanySettingsPage({
                 {...livingCv.living.historyDetail}
                 locale={locale}
                 compact
-                placesHref={`/${locale}/dashboard/company/history?org=${livingCv.living.historyDetail.organizationId}#company-work-history-places`}
+                placesHref={keepWorkspaceParam(`/${locale}/dashboard/company/history?org=${livingCv.living.historyDetail.organizationId}#company-work-history-places`, currentOrg)}
               />
             ) : undefined,
           }}
@@ -249,7 +252,7 @@ export default async function CompanySettingsPage({
       {capabilityOrgId ? (
         <OrganizationLivingEntry
           name={companyRow.legalName ?? companyRow.displayName ?? t("title")}
-          href={`/${locale}/dashboard/company/settings?cv=overview`}
+          href={keepWorkspaceParam(`/${locale}/dashboard/company/settings?cv=overview`, currentOrg)}
           t={tRoot}
         />
       ) : null}

@@ -52,7 +52,7 @@ describe("workspaceLinkGate: the same-request destination gate", () => {
 
   it("no `org`, or a page that answers it itself: the page, with no read", async () => {
     expect(await workspaceLinkGate("/dashboard/company/needs", Promise.resolve({ view: "x" }))).toBeNull();
-    expect(await workspaceLinkGate("/dashboard/company/people", { org: ORG, review: "off" })).toBeNull();
+    expect(await workspaceLinkGate("/dashboard/company/people", { org: ORG, view: "members", review: "off" })).toBeNull();
     // Not an organization destination: the account-wide queues and personal pages.
     expect(await workspaceLinkGate("/dashboard/absences", { org: ORG })).toBeNull();
     expect(await workspaceLinkGate("/dashboard/inbox/counterparty", { org: ORG })).toBeNull();
@@ -60,6 +60,20 @@ describe("workspaceLinkGate: the same-request destination gate", () => {
     expect(await workspaceLinkGate("/dashboard/communication", { org: ORG })).toBeNull();
     expect(await workspaceLinkGate("/dashboard/learning", { org: ORG })).toBeNull();
     expect(reads.calls).toBe(0);
+  });
+
+  it("People outside its exact member review mode: B active, `?org=A&view=team&review=off` → the gate's notice (round 7)", async () => {
+    const roleGate = vi.fn(async () => undefined);
+    for (const query of [
+      { org: ORG, view: "team", review: "off" },
+      { org: ORG, review: "off" },
+      { org: ORG, view: "members", review: "other" },
+    ]) {
+      const out = html(await workspaceLinkGate("/dashboard/company/people", query, { roleGate }));
+      expect(out, JSON.stringify(query)).toContain('data-testid="workspace-link-guard"');
+      expect(out, JSON.stringify(query)).toContain('data-state="changed"');
+      expect(out, JSON.stringify(query)).toContain(`data-org="${ORG}"`);
+    }
   });
 
   it("the link's workspace is active: the page", async () => {
