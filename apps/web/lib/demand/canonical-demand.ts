@@ -85,13 +85,7 @@ function asAny(c: SupabaseClient): any {
   return c;
 }
 
-/**
- * Worker-visible open demand through the existing gated RPC, ONCE per render
- * (DB load, 2026-12-02): the canonical demand read and the market map's world
- * read both ask it in one `/dashboard/market-map` render (edge logs: the same
- * call twice; `pg_stat_statements` mean 212 ms). React `cache()` keyed on the
- * same client — same caller, same RLS; a new render or action reads afresh.
- */
+/** Deduplicate open-demand reads within the request for the same client. */
 export const readOpenDemandForWorkersOnce = cache(
   (supabase: SupabaseClient): Promise<{ data: unknown; error: { code?: string; message?: string } | null }> =>
     Promise.resolve(asAny(supabase).rpc("list_open_demand_for_workers")),
