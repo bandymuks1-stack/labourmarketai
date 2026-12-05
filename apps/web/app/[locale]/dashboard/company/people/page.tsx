@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import { actsAsAgency } from "@/lib/company/agency-capability";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { ClipboardList, ListTree, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
+import { ClipboardList, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
 import { OfferNoticePanel } from "../offer-notice-panel";
 
 import { Link } from "@/lib/i18n/navigation";
@@ -23,7 +24,6 @@ import { getOrgMembersData, readOrgMemberReviewSelection } from "@/lib/operation
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import { getTeamBrigadesData } from "@/lib/company/team-brigades";
-import { CompanyTeamStructure } from "@/components/app/organization/company-team-structure";
 import { listManagedProjects } from "@/lib/projects/projects";
 import { getWorkerReadiness } from "@/lib/company/worker-readiness";
 import { getManagerEvidence } from "@/lib/operations/manager-evidence";
@@ -49,7 +49,7 @@ import {
   CompanyWorkersSection,
   type CompanyWorkersTeamView,
 } from "@/components/app/company-workers-section";
-import { TeamRecordedWork } from "@/components/app/organization/team-recorded-work";
+import { TeamRecordedWork, TeamRecordedWorkPending } from "@/components/app/organization/team-recorded-work";
 import { TeamBrigadesPanel } from "@/components/app/team-brigades-panel";
 import { TeamRosterEmptyState } from "@/components/app/team-roster-empty-state";
 import { PeopleImportPanel } from "@/components/app/people-import-panel";
@@ -233,8 +233,6 @@ export default async function CompanyPeoplePage({
   const availableViews = {
     menu: true,
     team: true,
-    // The company -> teams -> people tree: its own block (decision 0034).
-    structure: true,
     import: Boolean(capabilityOrgId),
     members: Boolean(orgMembers || managerEvidence),
     employment: Boolean(orgMembers),
@@ -246,7 +244,6 @@ export default async function CompanyPeoplePage({
       (key) => key === requestedView && availableViews[key],
     ) ?? "team";
   const showTeam = view === "team";
-  const showStructure = view === "structure";
   const showImport = availableViews.import && (view === "import" || view === "more");
 
   // WAVE B: everything below needs only wave A's answers, so it runs together.
@@ -299,7 +296,7 @@ export default async function CompanyPeoplePage({
         })
       : null,
     // An inaccessible focused view falls back to the authorized team view.
-    showTeam || showStructure ? initialBrigades ?? getTeamBrigadesData() : null,
+    showTeam ? initialBrigades ?? getTeamBrigadesData() : null,
     showTeam ? initialProjects ?? listManagedProjects() : [],
   ]);
   // ORG-2: the ONE agency rule (type OR declared workforce role).
@@ -394,7 +391,6 @@ export default async function CompanyPeoplePage({
   const titles = {
     menu: t("title"),
     team: workersLabels.title,
-    structure: tBrigades("structure.title"),
     import: tImport("title"),
     members: orgMembers ? orgMembersLabels.title : tManagerEvidence("title"),
     employment: tLifecycle("title"),
@@ -415,7 +411,6 @@ export default async function CompanyPeoplePage({
     "company-invitations": "team",
     "team-brigades": "team",
     operations: "team",
-    "company-team-structure": "structure",
     ...(availableViews.import ? {
       "people-import-section": "import",
       "people-import": "import",
@@ -482,14 +477,6 @@ export default async function CompanyPeoplePage({
             prefetch: false,
             testId: "company-people-brigades-card",
           },
-          {
-            key: "structure",
-            icon: ListTree,
-            label: tBrigades("structure.title"),
-            href: `${PEOPLE_HREF}?view=structure`,
-            prefetch: false,
-            testId: "company-people-structure-card",
-          },
           ...(inviteCard && !isStaffingAgency ? [inviteCard] : []),
           ...(availableViews.import ? [{
             key: "import",
@@ -523,19 +510,6 @@ export default async function CompanyPeoplePage({
 
       {showTeam && inviteLeads && inviteCard && <PremiumActionDeck ariaLabel={workersLabels.title} items={[inviteCard]} />}
 
-      {showStructure ? (
-        <div id="company-team-structure" className="scroll-mt-20" data-testid="company-people-structure-view">
-          {teamBrigades?.applied ? (
-            <CompanyTeamStructure
-              organizationName={(companyRow.displayName || companyRow.legalName || "").trim()}
-              teams={teamBrigades.teams}
-            />
-          ) : (
-            <TeamRosterEmptyState variant={isStaffingAgency ? "agency" : "company"} />
-          )}
-        </div>
-      ) : null}
-
       {showTeam ? (
         <div className="flex flex-col gap-6" data-testid="company-people-team-view">
           {employerCtx.kind === "ok" ? <ManagerScopeNotice role={employerCtx.role} /> : null}
@@ -558,14 +532,22 @@ export default async function CompanyPeoplePage({
             {/* Užfiksuotas darbas (owner req. 15–17, #1724): the roster's
                 recorded work through THE one work-intelligence reader, one call
                 per row as this manager, bounded to the rows above. */}
-            <TeamRecordedWork
-              locale={locale}
-              members={activeWorkerRows.map((w) => ({
-                workerId: w.workerId,
-                displayName: w.displayName,
-                email: w.email,
-              }))}
-            />
+            {/* STREAMED (DB load, 2026-12-02): one work-intelligence read per
+                roster row (up to TEAM_ROLLUP_MAX, ~7 queries each) used to hold
+                the whole page; the roster above now paints first and this
+                block follows into a placeholder of its own collapsed structure. */}
+            {activeWorkerRows.length > 0 ? (
+              <Suspense fallback={<TeamRecordedWorkPending />}>
+                <TeamRecordedWork
+                  locale={locale}
+                  members={activeWorkerRows.map((w) => ({
+                    workerId: w.workerId,
+                    displayName: w.displayName,
+                    email: w.email,
+                  }))}
+                />
+              </Suspense>
+            ) : null}
           </div>
 
           {inviteLinked.length > 0 ? (

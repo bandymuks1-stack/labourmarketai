@@ -102,9 +102,9 @@ on:
           # Numbers-only UX/UI measurements (worker/owner/agency x desktop/phone + active-locale sweep, ~115 page
           # loads, read-only) for the per-function UX audit. Prints [ux] lines; no screenshots. Dispatch only.
           - ux-metrics
-          # Coordinator order 2026-11-23 (owner-approved read-only grant): the owner's Living CV
-          # screens, de-identified before rendering, published ONLY encrypted to the coordinator's key.
-          # Read-only; needs the owner-created qa.livingcv+read1 account and its grant. Dispatch only.
+          # Owner decision 2026-12-02: the Living CV screens of the SYNTHETIC worker only (cast slot
+          # worker, confirmed by the synthetic owner), facts checked against the walk's own entry,
+          # de-identified before rendering, published ONLY encrypted to the coordinator's key. Dispatch only.
           - living-cv-screens
           # Owner decision 2026-10-26 §5: locale vs server load behind the slow non-LT pages. Dispatch only.
           - lcp-locale-probe
@@ -210,10 +210,6 @@ on:
         description: "Calendar planning only: previous run ID whose marked synthetic pair to resume"
         type: number
         required: false
-      team_member_remove:
-        description: "Brigade formation only: also remove ONE member of this run's synthetic brigade (row 3.39; a production write)"
-        type: boolean
-        default: false
       budget_override:
         description: "Run even if the 24 h production-walk budget is used up (owner only)"
         type: boolean
@@ -353,7 +349,7 @@ jobs:
       # the health brake cannot catch that kind of stall until its cause is fixed. Raise after that.
       PROD_QA_WALK_DAILY_BUDGET: "48"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
 
@@ -451,7 +447,7 @@ jobs:
       PROD_QA_WALK: "1"
       PROD_QA_EXPERIENCE_STAGE: ${{ github.event_name == 'workflow_dispatch' && (inputs.spec == 'experience-dispute-prepare' || inputs.spec == 'experience-dispute-verify') && inputs.spec || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The brakes again, AFTER the concurrency wait and BEFORE anything touches
       # production: the budget job's answers may be minutes old by now. The gap
@@ -535,10 +531,6 @@ jobs:
             mint_existing "qa.buyer+act1@labourmarket.ai" buyer \
               || echo "::warning::qa.buyer+act1 not mintable — the buyer role of ux-metrics is recorded BLOCKED"
           fi
-          if [ "${{ needs.debounce.outputs.spec }}" = "living-cv-screens" ]; then
-            # Owner-created, read-only, granted by the owner's side. Not mintable means no screens.
-            mint_existing "qa.livingcv+read1@labourmarket.ai" livingcv
-          fi
           if [ "${{ needs.debounce.outputs.spec }}" = "invited-worker" ] || [ "${{ needs.debounce.outputs.spec }}" = "alert-mail" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-setup" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-check" ]; then
             mint_existing "qa.invited@labourmarket.ai" invited
           fi
@@ -581,7 +573,6 @@ jobs:
           # light unless a person dispatched the walk in the dark scheme (a choice input: no free text).
           PROD_QA_THEME: ${{ github.event_name == 'workflow_dispatch' && inputs.theme || 'light' }}
           PROD_QA_CALENDAR_RESUME_RUN: ${{ github.event_name == 'workflow_dispatch' && needs.debounce.outputs.spec == 'calendar-planning' && github.event.inputs.calendar_resume_run || '' }}
-          PROD_QA_TEAM_REMOVE: ${{ github.event_name == 'workflow_dispatch' && needs.debounce.outputs.spec == 'brigade-formation' && github.event.inputs.team_member_remove == 'true' && '1' || '0' }}
           SR1_READINGS_FILE: ${{ github.workspace }}/sr1-readings.jsonl
           # living-cv-screens only: the plaintext screens, outside the repository, destroyed below.
           PROD_QA_LCV_DIR: ${{ runner.temp }}/lcv
@@ -718,7 +709,7 @@ jobs:
 
       # living-cv-screens: the repository is public, so the screens are published ONLY encrypted.
       # Owner 2026-11-23: every image passes its OWN privacy gate in the walk; one that fails is never
-      # written. The manifest lists all twelve screens with PASS or FAIL and the reason, and is
+      # written. The manifest lists all nine screens with PASS or FAIL and the reason, and is
       # encrypted with the images. A 375 px layout FAIL is still delivered, de-identified, and never
       # blocks the others. Here: every PNG must be one the manifest lists as privacy PASS, else
       # nothing is published. A random AES-256 key encrypts the zip; the coordinator's RSA public
@@ -748,14 +739,17 @@ jobs:
             exit 1
           fi
           # Every image on disk must be one the manifest lists as privacy PASS; the manifest must
-          # list twelve screens. Counts only.
+          # list nine screens. Counts only.
           node -e '
             const fs = require("fs"), path = require("path"), dir = process.argv[1];
             const m = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
             const listed = new Set(m.screens.filter((s) => s.privacy === "PASS" && s.file).map((s) => s.file));
             const pngs = fs.readdirSync(dir).filter((f) => f.endsWith(".png"));
             const stray = pngs.filter((f) => !listed.has(f));
-            if (m.screens.length !== 12 || stray.length > 0) { console.error(`screens=${m.screens.length} stray=${stray.length}`); process.exit(1); }
+            // Owner 2026-12-02: the synthetic worker CV only, 3 blocks x 3 widths. This script is
+            // single-quoted shell: an apostrophe here ends the quote (run 47020626872 read "own").
+            const ok = m.expected === 9 && m.screens.length === m.expected;
+            if (!ok || stray.length > 0) { console.error(`screens=${m.screens.length} expected=${m.expected} stray=${stray.length}`); process.exit(1); }
             const pass = m.screens.filter((s) => s.status === "PASS").length;
             console.log(`images=${pngs.length} pass=${pass} fail=${m.screens.length - pass}`);
           ' "$LCV_DIR" >> "$GITHUB_STEP_SUMMARY"
@@ -769,7 +763,11 @@ jobs:
         if: always() && steps.lcv.outputs.encrypted == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: prod-qa-living-cv-screens-${{ github.run_id }}
+          # NOT `prod-qa-<spec>-<run_id>`: that is the result upload's name for this
+          # spec, and a second artifact with the same name answers 409 Conflict,
+          # so the result (and its walk log) was never published and the job
+          # failed even on a passing walk (runs 47033624726, 47334236258).
+          name: prod-qa-living-cv-screens-encrypted-${{ github.run_id }}
           retention-days: 7
           if-no-files-found: error
           path: |

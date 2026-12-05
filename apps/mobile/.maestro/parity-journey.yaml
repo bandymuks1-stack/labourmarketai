@@ -325,7 +325,8 @@ name: parity-journey
       notVisible:
         id: "today-open-calendar"
     commands:
-      - evalScript: ${console.log('[NOT PROVEN] 3.14 phone calendar: this build has no My calendar (#3926)')}
+      - evalScript: >-
+          ${console.log('[NOT PROVEN] 3.14 phone calendar: this build has no My calendar (#3926)')}
 - runFlow:
     when:
       visible:
@@ -337,9 +338,16 @@ name: parity-journey
           visible:
             id: "calendar-loaded"
           timeout: 60000
+      - scrollUntilVisible:
+          element:
+            id: "calendar-open-web"
+          direction: DOWN
+          timeout: 30000
+          centerElement: true
       - assertVisible:
           id: "calendar-open-web"
-      - evalScript: ${console.log('[PROVEN] 3.14 phone calendar: My calendar loaded calendar.agenda.get')}
+      - evalScript: >-
+          ${console.log('[PROVEN] 3.14 phone calendar: My calendar loaded calendar.agenda.get')}
 
 # --- last. Sign out, back to the form ---
 - tapOn:

@@ -103,9 +103,12 @@ describe("neither surface can loop the acknowledgement", () => {
   it("chat card: cancelling the decline returns to the overlap answer, not the plain offer", () => {
     // The overlap answer wins first; a plain clash (3.35) returns to the clash
     // and its alternatives; only an ordinary offer returns to idle.
+    // A failure on the way (a refused confirmation step, a failed decline)
+    // returns to the same place, with the failure said beside it.
     expect(CARD).toMatch(
-      /overlapRefused\s*\?\s*\{ kind: "overlap-not-recordable" \}\s*:\s*clashSeen\s*\?\s*\{ kind: "conflict" \}\s*:\s*\{ kind: "idle" \}/,
+      /if \(overlapRefused\) setPhase\(\{ kind: "overlap-not-recordable"[^\n]*\n\s*else if \(clashSeen\) setPhase\(\{ kind: "conflict"[^\n]*\n\s*else if \(error\) setPhase\(\{ kind: "error", message: error \}\);\n\s*else setPhase\(\{ kind: "idle" \}\);/,
     );
+    expect(CARD).toContain("onClick={() => settle()}");
   });
 });
 
