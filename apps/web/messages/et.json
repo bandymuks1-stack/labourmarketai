@@ -4549,6 +4549,7 @@
       "moveFailed": "Liigutamine ebaõnnestus — midagi ei muutunud.",
       "chipMovePrefix": "Liiguta projekti",
       "briefInvitations": "{who} {count, plural, one {kutsus teid (# kutse)} other {kutsus teid (# kutset)}}.",
+      "briefEduJoinRequests": "{count, plural, one {# taotlus rühmaga liitumiseks ootab} other {# taotlust rühmaga liitumiseks ootavad}} teie vastust.",
       "chipInvitations": "Kutsed",
       "invitationSomeone": "Keegi",
       "invitationsIntro": "Sulle adresseeritud kutsed: {count}.",
@@ -7132,7 +7133,9 @@
     "company": {
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
-        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero."
+        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
+        "groupUnavailable": "See rühm pole enam saadaval.",
+        "noPendingRequests": "Liitumistaotlusi ei oota."
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",

@@ -2205,6 +2205,8 @@
         },
         "requestFrom": "Vill gå med: {name}",
         "requestUnverified": "Namnet har skrivits av deltagaren – inte kontrollerat av någon.",
+        "groupUnavailable": "Den här gruppen är inte längre tillgänglig.",
+        "noPendingRequests": "Inga förfrågningar om att gå med väntar.",
         "membersNotForRole": "Gruppmedlemmar är inte tillgängliga för din roll. Endast institutionens egen ägare, administratör eller chef ser och ändrar medlemskap."
       },
       "learners": {
@@ -14717,6 +14719,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# kundbehov behöver} other {# kundbehov behöver}} en arbetstagare igen: den förra kandidaten började inte eller placeringen avslutades.",
       "briefAgencyClientsPending": "{count, plural, one {# kund har} other {# kunder har}} inte bekräftat kopplingen ännu.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# inbjudan till studerande är} other {# inbjudningar till studerande är}} fortfarande inte accepterade.",
+      "briefEduJoinRequests": "{count, plural, one {# förfrågan om att gå med i en grupp väntar} other {# förfrågningar om att gå med i en grupp väntar}} på ditt svar.",
       "briefDocumentsExpiring": "{count, plural, one {# dokument håller på att gå ut} other {# dokument håller på att gå ut}}.",
       "briefDocumentsMissing": "{count, plural, one {Reglerna i dina angivna länder kan kräva # dokument} other {Reglerna i dina angivna länder kan kräva # dokument}}: {list}. Inget behöver laddas upp – du kommer överens om dem med arbetsgivaren innan ett avtal ingås.",
       "briefEmployerInterestWaiting": "{count, plural, one {# kandidat väntar på ditt svar} other {# kandidater väntar på ditt svar}}.",

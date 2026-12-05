@@ -2205,6 +2205,8 @@
         },
         "requestFrom": "Vraagt om deel te nemen: {name}",
         "requestUnverified": "Naam ingevuld door de lerende — niet geverifieerd.",
+        "groupUnavailable": "Deze groep is niet meer beschikbaar.",
+        "noPendingRequests": "Er wachten geen aanvragen om deel te nemen.",
         "membersNotForRole": "Groepsleden zijn niet beschikbaar voor uw rol. Alleen de eigen eigenaar, beheerder of manager van de instelling ziet en wijzigt het lidmaatschap."
       },
       "learners": {
@@ -14717,6 +14719,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# klantbehoefte heeft} other {# klantbehoeften hebben}} opnieuw een werknemer nodig: de vorige kandidaat is niet begonnen of de plaatsing is beëindigd.",
       "briefAgencyClientsPending": "{count, plural, one {# klant heeft} other {# klanten hebben}} de verbinding nog niet bevestigd.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# leerlinguitnodiging is} other {# leerlinguitnodigingen zijn}} nog niet geaccepteerd.",
+      "briefEduJoinRequests": "{count, plural, one {# verzoek om bij een groep te komen wacht} other {# verzoeken om bij een groep te komen wachten}} op uw antwoord.",
       "briefDocumentsExpiring": "{count, plural, one {# document verloopt binnenkort} other {# documenten verlopen binnenkort}}.",
       "briefDocumentsMissing": "{count, plural, one {De regels van uw opgegeven landen kunnen # document vereisen} other {De regels van uw opgegeven landen kunnen # documenten vereisen}}: {list}. U hoeft niets te uploaden — u spreekt ze vóór een afspraak met de werkgever af.",
       "briefEmployerInterestWaiting": "{count, plural, one {# kandidaat wacht op uw antwoord} other {# kandidaten wachten op uw antwoord}}.",

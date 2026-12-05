@@ -2205,6 +2205,8 @@
         },
         "requestFrom": "Prašo prisijungti: {name}",
         "requestUnverified": "Vardą įvedė pats besimokantysis — nepatikrinta.",
+        "noPendingRequests": "Prašymų prisijungti nėra.",
+        "groupUnavailable": "Ši grupė nebepasiekiama.",
         "membersNotForRole": "Grupės narių jūsų rolė nemato. Narystę mato ir keičia tik pačios įstaigos savininkas, administratorius ar vadovas."
       },
       "learners": {
@@ -14717,6 +14719,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# kliento poreikis vėl laukia} few {# klientų poreikiai vėl laukia} other {# klientų poreikių vėl laukia}} darbuotojo: ankstesnis kandidatas atsisakė arba darbas baigėsi.",
       "briefAgencyClientsPending": "{count, plural, one {# klientas dar nepatvirtino} few {# klientai dar nepatvirtino} other {# klientų dar nepatvirtino}} ryšio.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# studento pakvietimas dar nepriimtas} few {# studentų pakvietimai dar nepriimti} other {# studentų pakvietimų dar nepriimta}}.",
+      "briefEduJoinRequests": "{count, plural, one {# prašymas prisijungti prie grupės laukia} few {# prašymai prisijungti prie grupės laukia} other {# prašymų prisijungti prie grupės laukia}} jūsų atsakymo.",
       "briefDocumentsExpiring": "{count, plural, one {# dokumentas baigia galioti} few {# dokumentai baigia galioti} other {# dokumentų baigia galioti}}.",
       "briefDocumentsMissing": "{count, plural, one {Jūsų nurodytų šalių taisyklės gali reikalauti # dokumento} few {Jūsų nurodytų šalių taisyklės gali reikalauti # dokumentų} other {Jūsų nurodytų šalių taisyklės gali reikalauti # dokumentų}}: {list}. Įkelti nieko nereikia — juos aptarsite su darbdaviu prieš susitarimą.",
       "briefEmployerInterestWaiting": "{count, plural, one {# kandidatas laukia jūsų atsakymo} few {# kandidatai laukia jūsų atsakymo} other {# kandidatų laukia jūsų atsakymo}}.",

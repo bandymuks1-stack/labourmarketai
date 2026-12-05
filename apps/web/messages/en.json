@@ -2205,6 +2205,8 @@
         },
         "requestFrom": "Asks to join: {name}",
         "requestUnverified": "Name typed by the learner — not checked by anyone.",
+        "noPendingRequests": "No join requests are waiting.",
+        "groupUnavailable": "This group is no longer available.",
         "membersNotForRole": "Group members are not available to your role. Only the institution's own owner, admin or manager sees and changes membership."
       },
       "learners": {
@@ -14717,6 +14719,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# client need needs} other {# client needs need}} a worker again: the previous candidate did not start or the placement ended.",
       "briefAgencyClientsPending": "{count, plural, one {# client has} other {# clients have}} not confirmed the connection yet.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# learner invitation is} other {# learner invitations are}} still unaccepted.",
+      "briefEduJoinRequests": "{count, plural, one {# request to join a group is} other {# requests to join a group are}} waiting for your answer.",
       "briefDocumentsExpiring": "{count, plural, one {# document is expiring} other {# documents are expiring}}.",
       "briefDocumentsMissing": "{count, plural, one {The rules of your stated countries may require # document} other {The rules of your stated countries may require # documents}}: {list}. Nothing needs to be uploaded — you agree them with the employer before an agreement.",
       "briefEmployerInterestWaiting": "{count, plural, one {# candidate is waiting for your answer} other {# candidates are waiting for your answer}}.",

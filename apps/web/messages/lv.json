@@ -4549,6 +4549,7 @@
       "moveFailed": "Pārcelt neizdevās — nekas nemainījās.",
       "chipMovePrefix": "Pārcelt uz",
       "briefInvitations": "{who} {count, plural, one {aicina jūs (# ielūgums)} other {aicina jūs (# ielūgumi)}}.",
+      "briefEduJoinRequests": "{count, plural, zero {# pieteikumi pievienoties grupai gaida} one {# pieteikums pievienoties grupai gaida} other {# pieteikumi pievienoties grupai gaida}} jūsu atbildi.",
       "chipInvitations": "Ielūgumi",
       "invitationSomeone": "Kāds",
       "invitationsIntro": "Jums adresētie ielūgumi: {count}.",
@@ -7132,7 +7133,9 @@
     "company": {
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
-        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero."
+        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
+        "groupUnavailable": "Šī grupa vairs nav pieejama.",
+        "noPendingRequests": "Nav gaidošu pieteikumu pievienoties."
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",

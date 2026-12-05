@@ -2205,6 +2205,8 @@
         },
         "requestFrom": "Anmoder om at deltage: {name}",
         "requestUnverified": "Navnet er indtastet af eleven — ikke kontrolleret af nogen.",
+        "noPendingRequests": "Ingen anmodninger om at deltage venter.",
+        "groupUnavailable": "Denne gruppe er ikke længere tilgængelig.",
         "membersNotForRole": "Gruppemedlemmer er ikke tilgængelige for din rolle. Kun institutionens egen ejer, administrator eller leder ser og ændrer medlemskab."
       },
       "learners": {
@@ -14256,6 +14258,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# kundebehov mangler} other {# kundebehov mangler}} igen en arbejdstager: den tidligere kandidat startede ikke, eller placeringen sluttede.",
       "briefAgencyClientsPending": "{count, plural, one {# kunde har} other {# kunder har}} endnu ikke bekræftet forbindelsen.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# elevinvitation er} other {# elevinvitationer er}} stadig ikke accepteret.",
+      "briefEduJoinRequests": "{count, plural, one {# anmodning om at komme på et hold venter} other {# anmodninger om at komme på et hold venter}} på dit svar.",
       "briefDocumentsExpiring": "{count, plural, one {# dokument er ved at udløbe} other {# dokumenter er ved at udløbe}}.",
       "briefDocumentsMissing": "{count, plural, one {Reglerne i dine angivne lande kan kræve # dokument} other {Reglerne i dine angivne lande kan kræve # dokumenter}}: {list}. Intet skal uploades — du aftaler dem med arbejdsgiveren før en aftale.",
       "briefEmployerInterestWaiting": "{count, plural, one {# kandidat venter på dit svar} other {# kandidater venter på dit svar}}.",

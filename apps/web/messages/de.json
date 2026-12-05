@@ -2205,6 +2205,8 @@
         },
         "requestFrom": "Bittet um Aufnahme: {name}",
         "requestUnverified": "Vom Lernenden selbst eingegebener Name — nicht überprüft.",
+        "noPendingRequests": "Keine offenen Beitrittsanfragen.",
+        "groupUnavailable": "Diese Gruppe ist nicht mehr verfügbar.",
         "membersNotForRole": "Gruppenmitglieder sind für Ihre Rolle nicht verfügbar. Nur Inhaber, Admin oder Leitung der Einrichtung selbst sehen und ändern die Mitgliedschaft."
       },
       "learners": {
@@ -14717,6 +14719,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# Kundenbedarf braucht} other {# Kundenbedarfe brauchen}} wieder eine Arbeitskraft: Die vorherige Person hat nicht angefangen oder der Einsatz ist beendet.",
       "briefAgencyClientsPending": "{count, plural, one {# Kunde hat} other {# Kunden haben}} die Verbindung noch nicht bestätigt.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# Einladung eines Lernenden ist} other {# Einladungen von Lernenden sind}} noch nicht angenommen.",
+      "briefEduJoinRequests": "{count, plural, one {# Anfrage zur Aufnahme in eine Gruppe wartet} other {# Anfragen zur Aufnahme in eine Gruppe warten}} auf Ihre Antwort.",
       "briefDocumentsExpiring": "{count, plural, one {# Dokument läuft bald ab} other {# Dokumente laufen bald ab}}.",
       "briefDocumentsMissing": "{count, plural, one {Die Regeln Ihrer angegebenen Länder können # Dokument verlangen} other {Die Regeln Ihrer angegebenen Länder können # Dokumente verlangen}}: {list}. Hochladen ist nicht nötig — Sie stimmen sie vor einer Vereinbarung mit dem Arbeitgeber ab.",
       "briefEmployerInterestWaiting": "{count, plural, one {# Kandidat wartet auf Ihre Antwort} other {# Kandidaten warten auf Ihre Antwort}}.",
