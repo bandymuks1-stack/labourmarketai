@@ -9,6 +9,14 @@
     "unavailable": "Šis nustatymas dar neveikia — kol kas žinutės rodomos sąsajos kalba."
   },
   "companyModel": {
+    "quickAccess": {
+      "title": "Tęsk ten, kur baigei",
+      "projects": "Vykdomi projektai",
+      "needs": "Atviri poreikiai",
+      "allProjects": "Visi projektai",
+      "allNeeds": "Visi poreikiai",
+      "untitledProject": "Projektas be pavadinimo"
+    },
     "today": {
       "unknownOrganization": "Daliai laukiančių įrašų nepavyko nustatyti organizacijos.",
       "unassignedAction": "Peržiūrėti įrašus, kurių organizacija neaiški",

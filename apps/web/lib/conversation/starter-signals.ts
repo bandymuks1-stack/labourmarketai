@@ -12,6 +12,7 @@ import { isEducationFirstWorkspace } from "@/lib/conversation/education-home";
 import { listSharedRequestsForAgency, listAgencyOfferProgress } from "@/lib/agency/bridge-read";
 import type { OfferProgressState, SharedRequestsState } from "@/lib/agency/bridge-model";
 import { DEMAND_KIND_OR_FILTER } from "@/lib/demand/market-direction";
+import { PRIVACY_REQUEST_SOURCE } from "@/lib/privacy/privacy-request-model";
 import { ROLLUP_OPEN_DEMAND_STATUSES } from "@/lib/company/org-demand-rollup";
 import {
   UNKNOWN_FACTS,
@@ -28,8 +29,8 @@ import {
  * Reads, under the caller's own RLS, the few counts that decide which NEXT
  * REAL STEP each capability track offers: open needs, projects, roster,
  * client connections, shared requests, proposals, learners, programmes. Every
- * read is bounded (`head` counts or the existing bridge RPCs), independent
- * (its own try/catch) and degrades to `null` — a degraded read contributes
+ * read is bounded (counts, up to three home rows per list, or existing bridge
+ * RPCs), independent (its own try/catch), and degrades to `null` — a degraded read contributes
  * nothing, never a fabricated "0" that would suggest a first step already
  * taken or not taken.
  *
@@ -54,7 +55,32 @@ export interface WorkspaceStarterContext {
    *  of running the same RPC again. Server-side only: never rendered, never
    *  passed to a client component. */
   readonly agencyBridgeReads?: AgencyBridgeReads | null;
+  /** Dashboard home only. Rendered as server content outside StarterSignals. */
+  readonly homeQuickAccess?: HomeQuickAccessRows;
 }
+
+type QuickAccessRow = { readonly id: string; readonly title: string | null };
+
+export interface HomeQuickAccessRows {
+  readonly projects: readonly QuickAccessRow[];
+  readonly needs: readonly QuickAccessRow[];
+}
+
+type ProjectWithActiveProjects = {
+  readonly organization: { readonly active_projects: readonly QuickAccessRow[] } | null;
+};
+
+type DemandWithOpenNeeds = {
+  readonly organization: { readonly open_needs: readonly QuickAccessRow[] } | null;
+};
+
+const QUICK_ACCESS_LIMIT = 3;
+const ACTIVE_PROJECTS_PATH = "organization.active_projects";
+const OPEN_NEEDS_PATH = "organization.open_needs";
+const DEMANDS_WITH_QUICK_ACCESS =
+  "id,organization:organizations!customer_requests_organization_id_fkey(open_needs:customer_requests!customer_requests_organization_id_fkey(id,title))";
+const PROJECTS_WITH_QUICK_ACCESS =
+  "id,organization:organizations!projects_organization_id_fkey(active_projects:projects!projects_organization_id_fkey(id,title))";
 
 export interface AgencyBridgeReads {
   readonly shared: SharedRequestsState | null;
@@ -159,7 +185,13 @@ export async function loadPersonStarterFacts(): Promise<PersonStarterFacts> {
 }
 
 /** Company identity: resolve the active workspace's capabilities and facts. */
-export async function loadCompanyStarterContext(): Promise<WorkspaceStarterContext> {
+export async function loadCompanyStarterContext({
+  quickAccessOrganizationId,
+  quickAccessProjectsAdmitted = false,
+}: {
+  quickAccessOrganizationId?: string | null;
+  quickAccessProjectsAdmitted?: boolean;
+} = {}): Promise<WorkspaceStarterContext> {
   const fallback: WorkspaceStarterContext = {
     signals: { ...PERSON_SIGNALS, identity: "company" },
     agencyWorkspace: false,
@@ -182,19 +214,23 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
   }
   if (!companyId || !organizationId) return fallback;
 
-  const [staffingAgency, capabilities, legacyType] = await Promise.all([
+  const [company, capabilities, legacyType] = await Promise.all([
     safe(async () => {
-      // A read of the company TYPE for the greeting — any governance member
-      // the resolver accepted may know whether their organization is an agency.
+      // A company type for the greeting. For Quick Access, the same read
+      // confirms whether the Needs door can render its readback.
       const company = await getAccessibleCompanyById(companyId!);
-      return company.kind === "ok" && company.row?.companyType === "staffing_agency";
-    }, false),
+      return company.kind === "ok" ? company.row : null;
+    }, null),
     safe(() => readOrganizationCapabilities(organizationId!), [] as readonly string[]),
     safe(async () => {
       const org = await getActiveOrganizationContext();
       return org.activeOrganization?.organizationType ?? null;
     }, null as string | null),
   ]);
+  const staffingAgency = company?.companyType === "staffing_agency";
+  const includeQuickAccess = quickAccessOrganizationId === organizationId;
+  const includeNeeds = includeQuickAccess && company != null && company.legalName !== null;
+  const includeProjects = includeQuickAccess && quickAccessProjectsAdmitted;
   const held = organizationCapabilities({ roleSlugs: capabilities, legacyType });
   const educationFirst = isEducationFirstWorkspace({ roleSlugs: capabilities, legacyType });
   const hasEducation = held.includes("training_provider");
@@ -227,25 +263,62 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
     ? safe<OfferProgressState | null>(() => listAgencyOfferProgress(), null)
     : Promise.resolve(null);
 
-  const [openDemands, projects, roster, connActive, connPending, shared, proposals, learners, programmes] =
+  const readCountAndRows = <T>(build: (c: ReturnType<typeof asAny>) => PromiseLike<{
+    count: number | null;
+    data: T[] | null;
+    error: unknown;
+  }>) => safe(async () => {
+    const { count, data, error } = await build(asAny(supabase));
+    return error ? null : { count, rows: data ?? [] };
+  }, null);
+
+  const [openDemandRead, projectRead, roster, connActive, connPending, shared, proposals, learners, programmes] =
     await Promise.all([
-      count((c) =>
-        c
-          // DIRECTION (SEP-4): this counts OPEN NEEDS. A `head: true` count
-          // returns no rows to classify, so the allow-list is applied in the
-          // query — from the one set in `market-direction.ts`, never a literal
-          // copy. Without it the chat starter told an agency it had open needs
-          // when what it had recorded was available people.
+      readCountAndRows<DemandWithOpenNeeds>((c) => {
+        // Keep the existing demand count. Only the scoped display embed
+        // selects titles: it follows the Needs door's employer kind and
+        // excludes operator requests, including legacy backfilled records.
+        const openStatuses = [...ROLLUP_OPEN_DEMAND_STATUSES];
+        const query = c
           .from("customer_requests")
-          .select("id", { count: "exact", head: true })
+          .select(includeNeeds ? DEMANDS_WITH_QUICK_ACCESS : "id", { count: "exact", head: !includeNeeds })
           .eq("organization_id", organizationId)
           .or(DEMAND_KIND_OR_FILTER)
-          .in("status", [...ROLLUP_OPEN_DEMAND_STATUSES]),
-      ),
-      count((c) =>
-        // Real projects: a DUPLICATE row is a fragment of its canonical one.
-        c.from("projects").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).neq("record_state", "duplicate"),
-      ),
+          .in("status", openStatuses);
+        return includeNeeds
+          ? query
+              .limit(1)
+              .eq(OPEN_NEEDS_PATH + ".organization_id", organizationId)
+              .eq(OPEN_NEEDS_PATH + ".kind", "company_request")
+              .in(OPEN_NEEDS_PATH + ".status", openStatuses)
+              .is(OPEN_NEEDS_PATH + ".payload->>help_type", null)
+              .is(OPEN_NEEDS_PATH + ".payload->>privacy_request_type", null)
+              .or("payload->>source.is.null,payload->>source.neq." + PRIVACY_REQUEST_SOURCE, {
+                referencedTable: OPEN_NEEDS_PATH,
+              })
+              .order("created_at", { referencedTable: OPEN_NEEDS_PATH, ascending: false })
+              .order("id", { referencedTable: OPEN_NEEDS_PATH, ascending: false })
+              .limit(QUICK_ACCESS_LIMIT, { referencedTable: OPEN_NEEDS_PATH })
+          : query;
+      }),
+      readCountAndRows<ProjectWithActiveProjects>((c) => {
+        // Keep the all-lifecycle starter count. The left embed carries its
+        // own active-only slice, even when the single root row is completed.
+        const query = c.from("projects")
+          .select(includeProjects ? PROJECTS_WITH_QUICK_ACCESS : "id", { count: "exact", head: !includeProjects })
+          .eq("organization_id", organizationId)
+          .neq("record_state", "duplicate");
+        return includeProjects
+          ? query
+              .limit(1)
+              .eq(ACTIVE_PROJECTS_PATH + ".organization_id", organizationId)
+              .neq(ACTIVE_PROJECTS_PATH + ".record_state", "duplicate")
+              .or("status.is.null,status.neq.completed", { referencedTable: ACTIVE_PROJECTS_PATH })
+              .order("created_at", { referencedTable: ACTIVE_PROJECTS_PATH, ascending: false })
+              .order("id", { referencedTable: ACTIVE_PROJECTS_PATH, ascending: false })
+              .limit(QUICK_ACCESS_LIMIT, { referencedTable: ACTIVE_PROJECTS_PATH })
+          : query;
+      }),
       count((c) =>
         c
           .from("company_workers")
@@ -295,8 +368,8 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
     ]);
 
   const facts: CompanyStarterFacts = {
-    openDemands,
-    projects,
+    openDemands: openDemandRead?.count ?? null,
+    projects: projectRead?.count ?? null,
     roster,
     clientConnectionsActive: connActive,
     clientConnectionsPending: connPending,
@@ -321,6 +394,12 @@ export async function loadCompanyStarterContext(): Promise<WorkspaceStarterConte
     educationWorkspace: educationFirst,
     organizationName,
     organizationId,
+    homeQuickAccess: includeQuickAccess
+      ? {
+          projects: projectRead?.rows[0]?.organization?.active_projects ?? [],
+          needs: openDemandRead?.rows[0]?.organization?.open_needs ?? [],
+        }
+      : undefined,
     agencyBridgeReads: agencyWorkspace
       ? { shared: await sharedRead, progress: await progressRead }
       : null,

@@ -66,6 +66,8 @@ import {
 } from "@/lib/auth/dashboard-role-decision";
 import { TodayScreen } from "@/components/app/today/today-screen";
 import { CompanyModelScreen } from "@/components/app/organization/company-model-screen";
+import { HomeQuickAccess } from "@/components/app/home/home-quick-access";
+import { workspaceOpensCompanySpace } from "@/lib/company/organization-authority";
 import { isEducationInstitution } from "@/lib/organizations/capabilities";
 import { PilotPassInvite } from "@/components/app/pilot-pass-invite";
 import { conversationOpeningContext } from "@/lib/today/today-route";
@@ -287,7 +289,16 @@ export default async function DashboardHomePage({
       loadBookingOffers(activeRole),
       identity === "person" ? loadActiveLearnerLink() : null,
       identity === "company"
-        ? loadCompanyStarterContext()
+        ? loadCompanyStarterContext({
+            quickAccessOrganizationId:
+              held.known && (held.roles.has("company") || workspaceOpensCompanySpace(rootWorkspace))
+                ? activeOrgWorkspace?.id
+                : undefined,
+            // Individual project routes use the stored role for their
+            // manager branch. An inferred company role cannot open it.
+            quickAccessProjectsAdmitted:
+              session.profile?.active_role === "company" || session.profile?.active_role === "agency",
+          })
         : Promise.resolve<WorkspaceStarterContext | null>(null),
       identity === "person" ? loadPersonStarterFacts() : null,
     ]);
@@ -455,6 +466,7 @@ export default async function DashboardHomePage({
     <>
       <PilotPassInvite className="mb-4" />
       {companyModel}
+      {workspace.homeQuickAccess && <HomeQuickAccess {...workspace.homeQuickAccess} />}
     </>
   ) : null;
   const conversationKey = `${rootWorkspace.activeWorkspaceId}:${identity}`;

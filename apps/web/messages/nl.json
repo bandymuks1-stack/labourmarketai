@@ -9,6 +9,14 @@
     "unavailable": "Deze instelling is nog niet beschikbaar — berichten volgen tot die tijd de interfacetaal."
   },
   "companyModel": {
+    "quickAccess": {
+      "title": "Ga verder waar je was gebleven",
+      "projects": "Lopende projecten",
+      "needs": "Open behoeften",
+      "allProjects": "Alle projecten",
+      "allNeeds": "Alle behoeften",
+      "untitledProject": "Project zonder naam"
+    },
     "today": {
       "unknownOrganization": "Voor sommige openstaande registraties kon de organisatie niet worden bepaald.",
       "unassignedAction": "Bekijk registraties met onbekende organisatie",
