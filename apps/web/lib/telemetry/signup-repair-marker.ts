@@ -108,7 +108,12 @@ export type SignupRepairRetryTimers = {
  *  replaces it); `runIfDue` runs it early when the page becomes visible
  *  again or navigates after the due time (a background tab's timer may be
  *  throttled); `cancel` drops it when the page unmounts. The run itself is
- *  the ordinary repair: consent and the settled marker are checked again. */
+ *  the ordinary repair: consent and the settled marker are checked again.
+ *  MOUNTED ONLY (Codex P3, 2026-12-05, round 26): a surface that may run the
+ *  repair `attach`es while it is mounted and calls the returned detach on
+ *  unmount. With nothing attached `schedule` is a no-op and a timer that
+ *  still fires runs nothing, so an in-flight answer that arrives after the
+ *  unmount can never schedule a retry on a public page. */
 export function createSignupRepairRetry(
   run: () => void,
   timers: SignupRepairRetryTimers = {
@@ -119,14 +124,30 @@ export function createSignupRepairRetry(
 ) {
   let handle: unknown = null;
   let dueAt: number | null = null;
-  const fire = () => {
+  let attached = 0;
+  const cancel = () => {
     if (handle !== null) timers.clearTimeout(handle);
     handle = null;
     dueAt = null;
-    run();
+  };
+  const fire = () => {
+    cancel();
+    if (attached > 0) run();
   };
   return {
+    /** Mark a mounted surface; returns its (idempotent) detach. */
+    attach(): () => void {
+      attached += 1;
+      let detached = false;
+      return () => {
+        if (detached) return;
+        detached = true;
+        attached = Math.max(0, attached - 1);
+        if (attached === 0) cancel();
+      };
+    },
     schedule(delayMs: number): void {
+      if (attached === 0) return;
       if (handle !== null) timers.clearTimeout(handle);
       const ms = Math.max(0, Number.isFinite(delayMs) ? delayMs : SIGNUP_REPAIR_RETRY_MAX_MS);
       dueAt = timers.now() + ms;
@@ -137,11 +158,7 @@ export function createSignupRepairRetry(
       fire();
       return true;
     },
-    cancel(): void {
-      if (handle !== null) timers.clearTimeout(handle);
-      handle = null;
-      dueAt = null;
-    },
+    cancel,
     pending(): boolean {
       return dueAt !== null;
     },

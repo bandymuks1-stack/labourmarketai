@@ -26,7 +26,6 @@ import {
   onboardingCompletedInWindow,
   onboardingSignupRecordOptions,
   parseFirstTouchCapturedAtField,
-  SIGNUP_COMPLETION_CLOCK_SKEW_MS,
   parseAnalyticsConsent,
   parseFirstTouchField,
   recordSignupCompleted,
@@ -1581,32 +1580,41 @@ describe("only the request that completed onboarding prefers the account campaig
     );
     expect(code).toContain("await recordSignupCompleted(user, null, analyticsConsent, options);");
   });
-  it("onboardingCompletedInWindow: only the request whose window holds onboarded_at is the completion", () => {
+  it("onboardingCompletedInWindow: only a value strictly after this request's pre-RPC start is the completion", () => {
     const start = Date.parse("2026-12-05T10:00:00.000Z");
     const end = start + 120;
     const iso = (ms: number) => new Date(ms).toISOString();
     // This request's own write.
     expect(onboardingCompletedInWindow(iso(start + 10), start, end)).toBe(true);
+    expect(onboardingCompletedInWindow(iso(start + 1), start, end)).toBe(true);
     // A resubmitted stale tab: onboarded long before.
     expect(onboardingCompletedInWindow(iso(start - 60_000), start, end)).toBe(false);
-    // Clock tolerance on both edges, nothing beyond it.
-    expect(onboardingCompletedInWindow(iso(start - SIGNUP_COMPLETION_CLOCK_SKEW_MS), start, end)).toBe(true);
-    expect(onboardingCompletedInWindow(iso(start - SIGNUP_COMPLETION_CLOCK_SKEW_MS - 1), start, end)).toBe(false);
-    expect(onboardingCompletedInWindow(iso(end + SIGNUP_COMPLETION_CLOCK_SKEW_MS + 1), start, end)).toBe(false);
+    // No clock tolerance below the start (Codex P2, round 26); a tie is the repair rule.
+    expect(onboardingCompletedInWindow(iso(start), start, end)).toBe(false);
+    expect(onboardingCompletedInWindow(iso(start - 1), start, end)).toBe(false);
+    expect(onboardingCompletedInWindow(iso(start - 250), start, end)).toBe(false);
+    // The end is not a bound (a successful RPC sets the value before it returns).
+    expect(onboardingCompletedInWindow(iso(end + 1_000), start, end)).toBe(true);
     // Missing / unreadable / inverted window: not this request.
     expect(onboardingCompletedInWindow(null, start, end)).toBe(false);
     expect(onboardingCompletedInWindow("", start, end)).toBe(false);
     expect(onboardingCompletedInWindow("not a date", start, end)).toBe(false);
-    expect(onboardingCompletedInWindow(iso(start), end, start)).toBe(false);
+    expect(onboardingCompletedInWindow(iso(start + 10), end, start)).toBe(false);
   });
-  it("concurrent tabs: the tab whose window misses the first write is not the completion", () => {
+  it("a stale tab submitting 100 ms after another tab completed is a repair, not the completion", () => {
+    const t0 = Date.parse("2026-12-05T10:00:00.000Z");
+    const written = new Date(t0 + 10).toISOString(); // tab A's write
+    expect(onboardingCompletedInWindow(written, t0, t0 + 60)).toBe(true); // A
+    expect(onboardingCompletedInWindow(written, t0 + 110, t0 + 200)).toBe(false); // stale tab, 100 ms later
+  });
+  it("concurrent tabs: the tab that started after the first write is not the completion", () => {
     // Tab A completes at t=10 (coalesce keeps it). Tab B submits from t=400.
     const t0 = Date.parse("2026-12-05T10:00:00.000Z");
     const written = new Date(t0 + 10).toISOString();
     expect(onboardingCompletedInWindow(written, t0, t0 + 100)).toBe(true); // A
     expect(onboardingCompletedInWindow(written, t0 + 400, t0 + 520)).toBe(false); // B: repair rule
-    // RESIDUAL (stated): windows that both hold the write both qualify; the
-    // recorder's per-account lock and the unique index keep one row.
+    // RESIDUAL (stated): two submits that both started before the write both
+    // qualify; the recorder's per-account lock and the unique index keep one row.
     expect(onboardingCompletedInWindow(written, t0 + 5, t0 + 90)).toBe(true);
   });
   it("completedNow reaches the recorder as completed_now, never together with a repair", async () => {
@@ -1914,6 +1922,28 @@ describe("the repair never runs ahead of the completing request's own write (Cod
     await expect(repairSignupCompleted("granted")).resolves.toMatchObject({ result: "done" });
     expect(recorder).toHaveBeenCalledTimes(1);
   });
+  it("eligibility precedes the grace: a future-dated or too-old profile is settled, never retry_later (Codex P3, round 26)", async () => {
+    const { repairSignupCompleted } = await import("./signup-completed-actions");
+    const recorder = vi.fn().mockResolvedValue(ok);
+    repairIo.recorder = recorder;
+    // Dated 10 minutes in the future: outside the window, settled at once.
+    repairIo.onboardedAt = new Date(Date.now() + 10 * 60_000).toISOString();
+    const future = await repairSignupCompleted("granted");
+    expect(future).toMatchObject({ result: "done", account: signupRepairAccountKey("acct-r") });
+    expect(future.retryAfterMs).toBeUndefined();
+    // Too old: settled.
+    repairIo.onboardedAt = new Date(Date.now() - (SIGNUP_RECORD_WINDOW_DAYS + 1) * 86_400_000).toISOString();
+    await expect(repairSignupCompleted("granted")).resolves.toMatchObject({ result: "done" });
+    expect(recorder).not.toHaveBeenCalled();
+    // Within the clock tolerance (30 s ahead) it is still in the window, so the grace applies.
+    repairIo.onboardedAt = new Date(Date.now() + 30_000).toISOString();
+    await expect(repairSignupCompleted("granted")).resolves.toMatchObject({ result: "retry_later" });
+    expect(recorder).not.toHaveBeenCalled();
+    const code = read(join(WEB, "lib", "telemetry", "signup-completed-actions.ts"));
+    expect(code.indexOf("if (!isWithinSignupRecordWindow(onboardedAt))")).toBeLessThan(
+      code.indexOf("if (isSignupRepairTooEarly(onboardedAt))"),
+    );
+  });
   it("retry_later keeps the device marker PENDING, never settled; a later done settles it", async () => {
     const map = new Map<string, string>();
     const storage = {
@@ -2015,6 +2045,7 @@ describe("retry_later schedules ONE retry at the grace end (Codex P2, 2026-12-05
         repairSignupOncePerAccount({ readKey: async () => key, consent: () => true, storage: () => storage, ask, scheduleRetry }),
       );
     const retry = createSignupRepairRetry(run, clock.impl);
+    retry.attach();
     const scheduleRetry = vi.fn((ms: number) => retry.schedule(ms));
     run();
     await Promise.all(runs);
@@ -2053,6 +2084,7 @@ describe("retry_later schedules ONE retry at the grace end (Codex P2, 2026-12-05
     const clock = fakeTimers();
     const run = vi.fn();
     const retry = createSignupRepairRetry(run, clock.impl);
+    retry.attach();
     retry.schedule(10_000);
     retry.schedule(20_000);
     expect(clock.count()).toBe(1);
@@ -2071,6 +2103,45 @@ describe("retry_later schedules ONE retry at the grace end (Codex P2, 2026-12-05
     clock.advance(10_000);
     expect(retry.runIfDue()).toBe(false);
     expect(run).toHaveBeenCalledTimes(1);
+  });
+  it("an answer that arrives after the unmount schedules no retry; a timer left over runs nothing (Codex P3, round 26)", async () => {
+    const clock = fakeTimers();
+    const run = vi.fn();
+    const retry = createSignupRepairRetry(run, clock.impl);
+    // Nothing mounted: schedule is a no-op.
+    retry.schedule(1_000);
+    expect(retry.pending()).toBe(false);
+    expect(clock.count()).toBe(0);
+    // Mounted, the repair is in flight; the page unmounts before the answer.
+    const detach = retry.attach();
+    let answer!: (a: { result: "retry_later"; account: string; retryAfterMs: number }) => void;
+    const inFlight = repairSignupOncePerAccount({
+      readKey: async () => null,
+      consent: () => true,
+      storage: () => null,
+      ask: () => new Promise((r) => (answer = r)),
+      scheduleRetry: (ms) => retry.schedule(ms),
+    });
+    await Promise.resolve();
+    detach();
+    detach(); // idempotent
+    answer({ result: "retry_later", account: signupRepairAccountKey("acct-a"), retryAfterMs: 1_000 });
+    await inFlight;
+    expect(retry.pending()).toBe(false);
+    expect(clock.count()).toBe(0);
+    clock.advance(60_000);
+    expect(retry.runIfDue()).toBe(false);
+    expect(run).not.toHaveBeenCalled();
+    // A timer scheduled while mounted that fires after the unmount runs nothing.
+    const again = retry.attach();
+    clock.impl.clearTimeout = () => undefined; // the timer survives the unmount
+    retry.schedule(1_000);
+    again();
+    clock.advance(2_000);
+    expect(run).not.toHaveBeenCalled();
+    const beacon = read(join(WEB, "components", "app", "session-telemetry.tsx"));
+    expect(beacon).toContain("const detachRetry = signupRepairRetry.attach();");
+    expect(beacon).toContain("detachRetry();");
   });
   it("SessionTelemetry wires the retry, the visibility re-run, the navigation re-run and the unmount cancel", () => {
     const beacon = read(join(WEB, "components", "app", "session-telemetry.tsx"));
@@ -2098,31 +2169,16 @@ describe("a repaired row stores no locale or build (Codex P3 round 11)", () => {
  * THE COOKIE / STORAGE NOTICE is legal text (lib/guards/legal-texts-unchanged.test.ts,
  * owner decision on #3388): it changes only in a PR made for that legal
  * change. Its update for the keys this change writes is the dedicated legal
- * PR (branch docs/cc/storage-notice-signup-markers), which must merge
- * together with or before this change's deploy. Until it is on the branch
- * these notice pins are PENDING (skipped, and the pending state itself is
- * pinned below); once it is, they hold in full. The code side (which keys the
- * code writes) is pinned unconditionally.
+ * PR #4015 (branch docs/cc/storage-notice-signup-markers).
+ * ENFORCED DEPENDENCY (Codex P2, 2026-12-05, round 26): these pins are NOT
+ * skipped. Deploying this change without #4015 would write a device marker
+ * the notice does not list, so this suite FAILS until #4015 is on the branch:
+ * merge #4015 first, then merge main into this branch (the same pattern as
+ * the #4003 precondition of migration 20261204150000).
  */
 const NOTICE_MESSAGES = join(WEB, "messages");
-const STORAGE_NOTICE_UPDATED = JSON.stringify(
-  (JSON.parse(read(join(NOTICE_MESSAGES, "en.json"))) as {
-    legal?: { cookies?: { analyticsItems?: unknown } };
-  }).legal?.cookies?.analyticsItems ?? null,
-).includes("lm.funnel.signup_repair.*");
 
-describe("storage notice: pending the dedicated legal PR (docs/cc/storage-notice-signup-markers)", () => {
-  it.skipIf(STORAGE_NOTICE_UPDATED)("until the legal PR lands, the notice is the unchanged one (pending, not edited here)", () => {
-    const en = JSON.stringify(
-      (JSON.parse(read(join(NOTICE_MESSAGES, "en.json"))) as { legal: { cookies: { analyticsItems: unknown } } }).legal
-        .cookies.analyticsItems,
-    );
-    expect(en).toContain("lm.funnel.signup_pending");
-    expect(en).not.toContain("signup_repair");
-  });
-});
-
-describe.skipIf(!STORAGE_NOTICE_UPDATED)("the cookie notice lists the storage keys the code uses today (Codex P2 round 11; needs the legal PR)", () => {
+describe("the cookie notice lists the storage keys the code uses today (Codex P2 round 11; requires #4015 merged first)", () => {
   const MESSAGES = NOTICE_MESSAGES;
   const files = readdirSync(MESSAGES).filter((f) => f.endsWith(".json"));
   type Catalog = { legal?: { cookies?: { analyticsItems?: { name: string; purpose: string }[] } } };
@@ -2213,8 +2269,8 @@ describe("the storage keys the code writes (code side of the storage notice; alw
       "lm.funnel.login_succeeded",
       "lm.funnel.signup_repair.*",
     ]);
-    // The notice names exactly these once the legal PR is in (pending before).
-    for (const f of STORAGE_NOTICE_UPDATED ? files : []) {
+    // The notice names exactly these (requires #4015, enforced).
+    for (const f of files) {
       const items = (JSON.parse(read(join(MESSAGES, f))) as Catalog).legal?.cookies?.analyticsItems;
       if (!items) continue;
       const named = new Set(
@@ -2227,7 +2283,7 @@ describe("the storage keys the code writes (code side of the storage notice; alw
     expect(marker).toContain('export const SIGNUP_REPAIR_SETTLED = "1";');
     expect(marker).toContain('export const SIGNUP_REPAIR_PENDING = "pending";');
   }, 60_000);
-  it.skipIf(!STORAGE_NOTICE_UPDATED)("the public policy drafts name the current marker too (needs the legal PR)", () => {
+  it("the public policy drafts name the current marker too (requires #4015 merged first)", () => {
     const dir = join(REPO, "docs", "legal", "gdpr-2026-10-15", "public");
     const docs = readdirSync(dir).filter((f) => f.startsWith("cookie-and-storage-policy-v2."));
     expect(docs.length).toBeGreaterThan(0);

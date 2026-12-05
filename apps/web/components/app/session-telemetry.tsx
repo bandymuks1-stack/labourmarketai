@@ -159,6 +159,9 @@ export function SessionTelemetry({ signupRepair = false }: { signupRepair?: bool
     const onVisibility = () => {
       if (document.visibilityState === "visible") signupRepairRetry.runIfDue();
     };
+    // The retry exists only while this surface is mounted (Codex P3, round
+    // 26): an answer that arrives after the unmount schedules nothing.
+    const detachRetry = signupRepairRetry.attach();
     window.addEventListener(ANALYTICS_CONSENT_EVENT, onConsentChange);
     window.addEventListener("storage", onStorage);
     document.addEventListener("visibilitychange", onVisibility);
@@ -167,6 +170,7 @@ export function SessionTelemetry({ signupRepair = false }: { signupRepair?: bool
       window.removeEventListener("storage", onStorage);
       document.removeEventListener("visibilitychange", onVisibility);
       // Scheduled only while the page stays mounted.
+      detachRetry();
       signupRepairRetry.cancel();
     };
   }, [signupRepair]);

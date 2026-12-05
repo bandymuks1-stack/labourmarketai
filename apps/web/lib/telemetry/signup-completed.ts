@@ -194,37 +194,38 @@ export function signupRepairGraceRemainingMs(
   return Math.min(SIGNUP_REPAIR_GRACE_MS, Math.max(0, SIGNUP_REPAIR_GRACE_MS - (now.getTime() - at)));
 }
 
-/** Clock tolerance between the app server and the database for
- *  {@link onboardingCompletedInWindow}: `onboarded_at` is the database's
- *  transaction time, the window is the app's clock (NTP-synced; a few ms
- *  apart in practice). */
-export const SIGNUP_COMPLETION_CLOCK_SKEW_MS = 250;
-
 /** Pure (Codex P2, 2026-12-05, registration-blocking): did THIS request's
  *  complete_onboarding set `onboarded_at`? The onboarding action reads
  *  nothing before its write; it notes its own clock just before the RPC and
  *  just after it returns, and the after() step reads `onboarded_at` once
  *  the response is sent. complete_onboarding writes
- *  `coalesce(onboarded_at, now())`, so the value lies inside the window only
- *  when this request set it. A resubmitted stale tab finds an older value.
- *  CONCURRENT TABS: a second submit whose window does not contain the first
- *  one's write is not the completion. RESIDUAL (stated): two submits whose
- *  windows BOTH contain the write (they started within the same few
- *  milliseconds) both carry `completed_now`; the recorder's per-account lock
- *  and the unique index keep one row (first write wins), and both read the
- *  same account record, so the stored campaign is the same either way.
+ *  `coalesce(onboarded_at, now())`, so only a value set by THIS request's RPC
+ *  can be later than the moment the request started it.
+ *  THE PRE-RPC START ONLY, STRICTLY (Codex P2, 2026-12-05, round 26): the
+ *  value must be strictly after `windowStartMs`, with NO clock tolerance
+ *  below it and no tolerance above the end. A stale tab that submits even
+ *  100 ms after another tab completed finds a value BEFORE its own start and
+ *  is a repair. A value equal to the start (a tie) is the repair rule too.
+ *  The end only validates the window: a successful RPC sets the value no
+ *  later than it returns, so an upper bound adds nothing.
+ *  RESIDUAL (stated): if the database clock runs behind the app's, a real
+ *  completion can read as "before the start" and is recorded under the
+ *  repair rule (still counted once, campaign judged by the repair's window);
+ *  never the other way round. Two submits that BOTH started before the
+ *  write (within the same few milliseconds) both carry `completed_now`; the
+ *  recorder's per-account lock and the unique index keep one row (first
+ *  write wins), and both read the same account record.
  *  A missing or unreadable value is "not this request" (the repair rule). */
 export function onboardingCompletedInWindow(
   onboardedAt: string | null | undefined,
   windowStartMs: number,
   windowEndMs: number,
-  skewMs: number = SIGNUP_COMPLETION_CLOCK_SKEW_MS,
 ): boolean {
   if (typeof onboardedAt !== "string" || onboardedAt.length === 0) return false;
   const at = Date.parse(onboardedAt);
   if (!Number.isFinite(at) || !Number.isFinite(windowStartMs) || !Number.isFinite(windowEndMs)) return false;
   if (windowEndMs < windowStartMs) return false;
-  return at >= windowStartMs - skewMs && at <= windowEndMs + skewMs;
+  return at > windowStartMs;
 }
 
 /** Pure (Codex P2): may the later-visit repair credit this device's

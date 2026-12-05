@@ -100,13 +100,17 @@ export async function repairSignupCompleted(
     if (error) return answer("retry");
     const onboardedAt = (data as { onboarded_at?: string | null } | null)?.onboarded_at ?? null;
     if (!onboardedAt) return answer("retry");
+    // ELIGIBILITY FIRST (Codex P3, 2026-12-05, round 26): a time outside the
+    // record window (too old, or dated in the future beyond the clock
+    // tolerance) is settled at once, before the grace is consulted, so a
+    // future-dated profile never makes the device ask again every 5 minutes.
+    if (!isWithinSignupRecordWindow(onboardedAt)) return answer("done");
     // The completing request's own write runs after its response (Codex P2,
     // round 23): inside the grace the repair never competes with it. Nothing
     // is written; the device keeps its marker pending and asks again later.
     if (isSignupRepairTooEarly(onboardedAt)) {
       return { ...answer("retry_later"), retryAfterMs: signupRepairGraceRemainingMs(onboardedAt) };
     }
-    if (!isWithinSignupRecordWindow(onboardedAt)) return answer("done");
     // The device's first-touch record is only a fallback: the recorder adds
     // it to a new row without a campaign, or to an existing canonical row
     // that has none; a row with a campaign is never changed. It is sent only
