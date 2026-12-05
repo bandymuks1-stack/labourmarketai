@@ -25,6 +25,44 @@ or private commercial detail.
 
 This is the active handoff for the owner’s November 29 release. Read the release and evidence rows before taking an open PR. The lane and release notes dated November 2–28 below are historical.
 
+### Handoff from the owner's local Claude Code to Codex, 2026-12-05
+
+The owner ordered Codex to take over every open task without duplicating work. This section is the single source for that takeover. Production state did not change after build `fb32d1ba` (2026-12-04); nothing below is merged or applied. No PR may be merged and no migration applied without the owner's approval naming the PR number in chat.
+
+**Before touching a branch:** run `git worktree list`. Two Claude Code agents may still be finishing a round. Do not edit a branch while its worktree exists or its PR body lacks the round named below. When the worktree is gone and the round section is in the PR body, the branch is free.
+
+| Branch / worktree possibly still active | PR | Round finishing | Free when |
+|---|---|---|---|
+| `fix/cc/registration-continuity` (`registration-continuity`) | #4003 | round 30 + owner-ordered full invitation lifecycle verification | PR body has "Review round 30" and a "Lifecycle verification" table |
+| `fix/cc/signup-completed-telemetry` (`signup-completed-telemetry`) and `feat/cc/competence-registry-directions` (`competence-registry`) | #4001, #4020 | #4001 round 26, #4020 round 3 | PR bodies have those round sections |
+
+#### Open PRs taken over (state at handoff)
+
+| PR | Head | Class | State | Next step for Codex |
+|---|---|---|---|---|
+| #4003 registration continuity (90-day revival) | 5b1972d8d (+ round 30 pending) | RED, draft | 30 Codex rounds; scratch-PG suite and concurrency in PR body | Independent Codex review of the latest head after the lifecycle verification; then a residual-risk assessment for the owner. Open owner decision: Google proof branch (options A/B/C, details in the private record). |
+| #4001 signup_completed once per account | 65ae43228 → round 26 pending | RED, draft | Depends on #4003 trigger and on #4015 | Review latest head. Owner items listed in its PR body ("What the owner must approve"). Merge order: #4003 → #4015 → main into #4001 → #4001. |
+| #4015 storage notice for #4001 markers | 74c5bf1a5 | legal text, draft | dedicated legal PR (legal-texts guard rule) | Merge before #4001 deploy, owner approval required. |
+| #4014 workspace-bound links (app-wide) | aa5764509 | GREEN, needs owner approval | 16 Codex rounds; owner decision 2026-12-05: projects reached via other organizations stay unbound; server-side authorization per project and user | Codex review of aa5764509, fix remaining valid P1/P2. |
+| #4017 removed manager keeps access | 70f9629ba | RED, draft, security priority 1 | 3 rounds; also changes the account-erasure function (lock order only) → auth-core class | Codex review of 70f9629ba; owner gate. Remaining access paths (conversations, `member` membership) need an owner decision before a change. |
+| #4016 foundational principles P1–P11, ADR annotations, register OI-142..182 | 8aadf0116 | docs | 3 rounds | Codex review; note: commit 7b38adda4 on this PR still contains earlier detailed security wording (owner decision A/B/C pending). |
+| #4018 architecture protection (CODEOWNERS, protected paths, owner gate) | 9061e0ff4 | CI/governance, draft | 3 rounds; SHA-bound owner approval comment | Codex review. Owner GitHub settings steps are in its PR body. |
+| #4020 competence registry directions (17 slugs) | 1a3a57827 → round 3 pending | migration (GREEN), draft | 2 rounds | Review; apply only after owner approval. |
+| #4021 professional time classification | 61083b814 | GREEN, draft | 2 rounds; proposed rules await owner approval (not an owner decision) | Codex review of 61083b814; owner decisions listed in PR body. |
+| #4002, #4009, #4010, #4011, #4012, #4004, #4007, #3928, #3929, #3905, #2198 | see PRs | as labelled | ready or waiting on owner decisions recorded in their bodies | Owner approval by PR number; do not reopen finished work. |
+
+#### Work not yet started (from the owner's 2026-12-05 orders; tracked in #4016 register rows)
+- Manager relationship in history, governance-role history (I1/I2) — RED, prepare only.
+- Organization must not detach a person's confirmed history (S2) — RED, prepare only.
+- One natural-language journal entry spanning several organizations with a proposed allocation (J1) — reuse the existing worklog flow and journal core.
+- Remaining register rows OI-142..182 in priority order: security → data correctness → history → competences.
+
+#### Rules that stay binding
+- Owner approval naming the PR number before any merge; RED SQL only after its own approval, via Supabase MCP `apply_migration`.
+- No new parallel mechanisms; reuse and extend.
+- Public repository: no security exploit detail, no production counts, no personal data in PRs, commits or this register.
+- Report to the owner only owner decisions and a final summary, not every review round.
+
 ### Cloud coordinator stop and handoff to the owner's local Claude Code, 2026-11-29 13:15 UTC
 
 The owner ordered all cloud agents, merges and deploys to stop. Coordination moves to the local Claude Code on the owner's computer. State at the stop:
