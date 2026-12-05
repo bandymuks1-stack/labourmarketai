@@ -1,18 +1,40 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import ForgotPasswordPage from "@/app/[locale]/auth/forgot-password/page";
 
-import { isAuthConfirmPath } from "@/lib/telemetry/web-vitals";
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-lm-auth-confirm-csrf": "ab".repeat(32) }),
+}));
+vi.mock("@/lib/mcp/public-origin", () => ({ headersPublicOrigin: () => "https://labourmarket.ai" }));
+vi.mock("next-intl/server", () => ({
+  setRequestLocale: vi.fn(),
+  getTranslations: async ({ namespace }: { namespace: string }) => (key: string) => namespace + "." + key,
+}));
+vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(path); } }));
+vi.mock("next-intl", () => ({
+  useLocale: () => "lt",
+  useTranslations: (namespace: string) => (key: string) => namespace + "." + key,
+}));
+vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
+const { createClient } = vi.hoisted(() => ({
+  createClient: vi.fn(() => ({ auth: {
+    getSession: vi.fn(async () => ({ data: { session: { user: { id: "unrelated" } } } })),
+    resetPasswordForEmail: vi.fn(),
+  } })),
+}));
+vi.mock("@/lib/supabase/client", () => ({ createClient }));
 
 /**
- * Review 2026-12-04 (Codex P2/P3): `/[locale]/auth/confirm` holds a live
+ * Review 2026-12-04 (Codex P2/P3): `/[locale]/auth/forgot-password` holds a live
  * one-time `token_hash` in its URL. It must not leave in a Referer, must not
  * stay in the address bar, must not be measured, and the page follows the
  * locale a same-origin `rt` names.
  */
 const WEB = join(__dirname, "..", "..");
 const read = (rel: string) => readFileSync(join(WEB, rel), "utf8");
-const PAGE = read("app/[locale]/auth/confirm/page.tsx");
+const PAGE = read("app/[locale]/auth/forgot-password/page.tsx");
 const SCRUB = read("components/app/auth-confirm-url-scrub.tsx");
 const BEACON = read("components/app/web-vitals-beacon.tsx");
 
@@ -27,11 +49,8 @@ describe("confirm page: the token never leaves in a Referer or stays in the URL"
     expect(SCRUB).toContain('window.history.replaceState(window.history.state, "", window.location.pathname)');
   });
   it("no page-speed sample is taken there", () => {
-    expect(BEACON).toContain("if (isAuthConfirmPath(window.location.pathname)) return;");
-    expect(isAuthConfirmPath("/lt/auth/confirm")).toBe(true);
-    expect(isAuthConfirmPath("/en/auth/confirm/")).toBe(true);
-    expect(isAuthConfirmPath("/lt/auth/login")).toBe(false);
-    expect(isAuthConfirmPath("/lt/dashboard/auth/confirm-x")).toBe(false);
+    expect(PAGE).toContain('data-recovery-confirm=""');
+    expect(BEACON).toContain('if (document.querySelector("[data-recovery-confirm]")) return;');
   });
 });
 
@@ -44,6 +63,55 @@ describe("confirm page: rate-limit notice and locale from rt", () => {
   it("moves to the locale a same-origin rt names (validated by parseRedirectToHint on the public origin)", () => {
     expect(PAGE).toContain("parseRedirectToHint(");
     expect(PAGE).toContain("headersPublicOrigin(await headers())");
-    expect(PAGE).toMatch(/if \(rtLocale && rtLocale !== locale\) \{\s*redirect\(`\/\$\{rtLocale\}\/auth\/confirm\?/);
+    expect(PAGE).toMatch(/if \(rtLocale && rtLocale !== locale\) \{\s*redirect\(`\/\$\{rtLocale\}\/auth\/forgot-password\?/);
+  });
+});
+
+describe("recovery pages render the intended action", () => {
+  const params = Promise.resolve({ locale: "lt" });
+  const token_hash = "cd".repeat(32);
+  const link = { token_hash, type: "recovery" };
+
+  it("a direct link can change only to a known local locale and carries no signup intent", async () => {
+    const searchParams = Promise.resolve({ ...link, rt: "https://labourmarket.ai/en/auth/reset-password?next=/invite" });
+    await expect(ForgotPasswordPage({ params, searchParams })).rejects.toThrow(
+      `/en/auth/forgot-password?token_hash=${token_hash}&type=recovery`,
+    );
+  });
+
+  it("renders a native POST with just the recovery fields and the server's own token", async () => {
+    const searchParams = Promise.resolve({
+      ...link, next: "/signup", csrf: "query-value", rt: "https://other.example/en", error: "retry",
+    });
+    const html = renderToStaticMarkup(await ForgotPasswordPage({ params, searchParams }));
+    expect(html).toContain('action="/lt/auth/callback"');
+    expect(html).toContain('method="post"');
+    expect(html).toContain(`name="token_hash" value="${token_hash}"`);
+    expect(html).toContain('name="type" value="recovery"');
+    expect(html).toContain(`name="csrf" value="${"ab".repeat(32)}"`);
+    expect(html).toContain("auth.forgotPassword.error_generic");
+    expect(html).not.toMatch(/signup|query-value|other\.example/);
+  });
+
+  it("a clean reload shows only the ordinary request form without an automatic send", async () => {
+    const form = await ForgotPasswordPage({ params, searchParams: Promise.resolve({}) });
+    const html = renderToStaticMarkup(form);
+    expect(html).toContain('type="email"');
+    expect(html).not.toMatch(/type="password"|token_hash|data-recovery-confirm/);
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("a mixed recovery and PKCE link never renders a confirmation form", async () => {
+    const searchParams = Promise.resolve({ ...link, code: "unrelated" });
+    await expect(ForgotPasswordPage({ params, searchParams })).rejects.toThrow(
+      "/lt/auth/forgot-password?error=link_expired",
+    );
+  });
+
+  it("explains a dead recovery link only when the callback returned that outcome", async () => {
+    for (const error of ["link_expired", "other", undefined]) {
+      const form = await ForgotPasswordPage({ params, searchParams: Promise.resolve({ error }) });
+      expect(renderToStaticMarkup(form).includes("auth.callback.error_body")).toBe(error === "link_expired");
+    }
   });
 });

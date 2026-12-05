@@ -101,7 +101,7 @@ describe("security response headers (audit M-01)", () => {
   it("the e-mail confirm page (live token_hash in its URL) sends no Referer at all, after the catch-all", async () => {
     const rules = await loadHeaderRules();
     const catchAllAt = rules.findIndex((r) => r.source === "/:path*");
-    const confirmAt = rules.findIndex((r) => r.source === "/:locale/auth/confirm");
+    const confirmAt = rules.findIndex((r) => r.source === "/:locale/auth/forgot-password");
     expect(confirmAt).toBeGreaterThan(catchAllAt);
     const value = rules[confirmAt].headers.find((h) => h.key.toLowerCase() === "referrer-policy")?.value;
     expect(value).toBe("no-referrer");

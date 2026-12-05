@@ -2,16 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   EMAIL_CONFIRM_FLOW,
+  confirmFormFields,
   buildEmailConfirmRedirectTo,
   classifyAuthRedirectError,
   classifyExchangeFailure,
   isEmailConfirmFlow,
   parseEmailVerification,
   parseRedirectToHint,
-  parseRedirectToFlow,
-  isMailboxConfirmationType,
-  confirmFormFields,
-  isVerifyRateLimited,
 } from "./email-confirm";
 
 const ORIGIN = "https://labourmarket.ai";
@@ -158,88 +155,16 @@ describe("classifyMissingCode — a callback reached with nothing to verify", ()
   });
 });
 
-describe("parseRedirectToFlow (token_hash template rt)", () => {
-  it("lifts a known flow marker from a same-origin rt", () => {
-    expect(parseRedirectToFlow(`${ORIGIN}/en/auth/callback?flow=verify_email&next=%2Fen%2Fx`, ORIGIN)).toBe("verify_email");
-    expect(parseRedirectToFlow(`${ORIGIN}/lt/auth/callback?flow=email_confirm`, ORIGIN)).toBe("email_confirm");
+describe("recovery confirmation fields", () => {
+  const token_hash = "ab".repeat(32);
+  it("carries the validated token and type only, never signup hints or a query CSRF value", () => {
+    expect(confirmFormFields({
+      token_hash, type: "recovery", next: "/signup", rt: ORIGIN, csrf: "untrusted", error: "rate_limited",
+    })).toEqual([["token_hash", token_hash], ["type", "recovery"]]);
   });
-  it("ignores a foreign origin, an unknown marker, no marker and junk", () => {
-    expect(parseRedirectToFlow("https://evil.example/en/auth/callback?flow=verify_email", ORIGIN)).toBeNull();
-    expect(parseRedirectToFlow(`${ORIGIN}/en/auth/callback?flow=admin`, ORIGIN)).toBeNull();
-    expect(parseRedirectToFlow(`${ORIGIN}/en/auth/reset-password`, ORIGIN)).toBeNull();
-    expect(parseRedirectToFlow("not a url", ORIGIN)).toBeNull();
-    expect(parseRedirectToFlow(null, ORIGIN)).toBeNull();
-  });
-});
-
-describe("isMailboxConfirmationType — which verified links confirm an address", () => {
-  it("signup and email do; every other type and no type do not", () => {
-    expect(isMailboxConfirmationType("signup")).toBe(true);
-    expect(isMailboxConfirmationType("email")).toBe(true);
-    for (const t of ["recovery", "magiclink", "invite", "email_change"] as const) {
-      expect(isMailboxConfirmationType(t)).toBe(false);
-    }
-    expect(isMailboxConfirmationType(null)).toBe(false);
-    expect(isMailboxConfirmationType(undefined)).toBe(false);
-  });
-});
-
-describe("confirmFormFields (the /auth/confirm page: GET spends nothing, the button POSTs)", () => {
-  const H = "8ce3b52e51545a2706f2a2d2dd344797ddb53112f9caa9fd418f404d";
-
-  it("carries the mailed query unchanged, repeated keys included", () => {
-    const rt = `${ORIGIN}/en/auth/callback?flow=verify_email`;
-    expect(confirmFormFields({ token_hash: H, type: "magiclink", rt, next: ["/en/a", "/en/b"] })).toEqual([
-      ["token_hash", H],
-      ["type", "magiclink"],
-      ["rt", rt],
-      ["next", "/en/a"],
-      ["next", "/en/b"],
-    ]);
-  });
-
-  it("no form for a query that is not a well-formed token_hash link", () => {
-    expect(confirmFormFields({})).toBeNull();
-    expect(confirmFormFields({ token_hash: H })).toBeNull();
-    expect(confirmFormFields({ token_hash: "short", type: "signup" })).toBeNull();
-    expect(confirmFormFields({ token_hash: H, type: "sms" })).toBeNull();
-    expect(confirmFormFields({ code: "x" })).toBeNull();
-  });
-
-  it("never carries a query value named like the page's own csrf field", () => {
-    expect(confirmFormFields({ token_hash: H, type: "signup", csrf: "a".repeat(64) })).toEqual([
-      ["token_hash", H],
-      ["type", "signup"],
-    ]);
-  });
-
-  it("bounded: an oversized value or too many fields renders no form", () => {
-    expect(confirmFormFields({ token_hash: H, type: "signup", rt: "x".repeat(2049) })).toBeNull();
-    const many: Record<string, string> = { token_hash: H, type: "signup" };
-    for (let i = 0; i < 11; i++) many[`k${i}`] = "v";
-    expect(confirmFormFields(many)).toBeNull();
-  });
-});
-
-describe("isVerifyRateLimited (a 429 from verifyOtp is not a dead link)", () => {
-  it("HTTP 429 or GoTrue's over_request_rate_limit code", () => {
-    expect(isVerifyRateLimited({ status: 429 })).toBe(true);
-    expect(isVerifyRateLimited({ code: "over_request_rate_limit", status: 400 })).toBe(true);
-  });
-  it("an expired, invalid or missing error is not a rate limit", () => {
-    expect(isVerifyRateLimited({ status: 403, code: "otp_expired" })).toBe(false);
-    expect(isVerifyRateLimited({ status: 400, code: "validation_failed" })).toBe(false);
-    expect(isVerifyRateLimited(null)).toBe(false);
-    expect(isVerifyRateLimited(undefined)).toBe(false);
-  });
-});
-
-describe("confirmFormFields drops the page's own notice", () => {
-  const H = "8ce3b52e51545a2706f2a2d2dd344797ddb53112f9caa9fd418f404d";
-  it("?error=rate_limited is never carried into the POST", () => {
-    expect(confirmFormFields({ token_hash: H, type: "recovery", error: "rate_limited" })).toEqual([
-      ["token_hash", H],
-      ["type", "recovery"],
-    ]);
+  it("renders no form for a different type, repeated token, or invalid hash", () => {
+    expect(confirmFormFields({ token_hash, type: "signup" })).toBeNull();
+    expect(confirmFormFields({ token_hash: [token_hash, token_hash], type: "recovery" })).toBeNull();
+    expect(confirmFormFields({ token_hash: "bad", type: "recovery" })).toBeNull();
   });
 });

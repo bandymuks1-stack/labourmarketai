@@ -39,13 +39,13 @@ describe("confirm-page double-submit token", () => {
     expect(CONFIRM_CSRF_MAX_AGE_SECONDS).toBe(600);
   });
 
-  it("recognises only /<routed locale>/auth/confirm", () => {
+  it("recognises only /<routed locale>/auth/forgot-password", () => {
     const locales = ["lt", "en"];
-    expect(isLocaleAuthConfirmPath("/lt/auth/confirm", locales)).toBe(true);
-    expect(isLocaleAuthConfirmPath("/en/auth/confirm/", locales)).toBe(true);
-    expect(isLocaleAuthConfirmPath("/auth/confirm", locales)).toBe(false);
-    expect(isLocaleAuthConfirmPath("/xx/auth/confirm", locales)).toBe(false);
-    expect(isLocaleAuthConfirmPath("/lt/auth/confirm/x", locales)).toBe(false);
+    expect(isLocaleAuthConfirmPath("/lt/auth/forgot-password", locales)).toBe(true);
+    expect(isLocaleAuthConfirmPath("/en/auth/forgot-password/", locales)).toBe(true);
+    expect(isLocaleAuthConfirmPath("/auth/forgot-password", locales)).toBe(false);
+    expect(isLocaleAuthConfirmPath("/xx/auth/forgot-password", locales)).toBe(false);
+    expect(isLocaleAuthConfirmPath("/lt/auth/forgot-password/x", locales)).toBe(false);
     expect(isLocaleAuthConfirmPath("/lt/auth/callback", locales)).toBe(false);
   });
 
@@ -60,10 +60,13 @@ describe("confirm-page double-submit token", () => {
 describe("wiring: the middleware sets the pair, the page renders the field", () => {
   const WEB = join(__dirname, "..", "..");
   const MW = readFileSync(join(WEB, "middleware.ts"), "utf8");
-  const PAGE = readFileSync(join(WEB, "app/[locale]/auth/confirm/page.tsx"), "utf8");
+  const PAGE = readFileSync(join(WEB, "app/[locale]/auth/forgot-password/page.tsx"), "utf8");
 
   it("middleware: GET of the confirm path only, header replaced, cookie on the non-redirect response", () => {
     expect(MW).toMatch(/function confirmCsrfTokenFor\(request: NextRequest\): string \| null \{\s*if \(request\.method !== "GET"\) return null;/);
+    expect(MW).toContain('if (!request.nextUrl.searchParams.has("token_hash")) return null;');
+    expect(MW).toContain('intlResponse.headers.set("Cache-Control", "private, no-store")');
+    expect(MW).toContain('intlResponse.headers.set("Referrer-Policy", "no-referrer")');
     expect(MW).toContain("headers.set(CONFIRM_CSRF_HEADER, token)");
     expect(MW).toMatch(/if \(confirmCsrfToken\) request = withConfirmCsrfHeader\(request, confirmCsrfToken\);\s*const intlResponse = intl\(withGateHeaders\(request\)\);/);
     expect(MW).toMatch(/intlResponse\.cookies\.set\(CONFIRM_CSRF_COOKIE, confirmCsrfToken, \{\s*\.\.\.CONFIRM_CSRF_COOKIE_OPTIONS,\s*maxAge: CONFIRM_CSRF_MAX_AGE_SECONDS,/);

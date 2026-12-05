@@ -1737,7 +1737,8 @@
       "today": "Paskutinis įrašas — šiandien",
       "yesterday": "Paskutinis įrašas — vakar",
       "onDate": "Paskutinis įrašas — {date}",
-      "none": "Įrašų dar nėra"
+      "none": "Įrašų dar nėra",
+      "unread": "Paskutinis įrašas — dabar nepavyko perskaityti"
     },
     "activity": {
       "label": "Šiandienos aktyvumas",
@@ -2204,6 +2205,8 @@
         },
         "requestFrom": "Prašo prisijungti: {name}",
         "requestUnverified": "Vardą įvedė pats besimokantysis — nepatikrinta.",
+        "noPendingRequests": "Prašymų prisijungti nėra.",
+        "groupUnavailable": "Ši grupė nebepasiekiama.",
         "membersNotForRole": "Grupės narių jūsų rolė nemato. Narystę mato ir keičia tik pačios įstaigos savininkas, administratorius ar vadovas."
       },
       "learners": {
@@ -4286,7 +4289,16 @@
     },
     "errors": {
       "userAlreadyRegistered": "Šis el. paštas jau registruotas. Prisijunkite vietoj registracijos.",
-      "passwordTooShort": "Slaptažodis per trumpas (bent {min} simboliai).",
+      "passwordTooShort": "Slaptažodis per trumpas (bent {min, plural, one {# simbolis} few {# simboliai} many {# simbolio} other {# simbolių}}).",
+      "passwordRules": "Slaptažodyje turi būti bent po vieną: {classes}.",
+      "passwordRulesWithLength": "Slaptažodį turi sudaryti bent {min, plural, one {# simbolis} few {# simboliai} many {# simbolio} other {# simbolių}}, ir jame turi būti bent po vieną: {classes}.",
+      "passwordPwned": "Šis slaptažodis yra patekęs į duomenų nutekėjimą. Pasirinkite kitą.",
+      "passwordWeak": "Slaptažodis per silpnas. Pasirinkite ilgesnį arba sunkiau atspėjamą.",
+      "passwordClassLower": "mažoji raidė",
+      "passwordClassUpper": "didžioji raidė",
+      "passwordClassLetter": "raidė",
+      "passwordClassDigit": "skaičius",
+      "passwordClassSymbol": "specialusis simbolis (!@#$%)",
       "invalidCredentials": "Neteisingas el. paštas arba slaptažodis.",
       "invalidEmail": "Netaisyklingas el. pašto formatas.",
       "rateLimited": "Per daug bandymų. Pabandykite vėliau.",
@@ -4327,7 +4339,7 @@
       "email_label": "El. paštas",
       "email_placeholder": "vardas@example.com",
       "password_label": "Slaptažodis",
-      "password_help": "Bent 8 simboliai, 1 didžioji raidė, 1 skaičius, 1 specialusis (!@#$%).",
+      "password_help": "Bent 8 simboliai.",
       "confirm_password_label": "Pakartokite slaptažodį",
       "submit_label": "Registruotis",
       "signing": "Kuriama...",
@@ -4337,14 +4349,13 @@
       "error_email": "Įveskite teisingą el. pašto adresą.",
       "error_password_short": "Slaptažodį turi sudaryti bent {min} simboliai.",
       "error_password_mismatch": "Slaptažodžiai nesutampa.",
-      "error_password_uppercase": "Slaptažodyje turi būti bent viena didžioji raidė.",
-      "error_password_number": "Slaptažodyje turi būti bent vienas skaičius.",
-      "error_password_special": "Slaptažodyje turi būti bent vienas specialusis simbolis.",
       "check_email_title": "Patvirtinkite el. paštą",
       "check_email_body": "Išsiuntėme patvirtinimo nuorodą adresu {email}. Atidarykite ją, kad užbaigtumėte registraciją. Jei laiško nematote — patikrinkite šlamšto aplanką; naujos nuorodos galėsite paprašyti čia.",
+      "check_email_body_unresolved": "Jei nuoroda buvo išsiųsta, ji jūsų pašto dėžutėje. Galite išsiųsti dar vieną.",
       "resend_label": "Siųsti nuorodą dar kartą",
       "resend_sent": "Išsiųsta dar kartą. Patikrinkite pašto dėžutę ir šlamšto aplanką.",
       "resend_wait": "Naujos nuorodos galėsite paprašyti po {seconds} s.",
+      "throttled_body": "Į šį adresą ką tik jau išsiųsta nuoroda, galbūt kitam tolesniam žingsniui. Patikrinkite pašto dėžutę.",
       "invited_email_note": "Tai adresas, kuriuo gavote kvietimą.",
       "show_password": "Rodyti slaptažodį"
     },
@@ -4395,9 +4406,8 @@
       "submit_label": "Išsaugoti slaptažodį",
       "saving": "Saugoma...",
       "invalid_title": "Nuoroda negalioja",
-      "invalid_body": "Ši slaptažodžio atkūrimo nuoroda negalioja arba baigėsi jos galiojimas.",
+      "invalid_body": "Ši nuoroda negalioja arba baigėsi jos galiojimas, arba ji atidaryta kitoje naršyklėje nei ta, kurioje jos paprašėte. Atidarykite ją toje naršyklėje arba paprašykite naujos nuorodos čia.",
       "request_new": "Prašyti naujos nuorodos",
-      "error_password_short": "Slaptažodį turi sudaryti bent {min} simboliai.",
       "error_password_mismatch": "Slaptažodžiai nesutampa.",
       "error_generic": "Įvyko klaida. Pabandykite dar kartą vėliau."
     },
@@ -5571,7 +5581,7 @@
       "eyebrow": "Darbuotojams",
       "title": "Raskite darbą",
       "titleAccent": "su vienu nemokamu profiliu.",
-      "subcopy": "Susikurkite vieną profilį, nurodykite, kada galite dirbti, ir leiskite realiai paklausai jus surasti – ir kitose šalyse.",
+      "subcopy": "Vienas profilis – reali paklausa jus randa ir kitose šalyse.",
       "benefits": [
         {
           "title": "Vienas profilis visoms rinkoms",
@@ -5764,7 +5774,7 @@
     "titleAccent": "sąžininga kaina.",
     "subcopyLive": "Kainos galioja. Aktyvavimas vyksta organizacijos paskyroje per saugų Stripe mokėjimą; šiame puslapyje niekas nenuskaičiuojama.",
     "subcopy": "Kainos dar nėra galutinės ir sąskaitos už tave šiame puslapyje niekada nepradedamos. Žemiau pateikti planai apibūdina apimtį; aktyvavimas vyksta rankiniu būdu — susisiek ir prieš pradedant suderinsime kainą bei apimtį.",
-    "subcopyConfirmed": "Registracija nemokama ir žmonėms, ir organizacijoms, o darbuotojų poreikių skelbimas nemokamas. Yra vienas mokamas planas, jis parodytas žemiau. Internetu jo įsigyti dar negalima, ir šiame puslapyje niekas nenuskaičiuojama.",
+    "subcopyConfirmed": "Registracija nemokama ir žmonėms, ir organizacijoms, o darbuotojų poreikių skelbimas nemokamas. Šiuo metu siūlomas vienas mokamas planas, jis parodytas žemiau. Internetu jo įsigyti dar negalima, ir šiame puslapyje niekas nenuskaičiuojama.",
     "trialNote": "Pirmoji organizacijos prenumerata prasideda 14 dienų bandomuoju laikotarpiu. Po jo kortelė apmokestinama mėnesio kaina, o atšaukti gali iki jo pabaigos.",
     "planCta": "Užsirašyti į šio plano sąrašą",
     "featuresLabel": "Apima",
@@ -5791,7 +5801,7 @@
         "features": [
           "Be fiksuoto aktyvių pozicijų limito",
           "Viskas, kas nemokamame plane — darbiniu mastu",
-          "Vienas planas visoms organizacijų rūšims",
+          "Tinka visoms organizacijų rūšims",
           "Projektų valdymas, ataskaitos ir CSV eksportas"
         ]
       },
@@ -5819,7 +5829,7 @@
     "faqTitle": "Kainų DUK",
     "faq": [
       {
-        "q": "Kodėl tik vienas mokamas planas?",
+        "q": "Kodėl šiuo metu tik vienas mokamas planas?",
         "a": "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Skiriasi tik mastas: 1 aktyvi pozicija nemokamai, o už 95 €/mėn. — be fiksuoto aktyvių pozicijų limito."
       },
       {
@@ -5852,7 +5862,7 @@
     "ctaStartFree": "Pradėti nemokamai organizacijos paskyroje",
     "ctaSubscribe": "Aktyvuoti organizacijos paskyroje",
     "faqClosed": [
-      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą ir tą patį vienintelį mokamą planą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama.",
+      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą ir tą patį šiuo metu siūlomą mokamą planą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama.",
       "Taip. Asmenims viskas nemokama, o organizacijos registracija ir darbuotojų poreikių skelbimas — nemokami.",
       "Mokėjimas internetu viešai dar neatidarytas, todėl čia nieko nusipirkti negalima. Registracija ir darbuotojų poreikių skelbimas nemokami.",
       "Plane „START“ nėra fiksuoto aktyvių pozicijų limito. Mokėjimas internetu dar neatidarytas; nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
@@ -6760,6 +6770,7 @@
       "needsFollowUp": "Reikia susisiekti",
       "openReviewItems": "Laukia peržiūros",
       "instructionsSent": "Išsiųsti nurodymai",
+      "readinessUnknownNote": "Kai kurių žmonių įgūdžių ar darbo įrašų nepavyko perskaityti, todėl jų pasirengimas nežinomas",
       "openHint": "Rodyti sąrašą"
     },
     "actionsTitle": "Veiksmai",
@@ -6775,6 +6786,7 @@
     "worker": {
       "readyChip": "Pasiruošęs: įgūdžiai ir darbo įrodymai",
       "notReadyChip": "Dar nepasiruošęs",
+      "readinessUnknownChip": "Nežinoma",
       "declaredSkills": "Nurodyti įgūdžiai",
       "confirmedSkills": "Patvirtinti įgūdžiai",
       "evidence": "Darbo įrašai",
@@ -8615,6 +8627,7 @@
       "empty": "Šiame dokumente skaitomo teksto nerasta.",
       "failed": "Dokumento perskaityti nepavyko.",
       "noEngagement": "Pirmiausia reikia darbo konteksto — atsidarykite skydelį ir jį susikurkite.",
+      "engagementsUnavailable": "Jūsų darbo santykių dabar nepavyko perskaityti. Bandykite dar kartą.",
       "workDateHint": "Dokumente nenurodyta, kurią dieną darbas atliktas. Datą pasirinkite jūs — nieko už jus neįrašome."
     },
     "currentVersion": "Versija {n}",
@@ -8816,6 +8829,7 @@
     "proofEmpty": "Susietų įrašų dar nėra.",
     "generatedAt": "Sugeneruota",
     "notWorker": "CV eksportas galimas tik darbuotojo profiliui.",
+    "unavailable": "Jūsų CV dabar nepavyko perskaityti. Bandykite dar kartą po akimirkos.",
     "summaryTitle": "Profesinis aprašymas",
     "facts": {
       "recorded": "Darbo žurnale užfiksuota {hours} val. per {count, plural, one {# įrašą} few {# įrašus} other {# įrašų}}.",
@@ -9364,6 +9378,7 @@
       "eligible": "Šis darbuotojas turi laisvą prieinamumą — galite su juo susisiekti platformoje.",
       "inConversation": "Su šiuo darbuotoju jau kalbatės — tęskite pokalbį Žinutėse.",
       "blocked": "Komunikacija taps prieinama, kai darbuotojas turės laisvą prieinamumą arba datą „laisvas nuo“.",
+      "pausedUnread": "Kontaktas sustabdytas: pakeltų rankų dabar nepavyko perskaityti, o kas nors galėjo atsisakyti.",
       "interestDoor": "Šis žmogus pats parodė susidomėjimą — galite jam parašyti jau dabar, mygtuku „Susisiekti platformoje“."
     },
     "request": {
@@ -9460,6 +9475,7 @@
     },
     "pool": {
       "factsUnreadable": "Kai ko iš to, ką šie žmonės yra užfiksavę, dabar nepavyko perskaityti, todėl ši eilė nėra patikima. Niekas čia nėra parodytas turintis mažiau, nei turi — tiesiog trūksta faktų, pagal kuriuos lyginama. Perkraukite po akimirkos.",
+      "statesUnreadable": "Kai kurių kandidatų būsenų (pakeltų rankų, atrankos sąrašo, užsakymų, pokalbių) dabar nepavyko perskaityti. Žymos nebuvimas žemiau nereiškia, kad to nebuvo.",
       "historyUnavailable": "Organizacijų pateiktos istorijos dabar nepavyko perskaityti, todėl ji nerodoma. Tai nereiškia, kad jos nėra, o aukščiau pateikta tvarka nuo jos nepriklauso.",
       "capped": "Palyginti ne visi. Šį poreikį atitinka daugiau matomų darbuotojų, nei telpa į vieną sąrašą, todėl pirmiausia paimti {count} darbuotojai, kurių įgūdžiai, profesija ir šalis labiausiai atitinka poreikį, o ne naujausiai užsiregistravusieji. Patikslinkite poreikį, kad būtų palyginti tinkami žmonės.",
       "complete": "Su šiuo poreikiu palyginti visi {count} matomi darbuotojai."
@@ -9749,6 +9765,8 @@
       "againModeNote": "Tai iš naujo atveria tą patį pasiūlymą tam pačiam darbuotojui su naujomis datomis — darbuotojas sprendžia iš naujo. Niekas nerezervuota, kol darbuotojas nepriima.",
       "afterSent": "Darbuotojas gavo jūsų pasiūlymą ir jį priims arba atmes. Atsakymą matysite skiltyje „Rezervacijos“; iki tol pasiūlymą galite atšaukti.",
       "rateLimited": "Pasiektas rezervacijos pasiūlymų limitas (10 atvirų, 30 per dieną). Bandykite vėliau.",
+      "seePlan": "Jūsų planas",
+      "opensInNewTab": "(atsidaro naujame skirtuke)",
       "alreadyAccepted": "Darbuotojas šį pasiūlymą jau priėmė — sutartos sąlygos čia neperrašomos. Pakeitimus aptarkite pokalbyje.",
       "refusedNotReachable": "Šiam žmogui rezervacijos iš čia pasiūlyti negalima — jis nėra atvėręs profilio darbdaviams ir neturi su jumis darbo ryšio.",
       "refusedNeedClosed": "Šis poreikis uždarytas — prieš siūlant rezervaciją, atidarykite jį iš naujo.",
@@ -9801,6 +9819,7 @@
     },
     "clash": {
       "acceptAnyway": "Žinau, kad persidengia — vis tiek priimti",
+      "opensInNewTab": "(atsidaro naujame skirtuke)",
       "stillStands": "Priėmimas persidengimo nepanaikins. Abi rezervacijos išlaiko savo datas, konfliktas lieka matomas kalendoriuje, o jūsų sprendimas užfiksuojamas.",
       "acknowledged": "Priimta žinant apie persidengimą. Vis dar persidengia esamų rezervacijų: {count}. Niekas neatšaukta ir nepaslėpta, o jūsų sprendimas užfiksuotas.",
       "notRecordable": "Šios datos persidengia su rezervacija, kurią jau priėmėte, o tokio persidengimo kol kas įrašyti negalima, todėl galite šį pasiūlymą atmesti arba palikti atvirą, kad įmonė galėtų pakeisti datas."
@@ -11266,6 +11285,7 @@
     "print": "Spausdinti / išsaugoti PDF",
     "back": "Profilis",
     "notWorker": "Ši ataskaita sudaroma iš darbuotojo profilio žurnalo ir įgūdžių. Susikurkite darbuotojo profilį, kad ją sugeneruotumėte.",
+    "unavailable": "Šios ataskaitos dabar nepavyko sudaryti. Bandykite dar kartą po akimirkos.",
     "ladderNote": "CV pakopos: jūsų nurodyta → pagrįsta darbo įrašu → peržiūrėta.",
     "s": {
       "profileEvidence": "Profilio įrašai",
@@ -11907,7 +11927,9 @@
       }
     },
     "day": {
-      "empty": "Šią dieną įrašų nėra."
+      "empty": "Šią dieną įrašų nėra.",
+      "focusMissing": "Atidaryta rezervacija šios dienos nebeužima.",
+      "focusUnread": "Šiuo metu nepavyko įkelti rezervacijų, todėl atidarytos rezervacijos parodyti negalima."
     },
     "year": {
       "hint": "Skaičius rodo, kiek įrašų patenka į tą mėnesį: rezervacijos, projektai, užduotys, darbo įrašai, atostogos ir kiti. Keliems mėnesiams skirtas įrašas skaičiuojamas kiekviename iš jų.",
@@ -13327,6 +13349,7 @@
       "openBookings": "Atidaryti rezervacijas"
     },
     "title": "Agentūros pasiūlyti kandidatai",
+    "unavailable": "Agentūrų pasiūlytų kandidatų šiam poreikiui dabar nepavyko perskaityti.",
     "subtitle": "Prijungta personalo agentūra pasiūlė šiuos darbuotojus šiam poreikiui. Peržiūrėkite, susisiekite arba rezervuokite juos tais pačiais valdikliais žemiau.",
     "via": "Per",
     "worker": {
@@ -14700,6 +14723,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# kliento poreikis vėl laukia} few {# klientų poreikiai vėl laukia} other {# klientų poreikių vėl laukia}} darbuotojo: ankstesnis kandidatas atsisakė arba darbas baigėsi.",
       "briefAgencyClientsPending": "{count, plural, one {# klientas dar nepatvirtino} few {# klientai dar nepatvirtino} other {# klientų dar nepatvirtino}} ryšio.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# studento pakvietimas dar nepriimtas} few {# studentų pakvietimai dar nepriimti} other {# studentų pakvietimų dar nepriimta}}.",
+      "briefEduJoinRequests": "{count, plural, one {# prašymas prisijungti prie grupės laukia} few {# prašymai prisijungti prie grupės laukia} other {# prašymų prisijungti prie grupės laukia}} jūsų atsakymo.",
       "briefDocumentsExpiring": "{count, plural, one {# dokumentas baigia galioti} few {# dokumentai baigia galioti} other {# dokumentų baigia galioti}}.",
       "briefDocumentsMissing": "{count, plural, one {Jūsų nurodytų šalių taisyklės gali reikalauti # dokumento} few {Jūsų nurodytų šalių taisyklės gali reikalauti # dokumentų} other {Jūsų nurodytų šalių taisyklės gali reikalauti # dokumentų}}: {list}. Įkelti nieko nereikia — juos aptarsite su darbdaviu prieš susitarimą.",
       "briefEmployerInterestWaiting": "{count, plural, one {# kandidatas laukia jūsų atsakymo} few {# kandidatai laukia jūsų atsakymo} other {# kandidatų laukia jūsų atsakymo}}.",
@@ -14973,6 +14997,10 @@
       "chipMyOwnInterest": "Mano susidomėjimai",
       "lmcHint": "Jūsų LMC likutį ir visą judėjimų istoriją rodome vienoje vietoje.",
       "chipLmc": "Atidaryti LMC",
+      "commercialHint": "Jūsų komerciniai pasiūlymai ir sutartys yra vienoje vietoje, o paslaugų užklausos – kitoje. Aš tik atidarau – iš čia niekas neišsiunčiama, nepriimama ir nepasirašoma.",
+      "chipCommercial": "Pasiūlymai ir sutartys",
+      "billingPlanHint": "Jūsų planas, prenumeratos būsena ir mokėjimai yra paskyros puslapyje. Galiu juos parodyti; užsakyti, mokėti ar atšaukti visada spaudžiate jūs patys ten.",
+      "chipBillingPlan": "Atidaryti planą ir prenumeratą",
       "briefLearner": "Mokotės {organization}. Čia užfiksuota praktika ir mokymasis tampa jūsų įrodymais.",
       "briefLearnerUnnamed": "Jūs mokotės. Čia užfiksuota praktika ir mokymasis tampa jūsų įrodymais.",
       "chipLogLearning": "Užfiksuoti mokymąsi ar praktiką",
@@ -15072,6 +15100,7 @@
       "projectCreateIntro": "Naujas projektas. Pavadinimas ir miestas — ir žmones galėsite priskirti čia pat.",
       "projectCreatedNext": "Projektas sukurtas. Čia pat priskirkite žmones — arba grįžkite prie jo vėliau iš „Mano projektai“.",
       "clientOffersIntro": "Agentūrų pasiūlyti kandidatai jūsų poreikiams:",
+      "clientOffersUnavailable": "Agentūrų pasiūlytų kandidatų dabar nepavyko perskaityti iki galo.",
       "clientOffersNone": "Jūsų atviriems poreikiams dar niekas nepasiūlė kandidatų, brigados ar įmonės.",
       "clientBridgeInvitesIntro": "Agentūros, kviečiančios bendradarbiauti:",
       "clientBridgeShareIntro": "Poreikiai, kuriais galite pasidalinti su prijungta agentūra:",
@@ -15341,6 +15370,7 @@
       "voiceOpen": "Kalbėti",
       "voiceBareYes": "Ištartas „taip“ nėra patvirtinimas. Patvirtinkite kortelės mygtuku arba pasakykite, ką norite daryti.",
       "teamOffersIntro": "Brigados ir įmonės, pasiūliusios save jūsų poreikiams:",
+      "teamOffersUnavailable": "Brigadų ir įmonių pasiūlymų dabar nepavyko perskaityti iki galo.",
       "teamOfferStatusAgreed": "sutarta iš esmės",
       "chipTeamOfferAgree": "Sutarti iš esmės",
       "chipTeamOfferThread": "Rašyti",
@@ -15641,6 +15671,7 @@
       "handRaisersNotAssessed": "Profesijos atitiktis nevertinta: šis poreikis neįvardija profesijos. Ranką jie pakėlė patys; jokie gebėjimai, kvalifikacija ar tinkamumas nėra teigiami.",
       "handRaiserBadge": "Profesijos atitiktis nevertinta",
       "candidatesRetrievalCapped": "Žmonių buvo pasiekiama daugiau, nei šįkart spėjome peržiūrėti, todėl šis sąrašas nėra visa pasiūla.",
+      "candidatesStatesUnreadable": "Kai kurių kandidatų būsenų (pakeltų rankų, atrankos sąrašo, užsakymų, pokalbių) dabar nepavyko perskaityti. Žymos nebuvimas žemiau nereiškia, kad to nebuvo.",
       "candidatesEmpty": "Šiuo metu matomoje pasiūloje šiam poreikiui tinkančių žmonių nėra.",
       "candidatesCapped": "Rodoma {shown} iš {total}.",
       "demandStatus": {
@@ -15668,6 +15699,7 @@
       "candidateNoteLabel": "Jūsų pastaba",
       "candidateNotEligible": "Neįvykdyta viena būtina sąlyga, todėl tai nėra tinkamas atitikimas.",
       "candidateCannotContact": "Pokalbio ar rezervacijos pradėti dar negalima: šis žmogus nenurodė tai leidžiančio pasiekiamumo.",
+      "candidateContactPaused": "Kontaktas sustabdytas: pakeltų rankų dabar nepavyko perskaityti, o kas nors galėjo atsisakyti.",
       "candidateGap": {
         "skills_missing": "Trūksta dalies reikalingų įgūdžių",
         "language_missing": "Trūksta reikalingos kalbos",
@@ -15686,6 +15718,7 @@
       "actionNothingToConfirm": "Šiame poreikyje nėra ko patvirtinti.",
       "actionReasonRequired": "Reikia trumpos priežasties.",
       "actionNotAuthorized": "Iš čia to padaryti negalite.",
+      "actionPlanLimit": "Rezervacijos neįeina į jūsų planą. Savo planą matysite paskyros nustatymuose.",
       "bookingStart": "Pradžia",
       "bookingEnd": "Numatoma pabaiga",
       "bookingEndHint": "Palikus tuščia rezervuojama tik viena diena — tuščia pabaiga darbuotojo po pradžios datos nerezervuoja.",

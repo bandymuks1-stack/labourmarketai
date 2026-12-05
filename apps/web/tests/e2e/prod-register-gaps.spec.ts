@@ -151,7 +151,7 @@ async function as(browser: Browser, slot: string | null, locale: "lt-LT" | "en-G
   return { ctx, page: await ctx.newPage() };
 }
 
-test("G-1 (6.18). the waitlist keeps a real submit: the same address the second time is already on the list", async ({ browser }) => {
+test("G-1 (6.18). the waitlist keeps a real submit, and a repeat of the same address answers exactly like a new one", async ({ browser }) => {
   const { ctx, page } = await as(browser, null, "en-GB");
   await page.goto("/en/pricing");
   const card = page.getByTestId("pricing-plan-business");
@@ -162,6 +162,10 @@ test("G-1 (6.18). the waitlist keeps a real submit: the same address the second 
   // Unique per workflow ATTEMPT: a re-run keeps GITHUB_RUN_ID, and an address
   // an earlier attempt stored would answer "duplicate" on the first submit.
   const email = `qa.synthetic.waitlist+${RUN}-${process.env.GITHUB_RUN_ATTEMPT ?? "1"}@example.com`;
+  // Since #3658 the API gives a listed address the SAME answer as a new one,
+  // so a reply cannot reveal whether an e-mail is on the list (no oracle).
+  // Persistence is held by the unique e-mail index; the walk checks that both
+  // submits succeed and are indistinguishable.
   const submit = async (): Promise<string> => {
     await card.getByRole("button").first().click();
     const dialog = page.getByRole("dialog");
@@ -180,9 +184,11 @@ test("G-1 (6.18). the waitlist keeps a real submit: the same address the second 
     return body.duplicate ? "duplicate" : "stored";
   };
 
-  expect(await submit(), "a new address is stored").toBe("stored");
-  expect(await submit(), "the same address again is already there — the row persisted").toBe("duplicate");
-  console.log(`[waitlist] run ${RUN}: stored, then duplicate`);
+  const first = await submit();
+  const second = await submit();
+  expect(first, "a new address is accepted").toBe("stored");
+  expect(second, "a repeat answers exactly like a new address (no list-membership oracle)").toBe(first);
+  console.log(`[waitlist] run ${RUN}: accepted twice, identical answers`);
   await ctx.close();
 });
 

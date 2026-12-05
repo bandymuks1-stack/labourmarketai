@@ -1,5 +1,5 @@
 /**
- * Double-submit token for the e-mail link confirm form (`/[locale]/auth/confirm`
+ * Double-submit token for the e-mail link confirm form (`/[locale]/auth/forgot-password`
  * → POST `/[locale]/auth/callback`).
  *
  * WHY (review 2026-12-04): the confirm page sends no Referer, so its POST
@@ -60,9 +60,9 @@ export const CONFIRM_CSRF_COOKIE_OPTIONS = {
   path: "/",
 } as const;
 
-/** `/<locale>/auth/confirm` (optional trailing slash) for a routed locale. */
+/** `/<locale>/auth/forgot-password` (optional trailing slash) for a routed locale. */
 export function isLocaleAuthConfirmPath(pathname: string, locales: readonly string[]): boolean {
-  const m = /^\/([^/]+)\/auth\/confirm\/?$/.exec(pathname);
+  const m = /^\/([^/]+)\/auth\/forgot-password\/?$/.exec(pathname);
   return Boolean(m && locales.includes(m[1]));
 }
 

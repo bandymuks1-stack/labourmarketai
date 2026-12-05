@@ -19,12 +19,6 @@ export const WEB_VITALS_EVENT = "web_vitals";
  *  the event is not lost to an unload. */
 export const WEB_VITALS_SAMPLE_AFTER_MS = 10_000;
 
-/** `/{locale}/auth/confirm`: the e-mail confirm page, whose URL carries a live
- *  one-time token. No sample is taken there. */
-export function isAuthConfirmPath(pathname: string): boolean {
-  return /^\/[a-z]{2}(?:-[A-Za-z]{2})?\/auth\/confirm\/?$/.test(pathname || "");
-}
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OPAQUE = /^[A-Za-z0-9_-]{20,}$/;
 

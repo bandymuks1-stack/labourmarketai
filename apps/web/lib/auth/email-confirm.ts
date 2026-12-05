@@ -31,8 +31,6 @@
  *     10 min), so a stale id simply fails to resolve on the consent page.
  */
 
-import { CONFIRM_CSRF_FIELD } from "./confirm-csrf";
-
 /** The e-mail OTP types the callback will verify. Closed allowlist — an
  *  unknown `type` is treated as "no verification present". */
 export const EMAIL_OTP_TYPES = [
@@ -44,15 +42,6 @@ export const EMAIL_OTP_TYPES = [
   "invite",
 ] as const;
 export type EmailOtpType = (typeof EMAIL_OTP_TYPES)[number];
-
-/** The token_hash types whose successful verification CONFIRMS an address:
- *  the mailed signup link (`signup`) and the e-mail OTP link (`email`).
- *  After either, the callback asks the database door (`confirm_my_email_v1`)
- *  to record the mailbox proof; the door itself decides from the signed
- *  session (it records only when this verification confirmed the address). */
-export function isMailboxConfirmationType(type: EmailOtpType | null | undefined): boolean {
-  return type === "signup" || type === "email";
-}
 
 /** Marker the signup form puts on `emailRedirectTo` so the callback can tell
  *  an e-mail confirmation return from a Google return. Bounded identifier,
@@ -129,34 +118,6 @@ export function parseRedirectToHint(
   const locale = knownLocales.includes(first) ? first : null;
   const next = parsed.searchParams.get("next");
   return { locale, next: next && next.length > 0 ? next : null };
-}
-
-/** Flow markers the app itself puts on an `emailRedirectTo` (signup / resend
- *  and the progressive mailbox proof). Closed list. */
-const REDIRECT_TO_FLOWS: ReadonlySet<string> = new Set([EMAIL_CONFIRM_FLOW, "verify_email"]);
-
-/**
- * The `flow` marker carried INSIDE a `token_hash` template's `rt` value. The
- * template link is `{{ .SiteURL }}/…/auth/confirm?token_hash=…&type=…&rt=…` (POSTed on to the callback),
- * so the marker the app put on `emailRedirectTo` is no longer a top-level
- * param: without this the callback would not know a magic link was the
- * mailbox proof (`flow=verify_email`). Same-origin only, closed list; a
- * marker only chooses which existing door is called, it grants nothing.
- */
-export function parseRedirectToFlow(
-  rt: string | null | undefined,
-  origin: string,
-): string | null {
-  if (!rt) return null;
-  let parsed: URL;
-  try {
-    parsed = new URL(rt);
-  } catch {
-    return null;
-  }
-  if (parsed.origin !== origin) return null;
-  const flow = parsed.searchParams.get("flow");
-  return flow && REDIRECT_TO_FLOWS.has(flow) ? flow : null;
 }
 
 /** Callback `?error=` outcomes the login form knows how to render. */
@@ -242,43 +203,32 @@ export function classifyMissingCode(emailConfirmFlow: boolean): MissingCodeOutco
  *  offers an action the server would refuse. */
 export const RESEND_COOLDOWN_SECONDS = 60;
 
-/** Upper bounds for what the confirm page carries into its form. A mailed
- *  link holds token_hash, type, rt and (when the template inserts rt raw) a
- *  few split-off params; nothing legitimate comes near these. */
-const CONFIRM_FORM_MAX_FIELDS = 12;
-const CONFIRM_FORM_MAX_VALUE = 2048;
+/** The recovery form carries exactly one token and one type. Ignore unrelated
+ * signup / invitation hints. Ambiguous or malformed values never reach Auth. */
+export function recoveryToken(params: URLSearchParams | FormData): string | null {
+  if (params.has("code")) return null;
+  const hashes = params.getAll("token_hash");
+  const types = params.getAll("type");
+  if (hashes.length !== 1 || types.length !== 1 || types[0] !== "recovery") return null;
+  const hash = hashes[0];
+  if (typeof hash !== "string") return null;
+  return parseEmailVerification(new URLSearchParams({ token_hash: hash, type: "recovery" }))?.tokenHash ?? null;
+}
 
-/**
- * The hidden fields of `/[locale]/auth/confirm`: the mailed link's query,
- * carried unchanged into the POST that verifies it (the callback re-validates
- * every value, exactly as it would on the query). `null` when the query is not
- * a well-formed token_hash link — the page then renders no form at all.
- * The confirm page exists so that a GET (a mail scanner's prefetch) never
- * spends the one-time token: only the person's button press does.
- */
 export function confirmFormFields(
   query: Record<string, string | string[] | undefined>,
 ): Array<[string, string]> | null {
-  const fields: Array<[string, string]> = [];
-  for (const [key, raw] of Object.entries(query)) {
-    // The page's own notice (`?error=rate_limited`) is not part of the link.
-    if (key === CONFIRM_PAGE_ERROR_PARAM) continue;
-    // The page renders its own double-submit token; a query value of that
-    // name is never carried (lib/auth/confirm-csrf.ts).
-    if (key === CONFIRM_CSRF_FIELD) continue;
-    for (const value of Array.isArray(raw) ? raw : raw === undefined ? [] : [raw]) {
-      if (value.length > CONFIRM_FORM_MAX_VALUE) return null;
-      fields.push([key, value]);
-    }
-  }
-  if (fields.length > CONFIRM_FORM_MAX_FIELDS) return null;
-  if (!parseEmailVerification(new URLSearchParams(fields))) return null;
-  return fields;
+  if (query.code !== undefined) return null;
+  const { token_hash, type } = query;
+  if (typeof token_hash !== "string" || typeof type !== "string") return null;
+  const hash = recoveryToken(new URLSearchParams({ token_hash, type }));
+  return hash ? [["token_hash", hash], ["type", "recovery"]] : null;
 }
 
-/** The confirm page's notice param; its one value today is `rate_limited`. */
+/** The confirm page's notice param; separate rate limits from temporary failures. */
 export const CONFIRM_PAGE_ERROR_PARAM = "error";
 export const CONFIRM_PAGE_RATE_LIMITED = "rate_limited";
+export const CONFIRM_PAGE_RETRY = "retry";
 
 /**
  * GoTrue refused the verification for TOO MANY REQUESTS (HTTP 429,

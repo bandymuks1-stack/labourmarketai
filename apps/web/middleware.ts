@@ -4,6 +4,7 @@ import createIntlMiddleware from "next-intl/middleware";
 import { createServerClient } from "@supabase/ssr";
 import { routing } from "@/lib/i18n/routing";
 import {
+  DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
   isDashboardPath,
   stripLocaleSegment,
@@ -314,7 +315,11 @@ function withGateHeaders(request: NextRequest): NextRequest {
   if (!dashboard && !onboarding) return request;
 
   const headers = new Headers(request.headers);
-  if (dashboard) headers.set(DASHBOARD_PATHNAME_HEADER, path);
+  if (dashboard) {
+    headers.set(DASHBOARD_PATHNAME_HEADER, path);
+    // Always written ("0" too), so an inbound value never survives.
+    headers.set(DASHBOARD_ORG_LINK_HEADER, request.nextUrl.searchParams.has("org") ? "1" : "0");
+  }
   if (onboarding) {
     // Always set, even with no `?next=`: `getSafeReturnPath` already answers
     // the default (`/<locale>/dashboard`) for a missing or rejected value, so
@@ -330,7 +335,7 @@ function withGateHeaders(request: NextRequest): NextRequest {
 
 /**
  * The e-mail link confirm page's double-submit token (lib/auth/confirm-csrf.ts).
- * Every GET of `/<locale>/auth/confirm` gets a fresh random token: handed to
+ * Every GET of `/<locale>/auth/forgot-password` gets a fresh random token: handed to
  * the page through a request header this function sets (an inbound one is
  * REPLACED, never trusted) and returned in an httpOnly cookie below. GET only,
  * for the same body-adoption reason as `withGateHeaders`; only that page reads
@@ -338,6 +343,7 @@ function withGateHeaders(request: NextRequest): NextRequest {
  */
 function confirmCsrfTokenFor(request: NextRequest): string | null {
   if (request.method !== "GET") return null;
+  if (!request.nextUrl.searchParams.has("token_hash")) return null;
   if (!isLocaleAuthConfirmPath(request.nextUrl.pathname, routing.locales as readonly string[])) {
     return null;
   }
@@ -388,6 +394,8 @@ export async function middleware(request: NextRequest) {
   const intlResponse = intl(withGateHeaders(request));
   if (intlResponse.headers.get("location")) return intlResponse;
   if (confirmCsrfToken) {
+    intlResponse.headers.set("Cache-Control", "private, no-store");
+    intlResponse.headers.set("Referrer-Policy", "no-referrer");
     intlResponse.cookies.set(CONFIRM_CSRF_COOKIE, confirmCsrfToken, {
       ...CONFIRM_CSRF_COOKIE_OPTIONS,
       maxAge: CONFIRM_CSRF_MAX_AGE_SECONDS,

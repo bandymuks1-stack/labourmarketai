@@ -7,7 +7,7 @@ import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { WorkerTradeProfile } from "@/components/app/worker-trade-profile";
 import { ProfileTextFirstFlow } from "@/components/app/profile-text-first-flow";
-import { ProfileHubOverview } from "@/components/app/profile-hub-overview";
+import { ProfileHubOverview, startProfileHubReads } from "@/components/app/profile-hub-overview";
 import { FeatureNote } from "@/components/app/feature-note";
 import { NonWorkerIdentityNotice } from "@/components/app/non-worker-identity-notice";
 import { deriveNonWorkerIdentityNotice } from "@/lib/profile/non-worker-identity";
@@ -393,6 +393,10 @@ export default async function ProfilePage({
     .filter((r): r is Role => ROLES.has(r as Role));
 
   const workerId = worker?.id ?? null;
+  // The overview's own reads need only the worker: started here, beside every
+  // later stage, instead of after them (see `startProfileHubReads`).
+  const hubReads = startProfileHubReads({ workerId, hasWorker: workerId !== null });
+  hubReads.catch(() => {}); // awaited (and so thrown) by the overview
 
   // W7-S5b: derived from data already read above — no new request stage.
   const identityNotice = deriveNonWorkerIdentityNotice({ workerId, roles });
@@ -481,6 +485,74 @@ export default async function ProfilePage({
   let referralReviews: { read: readonly MyReferralContext[]; labels: ReferralReviewLabels } | null = null;
   if (workerId) {
     /**
+     * ── STAGE 6, CHAINED ON ITS OWN INPUT (phone LCP 2026-12-02) ───────────
+     *
+     * The stage-6 reads need only `worker_professions` (and the worker row
+     * and the catalogue already in hand), but they waited for the WHOLE
+     * stage-5 batch, whose slowest member (the player-card result) returns
+     * long after `worker_professions`. They now start the moment that one read
+     * lands. Same reads, same inputs; awaited where stage 6 was awaited.
+     */
+    const workerProfessionsRead = Promise.resolve(
+      supabase
+        .from("worker_professions")
+        .select("id, profession_id, is_primary, label")
+        .eq("worker_id", workerId)
+        .order("is_primary", { ascending: false }),
+    );
+    const readProfessionStage = (wpAll: Awaited<typeof workerProfessionsRead>["data"]) => {
+      const primaryProfessionId =
+        (wpAll ?? []).find((r) => r.is_primary)?.profession_id ?? null;
+      const workerProfIds = (wpAll ?? [])
+        .map((r) => r.profession_id)
+        .filter((id): id is string => !!id);
+      const primaryProfessionSlug =
+        professions.find((p) => p.id === primaryProfessionId)?.slug ?? null;
+      const workerRow = worker as { preferred_countries?: string[] | null; current_location_country?: string | null } | null;
+      const roleCountries: (string | null)[] = (workerRow?.preferred_countries ?? []).length > 0
+        ? (workerRow?.preferred_countries ?? []).slice(0, OWN_ROLE_LEDGERS_LIMIT)
+        : [workerRow?.current_location_country ?? null];
+      return Promise.all([
+        // is_core per skill for the current profession (the [PAGRINDINIS] tag).
+        primaryProfessionId
+          ? supabase
+              .from("profession_skills")
+              .select("skill_id, is_core")
+              .eq("profession_id", primaryProfessionId)
+          : Promise.resolve(null),
+        // Catalogue of skills allowed for this worker (all directions). Used by
+        // the text-first flow to resolve confirmed parser matches to skill_ids.
+        workerProfIds.length > 0
+          ? supabase
+              .from("profession_skills")
+              .select("skills(id, slug)")
+              .in("profession_id", workerProfIds)
+          : Promise.resolve(null),
+        // Profession-level icon — stored in
+        // profession_templates.template->>'icon_slug' (the spec referenced a flat
+        // icon_slug column; the actual schema nests it in the template jsonb).
+        // Platform default for the worker's primary profession.
+        primaryProfessionId
+          ? supabase
+              .from("profession_templates")
+              .select("template")
+              .eq("profession_id", primaryProfessionId)
+              .eq("is_platform_default", true)
+              .is("organization_id", null)
+              .maybeSingle()
+          : Promise.resolve(null),
+        // Same stage: the role ledgers need the primary profession too.
+        primaryProfessionSlug
+          ? loadOwnRoleLedgers(
+              roleCountries.map((country) => ({ professionSlug: primaryProfessionSlug, country })),
+            ).catch(() => [])
+          : Promise.resolve([]),
+        primaryProfessionSlug ? buildRequirementLedgerLabels() : Promise.resolve(null),
+      ]);
+    };
+    const professionStageRead = workerProfessionsRead.then(({ data }) => readProfessionStage(data));
+    professionStageRead.catch(() => {}); // awaited (and so thrown) below
+    /**
      * ── W7-S3 STAGE 5 — everything that needs only `workerId` / `user.id` ──
      *
      * These reads were EIGHT serial stages: one batch of five, followed by six
@@ -543,11 +615,7 @@ export default async function ProfilePage({
           "professional_certificate",
           "a1_certificate",
         ]),
-      supabase
-        .from("worker_professions")
-        .select("id, profession_id, is_primary, label")
-        .eq("worker_id", workerId)
-        .order("is_primary", { ascending: false }),
+      workerProfessionsRead,
       // ALL of the worker's saved skills (read model — never filtered down).
       supabase
         .from("worker_skills")
@@ -677,52 +745,7 @@ export default async function ProfilePage({
      * instead of one after another, and the two conditionals resolve to
      * `null` rather than skipping into their own awaits.
      */
-    const workerProfIds = (wpAll ?? [])
-      .map((r) => r.profession_id)
-      .filter((id): id is string => !!id);
-    const primaryProfessionSlug =
-      professions.find((p) => p.id === currentProfessionId)?.slug ?? null;
-    const workerRow = worker as { preferred_countries?: string[] | null; current_location_country?: string | null } | null;
-    const roleCountries: (string | null)[] = (workerRow?.preferred_countries ?? []).length > 0
-      ? (workerRow?.preferred_countries ?? []).slice(0, OWN_ROLE_LEDGERS_LIMIT)
-      : [workerRow?.current_location_country ?? null];
-    const [coreRes, allowedRes, tmplRes, roleLedgersRes, roleLedgerLabelsRes] = await Promise.all([
-      // is_core per skill for the current profession (the [PAGRINDINIS] tag).
-      currentProfessionId
-        ? supabase
-            .from("profession_skills")
-            .select("skill_id, is_core")
-            .eq("profession_id", currentProfessionId)
-        : Promise.resolve(null),
-      // Catalogue of skills allowed for this worker (all directions). Used by
-      // the text-first flow to resolve confirmed parser matches to skill_ids.
-      workerProfIds.length > 0
-        ? supabase
-            .from("profession_skills")
-            .select("skills(id, slug)")
-            .in("profession_id", workerProfIds)
-        : Promise.resolve(null),
-      // Profession-level icon — stored in
-      // profession_templates.template->>'icon_slug' (the spec referenced a flat
-      // icon_slug column; the actual schema nests it in the template jsonb).
-      // Platform default for the worker's primary profession.
-      currentProfessionId
-        ? supabase
-            .from("profession_templates")
-            .select("template")
-            .eq("profession_id", currentProfessionId)
-            .eq("is_platform_default", true)
-            .is("organization_id", null)
-            .maybeSingle()
-        : Promise.resolve(null),
-      // Same stage: the role ledgers need the primary profession too.
-      primaryProfessionSlug
-        ? loadOwnRoleLedgers(
-            roleCountries.map((country) => ({ professionSlug: primaryProfessionSlug, country })),
-          ).catch(() => [])
-        : Promise.resolve([]),
-      primaryProfessionSlug ? buildRequirementLedgerLabels() : Promise.resolve(null),
-    ]);
+    const [coreRes, allowedRes, tmplRes, roleLedgersRes, roleLedgerLabelsRes] = await professionStageRead;
     roleLedgers = roleLedgersRes;
     roleLedgerLabels = roleLedgerLabelsRes;
 
@@ -1356,6 +1379,7 @@ export default async function ProfilePage({
           section grid behind one disclosure. Absorbs the four surfaces that
           used to precede it plus the review banner that used to follow it. */}
       <ProfileHubOverview
+        reads={hubReads}
         personName={personName}
         avatarUrl={avatar.signedUrl}
         workerId={workerId}

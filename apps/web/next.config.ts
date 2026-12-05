@@ -104,7 +104,7 @@ function contentSecurityPolicyReportOnly(): string {
   ].join("; ");
 }
 
-/** `/[locale]/auth/confirm` only (see headers() below). */
+/** `/[locale]/auth/forgot-password` only (see headers() below). */
 const AUTH_CONFIRM_HEADERS = [{ key: "Referrer-Policy", value: "no-referrer" }];
 
 const SECURITY_HEADERS = [
@@ -219,7 +219,7 @@ const nextConfig: NextConfig = {
       // The e-mail confirm page's URL carries a live one-time token_hash: it
       // sends no Referer at all, not even to this origin's own assets and
       // logs. Listed AFTER the catch-all, so this value wins for the path.
-      { source: "/:locale/auth/confirm", headers: AUTH_CONFIRM_HEADERS },
+      { source: "/:locale/auth/forgot-password", headers: AUTH_CONFIRM_HEADERS },
     ];
   },
   webpack(config) {

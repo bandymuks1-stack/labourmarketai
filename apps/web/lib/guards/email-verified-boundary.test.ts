@@ -220,13 +220,10 @@ describe("token-proved doors stay token-proved; login/recovery/onboarding never 
   });
   it("the callback runs the proof ONLY for the verify_email flow or the SIGNUP confirmation return, and never blocks sign-in on it", () => {
     const src = readFileSync(join(WEB, "app", "[locale]", "auth", "callback", "route.ts"), "utf8");
-    // flowParams = the top-level flow marker, or the one inside a token_hash
-    // template's same-origin `rt` (closed list, parseRedirectToFlow).
-    expect(src).toMatch(/if \(isVerifyEmailFlow\(flowParams\)\)/);
+    expect(src).toMatch(/if \(isVerifyEmailFlow\(url\.searchParams\)\)/);
     // Owner decision 2026-12-01: the signup confirmation click is a mailbox
-    // proof — the SAME database door, which itself requires amr 'email/signup'
-    // or an 'otp' minted by the verification that confirmed the address.
-    expect(src).toMatch(/\} else if \(emailConfirmFlow \|\| isMailboxConfirmationType\(verification\?\.type\)\) \{/);
+    // proof — the SAME database door, which itself requires amr 'email/signup'.
+    expect(src).toMatch(/\} else if \(emailConfirmFlow \|\| verification\?\.type === "signup"\) \{/);
     expect(stripComments(src).match(/rpc\(\s*"confirm_my_email_v1"/g)?.length).toBe(2);
     expect(src).toMatch(/verifyResult = vError \? "failed"/);
   });
@@ -446,52 +443,5 @@ describe("rollback is safe and symmetric", () => {
     for (const t of ["agency_client_connections", "agency_worker_invitations", "company_worker_invitations"]) {
       expect(DOWN).toMatch(new RegExp(`alter policy ${t}_select on public\\.${t}`));
     }
-  });
-});
-
-describe("token_hash confirmation proof (20261204100000, PR #4007)", () => {
-  const N = "20261204100000_confirm_my_email_token_hash_proof_v1";
-  const UP = readFileSync(join(REPO, "supabase", "migrations", `${N}.sql`), "utf8");
-  const ROLL = readFileSync(join(REPO, "supabase", "rollbacks", `${N}.down.sql`), "utf8");
-  const PRIOR = readFileSync(
-    join(REPO, "supabase", "migrations", "20261130210000_external_referral_link_and_reservation_v1.sql"),
-    "utf8",
-  );
-  const body = fnBody(UP, "confirm_my_email_v1");
-
-  it("accepts 'otp' ONLY when that verification confirmed the address (email_confirmed_at within a minute of it)", () => {
-    expect(body).toMatch(/\(e ->> 'method'\) = 'otp'/);
-    expect(body).toMatch(/v_confirmed_at >= v_otp_at - interval '1 minute'\s+and v_confirmed_at <= v_otp_at \+ interval '1 minute'/);
-    // the otp shape is only a fallback inside the confirmed-address branch
-    expect(body).toMatch(/if v_amr is not null and jsonb_typeof\(v_amr\) = 'array' and v_confirmed_at is not null then/);
-    // same freshness rule as the PKCE shape
-    expect(body).toMatch(/v_signup_at >= now\(\) - interval '1 hour'/);
-  });
-
-  it("the otp shape refuses a phone factor: amr 'otp' cannot tell an SMS code from an e-mail token", () => {
-    expect(body).toMatch(/v_jwt_phone text := nullif\(trim\(coalesce\(auth\.jwt\(\) ->> 'phone', ''\)\), ''\)/);
-    expect(body).toMatch(/nullif\(trim\(coalesce\(u\.phone, ''\)\), ''\), u\.phone_confirmed_at/);
-    expect(body).toMatch(
-      /v_confirmed_at <= v_otp_at \+ interval '1 minute'\s+and v_phone is null\s+and v_jwt_phone is null\s+and \(v_phone_confirmed_at is null\s+or v_phone_confirmed_at < v_otp_at - interval '1 minute'\s+or v_phone_confirmed_at > v_otp_at \+ interval '1 minute'\) then/,
-    );
-    // the PKCE 'email/signup' shape and the pending-request branch are not narrowed
-    expect(body).toMatch(/\(e ->> 'method'\) = 'email\/signup'/);
-    expect(body).toMatch(/\(e ->> 'method'\) in \('otp', 'magiclink'\)/);
-  });
-
-  it("keeps every pre-existing guard: live = JWT address, already-verified short cut, pending-request branch", () => {
-    expect(body).toMatch(/v_live <> v_jwt_email then\s+return jsonb_build_object\('outcome', 'email_changed'\)/);
-    expect(body).toMatch(/public\.email_is_verified_v1\(v_uid, v_live\)/);
-    expect(body).toMatch(/v_proof_at < date_trunc\('second', v_req\.requested_at\)/);
-    expect(body).not.toMatch(/email_confirmed_at\s+is not null\s+then\s+insert/);
-  });
-
-  it("same grants; runs only after #3885; rollback restores the #3885 body verbatim", () => {
-    expect(UP).toMatch(/revoke all on function public\.confirm_my_email_v1\(\) from public, anon;/);
-    expect(UP).toMatch(/grant execute on function public\.confirm_my_email_v1\(\) to authenticated;/);
-    expect(UP).toMatch(/raise exception 'apply 20261130210000/);
-    const norm = (x: string) => x.split(String.fromCharCode(13)).join("").trim();
-    expect(norm(fnBody(ROLL, "confirm_my_email_v1"))).toBe(norm(fnBody(PRIOR, "confirm_my_email_v1")));
-    expect(ROLL).toMatch(/grant execute on function public\.confirm_my_email_v1\(\) to authenticated;/);
   });
 });

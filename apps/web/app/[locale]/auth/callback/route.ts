@@ -16,12 +16,12 @@ import {
   isEmailConfirmFlow,
   parseEmailVerification,
   parseRedirectToHint,
-  parseRedirectToFlow,
   classifyMissingCode,
-  isMailboxConfirmationType,
+  recoveryToken,
   isVerifyRateLimited,
   CONFIRM_PAGE_ERROR_PARAM,
   CONFIRM_PAGE_RATE_LIMITED,
+  CONFIRM_PAGE_RETRY,
 } from "@/lib/auth/email-confirm";
 import {
   VERIFY_RESULT_PARAM,
@@ -37,24 +37,17 @@ import {
   confirmCsrfTokensMatch,
   readCookieFromHeader,
 } from "@/lib/auth/confirm-csrf";
+import { toActiveLocale } from "@/lib/i18n/config";
 import { retryInvitedAcceptanceAtSignIn } from "@/lib/onboarding/invited-worker-context";
 
 /**
  * E-mail confirmation / OAuth callback. Supabase redirects here after the
  * user clicks the email link or finishes Google OAuth, with `?code=…` (PKCE
- * flow), OR — with the `token_hash` e-mail template — the person arrives via
- * `/[locale]/auth/confirm?token_hash=…&type=…`, whose single button POSTs the
- * same params here; we verify them ourselves (`verifyOtp`) so the link works
- * on ANY device, not only the browser that started the signup.
- *
- * GET NEVER CONSUMES A token_hash (review 2026-12-04): mail scanners and link
- * previewers prefetch GET links, and a one-time token spent by a scanner is a
- * dead link for the person. A GET carrying `token_hash` is sent (303) to the
- * confirm page; only the POST from that page calls `verifyOtp`.
+ * flow), OR — with the `token_hash` e-mail template — with
+ * `?token_hash=…&type=signup`, which we verify ourselves (`verifyOtp`) so the
+ * link works on ANY device, not only the browser that started the signup.
  * Either way a session cookie is established, then the user is routed:
  *
- *   • a password-reset link (`type=recovery`) to `/[locale]/auth/reset-password`
- *     (an expired one to `/[locale]/auth/forgot-password?error=link_expired`),
  *   • back to `?next=…` when the middleware attached one and it is safe,
  *   • else `/[locale]/onboarding` for users who haven't onboarded yet,
  *   • else `/[locale]/dashboard`.
@@ -70,100 +63,6 @@ export async function GET(
 ) {
   const { locale: urlLocale } = await params;
   const url = new URL(request.url);
-  if (parseEmailVerification(url.searchParams)) {
-    // A prefetching scanner stops here: the confirm page renders a button and
-    // spends nothing. The query is carried over unchanged (rt, next, flow);
-    // the page opens in the locale a same-origin `rt` names.
-    const origin = requestPublicOrigin(request);
-    const rtLocale = parseRedirectToHint(
-      url.searchParams.get("rt"),
-      origin,
-      routing.locales as readonly string[],
-    ).locale;
-    const confirm = new URL(`/${rtLocale ?? urlLocale}/auth/confirm`, origin);
-    confirm.search = url.search;
-    return NextResponse.redirect(confirm, 303);
-  }
-  return handleCallback(request, urlLocale, url);
-}
-
-/** Params a confirm-page POST may never carry: it is the token_hash door only. */
-const POST_REFUSED_PARAMS = ["code", "error", "error_code", "error_description"] as const;
-
-/** The confirm page's POST. Same-origin only (a cross-site form could
- *  otherwise sign a victim into an account whose token the attacker holds);
- *  every redirect is a 303 so the browser follows with GET. The double-submit
- *  cookie is single-use: every answer to this POST clears it. */
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ locale: string }> },
-) {
-  const { locale: urlLocale } = await params;
-  return clearConfirmCsrf(await confirmPost(request, urlLocale));
-}
-
-async function confirmPost(request: Request, urlLocale: string): Promise<NextResponse> {
-  const origin = requestPublicOrigin(request);
-  const loginUrl = new URL(`/${urlLocale}/auth/login`, origin);
-  const form = await request.formData().catch(() => null);
-  const formToken = form?.get(CONFIRM_CSRF_FIELD);
-  if (!isSameOriginPost(request, origin, typeof formToken === "string" ? formToken : null)) {
-    const traceId = readOauthTraceId(new URL(request.url));
-    console.warn("[auth/callback] cross-origin POST refused", { locale: urlLocale, trace: traceId });
-    loginUrl.searchParams.set("error", "callback");
-    return NextResponse.redirect(loginUrl, 303);
-  }
-  const fields = new URLSearchParams();
-  if (form) {
-    for (const [key, value] of form.entries()) {
-      if (typeof value === "string") fields.append(key, value);
-    }
-  }
-  // The token is spent here; it never travels on into a redirect URL.
-  fields.delete(CONFIRM_CSRF_FIELD);
-  for (const key of POST_REFUSED_PARAMS) fields.delete(key);
-  if (!parseEmailVerification(fields)) {
-    loginUrl.searchParams.set("error", "missing_code");
-    return NextResponse.redirect(loginUrl, 303);
-  }
-  const url = new URL(request.url);
-  url.search = fields.toString();
-  return asSeeOther(await handleCallback(request, urlLocale, url));
-}
-
-/** Accepted when ANY holds:
- *   • `Origin` is our public origin (every current browser's form POST);
- *   • `Origin: null` (the page's no-referrer policy) AND
- *     `Sec-Fetch-Site: same-origin`;
- *   • the double-submit pair matches — the httpOnly SameSite=Lax cookie the
- *     middleware set on the confirm page equals the hidden `csrf` field
- *     (constant-time). This is the path for Safari < 16.4, which sends
- *     `Origin: null` and no Sec-Fetch-Site. A cross-site POST carries no Lax
- *     cookie and cannot read it, so it can never present a pair.
- *  A foreign `Origin` is refused even with a matching pair. */
-function isSameOriginPost(request: Request, origin: string, formToken: string | null): boolean {
-  const o = request.headers.get("origin");
-  if (o && o !== "null") return o === origin;
-  if (request.headers.get("sec-fetch-site") === "same-origin") return true;
-  const cookieToken = readCookieFromHeader(request.headers.get("cookie"), CONFIRM_CSRF_COOKIE);
-  return confirmCsrfTokensMatch(cookieToken, formToken);
-}
-
-/** Single use: the confirm-page token cookie is cleared on every POST answer. */
-function clearConfirmCsrf(res: NextResponse): NextResponse {
-  res.cookies.set(CONFIRM_CSRF_COOKIE, "", { ...CONFIRM_CSRF_COOKIE_OPTIONS, maxAge: 0 });
-  return res;
-}
-
-/** handleCallback answers with 307s (right for GET); after a POST the browser
- *  must GET the target, so the status becomes 303. Headers (Location and every
- *  Set-Cookie) are kept as they are. */
-function asSeeOther(res: NextResponse): NextResponse {
-  if (res.status < 300 || res.status >= 400) return res;
-  return new NextResponse(null, { status: 303, headers: res.headers });
-}
-
-async function handleCallback(request: Request, urlLocale: string, url: URL): Promise<NextResponse> {
   // THE PUBLIC ORIGIN, never the request URL's own origin (2026-10-18
   // incident): behind the VPS proxy `request.url` carries the BIND host
   // (`0.0.0.0:3000`), so every redirect built from it sent a person who had
@@ -180,16 +79,18 @@ async function handleCallback(request: Request, urlLocale: string, url: URL): Pr
     routing.locales as readonly string[],
   );
   const locale = hint.locale ?? urlLocale;
+  // Recovery alone requires a deliberate form POST. A scanner can follow
+  // the GET without spending the token. Only the locale survives from rt.
+  if (url.searchParams.getAll("type").includes("recovery")) {
+    const recoveryLocale = toActiveLocale(locale);
+    const token = !url.searchParams.has("error") && recoveryToken(url.searchParams);
+    return token
+      ? recoveryConfirmation(origin, recoveryLocale, token)
+      : expiredRecovery(origin, recoveryLocale);
+  }
   const nextParam = url.searchParams.get("next") ?? hint.next;
   const verification = parseEmailVerification(url.searchParams);
-  // The flow marker: top-level on a PKCE return, inside `rt` on a
-  // `token_hash` template link (parseRedirectToFlow).
-  const flowParams = new URLSearchParams(url.searchParams);
-  if (!flowParams.get("flow")) {
-    const rtFlow = parseRedirectToFlow(url.searchParams.get("rt"), origin);
-    if (rtFlow) flowParams.set("flow", rtFlow);
-  }
-  const emailConfirmFlow = isEmailConfirmFlow(flowParams);
+  const emailConfirmFlow = isEmailConfirmFlow(url.searchParams);
   // v1 OAuth trace id (see lib/auth/oauth-trace.ts). NOT a secret; safe to
   // log and to forward to /login on failure so the user can quote it back.
   const traceId = readOauthTraceId(url);
@@ -279,33 +180,10 @@ async function handleCallback(request: Request, urlLocale: string, url: URL): Pr
           status: verifyError.status,
           name: verifyError.name,
         });
-        // TOO MANY REQUESTS is not a dead link: GoTrue refused before looking
-        // at the token, which is still valid. Back to the confirm page (same
-        // params, its own "try again" notice) to press the button again.
-        if (isVerifyRateLimited(verifyError)) {
-          const confirm = new URL(`/${locale}/auth/confirm`, origin);
-          confirm.search = url.search;
-          confirm.searchParams.set(CONFIRM_PAGE_ERROR_PARAM, CONFIRM_PAGE_RATE_LIMITED);
-          return NextResponse.redirect(confirm);
-        }
-        // A dead PASSWORD-RESET link goes where a new one is asked for, with
-        // the expired notice — never the signup "resend confirmation" flow.
-        if (verification.type === "recovery") {
-          const forgot = new URL(`/${locale}/auth/forgot-password`, origin);
-          forgot.searchParams.set("error", "link_expired");
-          return NextResponse.redirect(forgot);
-        }
         // Expired, already used, or never valid — the login page offers a
         // fresh link; a person who already confirmed simply signs in.
         loginUrl.searchParams.set("error", "link_expired");
         return NextResponse.redirect(loginUrl);
-      }
-      // PASSWORD RESET: the verified recovery link has created the session the
-      // reset form needs; the person goes to that form, never to onboarding or
-      // a `next` (getSafeReturnPath refuses /auth/ paths by design). The form
-      // reads the session itself; nothing else happens on this path.
-      if (verification.type === "recovery") {
-        return NextResponse.redirect(new URL(`/${locale}/auth/reset-password`, origin));
       }
     }
     const { error: exchangeError } = verification
@@ -367,22 +245,19 @@ async function handleCallback(request: Request, urlLocale: string, url: URL): Pr
     // and that the address is still the live one). A failure never blocks
     // sign-in — the person is simply still unverified and is told so.
     let verifyResult: VerifyResultParam | null = null;
-    if (isVerifyEmailFlow(flowParams)) {
+    if (isVerifyEmailFlow(url.searchParams)) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data: vData, error: vError } = await (supabase as any).rpc(
         "confirm_my_email_v1",
       );
       verifyResult = vError ? "failed" : verifyOutcomeToParam(vData?.outcome);
       console.info("[auth/callback] email proof", { trace: traceId, result: verifyResult });
-    } else if (emailConfirmFlow || isMailboxConfirmationType(verification?.type)) {
+    } else if (emailConfirmFlow || verification?.type === "signup") {
       // SIGNUP CONFIRMATION = MAILBOX PROOF (owner decision 2026-12-01): the
       // person clicked the mailed signup link. Recorded through the SAME
       // database door, which accepts only a session whose signed `amr` says
-      // `email/signup` (PKCE return) or `otp` minted by the very verification
-      // that confirmed the address (token_hash link: GoTrue's POST /verify
-      // always issues `otp`; migration 20261204100000) — never
-      // `email_confirmed_at` alone (auto-confirmed accounts carry it too).
-      // Idempotent; a failure never blocks sign-in.
+      // `email/signup` — never `email_confirmed_at` alone (auto-confirmed
+      // accounts carry it too). Idempotent; a failure never blocks sign-in.
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const { data: sData, error: sError } = await (supabase as any).rpc("confirm_my_email_v1");
@@ -520,4 +395,80 @@ async function handleCallback(request: Request, urlLocale: string, url: URL): Pr
     loginUrl.searchParams.set("error", "callback");
     return NextResponse.redirect(loginUrl);
   }
+}
+
+function expiredRecovery(origin: string, locale: string) {
+  return NextResponse.redirect(new URL(`/${locale}/auth/forgot-password?error=link_expired`, origin), 303);
+}
+
+function recoveryConfirmation(origin: string, locale: string, token: string, notice?: string) {
+  const target = new URL(`/${locale}/auth/forgot-password`, origin);
+  target.searchParams.set("token_hash", token);
+  target.searchParams.set("type", "recovery");
+  if (notice) target.searchParams.set(CONFIRM_PAGE_ERROR_PARAM, notice);
+  return NextResponse.redirect(target, {
+    status: 303,
+    headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" },
+  });
+}
+
+/** Only the recovery page posts here. Its GET already selected the locale.
+ * Never run signup, Google, invitation or fallback-session logic on this path. */
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ locale: string }> },
+) {
+  const { locale } = await params;
+  return clearConfirmCsrf(await confirmPost(request, toActiveLocale(locale)));
+}
+
+async function confirmPost(request: Request, locale: string): Promise<NextResponse> {
+  const origin = requestPublicOrigin(request);
+  const form = await request.formData().catch(() => null);
+  const formToken = form?.get(CONFIRM_CSRF_FIELD);
+  if (!isSameOriginPost(request, origin, typeof formToken === "string" ? formToken : null)) {
+    return NextResponse.redirect(new URL(`/${locale}/auth/login?error=callback`, origin), 303);
+  }
+  const token = form && !form.has("error") && recoveryToken(form);
+  if (!token) return expiredRecovery(origin, locale);
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: token, type: "recovery" });
+    if (!error && data?.session) {
+      return NextResponse.redirect(new URL(`/${locale}/auth/reset-password`, origin), 303);
+    }
+    if (isVerifyRateLimited(error)) {
+      return recoveryConfirmation(origin, locale, token, CONFIRM_PAGE_RATE_LIMITED);
+    }
+    if (error?.code === "otp_expired" || error?.code === "otp_disabled") {
+      return expiredRecovery(origin, locale);
+    }
+  } catch {
+    // Do not log credentials or label a transport failure as an expired link.
+  }
+  return recoveryConfirmation(origin, locale, token, CONFIRM_PAGE_RETRY);
+}
+
+/** Accepted when ANY holds:
+ *   • `Origin` is our public origin (every current browser's form POST);
+ *   • `Origin: null` (the page's no-referrer policy) AND
+ *     `Sec-Fetch-Site: same-origin`;
+ *   • the double-submit pair matches — the httpOnly SameSite=Lax cookie the
+ *     middleware set on the confirm page equals the hidden `csrf` field
+ *     (constant-time). This is the path for Safari < 16.4, which sends
+ *     `Origin: null` and no Sec-Fetch-Site. A cross-site POST carries no Lax
+ *     cookie and cannot read it, so it can never present a pair.
+ *  A foreign `Origin` is refused even with a matching pair. */
+function isSameOriginPost(request: Request, origin: string, formToken: string | null): boolean {
+  const o = request.headers.get("origin");
+  if (o && o !== "null") return o === origin;
+  if (request.headers.get("sec-fetch-site") === "same-origin") return true;
+  const cookieToken = readCookieFromHeader(request.headers.get("cookie"), CONFIRM_CSRF_COOKIE);
+  return confirmCsrfTokensMatch(cookieToken, formToken);
+}
+
+/** Single use: the confirm-page token cookie is cleared on every POST answer. */
+function clearConfirmCsrf(res: NextResponse): NextResponse {
+  res.cookies.set(CONFIRM_CSRF_COOKIE, "", { ...CONFIRM_CSRF_COOKIE_OPTIONS, maxAge: 0 });
+  return res;
 }

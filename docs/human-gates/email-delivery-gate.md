@@ -98,55 +98,14 @@ Then **Authentication → Rate Limits → Emails per hour**: raise from the buil
 works (default 3600 s).
 
 ### Step 3 — templates (Authentication → Emails → Templates)
-*Confirm signup* body link (recommended; the token is verified on any device):
+*Confirm signup* body link (recommended; the callback verifies the token on any device):
 
 ```html
-<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup&rt={{ .RedirectTo }}">Patvirtinti el. paštą / Confirm your email</a>
+<a href="{{ .SiteURL }}/lt/auth/callback?token_hash={{ .TokenHash }}&type=signup&rt={{ .RedirectTo }}">Patvirtinti el. paštą / Confirm your email</a>
 ```
 
-The link goes to **`/auth/confirm`, never straight to `/auth/callback`**. It carries no locale: the app's
-locale middleware prefixes one, and the confirm page then moves to the locale a same-origin `rt` names
-(the language the person signed up or asked for the reset in). One template serves every language. Mail scanners and link
-previewers (Outlook Safe Links, corporate gateways, chat unfurls) prefetch GET links; a one-time token spent
-by a prefetch is a dead link for the person (Supabase's own guidance for this case). The confirm page spends
-nothing: it renders one button that POSTs the mailed params to `/[locale]/auth/callback`, and only that POST
-calls `verifyOtp`. A GET to `/auth/callback` carrying a `token_hash` is sent (303) to the confirm page, so an
-older link shape also stays scanner-safe. The POST is same-origin only (`Origin`, or `Sec-Fetch-Site:
-same-origin`), so another site cannot submit a token on a visitor's behalf. The confirm page sends no
-Referer at all (`Referrer-Policy: no-referrer`, response header and meta tag), drops the query from the
-address bar on its first client render (the hidden form fields already hold it) and takes no page-speed
-sample; its POST therefore carries `Origin: null` and is accepted on `Sec-Fetch-Site: same-origin`. A
-browser that sends no Sec-Fetch-Site (Safari before 16.4) is accepted by a double-submit token instead: each
-view of the confirm page sets a random token in an httpOnly, SameSite=Lax, Secure cookie (10 minutes) and
-renders the same token in a hidden field; the callback compares the two in constant time and clears the
-cookie on every POST it answers (`apps/web/lib/auth/confirm-csrf.ts`). A
-verification GoTrue refuses for too many requests (HTTP 429) returns to the confirm page with a "try again"
-notice: the token was not spent, so the person presses the button again rather than asking for a new mail.
-
-*Magic Link*: same shape (`{{ .SiteURL }}/auth/confirm?…`) with `type=magiclink`; *Reset password*: `type=recovery`
-(a verified recovery link lands on `/[locale]/auth/reset-password` in the `rt` locale; an expired or used one on `/[locale]/auth/forgot-password` with the
-"link invalid or expired" notice, never the signup resend flow). Keep `rt={{ .RedirectTo }}` LAST: it
-carries the locale, `next` and the `flow` marker (`email_confirm` / `verify_email`), each validated by the
-callback (same origin, closed list, `getSafeReturnPath`).
-*Invite user*: leave the default. The app never sends Supabase invitations (no
-`auth.admin.inviteUserByEmail` anywhere; people are invited through the product's own invitation links), so
-this mail goes out only from a manual "Invite user" in the dashboard. A token_hash version would land the
-invitee signed in on onboarding with no password set, so the default stays until the app sends invitations
-itself and routes them through a password step.
-*Change email address*: leave the default. The app never changes an address through Supabase (no
-`updateUser({ email })` anywhere), so this mail is never sent; a token_hash version would also land a
-person who opens the first of the two "secure email change" links without a session on a misleading
-login error. *Reauthentication* stays a `{{ .Token }}` code (no link). Leaving every default also works
-(the callback handles the PKCE `?code=` path and tells a cross-device user "confirmed — sign in here").
-
-**Order (binding):** switch to the token_hash templates only after PR #4007 is approved, merged and
-deployed AND its migration `20261204100000_confirm_my_email_token_hash_proof_v1` is applied. A token_hash
-link is verified with `verifyOtp` (GoTrue `POST /verify`), which signs the session with amr `otp` for every
-type, never `email/signup`; without that migration the signup confirmation signs the person in but does
-not record the mailbox proof. The migration accepts `otp` only when that same verification confirmed the
-address (`email_confirmed_at` within a minute of the otp) and phone is not the factor (no phone on the
-account or in the JWT, phone not confirmed in that minute): an amr `otp` entry cannot tell an SMS code from
-an e-mail token.
+*Magic Link*: same shape with `type=magiclink`; *Reset password*: `type=recovery`. Leaving the defaults also
+works (the callback handles the PKCE `?code=` path and tells a cross-device user "confirmed — sign in here").
 
 ### Step 4 — product mail (Vercel → Project → Settings → Environment Variables, Production)
 `INVITE_EMAIL_PROVIDER=resend` · `INVITE_EMAIL_API_KEY=<the same API key>` ·
@@ -154,30 +113,15 @@ an e-mail token.
 UI honestly shows "El. laiškų siuntimas dar neaktyvuotas" with a copyable link (proven 2026-09-02).
 
 ### Step 5 — proof (the owner does 1 minute; the agent does the rest)
-Run after the Step 3 templates are live (and therefore after #4007 is deployed and its migration applied).
-
-1. **Real inbox, another device:** the owner registers `<any real address the owner controls>` at
-   `https://labourmarket.ai/lt/auth/signup` on a computer and opens the mail on a **phone**. Expected: the link
-   starts `https://labourmarket.ai/auth/confirm?token_hash=`; the phone shows the Lithuanian confirm page with one
-   button and an address bar WITHOUT `token_hash` (the page dropped it); pressing the button lands signed in on
-   onboarding. One screenshot of the inbox + one of the landing screen = G-1 closed.
-2. **Mailbox proof recorded:** after onboarding, open `https://labourmarket.ai/lt/dashboard/network?view=pending-invitations`.
-   Expected: NO "Verify your email to see invitations sent to it" prompt (the dashboard home shows no
-   mailbox-proof block either). The agent confirms read-only for that address:
-   `select method, verified_at from public.email_verifications_v1 where email = lower('<address>')` returns one
-   `mailbox_proof` row, and `audit_logs` has an `email_verified` row for that profile whose payload says
-   `"proof": "signup_confirmation", "amr": "otp"`. A prompt still shown, or no row, means the confirmation
-   signed the person in without recording the proof: report it, do not retry with the same address.
-3. **Scanner safety:** the same kind of link opened by a GET only (e.g. `curl -sL -o /dev/null -w '%{http_code}'`
-   on a second fresh signup's link, by the agent with a bounded `e2e-*` identity) answers 200 (after the locale
-   redirects) with the confirm page and the link still works afterwards when the button is pressed.
-4. **Expiry:** agent sets OTP expiry to `60` s (owner grants a 5-minute window or does it), signs up a bounded
-   `e2e-*@labourmarket.ai` identity, waits 90 s, opens the link and presses the button → the login page shows
-   the *link expired* state with the resend control; restores `86400`. A reset link the same way → the
-   forgot-password page with "This password reset link is invalid or has expired."
-5. **Resend:** on that same page, resend → the OLD link now answers *link expired* (token rotated, proven
+1. **Real inbox:** the owner registers `<any real address the owner controls>` at `https://labourmarket.ai/lt/auth/signup`,
+   opens the mail on a **phone** (a different device than the signup), taps the link → lands signed in on
+   the dashboard. One screenshot of the inbox + one of the dashboard = G-1 closed.
+2. **Expiry:** agent sets OTP expiry to `60` s (owner grants a 5-minute window or does it), signs up a bounded
+   `e2e-*@labourmarket.ai` identity, waits 90 s, opens the link → the login page shows the *link expired*
+   state with the resend control; restores `86400`.
+3. **Resend:** on that same page, resend → the OLD link now answers `otp_expired` (token rotated, proven
    2026-09-02) and the NEW link confirms. Cooldown 60 s is enforced server-side.
-6. **Failure:** with SMTP credentials wrong, GoTrue logs `mailer error` and the signup still returns 200
+4. **Failure:** with SMTP credentials wrong, GoTrue logs `mailer error` and the signup still returns 200
    without a session (the app never claims delivery) — agent verifies once by reading auth logs.
 
 Cost: €0 at launch volume (Resend free tier 3,000/month; Postmark 100/month free then ~€13). Reversible:
@@ -198,22 +142,16 @@ confirm the entries are `e2e-*@labourmarket.ai` only and use an address that has
 4. Expected screen: "check your e-mail" state with the **resend** control (no dashboard yet).
 5. Open the inbox on the same phone; the mail is from `LabourMarket.ai <noreply@labourmarket.ai>`, subject
    "Patvirtinkite registraciją / Confirm …". Tap the link.
-6. Expected result: a page with one **Tęsti / Continue** button opens (its address no longer shows
-   `token_hash`); pressing it lands you signed in on onboarding. Same device or another device, the result is
-   the same (token_hash link; there is no "sign in here" step any more).
-6a. Finish onboarding, then open `https://labourmarket.ai/lt/dashboard/network?view=pending-invitations`.
-   Expected: NO "Patvirtinkite el. paštą, kad matytumėte jam skirtus pakvietimus" prompt. That prompt means the mailbox proof was
-   not recorded: say so in the report.
+6. Expected result: you land signed in on onboarding / the dashboard (same device = `?code=` path). If you open
+   it on a different device instead, the expected result is "address confirmed — sign in here", then login works.
 7. Do NOT: paste the link anywhere, forward the mail, use an address that was ever registered, register with
    Google, or repeat the signup with the same address (a second attempt hits the 60 s resend cooldown and
    rotates the token).
 8. Report back: (a) that the mail arrived and roughly how long it took, (b) which screen you landed on after the
-   button, (c) whether the verify-email prompt of step 6a was absent — three phone screenshots are enough. Never send the link, the token, or the password.
+   link — two phone screenshots are enough. Never send the link, the token, or the password.
 
-**After the report:** the agent reads the Resend event (delivered / opened), the auth audit events
-(`user_confirmation_requested` → `user_signedup` → `login`) and, read-only, the mailbox proof
-(`email_verifications_v1` row with method `mailbox_proof`, `audit_logs` `email_verified` with
-`proof: signup_confirmation`) for that identity, closes G-1, and marks Train A
+**After the report:** the agent reads the Resend event (delivered / opened) and the auth audit events
+(`user_confirmation_requested` → `user_signedup` → `login`) for that identity, closes G-1, and marks Train A
 complete. The account can stay (it is a real person's) or be deleted on request.
 
 ## Residue to clean (gate G-9)
