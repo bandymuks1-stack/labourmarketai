@@ -162,7 +162,7 @@ describe("listMyBookings tolerates the future response_deadline_date column", ()
     const exactPending = 'query.eq("worker_id", workerId).eq("status", "proposed").neq("owner_id", user.id)';
     const reader = ACTIONS.slice(ACTIONS.indexOf("async function readMyBookings("));
     expect(reader).toContain(exactPending);
-    expect(reader).toMatch(/if \(scope === "one"\) \{\s*query = query\.eq\("id", bookingId\);\s*query = workerId\s*\? query\.or\([^\n]+\)\s*: query\.eq\("owner_id", user\.id\);\s*\} else if \(scope === "own-pending"\) \{\s*query = [^\n]+;\s*\}\s*return query\.order\("created_at", \{ ascending: false \}\)/);
+    expect(reader).toMatch(/if \(scope === "one"\) \{\s*query = query\.eq\("id", bookingId\);\s*query = workerId\s*\? query\.or\([^\n]+\)\s*: query\.eq\("owner_id", user\.id\);\s*\} else if \(scope === "own-pending"\) \{\s*query = [^\n]+;\s*\} else if \(scope === "own-outgoing"\) \{\s*query = query\.eq\("owner_id", user\.id\);\s*\}\s*return query\.order\("created_at", \{ ascending: false \}\)/);
     expect(reader).toContain('`owner_id.eq.${user.id},worker_id.eq.${workerId}`');
     expect(reader).toMatch(/await readColumns\(EXTENDED_BOOKING_COLUMNS\);\s*if \(res\?\.error\?\.code === ABSENT_COLUMN\) \{[\s\S]{0,180}res = null;/);
     expect(reader).toMatch(/if \(res === null\) \{\s*res = await readColumns\(BASE_BOOKING_COLUMNS\);/);
