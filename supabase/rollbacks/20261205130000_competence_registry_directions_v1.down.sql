@@ -24,7 +24,8 @@
 --      file) is counted against the referenced column. A multi-column FK to
 --      skills is not handled and REFUSES (fail closed). Every `uuid[]` column
 --      in schema public whose name contains "skill" (FK-less id arrays, e.g.
---      a demand's required skills) is checked too.
+--      a demand's required skills) is locked SHARE before checking it.
+--      The read after acquiring the lock must see newly committed references.
 --   3. SLUGS STORED AS TEXT (Codex P2, 2026-12-05): skills are also saved by
 --      SLUG, without an FK, so step 2 cannot see them. Under the same lock
 --      (each checked table additionally locked SHARE, so no row can be
@@ -44,6 +45,9 @@
 --      Columns are read from the catalogue at run time, so a table added
 --      later is covered. Any hit REFUSES.
 --   4. Only then are the locked, marked, unreferenced rows deleted, by id.
+-- The lock protects the checks through commit. Before a physical rollback,
+-- quiesce FK-less writers until their catalogue view is refreshed. If that
+-- cannot be coordinated, retire the slug rather than deleting its ID.
 -- If it refuses, retire the slug instead
 -- (`update public.skills set is_active = false where slug = ...`), the
 -- taxonomy's supported way to stop offering a skill without losing evidence.
@@ -72,6 +76,10 @@ declare
   v_refs bigint;
   v_deleted bigint;
 begin
+  -- The checks after a lock wait must see writes that just committed.
+  if current_setting('transaction_isolation') not in ('read committed', 'read uncommitted') then
+    raise exception 'competence registry rollback requires read committed isolation';
+  end if;
   perform set_config('lock_timeout', '10s', true);
   lock table public.skills in share row exclusive mode;
 
@@ -132,7 +140,9 @@ begin
        and c.data_type = 'ARRAY'
        and c.udt_name = '_uuid'
        and c.column_name ilike '%skill%'
+     order by c.table_name, c.column_name
   loop
+    execute format('lock table public.%I in share mode', v_arr.table_name);
     execute format(
       'select count(*) from public.%I t where t.%I && $1',
       v_arr.table_name, v_arr.column_name)

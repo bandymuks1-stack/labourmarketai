@@ -888,6 +888,10 @@ describe("owner competence directions 2026-12-05 — recognised from real activi
     // ...a bare "implemented" is not coding: a policy is not code
     ["Implemented a new leave policy and installed Copilot for the team", ["ai-agent-programming"]],
     ["Implemented a new leave policy … installed GitHub Copilot", ["ai-agent-programming"]],
+    ["Implemented a new approval process and installed GitHub Copilot", ["ai-agent-programming"]],
+    ["Built an approval process and installed GitHub Copilot", ["ai-agent-programming"]],
+    ["Connected with a client. Read the OpenAI API documentation", ["ai-systems-integration"]],
+    ["Read the Claude API documentation; connected with a client", ["ai-systems-integration"]],
   ];
 
   // ...and with the context they need, the same words still count.
@@ -901,6 +905,10 @@ describe("owner competence directions 2026-12-05 — recognised from real activi
     ["Connected the OpenAI API with our CRM", "ai-systems-integration"],
     ["Integravau OpenAI API į klientų aptarnavimą", "ai-systems-integration"],
     ["Implemented the export feature with GitHub Copilot", "ai-agent-programming"],
+    ["Implemented two apps with GitHub Copilot", "ai-agent-programming"],
+    ["Implemented web applications with Claude Code", "ai-agent-programming"],
+    ["Read the notes. Connected our CRM with the OpenAI API", "ai-systems-integration"],
+    ["Read the Claude API docs. Integrated the OpenAI API into our CRM", "ai-systems-integration"],
   ];
   for (const [text, slug] of WITH_CONTEXT) {
     it(`with its context: "${text}" → ${slug}`, () => {

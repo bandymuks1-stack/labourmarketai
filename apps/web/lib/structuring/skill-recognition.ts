@@ -320,8 +320,9 @@ const WHOLE_WORD_TERMS: ReadonlySet<string> = new Set(["kochte"].map((t) => fold
  */
 const SOFTWARE_CONTEXT_RE =
   /programin|programav|programuo|\bkod[oa]\b|\bkodas\b|kodav|software|duomenu baz|database|\bapi\b|backend|frontend|aplikacij|\bapp\b|debesij|\bcloud\b|\bserver|serveri|microservice|mikroservis|\bdi agent|\bai agent|postgres|\bsql\b|typescript|javascript|\breact\b|github|repozitor|repository|\bsaas\b|\bit sistem|informacin|программ|бэкенд|сервер|баз[аыу] данных/;
+// Accept app, apps, application and applications without treating approval as code.
 const CODING_ACTION_RE =
-  /kodav|koduo|programav|programuo|parasiau (?:koda|programa|funkcij|skript|testus)|\bcoded\b|\bcoding\b|programmed|programming|wrote (?:the |some |a )?(?:code|function|script|feature|tests)|implemented[^.;!?…\n]{0,60}?\b(?:code|feature|api|function|app|program|module|endpoint|script|component)|refactor|debugg|\bbuilt (?:an? |the )?(?:app|feature|api|service|tool|website|site|backend|frontend)|sukuriau (?:programa|aplikacij|funkcij|svetain|sistem)|написал (?:код|программ|функци|скрипт)|программировал|кодил|разрабатывал/;
+  /kodav|koduo|programav|programuo|parasiau (?:koda|programa|funkcij|skript|testus)|\bcoded\b|\bcoding\b|programmed|programming|wrote (?:the |some |a )?(?:code|function|script|feature|tests)|implemented[^.;!?…\n]{0,60}?\b(?:code|feature|api|function|app(?:lication)?s?\b|program|module|endpoint|script|component)|refactor|debugg|\bbuilt (?:an? |the )?(?:app(?:lication)?s?\b|feature|api|service|tool|website|site|backend|frontend)|sukuriau (?:programa|aplikacij|funkcij|svetain|sistem)|написал (?:код|программ|функци|скрипт)|программировал|кодил|разрабатывал/;
 // An API name alone is reading about it, not integrating it (Codex P2, round
 // 3): an integration verb is required, and an English one needs its object
 // link ("into" / "with") in the same clause.
@@ -365,9 +366,16 @@ export function lacksRequiredContext(slug: string, foldedText: string, matchedTe
   if (!guard) return false;
   const terms = [...matchedTerms];
   if (!terms.every((t) => guard.weak.has(t))) return false;
-  let rest = foldedText;
-  for (const t of terms) rest = rest.split(t).join(" ");
-  return !guard.context.some((re) => re.test(rest));
+  // An unrelated action elsewhere in the entry cannot give an API name
+  // integration context. Check each mention before blanking out the names.
+  const contexts = slug === "ai-systems-integration" && terms.length > 0
+    ? foldedText.split(/[.;!?…\r\n]+/).filter((clause) => terms.some((term) => clause.includes(term)))
+    : [foldedText];
+  return !contexts.some((context) => {
+    let rest = context;
+    for (const t of terms) rest = rest.split(t).join(" ");
+    return guard.context.some((re) => re.test(rest));
+  });
 }
 
 /** A building's architecture stays a building's (see lacksRequiredContext). */
