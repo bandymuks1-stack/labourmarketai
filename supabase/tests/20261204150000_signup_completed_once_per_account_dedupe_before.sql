@@ -13,8 +13,8 @@
 
 begin;
 
--- …b3 (Codex P2: apply → record → rollback → re-apply): onboarded two days
---      ago, its completion recorded by the REAL recorder while the migration
+-- …b3 (Codex P2: apply → record → rollback → re-apply): onboarded at the cutover
+--      (+1 s), its completion recorded by the REAL recorder while the migration
 --      is applied (the CI stack applied it). The drops below then stand for
 --      the rollback; part 2 is the re-apply, which must keep this row.
 insert into auth.users
@@ -32,7 +32,9 @@ values ('00000000-0000-0000-0000-000000000000', '5c0e0000-0000-4000-8000-0000000
 insert into public.profiles (id, email)
 values ('5c0e0000-0000-4000-8000-0000000000b3', 'signup-dedupe.3@local.test')
 on conflict (id) do nothing;
-update public.profiles set onboarded_at = now() - interval '2 days'
+-- (at or after the cutover: the recorder skips an earlier onboarding)
+update public.profiles
+   set onboarded_at = least(now(), (select c.cutover_at from public.signup_completed_cutover c) + interval '1 second')
  where id = '5c0e0000-0000-4000-8000-0000000000b3';
 do $$
 declare v_res text;

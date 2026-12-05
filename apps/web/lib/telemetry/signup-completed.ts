@@ -60,10 +60,24 @@
  * cannot backfill): a completion in the deploy gap whose person never returns
  * within that window is not counted.
  *
- * ATTRIBUTION. The account record's first-touch campaign wins; when it has
- * none (an OAuth sign-up whose metadata copy was lost), the browser's own
- * first-touch record, sent only after an explicit yes, is the fallback. A
- * later repair may add a campaign only to a canonical row that has none.
+ * ATTRIBUTION. The account record's first-touch campaign wins, read by the
+ * recorder itself from `auth.users.raw_user_meta_data` (never from the
+ * caller; Codex P5). Only when the account has none (an OAuth sign-up whose
+ * metadata copy was lost) is the caller's first-touch record, sent only after
+ * an explicit yes, the fallback. The row stores where its campaign came from
+ * (`campaign_source`: `account` | `first_touch`). A later write may add a
+ * campaign to a canonical row that has none, and may REPLACE a `first_touch`
+ * campaign with the account's own; an `account` campaign is never replaced.
+ * RESIDUAL (stated, Codex P2): the onboarding submit sends the device's
+ * first-touch record as it stands at submit; on a SHARED browser that may be
+ * another person's earlier click. It is used only when the account record
+ * has no campaign, the same exposure as main's browser event, which read the
+ * same device record.
+ *
+ * PRE-CUTOVER ONBOARDING (Codex P2). The recorder answers `skipped` for an
+ * account that finished onboarding BEFORE the migration's recorded cutover:
+ * that completion is represented by its legacy browser row, and a canonical
+ * row would move it to another reporting week.
  *
  * Synthetic QA identities (lib/qa/synthetic-fixture.ts) are never counted:
  * production walks create and onboard such accounts, and a walk must not
@@ -194,16 +208,24 @@ export type SignupCompletedOutcome = "recorded" | "refused" | "failed" | "skippe
 
 type Recorder = typeof recordServerFunnelEvent;
 
+/** The answer of an attempt this module stopped WAITING for. The call itself
+ *  is not cancelled (a server action cannot abort a PostgREST request that
+ *  is already in flight), so the recorder may still commit after it. Compared
+ *  by identity: only this module's own timeout is ambiguous; a database-side
+ *  cancel (57014) or a transport error never wrote anything. */
+const ATTEMPT_TIMED_OUT: RecordPilotEventResult = Object.freeze({
+  ok: false,
+  code: "insert_failed",
+  message: "timeout",
+});
+
 function withTimeout(
   run: () => Promise<RecordPilotEventResult>,
   ms: number,
 ): Promise<RecordPilotEventResult> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<RecordPilotEventResult>((resolve) => {
-    timer = setTimeout(
-      () => resolve({ ok: false, code: "insert_failed", message: "timeout" }),
-      ms,
-    );
+    timer = setTimeout(() => resolve(ATTEMPT_TIMED_OUT), ms);
   });
   return Promise.race([run(), timeout]).finally(() => clearTimeout(timer));
 }
@@ -236,7 +258,19 @@ export type RecordSignupCompletedOptions = {
 /** Record `signup_completed` once (onboarding completion, or the later-visit
  *  repair). Awaited so the row is written before the action returns, tried at
  *  most twice with {@link SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS} per attempt, and
- *  never throws: a lost telemetry row must not break onboarding. */
+ *  never throws: a lost telemetry row must not break onboarding.
+ *
+ *  TIMEOUT (Codex P2, 2026-12-05). When the first attempt TIMES OUT here, it
+ *  is NOT tried again in the same request: the first call may still be
+ *  running and commit. The outcome is "failed" (pending), and the later-visit
+ *  repair settles it ("exists" if the first call committed; the unique index
+ *  holds one row in any case). Only a failure that certainly wrote nothing
+ *  (transport error, database error, missing recorder) gets the second try.
+ *  RESIDUAL (stated, inherent to a consent held in the browser): the timed-out
+ *  call carries the consent read at submit; if it commits after the person
+ *  withdraws consent in another tab, the row stands, exactly like the
+ *  browser event it replaces (main's client `signup_completed` insert, which
+ *  also cannot be recalled once sent). */
 export async function recordSignupCompleted(
   user: SignupCompletedSubject,
   wasOnboarded: boolean | null,
@@ -261,7 +295,9 @@ export async function recordSignupCompleted(
     );
   try {
     let result = await attempt();
-    if (!result.ok && isRetryableSignupCompletedFailure(result)) result = await attempt();
+    if (!result.ok && result !== ATTEMPT_TIMED_OUT && isRetryableSignupCompletedFailure(result)) {
+      result = await attempt();
+    }
     if (result.ok) return "recorded";
     return isRetryableSignupCompletedFailure(result) ? "failed" : "refused";
   } catch {

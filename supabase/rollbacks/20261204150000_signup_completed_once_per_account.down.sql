@@ -37,7 +37,9 @@
 -- PR #4003's onboarded_at write guard (trg_profiles_onboarded_at_keep), the
 -- precondition of the migration, is NOT touched: it belongs to 20261204070000.
 -- Rows the recorder wrote keep their completion date (onboarded_at) and their
--- rebuilt metadata.
+-- rebuilt metadata, including the campaign keys and their closed-set
+-- `campaign_source` ('account' | 'first_touch'), a provenance label that no
+-- reader of the restored body uses.
 
 begin;
 

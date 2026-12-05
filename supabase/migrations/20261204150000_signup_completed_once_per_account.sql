@@ -140,6 +140,9 @@
 --          written;
 --        - onboarding completed within the last 30 days (the later-visit
 --          repair window) → else 'refused' / 'not_onboarded';
+--        - onboarding completed BEFORE the recorded cutover (step C) →
+--          'skipped', nothing written: that completion stays represented by
+--          its legacy row, so its reporting week never moves (Codex P2);
 --        - METADATA IS REBUILT HERE, never taken as sent: the app's metadata
 --          allowlist (lib/telemetry/actions.ts ALLOWED_METADATA_KEYS, the
 --          same keys, pinned by a guard test), scalar values only, strings
@@ -150,9 +153,16 @@
 --          organization attribution (`organization_id`, `org_role`,
 --          `billing_subject`): a registration is the person's own, and if an
 --          organization is ever attributed to it, the server derives it;
+--        - CAMPAIGN (Codex P5): the account's OWN stored first-touch campaign
+--          (auth.users.raw_user_meta_data, the six keys, bounded like
+--          lib/telemetry/first-touch-user-metadata.ts) always wins; the
+--          caller's campaign (its metadata keys, else p_attribution) is used
+--          only when the account has none. `campaign_source` records which:
+--          'account' | 'first_touch';
 --        - an existing canonical row in the same environment → 'exists'; if
---          that row carries NO campaign key at all, the campaign keys of this
---          call fill it ('attribution_filled'). A row that has attribution is
+--          that row carries NO campaign key, this call's campaign fills it,
+--          and a row whose campaign is not 'account' is REPLACED by the
+--          account's own ('attribution_filled'). An 'account' campaign is
 --          never changed;
 --        - a LEGACY row never answers 'exists' (it is not canonical);
 --        - otherwise ONE row: created_at = profiles.onboarded_at (the
@@ -162,13 +172,11 @@
 --          (step 8: path only, no query string or fragment, an invitation or
 --          auth token segment replaced by '[token]'), and so is the
 --          path-like attribution key `landing_path` (Codex P2);
---          when the metadata carries no campaign key, the browser's
---          first-touch campaign (p_attribution, six allowlisted keys,
---          strings ≤ 120) is the fallback; `surface` from the account's
+--          the campaign as above; `surface` from the account's
 --          FIRST auth identity (closed set).
 --      A concurrent second call loses on the unique index and then takes the
---      'exists' path above (Codex P2): when it carries campaign keys and the
---      winner's row has none, it fills them, the same rule as the repair.
+--      'exists' path above (Codex P2): it fills or replaces the winner's
+--      campaign by the same rule as the repair.
 --   5. A BEFORE INSERT trigger on `signup_completed` rows (SECURITY INVOKER):
 --      ANY insert that does not come from the recorder is refused with one
 --      generic error (P0001 'signup_completed_refused'): a client insert, an
@@ -252,13 +260,14 @@
 -- DATA SCOPE. Rows written: at most one per (account, environment), with the
 -- columns 0020 allows (pseudonymous profile_id, bounded columns, allowlisted
 -- metadata). The only values this migration adds are the closed-set
--- `surface` label and, as a fallback, the six first-touch campaign keys the
--- person's own browser holds after an explicit analytics yes. No e-mail, name
+-- `surface` label, the six first-touch campaign keys of the account's own
+-- record (or, as a fallback, of the person's own browser after an explicit
+-- analytics yes) and their closed-set `campaign_source`. No e-mail, name
 -- or identity id is copied anywhere, and no token rides in the route.
 -- The recorder's mark (`recorder` = 'v1') is a constant, not a datum about
 -- the person, and a provenance label only, never a trust signal (step 2a).
 -- The cutover row holds a timestamp and row ids, no datum about a person. Updates: only the relabel / dedupe of step 2 and the
--- attribution fill of the caller's own canonical row.
+-- campaign fill / replacement of the caller's own canonical row.
 --
 -- Carries NO human-gate annotation: RED class (SECURITY DEFINER + trigger +
 -- function replace + REVOKE + a guarded UPDATE), awaiting the owner's
@@ -588,6 +597,12 @@ declare
   v_round        int;
   v_key          text;
   v_val          jsonb;
+  v_cutover_at   timestamptz;
+  v_user_meta    jsonb;
+  v_acct         jsonb := '{}'::jsonb;
+  v_caller       jsonb := '{}'::jsonb;
+  v_campaign     jsonb := '{}'::jsonb;
+  v_campaign_src text;
   v_campaign_keys constant text[] :=
     array['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer_host', 'landing_path'];
   -- THE APP'S METADATA ALLOWLIST (lib/telemetry/actions.ts
@@ -636,6 +651,14 @@ begin
      or v_onboarded_at > now() + interval '1 minute' then
     return 'refused';
   end if;
+  -- An onboarding completed BEFORE the recorded cutover is represented by
+  -- its legacy browser row (the readers' legacy rule); a canonical row dated
+  -- at it would move that completion to another reporting week (Codex P2,
+  -- 2026-12-05). No cutover row (impossible after this file) is the same.
+  select c.cutover_at into v_cutover_at from public.signup_completed_cutover c;
+  if v_cutover_at is null or v_onboarded_at < v_cutover_at then
+    return 'skipped';
+  end if;
 
   -- The caller's metadata, rebuilt: allowlisted keys, scalars, bounded.
   if jsonb_typeof(p_metadata) = 'object' then
@@ -670,30 +693,65 @@ begin
     else 'production'
   end;
 
-  -- The browser's first-touch campaign: six keys, strings, ≤ 120 chars.
-  if jsonb_typeof(p_attribution) = 'object' then
+  -- CAMPAIGN (Codex P5, 2026-12-05). The ACCOUNT's own first-touch campaign,
+  -- read here from auth.users.raw_user_meta_data (the record the sign-up form
+  -- stored; lib/telemetry/first-touch-user-metadata.ts: the same six keys,
+  -- strings, control characters and angle brackets removed, trimmed, ≤ 120),
+  -- always wins over anything the caller sends. Only when the account has
+  -- none is the CALLER's first touch used: its campaign keys in the metadata,
+  -- else the browser's record (p_attribution). The row records which one it
+  -- holds: campaign_source = 'account' | 'first_touch'.
+  select u.raw_user_meta_data into v_user_meta from auth.users u where u.id = v_uid;
+  if jsonb_typeof(v_user_meta) = 'object' then
+    foreach v_key in array v_campaign_keys loop
+      if jsonb_typeof(v_user_meta -> v_key) = 'string' then
+        v_val := to_jsonb(left(btrim(regexp_replace(v_user_meta ->> v_key, '[[:cntrl:]<>]', '', 'g')), 120));
+        if length(v_val #>> '{}') > 0 then
+          v_acct := v_acct || jsonb_build_object(v_key, v_val);
+        end if;
+      end if;
+    end loop;
+  end if;
+  foreach v_key in array v_campaign_keys loop
+    if v_meta ? v_key then
+      v_caller := v_caller || jsonb_build_object(v_key, v_meta -> v_key);
+    end if;
+  end loop;
+  v_meta := v_meta - v_campaign_keys;
+  -- The browser's first-touch record: six keys, strings, ≤ 120 chars.
+  if v_caller = '{}'::jsonb and jsonb_typeof(p_attribution) = 'object' then
     foreach v_key in array v_campaign_keys loop
       if jsonb_typeof(p_attribution -> v_key) = 'string'
          and length(p_attribution ->> v_key) between 1 and 120 then
         v_attr := v_attr || jsonb_build_object(v_key, p_attribution ->> v_key);
       end if;
     end loop;
+    v_caller := v_attr;
   end if;
-  -- The account's own campaign (in the metadata) wins; the browser's is the fallback.
-  if not (v_meta ?| v_campaign_keys) then
-    v_meta := v_meta || v_attr;
+  if v_acct <> '{}'::jsonb then
+    v_campaign := v_acct;
+    v_campaign_src := 'account';
+  elsif v_caller <> '{}'::jsonb then
+    v_campaign := v_caller;
+    v_campaign_src := 'first_touch';
   end if;
   -- A path-like attribution key is stored as its template, the same rule as
   -- the route (Codex P2: a first landing on an invitation link must not keep
   -- its token); the app applies it too (signup-completed-canonical.ts
   -- templatePathAttribution). `referrer_host` is a host, not a path.
-  if jsonb_typeof(v_meta -> 'landing_path') = 'string' then
-    v_meta := v_meta || jsonb_build_object('landing_path',
-                public.pilot_event_route_template_v1(v_meta ->> 'landing_path'));
+  if jsonb_typeof(v_campaign -> 'landing_path') = 'string' then
+    v_campaign := v_campaign || jsonb_build_object('landing_path',
+                    public.pilot_event_route_template_v1(v_campaign ->> 'landing_path'));
   end if;
+  if v_campaign_src is not null then
+    v_campaign := v_campaign || jsonb_build_object('campaign_source', v_campaign_src);
+  end if;
+  v_meta := v_meta || v_campaign;
   -- The app's byte cap; over it, only the decided keys are kept.
   if octet_length(v_meta::text) > 2048 then
     v_meta := '{}'::jsonb;
+    v_campaign := '{}'::jsonb;
+    v_campaign_src := null;
   end if;
   v_meta := v_meta || jsonb_build_object('deploy_env', v_env_word)
             || case when v_env_word = 'production' then '{}'::jsonb
@@ -722,17 +780,22 @@ begin
        and public.pilot_event_environment_v1(e.metadata) = v_env
      limit 1;
     if v_row_id is not null then
-      -- A row without any campaign key may receive one, once; never
-      -- overwritten. The same rule for a later repair and a raced call.
-      if not (v_row_meta ?| v_campaign_keys) and (v_meta ?| v_campaign_keys) then
+      -- A row without any campaign key may receive one; a row whose campaign
+      -- did not come from the account ('first_touch', or unmarked) is
+      -- REPLACED by the account's own campaign (Codex P5). An 'account'
+      -- campaign is never overwritten. The same rule for a later repair and
+      -- a raced call.
+      if v_campaign_src is not null
+         and (not (v_row_meta ?| v_campaign_keys)
+              or (v_campaign_src = 'account'
+                  and v_row_meta ->> 'campaign_source' is distinct from 'account')) then
         begin
           update public.pilot_events e
-             set metadata = e.metadata || (
-                   select coalesce(jsonb_object_agg(k, v_meta -> k), '{}'::jsonb)
-                     from unnest(v_campaign_keys) as k
-                    where v_meta ? k)
+             set metadata = (e.metadata - v_campaign_keys - 'campaign_source') || v_campaign
            where e.id = v_row_id
-             and not (e.metadata ?| v_campaign_keys);
+             and (not (e.metadata ?| v_campaign_keys)
+                  or (v_campaign_src = 'account'
+                      and e.metadata ->> 'campaign_source' is distinct from 'account'));
           if found then
             return 'attribution_filled';
           end if;
@@ -771,7 +834,7 @@ end
 $$;
 
 comment on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) is
-  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per environment; dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment; attribution fill only into a row without any (also after a lost race). 20261204150000.';
+  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per environment; dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment; skipped for an onboarding before the cutover; the account''s stored campaign wins over the caller''s (campaign_source account | first_touch), filled into a row without one or replacing a first_touch one (also after a lost race). 20261204150000.';
 
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from public;
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from anon;

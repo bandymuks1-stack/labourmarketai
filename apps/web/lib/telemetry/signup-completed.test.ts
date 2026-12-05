@@ -219,7 +219,34 @@ describe("recordSignupCompleted", () => {
     expect(SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS).toBe(2000);
     const hang = vi.fn().mockImplementation(() => new Promise<RecordPilotEventResult>(() => undefined));
     await expect(recordSignupCompleted(person, false, "granted", { record: hang, timeoutMs: 5 })).resolves.toBe("failed");
-    expect(hang).toHaveBeenCalledTimes(2);
+    // Codex P2 (2026-12-05): a timed-out first attempt may still commit, so
+    // it is NOT tried again in the same request; the repair settles it.
+    expect(hang).toHaveBeenCalledTimes(1);
+  });
+  it("a timeout is never followed by a second attempt in the same request; a late first commit is left to the repair (Codex P2)", async () => {
+    let finish: (r: RecordPilotEventResult) => void = () => undefined;
+    const slow = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<RecordPilotEventResult>((done) => { finish = done; }))
+      .mockResolvedValue(ok);
+    await expect(recordSignupCompleted(person, false, "granted", { record: slow, timeoutMs: 5 })).resolves.toBe("failed");
+    expect(slow).toHaveBeenCalledTimes(1);
+    finish(ok); // the first call commits after the action stopped waiting
+    await Promise.resolve();
+    expect(slow).toHaveBeenCalledTimes(1);
+    // A database-side cancel wrote nothing: still tried once more.
+    const cancelled = vi
+      .fn()
+      .mockResolvedValueOnce(fail("pilot_events insert rejected: [57014] canceling statement due to statement timeout"))
+      .mockResolvedValueOnce(ok);
+    await expect(recordSignupCompleted(person, false, "granted", { record: cancelled })).resolves.toBe("recorded");
+    expect(cancelled).toHaveBeenCalledTimes(2);
+    // The timed-out outcome stays retryable for the later-visit repair.
+    expect(isRetryableSignupCompletedFailure(fail("timeout"))).toBe(true);
+    const src = read(join(WEB, "lib", "telemetry", "signup-completed.ts"));
+    expect(src).toContain(
+      "if (!result.ok && result !== ATTEMPT_TIMED_OUT && isRetryableSignupCompletedFailure(result)) {",
+    );
   });
   it("does not retry when the recorder gives a final answer", async () => {
     for (const m of ["signup_completed_refused", "signup_completed_skipped", "signup_completed_not_onboarded"]) {
@@ -472,11 +499,49 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(recorder).toMatch(/\(v_uid, least\(v_onboarded_at, now\(\)\), 'server:signup',/);
     expect(recorder).toMatch(/exception when unique_violation then/);
     expect(recorder).toMatch(/length\(p_attribution ->> v_key\) between 1 and 120/);
-    expect(recorder).toMatch(/if not \(v_meta \?\| v_campaign_keys\) then\s+v_meta := v_meta \|\| v_attr;/);
-    // A canonical row WITH attribution is never changed.
-    expect(recorder).toMatch(/and not \(e\.metadata \?\| v_campaign_keys\);/);
+    // The browser's record is read only when the caller's metadata has no campaign.
+    expect(recorder).toMatch(/if v_caller = '\{\}'::jsonb and jsonb_typeof\(p_attribution\) = 'object' then/);
+    // A canonical row WITH an 'account' campaign is never changed; one without
+    // a campaign is filled; a non-account one is replaced by the account's.
+    expect(recorder).toMatch(
+      /and \(not \(e\.metadata \?\| v_campaign_keys\)\s+or \(v_campaign_src = 'account'\s+and e\.metadata ->> 'campaign_source' is distinct from 'account'\)\);/,
+    );
     expect(recorder).toMatch(/v_provider in \('email', 'google', 'linkedin_oidc', 'facebook'\)/);
     expect(recorder).not.toMatch(/\bexecute\s+(format|'|\w+\s*;)/i);
+  });
+  it("skips an onboarding completed BEFORE the recorded cutover: its legacy row keeps its week (Codex P2, 2026-12-05)", () => {
+    expect(recorder).toMatch(
+      /select c\.cutover_at into v_cutover_at from public\.signup_completed_cutover c;\s+if v_cutover_at is null or v_onboarded_at < v_cutover_at then\s+return 'skipped';\s+end if;/,
+    );
+    const skip = recorder.indexOf("if v_cutover_at is null or v_onboarded_at < v_cutover_at then");
+    // After the window check (an old onboarding stays 'refused'), before any write.
+    expect(skip).toBeGreaterThan(recorder.indexOf("v_onboarded_at < now() - interval '30 days'"));
+    expect(skip).toBeLessThan(recorder.indexOf("for v_round in 1 .. 2 loop"));
+    const reg = read(REGRESSION);
+    expect(reg).toMatch(/C29\. PRE-CUTOVER ONBOARDING/);
+    expect(reg).toContain("update public.signup_completed_cutover set cutover_at = now() - interval '25 days';");
+  });
+  it("the ACCOUNT's stored campaign wins over the caller's; a caller campaign is replaced by it later (Codex P5)", () => {
+    // Read from the account record by the recorder itself, never from the caller.
+    expect(recorder).toContain("select u.raw_user_meta_data into v_user_meta from auth.users u where u.id = v_uid;");
+    // Bounded like lib/telemetry/first-touch-user-metadata.ts.
+    expect(recorder).toContain(
+      "v_val := to_jsonb(left(btrim(regexp_replace(v_user_meta ->> v_key, '[[:cntrl:]<>]', '', 'g')), 120));",
+    );
+    expect(recorder).toMatch(
+      /if v_acct <> '\{\}'::jsonb then\s+v_campaign := v_acct;\s+v_campaign_src := 'account';\s+elsif v_caller <> '\{\}'::jsonb then\s+v_campaign := v_caller;\s+v_campaign_src := 'first_touch';/,
+    );
+    // The caller's campaign keys never ride in the metadata on their own.
+    expect(recorder).toContain("v_meta := v_meta - v_campaign_keys;");
+    expect(recorder).toContain("v_campaign := v_campaign || jsonb_build_object('campaign_source', v_campaign_src);");
+    const reg = read(REGRESSION);
+    expect(reg).toMatch(/C14\. The ACCOUNT's stored campaign wins/);
+    expect(reg).toMatch(/C30\. A CALLER campaign is REPLACED/);
+    // Same six keys as the app's account read-back.
+    const keys = /v_campaign_keys constant text\[\] :=\s+array\[([^\]]*)\]/.exec(recorder);
+    expect([...keys![1]!.matchAll(/'([a-z_]+)'/g)].map((k) => k[1])).toEqual([
+      "utm_source", "utm_medium", "utm_campaign", "utm_content", "referrer_host", "landing_path",
+    ]);
   });
   it("a legacy browser row (arrival) never answers 'exists' (Codex P2: only the canonical row does)", () => {
     const lookups = recorder.match(/from public\.pilot_events e[\s\S]*?;/g) ?? [];
@@ -685,11 +750,11 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
   });
   it("stores landing_path as its template too (Codex P2: no token in first-touch metadata)", () => {
     expect(recorder).toMatch(
-      /if jsonb_typeof\(v_meta -> 'landing_path'\) = 'string' then\s+v_meta := v_meta \|\| jsonb_build_object\('landing_path',\s+public\.pilot_event_route_template_v1\(v_meta ->> 'landing_path'\)\);/,
+      /if jsonb_typeof\(v_campaign -> 'landing_path'\) = 'string' then\s+v_campaign := v_campaign \|\| jsonb_build_object\('landing_path',\s+public\.pilot_event_route_template_v1\(v_campaign ->> 'landing_path'\)\);/,
     );
-    // After the campaign fallback merge, before the byte cap and the insert.
-    const t = recorder.indexOf("if jsonb_typeof(v_meta -> 'landing_path') = 'string' then");
-    expect(t).toBeGreaterThan(recorder.indexOf("v_meta := v_meta || v_attr;"));
+    // After the campaign is chosen (account or caller), before the byte cap and the insert.
+    const t = recorder.indexOf("if jsonb_typeof(v_campaign -> 'landing_path') = 'string' then");
+    expect(t).toBeGreaterThan(recorder.indexOf("v_campaign_src := 'first_touch';"));
     expect(t).toBeLessThan(recorder.indexOf("octet_length(v_meta::text) > 2048"));
     expect(read(REGRESSION)).toMatch(/C26\. LANDING_PATH/);
   });
@@ -700,7 +765,9 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(loop.length).toBeGreaterThan(0);
     // The lookup and the fill come BEFORE the insert inside the loop, so the
     // second round (after a lost race) reaches them.
-    expect(loop.indexOf("and not (e.metadata ?| v_campaign_keys);")).toBeLessThan(loop.indexOf("insert into public.pilot_events"));
+    const fill = loop.indexOf("set metadata = (e.metadata - v_campaign_keys - 'campaign_source') || v_campaign");
+    expect(fill).toBeGreaterThan(0);
+    expect(fill).toBeLessThan(loop.indexOf("insert into public.pilot_events"));
     expect(loop).toMatch(/exception when unique_violation then\s+v_raced := true;/);
     expect(recorder).not.toMatch(/exception when unique_violation then\s+perform set_config\('lm\.signup_completed_recorder', '', true\);\s+return 'exists';/);
   });

@@ -86,7 +86,10 @@ end $$;
 do $$
 declare v_res text; v_n int; v_first timestamptz; v_done timestamptz;
 begin
-  update public.profiles set onboarded_at = now() - interval '3 minutes'
+  -- (at or after the cutover: the recorder skips an earlier onboarding)
+  update public.profiles
+     set onboarded_at = greatest(now() - interval '3 minutes',
+                                 (select c.cutover_at from public.signup_completed_cutover c))
    where id = '5c0e0000-0000-4000-8000-0000000000b1';
   perform set_config('request.jwt.claims',
     json_build_object('sub', '5c0e0000-0000-4000-8000-0000000000b1', 'role', 'authenticated')::text, true);

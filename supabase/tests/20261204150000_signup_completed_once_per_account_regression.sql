@@ -14,6 +14,13 @@
 
 begin;
 
+-- THE CUTOVER of this run: 25 days ago (inside this transaction only). The
+-- stack applied the migration seconds before, but the later-visit repair
+-- cases below (onboarded 2 and 20 days ago) model an account onboarded AFTER
+-- the cutover, and b9 (onboarded 30 days ago) one onboarded BEFORE it. The
+-- recorder answers 'skipped' for an onboarding before the cutover (C29).
+update public.signup_completed_cutover set cutover_at = now() - interval '25 days';
+
 -- ── Synthetic accounts ────────────────────────────────────────────────
 --   …a1 Google sign-up, onboarded now           (the normal case)
 --   …a2 e-mail sign-up, never onboarded
@@ -37,6 +44,8 @@ begin;
 --   …c7 e-mail, a platform admin (active_role), for the admin-only reader
 --   …c8 e-mail, a legacy ARRIVAL row 2 days ago, onboarded now (AFTER the
 --       cutover) with analytics refused: no canonical row (C28)
+--   …e2 e-mail, onboarded now                   (caller campaign replaced
+--       by the account's own, C30)
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
    email_confirmed_at, created_at, updated_at,
@@ -50,7 +59,7 @@ select '00000000-0000-0000-0000-000000000000',
        'authenticated', 'authenticated', 'signup-once.' || n || '@local.test', '',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d3']) as n;
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d3','e2']) as n;
 -- The two synthetic QA identities, by marker and by address (isSyntheticViewer).
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
@@ -73,7 +82,7 @@ values
 -- The sign-up trigger creates the profile shells; make sure they exist.
 insert into public.profiles (id, email)
 select ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid, 'signup-once.' || n || '@local.test'
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d1','d3']) as n
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d1','d3','e2']) as n
 on conflict (id) do nothing;
 insert into public.profiles (id, email)
 values ('5c0e0000-0000-4000-8000-0000000000d2', 'qa.walk-d2@labourmarket.ai')
@@ -84,7 +93,7 @@ insert into auth.identities (id, user_id, provider_id, provider, identity_data, 
 select gen_random_uuid(), ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
        '5c0e0000-0000-4000-8000-0000000000' || n, 'email',
        jsonb_build_object('sub', '5c0e0000-0000-4000-8000-0000000000' || n), now(), now(), now()
-  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c8','d1','d2','d3']) as n;
+  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c8','d1','d2','d3','e2']) as n;
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at, last_sign_in_at)
 values
   (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a1', 'g-1', 'google',
@@ -101,7 +110,8 @@ update public.profiles set onboarded_at = now()
               '5c0e0000-0000-4000-8000-0000000000a8', '5c0e0000-0000-4000-8000-0000000000a9',
               '5c0e0000-0000-4000-8000-0000000000c2', '5c0e0000-0000-4000-8000-0000000000c3',
               '5c0e0000-0000-4000-8000-0000000000d1', '5c0e0000-0000-4000-8000-0000000000d3',
-              '5c0e0000-0000-4000-8000-0000000000c5', '5c0e0000-0000-4000-8000-0000000000c8');
+              '5c0e0000-0000-4000-8000-0000000000c5', '5c0e0000-0000-4000-8000-0000000000c8',
+              '5c0e0000-0000-4000-8000-0000000000e2');
 update public.profiles set onboarded_at = now() - interval '3 days'
  where id = '5c0e0000-0000-4000-8000-0000000000d2';
 update public.profiles set onboarded_at = now() - interval '31 days'
@@ -429,19 +439,39 @@ begin
   raise notice 'PASS C13 attribution filled once into an empty row, bounded, never overwritten';
 end $$;
 
--- ── C14. The account's own campaign wins over the browser's ───────────
+-- ── C14. The ACCOUNT's stored campaign wins over everything the caller
+--        sends (Codex P5): its metadata campaign keys and the browser's
+--        record. Read from auth.users.raw_user_meta_data by the recorder,
+--        bounded like the app (control characters and < > removed, trimmed).
 do $$
 declare v_res text; v_meta jsonb;
 begin
+  update auth.users
+     set raw_user_meta_data = raw_user_meta_data
+         || jsonb_build_object('utm_source', '  acct<src>' || chr(9), 'utm_campaign', 'acct-camp',
+                               'utm_medium', 7, 'utm_term', 'typed', 'landing_path', '/lt/invite/AbC_tok?x=1')
+   where id = '5c0e0000-0000-4000-8000-0000000000a8';
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a8', 'granted',
-                             '{"utm_source":"account"}'::jsonb, '{"utm_source":"browser","utm_campaign":"b"}'::jsonb);
+                             '{"utm_source":"forged","utm_content":"forged"}'::jsonb,
+                             '{"utm_source":"browser","utm_medium":"b"}'::jsonb);
   if v_res <> 'recorded' then raise exception 'FAIL C14: %', v_res; end if;
   select metadata into v_meta from public.pilot_events
    where profile_id = '5c0e0000-0000-4000-8000-0000000000a8' and event_name = 'signup_completed';
-  if v_meta ->> 'utm_source' <> 'account' or v_meta ? 'utm_campaign' then
+  if v_meta ->> 'utm_source' is distinct from 'acctsrc' or v_meta ->> 'utm_campaign' is distinct from 'acct-camp'
+     or v_meta ->> 'landing_path' is distinct from '/lt/invite/[token]'
+     or v_meta ->> 'campaign_source' is distinct from 'account'
+     or v_meta ?| array['utm_content', 'utm_medium', 'utm_term'] then
     raise exception 'FAIL C14: metadata %', v_meta;
   end if;
-  raise notice 'PASS C14 the account campaign wins; the browser one is only a fallback';
+  -- A later call with another caller campaign changes nothing.
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a8', 'granted',
+                             '{"utm_source":"later"}'::jsonb, '{"utm_campaign":"later"}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C14: a later caller campaign answered %', v_res; end if;
+  if (select metadata ->> 'utm_source' from public.pilot_events
+       where profile_id = '5c0e0000-0000-4000-8000-0000000000a8' and event_name = 'signup_completed') <> 'acctsrc' then
+    raise exception 'FAIL C14: an account campaign was overwritten';
+  end if;
+  raise notice 'PASS C14 the account''s stored campaign wins over the caller''s metadata and the browser''s record';
 end $$;
 
 -- ── C15. Environment (Codex P2 #3): a preview row never blocks production ─
@@ -808,6 +838,76 @@ begin
   reset role;
   if v_none is not null then raise exception 'FAIL C28: a non-admin read the cutover'; end if;
   raise notice 'PASS C28 cutover recorded once; legacy rows only for a pre-cutover onboarding; admin-only read';
+end $$;
+
+-- ── C29. PRE-CUTOVER ONBOARDING (Codex P2, 2026-12-05): the recorder
+--        answers 'skipped' for an account onboarded BEFORE the cutover (b9,
+--        30 days ago; the cutover of this run is 25 days ago) and writes
+--        nothing, so b9 stays counted at its legacy row (its week never
+--        moves). An onboarding AT the cutover is recorded.
+do $$
+declare v_res text; v_before timestamptz; v_after timestamptz; v_cut timestamptz;
+begin
+  select first_at into v_before from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000b9';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000b9', 'granted', '{"utm_source":"x"}'::jsonb);
+  if v_res <> 'skipped' then raise exception 'FAIL C29: a pre-cutover onboarding answered %', v_res; end if;
+  if exists (select 1 from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000b9'
+               and event_name = 'signup_completed' and session_id = 'server:signup') then
+    raise exception 'FAIL C29: a canonical row was written for a pre-cutover onboarding';
+  end if;
+  select first_at into v_after from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000b9';
+  if v_after is distinct from v_before then
+    raise exception 'FAIL C29: the reporting date moved from % to %', v_before, v_after;
+  end if;
+  -- One second before the cutover: skipped; exactly at it: recorded.
+  select cutover_at into v_cut from public.signup_completed_cutover;
+  update public.profiles set onboarded_at = v_cut - interval '1 second'
+   where id = '5c0e0000-0000-4000-8000-0000000000c7';
+  if pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000c7', 'granted', '{}'::jsonb) <> 'skipped' then
+    raise exception 'FAIL C29: one second before the cutover was not skipped';
+  end if;
+  update public.profiles set onboarded_at = v_cut where id = '5c0e0000-0000-4000-8000-0000000000c7';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000c7', 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C29: an onboarding at the cutover answered %', v_res; end if;
+  raise notice 'PASS C29 an onboarding before the cutover is skipped (legacy row kept as its count); at the cutover recorded';
+end $$;
+
+-- ── C30. A CALLER campaign is REPLACED by the account's own once the
+--        account has one (Codex P5); campaign_source records the origin.
+do $$
+declare v_res text; v_meta jsonb;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000e2', 'granted',
+                             '{}'::jsonb, '{"utm_source":"shared-browser","utm_campaign":"someone-else"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C30: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000e2' and event_name = 'signup_completed';
+  if v_meta ->> 'campaign_source' is distinct from 'first_touch' or v_meta ->> 'utm_campaign' <> 'someone-else' then
+    raise exception 'FAIL C30: caller fallback %', v_meta;
+  end if;
+  -- Another caller campaign never replaces a caller campaign.
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000e2', 'granted', '{"utm_source":"third"}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C30: caller over caller answered %', v_res; end if;
+  -- The account's own record now carries a campaign: it replaces the caller's
+  -- (every campaign key of the old one removed), source 'account'.
+  update auth.users set raw_user_meta_data = raw_user_meta_data || '{"utm_source":"own-ad"}'::jsonb
+   where id = '5c0e0000-0000-4000-8000-0000000000e2';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000e2', 'granted', '{"utm_medium":"caller"}'::jsonb);
+  if v_res <> 'attribution_filled' then raise exception 'FAIL C30: replacement answered %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000e2' and event_name = 'signup_completed';
+  if v_meta ->> 'utm_source' is distinct from 'own-ad' or v_meta ->> 'campaign_source' is distinct from 'account'
+     or v_meta ?| array['utm_campaign', 'utm_medium'] or v_meta -> 'recorder' is distinct from '"v1"'::jsonb then
+    raise exception 'FAIL C30: replaced metadata %', v_meta;
+  end if;
+  -- Once 'account', never replaced again.
+  update auth.users set raw_user_meta_data = raw_user_meta_data || '{"utm_source":"changed"}'::jsonb
+   where id = '5c0e0000-0000-4000-8000-0000000000e2';
+  if pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000e2', 'granted', '{}'::jsonb) <> 'exists' then
+    raise exception 'FAIL C30: an account campaign was replaced';
+  end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000e2') <> 1 then raise exception 'FAIL C30: row count'; end if;
+  raise notice 'PASS C30 a caller campaign (first_touch) is replaced by the account''s own (account), never the reverse';
 end $$;
 
 -- ── C19. Apply order (Codex P2 #1): the precondition is in the file ───

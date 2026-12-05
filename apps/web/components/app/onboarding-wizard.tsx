@@ -543,6 +543,11 @@ export function OnboardingWizard({
             }
           },
           readChoice: () => readAnalyticsConsent()?.choice ?? "none",
+          // RESIDUAL (stated, Codex P2): on a shared browser this device
+          // record may be another person's earlier click. The recorder uses
+          // it only when the account record has no campaign of its own, and
+          // replaces it with the account's campaign later; the same exposure
+          // as the browser event on main, which read this same record.
           readFirstTouch: () => getFirstTouchAttribution(),
           markPending: markSignupRepairPending,
           submit: completeOnboarding,
