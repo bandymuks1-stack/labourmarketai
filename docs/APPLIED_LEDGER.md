@@ -2956,5 +2956,14 @@ Not re-verified here: each migration's own read-back, which its PR recorded when
 
 ## 2026-11-30 — thread participants (#3878), row missing until 2026-12-02
 
-- `20261130080000_conversation_participant_add_and_visible_from_v1.sql` (#3878, merged `c20a1e5c`) is applied in production: migration-parity run 46487840339 (506/506) found it in the production ledger. Ledger version to be read; it is not recorded in this repository. Never re-apply by repository filename.
+- `20261130080000_conversation_participant_add_and_visible_from_v1.sql` (#3878, merged `c20a1e5c`) is applied in production: migration-parity run 46487840339 (506/506) found it in the production ledger. Ledger version `20261130184520`, name `20261130080000_conversation_participant_add_and_visible_from_v1` (read with Supabase MCP `list_migrations`, 2026-12-04). Never re-apply by repository filename.
 - Rollback: `supabase/rollbacks/20261130080000_conversation_participant_add_and_visible_from_v1.down.sql`.
+
+## 2026-12-04 — public job board deep pages (#3999)
+
+- APPLIED TO PROD 2026-12-04 at ~09:09 UTC through Supabase MCP `apply_migration`: `supabase/migrations/20261204120000_public_vacancy_board_page_on_index_v1.sql`, SHA256 `858cedc2eb02c8a7aea016c33cbdf722a26747254c785947bdfd22c92f18698c` (the file on #3999 head `03c4341768f57d0041a7f4882db46ba4f0bf84bb`, merged unchanged).
+- Owner approval: SQL apply and merge approved by the owner in chat on 2026-12-04 (RED: `security definer` function redefinition; `anon` EXECUTE unchanged).
+- Production ledger: name `public_vacancy_board_page_on_index_v1`, version `20261204090952` (read back with Supabase MCP `list_migrations`, 2026-12-04). Never re-apply by repository filename.
+- Change: `search_public_vacancy_previews_v1`, unfiltered-board and profession-only branches page on the covering index, then join the page's rows by primary key. Same signature, return columns, filters, order, total and grants. Guard values and the read-only EXPLAIN evidence are in #3999.
+- Merged as `175d657cfc86ec91da9040d0db751627c06f672a`.
+- Rollback: `supabase/rollbacks/20261204120000_public_vacancy_board_page_on_index_v1.down.sql`, SHA256 `919664ad6a6c416747aa47b1c19705d04d5295e805ab612da7f4f24e14ee6869` (guarded; restores the 20261127 body only if the live definition is the one this migration installs).

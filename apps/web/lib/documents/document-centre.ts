@@ -234,23 +234,34 @@ async function readOwnJournalProofCounts(
   }
 }
 
-/** Compose the worker view. Every source degrades independently. */
-export async function getWorkerDocumentCentre(documentId?: string): Promise<WorkerDocumentCentre> {
+/** Compose the worker view. Every source degrades independently.
+ *
+ *  `workProof: false` is for callers that read only the inventory (the chat's
+ *  document gap, the assist attention): they skip the two journal work-proof
+ *  reads and get `NO_COUNTS`, the same "unknown" a single-document view gets.
+ *  The documents page and the reports hub keep the default. */
+export async function getWorkerDocumentCentre(
+  documentId?: string,
+  options: { readonly workProof?: boolean } = {},
+): Promise<WorkerDocumentCentre> {
   const supabase = await createClient();
   const [readiness, workerId] = await Promise.all([
     documentId ? listMyDocuments(documentId) : listMyDocuments(),
     getOwnWorkerId(supabase),
   ]);
 
-  const workProof = workerId && !documentId
-    ? await readOwnJournalProofCounts(supabase, workerId)
-    : NO_COUNTS;
+  // Independent of the verification reads below, so it runs beside them
+  // instead of before them. readOwnJournalProofCounts never rejects.
+  const workProofRead: Promise<WorkProofSummary> =
+    workerId && !documentId && options.workProof !== false
+      ? readOwnJournalProofCounts(supabase, workerId)
+      : Promise.resolve(NO_COUNTS);
 
   if (readiness.kind !== "ok") {
     return {
       inventory:
         readiness.kind === "error" ? { kind: "error" } : { kind: readiness.kind },
-      workProof,
+      workProof: await workProofRead,
     };
   }
 
@@ -307,7 +318,7 @@ export async function getWorkerDocumentCentre(documentId?: string): Promise<Work
       attention: deriveDocumentAttention(documents),
       readiness,
     },
-    workProof,
+    workProof: await workProofRead,
   };
 }
 
