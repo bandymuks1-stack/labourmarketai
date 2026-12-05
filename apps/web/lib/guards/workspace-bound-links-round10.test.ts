@@ -225,7 +225,8 @@ describe("1. import forms: the page render's workspace, and a target of that wor
   it("the verdict: no workspace or another organization's target refuses; an unseen target is left to the core", () => {
     expect(importTargetVerdict(ORG, [ORG, ORG])).toBe("ok");
     expect(importTargetVerdict(ORG, [])).toBe("ok");
-    expect(importTargetVerdict(ORG, [null])).toBe("ok");
+    // Round 13: an unreadable owner is never a pass.
+    expect(importTargetVerdict(ORG, [null])).toBe("unreadable");
     expect(importTargetVerdict(ORG, [ORG, OTHER])).toBe("foreign");
     expect(importTargetVerdict(null, [ORG])).toBe("no-workspace");
     expect(importTargetVerdict(null, [])).toBe("no-workspace");

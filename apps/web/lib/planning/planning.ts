@@ -10,6 +10,7 @@ import { listMyTasks } from "@/lib/tasks/tasks";
 import { isOpen } from "@/lib/tasks/task-model";
 import { readWorkPlanItems } from "@/lib/planning/work-plan";
 import { listMyFinanceRecords } from "@/lib/finance/finance";
+import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import {
   listInvitationsForMe,
   listMySentInvitations,
@@ -213,7 +214,7 @@ async function readBookingItems(): Promise<{
  * items carry roleContext "assigned", which makes the ALREADY-SHIPPED
  * conflict branch in isConflictEligible reachable for the first time.
  */
-async function readAssignedProjectItems(): Promise<{
+async function readAssignedProjectItems(scopedOrganizationId: string | null = null): Promise<{
   state: PlanningSourceState;
   items: PlanningItem[];
   projectRefs: { id: string; title: string | null }[];
@@ -246,12 +247,15 @@ async function readAssignedProjectItems(): Promise<{
   if (ids.length === 0) {
     return { state: { status: "ok", count: 0 }, items: [], projectRefs: [] };
   }
-  const res = await asAny(supabase)
+  let assignedQuery = asAny(supabase)
     .from("projects")
     .select("id, title, city, start_date, end_date, status, organization_id")
     .in("id", ids)
-    .in("status", [...PLANNED_PROJECT_STATUSES])
-    .limit(PLANNING_PROJECT_READ_LIMIT);
+    .in("status", [...PLANNED_PROJECT_STATUSES]);
+  // ONE ORGANIZATION'S CALENDAR (round 13): narrowed IN the query, so the
+  // row cap counts this organization's projects only.
+  if (scopedOrganizationId) assignedQuery = assignedQuery.eq("organization_id", scopedOrganizationId);
+  const res = await assignedQuery.limit(PLANNING_PROJECT_READ_LIMIT);
   if (res.error) {
     return { state: { status: "error", count: 0 }, items: [], projectRefs: [] };
   }
@@ -288,10 +292,17 @@ async function readAssignedProjectItems(): Promise<{
     }),
   }));
   return {
-    state: { status: "ok", count: items.length },
+    state: projectReadState(items.length, (res.data ?? []).length),
     items,
     projectRefs: rows.map((p) => ({ id: p.id, title: p.title })),
   };
+}
+
+/** An "ok" project read; `mayBeCut` when it answered the row cap (round 13). */
+function projectReadState(count: number, rowsRead: number): PlanningSourceState {
+  return rowsRead >= PLANNING_PROJECT_READ_LIMIT
+    ? { status: "ok", count, mayBeCut: true }
+    : { status: "ok", count };
 }
 
 const ASSIGNEE_NAMES_SHOWN = 4;
@@ -343,7 +354,7 @@ async function readActiveAssigneeNames(
   return out;
 }
 
-async function readProjectItems(): Promise<{
+async function readProjectItems(scopedOrganizationId: string | null = null): Promise<{
   state: PlanningSourceState;
   items: PlanningItem[];
   projectRefs: { id: string; title: string | null }[];
@@ -415,11 +426,16 @@ async function readProjectItems(): Promise<{
       : []),
   ].join(",");
 
-  const res = await asAny(supabase)
+  let managedQuery = asAny(supabase)
     .from("projects")
     .select("id, title, city, start_date, end_date, status, organization_id")
     .or(orFilter)
-    .in("status", [...PLANNED_PROJECT_STATUSES])
+    .in("status", [...PLANNED_PROJECT_STATUSES]);
+  // ONE ORGANIZATION'S CALENDAR (round 13): narrowed IN the query, never
+  // after the row cap — another organization's projects must not fill the
+  // cap and push this organization's out.
+  if (scopedOrganizationId) managedQuery = managedQuery.eq("organization_id", scopedOrganizationId);
+  const res = await managedQuery
     .order("start_date", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(PLANNING_PROJECT_READ_LIMIT);
@@ -473,7 +489,7 @@ async function readProjectItems(): Promise<{
     }),
   }));
   return {
-    state: { status: "ok", count: items.length },
+    state: projectReadState(items.length, (res.data ?? []).length),
     items,
     projectRefs: rows.map((p) => ({ id: p.id, title: p.title })),
   };
@@ -972,11 +988,23 @@ async function readJournalItems(
  * links to /dashboard/finance where the full record lives under its
  * existing permissions.
  */
-async function readFinanceItems(todayIso: string): Promise<{
+async function readFinanceItems(todayIso: string, scopedOrganizationId: string | null = null): Promise<{
   state: PlanningSourceState;
   items: PlanningItem[];
 }> {
-  const result = await listMyFinanceRecords();
+  // ONE ORGANIZATION'S CALENDAR (round 13): the finance page's own workspace
+  // read (the scope's company records plus the person's company-less ones),
+  // and each record keeps its company and project so the scope filter can
+  // drop another organization's. Unscoped: every record, as before.
+  let scopeCompanyId: string | null = null;
+  if (scopedOrganizationId) {
+    const employer = await resolveEmployerCompanyContext();
+    scopeCompanyId =
+      employer.kind === "ok" && employer.organizationId.toLowerCase() === scopedOrganizationId.toLowerCase()
+        ? employer.companyId
+        : null;
+  }
+  const result = await listMyFinanceRecords(scopedOrganizationId ? { companyId: scopeCompanyId } : undefined);
   if (result.status === "not-authed") {
     return { state: { status: "error", count: 0 }, items: [] };
   }
@@ -992,6 +1020,12 @@ async function readFinanceItems(todayIso: string): Promise<{
         status: record.status,
         dueDate: record.dueDate,
         paidAt: record.paidAt,
+        projectId: record.projectId,
+        companyId: record.companyId,
+        organizationId:
+          scopedOrganizationId && record.companyId !== null && record.companyId === scopeCompanyId
+            ? scopedOrganizationId
+            : null,
       },
       todayIso,
     );
@@ -1102,8 +1136,9 @@ export async function getPlanning(
   const rangeEnd =
     range && range.rangeEnd >= rangeStart ? range.rangeEnd : rangeStart;
 
-  const managedPromise = readProjectItems();
-  const assignedPromise = readAssignedProjectItems();
+  const scopedOrganization = range?.organizationId ?? null;
+  const managedPromise = readProjectItems(scopedOrganization);
+  const assignedPromise = readAssignedProjectItems(scopedOrganization);
   const stagePromise = Promise.all([managedPromise, assignedPromise]).then(
     ([managed, assigned]) => {
       const refs = new Map<string, { id: string; title: string | null }>();
@@ -1133,7 +1168,7 @@ export async function getPlanning(
       stagePromise,
       readTaskItems(),
       readJournalItems(user.id, rangeStart, rangeEnd),
-      readFinanceItems(today),
+      readFinanceItems(today, scopedOrganization),
       readInvitationItems(),
       readAbsenceItems(),
       readTripItems(user.id),
@@ -1159,6 +1194,7 @@ export async function getPlanning(
               ? "error"
               : "ok",
           count: projectItems.length,
+          ...(managed.state.mayBeCut || assigned.state.mayBeCut ? { mayBeCut: true } : {}),
         };
 
   const allItems: PlanningItem[] = [
@@ -1208,7 +1244,10 @@ export async function getPlanning(
         scoped && (bookingOrganizations === null || booking.state.mayBeCut === true)
           ? { status: "error", count: 0 }
           : booking.state,
-      project: projectState,
+      // A scoped calendar whose project read hit the row cap may be missing
+      // this organization's projects (round 13): it says so (the source
+      // note) instead of showing the days as free.
+      project: scoped && projectState.mayBeCut === true ? { status: "error", count: 0 } : projectState,
       task: projectOrganizationsFailed ? { status: "error", count: 0 } : task.state,
       journal: journal.state,
       finance: finance.state,

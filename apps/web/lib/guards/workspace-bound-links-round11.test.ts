@@ -323,7 +323,8 @@ describe("6. a history `?org=` link reaches the switch through the one recovery 
     const routes = read("lib/auth/role-gated-routes.ts");
     expect(routes).toContain('export const ORG_LINK_RECOVERY_PATHS: readonly string[] = ["/dashboard/company/scouting", "/dashboard/company/history"];');
     const access = read("lib/organization-evidence/history-read-access.ts");
-    expect(access).toContain('if (linked && orgLinkRecoveryApplies(await getWorkspaceContext(), linked)) return "recovery";');
+    // Round 13: inside `if (linked)`, after the grant to THAT organization.
+    expect(access).toContain('if (orgLinkRecoveryApplies(await getWorkspaceContext(), linked)) return "recovery";');
     expect(access.indexOf('return "recovery";')).toBeLessThan(access.indexOf('await requireRoleOrRedirect(locale, "company");'));
   });
 });

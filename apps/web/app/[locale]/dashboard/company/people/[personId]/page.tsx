@@ -7,6 +7,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { requireCompanyOrHistoryGrant } from "@/lib/organization-evidence/history-read-access";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { Card } from "@/components/ui/Card";
 import { SemanticIcon } from "@/components/app/semantic-icon";
 import { PersonImportedHistory } from "@/components/app/people/person-imported-history";
@@ -17,6 +18,7 @@ import { LinkedDocuments } from "@/components/app/linked-documents";
 import { HistoricalPersonProfileBlock } from "@/components/app/organization/historical-person-profile";
 import { loadCompanyPerson } from "@/lib/organization-evidence/company-person-read";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/people/[personId]");
@@ -55,7 +57,7 @@ export default async function CompanyPersonHistoryPage({
   const { locale, personId } = await params;
   setRequestLocale(locale);
   const sp = (await searchParams) ?? {};
-  const org = typeof sp.org === "string" && sp.org.trim() !== "" ? sp.org.trim() : null;
+  const org = normalizeWorkspaceParam(sp.org);
   // A `?org=A` link from a workspace without the company space, naming an
   // organization the person governs, is admitted as "recovery" (PR #4014
   // round 12 — the same rule as the dashboard layout and the history page).
@@ -112,6 +114,30 @@ export default async function CompanyPersonHistoryPage({
         </Card>
       </div>
     );
+  }
+
+  // THE CARD'S ORGANIZATION IS THE ACTIVE ONE (PR #4014 round 13). A manager
+  // of A and B who reopens A's card (`?org=A`) after switching to B must not
+  // see A's record under B's workspace: a governed card of another
+  // organization renders only the "your workspace changed, open A" notice,
+  // nothing of the record. A read-grant card is not a workspace's and is not
+  // compared.
+  if (!load.readOnly) {
+    const active = (await getWorkspaceContext()).activeWorkspaceId ?? "";
+    if (load.organizationId.toLowerCase() !== active.toLowerCase()) {
+      const changed = await linkedWorkspaceNotice(load.organizationId, { testId: "company-person-workspace-notice" });
+      return (
+        <div className="flex flex-col gap-4" data-testid="company-person" data-state="workspace-changed">
+          {changed ?? (
+            <Card variant="error" compact>
+              <p className="text-sm text-text-secondary" data-testid="company-person-unavailable">
+                {t("unavailable")}
+              </p>
+            </Card>
+          )}
+        </div>
+      );
+    }
   }
 
   const { person, organizationName } = load;

@@ -143,8 +143,9 @@ function refuse(f: EvidenceImportFailure): EvidenceImportActionState {
  * on must belong to the workspace the PAGE RENDER named (the form's required
  * `expectedWorkspaceId`), not merely be reachable while the active one
  * equals it. A form with no displayed workspace, or a target of another
- * organization, is the "workspace changed, nothing was saved" refusal; an
- * unreadable owner is an outage, never a pass. Call it after the caller is
+ * organization, is the "workspace changed, nothing was saved" refusal; a
+ * failed read is an outage and a target the caller cannot see is "not
+ * found" — neither is ever a pass. Call it after the caller is
  * known, outside any try/catch (a caught NEXT_REDIRECT would swallow it).
  */
 async function refuseForeignTarget(
@@ -154,7 +155,11 @@ async function refuseForeignTarget(
 ): Promise<EvidenceImportActionState | null> {
   const owners = await readImportTargetOwners(c, target);
   if (owners === null) return { kind: "refused", reason: "unavailable" };
-  if (importTargetVerdict(displayedWorkspaceOf(form), owners) !== "ok") await redirectStaleWorkspace();
+  const verdict = importTargetVerdict(displayedWorkspaceOf(form), owners);
+  // A target whose organization the caller cannot read is never acted on
+  // (round 13): refused as not found, not passed to the core.
+  if (verdict === "unreadable") return { kind: "refused", reason: "not_found" };
+  if (verdict !== "ok") await redirectStaleWorkspace();
   return null;
 }
 

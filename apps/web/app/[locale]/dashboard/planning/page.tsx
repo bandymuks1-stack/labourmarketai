@@ -624,8 +624,12 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         <HashTabRedirect tabByAnchor={TIMESHEET_HASH} current="calendar" param="section" />
       )}
       <div className="w-full sm:max-w-sm">
+        {/* Timesheets are the PERSON's, across every organization (PR #4014
+            round 13): the link is never bound to this calendar's `org` — a
+            link from A's calendar must not name A over a list of every
+            organization's hours. */}
         <PremiumActionCard
-          href={keepWorkspaceParam(calendarOrigin ? TIMESHEETS_PATH + "&" + calendarOrigin : TIMESHEETS_PATH, currentOrg)}
+          href={calendarOrigin ? TIMESHEETS_PATH + "&" + calendarOrigin : TIMESHEETS_PATH}
           label={tAll("timesheets.title")}
           icon={ClipboardList}
           prefetch={false}

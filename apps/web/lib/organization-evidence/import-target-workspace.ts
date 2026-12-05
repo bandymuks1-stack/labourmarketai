@@ -14,8 +14,10 @@ import { untypedClient } from "@/lib/organization-evidence/evidence-store";
  * also checks that each object it acts on belongs to the workspace the PAGE
  * RENDER named — never the shell's value, never a fallback.
  *
- * The reads run under the caller's own RLS: an object the caller cannot see
- * returns no owner and is left to the core, which refuses it as not found.
+ * The reads run under the caller's own RLS. An object the caller cannot see
+ * returns no owner, and an unreadable owner is a REFUSAL (round 13): a place
+ * hidden by RLS is never attached, and nothing named is ever acted on without
+ * its organization being known.
  */
 export interface ImportTarget {
   readonly sessionId?: string | null;
@@ -28,15 +30,19 @@ export interface ImportTarget {
   readonly workObjectId?: string | null;
 }
 
-export type ImportTargetVerdict = "ok" | "no-workspace" | "foreign";
+export type ImportTargetVerdict = "ok" | "no-workspace" | "foreign" | "unreadable";
 
-/** Pure: the displayed workspace against the owners of the targets found. */
+/** Pure: the displayed workspace against the owners of the targets named.
+ *  A null owner (the target is not visible to the caller) is "unreadable" —
+ *  never a pass. UUIDs compare case-insensitively. */
 export function importTargetVerdict(
   displayed: string | null,
   owners: readonly (string | null)[],
 ): ImportTargetVerdict {
   if (!displayed) return "no-workspace";
-  return owners.every((o) => o === null || o === displayed) ? "ok" : "foreign";
+  if (owners.some((o) => o === null)) return "unreadable";
+  const shown = displayed.toLowerCase();
+  return owners.every((o) => (o as string).toLowerCase() === shown) ? "ok" : "foreign";
 }
 
 const TABLES = {

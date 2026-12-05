@@ -170,8 +170,10 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // door carries the accept / decline controls, so answering there IS
     // what clears it. No featureKey: partners is a door inside the company
     // workspace, not a primary-nav tab (the badge stays on the company card).
+    // NOT orgScoped (PR #4014 round 13): `listMyConnectionInvites` reads the
+    // invites addressed to the ACCOUNT (every organization it answers for),
+    // so binding the active one would claim a scope the count was not read in.
     href: "/dashboard/company/partners#pending-connection-invites",
-    orgScoped: true,
     count: (c) => c.pendingConnectionInvites,
   },
   {

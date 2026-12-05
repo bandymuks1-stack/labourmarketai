@@ -127,6 +127,10 @@ export interface PlanningItem {
   /** The project the row belongs to, by id (a project band is its own; a
    *  task names its project). Optional, never guessed. */
   readonly projectId?: string | null;
+  /** The company a finance record is linked to (`finance_records.company_id`,
+   *  PR #4014 round 13): a scoped calendar keeps it only when its
+   *  organization is known to be the scope. Optional, never guessed. */
+  readonly companyId?: string | null;
 }
 
 /**
@@ -1012,6 +1016,12 @@ export interface FinancePlanningInput {
   readonly dueDate: string | null;
   /** ISO timestamp or null. */
   readonly paidAt: string | null;
+  /** The record's project and company (round 13): carried so a scoped
+   *  calendar can tell whose record it is. Ids only — no money, no names. */
+  readonly projectId?: string | null;
+  readonly companyId?: string | null;
+  /** The organization of `companyId` when the read knows it. */
+  readonly organizationId?: string | null;
 }
 
 /** Unpaid lifecycle states — mirrors UNPAID_FINANCE_STATUSES in the finance
@@ -1061,6 +1071,8 @@ export function projectFinanceItem(
     href: hrefForSource("finance", record.id),
     roleContext: "mine",
     ...meta,
+    ...(record.projectId ? { projectId: record.projectId } : {}),
+    ...(record.companyId ? { companyId: record.companyId, organizationId: record.organizationId ?? null } : {}),
   };
 }
 
@@ -1375,7 +1387,9 @@ export function projectStageItem(
  * (round 11: a task of another organization's project with no band in range
  * leaked through). A project whose organization is unknown is not A's. Work
  * plans are their planning organization's (round 12: the loader reads every
- * organization's plans). The person's own rows that name no project
+ * organization's plans). A finance record keeps its project and company
+ * (round 13): one linked to another organization's company or project is not
+ * this calendar's. The person's own rows that name no project
  * (journal, absence, trips) stay — they are the person's day, not another
  * organization's. Pure.
  */
@@ -1396,6 +1410,9 @@ export function scopePlanningToOrganization(
     // A work plan is its planning organization's (round 12): carried on the
     // item, never inferred; a plan without one is not this organization's.
     if (i.sourceType === "project" || i.sourceType === "booking" || i.sourceType === "plan") return isScope(i.organizationId);
+    // A finance record linked to a company is that company's organization's
+    // (round 13): kept only when its organization is KNOWN to be the scope.
+    if (i.companyId && !isScope(i.organizationId)) return false;
     if (!i.projectId) return true;
     return isScope(orgOfProject.get(i.projectId));
   });

@@ -29,6 +29,7 @@ import { createClient } from "@/lib/supabase/server";
 import { utcDayKey, utcTodayKey } from "@/lib/time/display";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/inbox/quick");
@@ -62,7 +63,10 @@ export default async function QuickConfirmPage({
   const scope = reviewScopeOf((await getActiveOrganizationContext()).activeOrganizationId);
   // `?org=` is the one workspace param (lib/navigation/workspace-href.ts);
   // `?organization=` is its older alias.
-  const named = sp.org ?? sp.organization;
+  // Parsed once (round 13): a UUID lowercased. A repeated or empty value
+  // stays named (and matches nothing), never read as "no link".
+  const rawNamed = sp.org ?? sp.organization;
+  const named = rawNamed === undefined ? undefined : normalizeWorkspaceParam(rawNamed) ?? String(rawNamed);
   if (named !== undefined && (scope.kind !== "organization" || scope.organizationId !== named)) {
     const [review, labels] = await Promise.all([getTranslations("companyModel.today"), workspaceNoticeLabels()]);
     const workspace = await getWorkspaceContext();

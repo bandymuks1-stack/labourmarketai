@@ -26,6 +26,7 @@ import {
 import { Card } from "@/components/ui/Card";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/start/company");
@@ -143,7 +144,7 @@ export default async function CompanyStartPage({
   // Resolved through the SAME employer chain with that workspace as the
   // active one, so the membership gate (`workspace.workspaces`) still
   // decides — a foreign or made-up id resolves to nothing. No fallback.
-  const requestedOrg = typeof sp.org === "string" ? sp.org.trim() : "";
+  const requestedOrg = normalizeWorkspaceParam(sp.org) ?? "";
   let requestedOrgState: "edit" | "no-company-profile" | "not-available" | null = null;
 
   if (requestedOrg !== "") {

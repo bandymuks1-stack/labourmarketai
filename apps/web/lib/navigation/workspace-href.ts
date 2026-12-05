@@ -1,5 +1,8 @@
 import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
 import { memberReviewModeOf } from "@/lib/journal/review-scope";
+import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
+
+export { normalizeWorkspaceParam };
 
 /**
  * A LINK KEEPS THE WORKSPACE IT WAS MADE IN (owner 2026-12-04).
@@ -148,8 +151,7 @@ export function workspaceLinkHref(href: string, workspaceId: string | null | und
  */
 export function workspaceParamOf(searchParams: unknown): string | null {
   if (!searchParams || typeof searchParams !== "object") return null;
-  const value = (searchParams as Record<string, unknown>)[WORKSPACE_PARAM];
-  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+  return normalizeWorkspaceParam((searchParams as Record<string, unknown>)[WORKSPACE_PARAM]);
 }
 
 /**

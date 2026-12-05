@@ -64,6 +64,10 @@ export async function hasLiveHistoryReadGrantFor(organizationId: string): Promis
  *             "try again"): nothing of any organization's history. It grants
  *             nothing; the switch is the existing membership-checked one.
  *
+ * With a linked organization, a grant decides only when it is a grant to that
+ * organization (round 13); otherwise the recovery rule runs first, and only
+ * then any other grant (whose page reads nothing of the named organization).
+ *
  * Without any of these, `requireRoleOrRedirect` runs exactly as before and
  * redirects, so a person without a grant sees today's behaviour unchanged.
  */
@@ -79,9 +83,15 @@ export async function requireCompanyOrHistoryGrant(
 
   const roles = new Set((await readActiveRoleRows(supabase, user.id)).map((r) => r.role as string));
   if (roles.has("company") || workspaceOpensCompanySpace(await getWorkspaceContext())) return "full";
-  if (await hasLiveHistoryReadGrant()) return "grant";
   const linked = options?.linkedOrganization;
-  if (linked && orgLinkRecoveryApplies(await getWorkspaceContext(), linked)) return "recovery";
+  if (linked) {
+    // A link that NAMES an organization (PR #4014 round 13): a grant counts
+    // only when it is a grant to THAT organization. An unrelated grant (to C)
+    // never outranks the recovery switch for the named A.
+    if (await hasLiveHistoryReadGrantFor(linked)) return "grant";
+    if (orgLinkRecoveryApplies(await getWorkspaceContext(), linked)) return "recovery";
+  }
+  if (await hasLiveHistoryReadGrant()) return "grant";
   await requireRoleOrRedirect(locale, "company");
   return "full";
 }

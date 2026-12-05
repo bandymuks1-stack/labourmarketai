@@ -19,6 +19,7 @@
 
 import { authorityForWorkspace } from "@/lib/company/organization-authority";
 import type { WorkspaceInfo } from "@/lib/company/organization-switch";
+import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
 
 export type ReviewScope = { readonly kind: "organization"; readonly organizationId: string } | { readonly kind: "all" };
 
@@ -117,6 +118,12 @@ export function groupByOrganization<
 
 type InboxParam = string | string[] | undefined;
 
+/** A single inbox param through the ONE workspace-id parse (round 13); a
+ *  repeated or absent one is kept as it came (the page reads it as before). */
+function normalizeOnce(value: InboxParam): InboxParam {
+  return typeof value === "string" ? normalizeWorkspaceParam(value) ?? value.trim() : value;
+}
+
 /**
  * How the detailed inbox reads its address (owner 2026-12-04):
  *  - `?outside=X`: the entries from organizations OTHER than X (X active);
@@ -133,8 +140,10 @@ export function inboxFocusOf(filters: { org?: InboxParam; outside?: InboxParam; 
   readonly unassignedOnly: boolean;
   readonly focused: boolean;
 } {
-  const outside = filters?.outside;
-  const bound = outside ?? filters?.org;
+  // Parsed once (round 13): a UUID lowercased, so an uppercase `?org=` that
+  // passed the access check is the same id the entry filter compares.
+  const outside = normalizeOnce(filters?.outside);
+  const bound = outside ?? normalizeOnce(filters?.org);
   const unassignedOnly = filters?.coverage === "unassigned" && outside === undefined;
   return { outside, bound, unassignedOnly, focused: unassignedOnly || outside !== undefined };
 }
@@ -177,7 +186,7 @@ export function reviewOrganizationAccess(
     ? undefined
     : workspace.workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === named);
   if (target && !authorityForWorkspace(target).canOperate) return { kind: "no-review-access" };
-  if (target && target.id === workspace.activeWorkspaceId) return { kind: "active" };
+  if (target && target.id.toLowerCase() === (workspace.activeWorkspaceId ?? "").toLowerCase()) return { kind: "active" };
   if (target) return { kind: "changed", organizationId: target.id };
   return workspace.membershipsComplete === false ? { kind: "read-failed" } : { kind: "unavailable" };
 }
@@ -197,8 +206,8 @@ export function inboxKeepsEntry(
 ): boolean {
   const { outside, unassignedOnly, focused } = inboxFocusOf(filters);
   if (unassignedOnly) return orgId === null;
-  if (focused) return orgId !== null && orgId !== outside;
-  const own = filters?.org;
-  if (typeof own === "string" && own.trim() !== "") return orgId === own.trim();
+  if (focused) return orgId !== null && orgId.toLowerCase() !== outside;
+  const own = normalizeOnce(filters?.org);
+  if (typeof own === "string" && own !== "") return orgId !== null && orgId.toLowerCase() === own;
   return true;
 }

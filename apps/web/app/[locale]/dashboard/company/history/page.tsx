@@ -19,6 +19,7 @@ import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice"
 import { linkedOrganizationOf } from "@/lib/auth/org-link-recovery";
 import { rowWorkspaceOf } from "@/lib/navigation/workspace-href";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/history");
@@ -52,7 +53,7 @@ export default async function CompanyHistoryPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const sp = (await searchParams) ?? {};
-  const rawOrg = typeof sp.org === "string" && sp.org.trim() !== "" ? sp.org.trim() : null;
+  const rawOrg = normalizeWorkspaceParam(sp.org);
   // A legacy bookmark names the organization by NAME (round 10): resolved
   // only among the viewer's own workspaces, by exact name, to its id — so the
   // active organization's name opens the full page, never "unavailable".

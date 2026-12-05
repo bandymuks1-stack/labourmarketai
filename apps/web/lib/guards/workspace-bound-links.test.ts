@@ -876,7 +876,8 @@ describe("PR #4014 round 7", () => {
     expect(answers).toContain("const programmesHref = workspaceHref(EDUCATION_PROGRAMMES_PATH, organizationId);");
     expect(answers.match(/kind: "unavailable", line: t\("[A-Za-z]+"\), programmesHref/g)).toHaveLength(2);
     const agency = code(join(WEB, "lib/conversation/agency-workspace.ts"));
-    expect(agency).toContain("const hubHref = workspaceHref(AGENCY_CHAT_HUB_PATH, company.organizationId);");
+    // Round 13: the agency answer is account-wide, so its hub chip names no workspace.
+    expect(agency).toContain("const hubHref = AGENCY_CHAT_HUB_PATH;");
     expect(agency).not.toMatch(/return \{ kind: "(not-agency|needs-migration|error)" \}/);
     const client = code(join(WEB, "lib/conversation/client-bridge.ts"));
     expect(client).toContain("const partnersHref = workspaceHref(CLIENT_BRIDGE_PARTNERS_PATH, company.organizationId);");

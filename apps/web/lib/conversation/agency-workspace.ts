@@ -5,7 +5,6 @@ import "server-only";
 import { getTranslations } from "next-intl/server";
 
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
-import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { readActsAsAgency } from "@/lib/company/agency-capability-read";
 import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
@@ -51,8 +50,11 @@ import {
 export async function loadAgencyBridgeForChat(): Promise<AgencyBridgeChatResult> {
   const company = await requireEmployerCompany();
   if (!company.ok) return { kind: "no-company" };
-  // The hub chip names the organization this answer was read for (round 7).
-  const hubHref = workspaceHref(AGENCY_CHAT_HUB_PATH, company.organizationId);
+  // The hub chip is NOT bound to the active organization (PR #4014 round
+  // 13): the shared requests, offer progress and placements below are read
+  // for the ACCOUNT (every agency it runs), so naming the active one would
+  // claim a scope the answer was not read in.
+  const hubHref = AGENCY_CHAT_HUB_PATH;
   // A READ (the chat's bridge summary): the manager the resolver accepted
   // may read it; the owner/admin-only read answered them "no company".
   const companyRead = await getAccessibleCompanyById(company.companyId);
