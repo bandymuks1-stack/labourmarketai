@@ -408,7 +408,8 @@ export type FunnelMetadata = {
   utm_medium?: string;
   utm_campaign?: string;
   utm_content?: string;
-  utm_term?: string;
+  // No `utm_term`: it can carry the visitor's own typed search query, so it
+  // is never stored on any event (owner verification 2026-12-05).
   /** Referrer HOST only (e.g. 'google.com') — never the full referrer URL. */
   referrer_host?: string;
   /** The path (no query) the visitor first landed on, e.g. '/for-workers'. */

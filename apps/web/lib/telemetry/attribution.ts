@@ -12,8 +12,11 @@
  *   - First-touch is stored ONCE in `localStorage` (`lm.attr.first`), with
  *     its capture time (`captured_at`, never sent as campaign metadata), and is
  *     NEVER overwritten by a later visit — the original source wins.
- *   - Only the five `utm_*` params, the referrer HOST (not the full URL),
- *     and the landing PATH (not its query string) are kept.
+ *   - Only four `utm_*` params, the referrer HOST (not the full URL),
+ *     and the landing PATH's route template (no query string, no invitation
+ *     or auth token) are kept. Never `utm_term`: a search campaign fills it
+ *     with the visitor's own typed query, so it is neither stored nor sent
+ *     on any event (owner verification 2026-12-05).
  *   - Every value is sanitized: control chars stripped, `<`/`>` removed,
  *     length-capped. Values are only ever stored/echoed as plain strings —
  *     they are never evaluated, never placed in a URL, never rendered as
@@ -35,8 +38,11 @@ const UTM_KEYS = [
   "utm_medium",
   "utm_campaign",
   "utm_content",
-  "utm_term",
 ] as const;
+
+/** Never stored, never sent: `utm_term` can carry the visitor's own typed
+ *  search query (owner verification 2026-12-05). */
+const NEVER_STORED_KEYS: readonly string[] = ["utm_term"];
 
 /** The bounded first-touch attribution shape actually persisted/returned. */
 export type FirstTouchAttribution = Pick<
@@ -45,7 +51,6 @@ export type FirstTouchAttribution = Pick<
   | "utm_medium"
   | "utm_campaign"
   | "utm_content"
-  | "utm_term"
   | "referrer_host"
   | "landing_path"
 >;
@@ -113,6 +118,10 @@ function readStore(): FirstTouchAttribution | null {
   if (!stored) return null;
   const record = { ...stored };
   delete record[CAPTURED_AT_KEY];
+  // A record stored before these rules (owner verification 2026-12-05) may
+  // hold `utm_term` or a raw landing path: neither leaves the device as is.
+  for (const key of NEVER_STORED_KEYS) delete record[key];
+  if (typeof record.landing_path === "string") record.landing_path = signupRouteTemplate(record.landing_path);
   return record as FirstTouchAttribution;
 }
 

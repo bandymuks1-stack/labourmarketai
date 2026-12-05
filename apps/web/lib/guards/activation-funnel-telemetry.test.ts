@@ -256,12 +256,14 @@ describe("activation funnel — uses the existing RLS-safe pipe (no DB/RLS chang
       "utm_medium",
       "utm_campaign",
       "utm_content",
-      "utm_term",
       "referrer_host",
       "landing_path",
     ]) {
       expect(action).toContain(`"${key}"`);
     }
+    // Never `utm_term`: it can carry the visitor's own typed search query
+    // (owner verification 2026-12-05).
+    expect(action).not.toMatch(/^\s*"utm_term",/m);
     // Attribution must never widen the allowlist to a raw query string or a
     // full referrer URL.
     expect(action).not.toMatch(

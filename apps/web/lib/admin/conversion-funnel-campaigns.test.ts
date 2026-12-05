@@ -1,15 +1,23 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
   CAMPAIGN_MAX_ROWS,
   FUNNEL_MAX_ROWS,
   FUNNEL_READ_EVENTS,
+  SIGNUP_LEGACY_COMPLETION_CAP,
   buildSignupReadContext,
+  funnelWindowStart,
   getAcquisitionFunnel,
   summariseFunnel,
 } from "@/lib/admin/conversion-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
-import { accountsOnboardedBeforeCutover } from "@/lib/telemetry/signup-completed-canonical";
+import {
+  accountsOnboardedBeforeCutover,
+  canonicalSignupCompletedRows,
+  isInSignupWindow,
+} from "@/lib/telemetry/signup-completed-canonical";
 
 /**
  * PER-CAMPAIGN READ-OUT (2026-09-20).
@@ -435,6 +443,14 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
     cutover?: string | null;
     /** A second account with only a LEGACY row in the window, onboarded at this time. */
     legacyOnboardedAt?: string;
+    /** Accounts the bounded "pre-cutover onboarding inside the window" read answers. */
+    lateOnboarded?: { id: string; onboarded_at: string }[];
+    /** That read fails. */
+    failLate?: boolean;
+    /** Rows the before-the-window read answers. */
+    beforeRows?: Record<string, unknown>[];
+    /** Extra rows inside the window. */
+    extraWindowRows?: Record<string, unknown>[];
   }) => {
     const windowRows = [
       { id: "1", created_at: "2026-12-03T10:00:00Z", event_name: FUNNEL_EVENTS.landingViewed, metadata: campaign("welder-w1", "pl"), profile_id: null, session_id: "s" },
@@ -442,10 +458,12 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
       ...(opts.legacyOnboardedAt
         ? [{ id: "3", created_at: "2026-12-02T09:00:00Z", event_name: FUNNEL_EVENTS.signupCompleted, metadata: campaign("welder-w1", "pl"), profile_id: "acct-2", session_id: "legacy-tab" }]
         : []),
+      ...(opts.extraWindowRows ?? []),
     ];
     const onboardedRows = [
       { id: "acct-1", onboarded_at: "2026-12-03T11:00:00Z" },
       ...(opts.legacyOnboardedAt ? [{ id: "acct-2", onboarded_at: opts.legacyOnboardedAt }] : []),
+      ...(opts.lateOnboarded ?? []),
     ];
     return {
       rpc(fn: string, args?: { p_ids?: unknown }) {
@@ -466,7 +484,7 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
       from(table: string) {
         const calls: string[] = [];
         const b: Record<string, unknown> = {};
-        for (const m of ["select", "in", "eq", "gte", "lte", "lt", "not", "or", "order", "limit"]) {
+        for (const m of ["select", "in", "eq", "gt", "gte", "lte", "lt", "not", "or", "order", "limit"]) {
           b[m] = (...args: unknown[]) => {
             calls.push(m === "not" ? `not:${String(args[0])}` : m);
             return b;
@@ -475,7 +493,11 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
         b.then = (resolve: (v: unknown) => unknown) => {
           let res: { data: unknown; error: unknown };
           if (table === "pilot_events" && calls.includes("lt")) {
-            res = opts.failBefore ? { data: null, error: { message: "boom" } } : { data: [], error: null };
+            res = opts.failBefore ? { data: null, error: { message: "boom" } } : { data: opts.beforeRows ?? [], error: null };
+          } else if (table === "profiles" && calls.includes("gt")) {
+            res = opts.failLate
+              ? { data: null, error: { message: "boom" } }
+              : { data: (opts.lateOnboarded ?? []).map((p) => ({ id: p.id })), error: null };
           } else if (table === "pilot_events") {
             res = { data: windowRows, error: null };
           } else if (table === "profiles" && calls.includes("not:onboarded_at")) {
@@ -549,6 +571,78 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
     const before = await getAcquisitionFunnel(fakeClient({ legacyOnboardedAt: "2026-12-02T10:00:00Z" }) as any, now);
     expect(cell(before)).toBe(2);
   });
+  // ── A legacy-only account counts at its COMPLETION (Codex P3, round 18):
+  //    the admin funnel buckets it at onboarded_at, as the SQL 7-day KPI.
+  const legacyBefore = (id: string, profile: string, at: string, name: string) => ({
+    id,
+    created_at: at,
+    event_name: FUNNEL_EVENTS.signupCompleted,
+    metadata: campaign(name, "x"),
+    profile_id: profile,
+    session_id: "legacy-tab",
+  });
+  it("an arrival BEFORE the window whose completion is INSIDE it counts here, once, credited to the arrival", async () => {
+    const f = await getAcquisitionFunnel(
+      fakeClient({
+        lateOnboarded: [{ id: "acct-3", onboarded_at: "2026-10-01T00:00:00Z" }],
+        beforeRows: [legacyBefore("b1", "acct-3", "2026-09-01T00:00:00Z", "early-arrival")],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      }) as any,
+      now,
+    );
+    expect(f.signupCompletedKnown).toBe(true);
+    expect(f.campaigns.find((c) => c.campaign === "early-arrival")?.signupCompleted).toBe(1);
+    expect(cell(f)).toBe(1);
+    // The carried row is a completion only, never one of the window's events.
+    expect(f.totalEvents).toBe(2);
+  });
+  it("an arrival INSIDE the window of a completion BEFORE it is not counted here", async () => {
+    // acct-2: legacy row 2 Dec 09:00 (inside), onboarded 1 Aug (before the 90-day window).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const f = await getAcquisitionFunnel(fakeClient({ legacyOnboardedAt: "2026-08-01T00:00:00Z" }) as any, now);
+    expect(f.signupCompletedKnown).toBe(true);
+    expect(cell(f)).toBe(1);
+  });
+  it("legacy rows before AND inside the window, completion inside: counted once, at the earliest row", async () => {
+    const f = await getAcquisitionFunnel(
+      fakeClient({
+        lateOnboarded: [{ id: "acct-3", onboarded_at: "2026-10-01T00:00:00Z" }],
+        beforeRows: [legacyBefore("b1", "acct-3", "2026-09-01T00:00:00Z", "early-arrival")],
+        extraWindowRows: [{ ...legacyBefore("w1", "acct-3", "2026-12-01T00:00:00Z", "welder-w1"), metadata: campaign("welder-w1", "pl") }],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      }) as any,
+      now,
+    );
+    expect(f.campaigns.find((c) => c.campaign === "early-arrival")?.signupCompleted).toBe(1);
+    expect(cell(f)).toBe(1); // acct-1 only: acct-3's later legacy row adds nothing
+  });
+  it("a legacy arrival before the window and a canonical row inside it: once, the canonical row credited", async () => {
+    const f = await getAcquisitionFunnel(
+      fakeClient({
+        lateOnboarded: [{ id: "acct-1", onboarded_at: "2026-12-02T10:00:00Z" }],
+        beforeRows: [legacyBefore("b2", "acct-1", "2026-09-01T00:00:00Z", "early-arrival")],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      }) as any,
+      now,
+    );
+    expect(f.campaigns.find((c) => c.campaign === "early-arrival")?.signupCompleted ?? 0).toBe(0);
+    expect(cell(f)).toBe(1);
+  });
+  it("the completion read fails, or answers at its cap: UNKNOWN, never a guess", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const failed = await getAcquisitionFunnel(fakeClient({ failLate: true }) as any, now);
+    expect(failed.signupCompletedKnown).toBe(false);
+    expect(cell(failed)).toBeNull();
+    const capped = await getAcquisitionFunnel(
+      fakeClient({
+        lateOnboarded: Array.from({ length: SIGNUP_LEGACY_COMPLETION_CAP }, (_, i) => ({ id: `late-${i}`, onboarded_at: "2026-10-01T00:00:00Z" })),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      }) as any,
+      now,
+    );
+    expect(capped.signupCompletedKnown).toBe(false);
+    expect(cell(capped)).toBeNull();
+  });
 });
 
 describe("an UNKNOWN completion count never drops its campaign (Codex P2, 2026-12-05)", () => {
@@ -578,5 +672,88 @@ describe("an UNKNOWN completion count never drops its campaign (Codex P2, 2026-1
       onboarded: new Set(["acct-1"]),
     });
     expect(deduped.campaigns.find((c) => c.campaign === "dup-only")).toBeUndefined();
+  });
+});
+
+/**
+ * THE 7-DAY WINDOW BOUNDARIES (owner verification 2026-12-05). The admin
+ * funnel's reading, given a 7-day window, must agree with the SQL KPI
+ * (`signup_completed_7d`: `first_at > now() - interval '7 days'`) case by
+ * case. The SAME cases run in SQL as regression C37
+ * (supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql),
+ * with the same account suffixes and the same expected set.
+ */
+describe("7-day window boundaries: the TS reader and the SQL KPI agree (C37)", () => {
+  const NOW = new Date("2026-12-05T12:00:00.000Z");
+  const S = 1000;
+  const DAY = 86_400_000;
+  const at = (ms: number) => new Date(ms).toISOString();
+  const start = funnelWindowStart(NOW, 7);
+  const t0 = Date.parse(start);
+  const now = NOW.getTime();
+  const cutover = now - 2 * DAY;
+  // [suffix, kind, completion (= the canonical row's time), legacy row time, counted in 7 days]
+  const CASES: ReadonlyArray<readonly [string, "canonical" | "legacy", string, string | null, boolean]> = [
+    ["e7", "canonical", at(t0), null, false], // exactly 7 days
+    ["e8", "canonical", at(t0 - S), null, false], // 7 days + 1 s
+    ["e9", "canonical", at(t0 + S), null, true], // 7 days - 1 s
+    ["ea", "canonical", at(now), null, true], // now
+    ["eb", "legacy", at(t0), at(now - DAY), false], // completion exactly 7 days ago, arrival inside
+    ["ec", "legacy", at(t0 - S), at(now - DAY), false], // completion 7 days + 1 s ago, arrival inside
+    ["ed", "legacy", at(t0 + S), at(now - 10 * DAY), true], // arrival before the window, completion inside
+    ["ee", "legacy", at(cutover), at(now - 3 * DAY), false], // completion AT the cutover: no legacy row counts
+    ["ef", "legacy", at(cutover - S), at(now - 3 * DAY), true], // 1 s before the cutover
+    // UTC: the same instants written with a +02:00 offset.
+    ["97", "canonical", "2026-11-28T14:00:00+02:00", null, false], // = exactly 7 days
+    ["98", "canonical", "2026-11-28T14:00:01+02:00", null, true], // 7 days - 1 s
+  ];
+  const row = (suffix: string, created: string, session: string) => ({
+    id: `r-${suffix}-${session}`,
+    created_at: created,
+    event_name: FUNNEL_EVENTS.signupCompleted,
+    metadata: { utm_campaign: `c-${suffix}` },
+    profile_id: `acct-${suffix}`,
+    session_id: session,
+  });
+  const all = CASES.map(([sfx, kind, done, arrival]) =>
+    kind === "canonical" ? row(sfx, done, "server:signup") : row(sfx, arrival as string, "legacy-tab"),
+  );
+  // Split as the reader reads: the window read is `created_at >= start`, the before read `< start`.
+  const windowRows = all.filter((r) => Date.parse(r.created_at) >= t0);
+  const beforeRows = all.filter((r) => Date.parse(r.created_at) < t0);
+  const completedAt = new Map(CASES.map(([sfx, , done]) => [`acct-${sfx}`, done] as const));
+  const onboarded = new Set(completedAt.keys());
+  const eligible = accountsOnboardedBeforeCutover(completedAt, at(cutover));
+  const ctx = buildSignupReadContext(windowRows, beforeRows, onboarded, new Set(), new Set(), eligible, {
+    window: { start, end: at(now) },
+    completedAt,
+  });
+  const counted = [...canonicalSignupCompletedRows([...windowRows, ...(ctx.carryIn ?? [])], ctx)]
+    .map((r) => (r.profile_id as string).slice(5))
+    .sort();
+
+  it("the window is the SQL's: start exclusive, now inclusive, read as UTC instants", () => {
+    expect(start).toBe("2026-11-28T12:00:00.000Z");
+    expect(isInSignupWindow(at(t0), { start, end: at(now) })).toBe(false);
+    expect(isInSignupWindow(at(t0 + 1), { start, end: at(now) })).toBe(true);
+    expect(isInSignupWindow(at(now), { start, end: at(now) })).toBe(true);
+    expect(isInSignupWindow(at(now + 1), { start, end: at(now) })).toBe(false);
+    expect(isInSignupWindow("2026-11-28T14:00:00+02:00", { start, end: at(now) })).toBe(false);
+    expect(isInSignupWindow("not a date", { start, end: at(now) })).toBe(false);
+  });
+  it.each(CASES)("%s (%s): counted = %s", (sfx, _kind, _done, _arrival, want) => {
+    expect(counted.includes(sfx)).toBe(want);
+  });
+  it("the counted set equals SQL C37's expected set", () => {
+    expect(counted).toEqual(["98", "e9", "ea", "ed", "ef"]);
+  });
+  it("the SQL regression runs the same cases (C37)", () => {
+    const sql = readFileSync(
+      resolve(__dirname, "..", "..", "..", "..", "supabase", "tests", "20261204150000_signup_completed_once_per_account_regression.sql"),
+      "utf8",
+    );
+    expect(sql).toContain("PASS C37");
+    for (const [sfx] of CASES) expect(sql).toContain(`5c0e0000-0000-4000-8000-0000000000${sfx}`);
+    expect(sql).toContain("array['98', 'e9', 'ea', 'ed', 'ef']");
   });
 });

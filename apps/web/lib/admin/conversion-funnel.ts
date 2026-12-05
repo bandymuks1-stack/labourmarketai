@@ -17,8 +17,17 @@ import {
   accountsOnboardedBeforeCutover,
   canonicalSignupCompletedRows,
   isCountableSignupCompletedRow,
+  isInSignupWindow,
   type SignupCompletedReadContext,
 } from "@/lib/telemetry/signup-completed-canonical";
+
+/** The funnel's signup read context: the shared one, plus the LEGACY rows
+ *  dated BEFORE the window of accounts whose completion lies INSIDE it
+ *  (Codex P3, 2026-12-05). Such an account counts in this window, credited
+ *  to its earliest legacy row, though no row of it is among the window's. */
+export type FunnelSignupContext = SignupCompletedReadContext & {
+  carryIn?: readonly FunnelRow[];
+};
 
 /**
  * Acquisition-funnel summary for the owner (Pre-Advertising Launch Readiness
@@ -510,13 +519,16 @@ export async function getAcquisitionFunnel(
   return summariseFunnel(
     rows,
     adminIds,
-    saturated ? null : await readSignupContext(supabase, rows, funnelWindowStart(now), adminIds),
+    saturated ? null : await readSignupContext(supabase, rows, funnelWindowStart(now), snapshotAt, adminIds),
   );
 }
 
 /** Accounts per read page, and the row cap of one page. */
 const SIGNUP_LOOKUP_PAGE = 100;
 const SIGNUP_LOOKUP_ROW_CAP = 1000;
+/** Cap of the read of accounts whose pre-cutover onboarding completed inside
+ *  the window: at the cap the completions are UNKNOWN. */
+export const SIGNUP_LEGACY_COMPLETION_CAP = 1000;
 
 /**
  * ONE COMPLETED REGISTRATION PER ACCOUNT (owner requirement 2026-12-04;
@@ -540,6 +552,13 @@ const SIGNUP_LOOKUP_ROW_CAP = 1000;
  *     legacy row of a finished onboarding) — counted then, so their rows
  *     inside it do not count again. A legacy arrival before the window never
  *     hides a canonical completion inside it (Codex P2).
+ *   - WHEN a legacy-only account counts (Codex P3, 2026-12-05): at its
+ *     `onboarded_at`, as the SQL 7-day KPI does, never at the arrival row's
+ *     time. The accounts in scope therefore also include those whose
+ *     pre-cutover onboarding completed INSIDE the window (one bounded read,
+ *     capped at SIGNUP_LEGACY_COMPLETION_CAP): an arrival before the window
+ *     with its completion inside it counts here, credited to that arrival
+ *     row; an arrival inside the window of a completion before it does not.
  * Read in pages of 100 accounts, the same population rule applied.
  *
  * Any failed or capped read returns NULL: the report then states the
@@ -551,15 +570,14 @@ async function readSignupContext(
   supabase: SupabaseClient,
   rows: readonly FunnelRow[],
   windowStart: string,
+  windowEnd: string,
   adminProfileIds: ReadonlySet<string>,
-): Promise<SignupCompletedReadContext | null> {
-  const accounts = [
-    ...new Set(
-      rows
-        .filter((r) => r.event_name === FUNNEL_EVENTS.signupCompleted && r.profile_id)
-        .map((r) => r.profile_id as string),
-    ),
-  ];
+): Promise<FunnelSignupContext | null> {
+  const inWindowAccounts = new Set<string>(
+    rows
+      .filter((r) => r.event_name === FUNNEL_EVENTS.signupCompleted && r.profile_id)
+      .map((r) => r.profile_id as string),
+  );
   const onboarded = new Set<string>();
   const onboardedAt = new Map<string, string>();
   const synthetic = new Set<string>();
@@ -573,6 +591,22 @@ async function readSignupContext(
     const cut = await (supabase as any).rpc("signup_completed_cutover_v1");
     if (cut.error || typeof cut.data !== "string") return null;
     const cutoverAt = cut.data as string;
+    // Accounts whose PRE-CUTOVER onboarding completed inside the window
+    // (Codex P3, 2026-12-05): a legacy-only account counts at its completion,
+    // so one whose rows all lie before the window may still count here. One
+    // bounded read; a failure or the cap makes the completions UNKNOWN.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const late = await (supabase as any)
+      .from("profiles")
+      .select("id")
+      .gt("onboarded_at", windowStart)
+      .lte("onboarded_at", windowEnd)
+      .lt("onboarded_at", cutoverAt)
+      .limit(SIGNUP_LEGACY_COMPLETION_CAP);
+    if (late.error) return null;
+    const lateRows = (late.data ?? []) as { id?: string | null }[];
+    if (lateRows.length >= SIGNUP_LEGACY_COMPLETION_CAP) return null;
+    const accounts = [...new Set<string>([...inWindowAccounts, ...lateRows.map((p) => p.id).filter((id): id is string => !!id)])];
     for (let i = 0; i < accounts.length; i += SIGNUP_LOOKUP_PAGE) {
       const page = accounts.slice(i, i + SIGNUP_LOOKUP_PAGE);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -601,7 +635,7 @@ async function readSignupContext(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase as any)
         .from("pilot_events")
-        .select("profile_id, metadata, session_id")
+        .select("id, created_at, profile_id, metadata, session_id")
         .eq("event_name", FUNNEL_EVENTS.signupCompleted)
         .in("profile_id", accounts.slice(i, i + SIGNUP_LOOKUP_PAGE))
         .lt("created_at", windowStart)
@@ -616,7 +650,10 @@ async function readSignupContext(
   } catch {
     return null;
   }
-  return buildSignupReadContext(rows, before, onboarded, adminProfileIds, synthetic, legacyEligible);
+  return buildSignupReadContext(rows, before, onboarded, adminProfileIds, synthetic, legacyEligible, {
+    window: { start: windowStart, end: windowEnd },
+    completedAt: onboardedAt,
+  });
 }
 
 /**
@@ -626,6 +663,13 @@ async function readSignupContext(
  * an account with no canonical row at all is counted at a legacy row, and
  * only when it is `legacyEligible` (onboarded before the cutover; absent =
  * no cutover known).
+ *
+ * `timing` (Codex P3, 2026-12-05): the window and each account's
+ * `onboarded_at`. A legacy-only account is then counted at its COMPLETION:
+ * before the window (counted then), inside it (counted here, credited to
+ * its earliest countable legacy row, which may lie before the window: those
+ * rows ride as `carryIn`) or after it (not here). Without `timing` a legacy
+ * row is read at its own time (the reading before 2026-12-05).
  */
 export function buildSignupReadContext(
   windowRows: readonly FunnelRow[],
@@ -634,7 +678,8 @@ export function buildSignupReadContext(
   adminProfileIds: ReadonlySet<string> = new Set<string>(),
   synthetic: ReadonlySet<string> = new Set<string>(),
   legacyEligible?: ReadonlySet<string>,
-): SignupCompletedReadContext {
+  timing?: { window: { start: string; end: string }; completedAt: ReadonlyMap<string, string> },
+): FunnelSignupContext {
   const countable = (r: FunnelRow) =>
     !!r.profile_id &&
     r.event_name === FUNNEL_EVENTS.signupCompleted &&
@@ -645,12 +690,30 @@ export function buildSignupReadContext(
   const canonicalBefore = accountsWithCanonicalSignupRow(prior);
   const canonicalAnywhere = new Set<string>([...canonicalBefore, ...accountsWithCanonicalSignupRow(win)]);
   const countedBefore = new Set<string>();
+  const carryIn: FunnelRow[] = [];
   for (const r of prior) {
-    if (isCountableSignupCompletedRow(r, onboarded, canonicalAnywhere, legacyEligible)) {
-      countedBefore.add(r.profile_id as string);
+    if (!isCountableSignupCompletedRow(r, onboarded, canonicalAnywhere, legacyEligible)) continue;
+    const account = r.profile_id as string;
+    if (!timing || canonicalAnywhere.has(account)) {
+      countedBefore.add(account);
+      continue;
+    }
+    // A legacy-only account: its completion decides, not this row's time.
+    const done = timing.completedAt.get(account);
+    if (isInSignupWindow(done, timing.window)) {
+      carryIn.push(r);
+    } else if (done && Date.parse(done) <= Date.parse(timing.window.start)) {
+      countedBefore.add(account);
     }
   }
-  return { countedBefore, onboarded, canonical: canonicalBefore, synthetic, legacyEligible };
+  return {
+    countedBefore,
+    onboarded,
+    canonical: canonicalBefore,
+    synthetic,
+    legacyEligible,
+    ...(timing ? { window: timing.window, completedAt: timing.completedAt, carryIn } : {}),
+  };
 }
 
 /**
@@ -697,7 +760,7 @@ export function summariseFunnel(
   adminProfileIds: ReadonlySet<string> = new Set<string>(),
   /** NULL = the reads that decide which signup_completed rows count failed:
    *  the completed registrations are UNKNOWN. */
-  signup: SignupCompletedReadContext | null = EMPTY_SIGNUP_CONTEXT,
+  signup: FunnelSignupContext | null = EMPTY_SIGNUP_CONTEXT,
 ): AcquisitionFunnel {
   // TRUNCATION IS JUDGED ON ROWS READ, BEFORE ANY FILTERING. Preview rows are
   // dropped below, which shrinks the array; deciding completeness afterwards
@@ -731,7 +794,13 @@ export function summariseFunnel(
   // account's earliest row of the window: the once-per-account choice cannot
   // be made, so the count is unknown, never possibly wrong (Codex P2).
   const signupKnown = signup !== null && !truncated;
-  const countedSignups = signupKnown ? canonicalSignupCompletedRows(rows, signup) : new Set<FunnelRow>();
+  // A legacy-only account whose completion lies inside the window but whose
+  // rows all lie before it is counted here, credited to its earliest legacy
+  // row (`carryIn`, Codex P3 2026-12-05). Those rows add to the completion
+  // count only, never to the window's events.
+  const carryIn = signupKnown ? (signup.carryIn ?? []) : [];
+  const signupPool = carryIn.length > 0 ? [...rows, ...carryIn] : rows;
+  const countedSignups = signupKnown ? canonicalSignupCompletedRows(signupPool, signup) : new Set<FunnelRow>();
   // The campaign's row, created on its first event (null without a tag).
   const campaignRowFor = (r: FunnelRow): CampaignReadout | null => {
     const campaign = campaignLabel(r.metadata?.["utm_campaign"]);
@@ -767,7 +836,7 @@ export function summariseFunnel(
     }
     return row;
   };
-  for (const r of rows) {
+  for (const r of signupPool) {
     if (r.event_name === FUNNEL_EVENTS.signupCompleted && !countedSignups.has(r)) {
       // UNKNOWN completions (a signup lookup failed, or the read saturated):
       // the row is not counted, but its campaign is not dropped either (Codex

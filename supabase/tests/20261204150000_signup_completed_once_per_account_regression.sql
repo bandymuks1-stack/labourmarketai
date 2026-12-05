@@ -1311,6 +1311,102 @@ begin
   raise notice 'PASS C36 the 7-day KPI buckets a legacy row by the account''s onboarded_at (arrived 8 days ago, finished yesterday: counted)';
 end $$;
 
+-- ── C37. 7-DAY WINDOW BOUNDARIES (owner verification 2026-12-05). The KPI
+--        is `first_at > now() - interval '7 days'` (now() is fixed for the
+--        transaction, so "exactly" is exact). The app's admin funnel runs the
+--        SAME cases with a 7-day window (conversion-funnel-campaigns.test.ts,
+--        "7-day window boundaries"); both must count the same accounts:
+--          e7 canonical exactly 7 d ago: out     e8 canonical 7 d + 1 s: out
+--          e9 canonical 7 d - 1 s: in            ea canonical now: in
+--          eb legacy, completed exactly 7 d ago (arrival 1 d ago): out
+--          ec legacy, completed 7 d + 1 s ago (arrival 1 d ago): out
+--          ed legacy, completed 7 d - 1 s ago (arrival 10 d ago): in
+--          ee legacy, completed AT the cutover (2 d ago): out
+--          ef legacy, completed 1 s before the cutover: in
+--          97 canonical exactly 7 d ago, written with a +02 offset: out
+--          98 the same + 1 s: in
+--        The cutover is moved to 2 days ago for this case only (inside the
+--        rolled-back transaction) and put back after.
+do $$
+declare v_saved timestamptz; v_cut timestamptz; v_b timestamptz; v_got text[]; v_ops jsonb; v_ref int;
+begin
+  select cutover_at into v_saved from public.signup_completed_cutover;
+  v_cut := now() - interval '2 days';
+  v_b := now() - interval '7 days';
+  update public.signup_completed_cutover set cutover_at = v_cut;
+  insert into auth.users
+    (instance_id, id, aud, role, email, encrypted_password,
+     email_confirmed_at, created_at, updated_at,
+     raw_app_meta_data, raw_user_meta_data,
+     confirmation_token, recovery_token, email_change,
+     email_change_token_new, email_change_token_current,
+     phone_change, phone_change_token, reauthentication_token,
+     email_change_confirm_status, is_sso_user)
+  select '00000000-0000-0000-0000-000000000000',
+         ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
+         'authenticated', 'authenticated', 'signup-once.' || n || '@local.test', '',
+         now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
+         '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
+    from unnest(array['e7', 'e8', 'e9', 'ea', 'eb', 'ec', 'ed', 'ee', 'ef', '97', '98']) as n;
+  insert into public.profiles (id, email)
+  select ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid, 'signup-once.' || n || '@local.test'
+    from unnest(array['e7', 'e8', 'e9', 'ea', 'eb', 'ec', 'ed', 'ee', 'ef', '97', '98']) as n
+  on conflict (id) do nothing;
+  update public.profiles p set onboarded_at = c.done
+    from (values
+      ('5c0e0000-0000-4000-8000-0000000000e7'::uuid, v_b),
+      ('5c0e0000-0000-4000-8000-0000000000e8'::uuid, v_b - interval '1 second'),
+      ('5c0e0000-0000-4000-8000-0000000000e9'::uuid, v_b + interval '1 second'),
+      ('5c0e0000-0000-4000-8000-0000000000ea'::uuid, now()),
+      ('5c0e0000-0000-4000-8000-0000000000eb'::uuid, v_b),
+      ('5c0e0000-0000-4000-8000-0000000000ec'::uuid, v_b - interval '1 second'),
+      ('5c0e0000-0000-4000-8000-0000000000ed'::uuid, v_b + interval '1 second'),
+      ('5c0e0000-0000-4000-8000-0000000000ee'::uuid, v_cut),
+      ('5c0e0000-0000-4000-8000-0000000000ef'::uuid, v_cut - interval '1 second'),
+      ('5c0e0000-0000-4000-8000-000000000097'::uuid, v_b),
+      ('5c0e0000-0000-4000-8000-000000000098'::uuid, v_b + interval '1 second')
+    ) as c(id, done)
+   where p.id = c.id;
+  set local session_replication_role = replica;
+  insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata, created_at)
+  values
+    ('5c0e0000-0000-4000-8000-0000000000e7', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, v_b),
+    ('5c0e0000-0000-4000-8000-0000000000e8', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, v_b - interval '1 second'),
+    ('5c0e0000-0000-4000-8000-0000000000e9', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, v_b + interval '1 second'),
+    ('5c0e0000-0000-4000-8000-0000000000ea', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now()),
+    ('5c0e0000-0000-4000-8000-0000000000eb', 'legacy-c37-eb', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '1 day'),
+    ('5c0e0000-0000-4000-8000-0000000000ec', 'legacy-c37-ec', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '1 day'),
+    ('5c0e0000-0000-4000-8000-0000000000ed', 'legacy-c37-ed', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '10 days'),
+    ('5c0e0000-0000-4000-8000-0000000000ee', 'legacy-c37-ee', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '3 days'),
+    ('5c0e0000-0000-4000-8000-0000000000ef', 'legacy-c37-ef', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '3 days'),
+    ('5c0e0000-0000-4000-8000-000000000097', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb,
+       ((v_b at time zone 'Etc/GMT-2')::text || '+02')::timestamptz),
+    ('5c0e0000-0000-4000-8000-000000000098', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb,
+       (((v_b + interval '1 second') at time zone 'Etc/GMT-2')::text || '+02')::timestamptz);
+  set local session_replication_role = origin;
+  if (select created_at from public.pilot_events
+       where profile_id = '5c0e0000-0000-4000-8000-000000000097' and event_name = 'signup_completed') <> v_b then
+    raise exception 'FAIL C37: the +02 instant is not the UTC instant 7 days ago';
+  end if;
+  select array_agg(right(f.profile_id::text, 2) order by right(f.profile_id::text, 2)) into v_got
+    from pg_temp.first_counted() f
+   where right(f.profile_id::text, 2) in ('e7', 'e8', 'e9', 'ea', 'eb', 'ec', 'ed', 'ee', 'ef', '97', '98')
+     and f.profile_id::text like '5c0e0000-0000-4000-8000-0000000000%'
+     and f.first_at > now() - interval '7 days';
+  if v_got is distinct from array['98', 'e9', 'ea', 'ed', 'ef'] then
+    raise exception 'FAIL C37: counted in 7 days % (want {98,e9,ea,ed,ef})', v_got;
+  end if;
+  if to_regclass('public.team_demand_offers') is not null then
+    v_ops := public.ops_product_metrics_v1();
+    select count(*) into v_ref from pg_temp.first_counted() f where f.first_at > now() - interval '7 days';
+    if (v_ops ->> 'signup_completed_7d')::int <> v_ref then
+      raise exception 'FAIL C37: ops signup_completed_7d % <> accounts %', v_ops ->> 'signup_completed_7d', v_ref;
+    end if;
+  end if;
+  update public.signup_completed_cutover set cutover_at = v_saved;
+  raise notice 'PASS C37 7-day boundaries: exactly 7 d and 7 d + 1 s out, 7 d - 1 s and now in, the cutover strict, a +02 instant read as UTC';
+end $$;
+
 -- ── C19. Apply order (Codex P2 #1): the precondition is in the file ───
 --   (the refusal itself is exercised on a scratch database without PR
 --   #4003's trigger; here: the trigger this migration requires exists).

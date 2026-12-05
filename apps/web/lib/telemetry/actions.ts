@@ -13,6 +13,7 @@ import {
 import { boundCampaignRecord, firstTouchFromUserMetadata } from "./first-touch-user-metadata";
 import {
   SIGNUP_COMPLETED_DROPPED_KEYS,
+  redactRouteTokens,
   signupRouteTemplate,
   templatePathAttribution,
 } from "./signup-completed-canonical";
@@ -144,9 +145,10 @@ const ALLOWED_METADATA_KEYS = new Set<string>([
   "utm_medium",
   "utm_campaign",
   "utm_content",
-  "utm_term",
+  // No "utm_term": it can carry the visitor's own typed search query, so it
+  // is dropped from EVERY event (owner verification 2026-12-05).
   "referrer_host", // referrer HOST only, never the full URL
-  "landing_path", // first landing path (no query string)
+  "landing_path", // first landing path's route template (no query, no token)
   "mode", // canonical landing presentation: 'live' | 'focus'
   // ── Mid-funnel marketplace events (W14 Pilot Analytics slice v1).
   "candidate_count", // number — how many candidates a match preview produced
@@ -197,7 +199,6 @@ const CAMPAIGN_METADATA_KEYS: readonly string[] = [
   "utm_medium",
   "utm_campaign",
   "utm_content",
-  "utm_term",
   "referrer_host",
   "landing_path",
 ];
@@ -225,7 +226,9 @@ export async function recordTelemetryEvent(
   input: TelemetryEventInput,
 ): Promise<RecordPilotEventResult> {
   const sessionId = (input.sessionId ?? "").trim().slice(0, 64);
-  const route = (input.route ?? "").trim().slice(0, 240);
+  // Any event's route: an invitation / auth token, a query string or a
+  // fragment never reaches the row (owner verification 2026-12-05).
+  const route = redactRouteTokens((input.route ?? "").trim()).slice(0, 240);
   const locale = (input.locale ?? "lt").trim().slice(0, 16);
   const eventName = (input.eventName ?? "").trim().slice(0, 64);
   const taskName = input.taskName ? String(input.taskName).slice(0, 64) : null;
@@ -483,6 +486,9 @@ function sanitizeMetadata(
       continue;
     }
   }
+  // A path-like attribution key (landing_path) is stored as its route
+  // template on EVERY event, never a token (owner verification 2026-12-05).
+  Object.assign(out, templatePathAttribution(out));
   for (const [k, v] of Object.entries(stamp)) out[k] = v;
   let serialized: string;
   try {

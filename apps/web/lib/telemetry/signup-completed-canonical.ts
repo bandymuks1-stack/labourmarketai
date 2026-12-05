@@ -28,11 +28,13 @@
  * Codex P1: the old insert policy let a client choose its session id), a row
  * without an account.
  *
- * The SQL reader (`ops_product_metrics_v1.signup_completed_7d`) holds the
- * same definition; its 7-day bucket is the COMPLETION for every account (a
- * legacy row counts at the account's `onboarded_at`, Codex P3 2026-12-05),
- * while a reader of one window's rows (the admin funnel) sees a legacy row
- * at its own time. PURE: no IO, so the rule is pinned by unit tests.
+ * WHEN (Codex P3 2026-12-05): an account counts at its COMPLETION. The
+ * canonical row is dated at `onboarded_at`; a legacy-only account is dated at
+ * its `onboarded_at`, never at the arrival row's own time. The SQL reader
+ * (`ops_product_metrics_v1.signup_completed_7d`) and the admin funnel
+ * (a reader given `window` and `completedAt`) bucket the same way: inside
+ * the window when `start < t <= end` (the SQL `> now() - interval`), UTC
+ * instants. PURE: no IO, so the rule is pinned by unit tests.
  */
 import { FUNNEL_EVENTS } from "./funnel-events";
 
@@ -80,7 +82,31 @@ export type SignupCompletedReadContext = {
    *  their legacy rows may count (Codex P2). Absent = no cutover known (the
    *  reading before the migration): every onboarded account's legacy row. */
   legacyEligible?: ReadonlySet<string>;
+  /** The reader's window (ISO instants): a completion counts in it when
+   *  `start < t <= end`, the SQL KPI's `> now() - interval`. Absent: every
+   *  row passed is inside (the reading before 2026-12-05). */
+  window?: { readonly start: string; readonly end: string };
+  /** `profiles.onboarded_at` per account. With `window`, a LEGACY-only
+   *  account counts in the window only when its completion is inside it
+   *  (Codex P3, 2026-12-05): an arrival row inside the window of a completion
+   *  before it counts nothing; the credited row may lie before the window. */
+  completedAt?: ReadonlyMap<string, string>;
 };
+
+/** Pure: is the instant `at` inside the window, `start < at <= end` (the
+ *  SQL `> now() - interval '7 days'`)? Any offset is read as its UTC
+ *  instant; an unreadable instant is never inside. */
+export function isInSignupWindow(
+  at: string | null | undefined,
+  window: { readonly start: string; readonly end: string },
+): boolean {
+  if (!at) return false;
+  const t = Date.parse(at);
+  const start = Date.parse(window.start);
+  const end = Date.parse(window.end);
+  if (!Number.isFinite(t) || !Number.isFinite(start) || !Number.isFinite(end)) return false;
+  return t > start && t <= end;
+}
 
 export const EMPTY_SIGNUP_CONTEXT: SignupCompletedReadContext = {
   countedBefore: new Set<string>(),
@@ -157,7 +183,10 @@ export function accountsWithCanonicalSignupRow(rows: readonly SignupCompletedRow
  * The rows that count, out of rows already filtered to one population and
  * one window: per account, its canonical row when it has one (here or in
  * `ctx.canonical`), else its earliest countable legacy row; nothing for an
- * account counted before the window.
+ * account counted before the window. With `ctx.window`, a canonical row
+ * counts only when it is inside the window, and a legacy-only account only
+ * when its completion (`ctx.completedAt`) is: the date that decides is the
+ * completion, the legacy row only carries the campaign.
  */
 export function canonicalSignupCompletedRows<T extends SignupCompletedRowLike>(
   rows: readonly T[],
@@ -170,6 +199,10 @@ export function canonicalSignupCompletedRows<T extends SignupCompletedRowLike>(
     const account = r.profile_id as string;
     if (ctx.synthetic?.has(account)) continue;
     if (ctx.countedBefore.has(account)) continue;
+    if (ctx.window) {
+      const when = signupCompletedRowKind(r.session_id) === "canonical" ? r.created_at : ctx.completedAt?.get(account);
+      if (!isInSignupWindow(when, ctx.window)) continue;
+    }
     const held = first.get(account);
     if (!held || isEarlier(r, held)) first.set(account, r);
   }
@@ -214,6 +247,18 @@ export function signupRouteTemplate(route: string | null | undefined): string {
     prev = seg;
   }
   return `/${out.join("/")}`.slice(0, 240);
+}
+
+/**
+ * Pure: the stored route of ANY event (owner verification 2026-12-05). A
+ * route that could carry a secret (an absolute URL, a query string or
+ * fragment, an /invite/ or /auth/ segment) is reduced to its
+ * {@link signupRouteTemplate}; every other route is kept exactly as given,
+ * so ordinary routes and their readers are unchanged.
+ */
+export function redactRouteTokens(route: string): string {
+  if (!/[?#]|(^|\/)(invite|auth)(\/|$)|^[A-Za-z][A-Za-z0-9+.-]*:\/\/|^\/\//.test(route)) return route;
+  return signupRouteTemplate(route);
 }
 
 /** Attribution keys that hold a PATH (Codex P2): stored as their template
