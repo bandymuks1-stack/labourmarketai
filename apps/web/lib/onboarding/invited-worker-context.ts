@@ -303,6 +303,7 @@ export function signInMayAccept(
   accountCreatedAt: string | null | undefined,
 ): boolean {
   if (invited.inviteToken !== null || !invited.addressedInvitationId) return false;
+  if (invited.lapsedLinkToken) return false;
   if (invited.invitationType !== "join_platform") return false;
   if (!invited.externalSourceSlug) return false;
   const invitedAt = Date.parse(invited.invitationCreatedAt ?? "");
@@ -345,6 +346,11 @@ export async function acceptInvitedInvitation(
           invitationId: invited.addressedInvitationId as string,
           locale: opts.locale,
           noticeSurface: opts.surface === "onboarding" ? "onboarding" : "network",
+          // A SIGN-IN ACCEPTS A LIVE ROW ONLY (review round 20): the app's
+          // date check above can be overtaken by the clock before the call,
+          // so the database is asked to refuse a revival itself
+          // (accept_invitation_by_id_v2 p_allow_revival = false).
+          liveOnly: opts.surface === "login",
         });
     if (res.status !== "ok") {
       result = { kind: "failed", reason: reasonCode(res.status) };

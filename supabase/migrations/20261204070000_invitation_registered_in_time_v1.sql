@@ -127,7 +127,19 @@
 --     such an item (pickAddressedJoinPlatform); the person still sees it.
 --   * list_my_referral_context_v1(...): the 20261201090000 body with the same
 --     widening in its 'pending' branch only.
---   * accept_invitation_by_id_v2(uuid): the production body plus one branch:
+--   * accept_invitation_by_id_v2(uuid) -> accept_invitation_by_id_v2(uuid,
+--     p_allow_revival boolean default true) (review round 20): the SAME door
+--     with one parameter. The one-argument call keeps its meaning (every
+--     existing caller); p_allow_revival = false asks for a LIVE row only - the
+--     sign-in retry passes it, so a row that lapses between the app's date
+--     check and the call is never revived there: the revival step is not
+--     run, and the shared core refuses the lapsed row under its own row lock
+--     ('expired'). A new argument list cannot be CREATE OR REPLACEd, so the
+--     one-argument function is dropped (after its md5 guard and a dependency
+--     guard) and re-created with the parameter, its production grants
+--     restored exactly (EXECUTE: owner and authenticated only). The rollback
+--     drops the two-argument door and restores the one-argument body.
+--     The production body plus one branch:
 --     for a registered-in-time row it locks the row (FOR UPDATE), answers
 --     already_accepted for a recorded acceptance, RE-CHECKS the rule and the
 --     date under the lock, and only then makes the SAME three writes
@@ -200,10 +212,12 @@
 --     callers as before (inviter, admin, organization authority).
 --
 --   * invitation_same_source_accepted_v1(uuid) (new, read-only, review round
---     11): the `same_source_accepted` answer for ONE invitation addressed to
---     the caller, or for an addressless partner join_platform link (review
---     round 18: the token door applies the same-partner rule to it too); the
---     list's field calls it (one definition).
+--     11): the `same_source_accepted` answer for ONE partner join_platform
+--     row the caller's session e-mail matches - addressed to it, or with no
+--     address (review round 18) - by the SAME helper the token door applies
+--     its same-partner rule with (invitation_session_email_matches_v1; review
+--     round 20: the read and the acceptance agree on whom the rule covers);
+--     the list's field calls it (one definition).
 --
 -- INDEXES (additive, review round 17): the inbox and the onboarding
 -- suggestions now read expired rows too, so the pending-only address index
@@ -220,7 +234,9 @@
 -- on the new decline door by id (decline_invitation_by_id_v1); anon/public
 -- none. The trigger function and the two revival steps are not callable by
 -- anon/authenticated. The six
--- re-created functions keep exactly their production grants.
+-- re-created functions keep exactly their production grants (the by-id door,
+-- re-created with its new parameter, gets exactly the one-argument door's
+-- production ACL: owner and authenticated).
 --
 -- ROLLBACK: supabase/rollbacks/20261204070000_invitation_registered_in_time_v1.down.sql
 
@@ -388,10 +404,13 @@ grant execute on function public.invitation_registered_in_time_v1(uuid) to authe
 -- one definition behind list_invitations_for_me_v1 `same_source_accepted`,
 -- and asked for ONE id by the invitation page (a row past the list's 50-row
 -- cap is never assumed unanswered). Read-only; false unless the invitation
--- is a partner row addressed to the caller's verified session e-mail, OR a
--- partner join_platform row with NO address (review round 18): the token
--- door (accept_invitation_v2) applies the same-partner rule to an addressless
--- partner link too, so its page must say so instead of offering Accept.
+-- is a partner join_platform row the caller's session e-mail matches -
+-- addressed to it, or with NO address (review round 18) - by
+-- invitation_session_email_matches_v1, the SAME helper and the SAME rule the
+-- token door (accept_invitation_v2) applies the same-partner answer with
+-- (review round 20: a verified-only read let a matching, not yet verified
+-- session be offered Accept the token door then refused). The by-id door
+-- answers an unverified session 'email_unverified' before any of this.
 create or replace function public.invitation_same_source_accepted_v1(p_invitation_id uuid)
 returns boolean
 language sql
@@ -404,11 +423,9 @@ as $$
       from public.invitations i
      where i.id = p_invitation_id
        and i.external_source_slug is not null
+       and i.invitation_type = 'join_platform'
        and auth.uid() is not null
-       and ((lower(i.invited_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
-             and public.session_email_verified_v1())
-            or (nullif(trim(coalesce(i.invited_email, '')), '') is null
-                and i.invitation_type = 'join_platform'))
+       and public.invitation_session_email_matches_v1(i.invited_email)
        and exists (
              select 1
                from public.invitation_acceptances a
@@ -702,7 +719,23 @@ end $function$;
 
 revoke all on function public.accept_invitation_revival_v1(uuid) from public, anon, authenticated;
 
-create or replace function public.accept_invitation_by_id_v2(p_invitation_id uuid)
+-- THE BY-ID DOOR GAINS p_allow_revival (review round 20; see the header). Its
+-- one-argument body was md5-guarded above; nothing may depend on it.
+do $$
+begin
+  if (select count(*) from pg_depend d
+        join pg_proc p on p.oid = d.refobjid
+       where p.oid = 'public.accept_invitation_by_id_v2(uuid)'::regprocedure
+         and d.deptype = 'n') > 0 then
+    raise exception 'accept_invitation_by_id_v2(uuid) has dependants; refusing to drop';
+  end if;
+end $$;
+
+drop function if exists public.accept_invitation_by_id_v2(uuid);
+
+create or replace function public.accept_invitation_by_id_v2(
+  p_invitation_id uuid,
+  p_allow_revival boolean default true)
  returns jsonb
  language plpgsql
  security definer
@@ -772,9 +805,14 @@ begin
   -- verified addressee registered for in time is accepted by the shared
   -- revival step (the same one the token door uses). Null: not that case,
   -- the shared core answers, unchanged.
-  v_revived := public.accept_invitation_revival_v1(p_invitation_id);
-  if v_revived is not null then
-    return v_revived;
+  -- LIVE ONLY (p_allow_revival = false; review round 20): the revival step
+  -- is not run. The shared core locks the row and refuses it when it has
+  -- lapsed by now ('expired'), however recently the caller saw it live.
+  if coalesce(p_allow_revival, true) then
+    v_revived := public.accept_invitation_revival_v1(p_invitation_id);
+    if v_revived is not null then
+      return v_revived;
+    end if;
   end if;
   return public.accept_invitation_apply_v2(p_invitation_id, uid);
 end $function$;
@@ -819,9 +857,10 @@ begin
   -- addressed to this session, OR one with no address at all (a partner link
   -- anyone may open). Only an ADDRESSED row opened by somebody else is left
   -- to the core's own answer (email_mismatch), as before.
+  -- The SAME helper as the read (invitation_same_source_accepted_v1; review
+  -- round 20): an addressless row, or an address the session e-mail matches.
   v_addressee := coalesce(v_type = 'join_platform' and v_slug is not null
-     and (nullif(trim(coalesce(v_invited, '')), '') is null
-          or v_invited = lower(coalesce(auth.jwt() ->> 'email', ''))), false);
+     and public.invitation_session_email_matches_v1(v_invited), false);
   if v_addressee then
     perform pg_advisory_xact_lock(
       hashtextextended('invitation_partner_accept:' || uid::text || ':' || v_slug, 0));
@@ -1129,8 +1168,10 @@ begin
     else 'not_found' end);
 end $function$;
 
-revoke all on function public.accept_invitation_by_id_v2(uuid) from public, anon;
-grant execute on function public.accept_invitation_by_id_v2(uuid) to authenticated;
+-- The re-created door: exactly the one-argument door's production ACL
+-- (owner and authenticated), whatever default privileges granted at create.
+revoke all on function public.accept_invitation_by_id_v2(uuid, boolean) from public, anon, service_role;
+grant execute on function public.accept_invitation_by_id_v2(uuid, boolean) to authenticated;
 revoke all on function public.accept_invitation_v2(text) from public, anon;
 grant execute on function public.accept_invitation_v2(text) to authenticated;
 revoke all on function public.revoke_invitation_v1(uuid) from public, anon;

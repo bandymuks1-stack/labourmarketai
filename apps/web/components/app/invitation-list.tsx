@@ -302,7 +302,8 @@ export function IncomingInvitationList({
         {items.map((row) => (
           <li
             key={row.id}
-            className="flex flex-col gap-1.5 rounded-md border border-brand-blue/40 bg-brand-blue/5 px-3 py-2"
+            id={`incoming-invitation-${row.id}`}
+            className="flex scroll-mt-20 flex-col gap-1.5 rounded-md border border-brand-blue/40 bg-brand-blue/5 px-3 py-2"
             data-testid={`incoming-invitation-${row.id}`}
           >
             <div className="flex flex-wrap items-center gap-2 text-sm">

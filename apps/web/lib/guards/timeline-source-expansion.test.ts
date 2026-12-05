@@ -97,7 +97,7 @@ describe("source integrity — real records, real links, honest degradation", ()
       "/dashboard/network",
     );
     expect(projectIncomingInvitationItem(incomingInvitation).href).toBe(
-      "/dashboard/network",
+      `/dashboard/network?view=pending-invitations#incoming-invitation-${incomingInvitation.id}`,
     );
   });
 
@@ -349,6 +349,22 @@ describe("invitation status/date semantics", () => {
       acceptUntil: null,
     });
     expect(noWindow.startDate).toBe("2026-07-22");
+  });
+
+  it("a revived referral's calendar entry opens its own row on the incoming list (review round 20)", () => {
+    const revived = projectIncomingInvitationItem({
+      ...incomingInvitation,
+      expiresAt: "2026-07-01T09:00:00Z",
+      acceptUntil: "2026-09-29T09:00:00Z",
+    });
+    expect(revived.href).toBe(
+      `/dashboard/network?view=pending-invitations#incoming-invitation-${incomingInvitation.id}`,
+    );
+    const list = readFileSync(
+      join(ROOT, "components", "app", "invitation-list.tsx"),
+      "utf8",
+    );
+    expect(list).toContain("id={`incoming-invitation-${row.id}`}");
   });
 });
 

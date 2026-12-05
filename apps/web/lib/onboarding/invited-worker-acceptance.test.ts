@@ -151,7 +151,7 @@ describe("onboarding finish — no token (mail opened elsewhere, plain signup)",
     expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: "inv-1", invitationType: "join_platform" });
     const r = await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" });
     expect(r.kind).toBe("accepted");
-    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "inv-1", noticeSurface: "onboarding" }));
+    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "inv-1", noticeSurface: "onboarding", liveOnly: false }));
   });
 
   it("an unproven mailbox finds nothing and accepts nothing (the verified-email boundary is unchanged)", async () => {
@@ -189,6 +189,17 @@ describe("retry at the next sign-in (onboarded person) — review M1", () => {
     const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT_AFTER);
     expect(r.kind).toBe("accepted");
     expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "inv-9", noticeSurface: "network" }));
+    // A LIVE row only (review round 20): the database refuses a revival itself.
+    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ liveOnly: true }));
+  });
+
+  it("a row that lapses between the app's date check and the call is not accepted at sign-in (review round 20)", async () => {
+    // Live when the app read it; the database (live-only door) finds it lapsed.
+    mine([{ id: "inv-9", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: INVITED_AT, expiresAt: "2099-01-01T00:00:00Z" }]);
+    acceptById.mockResolvedValue({ status: "ok", outcome: "expired" });
+    const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT_AFTER);
+    expect(r).toEqual({ kind: "failed", reason: "expired" });
+    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "inv-9", liveOnly: true }));
   });
 
   it("a person-to-person join_platform invite (no partner source) is NOT accepted at sign-in", async () => {

@@ -160,6 +160,10 @@ begin
   return jsonb_build_object('items', v_items, 'next', v_next);
 end $$;
 
+-- The forward migration re-created the by-id door with p_allow_revival
+-- (review round 20): drop that one, then restore the one-argument door.
+drop function if exists public.accept_invitation_by_id_v2(uuid, boolean);
+
 create or replace function public.accept_invitation_by_id_v2(p_invitation_id uuid)
  returns jsonb
  language plpgsql
@@ -303,7 +307,7 @@ begin
     'invitation_type', v_row.invitation_type);
 end $function$;
 
-revoke all on function public.accept_invitation_by_id_v2(uuid) from public, anon;
+revoke all on function public.accept_invitation_by_id_v2(uuid) from public, anon, service_role;
 grant execute on function public.accept_invitation_by_id_v2(uuid) to authenticated;
 revoke all on function public.list_invitations_for_me_v1() from public, anon;
 grant execute on function public.list_invitations_for_me_v1() to authenticated;

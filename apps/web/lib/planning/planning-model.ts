@@ -1173,10 +1173,19 @@ export function projectIncomingInvitationItem(
     endDate: null,
     status: "pending",
     statusKey: statusKeyForSource("invitation", "pending"),
-    href: hrefForSource("invitation", row.id),
+    // The invitation's OWN row (review round 20): the incoming list, anchored
+    // on the row (`incoming-invitation-<id>` in IncomingInvitationList) where
+    // it is accepted or declined - a revived referral included.
+    href: incomingInvitationHref(row.id),
     roleContext: "incoming",
     ...meta,
   };
+}
+
+/** One incoming invitation's row on the incoming list (its anchor id is
+ *  `incoming-invitation-<id>`, IncomingInvitationList). */
+export function incomingInvitationHref(invitationId: string): string {
+  return `/dashboard/network?view=pending-invitations#incoming-invitation-${encodeURIComponent(invitationId)}`;
 }
 
 /**

@@ -305,7 +305,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(MIGRATION).toMatch(/revoke all on function public\.invitation_registered_in_time_v1\(uuid\) from public, anon;/);
     expect(MIGRATION).not.toMatch(/grant[^;]*\bto\s+(anon|public)\b/i);
     for (const fn of [
-      "accept_invitation_by_id_v2(uuid)",
+      "accept_invitation_by_id_v2(uuid, boolean)",
       "list_invitations_for_me_v1()",
       "list_my_referral_context_v1(uuid, timestamptz, uuid, integer)",
     ]) {
@@ -338,7 +338,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(MIGRATION).toMatch(/revoke all on function public\.accept_invitation_revival_v1\(uuid\) from public, anon, authenticated;/);
     expect(MIGRATION).not.toMatch(/grant execute on function public\.accept_invitation_revival_v1/);
     // The e-mail boundary checks stay ahead of the revival in the by-id door.
-    expect(accept).toMatch(/v_revived := public\.accept_invitation_revival_v1\(p_invitation_id\);\s+if v_revived is not null then\s+return v_revived;\s+end if;/);
+    expect(accept).toMatch(/if coalesce\(p_allow_revival, true\) then\s+v_revived := public\.accept_invitation_revival_v1\(p_invitation_id\);\s+if v_revived is not null then\s+return v_revived;\s+end if;\s+end if;/);
     expect(accept.indexOf("'email_unverified'")).toBeLessThan(accept.indexOf("accept_invitation_revival_v1"));
     expect(accept.indexOf("'not_found'")).toBeLessThan(accept.indexOf("accept_invitation_revival_v1"));
     expect(accept).toMatch(/return public\.accept_invitation_apply_v2\(p_invitation_id, uid\);/);
@@ -377,7 +377,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(tokenDoor).toMatch(
       /perform pg_advisory_xact_lock\(\s+hashtextextended\('invitation_partner_accept:' \|\| uid::text \|\| ':' \|\| v_slug, 0\)\);/,
     );
-    expect(tokenDoor).toMatch(/or v_invited = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\)\), false\);\s+if v_addressee then/);
+    expect(tokenDoor).toMatch(/and public\.invitation_session_email_matches_v1\(v_invited\), false\);\s+if v_addressee then/);
     expect(tokenDoor.indexOf("pg_advisory_xact_lock")).toBeLessThan(
       tokenDoor.indexOf("return public.accept_invitation_apply_v2(v_id, uid);"),
     );
@@ -744,8 +744,8 @@ describe("a live referral answered by the same partner on the invite page (revie
       MIGRATION.indexOf("create or replace function public.invitation_same_source_accepted_v1"),
       MIGRATION.indexOf("grant execute on function public.invitation_same_source_accepted_v1"),
     );
-    expect(fn).toMatch(/lower\(i\.invited_email\) = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\)/);
-    expect(fn).toMatch(/and public\.session_email_verified_v1\(\)/);
+    // The token door's own e-mail rule (review round 20).
+    expect(fn).toMatch(/and public\.invitation_session_email_matches_v1\(i\.invited_email\)/);
     expect(fn).toMatch(/where a\.profile_id = auth\.uid\(\)\s+and a\.decision = 'accepted'\s+and s\.id <> i\.id/);
     expect(MIGRATION).toMatch(/revoke all on function public\.invitation_same_source_accepted_v1\(uuid\) from public, anon;/);
     expect(ROLLBACK).toContain("drop function if exists public.invitation_same_source_accepted_v1(uuid);");
@@ -765,14 +765,11 @@ describe("a live referral answered by the same partner on the invite page (revie
       MIGRATION.indexOf("create or replace function public.accept_invitation_v2"),
       MIGRATION.indexOf("-- WITHDRAWING A MISTAKEN REFERRAL"),
     );
-    expect(door).toMatch(/v_type = 'join_platform' and v_slug is not null\s+and \(nullif\(trim\(coalesce\(v_invited, ''\)\), ''\) is null/);
-    expect(fn).toMatch(
-      /or \(nullif\(trim\(coalesce\(i\.invited_email, ''\)\), ''\) is null\s+and i\.invitation_type = 'join_platform'\)\)/,
-    );
-    // The addressed branch keeps the verified-address requirement.
-    expect(fn).toMatch(
-      /\(\(lower\(i\.invited_email\) = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\)\s+and public\.session_email_verified_v1\(\)\)/,
-    );
+    // ONE helper for both (review round 20): invitation_session_email_matches_v1
+    // is true for an addressless row and for the address the session carries.
+    expect(door).toMatch(/v_type = 'join_platform' and v_slug is not null\s+and public\.invitation_session_email_matches_v1\(v_invited\)/);
+    expect(fn).toMatch(/and i\.invitation_type = 'join_platform'/);
+    expect(fn).toMatch(/and public\.invitation_session_email_matches_v1\(i\.invited_email\)/);
     expect(fn).toMatch(/and auth\.uid\(\) is not null/);
   });
 
@@ -967,8 +964,10 @@ describe("review round 16", () => {
 
   it("the token door applies the partner rule to an ADDRESSLESS partner link too", () => {
     const door = fn("accept_invitation_v2");
+    // The SAME helper as the read invitation_same_source_accepted_v1 (review
+    // round 20): an addressless row, or an address the session matches.
     expect(door).toMatch(
-      /v_addressee := coalesce\(v_type = 'join_platform' and v_slug is not null\s+and \(nullif\(trim\(coalesce\(v_invited, ''\)\), ''\) is null\s+or v_invited = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\)\), false\);/,
+      /v_addressee := coalesce\(v_type = 'join_platform' and v_slug is not null\s+and public\.invitation_session_email_matches_v1\(v_invited\), false\);/,
     );
     // The lock and the sibling answer still hang on the same flag.
     expect(door).toMatch(/if v_addressee then\s+perform pg_advisory_xact_lock\(/);
@@ -1122,5 +1121,64 @@ describe("review round 19", () => {
   it("the rollback drops the door and the shared step", () => {
     expect(ROLLBACK).toMatch(/drop function if exists public\.decline_invitation_by_id_v1\(uuid\);/);
     expect(ROLLBACK).toMatch(/drop function if exists public\.decline_invitation_revival_v1\(uuid\);/);
+  });
+});
+
+describe("review round 20", () => {
+  const fnOf = (name: string) => {
+    const start = MIGRATION.indexOf(`create or replace function public.${name}(`);
+    expect(start, name).toBeGreaterThanOrEqual(0);
+    return MIGRATION.slice(start, MIGRATION.indexOf("$function$;", start) + 11);
+  };
+
+  it("the by-id door takes p_allow_revival (default true); false never runs the revival step", () => {
+    expect(MIGRATION).toMatch(
+      /create or replace function public\.accept_invitation_by_id_v2\(\s+p_invitation_id uuid,\s+p_allow_revival boolean default true\)/,
+    );
+    const door = fnOf("accept_invitation_by_id_v2");
+    // The revival step runs ONLY under the flag; the live core (row lock,
+    // 'expired' for a lapsed row) answers otherwise.
+    const revival = door.indexOf("v_revived := public.accept_invitation_revival_v1(p_invitation_id);");
+    expect(door.lastIndexOf("if coalesce(p_allow_revival, true) then", revival)).toBeGreaterThan(-1);
+    expect(door.match(/accept_invitation_revival_v1/g)).toHaveLength(1);
+    // The one-argument door is dropped only after its md5 guard and a
+    // dependency guard; the new one keeps its production ACL exactly.
+    const guard = MIGRATION.indexOf("md5(p.prosrc) = any (r.ok)");
+    const dep = MIGRATION.indexOf("'public.accept_invitation_by_id_v2(uuid)'::regprocedure");
+    const drop = MIGRATION.indexOf("drop function if exists public.accept_invitation_by_id_v2(uuid);");
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(dep);
+    expect(dep).toBeLessThan(drop);
+    expect(MIGRATION).toContain(
+      "revoke all on function public.accept_invitation_by_id_v2(uuid, boolean) from public, anon, service_role;",
+    );
+    expect(MIGRATION).toContain("grant execute on function public.accept_invitation_by_id_v2(uuid, boolean) to authenticated;");
+    // The rollback drops the two-argument door before restoring the one-argument one.
+    const rbDrop = ROLLBACK.indexOf("drop function if exists public.accept_invitation_by_id_v2(uuid, boolean);");
+    expect(rbDrop).toBeGreaterThan(-1);
+    expect(rbDrop).toBeLessThan(ROLLBACK.indexOf("create or replace function public.accept_invitation_by_id_v2(p_invitation_id uuid)"));
+    expect(ROLLBACK).toContain(
+      "revoke all on function public.accept_invitation_by_id_v2(uuid) from public, anon, service_role;",
+    );
+  });
+
+  it("the sign-in retry asks the database for a live row only; other callers keep the one-argument call", () => {
+    const actions = read("lib/invitations/actions.ts");
+    expect(actions).toMatch(
+      /input\.liveOnly\s+\? \{ p_invitation_id: input\.invitationId, p_allow_revival: false \}\s+: \{ p_invitation_id: input\.invitationId \}/,
+    );
+    const ctx = read("lib/onboarding/invited-worker-context.ts");
+    expect(ctx).toMatch(/liveOnly: opts\.surface === "login",/);
+  });
+
+  it("the duplicate-partner read and the token door use the SAME e-mail rule", () => {
+    const sameRead = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.invitation_same_source_accepted_v1"),
+      MIGRATION.indexOf("revoke all on function public.invitation_same_source_accepted_v1"),
+    );
+    expect(sameRead).toMatch(/and i\.invitation_type = 'join_platform'/);
+    expect(sameRead).toMatch(/and public\.invitation_session_email_matches_v1\(i\.invited_email\)/);
+    expect(sameRead).not.toMatch(/session_email_verified_v1/);
+    expect(fnOf("accept_invitation_v2")).toMatch(/public\.invitation_session_email_matches_v1\(v_invited\)/);
   });
 });
