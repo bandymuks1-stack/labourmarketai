@@ -1,5 +1,5 @@
--- RED / needs-human-gate. SECURITY DEFINER function redefinition (grants unchanged) whose body
--- revokes company_memberships rows (data DML at call time; zero DML at apply time).
+-- RED / needs-human-gate. SECURITY DEFINER function redefinitions (grants unchanged) whose bodies
+-- revoke company_memberships rows (data DML at call time; zero DML at apply time).
 -- Rollback: supabase/rollbacks/20261205090000_end_org_membership_closes_governance_membership_v1.down.sql
 -- DRAFT: explicit owner approval required before production apply.
 --
@@ -20,60 +20,114 @@
 -- TRUE and the person keeps reading the organization's journal, evidence, timesheets, people,
 -- documents and projects.
 --
--- Change (one function, same signature, same grants, same outcomes):
---   1. For an owner / manager / external_manager engagement, the call takes its locks in the
---      order the membership commands take theirs (the person's live membership row, then the
---      organization row, then the person's governance engagements), so it cannot deadlock
---      with membership_revoke_v1 / _leave_v1 / _change_role_v1 and cannot race a second end
---      of the same person's other governance engagement. The engagement's status is re-read
---      under those locks.
---   2. When that end leaves the person NO other active or paused governance engagement in the
---      organization, the person's live governance membership (owner / admin / manager /
---      external_manager, status invited or active) is revoked in the same subtransaction:
---      status 'revoked', revoked_at now(); never a DELETE. One audit row per revoked
---      membership ('membership_revoke', source 'end_org_membership'), the same shape
---      membership_revoke_v1 writes. If the person holds another live governance engagement,
---      nothing is revoked (they still govern through it).
---   3. If that membership is the organization's last active owner membership the call answers
---      'last_owner' and writes nothing (pre-check, plus the protect_last_owner trigger caught
---      inside the subtransaction for a concurrent last-owner race).
---   4. An already-ended governance engagement whose membership survived (a removal made before
---      this fix) is healed by repeating the same call: 'already_ended', and the surviving
---      governance membership is revoked with its audit row.
---   The response gains one additive key, `governance_memberships_revoked` (integer).
+-- ONE ORGANIZATION GOVERNANCE LOCK. Every function that grants, ends or changes an
+-- organization's governance (owner / admin / manager / external_manager) takes the same
+-- transaction-level advisory lock FIRST:
+--     pg_advisory_xact_lock(hashtextextended('org_governance:' || <organization id>, 0))
+-- and re-reads the rows it decides on, and the caller's authority, AFTER it holds that lock
+-- (the repository's per-key advisory-lock convention, e.g. 'email_send_v1:org:'). A caller
+-- with no authority is refused before the lock (so a stranger cannot queue on it) and the
+-- same authority test runs again under it. Row locks follow in one order: the membership
+-- row, the organization row, the person's governance engagements. Functions:
+--   end_org_membership_v1, grant_org_manager, membership_accept_v1, membership_revoke_v1,
+--   membership_leave_v1, membership_change_role_v1, and the protect_last_owner trigger
+--   (before it counts the remaining owner memberships).
+--
+-- Changes (same signatures, same grants, same outcome vocabularies):
+--   1. end_org_membership_v1, for an owner / manager / external_manager engagement that is
+--      still live: when the end leaves the person NO other active or paused governance
+--      engagement in the organization, the person's live governance membership (owner /
+--      admin / manager / external_manager, status invited or active) is revoked in the same
+--      subtransaction: status 'revoked', revoked_at now(); never a DELETE. One audit row per
+--      revoked membership ('membership_revoke', source 'end_org_membership'), the shape
+--      membership_revoke_v1 writes. The response gains one additive key,
+--      `governance_memberships_revoked` (integer).
+--   2. Repeating the call on an engagement that is ALREADY ended ('already_ended') heals a
+--      membership a removal made before this fix left behind, and only that one: no live
+--      governance engagement remains; the membership's role is the one the ended engagement
+--      carried (owner -> owner; manager -> manager or admin; external_manager ->
+--      external_manager); and the membership was not created, accepted or changed after the
+--      engagement ended (its latest 'end_org_membership' audit row; without one, the start of
+--      its ended_at day). An external_manager membership left by a demotion, a membership
+--      granted again later, or one whose role changed since, is never revoked by a repeat.
+--   3. The last active owner membership of an organization is never revoked: 'last_owner',
+--      nothing written (pre-check under the lock, plus the protect_last_owner trigger, which
+--      now counts under the same lock, caught inside the subtransaction).
+--   4. grant_org_manager re-checks, under the lock, that the caller still owns the
+--      organization and that the person's governance membership is still active, so a
+--      concurrent removal can never be followed by a fresh manager engagement.
+--   5. membership_revoke_v1 / _leave_v1 / _change_role_v1 re-read the membership row
+--      (FOR UPDATE) and the caller's role under the lock.
+--   6. membership_accept_v1 answers 'accepted' and writes its audit row only when its UPDATE
+--      changed the row; a concurrent revocation / cancellation / decline answers
+--      'not_invited' (the existing no-oracle answer for a revoked row), a concurrent accept
+--      'already_active'.
 --
 -- Kept, by decision 0025 (one person, one continuous professional history):
 --   the engagement row (status-only end, as before), the person's own journal, evidence,
 --   confirmations and memberships history. A 'member' membership is not governance and is not
 --   touched. Employment engagements are not touched.
 --
--- The other direction is already closed and is not changed here: revoking / leaving /
--- demoting a governance membership ends the governance engagements (membership_close_governance_v1,
--- membership_demote_governance_v1). No other database function ends an owner / manager /
--- external_manager engagement (production catalogue, 2026-12-05): end_roster_link_v1 ends only
--- 'employee', end_worker_project_assignment and booking_hire_close_relationship_v1 end only the
--- placement / hire engagement, and the lifecycle / onboarding / offboarding functions change
+-- No other database function ends an owner / manager / external_manager engagement
+-- (production catalogue, 2026-12-05): end_roster_link_v1 ends only 'employee',
+-- end_worker_project_assignment and booking_hire_close_relationship_v1 end only the placement /
+-- hire engagement, and the lifecycle / onboarding / offboarding functions change
 -- lifecycle_stage, not status. apps/web/lib/guards/end-org-membership-closes-governance.test.ts
 -- pins that list.
 --
 -- No table, column, policy, grant or row change at apply time.
+--
+-- md5 guards: each replaced or relied-on function must be the production revision
+-- (pg_get_functiondef, production 2026-12-05). Where production holds a whitespace-only
+-- variant of the repository text (membership_revoke_v1, membership_leave_v1,
+-- membership_close_governance_v1 were applied without comments), the md5 a clean replay of the
+-- repository produces is accepted too; both are the same reviewed revision.
 
 DO $guard$
 BEGIN
   IF md5(pg_get_functiondef('public.end_org_membership_v1(uuid,text)'::regprocedure)) <> 'b2610f7d932b9c6d2d8fb5dab4aa0243' THEN
     RAISE EXCEPTION 'end_org_membership_v1 definition changed; review required';
   END IF;
-  -- The helper this fix relies on reads both grant rows (20260806180000).
-  IF md5(pg_get_functiondef('public.manages_organization(uuid)'::regprocedure)) <> 'fdb727908aa594d027d27d138d69f234' THEN
-    RAISE EXCEPTION 'manages_organization definition changed; review required';
+  IF md5(pg_get_functiondef('public.grant_org_manager(uuid,uuid,text)'::regprocedure)) <> 'b3111237d4aa9efced30d986e17bd4b4' THEN
+    RAISE EXCEPTION 'grant_org_manager definition changed; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.membership_accept_v1(uuid)'::regprocedure)) <> '55a44ff9a52aaca2edddd0a81f14b64a' THEN
+    RAISE EXCEPTION 'membership_accept_v1 definition changed; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.membership_revoke_v1(uuid)'::regprocedure))
+     NOT IN ('ba8e240435683d2638491b4e0e16b2dd', '67214deb870cef794c283eb1837a50ce') THEN
+    RAISE EXCEPTION 'membership_revoke_v1 definition changed; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.membership_leave_v1(uuid)'::regprocedure))
+     NOT IN ('7ccb66ca6cffe112067a03e2daf79923', '4674340f2011a500c1bc7be62ebb23c2') THEN
+    RAISE EXCEPTION 'membership_leave_v1 definition changed; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.membership_change_role_v1(uuid,text)'::regprocedure)) <> 'f6bf6a78ac5e4bae5ac328c09864cc7d' THEN
+    RAISE EXCEPTION 'membership_change_role_v1 definition changed; review required';
   END IF;
   -- The last-owner trigger raises 'last_owner_membership' (23514), caught below.
   IF md5(pg_get_functiondef('public.company_memberships_protect_last_owner()'::regprocedure)) <> 'cbcd3d89e6e8cc50b955b14ab49872dd' THEN
     RAISE EXCEPTION 'company_memberships_protect_last_owner definition changed; review required';
   END IF;
+  -- Relied on, not replaced: the helper reads both grant rows (20260806180000); the closing
+  -- helpers lock the organization row, then the engagements; the actor-role helper.
+  IF md5(pg_get_functiondef('public.manages_organization(uuid)'::regprocedure)) <> 'fdb727908aa594d027d27d138d69f234' THEN
+    RAISE EXCEPTION 'manages_organization definition changed; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.membership_close_governance_v1(uuid,uuid,uuid,text)'::regprocedure))
+     NOT IN ('36f409cc774e68f3563e5f82f1178958', '590b50b489a62059a92dd11e862f95d7') THEN
+    RAISE EXCEPTION 'membership_close_governance_v1 definition changed; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.membership_demote_governance_v1(uuid,uuid,uuid,text,text)'::regprocedure)) <> '4ed5f32659405877ccde5dea175688ae' THEN
+    RAISE EXCEPTION 'membership_demote_governance_v1 definition changed; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.membership_actor_role_v1(uuid,uuid)'::regprocedure)) <> 'c83ad90600e14a89ce13da1609fb988c' THEN
+    RAISE EXCEPTION 'membership_actor_role_v1 definition changed; review required';
+  END IF;
 END
 $guard$;
 
+-- ── 1. end_org_membership_v1 ─────────────────────────────────────────────
 create or replace function public.end_org_membership_v1(
   p_engagement_id uuid,
   p_reason        text default null
@@ -96,6 +150,9 @@ declare
   v_close      boolean := false;
   v_m          record;
   v_revoked    int := 0;
+  v_pass       int;
+  v_roles      text[] := array['owner', 'admin', 'manager', 'external_manager'];
+  v_since      timestamptz := 'infinity';
 begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
@@ -119,58 +176,62 @@ begin
     return jsonb_build_object('outcome', 'not_org_scoped');
   end if;
 
-  select o.owner_profile_id into v_org_owner
-    from public.organizations o where o.id = v_org;
-
-  -- ── Authority ladder ────────────────────────────────────────────────────
-  if public.is_admin() then
-    v_capacity := 'admin';
-  elsif v_org_owner is not null and v_org_owner = uid then
-    v_capacity := 'owner';
-  elsif public.manages_organization(v_org)
-        and v_slug not in ('owner', 'manager', 'external_manager') then
-    v_capacity := 'manager';
-  elsif v_profile = uid then
-    v_capacity := 'self';
-  else
-    -- A caller with no relationship to the organization must not be able to
-    -- tell an existing engagement id from a non-existent one.
-    if public.manages_organization(v_org) or v_profile = uid then
-      return jsonb_build_object('outcome', 'not_authorized');
-    end if;
-    return jsonb_build_object('outcome', 'not_found');
-  end if;
-
   v_governance := v_slug in ('owner', 'manager', 'external_manager');
 
-  -- ── Governance locks, in the membership commands' order ─────────────────
-  -- membership row → organization row → the person's governance engagements
-  -- (membership_revoke_v1 / _leave_v1 / _change_role_v1 lock the membership row
-  -- first, then membership_close_governance_v1 / _demote_governance_v1 lock the
-  -- organization row and the engagements). The status is re-read under them.
-  if v_governance then
-    perform 1
-       from public.company_memberships m
-      where m.organization_id = v_org
-        and m.profile_id = v_profile
-        and m.status in ('invited', 'active')
-        for update;
-    select o.owner_profile_id into v_org_owner
-      from public.organizations o where o.id = v_org
-       for update;
-    perform 1
-       from public.engagement_contexts ec
-      where ec.organization_id = v_org
-        and ec.profile_id = v_profile
-        and ec.relationship_slug in ('owner', 'manager', 'external_manager')
-      order by ec.id
-        for update;
-    select ec.status into v_status
-      from public.engagement_contexts ec
-     where ec.id = p_engagement_id;
-  end if;
+  -- ── Authority ladder: before the lock (a stranger never queues on it), then again
+  -- under the organization's governance lock, because ownership or management can
+  -- change while the call waits for it. ───────────────────────────────────────────
+  for v_pass in 1..2 loop
+    if v_pass = 2 then
+      perform pg_advisory_xact_lock(hashtextextended('org_governance:' || v_org::text, 0));
+      -- Row locks in the membership commands' order: membership row, organization row,
+      -- the person's governance engagements.
+      if v_governance then
+        perform 1
+           from public.company_memberships m
+          where m.organization_id = v_org
+            and m.profile_id = v_profile
+            and m.status in ('invited', 'active')
+            for update;
+        perform 1
+           from public.organizations o where o.id = v_org
+            for update;
+        perform 1
+           from public.engagement_contexts ec
+          where ec.organization_id = v_org
+            and ec.profile_id = v_profile
+            and ec.relationship_slug in ('owner', 'manager', 'external_manager')
+          order by ec.id
+            for update;
+      end if;
+      select ec.status into v_status
+        from public.engagement_contexts ec
+       where ec.id = p_engagement_id;
+    end if;
 
-  -- ── Last-owner protection (both checks, before any write) ───────────────
+    select o.owner_profile_id into v_org_owner
+      from public.organizations o where o.id = v_org;
+
+    if public.is_admin() then
+      v_capacity := 'admin';
+    elsif v_org_owner is not null and v_org_owner = uid then
+      v_capacity := 'owner';
+    elsif public.manages_organization(v_org)
+          and v_slug not in ('owner', 'manager', 'external_manager') then
+      v_capacity := 'manager';
+    elsif v_profile = uid then
+      v_capacity := 'self';
+    else
+      -- A caller with no relationship to the organization must not be able to
+      -- tell an existing engagement id from a non-existent one.
+      if public.manages_organization(v_org) or v_profile = uid then
+        return jsonb_build_object('outcome', 'not_authorized');
+      end if;
+      return jsonb_build_object('outcome', 'not_found');
+    end if;
+  end loop;
+
+  -- ── Last-owner protection (under the lock, before any write) ──────────────
   if v_org_owner is not null and v_profile = v_org_owner then
     return jsonb_build_object('outcome', 'last_owner');
   end if;
@@ -188,6 +249,27 @@ begin
 
   -- ── The governance membership ends with the last governance engagement ──
   if v_governance then
+    if v_status = 'ended' then
+      -- Heal only what this engagement granted and an earlier end left behind:
+      -- the engagement's own role, not created / accepted / changed since it ended.
+      v_roles := case v_slug
+                   when 'owner'   then array['owner']
+                   when 'manager' then array['manager', 'admin']
+                   else                array['external_manager']
+                 end;
+      select max(a.occurred_at) into v_since
+        from public.audit_logs a
+       where a.entity = 'engagement_contexts'
+         and a.entity_id = p_engagement_id
+         and a.action = 'end_org_membership';
+      if v_since is null then
+        select ec.ended_at::timestamptz into v_since
+          from public.engagement_contexts ec
+         where ec.id = p_engagement_id;
+      end if;
+      v_since := coalesce(v_since, '-infinity'::timestamptz);
+    end if;
+
     v_close := not exists (
       select 1 from public.engagement_contexts ec
        where ec.organization_id = v_org
@@ -201,7 +283,9 @@ begin
           where m.organization_id = v_org
             and m.profile_id = v_profile
             and m.status = 'active'
-            and m.role = 'owner')
+            and m.role = 'owner'
+            and m.role = any (v_roles)
+            and greatest(m.created_at, m.updated_at, m.accepted_at) <= v_since)
        and not exists (
          select 1 from public.company_memberships m
           where m.organization_id = v_org
@@ -236,6 +320,8 @@ begin
            and m.profile_id = v_profile
            and m.status in ('invited', 'active')
            and m.role in ('owner', 'admin', 'manager', 'external_manager')
+           and m.role = any (v_roles)
+           and greatest(m.created_at, m.updated_at, m.accepted_at) <= v_since
          order by m.id
       loop
         update public.company_memberships
@@ -311,3 +397,329 @@ end $$;
 revoke all on function public.end_org_membership_v1(uuid, text) from public;
 revoke all on function public.end_org_membership_v1(uuid, text) from anon;
 grant execute on function public.end_org_membership_v1(uuid, text) to authenticated;
+
+-- ── 2. grant_org_manager: re-checked under the governance lock ──────────
+create or replace function public.grant_org_manager(
+  p_org_id uuid, p_profile_id uuid, p_operations_role text default null
+) returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare uid uuid := auth.uid(); v_owner uuid; v_existing uuid; v_new uuid;
+begin
+  if uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+  if p_operations_role is not null and p_operations_role not in ('foreman','project_manager','site_manager','hr','company_admin') then return 'invalid_operations_role'; end if;
+  select owner_profile_id into v_owner from public.organizations where id = p_org_id;
+  if not found then return 'org_not_found'; end if;
+  if not (public.is_admin() or (v_owner is not null and v_owner = uid)) then return 'not_owner'; end if;
+  -- One governance lock with the membership commands and end_org_membership_v1: the
+  -- caller's ownership and the person's membership are decided on the state after any
+  -- concurrent removal has committed.
+  perform pg_advisory_xact_lock(hashtextextended('org_governance:' || p_org_id::text, 0));
+  select owner_profile_id into v_owner from public.organizations where id = p_org_id;
+  if not found then return 'org_not_found'; end if;
+  if not (public.is_admin() or (v_owner is not null and v_owner = uid)) then return 'not_owner'; end if;
+  if not exists (select 1 from public.profiles where id = p_profile_id) then return 'profile_not_found'; end if;
+  -- CONSENT: management authority only for a person who accepted a governance
+  -- membership of THIS organization (an invitation they answered themselves).
+  if not exists (select 1 from public.company_memberships m
+                  where m.organization_id = p_org_id
+                    and m.profile_id = p_profile_id
+                    and m.status = 'active'
+                    and m.role in ('owner', 'admin', 'manager', 'external_manager')) then
+    return 'not_a_governance_member';
+  end if;
+  select id into v_existing from public.engagement_contexts
+   where profile_id = p_profile_id and organization_id = p_org_id and relationship_slug = 'manager' and status = 'active' limit 1;
+  if v_existing is not null then
+    update public.engagement_contexts set operations_role = coalesce(p_operations_role, operations_role), updated_at = now() where id = v_existing;
+    return 'already_manager';
+  end if;
+  insert into public.engagement_contexts (profile_id, organization_id, relationship_slug, status, is_primary, operations_role, hash_self)
+  values (p_profile_id, p_org_id, 'manager', 'active', false, p_operations_role,
+     encode(extensions.digest(p_profile_id::text || ':manager:' || p_org_id::text, 'sha256'), 'hex'))
+  returning id into v_new;
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'grant_org_manager', 'engagement_contexts', v_new,
+    jsonb_build_object('organization_id', p_org_id, 'profile_id', p_profile_id, 'relationship_slug', 'manager', 'operations_role', p_operations_role, 'result', 'granted'));
+  return 'granted';
+end $$;
+revoke execute on function public.grant_org_manager(uuid, uuid, text) from public, anon;
+grant execute on function public.grant_org_manager(uuid, uuid, text) to authenticated;
+
+-- ── 3. membership_accept_v1: 'accepted' only when the row changed ───────
+create or replace function public.membership_accept_v1(p_membership_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  row_status text;
+  v_org uuid;
+  v_rows int;
+begin
+  if uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+
+  select status, organization_id into row_status, v_org from public.company_memberships
+   where id = p_membership_id and profile_id = uid;
+  -- Foreign, missing and stale ids all answer the same — no oracle.
+  if row_status is null then return 'not_invited'; end if;
+  if row_status = 'active'  then return 'already_active'; end if;
+  if row_status = 'revoked' then return 'not_invited'; end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('org_governance:' || v_org::text, 0));
+
+  update public.company_memberships
+     set status = 'active', accepted_at = now()
+   where id = p_membership_id and profile_id = uid and status = 'invited';
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    -- Revoked, cancelled, declined or accepted by a concurrent call: nothing accepted here.
+    select status into row_status from public.company_memberships
+     where id = p_membership_id and profile_id = uid;
+    if row_status = 'active' then return 'already_active'; end if;
+    return 'not_invited';
+  end if;
+
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'membership_accept', 'company_memberships', p_membership_id,
+    jsonb_build_object('result', 'accepted'));
+  return 'accepted';
+end $$;
+
+-- ── 4. membership_revoke_v1: row and authority re-read under the lock ───
+create or replace function public.membership_revoke_v1(p_membership_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare
+  uid uuid := auth.uid();
+  m record;
+  actor_role text;
+begin
+  if uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+
+  select id, organization_id, profile_id, role, status into m
+    from public.company_memberships where id = p_membership_id;
+  if m.id is null then return 'not_found'; end if;
+
+  actor_role := public.membership_actor_role_v1(uid, m.organization_id);
+  if actor_role is null or actor_role not in ('owner','admin') then
+    return 'not_found';  -- merged with missing — no oracle
+  end if;
+
+  -- The organization's governance lock, then the row and the caller's role again.
+  perform pg_advisory_xact_lock(hashtextextended('org_governance:' || m.organization_id::text, 0));
+  select id, organization_id, profile_id, role, status into m
+    from public.company_memberships where id = p_membership_id
+     for update;
+  actor_role := public.membership_actor_role_v1(uid, m.organization_id);
+  if actor_role is null or actor_role not in ('owner','admin') then
+    return 'not_found';
+  end if;
+
+  if actor_role = 'admin' and m.role in ('owner','admin') and m.profile_id <> uid then
+    return 'not_authorized';
+  end if;
+  if m.status = 'revoked' then return 'not_active'; end if;
+
+  begin
+    update public.company_memberships
+       set status = 'revoked', revoked_at = now()
+     where id = p_membership_id and status in ('invited','active');
+    -- An ACTIVE membership ending closes the person's other grant paths in
+    -- the same subtransaction: owner pointer moved (or refused) and the
+    -- governance-proxy engagements ended.
+    if m.status = 'active' then
+      if coalesce(public.membership_close_governance_v1(
+            m.organization_id, m.profile_id, uid, 'governance_membership_revoked') = 'last_owner', false) then
+        raise exception 'last_owner_membership' using errcode = '23514';
+      end if;
+    end if;
+  exception when check_violation then
+    if sqlerrm = 'last_owner_membership' then return 'last_owner'; end if;
+    raise;
+  end;
+
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'membership_revoke', 'company_memberships', p_membership_id,
+    jsonb_build_object('organization_id', m.organization_id,
+      'revoked_profile_id', m.profile_id, 'revoked_role', m.role,
+      'result', 'revoked'));
+  return 'revoked';
+end $$;
+
+-- ── 5. membership_leave_v1: the live row re-read under the lock ─────────
+create or replace function public.membership_leave_v1(p_organization_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare
+  uid uuid := auth.uid();
+  m record;
+begin
+  if uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+
+  select id, status into m from public.company_memberships
+   where organization_id = p_organization_id and profile_id = uid
+     and status in ('invited','active') limit 1;
+  if m.id is null then return 'not_a_member'; end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('org_governance:' || p_organization_id::text, 0));
+  select id, status into m from public.company_memberships
+   where organization_id = p_organization_id and profile_id = uid
+     and status in ('invited','active')
+   limit 1
+     for update;
+  if m.id is null then return 'not_a_member'; end if;
+
+  begin
+    update public.company_memberships
+       set status = 'revoked', revoked_at = now()
+     where id = m.id;
+    if m.status = 'active' then
+      if coalesce(public.membership_close_governance_v1(
+            p_organization_id, uid, uid, 'governance_membership_left') = 'last_owner', false) then
+        raise exception 'last_owner_membership' using errcode = '23514';
+      end if;
+    end if;
+  exception when check_violation then
+    if sqlerrm = 'last_owner_membership' then return 'last_owner'; end if;
+    raise;
+  end;
+
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'membership_leave', 'company_memberships', m.id,
+    jsonb_build_object('organization_id', p_organization_id, 'result', 'left'));
+  return 'left';
+end $$;
+
+-- ── 6. membership_change_role_v1: row and authority re-read under the lock
+create or replace function public.membership_change_role_v1(
+  p_membership_id uuid, p_new_role text
+) returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  m record;
+  actor_role text;
+begin
+  if uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+
+  if p_new_role is null or p_new_role not in ('owner','admin','manager','external_manager','member') then
+    return 'invalid_role';
+  end if;
+
+  select id, organization_id, profile_id, role, status into m
+    from public.company_memberships where id = p_membership_id;
+  if m.id is null then return 'not_found'; end if;
+
+  actor_role := public.membership_actor_role_v1(uid, m.organization_id);
+  if actor_role is null or actor_role not in ('owner','admin') then
+    return 'not_found';  -- merged with missing — no oracle
+  end if;
+
+  -- The organization's governance lock, then the row and the caller's role again.
+  perform pg_advisory_xact_lock(hashtextextended('org_governance:' || m.organization_id::text, 0));
+  select id, organization_id, profile_id, role, status into m
+    from public.company_memberships where id = p_membership_id
+     for update;
+  actor_role := public.membership_actor_role_v1(uid, m.organization_id);
+  if actor_role is null or actor_role not in ('owner','admin') then
+    return 'not_found';
+  end if;
+
+  -- Admin may not touch owner rows and may not grant owner.
+  if actor_role = 'admin' and (m.role = 'owner' or p_new_role = 'owner') then
+    return 'not_authorized';
+  end if;
+  if m.status <> 'active' then return 'not_active'; end if;
+  if m.role = p_new_role then return 'unchanged'; end if;
+
+  begin
+    -- `"role"` quoted deliberately: the migration-safety scanner's SET ROLE
+    -- detector would otherwise false-positive on this COLUMN assignment.
+    update public.company_memberships set "role" = p_new_role
+     where id = p_membership_id and status = 'active';
+    -- A demotion closes the old role's other grant paths in the same
+    -- subtransaction: owner pointer moved (or refused) and the governance
+    -- engagements the new role does not carry ended.
+    if p_new_role <> 'owner' then
+      if coalesce(public.membership_demote_governance_v1(
+            m.organization_id, m.profile_id, uid, m.role, p_new_role) = 'last_owner', false) then
+        raise exception 'last_owner_membership' using errcode = '23514';
+      end if;
+    end if;
+  exception when check_violation then
+    if sqlerrm = 'last_owner_membership' then return 'last_owner'; end if;
+    raise;
+  end;
+
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'membership_change_role', 'company_memberships', p_membership_id,
+    jsonb_build_object('organization_id', m.organization_id,
+      'from_role', m.role, 'to_role', p_new_role, 'result', 'role_changed'));
+  return 'role_changed';
+end $$;
+
+-- Grants unchanged (20261021093000, 20261122140000, 20260806120000): restated.
+revoke all on function public.membership_accept_v1(uuid) from public;
+revoke all on function public.membership_accept_v1(uuid) from anon;
+grant execute on function public.membership_accept_v1(uuid) to authenticated;
+revoke all on function public.membership_revoke_v1(uuid) from public;
+revoke all on function public.membership_revoke_v1(uuid) from anon;
+grant execute on function public.membership_revoke_v1(uuid) to authenticated;
+revoke all on function public.membership_leave_v1(uuid) from public;
+revoke all on function public.membership_leave_v1(uuid) from anon;
+grant execute on function public.membership_leave_v1(uuid) to authenticated;
+revoke all on function public.membership_change_role_v1(uuid, text) from public;
+revoke all on function public.membership_change_role_v1(uuid, text) from anon;
+grant execute on function public.membership_change_role_v1(uuid, text) to authenticated;
+
+-- ── 7. protect_last_owner: count the remaining owners under the lock ────
+-- Two concurrent removals of two different owner memberships each saw the other
+-- still active and both passed. The count now runs after every other owner
+-- removal of the same organization has committed.
+create or replace function public.company_memberships_protect_last_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  losing_owner boolean;
+begin
+  losing_owner :=
+    old.role = 'owner' and old.status = 'active'
+    and (tg_op = 'DELETE'
+         or new.status <> 'active'
+         or new.role <> 'owner');
+  if losing_owner then
+    perform pg_advisory_xact_lock(hashtextextended('org_governance:' || old.organization_id::text, 0));
+    if not exists (
+      select 1 from public.company_memberships m
+       where m.organization_id = old.organization_id
+         and m.role = 'owner' and m.status = 'active'
+         and m.id <> old.id
+    ) then
+      raise exception 'last_owner_membership' using errcode = '23514';
+    end if;
+  end if;
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end $$;
+
+revoke all on function public.company_memberships_protect_last_owner() from public;
+revoke all on function public.company_memberships_protect_last_owner() from anon;

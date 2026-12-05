@@ -62,7 +62,16 @@ company profile). It is NOT employment:
   governance membership (`owner` / `admin` / `manager` / `external_manager`,
   status `revoked`, row kept), or is refused as `last_owner` when it is the
   organization's last owner membership (20261205090000). A `member`
-  membership is not governance and is not touched;
+  membership is not governance and is not touched. Repeating the end on an
+  engagement that already ended revokes only the membership that engagement
+  left behind (its own role, not created or changed since it ended);
+- one organization governance lock (20261205090000): `end_org_membership_v1`,
+  `grant_org_manager`, `membership_accept_v1`, `membership_revoke_v1`,
+  `membership_leave_v1`, `membership_change_role_v1` and the last-owner trigger
+  take `pg_advisory_xact_lock(hashtextextended('org_governance:' || org, 0))`
+  first and re-read the rows and the caller's authority under it, so a removal
+  and a grant, two owner removals, or an accept and a revocation cannot
+  interleave;
 - membership creates NO project assignment and ends none;
 - membership never alters the person's identity (no `profiles` /
   `profile_roles` writes);

@@ -16,15 +16,16 @@
 --
 -- Each case raises 'FAIL <case>: …' when the database behaves wrongly; the
 -- first failure stops the run (ON_ERROR_STOP) and fails the CI step.
--- The concurrent cases need two sessions and are run by hand on a scratch
--- database (see the PR); they are not part of this file.
+-- The concurrent cases need two sessions:
+-- supabase/tests/20261205090000_end_org_membership_governance_race.sh (same CI job).
 -- =====================================================================
 
 begin;
 
 -- ── Synthetic people ──────────────────────────────────────────────────
 -- 0e owner (pointer of org A); 01..0d people under test; 0f worker of org A;
--- 1e owner (pointer of org B, the last-owner case); 1a its only owner member.
+-- 1e owner (pointer of org B, the last-owner case); 1a its only owner member;
+-- 10 / 11 an engagement ended before the fix whose membership came later / changed later.
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
    email_confirmed_at, created_at, updated_at,
@@ -39,7 +40,7 @@ select '00000000-0000-0000-0000-000000000000',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
        jsonb_build_object('role', case when s = '0f' then 'worker' else 'company' end, 'locale', 'en'),
        '', '', '', '', '', '', '', '', 0, false
-  from unnest(array['0e','01','02','03','04','05','06','07','08','09','0a','0b','0c','0d','0f','1e','1a']) as s;
+  from unnest(array['0e','01','02','03','04','05','06','07','08','09','0a','0b','0c','0d','0f','1e','1a','10','11']) as s;
 
 -- The sign-up trigger creates the profile; make sure each one exists either way.
 insert into public.profiles (id, email)
@@ -93,6 +94,8 @@ select ('d15c0000-0000-4000-8000-00000000e' || p || n)::uuid,
     ('0c', '1', 'a', 'manager'),            -- J4: demoted to external_manager
     ('0d', '1', 'a', 'manager'),            -- K: governance engagement + 'member' membership
     ('0f', '1', 'a', 'employee'),           -- the organization's worker
+    ('10', '1', 'a', 'manager'),            -- O: ended before the fix, membership granted later
+    ('11', '1', 'a', 'manager'),            -- Q: ended before the fix, membership changed later
     ('1a', '1', 'b', 'owner')               -- I: the last owner MEMBERSHIP of org B
   ) as g(p, n, o, slug);
 
@@ -107,9 +110,30 @@ select ('d15c0000-0000-4000-8000-00000000' || o || '000')::uuid,
     ('0d', 'a', 'member'),  ('1a', 'b', 'owner')
   ) as g(p, o, r);
 
--- H: the state a removal made before this fix left behind.
+-- H / O / Q: the state a removal made before this fix left behind: the engagement
+-- ended (with the audit row the old end_org_membership_v1 wrote) and the membership
+-- left alone. Later than the memberships above (created at now()).
 update public.engagement_contexts set status = 'ended', ended_at = current_date
- where id = 'd15c0000-0000-4000-8000-00000000e081';
+ where id in ('d15c0000-0000-4000-8000-00000000e081', 'd15c0000-0000-4000-8000-00000000e101',
+              'd15c0000-0000-4000-8000-00000000e111');
+insert into public.audit_logs (actor_id, action, entity, entity_id, payload, occurred_at)
+select 'd15c0000-0000-4000-8000-00000000000e', 'end_org_membership', 'engagement_contexts', e,
+       jsonb_build_object('organization_id', 'd15c0000-0000-4000-8000-00000000a000', 'from_role', 'manager',
+                          'to_role', 'ended', 'source', 'pre-fix'),
+       clock_timestamp()
+  from unnest(array['d15c0000-0000-4000-8000-00000000e081', 'd15c0000-0000-4000-8000-00000000e101',
+                    'd15c0000-0000-4000-8000-00000000e111']::uuid[]) as e;
+-- O: a manager membership granted AFTER that end (a later re-grant).
+insert into public.company_memberships
+  (organization_id, profile_id, role, status, accepted_at, source, created_at, updated_at)
+values ('d15c0000-0000-4000-8000-00000000a000', 'd15c0000-0000-4000-8000-000000000010', 'manager', 'active',
+        clock_timestamp() + interval '1 minute', 'test',
+        clock_timestamp() + interval '1 minute', clock_timestamp() + interval '1 minute');
+-- Q: an old membership whose role was changed (to admin) AFTER that end.
+insert into public.company_memberships
+  (organization_id, profile_id, role, status, accepted_at, source, created_at, updated_at)
+values ('d15c0000-0000-4000-8000-00000000a000', 'd15c0000-0000-4000-8000-000000000011', 'admin', 'active',
+        now() - interval '1 day', 'test', now() - interval '1 day', clock_timestamp() + interval '1 minute');
 -- I: org B's pointer keeps its owner ENGAGEMENT but holds 'admin' as membership,
 -- so 1a's membership is the organization's only owner membership.
 update public.company_memberships set role = 'admin'
@@ -249,6 +273,14 @@ begin
   if r->>'outcome' <> 'already_ended' or (r->>'governance_memberships_revoked')::int <> 0 then
     raise exception 'FAIL A: repeat %', r;
   end if;
+  -- Management cannot be granted again without a fresh, accepted governance membership.
+  perform pg_temp.rm_as('0e');
+  set local role authenticated;
+  if public.grant_org_manager('d15c0000-0000-4000-8000-00000000a000', 'd15c0000-0000-4000-8000-000000000001')
+     <> 'not_a_governance_member' then
+    raise exception 'FAIL A: a removed manager was granted management again';
+  end if;
+  reset role;
   raise notice 'PASS A engagement + membership: both closed, no org reach, own history kept';
 end $$;
 
@@ -405,6 +437,34 @@ begin
   -- Still an external manager by membership: governs, as the owner decided.
   perform pg_temp.rm_assert_governs('J4', '0c');
   raise notice 'PASS J revoke / leave / demote end the governance engagement';
+end $$;
+
+-- ── N. Repeating the end of a historical engagement never revokes a valid membership ──
+do $$
+declare r jsonb;
+begin
+  -- N1: 0c was demoted to external_manager (J4), which ended its manager engagement.
+  r := pg_temp.rm_end('0e', '0c1');
+  if r->>'outcome' <> 'already_ended' or (r->>'governance_memberships_revoked')::int <> 0
+     or pg_temp.rm_membership_status('0c', 'a') <> 'external_manager:active' then
+    raise exception 'FAIL N1: demoted external_manager revoked by a repeat: % / %', r, pg_temp.rm_membership_status('0c', 'a');
+  end if;
+  perform pg_temp.rm_assert_governs('N1', '0c');
+  -- N2 (O): the membership was granted after the engagement ended.
+  r := pg_temp.rm_end('0e', '101');
+  if r->>'outcome' <> 'already_ended' or (r->>'governance_memberships_revoked')::int <> 0
+     or pg_temp.rm_membership_status('10', 'a') <> 'manager:active' then
+    raise exception 'FAIL N2: a later grant revoked by a repeat: % / %', r, pg_temp.rm_membership_status('10', 'a');
+  end if;
+  perform pg_temp.rm_assert_governs('N2', '10');
+  -- N3 (Q): the membership's role changed after the engagement ended.
+  r := pg_temp.rm_end('0e', '111');
+  if r->>'outcome' <> 'already_ended' or (r->>'governance_memberships_revoked')::int <> 0
+     or pg_temp.rm_membership_status('11', 'a') <> 'admin:active' then
+    raise exception 'FAIL N3: a later role change revoked by a repeat: % / %', r, pg_temp.rm_membership_status('11', 'a');
+  end if;
+  perform pg_temp.rm_assert_governs('N3', '11');
+  raise notice 'PASS N repeat heals only the membership the ended engagement left behind';
 end $$;
 
 -- ── K. A 'member' membership is not governance and is not touched ─────
