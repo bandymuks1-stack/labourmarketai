@@ -35,6 +35,7 @@ import { openAgencyConnectionConversationAction } from "@/lib/agency/bridge-conv
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { ReservationNotice, useReservationLabels } from "@/components/app/project-assignment-manager";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -158,6 +159,18 @@ export function AgencyBridgeSection({
   const [inviteState, inviteAction, invitePending] = useActionState(inviteClientAction, IDLE);
   const [revokeState, revokeAction] = useActionState(revokeConnectionAction, IDLE);
   const [offerState, offerAction, offerPending] = useActionState(submitOfferAction, IDLE);
+  const reservationLabels = useReservationLabels();
+  // CAL-7: after an offer, whether the offered worker is already held on the
+  // need's days. A need without dates says nothing (there is nothing to
+  // compare); a clash or an unreadable calendar is named under that need.
+  const offerReservation =
+    offerState.status === "ok" &&
+    offerState.reservation &&
+    (offerState.reservation.verdict.state === "collides" ||
+      (offerState.reservation.verdict.state === "unknown" &&
+        offerState.reservation.verdict.gaps.some((g) => g.reason !== "undated_window")))
+      ? offerState.reservation
+      : null;
   const [withdrawState, withdrawAction] = useActionState(withdrawOfferAction, IDLE);
   const [linkState, linkAction, linkPending] = useActionState(refreshClientInviteLinkAction, IDLE);
 
@@ -438,6 +451,9 @@ export function AgencyBridgeSection({
                         </Button>
                       </form>
                     )}
+                    {offerReservation?.shareId === s.shareId ? (
+                      <ReservationNotice verdict={offerReservation.verdict} labels={reservationLabels} />
+                    ) : null}
                   </li>
                 ))}
               </ul>
