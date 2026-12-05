@@ -5818,6 +5818,7 @@
       "empty": "Sellest dokumendist ei leitud loetavat teksti.",
       "failed": "Dokumenti ei õnnestunud lugeda.",
       "noEngagement": "Kõigepealt on vaja töökonteksti — ava töölaud ja loo see.",
+      "engagementsUnavailable": "[EN] Your work relationships could not be read right now. Try again.",
       "workDateHint": "Dokument ei ütle, mis päeval töö tehti. Vali kuupäev ise — midagi ei täideta sinu eest."
     },
     "currentVersion": "[EN] Version {n}",

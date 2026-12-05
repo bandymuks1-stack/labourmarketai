@@ -8621,6 +8621,7 @@
       "empty": "Ingen läsbar text hittades i dokumentet.",
       "failed": "Dokumentet kunde inte läsas.",
       "noEngagement": "Du behöver först en arbetskontext — öppna översikten för att skapa en.",
+      "engagementsUnavailable": "Dina arbetsrelationer kunde inte läsas just nu. Försök igen.",
       "workDateHint": "Dokumentet anger inte vilken dag arbetet utfördes. Välj datumet själv — inget fylls i åt dig."
     },
     "currentVersion": "Version {n}",

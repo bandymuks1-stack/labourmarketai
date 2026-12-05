@@ -8160,6 +8160,7 @@
       "empty": "Ingen læsbar tekst fundet i dette dokument.",
       "failed": "Dokumentet kunne ikke læses.",
       "noEngagement": "Du skal først have en arbejdskontekst — åbn dashboardet og opret en.",
+      "engagementsUnavailable": "Dine arbejdsforhold kunne ikke læses lige nu. Prøv igen.",
       "workDateHint": "Dokumentet oplyser ikke, hvilken dag arbejdet blev udført. Vælg datoen selv — intet udfyldes for dig."
     },
     "currentVersion": "Version {n}",
