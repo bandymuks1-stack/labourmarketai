@@ -528,6 +528,11 @@ const DICTIONARY: readonly DictionaryRow[] = [
     // Journal hard gate: a plain ChatGPT/Claude mention is TOOL USE, not an
     // integration project — without integration context the fragment yields
     // ONLY "Darbas su AI įrankiais (ChatGPT / Claude)" below.
+    // Competence directions 2026-12-05: the claim now has a catalogue home,
+    // so a confirmed "AI integracijos" maps to ai-systems-integration
+    // (claim-catalog-promotion runs the shared lexicon on the label) and a
+    // fragment that already yields that slug does not show both.
+    claimAffinity: "ai-systems-integration",
     requireContextNeedles: [
       "integracij",
       "integrav",
@@ -625,6 +630,7 @@ const DICTIONARY: readonly DictionaryRow[] = [
       "negotiat",
       "переговор",
     ],
+    claimAffinity: "negotiation",
   },
   {
     // Project management — "valdau projektus", "projektų valdymas".
@@ -636,6 +642,7 @@ const DICTIONARY: readonly DictionaryRow[] = [
       "project management",
       "managing projects",
     ],
+    claimAffinity: "project-coordination",
   },
   {
     // Motivation — motivating / coaching a team ("motyvuoju komandą").
