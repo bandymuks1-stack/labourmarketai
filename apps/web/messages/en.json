@@ -12036,7 +12036,8 @@
       }
     },
     "skills": {
-      "title": "Missing skills"
+      "title": "Missing skills",
+      "unknownTitle": "Skill coverage unknown"
     },
     "action": {
       "title": "Recommended next step",

@@ -3174,7 +3174,8 @@
       }
     },
     "skills": {
-      "title": "[EN] Missing skills"
+      "title": "[EN] Missing skills",
+      "unknownTitle": "Dekning av ferdigheter ukjent"
     },
     "action": {
       "title": "[EN] Recommended next step",

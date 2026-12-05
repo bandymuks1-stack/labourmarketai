@@ -12036,7 +12036,8 @@
       }
     },
     "skills": {
-      "title": "Fehlende Fähigkeiten"
+      "title": "Fehlende Fähigkeiten",
+      "unknownTitle": "Abdeckung der Fähigkeiten unbekannt"
     },
     "action": {
       "title": "Empfohlener nächster Schritt",

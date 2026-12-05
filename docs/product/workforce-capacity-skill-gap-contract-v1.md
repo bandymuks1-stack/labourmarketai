@@ -30,6 +30,7 @@ against the REAL internal supply:
 | eligible | available AND free AND fit — counts toward headcount |
 | busy-fit | fit + available but committed in the window — transfer candidates, never counted as capacity |
 | near-miss | partial skill coverage under the fit bar — training candidates |
+| one slot at a time (headcount only) | the horizon is cut into elementary segments (boundaries = every window start and the day after every end); in each segment a maximum bipartite matching gives the active slots their workers (an edge = qualifies incl. mandatory certificates, available, free for the line's window), confirmed lines before suggested ones; run on proven workers, then with unknown workers too; a line's headcount shortfall is its worst segment. Skill, certificate, language and supervisor gaps stay per-line eligibility counts, independent of placement. Known limit: a worker may be counted on different lines in consecutive segments of one window, so a shortfall can be under-reported, never over-reported from grouping (`matchConcurrentSlots`) |
 
 Unknown data never matches (an unknown location is not a location match).
 
