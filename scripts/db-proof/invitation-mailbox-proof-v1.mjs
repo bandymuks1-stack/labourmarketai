@@ -29,6 +29,8 @@ do $$ begin
 end $$;
 `);
 console.log(section(prelude, "create schema if not exists extensions", "create or replace function public.is_admin()"));
+console.log("create table auth.sessions(id uuid primary key, user_id uuid not null);");
+console.log("create table auth.mfa_amr_claims(session_id uuid, authentication_method text, updated_at timestamptz, unique(session_id, authentication_method));");
 console.log("alter table auth.identities add column provider_id text, add column updated_at timestamptz, add column last_sign_in_at timestamptz;");
 console.log("alter table public.profiles add column onboarded_at timestamptz;");
 console.log("alter table public.invitations add column revoked_at timestamptz, add column declined_at timestamptz;");
@@ -145,6 +147,67 @@ begin
   raise notice 'Invitation mailbox checks passed';
 end;
 $proof$;
+-- Supabase signs AMR timestamps in whole seconds. The private session
+-- record retains the observation time within that second.
+do $precision$
+declare
+  person uuid := gen_random_uuid();
+  session uuid := gen_random_uuid();
+  addr text := 'precision@example.test';
+  stamp timestamptz := date_trunc('second', now()) - interval '10 seconds';
+  requested timestamptz := stamp + interval '500 milliseconds';
+  claims jsonb;
+  first_proof timestamptz;
+  outcome text;
+begin
+  insert into auth.users(id,email) values(person,addr);
+  insert into public.profiles(id,email) values(person,addr);
+  insert into auth.sessions(id,user_id) values(session,person);
+  insert into public.email_verification_requests_v1(profile_id,email,requested_at) values(person,addr,requested);
+  claims := jsonb_build_object('sub',person,'email',addr,'session_id',session,'amr',
+    jsonb_build_array(jsonb_build_object('method','otp','timestamp',extract(epoch from stamp)::bigint)));
+  perform set_config('request.jwt.claims',claims::text,true);
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'no_proof' then raise exception 'ambiguous second'; end if;
+  insert into auth.mfa_amr_claims(session_id,authentication_method,updated_at) values(session,'otp',stamp + interval '250 milliseconds');
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'no_proof' then raise exception 'earlier in this second'; end if;
+  update auth.mfa_amr_claims set updated_at=stamp + interval '750 milliseconds' where session_id=session;
+  update auth.sessions set user_id=gen_random_uuid() where id=session;
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'no_proof' then raise exception 'different owner'; end if;
+  update auth.sessions set user_id=person where id=session;
+  update auth.mfa_amr_claims set updated_at=stamp + interval '1 second' where session_id=session;
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'no_proof' then raise exception 'different claim second'; end if;
+  update auth.mfa_amr_claims set updated_at=now() + interval '1 hour' where session_id=session;
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'no_proof' then raise exception 'future observation'; end if;
+  update auth.mfa_amr_claims set updated_at=stamp + interval '750 milliseconds' where session_id=session;
+  perform set_config('request.jwt.claims',jsonb_set(claims,'{session_id}',to_jsonb(gen_random_uuid()))::text,true);
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'no_proof' then raise exception 'different session'; end if;
+  perform set_config('request.jwt.claims',jsonb_set(claims,'{amr,0,method}','"magiclink"'::jsonb)::text,true);
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'no_proof' then raise exception 'different method'; end if;
+  perform set_config('request.jwt.claims',jsonb_set(claims,'{amr,0,timestamp}',to_jsonb(extract(epoch from stamp)::bigint-1))::text,true);
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'no_proof' then raise exception 'previous second'; end if;
+  perform set_config('request.jwt.claims',jsonb_set(claims,'{amr,0,timestamp}',to_jsonb(extract(epoch from now())::bigint+3600))::text,true);
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'no_proof' then raise exception 'future proof'; end if;
+  perform set_config('request.jwt.claims',claims::text,true);
+  outcome := public.confirm_my_email_v1() ->> 'outcome';
+  if outcome is distinct from 'verified' then raise exception 'fresh proof in request second returned %', outcome; end if;
+  select verified_at into strict first_proof from public.email_verifications_v1 where profile_id=person;
+  if first_proof < now() or exists(select 1 from public.email_verification_requests_v1 where profile_id=person)
+    then raise exception 'observed time or consumption'; end if;
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'already_verified' then raise exception 'consumed request'; end if;
+  insert into public.email_verification_requests_v1(profile_id,email,requested_at) values(person,addr,stamp + interval '900 milliseconds');
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'no_proof' then raise exception 'replay for later request'; end if;
+  perform set_config('request.jwt.claims',jsonb_set(claims,'{amr,0,timestamp}',to_jsonb(extract(epoch from stamp)::bigint+1))::text,true);
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'verified' then raise exception 'following second'; end if;
+  insert into public.email_verification_requests_v1(profile_id,email,requested_at) values(person,addr,stamp + interval '1500 milliseconds');
+  update auth.mfa_amr_claims set authentication_method='magiclink', updated_at=stamp + interval '1750 milliseconds' where session_id=session;
+  claims := jsonb_set(jsonb_set(claims,'{amr,0,method}','"magiclink"'::jsonb),'{amr,0,timestamp}',to_jsonb(extract(epoch from stamp)::bigint+1));
+  perform set_config('request.jwt.claims',claims::text,true);
+  if public.confirm_my_email_v1() ->> 'outcome' is distinct from 'verified' then raise exception 'same-second magic link'; end if;
+  if (select verified_at from public.email_verifications_v1 where profile_id=person) is distinct from first_proof
+    then raise exception 'first proof shifted'; end if;
+  raise notice 'Invitation request precision checks passed';
+end;
+$precision$;
 drop function public.invitation_registered_in_time_v1(uuid);
 drop function public.invitation_registered_in_time_core_v1(uuid, boolean);
 `);
@@ -154,7 +217,7 @@ console.log(previewDrift.join("\n"));
 console.log(drift);
 console.log(String.raw`
 do $$ begin
-  if (select count(*) from public.email_verifications_v1 where method='mailbox_proof') <> 1 then
+  if (select count(*) from public.email_verifications_v1 where method='mailbox_proof') <> 2 then
     raise exception 'rollback discarded real proof';
   end if;
 end $$;

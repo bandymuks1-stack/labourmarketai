@@ -1,5 +1,6 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { pickInvitationProofMessages } from "@/lib/i18n/client-messages";
 import { VerifyEmailPrompt } from "@/components/app/verify-email-prompt";
 import { incomingInvitationsReturnPath } from "@/lib/planning/planning-model";
 import { redirect } from "next/navigation";
@@ -454,9 +455,8 @@ export default async function InvitePage({
   // invitation details private until verified and return by ID, never by
   // placing the mailed invitation token in another email.
   if (preview.outcome === "email_unverified" && preview.invitation_id) {
-    const messages = await getMessages();
     return shell(
-      <NextIntlClientProvider messages={{ network: { incoming: { verify: messages.network.incoming.verify } } }}>
+      <NextIntlClientProvider messages={pickInvitationProofMessages(await getMessages())}>
         <VerifyEmailPrompt locale={locale} next={incomingInvitationsReturnPath(preview.invitation_id)} />
       </NextIntlClientProvider>,
     );

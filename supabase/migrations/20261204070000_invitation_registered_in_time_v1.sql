@@ -573,8 +573,28 @@ begin
      and (e ->> 'method') in ('otp', 'magiclink')
      and (e ->> 'timestamp') ~ '^[0-9]+$';
   if v_proof_at is null
-     or v_proof_at < v_req.requested_at or v_proof_at > clock_timestamp()
+     or v_proof_at < date_trunc('second', v_req.requested_at)
+     or v_proof_at > clock_timestamp()
      or v_proof_at < now() - interval '1 hour' then
+    return jsonb_build_object('outcome', 'no_proof');
+  end if;
+  -- Auth serializes AMR updated_at to whole seconds. Resolve only the
+  -- ambiguous fraction against the same account, signed session and method.
+  -- A request later in that second still needs its own subsequent proof.
+  if v_proof_at < v_req.requested_at and not exists (
+    select 1
+      from auth.sessions s
+      join auth.mfa_amr_claims a on a.session_id = s.id
+     where s.id = nullif(auth.jwt() ->> 'session_id', '')::uuid
+       and s.user_id = v_uid
+       and a.authentication_method in ('otp', 'magiclink')
+       and a.updated_at >= v_req.requested_at and a.updated_at <= clock_timestamp()
+       and date_trunc('second', a.updated_at) = v_proof_at
+       and exists (
+         select 1 from jsonb_array_elements(v_amr) e
+          where e ->> 'method' = a.authentication_method
+            and e ->> 'timestamp' = extract(epoch from v_proof_at)::bigint::text)
+  ) then
     return jsonb_build_object('outcome', 'no_proof');
   end if;
   insert into public.email_verifications_v1 as existing
@@ -933,6 +953,11 @@ begin
     'context_review', case when v_my_decision = 'accepted' then coalesce(v_my_review, '{}'::jsonb) else null end
   );
 end $function$;
+
+-- Restate the original preview restrictions on a clean database reset.
+-- Existing authenticated EXECUTE grants survive CREATE OR REPLACE.
+revoke all on function public.get_invitation_preview_v1(text) from public, anon;
+revoke all on function public.get_invitation_preview_v2(text) from public, anon;
 
 -- ANSWERED BY THE SAME PARTNER, FOR ONE ROW (review round 11): the caller
 -- already accepted ANOTHER referral from the partner of this invitation. The
