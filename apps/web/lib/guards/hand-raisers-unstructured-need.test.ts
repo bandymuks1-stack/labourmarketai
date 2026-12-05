@@ -155,6 +155,15 @@ describe("the chat candidates panel shows them, labelled, server-side", () => {
     }
   });
 
+  it("shows a failed interest read even with no visible hand-raisers", () => {
+    const branch = PANEL.indexOf('if (view.kind === "not-structured")');
+    const warning = PANEL.indexOf('data-testid="candidates-hand-raisers-states-unreadable"', branch);
+    const list = PANEL.indexOf("view.handRaisers.length > 0", branch);
+    expect(branch).toBeGreaterThanOrEqual(0);
+    expect(warning).toBeGreaterThan(branch);
+    expect(warning).toBeLessThan(list);
+  });
+
   it("the panel states 'not assessed' for the section and in place of the match line", () => {
     expect(PANEL).toMatch(/data-testid="candidates-hand-raisers-unassessed"/);
     expect(PANEL).toMatch(/t\("handRaisersNotAssessed"\)/);

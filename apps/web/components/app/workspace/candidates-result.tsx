@@ -340,6 +340,11 @@ function CandidateList({
         {/* NOT "no candidates": there is nothing to match against yet. */}
         <p className="text-basis text-text-secondary">{t("candidatesNotStructured")}</p>
         <DemandActions demand={view.demand} locale={locale} onDone={reload} />
+        {view.statesUnreadable && (
+          <p className="text-meta text-state-amber" data-testid="candidates-hand-raisers-states-unreadable">
+            {t("candidatesStatesUnreadable")}
+          </p>
+        )}
         {/* Owner decision 2026-10-22: people who raised a hand on this need
             are shown NOW — labelled, never matched. The note says the match
             was not assessed; each row repeats it where a match line would be. */}
@@ -355,11 +360,6 @@ function CandidateList({
             <p className="text-meta text-state-amber" data-testid="candidates-hand-raisers-note">
               {t("handRaisersNotAssessed")}
             </p>
-            {view.statesUnreadable && (
-              <p className="text-meta text-state-amber" data-testid="candidates-hand-raisers-states-unreadable">
-                {t("candidatesStatesUnreadable")}
-              </p>
-            )}
             <ul className="flex flex-col divide-y divide-border/40">
               {view.handRaisers.map((c) => (
                 <li key={c.workerId} className="py-3">
