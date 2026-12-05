@@ -1,7 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
+import { activeLocales } from "@/lib/i18n/config";
 import { isSyntheticViewer } from "@/lib/qa/synthetic-fixture";
 import type { RecordPilotEventResult } from "./actions";
 import {
@@ -21,11 +22,17 @@ import {
   parseFirstTouchField,
   recordSignupCompleted,
   shouldRecordSignupCompleted,
+  signupRepairAccountKey,
 } from "./signup-completed";
 import {
+  SIGNUP_REPAIR_KEY_PREFIX,
   SIGNUP_REPAIR_PENDING,
+  SIGNUP_REPAIR_SETTLED,
   isSignupRepairSettled,
   markSignupRepairPending,
+  repairSignupOncePerAccount,
+  signupRepairKeyFor,
+  signupRepairKeyFromAnswer,
   submitOnboardingWithSignupConsent,
 } from "./signup-repair-marker";
 
@@ -335,23 +342,28 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
   const beacon = read(join(WEB, "components", "app", "session-telemetry.tsx"));
   it("reuses recordSignupCompleted, refuses without a yes before any read, and holds the window", () => {
     expect(repair).toMatch(/^"use server";/);
-    const noYes = repair.indexOf('if (consent !== "granted") return "done";');
+    const noYes = repair.indexOf('if (consent !== "granted") return { result: "done", account: null };');
     expect(noYes).toBeGreaterThan(0);
     expect(repair.indexOf("createClient()")).toBeGreaterThan(noYes);
     expect(repair).toContain("isWithinSignupRecordWindow(onboardedAt)");
     expect(repair).toMatch(
       /const accountCreatedAt = typeof user\.created_at === "string" \? user\.created_at : null;\s+const firstTouch = firstTouchWithinSignupWindow\(firstTouchCapturedAtValue, accountCreatedAt, onboardedAt\)\s+\? parseFirstTouchField\(firstTouchValue\)\s+: null;/,
     );
-    expect(repair).toContain("recordSignupCompleted(user, false, consent, { firstTouch })");
+    expect(repair).toContain("recordSignupCompleted(user, false, consent, { firstTouch, repaired: true })");
     expect(repair).not.toMatch(/\.from\("pilot_events"\)/);
   });
   const marker = read(join(WEB, "lib", "telemetry", "signup-repair-marker.ts"));
   const onboardingAction = read(join(WEB, "lib", "auth", "actions.ts"));
   it("is asked only after an explicit yes, once per ACCOUNT on a device (Codex P2)", () => {
-    const yes = beacon.indexOf("if (!hasAnalyticsConsent()) return;");
-    const call = beacon.indexOf('repairSignupCompleted("granted", getFirstTouchAttribution(), getFirstTouchCapturedAt())');
+    // The beacon asks only after a yes (mount and the consent listeners);
+    // the repair itself checks consent again right before the call.
+    expect(beacon).toContain("if (!hasAnalyticsConsent()) return;");
+    expect(beacon).toContain('ask: () => repairSignupCompleted("granted", getFirstTouchAttribution(), getFirstTouchCapturedAt()),');
+    expect(beacon).toContain("consent: hasAnalyticsConsent,");
+    const fnA = marker.slice(marker.indexOf("export async function repairSignupOncePerAccount"));
+    const yes = fnA.indexOf("if (!steps.consent()) return;");
     expect(yes).toBeGreaterThan(0);
-    expect(call).toBeGreaterThan(yes);
+    expect(fnA.indexOf("answer = await steps.ask();")).toBeGreaterThan(yes);
     // The marker is per account (hashed id, never the id itself) and an
     // analytics item: purged with the rest on a refusal.
     expect(marker).toContain('export const SIGNUP_REPAIR_KEY_PREFIX = "lm.funnel.signup_repair.";');
@@ -361,10 +373,10 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
     expect(beacon).toContain('from "@/lib/telemetry/signup-repair-marker"');
   });
   it("writes the SETTLED marker only if consent still holds when the answer arrives (Codex P2)", () => {
-    const fn = beacon.slice(beacon.indexOf("async function repairSignupOncePerAccount"));
-    const answer = fn.indexOf("await repairSignupCompleted(");
-    const recheck = fn.indexOf('if (result !== "done" || !key || !hasAnalyticsConsent()) return;');
-    const write = fn.indexOf("writeSignupRepairMarker(key, SIGNUP_REPAIR_SETTLED);");
+    const fn = marker.slice(marker.indexOf("export async function repairSignupOncePerAccount"));
+    const answer = fn.indexOf("answer = await steps.ask();");
+    const recheck = fn.indexOf('if (answer?.result !== "done" || !steps.consent()) return;');
+    const write = fn.indexOf("storage?.setItem(settled, SIGNUP_REPAIR_SETTLED);");
     expect(answer).toBeGreaterThan(0);
     expect(recheck).toBeGreaterThan(answer);
     expect(write).toBeGreaterThan(recheck);
@@ -372,8 +384,8 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
   it("only a SETTLED marker stops the repair; a pending or absent one asks (Codex P1)", () => {
     expect(isSignupRepairSettled("1")).toBe(true);
     for (const v of [SIGNUP_REPAIR_PENDING, null, undefined, "", "0", "done"]) expect(isSignupRepairSettled(v)).toBe(false);
-    expect(beacon).toContain("if (key && isSignupRepairSettled(window.localStorage.getItem(key))) return;");
-    expect(beacon).not.toMatch(/if \(key && window\.localStorage\.getItem\(key\)\) return;/);
+    expect(marker).toContain("if (key && isSignupRepairSettled(storage?.getItem(key))) return;");
+    expect(marker).not.toMatch(/if \(key && storage\?\.getItem\(key\)\) return;/);
   });
   it("the wizard marks the repair PENDING before it submits with a yes; the action keeps the outcome (Codex P1)", () => {
     const fn = marker.slice(marker.indexOf("export async function submitOnboardingWithSignupConsent"));
@@ -529,19 +541,48 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(reg).toMatch(/C29b\. PRE-CUTOVER ONBOARDING WITHOUT A LEGACY ROW/);
     expect(reg).toContain("update public.signup_completed_cutover set cutover_at = now() - interval '25 days';");
   });
-  it("skips a production row when the account's onboarding evidence is preview-only (Codex P2 round 10)", () => {
-    const at = recorder.lastIndexOf(
-      "if v_env = 'production'",
-      recorder.indexOf("public.pilot_event_environment_v1(o.metadata) <> 'production')"),
-    );
+  it("skips a production row when the LATEST onboarding evidence (completion first) is outside production (Codex P2 rounds 10, 11)", () => {
+    const at = recorder.indexOf("if v_env = 'production' then\n    select public.pilot_event_environment_v1(o.metadata) into v_evidence_env");
     expect(at).toBeGreaterThan(0);
-    const stmt = recorder.slice(at, recorder.indexOf("end if;", at));
-    expect(stmt).toMatch(/public\.pilot_event_environment_v1\(o\.metadata\) <> 'production'\)/);
-    expect(stmt).toMatch(/and not exists \(select 1 from public\.pilot_events o[\s\S]*public\.pilot_event_environment_v1\(o\.metadata\) = 'production'\)/);
-    expect(stmt).toMatch(/return 'skipped';/);
+    const stmt = recorder.slice(at, recorder.indexOf("end if;\n  end if;", at));
+    // Where the onboarding FINISHED: its latest onboarding_completed row first, else the latest step row.
+    expect(stmt).toMatch(/order by \(o\.event_name = 'onboarding_completed'\) desc, o\.created_at desc, o\.id desc\s+limit 1;/);
+    expect(stmt).toMatch(/if v_evidence_env <> 'production' then\s+return 'skipped';/);
+    // Not the old "any production row" rule.
+    expect(recorder).not.toMatch(/and not exists \(select 1 from public\.pilot_events o/);
     for (const e of ["registration_started", "onboarding_started", "onboarding_completed"]) expect(stmt).toContain(`'${e}'`);
     expect(at).toBeLessThan(recorder.indexOf("for v_round in 1 .. 2 loop"));
-    expect(read(REGRESSION)).toMatch(/C31\. PREVIEW-ONLY ONBOARDING EVIDENCE/);
+    const reg = read(REGRESSION);
+    expect(reg).toMatch(/C31\. PREVIEW-ONLY ONBOARDING EVIDENCE/);
+    expect(reg).toMatch(/C33\. WHERE THE ONBOARDING FINISHED/);
+  });
+  it("the byte cap is measured on the FINAL metadata, server fields and recorder mark included (Codex P3 round 11)", () => {
+    const cap = recorder.indexOf("if octet_length((v_meta || jsonb_build_object('recorder', 'v1'))::text) > 2048 then");
+    expect(cap).toBeGreaterThan(0);
+    // After every server field, before the insert.
+    expect(cap).toBeGreaterThan(recorder.indexOf("jsonb_build_object('deploy_env', v_env_word)"));
+    expect(cap).toBeGreaterThan(recorder.indexOf("v_meta := v_meta || jsonb_build_object('surface', v_provider);"));
+    expect(cap).toBeGreaterThan(recorder.indexOf("v_meta := v_meta || jsonb_build_object('repaired', true);"));
+    expect(cap).toBeLessThan(recorder.indexOf("for v_round in 1 .. 2 loop"));
+    // Campaign first, then only the server fields.
+    expect(recorder).toMatch(/> 2048 then\s+v_meta := v_meta - v_campaign_keys - 'campaign_source';\s+end if;/);
+    expect(recorder).toMatch(/> 2048 then\s+select coalesce\(jsonb_object_agg\(k, v_meta -> k\), '\{\}'::jsonb\) into v_meta\s+from unnest\(v_server_keys\) as k/);
+    expect(recorder).toContain("v_server_keys  constant text[] := array['deploy_env', 'preview_host', 'surface', 'repaired'];");
+    // No early cap that would let the server fields push the row over.
+    expect(recorder).not.toMatch(/octet_length\(v_meta::text\) > 2048/);
+    expect(read(REGRESSION)).toMatch(/C35\. THE FINAL BYTE CAP/);
+  });
+  it("a later-visit repair row is marked and stores no locale or build (Codex P3 round 11)", () => {
+    expect(recorder).toContain("v_repaired := (p_metadata -> 'repaired') = 'true'::jsonb;");
+    expect(recorder).toContain(
+      "case when v_repaired then 'unknown' else left(coalesce(nullif(p_locale, ''), 'unknown'), 16) end,",
+    );
+    expect(recorder).toContain("case when v_repaired then null else left(nullif(p_app_version, ''), 64) end);");
+    const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
+    expect(actionsSrc).toContain("p_locale: repaired ? null : locale,");
+    expect(actionsSrc).toContain("p_app_version: repaired ? null : stampedAppVersion || appVersion,");
+    expect(actionsSrc).toContain("p_metadata: repaired ? { ...signupMetadata, repaired: true } : signupMetadata,");
+    expect(read(REGRESSION)).toMatch(/C34\. A LATER-VISIT REPAIR ROW/);
   });
   it("a campaign fill never takes the row's metadata over 2048 bytes (Codex P3 round 10)", () => {
     expect(recorder).toMatch(
@@ -609,7 +650,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(recorder).toMatch(/left\(v_val #>> '\{\}', 200\)/);
     expect(recorder).toMatch(/jsonb_typeof\(v_val\) in \('number', 'boolean'\)/);
     expect(recorder).toMatch(/in \('deterministic', 'goal', 'llm'\)/);
-    expect(recorder).toMatch(/octet_length\(v_meta::text\) > 2048/);
+    expect(recorder).toMatch(/octet_length\(\(v_meta \|\| jsonb_build_object\('recorder', 'v1'\)\)::text\) > 2048/);
     // The caller's metadata is never stored as sent.
     expect(recorder).not.toMatch(/v_meta := case when jsonb_typeof\(p_metadata\)/);
   });
@@ -774,8 +815,14 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
   });
   it("the recorder's mark is stamped by the trigger, never taken from a caller (Codex P2)", () => {
     expect(guard).toContain("new.metadata := coalesce(new.metadata, '{}'::jsonb) || jsonb_build_object('recorder', 'v1');");
-    // The recorder's allowlist (the app's) has no 'recorder' key.
-    expect(recorder).not.toContain("'recorder'");
+    // The recorder's allowlist (the app's) has no 'recorder' key; the
+    // recorder names it only to measure the final byte cap with it.
+    const allow = /v_allowed_keys constant text\[\] := array\[([\s\S]*?)\];/.exec(recorder)![1]!;
+    expect(allow).not.toContain("'recorder'");
+    const uses = recorder.split("'recorder'").length - 1;
+    const capUses = recorder.split("if octet_length((v_meta || jsonb_build_object('recorder', 'v1'))::text) > 2048 then").length - 1;
+    expect(uses).toBe(capUses);
+    expect(capUses).toBe(2);
   });
   it("takes a brief WRITE LOCK before the relabel, held through the index and the trigger (Codex P1)", () => {
     const lock = code.indexOf("lock table public.pilot_events in share row exclusive mode;");
@@ -795,7 +842,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     // After the campaign is chosen (account or caller), before the byte cap and the insert.
     const t = recorder.indexOf("if jsonb_typeof(v_campaign -> 'landing_path') = 'string' then");
     expect(t).toBeGreaterThan(recorder.indexOf("v_campaign_src := 'first_touch';"));
-    expect(t).toBeLessThan(recorder.indexOf("octet_length(v_meta::text) > 2048"));
+    expect(t).toBeLessThan(recorder.indexOf("if octet_length((v_meta || jsonb_build_object('recorder', 'v1'))::text) > 2048 then"));
     expect(read(REGRESSION)).toMatch(/C26\. LANDING_PATH/);
   });
   it("a raced call takes the 'exists' path and fills missing attribution, the same rule as the repair (Codex P2)", () => {
@@ -943,7 +990,7 @@ describe("telemetry actions route signup_completed to the recorder only", () => 
   it("sends no organization attribution with the registration, and the error code for precise retry (Codex P2)", () => {
     const route = actionsSrc.slice(actionsSrc.indexOf('if (eventName === "signup_completed") {'), actionsSrc.indexOf('await fromAny("pilot_events").insert('));
     expect(route).toContain("filter(([k]) => !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k))");
-    expect(route).toContain("p_metadata: signupMetadata,");
+    expect(route).toContain("p_metadata: repaired ? { ...signupMetadata, repaired: true } : signupMetadata,");
     expect(route).not.toContain("p_metadata: sanitizedMetadata");
     expect(route).toContain('message: `pilot_events insert rejected: [${String(rpcError.code ?? "unknown").slice(0, 16)}]');
   });
@@ -994,17 +1041,17 @@ describe("rollout gap: the app deployed, the migration not yet applied (Codex P2
       fail("pilot_events insert rejected: [PGRST202] Could not find the function public.record_signup_completed_v1 in the schema cache"),
     );
     repairIo.recorder = missing;
-    await expect(repairSignupCompleted("granted")).resolves.toBe("retry");
+    await expect(repairSignupCompleted("granted")).resolves.toMatchObject({ result: "retry" });
     expect(missing).toHaveBeenCalledTimes(2);
     // The migration is applied: the next visit records it.
     repairIo.recorder = vi.fn().mockResolvedValue(ok);
-    await expect(repairSignupCompleted("granted")).resolves.toBe("done");
+    await expect(repairSignupCompleted("granted")).resolves.toMatchObject({ result: "done" });
     // An explicit final answer settles too; a refused consent asks nothing.
     repairIo.recorder = vi.fn().mockResolvedValue(fail("signup_completed_refused"));
-    await expect(repairSignupCompleted("granted")).resolves.toBe("done");
+    await expect(repairSignupCompleted("granted")).resolves.toMatchObject({ result: "done" });
     const untouched = vi.fn();
     repairIo.recorder = untouched;
-    await expect(repairSignupCompleted("refused")).resolves.toBe("done");
+    await expect(repairSignupCompleted("refused")).resolves.toMatchObject({ result: "done" });
     expect(untouched).not.toHaveBeenCalled();
   });
   it("a person from the gap who returns within 30 days is recorded; after 30 days nothing is asked (Codex P1)", async () => {
@@ -1012,12 +1059,12 @@ describe("rollout gap: the app deployed, the migration not yet applied (Codex P2
     repairIo.onboardedAt = new Date(Date.now() - 20 * 86_400_000).toISOString();
     const recorder = vi.fn().mockResolvedValue(ok);
     repairIo.recorder = recorder;
-    await expect(repairSignupCompleted("granted")).resolves.toBe("done");
+    await expect(repairSignupCompleted("granted")).resolves.toMatchObject({ result: "done" });
     expect(recorder).toHaveBeenCalledTimes(1);
     repairIo.onboardedAt = new Date(Date.now() - 31 * 86_400_000).toISOString();
     const late = vi.fn();
     repairIo.recorder = late;
-    await expect(repairSignupCompleted("granted")).resolves.toBe("done");
+    await expect(repairSignupCompleted("granted")).resolves.toMatchObject({ result: "done" });
     expect(late).not.toHaveBeenCalled();
   });
 });
@@ -1123,7 +1170,7 @@ describe("the later-visit repair credits only a campaign captured inside the acc
     const capturedAfter = new Date(Date.now() - 86_400_000).toISOString();
     await expect(
       repairSignupCompleted("granted", { utm_source: "fb", utm_campaign: "paid-w2" }, capturedAfter),
-    ).resolves.toBe("done");
+    ).resolves.toMatchObject({ result: "done" });
     expect(recorder).toHaveBeenCalledTimes(1);
     const meta = recorder.mock.calls[0]![1] as Record<string, unknown>;
     expect(meta).not.toHaveProperty("firstTouchFallback");
@@ -1194,6 +1241,154 @@ describe("the pending marker re-checks consent right before it is written (Codex
       expect(map.get("lm.funnel.signup_repair.abc")).toBe(SIGNUP_REPAIR_PENDING);
     } finally {
       delete (globalThis as { window?: unknown }).window;
+    }
+  });
+});
+
+describe("the settled marker goes to the account the server settled (Codex P2 round 11)", () => {
+  const memoryStorage = () => {
+    const map = new Map<string, string>();
+    return {
+      map,
+      storage: {
+        getItem: (k: string) => map.get(k) ?? null,
+        setItem: (k: string, v: string) => void map.set(k, v),
+        removeItem: (k: string) => void map.delete(k),
+      },
+    };
+  };
+  it("the server's account key is the browser's key for the same id", async () => {
+    const g = globalThis as { window?: unknown };
+    g.window = { crypto: globalThis.crypto };
+    try {
+      for (const id of ["acct-r", "5c0e0000-0000-4000-8000-0000000000a1"]) {
+        const browser = await signupRepairKeyFor(id);
+        expect(browser).toBe(`${SIGNUP_REPAIR_KEY_PREFIX}${signupRepairAccountKey(id)}`);
+        expect(signupRepairKeyFromAnswer(signupRepairAccountKey(id))).toBe(browser);
+      }
+    } finally {
+      delete g.window;
+    }
+    expect(signupRepairAccountKey("acct-r")).toMatch(/^[0-9a-f]{24}$/);
+    expect(signupRepairAccountKey("acct-r")).not.toContain("acct-r");
+    for (const bad of [null, undefined, "", "acct-r", "ABCDEF0123456789abcdef01", "0".repeat(25), 7]) {
+      expect(signupRepairKeyFromAnswer(bad)).toBeNull();
+    }
+  });
+  it("the repair action answers with the account it authenticated", async () => {
+    const { repairSignupCompleted } = await import("./signup-completed-actions");
+    repairIo.onboardedAt = new Date(Date.now() - 86_400_000).toISOString();
+    repairIo.recorder = vi.fn().mockResolvedValue(ok);
+    await expect(repairSignupCompleted("granted")).resolves.toEqual({
+      result: "done",
+      account: signupRepairAccountKey("acct-r"),
+    });
+    // No yes: nothing read, no account.
+    await expect(repairSignupCompleted("none")).resolves.toEqual({ result: "done", account: null });
+  });
+  it("account switched in another tab while the call ran: B's marker is settled, A's is not", async () => {
+    const { map, storage } = memoryStorage();
+    const keyA = `${SIGNUP_REPAIR_KEY_PREFIX}${signupRepairAccountKey("acct-a")}`;
+    const keyB = `${SIGNUP_REPAIR_KEY_PREFIX}${signupRepairAccountKey("acct-b")}`;
+    map.set(keyA, SIGNUP_REPAIR_PENDING);
+    const ask = vi.fn().mockResolvedValue({ result: "done", account: signupRepairAccountKey("acct-b") });
+    await repairSignupOncePerAccount({ readKey: async () => keyA, consent: () => true, storage: () => storage, ask });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(map.get(keyA)).toBe(SIGNUP_REPAIR_PENDING);
+    expect(map.get(keyB)).toBe(SIGNUP_REPAIR_SETTLED);
+    // A's repair is still asked on A's next visit.
+    const askAgain = vi.fn().mockResolvedValue({ result: "done", account: signupRepairAccountKey("acct-a") });
+    await repairSignupOncePerAccount({ readKey: async () => keyA, consent: () => true, storage: () => storage, ask: askAgain });
+    expect(askAgain).toHaveBeenCalledTimes(1);
+    expect(map.get(keyA)).toBe(SIGNUP_REPAIR_SETTLED);
+  });
+  it("no account in the answer, a retry, or a refusal meanwhile: no marker", async () => {
+    for (const [answer, yesAfter] of [
+      [{ result: "done", account: null }, true],
+      [{ result: "retry", account: signupRepairAccountKey("acct-a") }, true],
+      [{ result: "done", account: signupRepairAccountKey("acct-a") }, false],
+    ] as const) {
+      const { map, storage } = memoryStorage();
+      let yes = true;
+      await repairSignupOncePerAccount({
+        readKey: async () => null,
+        consent: () => yes,
+        storage: () => storage,
+        ask: async () => {
+          yes = yesAfter;
+          return answer;
+        },
+      });
+      expect(map.size).toBe(0);
+    }
+  });
+  it("a settled marker of the session's account stops the call; the retired device-wide marker is removed", async () => {
+    const { map, storage } = memoryStorage();
+    const key = `${SIGNUP_REPAIR_KEY_PREFIX}${signupRepairAccountKey("acct-a")}`;
+    map.set(key, SIGNUP_REPAIR_SETTLED);
+    map.set("lm.funnel.signup_repair", "1");
+    const ask = vi.fn();
+    await repairSignupOncePerAccount({ readKey: async () => key, consent: () => true, storage: () => storage, ask });
+    expect(ask).not.toHaveBeenCalled();
+    expect(map.has("lm.funnel.signup_repair")).toBe(false);
+  });
+});
+
+describe("a repaired row stores no locale or build (Codex P3 round 11)", () => {
+  it("the repair passes signupRepaired; the onboarding write does not", async () => {
+    const record = vi.fn().mockResolvedValue(ok);
+    await recordSignupCompleted({ email: "a@local.test" }, false, "granted", { record, repaired: true });
+    expect(record.mock.calls[0]![1]).toMatchObject({ signupRepaired: true });
+    const plain = vi.fn().mockResolvedValue(ok);
+    await recordSignupCompleted({ email: "a@local.test" }, false, "granted", { record: plain });
+    expect(plain.mock.calls[0]![1]).not.toHaveProperty("signupRepaired");
+    const funnel = read(join(WEB, "lib", "telemetry", "server-funnel.ts"));
+    expect(funnel).toContain("...(opts.signupRepaired === true ? { signupRepaired: true } : {}),");
+  });
+});
+
+describe("the cookie notice lists the storage keys the code uses today (Codex P2 round 11)", () => {
+  const MESSAGES = join(WEB, "messages");
+  const files = readdirSync(MESSAGES).filter((f) => f.endsWith(".json"));
+  type Catalog = { legal?: { cookies?: { analyticsItems?: { name: string; purpose: string }[] } } };
+  it("every catalog with the notice names the per-account repair marker, never the retired one", () => {
+    const withNotice = files.filter((f) => (JSON.parse(read(join(MESSAGES, f))) as Catalog).legal?.cookies?.analyticsItems);
+    // Every routed locale carries the notice.
+    for (const loc of activeLocales) expect(withNotice).toContain(`${loc}.json`);
+    for (const loc of withNotice) {
+      const items = (JSON.parse(read(join(MESSAGES, loc))) as Catalog).legal!.cookies!.analyticsItems!;
+      const text = JSON.stringify(items);
+      expect(text, loc).not.toContain("signup_pending");
+      const named = items.flatMap((i) => [...i.name.matchAll(/lm\.[a-z]+\.[a-z_]+(?:\.\*)?/g)].map((m) => m[0])).sort();
+      expect(named, loc).toEqual([
+        "lm.attr.first",
+        "lm.funnel.landing_fired",
+        "lm.funnel.last_seen_day",
+        "lm.funnel.login_succeeded",
+        "lm.funnel.signup_repair.*",
+        "lm.pilot.session",
+      ]);
+      // No wildcard that would put the browser-storage repair marker under "tab storage".
+      expect(text, loc).not.toContain("(lm.funnel.*)");
+    }
+    for (const f of files) expect(read(join(MESSAGES, f)), f).not.toContain("signup_pending");
+  });
+  it("the keys it names are the keys the code writes", () => {
+    const marker = read(join(WEB, "lib", "telemetry", "signup-repair-marker.ts"));
+    expect(marker).toContain(`export const SIGNUP_REPAIR_KEY_PREFIX = "lm.funnel.signup_repair.";`);
+    const beacon = read(join(WEB, "components", "app", "session-telemetry.tsx"));
+    expect(beacon).toContain('"lm.funnel.login_succeeded"');
+    expect(beacon).toContain('"lm.funnel.last_seen_day"');
+    expect(read(join(WEB, "components", "app", "marketing-funnel-beacon.tsx"))).toContain('"lm.funnel.landing_fired"');
+  });
+  it("the public policy drafts name the current marker too", () => {
+    const dir = join(REPO, "docs", "legal", "gdpr-2026-10-15", "public");
+    const docs = readdirSync(dir).filter((f) => f.startsWith("cookie-and-storage-policy-v2."));
+    expect(docs.length).toBeGreaterThan(0);
+    for (const loc of docs) {
+      const doc = read(join(dir, loc));
+      expect(doc, loc).not.toContain("signup_pending");
+      expect(doc, loc).toContain("`lm.funnel.signup_repair.<hash>`");
     }
   });
 });

@@ -51,6 +51,13 @@ update public.signup_completed_cutover set cutover_at = now() - interval '25 day
 --   …f2 e-mail, onboarded now, onboarding evidence only from a preview (C31)
 --   …f3 e-mail, onboarded now                   (campaign fill byte cap, C32)
 --   …f4 e-mail, onboarded 1 s before the cutover, no row at all (C29b)
+--   …f5 e-mail, onboarded now, wizard started on PRODUCTION and finished on
+--       a PREVIEW (C33)
+--   …f6 e-mail, onboarded now, wizard started on a PREVIEW and finished on
+--       PRODUCTION (C33)
+--   …f7 e-mail, onboarded now                   (later-visit repair row, C34)
+--   …f8 e-mail, onboarded now                   (final byte cap, campaign, C35)
+--   …f9 e-mail, onboarded now                   (final byte cap, server keys, C35)
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
    email_confirmed_at, created_at, updated_at,
@@ -64,7 +71,7 @@ select '00000000-0000-0000-0000-000000000000',
        'authenticated', 'authenticated', 'signup-once.' || n || '@local.test', '',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d3','e2','f1','f2','f3','f4']) as n;
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d3','e2','f1','f2','f3','f4','f5','f6','f7','f8','f9']) as n;
 -- The two synthetic QA identities, by marker and by address (isSyntheticViewer).
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
@@ -87,7 +94,7 @@ values
 -- The sign-up trigger creates the profile shells; make sure they exist.
 insert into public.profiles (id, email)
 select ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid, 'signup-once.' || n || '@local.test'
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d1','d3','e2','f1','f2','f3','f4']) as n
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d1','d3','e2','f1','f2','f3','f4','f5','f6','f7','f8','f9']) as n
 on conflict (id) do nothing;
 insert into public.profiles (id, email)
 values ('5c0e0000-0000-4000-8000-0000000000d2', 'qa.walk-d2@labourmarket.ai')
@@ -98,7 +105,7 @@ insert into auth.identities (id, user_id, provider_id, provider, identity_data, 
 select gen_random_uuid(), ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
        '5c0e0000-0000-4000-8000-0000000000' || n, 'email',
        jsonb_build_object('sub', '5c0e0000-0000-4000-8000-0000000000' || n), now(), now(), now()
-  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c8','d1','d2','d3','e2','f1','f2','f3','f4']) as n;
+  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c8','d1','d2','d3','e2','f1','f2','f3','f4','f5','f6','f7','f8','f9']) as n;
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at, last_sign_in_at)
 values
   (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a1', 'g-1', 'google',
@@ -117,7 +124,9 @@ update public.profiles set onboarded_at = now()
               '5c0e0000-0000-4000-8000-0000000000d1', '5c0e0000-0000-4000-8000-0000000000d3',
               '5c0e0000-0000-4000-8000-0000000000c5', '5c0e0000-0000-4000-8000-0000000000c8',
               '5c0e0000-0000-4000-8000-0000000000e2', '5c0e0000-0000-4000-8000-0000000000f2',
-              '5c0e0000-0000-4000-8000-0000000000f3');
+              '5c0e0000-0000-4000-8000-0000000000f3', '5c0e0000-0000-4000-8000-0000000000f5',
+              '5c0e0000-0000-4000-8000-0000000000f6', '5c0e0000-0000-4000-8000-0000000000f7',
+              '5c0e0000-0000-4000-8000-0000000000f8', '5c0e0000-0000-4000-8000-0000000000f9');
 update public.profiles set onboarded_at = now() - interval '26 days'
  where id = '5c0e0000-0000-4000-8000-0000000000f1';
 update public.profiles set onboarded_at = now() - interval '3 days'
@@ -177,7 +186,20 @@ values
   ('5c0e0000-0000-4000-8000-0000000000f2', 'preview-wizard-f2', '/onboarding', 'en',
    'onboarding_started', 'info', '{"deploy_env":"preview","preview_host":true}'::jsonb, now() - interval '5 minutes'),
   ('5c0e0000-0000-4000-8000-0000000000f2', 'preview-wizard-f2', '/onboarding', 'en',
-   'onboarding_step_profile_completed', 'info', '{"deploy_env":"preview"}'::jsonb, now() - interval '1 minute');
+   'onboarding_step_profile_completed', 'info', '{"deploy_env":"preview"}'::jsonb, now() - interval '1 minute'),
+  -- …f5: started on production, finished on a preview (the completion row
+  --      is the preview's; a later production step row must not outweigh it).
+  ('5c0e0000-0000-4000-8000-0000000000f5', 'prod-wizard-f5', '/onboarding', 'en',
+   'onboarding_started', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '10 minutes'),
+  ('5c0e0000-0000-4000-8000-0000000000f5', 'preview-wizard-f5', '/onboarding', 'en',
+   'onboarding_completed', 'info', '{"deploy_env":"preview","preview_host":true}'::jsonb, now() - interval '5 minutes'),
+  ('5c0e0000-0000-4000-8000-0000000000f5', 'prod-wizard-f5b', '/onboarding', 'en',
+   'onboarding_step_role_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '1 minute'),
+  -- …f6: started on a preview, finished on production.
+  ('5c0e0000-0000-4000-8000-0000000000f6', 'preview-wizard-f6', '/onboarding', 'en',
+   'onboarding_started', 'info', '{"deploy_env":"preview","preview_host":true}'::jsonb, now() - interval '10 minutes'),
+  ('5c0e0000-0000-4000-8000-0000000000f6', 'prod-wizard-f6', '/onboarding', 'en',
+   'onboarding_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '5 minutes');
 set local session_replication_role = origin;
 
 -- ── Helpers: the person's own session (RLS applies) ───────────────────
@@ -1023,6 +1045,85 @@ begin
     raise exception 'FAIL C32: fitting fill %', v_meta;
   end if;
   raise notice 'PASS C32 a campaign fill never takes the metadata over 2048 bytes; one that fits is applied';
+end $$;
+
+-- ── C33. WHERE THE ONBOARDING FINISHED (Codex P2, round 11): the evidence
+--        is the LATEST onboarding row, its onboarding_completed row first.
+--        f5 started on production and finished on a preview → a production
+--        call is 'skipped' (the old "any production row" rule recorded it);
+--        f6 started on a preview and finished on production → 'recorded'.
+do $$
+declare v_res text;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f5', 'granted', '{}'::jsonb);
+  if v_res <> 'skipped' then raise exception 'FAIL C33: production over a preview-finished onboarding answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000f5') <> 0 then raise exception 'FAIL C33: a row was written'; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f6', 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C33: production over a production-finished onboarding answered %', v_res; end if;
+  if not exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000f6') then
+    raise exception 'FAIL C33: the production-finished onboarding is not counted';
+  end if;
+  raise notice 'PASS C33 the latest onboarding row (completion first) decides: production-started/preview-finished skipped, preview-started/production-finished recorded';
+end $$;
+
+-- ── C34. A LATER-VISIT REPAIR ROW (Codex P3, round 11): `repaired: true`
+--        stores the mark, locale 'unknown' and app_version NULL (the return
+--        visit's locale and build are not the registration's); a normal call
+--        keeps them (C1).
+do $$
+declare v_res text; v_row record;
+begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f7', 'granted', '{"repaired":true}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C34: %', v_res; end if;
+  select locale, app_version, metadata into v_row from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000f7' and event_name = 'signup_completed';
+  if v_row.locale <> 'unknown' or v_row.app_version is not null or v_row.metadata -> 'repaired' <> 'true'::jsonb then
+    raise exception 'FAIL C34: repaired row % % %', v_row.locale, v_row.app_version, v_row.metadata;
+  end if;
+  -- A non-boolean value is not the mark.
+  if exists (select 1 from public.pilot_events where event_name = 'signup_completed'
+               and metadata ? 'repaired' and profile_id <> '5c0e0000-0000-4000-8000-0000000000f7') then
+    raise exception 'FAIL C34: a non-repair row carries the mark';
+  end if;
+  raise notice 'PASS C34 a repaired row stores repaired=true, locale unknown, app_version null';
+end $$;
+
+-- ── C35. THE FINAL BYTE CAP (Codex P3, round 11): measured after every
+--        server field and the trigger's recorder mark. f8: caller metadata
+--        plus campaign just under 2048 before the server fields → the
+--        campaign is dropped, the rest kept, the row ≤ 2048. f9: the
+--        caller's own keys alone too big → only the server fields kept.
+do $$
+declare v_res text; v_meta jsonb; v_base jsonb; v_len int; v_in jsonb;
+begin
+  v_base := jsonb_build_object('trace', repeat('t', 200), 'provider', repeat('p', 200), 'origin', repeat('o', 200),
+              'draft_type', repeat('d', 200), 'role_context', repeat('r', 200), 'intent', repeat('i', 200),
+              'entity_type', repeat('e', 200), 'audience', repeat('a', 200), 'cta_id', repeat('c', 200));
+  v_len := 2040 - octet_length((v_base || jsonb_build_object('utm_source', '', 'campaign_source', 'first_touch'))::text);
+  if v_len < 1 or v_len > 200 then raise exception 'FAIL C35 setup: %', v_len; end if;
+  v_in := v_base || jsonb_build_object('utm_source', repeat('s', v_len));
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f8', 'granted', v_in);
+  if v_res <> 'recorded' then raise exception 'FAIL C35: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000f8' and event_name = 'signup_completed';
+  if octet_length(v_meta::text) > 2048 or v_meta ? 'utm_source' or v_meta ? 'campaign_source'
+     or v_meta ->> 'trace' is distinct from repeat('t', 200)
+     or v_meta ->> 'deploy_env' is distinct from 'production' or v_meta ->> 'surface' is distinct from 'email'
+     or v_meta ->> 'recorder' is distinct from 'v1' then
+    raise exception 'FAIL C35: campaign case % bytes %', octet_length(v_meta::text), v_meta - array(select jsonb_object_keys(v_base));
+  end if;
+  v_in := v_base || jsonb_build_object('step', repeat('x', 200), 'mode', repeat('m', 200), 'status', repeat('u', 200));
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f9', 'granted', v_in || '{"repaired":true}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C35: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000f9' and event_name = 'signup_completed';
+  if octet_length(v_meta::text) > 2048
+     or exists (select 1 from jsonb_object_keys(v_meta) k
+                 where k not in ('deploy_env', 'preview_host', 'surface', 'repaired', 'recorder'))
+     or v_meta ->> 'deploy_env' is distinct from 'production' or v_meta -> 'repaired' <> 'true'::jsonb then
+    raise exception 'FAIL C35: server-keys case %', v_meta;
+  end if;
+  raise notice 'PASS C35 the final metadata (server fields and recorder mark) never exceeds 2048 bytes: campaign dropped first, then caller keys';
 end $$;
 
 -- ── C19. Apply order (Codex P2 #1): the precondition is in the file ───

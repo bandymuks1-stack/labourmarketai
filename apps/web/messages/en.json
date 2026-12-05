@@ -6110,18 +6110,18 @@
       "analyticsItems": [
         {
           "name": "First-visit campaign (lm.attr.first)",
-          "purpose": "Browser storage. The campaign tags (utm_*), the referring site and the landing page of your first visit. At sign-up they are copied into your own account record, so the campaign that brought you can be counted."
+          "purpose": "Browser storage. The campaign tags (utm_*), the referring site and the landing page of your first visit. At sign-up they are copied into your own account record, so the campaign that brought you can be counted. The record also keeps when that visit happened, to check that the campaign came before your sign-up."
         },
         {
           "name": "Session identifier (lm.pilot.session)",
           "purpose": "Tab storage, removed when the tab closes. A random identifier sent with each measurement event, so the steps in one tab can be counted together."
         },
         {
-          "name": "Activity markers (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Browser storage. The last day you were active, and a marker that a sign-up is in progress."
+          "name": "Activity markers (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Browser storage. The last day you were active, and, for each account signed in on this device, a marker of whether its sign-up has been counted. The marker's name does not contain the account identifier."
         },
         {
-          "name": "Count-once markers (lm.funnel.*)",
+          "name": "Count-once markers (lm.funnel.login_succeeded, lm.funnel.landing_fired)",
           "purpose": "Tab storage. Stops the same measurement event being counted twice."
         }
       ],

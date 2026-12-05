@@ -12,51 +12,27 @@ import {
 import { clearAccountCampaign } from "@/lib/consent/account-campaign";
 import { repairSignupCompleted } from "@/lib/telemetry/signup-completed-actions";
 import { getFirstTouchAttribution, getFirstTouchCapturedAt } from "@/lib/telemetry/attribution";
-import {
-  LEGACY_SIGNUP_REPAIR_KEY,
-  SIGNUP_REPAIR_SETTLED,
-  isSignupRepairSettled,
-  signupRepairKey,
-  writeSignupRepairMarker,
-} from "@/lib/telemetry/signup-repair-marker";
+import { repairSignupOncePerAccount, signupRepairKey } from "@/lib/telemetry/signup-repair-marker";
 
-/** Ask the server once per account on this device (Codex P2, 2026-12-04):
- *  a second account in the same browser still gets its own repair, and a
- *  consent withdrawn while the call was in flight leaves no marker. Only a
- *  SETTLED marker ("1") stops it; a "pending" one (written by the onboarding
- *  wizard before it submits, lib/telemetry/signup-repair-marker.ts) or none
- *  asks the server. */
-async function repairSignupOncePerAccount(): Promise<void> {
-  try {
-    window.localStorage.removeItem(LEGACY_SIGNUP_REPAIR_KEY);
-  } catch {
-    /* localStorage unavailable */
-  }
-  const key = await signupRepairKey();
-  try {
-    if (key && isSignupRepairSettled(window.localStorage.getItem(key))) return;
-  } catch {
-    /* localStorage unavailable — ask the server; the database keeps it once */
-  }
-  if (!hasAnalyticsConsent()) return;
-  let result: Awaited<ReturnType<typeof repairSignupCompleted>>;
-  try {
+/** The repair, once per account on this device (lib/telemetry/
+ *  signup-repair-marker.ts repairSignupOncePerAccount): the settled marker
+ *  goes to the account the server answered about, not the one derived here. */
+function repairSignupForThisDevice(): Promise<void> {
+  return repairSignupOncePerAccount({
+    readKey: signupRepairKey,
+    consent: hasAnalyticsConsent,
+    storage: () => window.localStorage,
     // The campaign rides with its capture time: the server credits it only
-    // when it was captured at or before this account's onboarding (Codex P2).
-    result = await repairSignupCompleted("granted", getFirstTouchAttribution(), getFirstTouchCapturedAt());
-  } catch {
-    return;
-  }
-  // Re-checked AFTER the response: a refusal given meanwhile wins.
-  if (result !== "done" || !key || !hasAnalyticsConsent()) return;
-  writeSignupRepairMarker(key, SIGNUP_REPAIR_SETTLED);
+    // when it was captured inside this account's registration window.
+    ask: () => repairSignupCompleted("granted", getFirstTouchAttribution(), getFirstTouchCapturedAt()),
+  });
 }
 
 /** One repair at a time on this page (mount and a consent change may meet). */
 let signupRepairInFlight: Promise<void> | null = null;
 function runSignupRepair(): void {
   if (signupRepairInFlight) return;
-  signupRepairInFlight = repairSignupOncePerAccount().finally(() => {
+  signupRepairInFlight = repairSignupForThisDevice().finally(() => {
     signupRepairInFlight = null;
   });
 }

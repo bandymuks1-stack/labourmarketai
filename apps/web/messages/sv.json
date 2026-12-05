@@ -6110,18 +6110,18 @@
       "analyticsItems": [
         {
           "name": "Kampanj vid första besöket (lm.attr.first)",
-          "purpose": "Webbläsarlagring. Kampanjtaggarna (utm_*), den hänvisande webbplatsen och landningssidan vid ditt första besök. Vid registreringen kopieras de till din egen kontopost, så att den kampanj som förde dig hit kan räknas."
+          "purpose": "Webbläsarlagring. Kampanjtaggarna (utm_*), den hänvisande webbplatsen och landningssidan vid ditt första besök. Vid registreringen kopieras de till din egen kontopost, så att den kampanj som förde dig hit kan räknas. Posten innehåller också tidpunkten för besöket, för att kontrollera att kampanjen kom före din registrering."
         },
         {
           "name": "Sessionsidentifierare (lm.pilot.session)",
           "purpose": "Fliklagring, tas bort när fliken stängs. En slumpmässig identifierare som skickas med varje mätningshändelse, så att stegen i en flik kan räknas tillsammans."
         },
         {
-          "name": "Aktivitetsmarkörer (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Webbläsarlagring. Den senaste dagen du var aktiv och en markör för att en registrering pågår."
+          "name": "Aktivitetsmarkörer (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Webbläsarlagring. Den senaste dagen du var aktiv och, för varje konto som loggat in på den här enheten, en markör för om dess registrering har räknats. Markörens namn innehåller inte kontots id."
         },
         {
-          "name": "Markörer för engångsräkning (lm.funnel.*)",
+          "name": "Markörer för engångsräkning (lm.funnel.login_succeeded, lm.funnel.landing_fired)",
           "purpose": "Fliklagring. Förhindrar att samma mätningshändelse räknas två gånger."
         }
       ],

@@ -52,6 +52,75 @@ export async function signupRepairKeyFor(accountId: string | null | undefined): 
   }
 }
 
+/** Pure: the marker key for the account the SERVER answered about (its
+ *  `account`, signupRepairAccountKey in lib/telemetry/signup-completed.ts:
+ *  24 hex characters), or null for anything else. */
+export function signupRepairKeyFromAnswer(account: unknown): string | null {
+  return typeof account === "string" && /^[0-9a-f]{24}$/.test(account)
+    ? `${SIGNUP_REPAIR_KEY_PREFIX}${account}`
+    : null;
+}
+
+/** The repair's answer (lib/telemetry/signup-completed-actions.ts). */
+export type SignupRepairAnswerShape = { result: "done" | "retry"; account: string | null };
+
+/** What {@link repairSignupOncePerAccount} needs; injected so the account
+ *  rule is pinned by a behaviour test. */
+export type SignupRepairSteps = {
+  /** The marker key of the session's account, as this tab sees it now. */
+  readKey: () => Promise<string | null>;
+  /** The person's analytics choice on this device, read when called. */
+  consent: () => boolean;
+  /** This device's localStorage, or null. */
+  storage: () => Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
+  /** The server action (it authenticates on its own). */
+  ask: () => Promise<SignupRepairAnswerShape>;
+};
+
+/**
+ * Ask the server once per account on this device (Codex P2, 2026-12-04): a
+ * second account in the same browser still gets its own repair, and a
+ * consent withdrawn while the call was in flight leaves no marker. Only a
+ * SETTLED marker ("1") stops it; a "pending" one or none asks the server.
+ *
+ * The SETTLED marker is written for the account the SERVER settled (its
+ * `account` answer), never for the key derived here before the call (Codex
+ * P2, round 11): the action authenticates on its own, and the session may
+ * have switched to another account in another tab meanwhile. The derived
+ * key only decides whether to ask.
+ */
+export async function repairSignupOncePerAccount(steps: SignupRepairSteps): Promise<void> {
+  let storage: ReturnType<SignupRepairSteps["storage"]> = null;
+  try {
+    storage = steps.storage();
+    storage?.removeItem(LEGACY_SIGNUP_REPAIR_KEY);
+  } catch {
+    /* localStorage unavailable */
+  }
+  const key = await steps.readKey();
+  try {
+    if (key && isSignupRepairSettled(storage?.getItem(key))) return;
+  } catch {
+    /* localStorage unavailable — ask the server; the database keeps it once */
+  }
+  if (!steps.consent()) return;
+  let answer: SignupRepairAnswerShape;
+  try {
+    answer = await steps.ask();
+  } catch {
+    return;
+  }
+  // Re-checked AFTER the response: a refusal given meanwhile wins.
+  if (answer?.result !== "done" || !steps.consent()) return;
+  const settled = signupRepairKeyFromAnswer(answer.account);
+  if (!settled) return;
+  try {
+    storage?.setItem(settled, SIGNUP_REPAIR_SETTLED);
+  } catch {
+    /* localStorage unavailable */
+  }
+}
+
 /** Write a marker value; storage unavailable is silent. */
 export function writeSignupRepairMarker(key: string | null, value: string): void {
   if (!key) return;

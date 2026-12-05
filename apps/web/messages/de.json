@@ -6110,18 +6110,18 @@
       "analyticsItems": [
         {
           "name": "Kampagne des ersten Besuchs (lm.attr.first)",
-          "purpose": "Browserspeicher. Die Kampagnen-Tags (utm_*), die verweisende Website und die Einstiegsseite Ihres ersten Besuchs. Bei der Registrierung werden sie in Ihren eigenen Kontodatensatz übernommen, damit die Kampagne, die Sie gebracht hat, gezählt werden kann."
+          "purpose": "Browserspeicher. Die Kampagnen-Tags (utm_*), die verweisende Website und die Einstiegsseite Ihres ersten Besuchs. Bei der Registrierung werden sie in Ihren eigenen Kontodatensatz übernommen, damit die Kampagne, die Sie gebracht hat, gezählt werden kann. Der Eintrag enthält auch den Zeitpunkt dieses Besuchs, um zu prüfen, dass die Kampagne vor Ihrer Registrierung lag."
         },
         {
           "name": "Sitzungskennung (lm.pilot.session)",
           "purpose": "Tab-Speicher, wird beim Schließen des Tabs entfernt. Eine zufällige Kennung, die mit jedem Messereignis gesendet wird, damit die Schritte in einem Tab zusammen gezählt werden können."
         },
         {
-          "name": "Aktivitätsmarker (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Browserspeicher. Der letzte Tag, an dem Sie aktiv waren, und ein Marker, dass eine Registrierung läuft."
+          "name": "Aktivitätsmarker (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Browserspeicher. Der letzte Tag, an dem Sie aktiv waren, und für jedes auf diesem Gerät angemeldete Konto ein Marker, ob seine Registrierung gezählt wurde. Der Name des Markers enthält nicht die Kontokennung."
         },
         {
-          "name": "Einmal-Zählmarker (lm.funnel.*)",
+          "name": "Einmal-Zählmarker (lm.funnel.login_succeeded, lm.funnel.landing_fired)",
           "purpose": "Tab-Speicher. Verhindert, dass dasselbe Messereignis doppelt gezählt wird."
         }
       ],

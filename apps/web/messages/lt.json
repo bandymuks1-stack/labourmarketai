@@ -6110,18 +6110,18 @@
       "analyticsItems": [
         {
           "name": "Pirmojo apsilankymo kampanija (lm.attr.first)",
-          "purpose": "Naršyklės saugykla. Pirmojo apsilankymo kampanijos žymos (utm_*), nukreipusi svetainė ir nusileidimo puslapis. Registruojantis jos nukopijuojamos į tavo paskyros įrašą, kad būtų galima suskaičiuoti, kuri kampanija tave atvedė."
+          "purpose": "Naršyklės saugykla. Pirmojo apsilankymo kampanijos žymos (utm_*), nukreipusi svetainė ir nusileidimo puslapis. Registruojantis jos nukopijuojamos į tavo paskyros įrašą, kad būtų galima suskaičiuoti, kuri kampanija tave atvedė. Įraše saugomas ir apsilankymo laikas – juo patikrinama, ar kampanija buvo prieš tavo registraciją."
         },
         {
           "name": "Sesijos identifikatorius (lm.pilot.session)",
           "purpose": "Kortelės saugykla, pašalinama uždarius kortelę. Atsitiktinis identifikatorius, siunčiamas su kiekvienu matavimo įvykiu, kad vienos kortelės žingsnius būtų galima skaičiuoti kartu."
         },
         {
-          "name": "Aktyvumo žymės (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Naršyklės saugykla. Paskutinė diena, kai naudojaisi platforma, ir žymė, kad vyksta registracija."
+          "name": "Aktyvumo žymės (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Naršyklės saugykla. Paskutinė diena, kai naudojaisi platforma, ir kiekvienai šiame įrenginyje prisijungusiai paskyrai žymė, ar jos registracija jau suskaičiuota. Žymės pavadinime nėra paskyros identifikatoriaus."
         },
         {
-          "name": "Vienkartinio skaičiavimo žymės (lm.funnel.*)",
+          "name": "Vienkartinio skaičiavimo žymės (lm.funnel.login_succeeded, lm.funnel.landing_fired)",
           "purpose": "Kortelės saugykla. Neleidžia to paties matavimo įvykio suskaičiuoti du kartus."
         }
       ],

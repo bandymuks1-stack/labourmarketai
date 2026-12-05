@@ -74,6 +74,9 @@ type ServerFunnelOptions = {
    *  browser after an explicit yes; the database recorder uses it only when
    *  the account record carries no campaign (20261204150000). */
   firstTouchFallback?: Record<string, unknown> | null;
+  /** `signup_completed` only: written by the later-visit repair (the row is
+   *  marked `repaired`, with no locale or build; 20261204150000). */
+  signupRepaired?: boolean;
 };
 
 /**
@@ -113,6 +116,7 @@ export async function recordServerFunnelEvent(
       ...(withCampaign ? {} : { omitAccountCampaign: true }),
       ...(opts.analyticsConsent ? { analyticsConsent: opts.analyticsConsent } : {}),
       ...(withCampaign && opts.firstTouchFallback ? { firstTouchFallback: opts.firstTouchFallback } : {}),
+      ...(opts.signupRepaired === true ? { signupRepaired: true } : {}),
     });
   } catch (e) {
     return {

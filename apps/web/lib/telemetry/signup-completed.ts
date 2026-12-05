@@ -85,6 +85,8 @@
  */
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { isSyntheticViewer } from "@/lib/qa/synthetic-fixture";
 import type { RecordPilotEventResult } from "./actions";
 import { FUNNEL_EVENTS } from "./funnel-events";
@@ -177,6 +179,16 @@ export function firstTouchWithinSignupWindow(
   return captured >= created && captured <= onboarded;
 }
 
+/** The account part of the device's repair marker key
+ *  (`lm.funnel.signup_repair.<this>`; lib/telemetry/signup-repair-marker.ts
+ *  signupRepairKeyFor computes the same in the browser): the first 12 bytes
+ *  of SHA-256 over `lm.signup_repair:<account id>`, as 24 hex characters, so
+ *  the id itself never reaches the device's storage. The later-visit repair
+ *  returns it for the account it ACTUALLY settled (Codex P2, round 11). */
+export function signupRepairAccountKey(accountId: string): string {
+  return createHash("sha256").update(`lm.signup_repair:${accountId}`, "utf8").digest("hex").slice(0, 24);
+}
+
 /** The recorder's closed-set answers that are FINAL (lib/telemetry/actions.ts
  *  turns them into `signup_completed_<answer>`), and the trigger's one
  *  explicit refusal (P0001 `signup_completed_refused`). A whole token only:
@@ -251,6 +263,10 @@ export function parseFirstTouchField(value: unknown): Record<string, unknown> | 
 export type RecordSignupCompletedOptions = {
   /** The browser's first-touch record (consent already checked there). */
   firstTouch?: Record<string, unknown> | null;
+  /** The later-visit repair (Codex P3, round 11): the row is marked
+   *  `repaired` and stores no locale or build (the return visit's are not
+   *  the registration's). Only the repair action sets it. */
+  repaired?: boolean;
   record?: Recorder;
   timeoutMs?: number;
 };
@@ -290,6 +306,7 @@ export async function recordSignupCompleted(
           result: "info",
           analyticsConsent: "granted",
           ...(firstTouch ? { firstTouchFallback: firstTouch } : {}),
+          ...(opts.repaired === true ? { signupRepaired: true } : {}),
         }),
       timeoutMs,
     );

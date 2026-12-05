@@ -27,9 +27,17 @@
  * evidence (analytics refused in the wizard) → recorded as this request's
  * environment.
  *
- * Returns "done" when there is nothing more to do on this device (recorded,
- * refused, outside the window, no consent, synthetic), "retry" when a later
- * visit should ask again (not onboarded yet, or a transport failure).
+ * Returns `result` "done" when there is nothing more to do on this device
+ * (recorded, refused, outside the window, no consent, synthetic), "retry"
+ * when a later visit should ask again (not onboarded yet, or a transport
+ * failure); and `account`, the marker key part of the account THIS call
+ * authenticated and settled (signupRepairAccountKey; null when no account
+ * was read). The browser marks THAT account, never the one it derived
+ * before the call: the session may switch in another tab meanwhile (Codex
+ * P2, round 11).
+ *
+ * The row it writes is marked `repaired`, with locale "unknown" and no app
+ * version: the return visit's are not the registration's (Codex P3).
  */
 import "server-only";
 
@@ -40,33 +48,38 @@ import {
   parseAnalyticsConsent,
   parseFirstTouchField,
   recordSignupCompleted,
+  signupRepairAccountKey,
 } from "./signup-completed";
 
 export type SignupRepairResult = "done" | "retry";
+export type SignupRepairAnswer = { result: SignupRepairResult; account: string | null };
 
 export async function repairSignupCompleted(
   consentValue: unknown,
   firstTouchValue: unknown = null,
   firstTouchCapturedAtValue: unknown = null,
-): Promise<SignupRepairResult> {
+): Promise<SignupRepairAnswer> {
   // No yes: nothing is read and nothing is written.
   const consent = parseAnalyticsConsent(consentValue);
-  if (consent !== "granted") return "done";
+  if (consent !== "granted") return { result: "done", account: null };
+  let account: string | null = null;
+  const answer = (result: SignupRepairResult): SignupRepairAnswer => ({ result, account });
   try {
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return "retry";
+    if (!user) return answer("retry");
+    account = signupRepairAccountKey(user.id);
     const { data, error } = await supabase
       .from("profiles")
       .select("onboarded_at")
       .eq("id", user.id)
       .maybeSingle();
-    if (error) return "retry";
+    if (error) return answer("retry");
     const onboardedAt = (data as { onboarded_at?: string | null } | null)?.onboarded_at ?? null;
-    if (!onboardedAt) return "retry";
-    if (!isWithinSignupRecordWindow(onboardedAt)) return "done";
+    if (!onboardedAt) return answer("retry");
+    if (!isWithinSignupRecordWindow(onboardedAt)) return answer("done");
     // The device's first-touch record is only a fallback: the recorder adds
     // it to a new row without a campaign, or to an existing canonical row
     // that has none; a row with a campaign is never changed. It is sent only
@@ -81,9 +94,9 @@ export async function repairSignupCompleted(
     const firstTouch = firstTouchWithinSignupWindow(firstTouchCapturedAtValue, accountCreatedAt, onboardedAt)
       ? parseFirstTouchField(firstTouchValue)
       : null;
-    const outcome = await recordSignupCompleted(user, false, consent, { firstTouch });
-    return outcome === "failed" ? "retry" : "done";
+    const outcome = await recordSignupCompleted(user, false, consent, { firstTouch, repaired: true });
+    return answer(outcome === "failed" ? "retry" : "done");
   } catch {
-    return "retry";
+    return answer("retry");
   }
 }

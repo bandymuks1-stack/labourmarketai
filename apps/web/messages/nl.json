@@ -6110,18 +6110,18 @@
       "analyticsItems": [
         {
           "name": "Campagne van het eerste bezoek (lm.attr.first)",
-          "purpose": "Browseropslag. De campagnetags (utm_*), de verwijzende site en de landingspagina van je eerste bezoek. Bij registratie worden ze naar je eigen accountgegevens gekopieerd, zodat de campagne die je bracht kan worden geteld."
+          "purpose": "Browseropslag. De campagnetags (utm_*), de verwijzende site en de landingspagina van je eerste bezoek. Bij registratie worden ze naar je eigen accountgegevens gekopieerd, zodat de campagne die je bracht kan worden geteld. Het record bewaart ook het tijdstip van dat bezoek, om te controleren dat de campagne vóór je registratie kwam."
         },
         {
           "name": "Sessie-ID (lm.pilot.session)",
           "purpose": "Tabbladopslag, verwijderd als het tabblad sluit. Een willekeurige code die met elke meetgebeurtenis wordt meegestuurd, zodat de stappen in één tabblad samen kunnen worden geteld."
         },
         {
-          "name": "Activiteitsmarkeringen (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Browseropslag. De laatste dag dat je actief was, en een markering dat een registratie bezig is."
+          "name": "Activiteitsmarkeringen (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Browseropslag. De laatste dag dat je actief was, en voor elk account dat op dit apparaat is aangemeld een markering of de registratie ervan is geteld. De naam van de markering bevat niet de account-ID."
         },
         {
-          "name": "Eenmaal-tellen-markeringen (lm.funnel.*)",
+          "name": "Eenmaal-tellen-markeringen (lm.funnel.login_succeeded, lm.funnel.landing_fired)",
           "purpose": "Tabbladopslag. Voorkomt dat dezelfde meetgebeurtenis twee keer wordt geteld."
         }
       ],

@@ -149,16 +149,20 @@
 --          pre-cutover onboarding WITHOUT a legacy row (completed in the
 --          app-deploy → migration gap) is recorded, dated at onboarded_at
 --          (Codex P1, round 10);
---        - production, and the account's onboarding evidence rows
---          (registration_started / onboarding_*) exist and are ALL outside
---          production → 'skipped' (a preview onboarding; Codex P2, round
---          10). RESIDUAL: no such rows (analytics refused in the wizard) →
---          no evidence, recorded as the request's environment;
+--        - production, and the account's onboarding evidence says the
+--          onboarding happened outside production → 'skipped' (a preview
+--          onboarding; Codex P2, rounds 10 and 11). The evidence is the
+--          environment of the LATEST onboarding row: its latest
+--          `onboarding_completed` row, else its latest registration_started /
+--          onboarding_* row. RESIDUALS: no such rows (analytics refused in
+--          the wizard) → no evidence, recorded as the request's environment;
+--          no `onboarding_completed` row and the latest step row is on
+--          production while the wizard was finished on a preview → recorded
+--          in production (the server holds no evidence of where it finished);
 --        - METADATA IS REBUILT HERE, never taken as sent: the app's metadata
 --          allowlist (lib/telemetry/actions.ts ALLOWED_METADATA_KEYS, the
 --          same keys, pinned by a guard test), scalar values only, strings
---          ≤ 200 chars, `resolution` a closed set, the whole object ≤ 2048
---          bytes (else only the environment keys are kept); every other key
+--          ≤ 200 chars, `resolution` a closed set; every other key
 --          is stripped. `surface` and the environment keys are never taken
 --          from the caller (see ENVIRONMENT below), and neither is any
 --          organization attribution (`organization_id`, `org_role`,
@@ -184,7 +188,17 @@
 --          auth token segment replaced by '[token]'), and so is the
 --          path-like attribution key `landing_path` (Codex P2);
 --          the campaign as above; `surface` from the account's
---          FIRST auth identity (closed set).
+--          FIRST auth identity (closed set);
+--        - THE BYTE CAP is measured on the FINAL metadata, after every
+--          server field (environment, `surface`, `repaired`) and the
+--          trigger's recorder mark (Codex P3, round 11): ≤ 2048 bytes. Over
+--          it the campaign keys are dropped first; still over, only the
+--          server fields are kept;
+--        - A LATER-VISIT REPAIR (`repaired: true` in p_metadata, set by the
+--          app's repair action only) stores `repaired: true`, locale
+--          'unknown' (the column is NOT NULL; the app's own "unknown" word)
+--          and app_version NULL: the return visit's locale and build are not
+--          the registration's (Codex P3, round 11). It can only REMOVE data.
 --      A concurrent second call loses on the unique index and then takes the
 --      'exists' path above (Codex P2): it fills or replaces the winner's
 --      campaign by the same rule as the repair.
@@ -617,6 +631,9 @@ declare
   v_caller       jsonb := '{}'::jsonb;
   v_campaign     jsonb := '{}'::jsonb;
   v_campaign_src text;
+  v_repaired     boolean := false;
+  v_evidence_env text;
+  v_server_keys  constant text[] := array['deploy_env', 'preview_host', 'surface', 'repaired'];
   v_campaign_keys constant text[] :=
     array['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer_host', 'landing_path'];
   -- THE APP'S METADATA ALLOWLIST (lib/telemetry/actions.ts
@@ -688,6 +705,9 @@ begin
         v_meta := v_meta || jsonb_build_object(v_key, v_val);
       end if;
     end loop;
+    -- The later-visit repair's own mark (Codex P3, round 11): not in the
+    -- allowlist; it only blanks the return visit's locale and build below.
+    v_repaired := (p_metadata -> 'repaired') = 'true'::jsonb;
     -- One-way environment marker from the caller (non-production only).
     if jsonb_typeof(p_metadata -> 'deploy_env') = 'string'
        and p_metadata ->> 'deploy_env' in ('preview', 'local') then
@@ -760,12 +780,8 @@ begin
     v_campaign := v_campaign || jsonb_build_object('campaign_source', v_campaign_src);
   end if;
   v_meta := v_meta || v_campaign;
-  -- The app's byte cap; over it, only the decided keys are kept.
-  if octet_length(v_meta::text) > 2048 then
-    v_meta := '{}'::jsonb;
-    v_campaign := '{}'::jsonb;
-    v_campaign_src := null;
-  end if;
+  -- (The byte cap is applied to the FINAL metadata, below, after every
+  -- server field: Codex P3, round 11.)
   v_meta := v_meta || jsonb_build_object('deploy_env', v_env_word)
             || case when v_env_word = 'production' then '{}'::jsonb
                     else jsonb_build_object('preview_host', true) end;
@@ -790,31 +806,33 @@ begin
     return 'skipped';
   end if;
 
-  -- PREVIEW ONBOARDING (Codex P2 round 10). Every deployment shares this
-  -- database, so a production call (above all the later-visit repair) cannot
-  -- know where the onboarding happened. The account's own onboarding
-  -- evidence can: when its onboarding rows (onboarding_* / registration_
-  -- started, each stamped with the environment of the request that wrote it)
-  -- exist and are ALL outside production, the onboarding was a preview one
-  -- and a production row would count it → 'skipped'. No evidence, or any
-  -- production evidence: recorded as the request's environment.
-  -- RESIDUAL (stated): without consented onboarding rows (analytics refused
+  -- PREVIEW ONBOARDING (Codex P2 rounds 10 and 11). Every deployment shares
+  -- this database, so a production call (above all the later-visit repair)
+  -- cannot know where the onboarding happened. The account's own onboarding
+  -- evidence can: each onboarding row (onboarding_* / registration_started)
+  -- is stamped with the environment of the request that wrote it. The
+  -- evidence is the environment of the LATEST of them, its latest
+  -- `onboarding_completed` row first (where the onboarding FINISHED), so an
+  -- onboarding started on production and finished on a preview is a preview
+  -- one; outside production → 'skipped'. No evidence: recorded as the
+  -- request's environment.
+  -- RESIDUALS (stated): without consented onboarding rows (analytics refused
   -- during the wizard, consent given later) there is no evidence, and a
-  -- production visit records a preview onboarding in production.
-  if v_env = 'production'
-     and exists (select 1 from public.pilot_events o
-                  where o.profile_id = v_uid
-                    and o.event_name in ('registration_started', 'onboarding_started',
-                                         'onboarding_step_role_completed',
-                                         'onboarding_step_profile_completed', 'onboarding_completed')
-                    and public.pilot_event_environment_v1(o.metadata) <> 'production')
-     and not exists (select 1 from public.pilot_events o
-                      where o.profile_id = v_uid
-                        and o.event_name in ('registration_started', 'onboarding_started',
-                                             'onboarding_step_role_completed',
-                                             'onboarding_step_profile_completed', 'onboarding_completed')
-                        and public.pilot_event_environment_v1(o.metadata) = 'production') then
-    return 'skipped';
+  -- production visit records a preview onboarding in production; without an
+  -- `onboarding_completed` row, a wizard whose latest recorded step was on
+  -- production and that was finished on a preview is recorded in production.
+  if v_env = 'production' then
+    select public.pilot_event_environment_v1(o.metadata) into v_evidence_env
+      from public.pilot_events o
+     where o.profile_id = v_uid
+       and o.event_name in ('registration_started', 'onboarding_started',
+                            'onboarding_step_role_completed',
+                            'onboarding_step_profile_completed', 'onboarding_completed')
+     order by (o.event_name = 'onboarding_completed') desc, o.created_at desc, o.id desc
+     limit 1;
+    if v_evidence_env <> 'production' then
+      return 'skipped';
+    end if;
   end if;
 
   select i.provider into v_provider
@@ -824,6 +842,23 @@ begin
    limit 1;
   if v_provider in ('email', 'google', 'linkedin_oidc', 'facebook') then
     v_meta := v_meta || jsonb_build_object('surface', v_provider);
+  end if;
+  if v_repaired then
+    v_meta := v_meta || jsonb_build_object('repaired', true);
+  end if;
+
+  -- THE BYTE CAP on the FINAL metadata (Codex P3, round 11): measured after
+  -- every server field and with the mark the trigger adds ({"recorder":
+  -- "v1"}), so the stored row never exceeds 2048 bytes. Over it the
+  -- campaign keys are dropped first (v_campaign itself stays for the fill
+  -- below, which holds its own cap); still over, only the server fields.
+  if octet_length((v_meta || jsonb_build_object('recorder', 'v1'))::text) > 2048 then
+    v_meta := v_meta - v_campaign_keys - 'campaign_source';
+  end if;
+  if octet_length((v_meta || jsonb_build_object('recorder', 'v1'))::text) > 2048 then
+    select coalesce(jsonb_object_agg(k, v_meta -> k), '{}'::jsonb) into v_meta
+      from unnest(v_server_keys) as k
+     where v_meta ? k;
   end if;
 
   -- At most two rounds: the second only after losing a race on the unique
@@ -880,9 +915,11 @@ begin
         -- runs up to 30 days after it). The route is its template only.
         (v_uid, least(v_onboarded_at, now()), 'server:signup',
          public.pilot_event_route_template_v1(coalesce(nullif(p_route, ''), '/onboarding')),
-         left(coalesce(nullif(p_locale, ''), 'unknown'), 16),
+         -- A repair's locale and build are the return visit's, not the
+         -- registration's: unknown (Codex P3, round 11).
+         case when v_repaired then 'unknown' else left(coalesce(nullif(p_locale, ''), 'unknown'), 16) end,
          'signup_completed', 'info', v_meta,
-         left(nullif(p_app_version, ''), 64));
+         case when v_repaired then null else left(nullif(p_app_version, ''), 64) end);
     exception when unique_violation then
       -- A concurrent call committed the row first: look it up again.
       v_raced := true;
@@ -897,7 +934,7 @@ end
 $$;
 
 comment on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) is
-  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per environment; dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment; skipped for an onboarding before the cutover that has a legacy row in the same environment (one without is recorded); skipped in production when the onboarding evidence is preview-only; a campaign fill never takes the metadata over 2048 bytes; the account''s stored campaign wins over the caller''s (campaign_source account | first_touch), filled into a row without one or replacing a first_touch one (also after a lost race). 20261204150000.';
+  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per environment; dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment; skipped for an onboarding before the cutover that has a legacy row in the same environment (one without is recorded); skipped in production when the latest onboarding evidence (onboarding_completed first) is outside production; the final metadata (server fields and recorder mark included) and a campaign fill never exceed 2048 bytes; a later-visit repair stores repaired=true, locale unknown, app_version null; the account''s stored campaign wins over the caller''s (campaign_source account | first_touch), filled into a row without one or replacing a first_touch one (also after a lost race). 20261204150000.';
 
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from public;
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from anon;

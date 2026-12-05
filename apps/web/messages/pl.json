@@ -6110,18 +6110,18 @@
       "analyticsItems": [
         {
           "name": "Kampania pierwszej wizyty (lm.attr.first)",
-          "purpose": "Pamięć przeglądarki. Tagi kampanii (utm_*), strona odsyłająca i strona wejścia przy pierwszej wizycie. Przy rejestracji są kopiowane do rekordu Twojego konta, aby można było policzyć kampanię, która Cię przyprowadziła."
+          "purpose": "Pamięć przeglądarki. Tagi kampanii (utm_*), strona odsyłająca i strona wejścia przy pierwszej wizycie. Przy rejestracji są kopiowane do rekordu Twojego konta, aby można było policzyć kampanię, która Cię przyprowadziła. Zapis zawiera też czas tej wizyty, aby sprawdzić, czy kampania poprzedziła Twoją rejestrację."
         },
         {
           "name": "Identyfikator sesji (lm.pilot.session)",
           "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy identyfikator wysyłany z każdym zdarzeniem pomiarowym, aby kroki w jednej karcie liczyć razem."
         },
         {
-          "name": "Znaczniki aktywności (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Pamięć przeglądarki. Ostatni dzień Twojej aktywności i znacznik, że trwa rejestracja."
+          "name": "Znaczniki aktywności (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Pamięć przeglądarki. Ostatni dzień Twojej aktywności oraz, dla każdego konta zalogowanego na tym urządzeniu, znacznik, czy jego rejestracja została policzona. Nazwa znacznika nie zawiera identyfikatora konta."
         },
         {
-          "name": "Znaczniki jednorazowego liczenia (lm.funnel.*)",
+          "name": "Znaczniki jednorazowego liczenia (lm.funnel.login_succeeded, lm.funnel.landing_fired)",
           "purpose": "Pamięć karty. Zapobiega dwukrotnemu policzeniu tego samego zdarzenia pomiarowego."
         }
       ],

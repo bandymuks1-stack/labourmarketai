@@ -74,6 +74,11 @@ export type TelemetryEventInput = {
    *  FALLBACK when the account record carries none. Bounded below by the
    *  same allowlist as the account copy; the recorder bounds it again. */
   firstTouchFallback?: Record<string, unknown> | null;
+  /** `signup_completed` only: the later-visit repair wrote it. The row is
+   *  marked `repaired: true` and stores locale "unknown" and no app version:
+   *  the return visit's are not the registration's (Codex P3, round 11; the
+   *  recorder applies the same rule). It can only remove data. */
+  signupRepaired?: boolean;
 };
 
 export type PilotEventResult =
@@ -326,14 +331,16 @@ export async function recordTelemetryEvent(
         Object.entries(sanitizedMetadata).filter(([k]) => !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k)),
       ),
     );
+    const repaired = input.signupRepaired === true;
     const { data: outcome, error: rpcError } = await rpcAny("record_signup_completed_v1", {
       p_consent: consent,
       // The route's template only: no query string, fragment or token
       // (Codex P2); the recorder applies the same rule.
       p_route: signupRouteTemplate(route),
-      p_locale: locale,
-      p_app_version: stampedAppVersion || appVersion,
-      p_metadata: signupMetadata,
+      // A repair's locale and build are the return visit's: unknown.
+      p_locale: repaired ? null : locale,
+      p_app_version: repaired ? null : stampedAppVersion || appVersion,
+      p_metadata: repaired ? { ...signupMetadata, repaired: true } : signupMetadata,
       p_attribution:
         consent === "granted" && input.omitAccountCampaign !== true
           ? templatePathAttribution(firstTouchFromUserMetadata(input.firstTouchFallback ?? null))
