@@ -16,7 +16,8 @@
 -- and adds one BEFORE INSERT/UPDATE trigger on profiles (onboarded_at is
 -- written only by the onboarding completion path), so that a partner
 -- referral stays visible and acceptable to its addressee who REGISTERED IN
--- TIME. No table, column, RLS policy or row changes; nothing is mailed. NOT
+-- TIME. One nullable private session field, no new table or RLS policy.
+-- The migration sends no mail and performs no historical backfill. NOT
 -- applied - production apply needs the owner's approval naming the PR. Apply
 -- via Supabase MCP apply_migration, never `db push`.
 --
@@ -34,7 +35,16 @@
 -- OWNER DECISION (2026-12-04): the 90-day revival limit is approved as a
 -- business rule, for eligible invitations only (not a blanket extension).
 --
--- Google branch: owner decision pending.
+-- Owner decision: Google sign-in alone does not prove mailbox control.
+-- Gmail and Workspace require a verified, first, provider-bound identity.
+-- An ambiguous assertion goes through the existing one-time verification.
+-- The two addressed preview doors return only a proof request and row ID
+-- until a matching Google session proves its mailbox. CREATE OR REPLACE
+-- preserves their grants. The additional body guards for previews and
+-- confirmation use the canonical migration bodies and stop on any drift.
+-- The private verification store retains the session of that proof. The
+-- invitation callback records provider observations in the existing audit
+-- chain without creating a global provider or verification entitlement.
 --
 -- THE RULE - `invitation_registered_in_time_v1(invitation)`, true only when
 -- ALL hold for the CALLER:
@@ -52,35 +62,13 @@
 --     was opened - the account holds a PROOF OF THIS ADDRESS older than the
 --     referral's expires_at. The earliest of:
 --       - email_verifications_v1.verified_at for the address, ONLY rows of
---         method 'mailbox_proof' (insert-once: every writer does `on
---         conflict do nothing`). The backfilled legacy_autoconfirmed /
---         legacy_confirmed rows and social_provider rows are NOT proof of
---         mailbox control (review round 9): autoconfirmed accounts never
---         confirmed the address, legacy_confirmed also labels provider-
---         asserted accounts, and a provider e-mail can be renamed;
---       - ONLY for a Google identity (provider 'google'; a consumer Gmail
---         address or a Google Workspace domain alike - review round 15): the
---         creation of the account's FIRST identity, a Google identity
---         carrying exactly that address, verified (review round 5) - and ONLY
---         when the account was created on/after the invitation was created
---         (review round 7; an account that existed before the invitation
---         needs the mailbox proof).
---     The signup (e-mail) identity is NOT a proof (review round 4): it is
---     created at registration, before the address is confirmed, so a person
---     who registered before the lapse and first proved the address after it
---     would otherwise revive the row.
---     A provider identity carries only created_at, and its identity_data
---     e-mail is refreshed at later sign-ins: an identity opened under another
---     address and renamed to the invited one after the lapse must not count.
---     It is therefore proof only as the account's FIRST identity, created
---     while the referral was live, by an account opened on/after the
---     invitation (u.created_at >= i.created_at; review rounds 6 and 7): the
---     Google sign-in that opened the account is the moment the address was
---     proved. An older account needs the mailbox proof. Review round 15: the
---     branch is not limited to consumer Gmail addresses - a Google Workspace
---     account (Google identity, organisation domain) cannot obtain the mailbox
---     proof once its address counts as verified, so the Google identity is
---     its only proof.
+--         method 'mailbox_proof'. A repeat proof preserves the earliest
+--         genuine time. A social or legacy record is upgraded only at proof.
+--       - a Google observation for this address on the account's first
+--         identity while this referral was live. A retained provider record
+--         qualifies only when the last observation predates expiration.
+--         Otherwise the database needs the original live receipt.
+--     A later sign-in or mailbox challenge cannot backdate an observation.
 --     FAIL-SAFE: LinkedIn and every other provider need the mailbox proof
 --     (email_verifications_v1) from before the lapse; their identity is
 --     never proof here.
@@ -328,6 +316,9 @@ declare
 begin
   for r in
     select * from (values
+      ('public.confirm_my_email_v1()', array['1992e335ff95e3090e32e2d815df8c54']),
+      ('public.get_invitation_preview_v1(text)', array['4e58675ae925997f46adc180e0c08d39']),
+      ('public.get_invitation_preview_v2(text)', array['0c3542fa0854b911f6715297b9d77fd1']),
       ('public.list_invitations_for_me_v1()',
          array['839f2a25e4cbe2a48bea9d9d2e555f29']),
       ('public.list_my_referral_context_v1(uuid,timestamp with time zone,uuid,integer)',
@@ -364,6 +355,247 @@ create index if not exists audit_logs_invitation_link_retired_idx
   where entity = 'invitations'
     and action = 'resend_invitation_v1'
     and (payload ->> 'result') = 'link_retired';
+
+-- Invitation proof reuses the private email boundary and the existing
+-- verification request. A new confirmation binds this address to the
+-- verified session without moving the first genuine mailbox proof in time.
+alter table public.email_verifications_v1
+  add column if not exists invitation_proof_session uuid;
+
+-- Google is authoritative for Gmail and for a signed hosted-domain claim.
+-- Both require the provider's own subject, the current address and a unique
+-- first identity. Supabase stores Google's hd under custom_claims.
+-- A session can rely on Google directly only on a matching, recent OAuth
+-- sign-in. If correlation is ambiguous the existing email challenge is used.
+create or replace function public.invitation_google_identity_v1(p_current boolean)
+returns uuid
+language sql stable security definer
+set search_path = public, pg_temp
+as $$
+  select ai.id
+    from auth.users u
+    join auth.identities ai on ai.user_id = u.id
+   where u.id = auth.uid()
+     and nullif(lower(trim(u.email)), '') = lower(trim(auth.jwt() ->> 'email'))
+     and ai.provider = 'google'
+     and nullif(trim(ai.provider_id), '') = ai.identity_data ->> 'sub'
+     and lower(trim(ai.identity_data ->> 'email')) = lower(trim(u.email))
+     and ai.identity_data -> 'email_verified' = 'true'::jsonb
+     and (lower(trim(u.email)) like '%@gmail.com'
+          or (jsonb_typeof(ai.identity_data #> '{custom_claims,hd}') = 'string'
+              and nullif(trim(ai.identity_data #>> '{custom_claims,hd}'), '') is not null))
+     and not exists (
+       select 1 from auth.identities j
+        where j.user_id = ai.user_id and j.id <> ai.id
+          and (j.created_at is null or j.created_at <= ai.created_at
+               or (p_current and j.provider <> 'email')))
+     and ai.created_at is not null
+     and (not p_current or (
+       nullif(auth.jwt() ->> 'session_id', '') is not null
+       and ai.last_sign_in_at between statement_timestamp() - interval '1 hour' and statement_timestamp()
+       and exists (
+         select 1
+           from jsonb_array_elements(case when jsonb_typeof(auth.jwt() -> 'amr') = 'array'
+                                      then auth.jwt() -> 'amr' else '[]'::jsonb end) a
+          where a ->> 'method' = 'oauth'
+            and case when a ->> 'timestamp' ~ '^[0-9]{1,11}$'
+                     then to_timestamp((a ->> 'timestamp')::double precision)
+                          between date_trunc('second',ai.last_sign_in_at)
+                              and least(ai.last_sign_in_at + interval '5 minutes', statement_timestamp())
+                     else false end)))
+   limit 1;
+$$;
+revoke all on function public.invitation_google_identity_v1(boolean) from public, anon, authenticated;
+
+-- An existing non-Google session keeps its normal verification rules.
+-- For a Google account, a current OAuth assertion or this session's actual
+-- mailbox confirmation is required even if a legacy row says "verified".
+create or replace function public.invitation_mailbox_current_v1()
+returns boolean
+language sql stable security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1 from auth.users u
+     where u.id = auth.uid()
+       and nullif(lower(trim(u.email)), '') = lower(trim(auth.jwt() ->> 'email'))
+       and (not exists (select 1 from auth.identities g where g.user_id = u.id and g.provider = 'google')
+            or public.invitation_google_identity_v1(true) is not null
+            or exists (
+              select 1 from public.email_verifications_v1 v
+               where v.profile_id = u.id and v.email = lower(trim(u.email))
+                 and v.method = 'mailbox_proof'
+                 and v.invitation_proof_session::text = auth.jwt() ->> 'session_id')));
+$$;
+revoke all on function public.invitation_mailbox_current_v1() from public, anon, authenticated;
+
+-- The zero-argument request keeps its existing behavior for all other flows.
+-- An explicit invitation challenge can re-prove a social/legacy address.
+create or replace function public.request_email_verification_v1(p_invitation boolean)
+returns jsonb
+language plpgsql security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_email text;
+begin
+  if p_invitation is not true then return public.request_email_verification_v1(); end if;
+  if auth.uid() is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+  select nullif(lower(trim(email)), '') into v_email from auth.users where id = auth.uid();
+  if v_email is null or v_email is distinct from lower(trim(auth.jwt() ->> 'email')) then
+    return jsonb_build_object('outcome', 'no_email');
+  end if;
+  if public.invitation_mailbox_current_v1() then return public.request_email_verification_v1(); end if;
+  insert into public.email_verification_requests_v1 (profile_id, email, requested_at)
+    values (auth.uid(), v_email, clock_timestamp())
+    on conflict (profile_id) do update set email = excluded.email, requested_at = excluded.requested_at;
+  return jsonb_build_object('outcome', 'requested', 'email', v_email);
+end;
+$$;
+revoke all on function public.request_email_verification_v1(boolean) from public, anon;
+grant execute on function public.request_email_verification_v1(boolean) to authenticated;
+
+-- Capture a time-bound provider observation only for an existing live
+-- referral. The caller supplies no email, identity, invitation or timestamp.
+-- A receipt never changes the general verification state of an account.
+create index if not exists audit_logs_invitation_google_proof_idx
+  on public.audit_logs (actor_id, entity_id, created_at)
+  where entity = 'invitations' and action = 'invitation_google_verified';
+
+create or replace function public.confirm_my_email_v1(p_invitation_google boolean)
+returns jsonb
+language plpgsql security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_identity uuid;
+begin
+  if p_invitation_google is not true then return public.confirm_my_email_v1(); end if;
+  v_identity := public.invitation_google_identity_v1(true);
+  if v_identity is not null then
+    insert into public.audit_logs (actor_id, action, entity, entity_id, payload, created_at)
+    select u.id, 'invitation_google_verified', 'invitations', i.id,
+           jsonb_build_object('identity_id', v_identity, 'address_digest',
+             encode(sha256(convert_to(u.id::text || ':' || lower(trim(u.email)), 'UTF8')), 'hex')),
+           clock_timestamp()
+      from auth.users u
+      join public.invitations i on lower(i.invited_email) = lower(trim(u.email))
+     where u.id = auth.uid() and u.created_at >= i.created_at
+       and lower(trim(u.email)) = lower(trim(auth.jwt() ->> 'email'))
+       and i.status = 'pending' and i.expires_at > clock_timestamp()
+       and i.invitation_type = 'join_platform' and i.external_source_slug is not null
+       and i.organization_id is null and i.max_uses = 1
+       and not exists (
+         select 1 from public.audit_logs a
+          where a.entity = 'invitations' and a.action = 'invitation_google_verified'
+            and a.actor_id = u.id and a.entity_id = i.id
+            and a.payload ->> 'identity_id' = v_identity::text);
+  end if;
+  -- No invitation existence, identity or outcome is disclosed.
+  return jsonb_build_object('outcome', 'checked');
+end;
+$$;
+revoke all on function public.confirm_my_email_v1(boolean) from public, anon;
+grant execute on function public.confirm_my_email_v1(boolean) to authenticated;
+
+create or replace function public.confirm_my_email_v1()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_jwt_email text := lower(nullif(trim(coalesce(auth.jwt() ->> 'email', '')), ''));
+  v_live text;
+  v_confirmed_at timestamptz;
+  v_req public.email_verification_requests_v1%rowtype;
+  v_amr jsonb := auth.jwt() -> 'amr';
+  v_proof_at timestamptz;
+  v_signup_at timestamptz;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select lower(nullif(trim(u.email), '')), u.email_confirmed_at
+    into v_live, v_confirmed_at
+    from auth.users u where u.id = v_uid;
+  if v_live is null or v_jwt_email is null or v_live <> v_jwt_email then
+    return jsonb_build_object('outcome', 'email_changed');
+  end if;
+  -- Verification of a provider account is distinct from a requested proof
+  -- of the current mailbox. Serialize consumers of the same request.
+  select * into v_req from public.email_verification_requests_v1 where profile_id = v_uid for update;
+  if public.email_is_verified_v1(v_uid, v_live)
+     and (v_req.profile_id is null or v_req.email <> v_live or v_req.requested_at < now() - interval '1 hour') then
+    return jsonb_build_object('outcome', 'already_verified');
+  end if;
+  -- OWNER DECISION 2026-12-01: the session was minted by verifying the mailed
+  -- SIGNUP CONFIRMATION link ('email/signup' in the signed amr claim).
+  if v_req.profile_id is null and v_amr is not null and jsonb_typeof(v_amr) = 'array' and v_confirmed_at is not null then
+    select max(to_timestamp((e ->> 'timestamp')::double precision)) into v_signup_at
+      from jsonb_array_elements(v_amr) e
+     where jsonb_typeof(e) = 'object'
+       and (e ->> 'method') = 'email/signup'
+       and (e ->> 'timestamp') ~ '^[0-9]+$';
+    if v_signup_at is not null
+       and v_signup_at >= now() - interval '1 hour'
+       and v_signup_at >= v_confirmed_at - interval '1 minute' then
+      insert into public.email_verifications_v1 as existing
+        (profile_id, email, method, verified_at, invitation_proof_session)
+      values (v_uid, v_live, 'mailbox_proof', clock_timestamp(),
+              nullif(auth.jwt() ->> 'session_id', '')::uuid)
+      on conflict (profile_id, email) do update
+        set method = 'mailbox_proof',
+            verified_at = case when existing.method = 'mailbox_proof'
+                          then least(existing.verified_at, excluded.verified_at)
+                          else excluded.verified_at end,
+            invitation_proof_session = excluded.invitation_proof_session;
+      delete from public.email_verification_requests_v1 where profile_id = v_uid;
+      insert into public.audit_logs (actor_id, action, entity, payload)
+      values (v_uid, 'email_verified', 'email_verifications_v1',
+              jsonb_build_object('method', 'mailbox_proof', 'proof', 'signup_confirmation'));
+      return jsonb_build_object('outcome', 'verified', 'email', v_live);
+    end if;
+  end if;
+  if v_req.profile_id is null or v_req.requested_at < now() - interval '1 hour' then
+    return jsonb_build_object('outcome', 'no_request');
+  end if;
+  if v_req.email <> v_live then
+    return jsonb_build_object('outcome', 'email_changed');
+  end if;
+  if v_amr is null or jsonb_typeof(v_amr) <> 'array' then
+    return jsonb_build_object('outcome', 'no_proof');
+  end if;
+  select max(to_timestamp((e ->> 'timestamp')::double precision)) into v_proof_at
+    from jsonb_array_elements(v_amr) e
+   where jsonb_typeof(e) = 'object'
+     and (e ->> 'method') in ('otp', 'magiclink')
+     and (e ->> 'timestamp') ~ '^[0-9]+$';
+  if v_proof_at is null
+     or v_proof_at < v_req.requested_at or v_proof_at > clock_timestamp()
+     or v_proof_at < now() - interval '1 hour' then
+    return jsonb_build_object('outcome', 'no_proof');
+  end if;
+  insert into public.email_verifications_v1 as existing
+        (profile_id, email, method, verified_at, invitation_proof_session)
+      values (v_uid, v_live, 'mailbox_proof', clock_timestamp(),
+              nullif(auth.jwt() ->> 'session_id', '')::uuid)
+      on conflict (profile_id, email) do update
+        set method = 'mailbox_proof',
+            verified_at = case when existing.method = 'mailbox_proof'
+                          then least(existing.verified_at, excluded.verified_at)
+                          else excluded.verified_at end,
+            invitation_proof_session = excluded.invitation_proof_session;
+  delete from public.email_verification_requests_v1 where profile_id = v_uid;
+  insert into public.audit_logs (actor_id, action, entity, payload)
+  values (v_uid, 'email_verified', 'email_verifications_v1',
+          jsonb_build_object('method', 'mailbox_proof'));
+  return jsonb_build_object('outcome', 'verified', 'email', v_live);
+end $$;
+
+revoke all on function public.confirm_my_email_v1() from public, anon;
+grant execute on function public.confirm_my_email_v1() to authenticated;
 
 -- THE RULE'S ONE BODY (review round 27): invitation_registered_in_time_v1
 -- below is this with p_partner_rule true. With p_partner_rule false the two
@@ -406,43 +638,36 @@ as $$
        and lower(trim(i.invited_email)) = lower(trim(coalesce(u.email, '')))
        and public.session_email_verified_v1()
        and u.created_at < i.expires_at
-       -- PROOF OF THE INVITED ADDRESS BEFORE THE LAPSE (every account; see
-       -- the header). Only two kinds of proof count: the mailbox proof, and
-       -- the account's first Google identity (any domain; review round 15). The signup (e-mail) identity is NOT proof: it is created
-       -- at registration, before the address is ever confirmed (review round
-       -- 4). least() skips nulls; no proof at all -> null -> false.
+       -- Both the proof time and the address must be evidenced. A provider's
+       -- original creation time cannot date the address returned on a later login.
        and least(
              (select min(v.verified_at)
                 from public.email_verifications_v1 v
                where v.profile_id = u.id
                  and v.email = lower(i.invited_email)
-                 -- ONLY A REAL MAILBOX PROOF (review round 9): not the
-                 -- backfilled legacy_* rows nor social_provider.
                  and v.method = 'mailbox_proof'),
-             -- A PROVIDER IDENTITY IS PROOF ONLY AS A GOOGLE FIRST IDENTITY
-             -- (review round 5): auth.identities keeps only created_at, while
-             -- its identity_data e-mail is refreshed at every later sign-in.
-             -- So: Google only (a consumer Gmail address or a Google Workspace
-             -- domain alike; review round 15), the identity carries exactly
-             -- the invited address, verified, and it is the account's FIRST
-             -- identity (as email_is_verified_v1 trusts it). LinkedIn and
-             -- every other provider (fail-safe) need the mailbox proof
-             -- (email_verifications_v1) from before the lapse.
-             -- ONLY AN ACCOUNT OPENED ON/AFTER THE INVITATION WAS CREATED
-             -- (review round 7); an account that predates the invitation
-             -- needs the mailbox proof above instead.
-             (select min(ai.created_at)
+             (select least(
+                  -- Compatibility for a still-intact provider observation.
+                  case when ai.id = public.invitation_google_identity_v1(false)
+                             and ai.updated_at is not null and ai.last_sign_in_at is not null
+                       then greatest(ai.created_at, ai.updated_at, ai.last_sign_in_at) end,
+                  (select min(a.created_at) from public.audit_logs a
+                    where a.entity = 'invitations' and a.action = 'invitation_google_verified'
+                      and a.actor_id = u.id and a.entity_id = i.id
+                      and a.payload ->> 'identity_id' = ai.id::text
+                      and a.payload ->> 'address_digest' =
+                          encode(sha256(convert_to(u.id::text || ':' || lower(trim(i.invited_email)), 'UTF8')), 'hex')))
                 from auth.identities ai
                where ai.user_id = u.id
                  and u.created_at >= i.created_at
                  and ai.provider = 'google'
-                 and lower(coalesce(ai.identity_data ->> 'email', '')) = lower(i.invited_email)
-                 and (ai.identity_data ->> 'email_verified') = 'true'
+                 and ai.created_at >= i.created_at
                  and not exists (
                        select 1 from auth.identities j
                         where j.user_id = ai.user_id and j.id <> ai.id
-                          and j.created_at < ai.created_at))
+                          and (j.created_at is null or j.created_at <= ai.created_at)))
            ) < i.expires_at
+       and public.invitation_mailbox_current_v1()
        and (p.onboarded_at is null or p.onboarded_at >= i.expires_at)
        -- LIVE FIRST (review round 4): never while a LIVE referral from the
        -- same partner to the same address is pending - that one is the
@@ -520,6 +745,195 @@ $$;
 
 revoke all on function public.invitation_account_email_current_v1() from public, anon, authenticated;
 
+-- Existing token previews. CREATE OR REPLACE preserves the existing grants.
+create or replace function public.get_invitation_preview_v1(p_token text)
+ returns jsonb
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  uid uuid := auth.uid();
+  v_row public.invitations%rowtype;
+  v_org_name text;
+  v_project_title text;
+  v_inviter_name text;
+  v_status text;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select * into v_row from public.invitations
+   where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
+  if not found then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+
+  v_status := case
+    when v_row.status = 'pending' and v_row.expires_at <= now() then 'expired'
+    else v_row.status
+  end;
+
+  select coalesce(display_name, legal_name) into v_org_name
+    from public.organizations where id = v_row.organization_id;
+  select title into v_project_title
+    from public.projects where id = v_row.project_id;
+  select coalesce(full_name, 'LabourMarket.ai') into v_inviter_name
+    from public.profiles where id = v_row.inviter_profile_id;
+
+  if not public.invitation_session_email_matches_v1(v_row.invited_email) then
+    -- Addressed to someone else: the minimal public shape plus a MASKED
+    -- addressee hint. No full address, no invited name, no personal message,
+    -- no declared context, no demand detail.
+    return jsonb_build_object(
+      'outcome', 'email_mismatch',
+      'invitation_type', v_row.invitation_type,
+      'status', v_status,
+      'organization_name', v_org_name,
+      'project_title', v_project_title,
+      'inviter_name', v_inviter_name,
+      'relationship_slug', v_row.relationship_slug,
+      'expires_at', v_row.expires_at,
+      'invited_email_hint', public.invitation_mask_email_v1(v_row.invited_email));
+  end if;
+  -- The signed-in preview is the same token door used during onboarding.
+  -- Check a matching addressed Google session before returning any details.
+  -- A shared link, a different addressee and an ordinary token keep their
+  -- existing contract. A stale signed-in address reveals no invitation ID.
+  if nullif(trim(v_row.invited_email), '') is not null then
+    if not public.invitation_account_email_current_v1() then
+      return jsonb_build_object('outcome', 'not_found');
+    end if;
+    if not public.invitation_mailbox_current_v1() then
+      return jsonb_build_object('outcome', 'email_unverified', 'invitation_id', v_row.id);
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'outcome', 'ok',
+    'invitation_type', v_row.invitation_type,
+    'status', v_status,
+    'invited_email', v_row.invited_email,
+    'invited_name', v_row.invited_name,
+    'proposed_role', v_row.proposed_role,
+    'personal_message', v_row.personal_message,
+    'expires_at', v_row.expires_at,
+    'organization_name', v_org_name,
+    'project_title', v_project_title,
+    'inviter_name', v_inviter_name,
+    -- NEW 20260827200000. NULL for every pre-existing invitation.
+    'relationship_slug', v_row.relationship_slug
+  );
+end $function$;
+
+create or replace function public.get_invitation_preview_v2(p_token text)
+ returns jsonb
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  uid uuid := auth.uid();
+  v_row public.invitations%rowtype;
+  v_org_name text;
+  v_project_title text;
+  v_inviter_name text;
+  v_status text;
+  v_demand_role text;
+  v_demand_country text;
+  v_demand_org uuid;
+  v_my_decision text;
+  v_my_review jsonb;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select * into v_row from public.invitations
+   where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
+  if not found then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+
+  v_status := case
+    when v_row.status = 'pending' and v_row.expires_at <= now() then 'expired'
+    else v_row.status
+  end;
+
+  select coalesce(display_name, legal_name) into v_org_name
+    from public.organizations where id = v_row.organization_id;
+  select title into v_project_title
+    from public.projects where id = v_row.project_id;
+  select coalesce(full_name, 'LabourMarket.ai') into v_inviter_name
+    from public.profiles where id = v_row.inviter_profile_id;
+  if not public.invitation_session_email_matches_v1(v_row.invited_email) then
+    -- Addressed to someone else: the minimal public shape plus a MASKED
+    -- addressee hint. No full address, no invited name, no personal message,
+    -- no declared context, no demand detail.
+    return jsonb_build_object(
+      'outcome', 'email_mismatch',
+      'invitation_type', v_row.invitation_type,
+      'status', v_status,
+      'organization_name', v_org_name,
+      'project_title', v_project_title,
+      'inviter_name', case when v_row.inviter_profile_id is null then null else v_inviter_name end,
+      'relationship_slug', v_row.relationship_slug,
+      'expires_at', v_row.expires_at,
+      'invited_email_hint', public.invitation_mask_email_v1(v_row.invited_email));
+  end if;
+  -- The signed-in preview is the same token door used during onboarding.
+  -- Check a matching addressed Google session before returning any details.
+  -- A shared link, a different addressee and an ordinary token keep their
+  -- existing contract. A stale signed-in address reveals no invitation ID.
+  if nullif(trim(v_row.invited_email), '') is not null then
+    if not public.invitation_account_email_current_v1() then
+      return jsonb_build_object('outcome', 'not_found');
+    end if;
+    if not public.invitation_mailbox_current_v1() then
+      return jsonb_build_object('outcome', 'email_unverified', 'invitation_id', v_row.id);
+    end if;
+  end if;
+  if v_row.target_request_id is not null then
+    -- CORRECTED: the table's column is role_or_work_type (role_text is the
+    -- worker-board RPC's projection name and does not exist here).
+    select role_or_work_type, country, organization_id
+      into v_demand_role, v_demand_country, v_demand_org
+      from public.customer_requests where id = v_row.target_request_id;
+    if v_org_name is null and v_demand_org is not null then
+      select coalesce(display_name, legal_name) into v_org_name
+        from public.organizations where id = v_demand_org;
+    end if;
+  end if;
+  select decision, context_review into v_my_decision, v_my_review
+    from public.invitation_acceptances
+   where invitation_id = v_row.id and profile_id = uid;
+
+  return jsonb_build_object(
+    'outcome', 'ok',
+    'invitation_id', v_row.id,
+    'invitation_type', v_row.invitation_type,
+    'status', v_status,
+    'invited_email', v_row.invited_email,
+    'invited_name', v_row.invited_name,
+    'proposed_role', v_row.proposed_role,
+    'personal_message', v_row.personal_message,
+    'expires_at', v_row.expires_at,
+    'organization_name', v_org_name,
+    'project_title', v_project_title,
+    'inviter_name', case when v_row.inviter_profile_id is null then null else v_inviter_name end,
+    'relationship_slug', v_row.relationship_slug,
+    'max_uses', v_row.max_uses,
+    'use_count', v_row.use_count,
+    'campaign_label', v_row.campaign_label,
+    'demand_role_text', v_demand_role,
+    'demand_country', v_demand_country,
+    'external_source_slug', v_row.external_source_slug,
+    'my_decision', v_my_decision,
+    'has_declared_context', v_row.declared_context is not null,
+    'declared_context', case when v_my_decision = 'accepted' then v_row.declared_context else null end,
+    'context_review', case when v_my_decision = 'accepted' then coalesce(v_my_review, '{}'::jsonb) else null end
+  );
+end $function$;
+
 -- ANSWERED BY THE SAME PARTNER, FOR ONE ROW (review round 11): the caller
 -- already accepted ANOTHER referral from the partner of this invitation. The
 -- one definition behind list_invitations_for_me_v1 `same_source_accepted`,
@@ -552,7 +966,7 @@ as $$
        and auth.uid() is not null
        and public.invitation_session_email_matches_v1(i.invited_email)
        and (nullif(trim(coalesce(i.invited_email, '')), '') is null
-            or public.invitation_account_email_current_v1())
+            or (public.invitation_account_email_current_v1() and public.invitation_mailbox_current_v1()))
        and exists (
              select 1
                from public.invitation_acceptances a
@@ -638,6 +1052,9 @@ begin
   -- message or inviter detail of an invitation to the old address is shown.
   if not public.invitation_account_email_current_v1() then
     return jsonb_build_object('items', '[]'::jsonb);
+  end if;
+  if not public.invitation_mailbox_current_v1() then
+    return jsonb_build_object('items', '[]'::jsonb, 'email_unverified', true);
   end if;
   select coalesce(jsonb_agg(item order by item ->> 'created_at' desc), '[]'::jsonb)
     into v_items
@@ -772,6 +1189,7 @@ begin
          and public.session_email_verified_v1()
          -- The CURRENT address only (review round 30), as the inbox.
          and public.invitation_account_email_current_v1()
+         and public.invitation_mailbox_current_v1()
          and lower(i.invited_email) = v_email
          and i.status in ('pending', 'expired')
          and ((i.status = 'pending' and i.expires_at > now())
@@ -993,6 +1411,9 @@ begin
   if not public.session_email_verified_v1() then
     return jsonb_build_object('outcome', 'email_unverified');
   end if;
+  if not public.invitation_mailbox_current_v1() then
+    return jsonb_build_object('outcome', 'email_unverified');
+  end if;
   select lower(invited_email), invitation_type, external_source_slug
     into v_invited, v_type, v_slug
     from public.invitations
@@ -1146,6 +1567,11 @@ begin
      and public.invitation_session_email_matches_v1(v_invited)
      and not public.invitation_account_email_current_v1() then
     return jsonb_build_object('outcome', 'email_mismatch');
+  end if;
+  if nullif(trim(coalesce(v_invited, '')), '') is not null
+     and public.invitation_session_email_matches_v1(v_invited)
+     and not public.invitation_mailbox_current_v1() then
+    return jsonb_build_object('outcome', 'email_unverified');
   end if;
   -- The SAME answer as the by-id door, under the row lock and after the
   -- token re-check: another referral from this partner already accepted by
@@ -1370,6 +1796,11 @@ begin
      and not public.invitation_account_email_current_v1() then
     return jsonb_build_object('outcome', 'email_mismatch');
   end if;
+  if nullif(trim(coalesce(v_row.invited_email, '')), '') is not null
+     and public.invitation_session_email_matches_v1(v_row.invited_email)
+     and not public.invitation_mailbox_current_v1() then
+    return jsonb_build_object('outcome', 'email_unverified');
+  end if;
   if exists (select 1 from public.invitation_acceptances
               where invitation_id = v_row.id and profile_id = uid
                 and decision = 'accepted') then
@@ -1437,6 +1868,9 @@ begin
     raise exception 'Not authenticated' using errcode = '42501';
   end if;
   if not public.session_email_verified_v1() then
+    return jsonb_build_object('outcome', 'email_unverified');
+  end if;
+  if not public.invitation_mailbox_current_v1() then
     return jsonb_build_object('outcome', 'email_unverified');
   end if;
   select * into v_row from public.invitations

@@ -772,6 +772,16 @@ describe("auth/callback route — signup confirmation records the mailbox proof"
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
+  it("a Google exchange asks the database about a live referral without asserting email proof", async () => {
+    exchangeMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-google", identities: [{ provider: "google" }] } } });
+    profile(null);
+    rpcMock.mockRejectedValueOnce(new Error("unavailable"));
+    const res = await GET(buildRequest("code=PROVIDER"), { params: Promise.resolve({ locale: "en" }) });
+    expect(rpcMock).toHaveBeenCalledExactlyOnceWith("confirm_my_email_v1", { p_invitation_google: true });
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/en/onboarding");
+  });
+
   it("a failing proof write never blocks the confirmation", async () => {
     verifyOtpMock.mockResolvedValue({ error: null });
     getUserMock.mockResolvedValue({ data: { user: { id: "u-new" } } });

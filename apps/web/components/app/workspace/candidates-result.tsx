@@ -341,6 +341,11 @@ function CandidateList({
         {/* NOT "no candidates": there is nothing to match against yet. */}
         <p className="text-basis text-text-secondary">{t("candidatesNotStructured")}</p>
         <DemandActions demand={view.demand} locale={locale} onDone={reload} />
+        {view.statesUnreadable && (
+          <p className="text-meta text-state-amber" data-testid="candidates-hand-raisers-states-unreadable">
+            {t("candidatesStatesUnreadable")}
+          </p>
+        )}
         {/* Owner decision 2026-10-22: people who raised a hand on this need
             are shown NOW — labelled, never matched. The note says the match
             was not assessed; each row repeats it where a match line would be. */}
@@ -396,6 +401,11 @@ function CandidateList({
           {t("candidatesRetrievalCapped")}
         </p>
       )}
+      {view.statesUnreadable && (
+        <p className="text-meta text-state-amber" data-testid="candidates-states-unreadable">
+          {t("candidatesStatesUnreadable")}
+        </p>
+      )}
 
       {view.candidates.length === 0 ? (
         <p className="text-basis text-text-secondary" data-testid="candidates-empty">
@@ -410,6 +420,7 @@ function CandidateList({
                 requestId={view.demand.requestId}
                 locale={locale}
                 onDone={reload}
+                contactPaused={view.interestUnknown}
               />
             </li>
           ))}
@@ -534,6 +545,7 @@ function CandidateCard({
   requestId,
   locale,
   onDone,
+  contactPaused = false,
 }: {
   /** A ranked candidate, or a hand-raiser on a need that names no trade —
    *  the latter carries NO match fields and says so instead. */
@@ -541,6 +553,8 @@ function CandidateCard({
   requestId: string;
   locale: string;
   onDone: () => void;
+  /** Raised hands could not be read: contact is withheld for that reason. */
+  contactPaused?: boolean;
 }) {
   const t = useTranslations("conversation.results");
   const tStage = useTranslations("candidatePipeline.stage");
@@ -667,7 +681,7 @@ function CandidateCard({
 
           {!candidate.canContact && (
             <p className="text-meta text-text-muted" data-testid="candidate-cannot-contact">
-              {t("candidateCannotContact")}
+              {contactPaused ? t("candidateContactPaused") : t("candidateCannotContact")}
             </p>
           )}
 

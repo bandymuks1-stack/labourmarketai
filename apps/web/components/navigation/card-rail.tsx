@@ -381,7 +381,7 @@ export function CardRail({
                         : "min-h-[7.5rem] flex-col sm:p-4",
                     active
                       ? "border-brand-blue bg-ink-800"
-                      : "border-ink-600 bg-ink-800/50 hover:border-ink-500",
+                      : "border-ink-600 bg-ink-800/50 hover:border-brand-blue/50",
                   )}
                 >
                   {/* The tile is the photo slot: a fixed square, so a licensed
@@ -391,7 +391,9 @@ export function CardRail({
                     className={cn(
                       "flex size-10 shrink-0 items-center justify-center rounded-lg",
                       groupHref && "max-sm:size-6",
-                      active ? "bg-brand-blue/15 text-brand-blue" : "bg-ink-700/70 text-text-secondary",
+                      // The accent marks every goal (the reference's gold on dark);
+                      // the chosen one is stronger.
+                      active ? "bg-brand-blue/20 text-brand-blue" : "bg-brand-blue/10 text-brand-blue",
                     )}
                   >
                     <Icon className={cn("size-5", groupHref && "max-sm:size-4")} />

@@ -268,30 +268,28 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     // legacy_autoconfirmed / legacy_confirmed rows nor social_provider.
     expect(helper).toMatch(/and v\.email = lower\(i\.invited_email\)\s+(--[^\n]*\n\s*)*and v\.method = 'mailbox_proof'\)/);
     expect(helper).not.toMatch(/legacy_autoconfirmed'|'legacy_confirmed'|'social_provider'/);
-    // A provider identity is proof ONLY as a Google first identity (review
-    // round 5) - a consumer Gmail address or a Google Workspace domain alike
-    // (review round 15); LinkedIn and every other provider need the mailbox
-    // proof (fail-safe).
-    // Review round 7: the Google proof counts only for an account created
-    // on/after the invitation; it is a condition of the Google branch only.
+    const google = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.invitation_google_identity_v1"),
+      MIGRATION.indexOf("revoke all on function public.invitation_google_identity_v1"),
+    );
+    expect(google).toContain("ai.provider = 'google'");
+    expect(google).toContain("nullif(trim(ai.provider_id), '') = ai.identity_data ->> 'sub'");
+    expect(google).toContain("lower(trim(ai.identity_data ->> 'email')) = lower(trim(u.email))");
+    expect(google).toContain("ai.identity_data -> 'email_verified' = 'true'::jsonb");
+    expect(google).toContain("like '%@gmail.com'");
+    expect(google).toContain("ai.identity_data #>> '{custom_claims,hd}'");
+    expect(google).toContain("a ->> 'method' = 'oauth'");
+    expect(google).toContain("j.created_at <= ai.created_at");
+    expect(helper).toContain("public.invitation_mailbox_current_v1()");
+    expect(helper).toContain("greatest(ai.created_at, ai.updated_at, ai.last_sign_in_at)");
+    expect(helper).toContain("a.action = 'invitation_google_verified'");
+    expect(helper).toContain("a.actor_id = u.id and a.entity_id = i.id");
+    expect(helper).toContain("a.payload ->> 'address_digest'");
+    expect(helper).not.toContain("min(ai.created_at)");
     expect(helper).toMatch(/where ai\.user_id = u\.id\s+and u\.created_at >= i\.created_at\s+and ai\.provider = 'google'/);
     expect(helper.match(/u\.created_at >= i\.created_at/g)).toHaveLength(1);
-    expect(helper).toMatch(
-      /and ai\.provider = 'google'\s+and lower\(coalesce\(ai\.identity_data ->> 'email', ''\)\) = lower\(i\.invited_email\)/,
-    );
-    expect(helper).not.toMatch(/gmail\.com'|split_part\(/);
-    expect(helper.match(/ai\.provider = /g)).toHaveLength(1);
-    expect(helper).not.toMatch(/linkedin_oidc/);
-    // The signup (e-mail) identity is NOT mailbox proof (review round 4): it
-    // exists before the address is ever confirmed.
-    expect(helper).not.toMatch(/ai\.provider = 'email'/);
-    expect(helper).not.toMatch(/email_change_sent_at/);
-    // A provider identity counts only as the account's FIRST identity, as
-    // email_is_verified_v1 trusts it.
-    expect(helper).toMatch(
-      /and not exists \(\s+select 1 from auth\.identities j\s+where j\.user_id = ai\.user_id and j\.id <> ai\.id\s+and j\.created_at < ai\.created_at\)\)/,
-    );
-    expect(helper).toMatch(/\) < i\.expires_at\s+and \(p\.onboarded_at is null/);
+    expect(helper).not.toMatch(/linkedin_oidc|ai\.provider = 'email'|email_change_sent_at/);
+    expect(helper).toMatch(/\) < i\.expires_at\s+and public\.invitation_mailbox_current_v1\(\)\s+and \(p\.onboarded_at is null/);
   });
 
   it("only a personal referral, and never behind another accepted referral of the same partner", () => {
@@ -419,7 +417,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
       MIGRATION.indexOf("create or replace function public.invitation_same_source_accepted_v1"),
       MIGRATION.indexOf("revoke all on function public.invitation_same_source_accepted_v1"),
     );
-    expect(read).toMatch(/or public\.invitation_account_email_current_v1\(\)\)\s+and exists \(/);
+    expect(read).toMatch(/or \(public\.invitation_account_email_current_v1\(\) and public\.invitation_mailbox_current_v1\(\)\)\)\s+and exists \(/);
     const byId = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.accept_invitation_by_id_v2"));
     expect(byId.indexOf("invitation_account_email_current_v1()")).toBeGreaterThan(0);
     expect(byId.indexOf("invitation_account_email_current_v1()")).toBeLessThan(byId.indexOf("pg_advisory_xact_lock"));
@@ -847,7 +845,7 @@ describe("revoke within the revival window, previous_status under the lock (revi
 
 describe("the Google branch is an owner decision (review rounds 8, 10 and 17)", () => {
   it("the header names it in one neutral line (round 17)", () => {
-    expect(MIGRATION).toMatch(/^-- Google branch: owner decision pending\.$/m);
+    expect(MIGRATION).toMatch(/^-- Owner decision: Google sign-in alone does not prove mailbox control\.$/m);
   });
 
   it("the public file carries no walkthrough of the residual case (round 10)", () => {
@@ -859,6 +857,21 @@ describe("the Google branch is an owner decision (review rounds 8, 10 and 17)", 
 
 describe("a live referral answered by the same partner on the invite page (review rounds 10-11)", () => {
   const page = read("app/[locale]/invite/[token]/page.tsx");
+
+  it("an addressed proof request returns to this invitation without forwarding a token", () => {
+    const proof = page.slice(page.indexOf('if (preview.outcome === "email_unverified"'), page.indexOf('if (preview.outcome !== "ok")'));
+    expect(proof).toContain("<VerifyEmailPrompt");
+    expect(proof).toContain("incomingInvitationsReturnPath(preview.invitation_id)");
+    expect(proof).not.toContain("encodeURIComponent(token)");
+    for (const version of [1, 2]) {
+      const name = "create or replace function public.get_invitation_preview_v" + version + "(p_token text)";
+      const at = MIGRATION.indexOf(name);
+      const door = MIGRATION.slice(at, MIGRATION.indexOf("end $function$;", at));
+      expect(door).toContain("'outcome', 'email_unverified', 'invitation_id', v_row.id");
+      expect(door.indexOf("invitation_mailbox_current_v1()")).toBeLessThan(door.indexOf("'outcome', 'ok'"));
+      expect(ROLLBACK).toContain(name);
+    }
+  });
 
   it("the page asks the database for THIS invitation, never the capped inbox (round 11)", () => {
     expect(page).toMatch(/import \{ readSameSourceAccepted \} from "@\/lib\/invitations\/network"/);
@@ -968,7 +981,7 @@ describe("the public header keeps only the neutral owner-decision line (review r
     expect(MIGRATION).not.toMatch(/meant for someone else/);
     expect(MIGRATION).not.toMatch(/lifetime holder/);
     expect(MIGRATION).not.toMatch(/Owner-operational risks/);
-    expect(MIGRATION).toMatch(/Google branch: owner decision\s+(--\s+)?pending/);
+    expect(MIGRATION).toMatch(/Owner decision: Google sign-in alone does not prove mailbox control/);
   });
 });
 
@@ -1285,7 +1298,7 @@ describe("review round 17", () => {
   });
 
   it("the header keeps the Google branch to one neutral line", () => {
-    expect(MIGRATION.match(/owner decision pending/gi)?.length).toBe(1);
+    expect(MIGRATION.match(/Owner decision: Google sign-in alone/gi)?.length).toBe(1);
     expect(MIGRATION).not.toMatch(/residual identity-proof/);
   });
 });

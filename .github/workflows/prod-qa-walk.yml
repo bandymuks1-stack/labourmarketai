@@ -763,7 +763,11 @@ jobs:
         if: always() && steps.lcv.outputs.encrypted == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: prod-qa-living-cv-screens-${{ github.run_id }}
+          # NOT `prod-qa-<spec>-<run_id>`: that is the result upload's name for this
+          # spec, and a second artifact with the same name answers 409 Conflict,
+          # so the result (and its walk log) was never published and the job
+          # failed even on a passing walk (runs 47033624726, 47334236258).
+          name: prod-qa-living-cv-screens-encrypted-${{ github.run_id }}
           retention-days: 7
           if-no-files-found: error
           path: |

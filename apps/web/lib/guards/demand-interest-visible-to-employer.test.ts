@@ -26,9 +26,11 @@ describe("the company hub surfaces who is waiting", () => {
     // Re-anchored 2026-09-16: the readback lives on the Needs door.
     const page = read("app", "[locale]", "dashboard", "company", "needs", "page.tsx");
     expect(page).toMatch(/listPendingInterestCountsForCompany/);
+    // The page's own reads are one batch (started early since the 2026-12-02
+    // perf change, awaited later): the count is read inside it.
     const batch = page.slice(
-      page.indexOf("await Promise.all(["),
-      page.indexOf("]);", page.indexOf("await Promise.all([")),
+      page.indexOf("Promise.all(["),
+      page.indexOf("]);", page.indexOf("Promise.all([")),
     );
     expect(batch).toMatch(/listPendingInterestCountsForCompany\(\)/);
   });

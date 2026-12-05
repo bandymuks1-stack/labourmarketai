@@ -65,6 +65,8 @@ export type RequestEmailVerificationResult =
 
 export async function requestEmailVerificationAction(input: {
   locale: string;
+  /** Invitation checks can require an additional mailbox challenge. */
+  invitation?: boolean;
   /** Where to land after the proof (e.g. the network page). Sanitised. */
   next?: string | null;
 }): Promise<RequestEmailVerificationResult> {
@@ -74,9 +76,14 @@ export async function requestEmailVerificationAction(input: {
   } = await supabase.auth.getUser();
   if (!user) return { status: "not-authed" };
 
-  const { data, error } = await (supabase as AnyClient).rpc(
-    "request_email_verification_v1",
-  );
+  const client = supabase as AnyClient;
+  let { data, error } = input.invitation
+    ? await client.rpc("request_email_verification_v1", { p_invitation: true })
+    : await client.rpc("request_email_verification_v1");
+  // An older database has only the ordinary request. It cannot revive rows.
+  if (input.invitation && (error?.code === "PGRST202" || error?.code === "42883")) {
+    ({ data, error } = await client.rpc("request_email_verification_v1"));
+  }
   if (error) {
     console.error("[email-verification] request rpc failed:", error.code ?? "unknown");
     return { status: "ok", outcome: "error" };

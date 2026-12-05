@@ -1737,7 +1737,8 @@
       "today": "Seneste registrering — i dag",
       "yesterday": "Seneste registrering — i går",
       "onDate": "Seneste registrering — {date}",
-      "none": "Ingen registreringer endnu"
+      "none": "Ingen registreringer endnu",
+      "unread": "Seneste post — kunne ikke læses lige nu"
     },
     "activity": {
       "label": "Aktivitet i dag",
@@ -2204,6 +2205,8 @@
         },
         "requestFrom": "Anmoder om at deltage: {name}",
         "requestUnverified": "Navnet er indtastet af eleven — ikke kontrolleret af nogen.",
+        "noPendingRequests": "Ingen anmodninger om at deltage venter.",
+        "groupUnavailable": "Denne gruppe er ikke længere tilgængelig.",
         "membersNotForRole": "Gruppemedlemmer er ikke tilgængelige for din rolle. Kun institutionens egen ejer, administrator eller leder ser og ændrer medlemskab."
       },
       "learners": {
@@ -5569,7 +5572,7 @@
       "eyebrow": "For arbejdstagere",
       "title": "Find arbejde",
       "titleAccent": "med én gratis profil.",
-      "subcopy": "Opbyg én profil, angiv din tilgængelighed, og lad reel efterspørgsel finde dig på tværs af grænser.",
+      "subcopy": "Én profil — reel efterspørgsel finder dig på tværs af grænser.",
       "benefits": [
         {
           "title": "Én profil, alle markeder",
@@ -5789,7 +5792,7 @@
         "features": [
           "Ingen fast grænse for aktive stillinger",
           "Alt fra Gratis, i driftsskala",
-          "Én plan til alle slags organisationer",
+          "Til alle slags organisationer",
           "Projektdrift, rapporter og CSV-eksport"
         ]
       },
@@ -5817,7 +5820,7 @@
     "faqTitle": "FAQ om priser",
     "faq": [
       {
-        "q": "Hvorfor kun én betalt plan?",
+        "q": "Hvorfor kun én betalt plan lige nu?",
         "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Det, der ændrer sig, er omfanget: 1 aktiv stilling gratis og ingen fast grænse for aktive stillinger for 95 €/måned."
       },
       {
@@ -5850,7 +5853,7 @@
     "ctaStartFree": "Start gratis på din organisationskonto",
     "ctaSubscribe": "Aktivér i din organisationskonto",
     "faqClosed": [
-      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt og det samme ene betalte abonnement. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
+      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt og det samme betalte abonnement, der tilbydes lige nu. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
       "Ja. Personer forbliver gratis, og det er gratis at registrere en organisation og angive dens behov for arbejdskraft.",
       "Onlinebetaling er endnu ikke åben for offentligheden, så intet kan købes her. Registrering og angivelse af behov for arbejdskraft er gratis.",
       "START-abonnementet har ingen fast grænse for aktive stillinger. Onlinebetaling er ikke åben endnu; en grænse for det gratis abonnement gælder kun for en organisation, hvis konto viser fakturering som aktiv, og den konto viser så grænsen. Normal beskyttelse mod misbrug, såsom grænser for antal forespørgsler, gælder stadig."
@@ -6302,6 +6305,7 @@
       "needsFollowUp": "Kræver opfølgning",
       "openReviewItems": "Åbne punkter til gennemgang",
       "instructionsSent": "Sendte instruktioner",
+      "readinessUnknownNote": "Færdigheder eller arbejdsregistreringer kunne ikke læses for nogle personer, så deres parathed er ikke kendt",
       "openHint": "Vis liste"
     },
     "actionsTitle": "Handlinger",
@@ -6317,6 +6321,7 @@
     "worker": {
       "readyChip": "Klar: færdigheder og dokumentation af arbejde",
       "notReadyChip": "Ikke klar endnu",
+      "readinessUnknownChip": "Ikke kendt",
       "declaredSkills": "Selvangivne færdigheder",
       "confirmedSkills": "Bekræftede færdigheder",
       "evidence": "Dokumentation af arbejde",
@@ -8157,6 +8162,7 @@
       "empty": "Ingen læsbar tekst fundet i dette dokument.",
       "failed": "Dokumentet kunne ikke læses.",
       "noEngagement": "Du skal først have en arbejdskontekst — åbn dashboardet og opret en.",
+      "engagementsUnavailable": "Dine arbejdsforhold kunne ikke læses lige nu. Prøv igen.",
       "workDateHint": "Dokumentet oplyser ikke, hvilken dag arbejdet blev udført. Vælg datoen selv — intet udfyldes for dig."
     },
     "currentVersion": "Version {n}",
@@ -8358,6 +8364,7 @@
     "proofEmpty": "Ingen bekræftede registreringer endnu.",
     "generatedAt": "Genereret",
     "notWorker": "CV-eksport er tilgængelig for medarbejderprofiler — det opbygges af arbejdsjournalen og bekræftede færdigheder.",
+    "unavailable": "Dit CV kunne ikke læses lige nu. Prøv igen om et øjeblik.",
     "summaryTitle": "Faglig sammenfatning",
     "facts": {
       "recorded": "Arbejdsjournalen registrerer {hours} t fordelt på {count, plural, one {# journalpost} other {# journalposter}}.",
@@ -8906,6 +8913,7 @@
       "eligible": "Denne arbejdstager har åben tilgængelighed — du kan kontakte vedkommende på platformen.",
       "inConversation": "Du har allerede en samtale med denne arbejdstager — fortsæt den i Beskeder.",
       "blocked": "Kommunikation bliver mulig, når arbejdstageren har åben tilgængelighed eller en dato for, hvornår vedkommende er tilgængelig.",
+      "pausedUnread": "Kontakt er sat på pause: rakte hænder kunne ikke læses lige nu, og nogen kan have trukket sig.",
       "interestDoor": "Denne person har rakt hånden op for dette behov — du kan skrive til vedkommende nu med “Kontakt på platformen”."
     },
     "request": {
@@ -9002,6 +9010,7 @@
     },
     "pool": {
       "factsUnreadable": "Noget af det, disse personer har registreret, kunne ikke læses lige nu, så denne rækkefølge er ikke pålidelig. Ingen vises her med mindre, end de har — det er fakta bag sammenligningen, der mangler. Genindlæs om et øjeblik.",
+      "statesUnreadable": "Nogle kandidattilstande (rakte hænder, udvalgsliste, bookinger, samtaler) kunne ikke læses lige nu. En manglende markering nedenfor betyder ikke, at det ikke er sket.",
       "historyUnavailable": "Historik leveret af organisationer kunne ikke læses lige nu, så den vises ikke. Det betyder ikke, at der ingen er, og rækkefølgen ovenfor afhænger ikke af den.",
       "capped": "Ikke alle blev sammenlignet. Flere synlige arbejdere passer til dette behov, end én liste kan rumme, så de {count}, hvis kompetencer, fag og land passer mest direkte, blev hentet først — aldrig de nyeste registreringer. Indsnævr behovet for at være sikker på, at de rette personer sammenlignes.",
       "complete": "Alle {count} synlige arbejdere blev sammenlignet med dette behov."
@@ -10811,6 +10820,7 @@
     "print": "Udskriv / gem PDF",
     "back": "Profil",
     "notWorker": "Denne rapport bygges ud fra en arbejdstagerprofils journal og færdigheder. Opret din arbejdstagerprofil for at generere den.",
+    "unavailable": "Rapporten kunne ikke laves lige nu. Prøv igen om et øjeblik.",
     "ladderNote": "Registreringsstigen: afventer gennemgang → understøttet af en journalpost → gennemgået. Dette er ikke en score; gennemgang er en menneskelig beslutning.",
     "s": {
       "profileEvidence": "Profilregistreringer",
@@ -12876,6 +12886,7 @@
       "openBookings": "Åbn bookinger"
     },
     "title": "Kandidater foreslået af bureauer",
+    "unavailable": "Kandidater tilbudt af bureauer til dette behov kunne ikke læses lige nu.",
     "subtitle": "Et forbundet bemandingsbureau har foreslået disse arbejdstagere til denne anmodning. Gennemgå, kontakt eller book dem med de samme funktioner nedenfor.",
     "via": "Via",
     "worker": {
@@ -14249,6 +14260,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# kundebehov mangler} other {# kundebehov mangler}} igen en arbejdstager: den tidligere kandidat startede ikke, eller placeringen sluttede.",
       "briefAgencyClientsPending": "{count, plural, one {# kunde har} other {# kunder har}} endnu ikke bekræftet forbindelsen.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# elevinvitation er} other {# elevinvitationer er}} stadig ikke accepteret.",
+      "briefEduJoinRequests": "{count, plural, one {# anmodning om at komme på et hold venter} other {# anmodninger om at komme på et hold venter}} på dit svar.",
       "briefDocumentsExpiring": "{count, plural, one {# dokument er ved at udløbe} other {# dokumenter er ved at udløbe}}.",
       "briefDocumentsMissing": "{count, plural, one {Reglerne i dine angivne lande kan kræve # dokument} other {Reglerne i dine angivne lande kan kræve # dokumenter}}: {list}. Intet skal uploades — du aftaler dem med arbejdsgiveren før en aftale.",
       "briefEmployerInterestWaiting": "{count, plural, one {# kandidat venter på dit svar} other {# kandidater venter på dit svar}}.",
@@ -14621,6 +14633,7 @@
       "projectCreateIntro": "Et nyt projekt. Navn og by — så kan du tildele folk lige her.",
       "projectCreatedNext": "Projekt oprettet. Tildel folk lige her — eller vend tilbage til det senere fra “Mine projekter”.",
       "clientOffersIntro": "Kandidater, som bureauer har tilbudt til jeres behov:",
+      "clientOffersUnavailable": "Kandidater tilbudt af bureauer kunne ikke læses fuldt ud lige nu.",
       "clientOffersNone": "Ingen har endnu tilbudt kandidater, et hold eller en virksomhed til dine åbne behov.",
       "clientBridgeInvitesIntro": "Bureauer, der inviterer dig til samarbejde:",
       "clientBridgeShareIntro": "Behov, du kan dele med et forbundet bureau:",
@@ -14890,6 +14903,7 @@
       "voiceOpen": "Tal",
       "voiceBareYes": "Et udtalt “ja” er ikke en bekræftelse. Tryk på knappen på kortet for at bekræfte, eller sig, hvad du vil gøre.",
       "teamOffersIntro": "Hold og virksomheder, der har tilbudt sig til dine behov:",
+      "teamOffersUnavailable": "Tilbud fra brigader og virksomheder kunne ikke læses fuldt ud lige nu.",
       "teamOfferStatusAgreed": "aftalt i princippet",
       "chipTeamOfferAgree": "Aftal i princippet",
       "chipTeamOfferThread": "Skriv",
@@ -15190,6 +15204,7 @@
       "handRaisersNotAssessed": "Faglig match ikke vurderet: dette behov angiver intet fag. De har selv rakt hånden op; ingen færdighed, kvalifikation eller egnethed antydes.",
       "handRaiserBadge": "Faglig match ikke vurderet",
       "candidatesRetrievalCapped": "Flere personer var tilgængelige, end vi kunne se på denne gang, så listen er ikke hele udbuddet.",
+      "candidatesStatesUnreadable": "Nogle kandidattilstande (rakte hænder, udvalgsliste, bookinger, samtaler) kunne ikke læses lige nu. En manglende markering nedenfor betyder ikke, at det ikke er sket.",
       "candidatesEmpty": "Ingen i det synlige udbud matcher dette behov lige nu.",
       "candidatesCapped": "Viser {shown} af {total}.",
       "demandStatus": {
@@ -15217,6 +15232,7 @@
       "candidateNoteLabel": "Din note",
       "candidateNotEligible": "En påkrævet betingelse er ikke opfyldt, så dette er ikke en gyldig match.",
       "candidateCannotContact": "En samtale eller en booking kan ikke starte endnu: denne person har ikke angivet en tilgængelighed, der tillader det.",
+      "candidateContactPaused": "Kontakt er sat på pause: rakte hænder kunne ikke læses lige nu, og nogen kan have trukket sig.",
       "candidateGap": {
         "skills_missing": "Nogle krævede færdigheder mangler",
         "language_missing": "Et krævet sprog mangler",

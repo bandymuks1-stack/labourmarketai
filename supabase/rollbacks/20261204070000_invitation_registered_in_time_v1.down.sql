@@ -341,8 +341,264 @@ drop function if exists public.invitation_registered_in_time_v1(uuid);
 drop function if exists public.invitation_registered_in_time_core_v1(uuid, boolean);
 drop function if exists public.invitation_same_source_accepted_v1(uuid);
 drop function if exists public.invitation_closed_for_acceptance_v1(uuid, boolean);
+-- Restore both token previews before removing the private checks.
+create or replace function public.get_invitation_preview_v1(p_token text)
+ returns jsonb
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  uid uuid := auth.uid();
+  v_row public.invitations%rowtype;
+  v_org_name text;
+  v_project_title text;
+  v_inviter_name text;
+  v_status text;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select * into v_row from public.invitations
+   where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
+  if not found then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+
+  v_status := case
+    when v_row.status = 'pending' and v_row.expires_at <= now() then 'expired'
+    else v_row.status
+  end;
+
+  select coalesce(display_name, legal_name) into v_org_name
+    from public.organizations where id = v_row.organization_id;
+  select title into v_project_title
+    from public.projects where id = v_row.project_id;
+  select coalesce(full_name, 'LabourMarket.ai') into v_inviter_name
+    from public.profiles where id = v_row.inviter_profile_id;
+
+  if not public.invitation_session_email_matches_v1(v_row.invited_email) then
+    -- Addressed to someone else: the minimal public shape plus a MASKED
+    -- addressee hint. No full address, no invited name, no personal message,
+    -- no declared context, no demand detail.
+    return jsonb_build_object(
+      'outcome', 'email_mismatch',
+      'invitation_type', v_row.invitation_type,
+      'status', v_status,
+      'organization_name', v_org_name,
+      'project_title', v_project_title,
+      'inviter_name', v_inviter_name,
+      'relationship_slug', v_row.relationship_slug,
+      'expires_at', v_row.expires_at,
+      'invited_email_hint', public.invitation_mask_email_v1(v_row.invited_email));
+  end if;
+
+  return jsonb_build_object(
+    'outcome', 'ok',
+    'invitation_type', v_row.invitation_type,
+    'status', v_status,
+    'invited_email', v_row.invited_email,
+    'invited_name', v_row.invited_name,
+    'proposed_role', v_row.proposed_role,
+    'personal_message', v_row.personal_message,
+    'expires_at', v_row.expires_at,
+    'organization_name', v_org_name,
+    'project_title', v_project_title,
+    'inviter_name', v_inviter_name,
+    -- NEW 20260827200000. NULL for every pre-existing invitation.
+    'relationship_slug', v_row.relationship_slug
+  );
+end $function$;
+
+create or replace function public.get_invitation_preview_v2(p_token text)
+ returns jsonb
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  uid uuid := auth.uid();
+  v_row public.invitations%rowtype;
+  v_org_name text;
+  v_project_title text;
+  v_inviter_name text;
+  v_status text;
+  v_demand_role text;
+  v_demand_country text;
+  v_demand_org uuid;
+  v_my_decision text;
+  v_my_review jsonb;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select * into v_row from public.invitations
+   where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex');
+  if not found then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+
+  v_status := case
+    when v_row.status = 'pending' and v_row.expires_at <= now() then 'expired'
+    else v_row.status
+  end;
+
+  select coalesce(display_name, legal_name) into v_org_name
+    from public.organizations where id = v_row.organization_id;
+  select title into v_project_title
+    from public.projects where id = v_row.project_id;
+  select coalesce(full_name, 'LabourMarket.ai') into v_inviter_name
+    from public.profiles where id = v_row.inviter_profile_id;
+  if not public.invitation_session_email_matches_v1(v_row.invited_email) then
+    -- Addressed to someone else: the minimal public shape plus a MASKED
+    -- addressee hint. No full address, no invited name, no personal message,
+    -- no declared context, no demand detail.
+    return jsonb_build_object(
+      'outcome', 'email_mismatch',
+      'invitation_type', v_row.invitation_type,
+      'status', v_status,
+      'organization_name', v_org_name,
+      'project_title', v_project_title,
+      'inviter_name', case when v_row.inviter_profile_id is null then null else v_inviter_name end,
+      'relationship_slug', v_row.relationship_slug,
+      'expires_at', v_row.expires_at,
+      'invited_email_hint', public.invitation_mask_email_v1(v_row.invited_email));
+  end if;
+  if v_row.target_request_id is not null then
+    -- CORRECTED: the table's column is role_or_work_type (role_text is the
+    -- worker-board RPC's projection name and does not exist here).
+    select role_or_work_type, country, organization_id
+      into v_demand_role, v_demand_country, v_demand_org
+      from public.customer_requests where id = v_row.target_request_id;
+    if v_org_name is null and v_demand_org is not null then
+      select coalesce(display_name, legal_name) into v_org_name
+        from public.organizations where id = v_demand_org;
+    end if;
+  end if;
+  select decision, context_review into v_my_decision, v_my_review
+    from public.invitation_acceptances
+   where invitation_id = v_row.id and profile_id = uid;
+
+  return jsonb_build_object(
+    'outcome', 'ok',
+    'invitation_id', v_row.id,
+    'invitation_type', v_row.invitation_type,
+    'status', v_status,
+    'invited_email', v_row.invited_email,
+    'invited_name', v_row.invited_name,
+    'proposed_role', v_row.proposed_role,
+    'personal_message', v_row.personal_message,
+    'expires_at', v_row.expires_at,
+    'organization_name', v_org_name,
+    'project_title', v_project_title,
+    'inviter_name', case when v_row.inviter_profile_id is null then null else v_inviter_name end,
+    'relationship_slug', v_row.relationship_slug,
+    'max_uses', v_row.max_uses,
+    'use_count', v_row.use_count,
+    'campaign_label', v_row.campaign_label,
+    'demand_role_text', v_demand_role,
+    'demand_country', v_demand_country,
+    'external_source_slug', v_row.external_source_slug,
+    'my_decision', v_my_decision,
+    'has_declared_context', v_row.declared_context is not null,
+    'declared_context', case when v_my_decision = 'accepted' then v_row.declared_context else null end,
+    'context_review', case when v_my_decision = 'accepted' then coalesce(v_my_review, '{}'::jsonb) else null end
+  );
+end $function$;
+
 drop function if exists public.invitation_account_email_current_v1();
 drop index if exists public.audit_logs_invitation_link_retired_idx;
 drop index if exists public.invitations_invited_email_open_idx;
+
+-- Remove only invitation-specific session metadata. Genuine mailbox
+-- confirmations, original timestamps and existing audit history survive.
+drop function if exists public.confirm_my_email_v1(boolean);
+drop function if exists public.request_email_verification_v1(boolean);
+drop function if exists public.invitation_mailbox_current_v1();
+drop function if exists public.invitation_google_identity_v1(boolean);
+drop index if exists public.audit_logs_invitation_google_proof_idx;
+create or replace function public.confirm_my_email_v1()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_jwt_email text := lower(nullif(trim(coalesce(auth.jwt() ->> 'email', '')), ''));
+  v_live text;
+  v_confirmed_at timestamptz;
+  v_req public.email_verification_requests_v1%rowtype;
+  v_amr jsonb := auth.jwt() -> 'amr';
+  v_proof_at timestamptz;
+  v_signup_at timestamptz;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select lower(nullif(trim(u.email), '')), u.email_confirmed_at
+    into v_live, v_confirmed_at
+    from auth.users u where u.id = v_uid;
+  if v_live is null or v_jwt_email is null or v_live <> v_jwt_email then
+    return jsonb_build_object('outcome', 'email_changed');
+  end if;
+  if public.email_is_verified_v1(v_uid, v_live) then
+    return jsonb_build_object('outcome', 'already_verified');
+  end if;
+  -- OWNER DECISION 2026-12-01: the session was minted by verifying the mailed
+  -- SIGNUP CONFIRMATION link ('email/signup' in the signed amr claim).
+  if v_amr is not null and jsonb_typeof(v_amr) = 'array' and v_confirmed_at is not null then
+    select max(to_timestamp((e ->> 'timestamp')::double precision)) into v_signup_at
+      from jsonb_array_elements(v_amr) e
+     where jsonb_typeof(e) = 'object'
+       and (e ->> 'method') = 'email/signup'
+       and (e ->> 'timestamp') ~ '^[0-9]+$';
+    if v_signup_at is not null
+       and v_signup_at >= now() - interval '1 hour'
+       and v_signup_at >= v_confirmed_at - interval '1 minute' then
+      insert into public.email_verifications_v1 (profile_id, email, method)
+      values (v_uid, v_live, 'mailbox_proof')
+      on conflict (profile_id, email) do nothing;
+      delete from public.email_verification_requests_v1 where profile_id = v_uid;
+      insert into public.audit_logs (actor_id, action, entity, payload)
+      values (v_uid, 'email_verified', 'email_verifications_v1',
+              jsonb_build_object('method', 'mailbox_proof', 'proof', 'signup_confirmation'));
+      return jsonb_build_object('outcome', 'verified', 'email', v_live);
+    end if;
+  end if;
+  select * into v_req from public.email_verification_requests_v1 where profile_id = v_uid;
+  if not found or v_req.requested_at < now() - interval '1 hour' then
+    return jsonb_build_object('outcome', 'no_request');
+  end if;
+  if v_req.email <> v_live then
+    return jsonb_build_object('outcome', 'email_changed');
+  end if;
+  if v_amr is null or jsonb_typeof(v_amr) <> 'array' then
+    return jsonb_build_object('outcome', 'no_proof');
+  end if;
+  select max(to_timestamp((e ->> 'timestamp')::double precision)) into v_proof_at
+    from jsonb_array_elements(v_amr) e
+   where jsonb_typeof(e) = 'object'
+     and (e ->> 'method') in ('otp', 'magiclink')
+     and (e ->> 'timestamp') ~ '^[0-9]+$';
+  if v_proof_at is null
+     or v_proof_at < date_trunc('second', v_req.requested_at)
+     or v_proof_at < now() - interval '1 hour' then
+    return jsonb_build_object('outcome', 'no_proof');
+  end if;
+  insert into public.email_verifications_v1 (profile_id, email, method)
+  values (v_uid, v_live, 'mailbox_proof')
+  on conflict (profile_id, email) do nothing;
+  delete from public.email_verification_requests_v1 where profile_id = v_uid;
+  insert into public.audit_logs (actor_id, action, entity, payload)
+  values (v_uid, 'email_verified', 'email_verifications_v1',
+          jsonb_build_object('method', 'mailbox_proof'));
+  return jsonb_build_object('outcome', 'verified', 'email', v_live);
+end $$;
+
+revoke all on function public.confirm_my_email_v1() from public, anon;
+grant execute on function public.confirm_my_email_v1() to authenticated;
+
+alter table public.email_verifications_v1 drop column if exists invitation_proof_session;
 
 commit;

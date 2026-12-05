@@ -1,4 +1,7 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { VerifyEmailPrompt } from "@/components/app/verify-email-prompt";
+import { incomingInvitationsReturnPath } from "@/lib/planning/planning-model";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -447,6 +450,18 @@ export default async function InvitePage({
       </>,
     );
   }
+  // A provider account may still need the ordinary one-time link. Keep
+  // invitation details private until verified and return by ID, never by
+  // placing the mailed invitation token in another email.
+  if (preview.outcome === "email_unverified" && preview.invitation_id) {
+    const messages = await getMessages();
+    return shell(
+      <NextIntlClientProvider messages={{ network: { incoming: { verify: messages.network.incoming.verify } } }}>
+        <VerifyEmailPrompt locale={locale} next={incomingInvitationsReturnPath(preview.invitation_id)} />
+      </NextIntlClientProvider>,
+    );
+  }
+
   if (preview.outcome !== "ok") {
     return shell(
       <>

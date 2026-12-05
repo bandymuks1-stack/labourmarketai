@@ -20,6 +20,11 @@ import { join } from "node:path";
  *
  * BASELINE REGENERATIONS ON RECORD
  * --------------------------------
+ * The landing's advert cards keep a visible edge in the dark theme (owner
+ * decisions 2026-11-24, #3814): the band styles the card's border and chips
+ * from outside, because the card itself is a held acquisition route. Moved:
+ * landing-open-jobs-band.tsx. No landing namespace key.
+ *
  * The partner door is a real request form (owner P0 2026-11-15, production
  * audit F3: "Become a partner" opened /about, which holds no partner form or
  * contact): `PARTNER_DOOR` and the partners goal open `/#request=partner`, a

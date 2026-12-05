@@ -4,6 +4,7 @@ import createIntlMiddleware from "next-intl/middleware";
 import { createServerClient } from "@supabase/ssr";
 import { routing } from "@/lib/i18n/routing";
 import {
+  DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
   DASHBOARD_RETURN_HEADER,
   isDashboardPath,
@@ -309,6 +310,8 @@ function withGateHeaders(request: NextRequest): NextRequest {
   const headers = new Headers(request.headers);
   if (dashboard) {
     headers.set(DASHBOARD_PATHNAME_HEADER, path);
+    // Always written ("0" too), so an inbound value never survives.
+    headers.set(DASHBOARD_ORG_LINK_HEADER, request.nextUrl.searchParams.has("org") ? "1" : "0");
     // The address with its query, sanitised (review round 28): the shell keeps
     // a focused invitation in onboarding's `next` from it.
     headers.set(

@@ -290,6 +290,9 @@ describe("shown model — rendering a recommendation IS the read event", () => {
     const journal = read("app/[locale]/dashboard/journal/page.tsx");
     const mounts = journal.match(/<JournalJobContext/g) ?? [];
     expect(mounts).toHaveLength(1);
+    // Streamed behind its own boundary (phone LCP 2026-12-02): its slow
+    // opportunity read must never hold back the rest of the journal.
+    expect(journal).toMatch(/<Suspense fallback=\{null\}>\s*<JournalJobContext/);
   });
 });
 

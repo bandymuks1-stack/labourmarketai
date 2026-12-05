@@ -217,6 +217,20 @@ export async function GET(
       return NextResponse.redirect(loginUrl);
     }
 
+    // This is only a hint to avoid an extra call for other providers. The
+    // database verifies the provider, session and address itself, and records
+    // a receipt only while a matching referral is live. Never attest a cached
+    // session from the exchange fallback or call the no-argument email proof.
+    if (!exchangeError && !verification && !emailConfirmFlow && !isVerifyEmailFlow(url.searchParams) &&
+        user.identities?.some((identity) => identity.provider === "google")) {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- named overload pending migration
+        await (supabase as any).rpc("confirm_my_email_v1", { p_invitation_google: true });
+      } catch {
+        // An unavailable proof does not block login or grant eligibility.
+      }
+    }
+
     // PROGRESSIVE EMAIL PROOF (flow=verify_email): the session just minted
     // from the mailed one-time link is the evidence; the database decides
     // (confirm_my_email_v1 checks the signed `amr` claim, the pending request

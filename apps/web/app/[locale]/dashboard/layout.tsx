@@ -21,7 +21,9 @@ import { type Role } from "@/lib/auth/actions";
 import { deriveIsAdmin } from "@/lib/auth/admin-signal";
 import { readActiveRoleRows } from "@/lib/auth/profile-roles";
 import {
+  DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
+  EDUCATION_DOOR_PATH,
   DASHBOARD_RETURN_HEADER,
   refusalDestination,
   routeRequirement,
@@ -175,7 +177,8 @@ export default async function DashboardLayout({
   // (React reuses this layout, so it does not re-run) and on any request where
   // the middleware header never arrived. Nothing here can grant access that
   // they would refuse: this gate only ever refuses EARLIER.
-  const gatedPath = (await headers()).get(DASHBOARD_PATHNAME_HEADER);
+  const gateHeaders = await headers();
+  const gatedPath = gateHeaders.get(DASHBOARD_PATHNAME_HEADER);
   const requirement = gatedPath ? routeRequirement(gatedPath) : null;
   // MEMBERSHIP IS THE COMPANY GATE TOO (capability matrix P1, 2026-09-23):
   // a governance membership in the ACTIVE workspace opens the employer
@@ -229,7 +232,19 @@ export default async function DashboardLayout({
   // grant, or any other path: the refusal below is unchanged.
   const historyGrantPage =
     companyMembershipArm && isHistoryGrantPath(gatedPath) && (await hasLiveHistoryReadGrant());
-  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage) {
+  // THE EDUCATION DOOR'S `?org=` LINK: a manager invited into an institution
+  // holds its governance membership but no `profile_roles.company`, and while
+  // another workspace is active this frame used to refuse before the page's
+  // workspace gate could offer the switch. This frame cannot see the query, so
+  // the middleware says whether it carries `org` (DASHBOARD_ORG_LINK_HEADER):
+  // only a `?org=` link to the education path is left to the page, and a plain
+  // education URL is refused HERE exactly as before. The page admits a `?org=`
+  // link only when it names an organization the person governs
+  // (`workspaceGovernsOrganization`), says one that is not (or no longer) theirs
+  // to govern is unavailable, and otherwise runs `requireRoleOrRedirect`.
+  const educationOrgLinkPage =
+    companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH && gateHeaders.get(DASHBOARD_ORG_LINK_HEADER) === "1";
+  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage && !educationOrgLinkPage) {
     redirect(refusalDestination(locale, requirement));
   }
 
