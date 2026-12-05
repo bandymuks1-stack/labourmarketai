@@ -14,7 +14,6 @@ import {
   UserRound,
   Users,
   FileText,
-  LogIn,
   type LucideIcon,
 } from "lucide-react";
 
@@ -156,9 +155,10 @@ export function WorkLifecycleGraph({
   const progress = last > 0 ? shown / last : 0;
   const current = stages[shown];
 
+  const hasFacts = stages.some((st) => Boolean(st.fact));
   return (
     <section
-      className="relative mx-auto max-w-container px-6 pt-10 sm:px-12"
+      className="relative mx-auto max-w-container px-6 pb-6 pt-10 sm:px-12"
       data-testid={testId}
       aria-label={title}
     >
@@ -235,7 +235,7 @@ export function WorkLifecycleGraph({
 
         {/* ── 2. THE RECORD — one record that accumulates ───────────────── */}
         <div
-          className={cn("mt-8 grid gap-6 rounded-xl border border-ink-600 bg-ink-800/50 p-4 sm:p-6", subject && "md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]")}
+          className={cn("mt-8 grid gap-6", hasFacts || subject ? "rounded-xl border border-ink-600 bg-ink-800/50 p-4 sm:p-6" : "", subject && "md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]")}
           data-testid={`${testId}-record`}
           aria-live="polite"
         >
@@ -264,6 +264,11 @@ export function WorkLifecycleGraph({
             {stages.map((s, i) => {
               const filled = i <= shown;
               const isCurrent = i === shown;
+              // Nothing recorded to show (the public pages): the rail above
+              // already names every stage, so the record holds the chosen
+              // stage only, not six rows that each say "not yet"
+              // (decisions 0032 and 0034).
+              if (!hasFacts && !isCurrent) return null;
               const Icon = ICONS[s.icon];
               return (
                 <li
@@ -317,7 +322,9 @@ export function WorkLifecycleGraph({
                   </div>
                   {isCurrent ? (
                     <div className="mt-2 flex flex-col gap-2 pl-7 sm:flex-row sm:items-center sm:justify-between">
-                      <p className="text-sm text-text-secondary">{current.detail}</p>
+                      {/* A recorded chain explains its step; a public page
+                          names it and offers the action (decision 0032). */}
+                      {hasFacts ? <p className="text-sm text-text-secondary">{current.detail}</p> : <span />}
                       <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
                         <TrackedCta
                           href={!signedIn && current.guestHref ? current.guestHref : current.href}
@@ -325,17 +332,11 @@ export function WorkLifecycleGraph({
                           audience={current.href === "/company-need" ? "companies" : undefined}
                           className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-brand-blue px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-brand-blue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
                         >
-                          {openLabel} →
+                          {/* The button says what it does (owner 2026-11-24):
+                              a signed-out visitor is taken to sign-up, so it
+                              reads "Sign up"; no second note under it. */}
+                          {!signedIn && current.guestHref && accountLabel ? accountLabel : openLabel} →
                         </TrackedCta>
-                        {!signedIn && current.guestHref && accountLabel ? (
-                          <span
-                            className="inline-flex items-center gap-1 font-mono text-meta uppercase tracking-label text-text-muted"
-                            data-testid="lifecycle-account-note"
-                          >
-                            <LogIn aria-hidden className="h-3.5 w-3.5" />
-                            {accountLabel}
-                          </span>
-                        ) : null}
                       </div>
                     </div>
                   ) : null}

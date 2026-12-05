@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { INSTRUCTION_ATTENTION_HREF, instructionRecordHref } from "@/lib/instructions/instruction-destinations";
 
 /**
  * Attention-instructions framing guard (slice instructions-attention-v2, PR F2).
@@ -20,14 +21,25 @@ const att = (j: Record<string, unknown>) =>
 const comp = read("components/app/attention-instructions.tsx");
 const commPage = read("app/[locale]/dashboard/communication/page.tsx");
 const lib = read("lib/instructions/instructions.ts");
+const detail = read("app/[locale]/dashboard/instructions/page.tsx");
+const player = read("components/app/worker-player-card.tsx");
 
 describe("instructions surface inside 'Kas dabar svarbu / Mano pranešimai'", () => {
   it("the messages page mounts the attention block", () => {
     expect(commPage).toMatch(/<AttentionInstructions\b/);
   });
-  it("the attention block links to the full instructions page", () => {
-    expect(comp).toMatch(/href="\/dashboard\/instructions"/);
-    expect(comp).toMatch(/data-testid="attention-instruction-view"/);
+  it("the full attention card links to the exact instruction, including its snippet", () => {
+    const id = "9de106be-110f-4922-84ff-7b032b90761d";
+    expect(instructionRecordHref(id)).toBe(`/dashboard/instructions?instruction=${id}#instruction-${id}`);
+    expect(comp).toMatch(/href=\{instructionRecordHref\(ins\.id\)\}[\s\S]*data-testid="attention-instruction-view"[\s\S]*\{snippet\}[\s\S]*<\/Link>/);
+  });
+  it("the Player count opens the same pending read with a distinct read-failure treatment", () => {
+    expect(INSTRUCTION_ATTENTION_HREF).toBe("/dashboard/instructions?view=attention#attention-instruction-records");
+    expect(player).toMatch(/testid="player-card-attention"[\s\S]*labels\.attentionUnavailable[\s\S]*href=\{INSTRUCTION_ATTENTION_HREF\}/);
+    expect(detail).toMatch(/attention\s*\? listAttentionInstructions\(\)/);
+    expect(detail).toContain("instructions-read-failed");
+    expect(detail).toContain('isManager && !focused');
+    expect(detail).toContain('!focused && listed.kind === "ok"');
   });
 });
 
@@ -58,7 +70,7 @@ describe("attention copy is calm + present in LT + EN, no fake urgency", () => {
   });
   it("both locales expose all attention keys + invent no fake signal", () => {
     for (const j of [lt, en]) {
-      for (const k of ["eyebrow", "title", "subtitle", "from", "viewCta"]) {
+      for (const k of ["eyebrow", "title", "subtitle", "from", "viewCta", "empty", "readFailed", "recordUnavailable"]) {
         expect(att(j)[k], `attention.${k}`).toBeTruthy();
       }
     }

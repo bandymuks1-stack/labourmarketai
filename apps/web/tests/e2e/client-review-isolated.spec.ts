@@ -318,8 +318,13 @@ async function inviteToTeam(co: Page, name: string, address: string, previousLin
   const code = co.getByTestId("team-invite-link").locator("code");
   const typed = co.getByTestId(`team-invite-email-${s.teamId}`);
   const fresher = async () => {
-    if ((await code.count()) === 0) return "";
-    const text = (await code.first().innerText().catch(() => "")).trim();
+    // Never count() then innerText(): the previous link is still on screen for
+    // a moment after "add", React removes it when the product asks for the
+    // address, and innerText() then WAITS for a link that never comes back —
+    // the poll hangs on that one call while the address field is visible
+    // (CR-0a / T-3 flake, run 47275152452). allInnerTexts() reads what is
+    // there now and never waits.
+    const text = ((await code.allInnerTexts())[0] ?? "").trim();
     return text && text !== previousLink ? text : "";
   };
   await expect
@@ -684,7 +689,8 @@ test("CR-2. R accepts the desktop entry on a 390 px phone; it is stored as K's a
   await expect(panel, "W sees the client's acceptance").toHaveAttribute("data-phase", "accepted", { timeout: 60_000 });
   await expect(panel.getByTestId(`entry-review-accepted-${entry}`), "named as K's acceptance").toContainText(orgName(s.kOrg));
   await fitsTheScreen(w.page, "the worker's journal with the accepted entry");
-  await w.page.goto(`${BASE}/en/cv`);
+  // The count lives in the CV's Experience block (decision 0034).
+  await w.page.goto(`${BASE}/en/cv?tab=experience`);
   const counted = w.page.getByRole("main").getByTestId("cv-client-accepted-work").filter({ visible: true }).first();
   await expect(counted, "the Living CV counts work the client accepted, as its own fact").toBeVisible({ timeout: 60_000 });
   expect(Number(await counted.getAttribute("data-entries"))).toBeGreaterThanOrEqual(1);

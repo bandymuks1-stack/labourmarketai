@@ -6,8 +6,10 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { activeLocales } from "@/lib/i18n/config";
 import { getSafeReturnPath, isSafeReturnPath } from "@/lib/auth/redirect";
-import { resolveInvitedWorkerContext } from "@/lib/onboarding/invited-worker-context";
-import { acceptInvitationByIdAction } from "@/lib/invitations/actions";
+import {
+  acceptInvitedInvitation,
+  resolveInvitedWorkerContext,
+} from "@/lib/onboarding/invited-worker-context";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 import {
   parseSelfDeclaredProfessions,
@@ -366,25 +368,18 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
     }
   }
 
-  // THE ADDRESSED INVITATION IS ACCEPTED HERE, on the server, AFTER the role
-  // was settled from it while it was still pending (review on #2846: when the
+  // THE INVITATION IS ACCEPTED HERE, on the server, AFTER the role was
+  // settled from it while it was still pending (review on #2846: when the
   // wizard accepted it first, it left the pending read and the role override
-  // above never ran). Same canonical by-id door as the network page: verified
-  // e-mail, address binding, accept_invitation_apply_v2. A failure is logged,
-  // not fatal — the person is onboarded and the home still offers it.
-  if (invited.addressedInvitationId) {
-    try {
-      await acceptInvitationByIdAction({
-        invitationId: invited.addressedInvitationId,
-        locale,
-        noticeSurface: "onboarding",
-      });
-    } catch (e) {
-      console.error("[completeOnboarding] addressed invitation accept failed", {
-        message: e instanceof Error ? e.message : String(e),
-      });
-    }
-  }
+  // above never ran). WITH a token (P1, 2026-11-30) through the token door —
+  // before, a token in `?next=` left `addressedInvitationId` null and only the
+  // browser's own accept call stood between the person and a pending
+  // invitation; WITHOUT one, the canonical by-id door (verified e-mail,
+  // address binding, accept_invitation_apply_v2). Idempotent: the wizard's
+  // accept may already have run, the database then answers already_accepted.
+  // A failure is recorded with its reason code and retried at the next
+  // sign-in, never fatal — the person is onboarded.
+  await acceptInvitedInvitation(invited, { locale, surface: "onboarding" });
 
   revalidatePath(`/${locale}/dashboard`);
   // Deep-link continuity (core-network area B): a safe ?next= carried

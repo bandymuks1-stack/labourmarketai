@@ -88,7 +88,13 @@ export const PROD_QA_AGENCY_EMAIL = "qa.agency+multiw@labourmarket.ai" as const;
  * them without the provision step.
  */
 export const PROD_QA_FRESH_WORKER_EMAIL = "qa.freshworker+act2@labourmarket.ai" as const;
-export const PROD_QA_FRESH_COMPANY_EMAIL = "qa.freshcompany+act2@labourmarket.ai" as const;
+/**
+ * The company the fresh-activation walk signs in to. act2 is onboarded (2026-11-10), so owner
+ * decision 2026-11-30 approved ONE new synthetic company, act3, for the new-employer sign-up
+ * check. act2 stays allowlisted so revoke still reaches it.
+ */
+export const PROD_QA_FRESH_COMPANY_EMAIL = "qa.freshcompany+act3@labourmarket.ai" as const;
+export const PROD_QA_FRESH_COMPANY_ACT2_EMAIL = "qa.freshcompany+act2@labourmarket.ai" as const;
 
 /**
  * The first fresh pair (act1, created 2026-10-26) is onboarded now, so it can no
@@ -122,14 +128,24 @@ export const PROD_QA_BUYER_EMAIL = "qa.buyer+act1@labourmarket.ai" as const;
  */
 export const PROD_QA_INVITED_EMAIL = "qa.invited@labourmarket.ai" as const;
 
+/**
+ * Coordinator order 2026-11-23 (owner-approved grant): ONE synthetic READ-ONLY account for the
+ * owner's de-identified Living CV screens (`prod-living-cv-screens`). The owner's side creates it
+ * and grants it a read-only membership in the two organizations; the walk only mints a session
+ * for it and never creates or changes it.
+ */
+export const PROD_QA_LIVING_CV_EMAIL = "qa.livingcv+read1@labourmarket.ai" as const;
+
 /** The owner-created identities — minted only if the owner has created them. */
 export const PROD_QA_FRESH_IDENTITIES: readonly string[] = [
   PROD_QA_FRESH_WORKER_EMAIL,
   PROD_QA_FRESH_COMPANY_EMAIL,
+  PROD_QA_FRESH_COMPANY_ACT2_EMAIL,
   PROD_QA_FRESH_WORKER_ACT1_EMAIL,
   PROD_QA_FRESH_COMPANY_ACT1_EMAIL,
   PROD_QA_BUYER_EMAIL,
   PROD_QA_INVITED_EMAIL,
+  PROD_QA_LIVING_CV_EMAIL,
 ];
 
 /** Every allowlisted synthetic identity — equality-matched, never by prefix

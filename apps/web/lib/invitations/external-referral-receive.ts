@@ -1,16 +1,15 @@
 import "server-only";
 
-import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   isTransactionalEmailConfigured,
+  type TransactionalSendResult,
 } from "@/lib/email/transactional";
 import { guardedSendTransactionalEmail } from "@/lib/email/send-ledger-store";
 import { recordDeliveryAttempt } from "@/lib/invitations/delivery-attempts";
 import { getTranslations } from "next-intl/server";
-import { activeLocales } from "@/lib/i18n/config";
 import type { ExternalReferralSource } from "@/lib/invitations/external-sources";
 import {
   toDeclaredContext,
@@ -19,8 +18,11 @@ import {
 import {
   buildInvitationBody,
   buildInvitationSubject,
+  emailOnlyTranslator,
+  planInvitationLanguage,
 } from "@/lib/invitations/email-content";
 import { buildInviteLink } from "@/lib/invitations/model";
+import { mintReferralInviteToken } from "@/lib/invitations/referral-invite-token";
 
 /**
  * RECEIVE AN EXTERNAL REFERRAL — the service behind the partner door
@@ -69,14 +71,8 @@ function asAny(c: SupabaseClient<any, any, any>): any {
   return c;
 }
 
-function sha256Hex(value: string): string {
-  return createHash("sha256").update(value).digest("hex");
-}
-
-function recipientLocale(envelope: ExternalWorkerReferralV1): string {
-  const l = envelope.locale ?? "";
-  return (activeLocales as readonly string[]).includes(l) ? l : "en";
-}
+/** A partner referral's term; the mail states the same number. */
+const REFERRAL_EXPIRY_DAYS = 30;
 
 /**
  * One mail per address across partner rows (migration 20261028070000): the
@@ -93,6 +89,27 @@ async function mayMailAddress(admin: SupabaseClient, invitationId: string): Prom
   return r.data === "ok";
 }
 
+/**
+ * `mark_external_referral_delivery_v1` — stores the outcome AND clears the
+ * send reservation. `not_sent` (migration 20261130210000) only clears the
+ * reservation. Never throws: the referral is stored and the partner gets its
+ * link whatever this answers.
+ */
+async function releaseQuietly(
+  admin: SupabaseClient,
+  invitationId: string,
+  outcome: "sent" | "delivery_failed" | "not_sent",
+): Promise<void> {
+  try {
+    await asAny(admin).rpc("mark_external_referral_delivery_v1", {
+      p_invitation_id: invitationId,
+      p_outcome: outcome,
+    });
+  } catch {
+    // A stuck reservation is visible to external_referral_reserved_rows_v1.
+  }
+}
+
 export async function receiveExternalReferral(input: {
   readonly source: ExternalReferralSource;
   readonly envelope: ExternalWorkerReferralV1;
@@ -100,21 +117,26 @@ export async function receiveExternalReferral(input: {
   readonly origin: string;
 }): Promise<ReceiveReferralResult> {
   const { source, envelope } = input;
-  const token = randomBytes(32).toString("base64url");
-  const locale = recipientLocale(envelope);
+  // Derived from (source, lead id) so the automatic retry re-sends this SAME
+  // link instead of replacing it (P4; lib/invitations/referral-invite-token.ts).
+  const { token, hash: tokenHash } = mintReferralInviteToken(source.slug, envelope.leadId);
+  // The person's chosen language is stored as chosen; the link opens the
+  // routed interface (planInvitationLanguage).
+  const language = planInvitationLanguage(envelope.locale);
+  const locale = language.routeLocale;
 
   const admin = createAdminClient();
   const { data, error } = await asAny(admin).rpc("receive_external_referral_v1", {
     p_source_slug: source.slug,
     p_reference: envelope.leadId,
-    p_token_hash: sha256Hex(token),
+    p_token_hash: tokenHash,
     p_invited_email: envelope.worker.contact.email ?? null,
     p_invited_name: envelope.worker.contact.name ?? null,
-    p_locale: locale,
+    p_locale: envelope.locale ?? locale,
     p_declared_context: toDeclaredContext(envelope),
     p_consent: envelope.consent,
     p_required_consent_version: source.consentVersion,
-    p_expires_in_days: 30,
+    p_expires_in_days: REFERRAL_EXPIRY_DAYS,
   });
   if (error) {
     if (error.code === "42883" || error.code === "42P01") {
@@ -153,30 +175,53 @@ export async function receiveExternalReferral(input: {
   let delivery: "sent" | "delivery_failed" | "not_sent" = "not_sent";
   const email = envelope.worker.contact.email;
   if (email && isTransactionalEmailConfigured() && (await mayMailAddress(admin, invitationId))) {
-    const tEmail = await getTranslations({ locale, namespace: "invitations.email" });
-    const sent = await guardedSendTransactionalEmail({
-      to: email,
-      subject: buildInvitationSubject(tEmail, "join_platform"),
-      text: buildInvitationBody(tEmail, { link: inviteUrl, personalMessage: null }),
-    }, { kind: "invitation", requireLedger: true });
-    // A synthetic QA plus-address is never mailed by design: it stays not_sent.
-    if (sent.status !== "suppressed_synthetic_address") {
+    // From here the row holds a send reservation: EVERY way out releases it
+    // (P6.2 / P6.3). A reservation left behind made a partner retry under the
+    // same lead id get `duplicate` with no link, and blocked the address.
+    let sent: TransactionalSendResult;
+    try {
+      const tEmail =
+        emailOnlyTranslator(language.emailLocale) ??
+        (await getTranslations({ locale: language.emailLocale, namespace: "invitations.email" }));
+      sent = await guardedSendTransactionalEmail({
+        to: email,
+        subject: buildInvitationSubject(tEmail, "join_platform"),
+        text: buildInvitationBody(tEmail, {
+          link: inviteUrl,
+          personalMessage: null,
+          interfaceLanguages: language.interfaceLanguages,
+          validDays: REFERRAL_EXPIRY_DAYS,
+        }),
+      }, { kind: "invitation", requireLedger: true });
+    } catch {
+      // An exception is NOT proof that nothing left: recorded as a failure
+      // with its own reason code (classified UNKNOWN_OUTCOME — never retried
+      // automatically), and the reservation is released.
+      sent = { status: "failed", reason: "send_exception" };
+    }
+    if (sent.status === "suppressed_synthetic_address") {
+      // A synthetic QA plus-address is never mailed by design: it stays
+      // not_sent, and its reservation is released (outcome `not_sent`).
+      await releaseQuietly(admin, invitationId, "not_sent");
+    } else {
       delivery = sent.status === "sent" ? "sent" : "delivery_failed";
-      await asAny(admin).rpc("mark_external_referral_delivery_v1", {
-        p_invitation_id: invitationId,
-        p_outcome: delivery,
-      });
+      await releaseQuietly(admin, invitationId, delivery);
       // The reason code is kept and a TEMPORARY failure gets a scheduled,
       // bounded retry of THIS already-authorised send (the partner's consented
-      // referral); permanent / configuration failures stop here.
-      await recordDeliveryAttempt({
-        invitationId,
-        path: "intake",
-        result: sent,
-        attempts: 1,
-        autoRetry: true,
-        client: admin,
-      });
+      // referral); permanent / configuration / unknown failures stop here.
+      try {
+        await recordDeliveryAttempt({
+          invitationId,
+          path: "intake",
+          result: sent,
+          attempts: 1,
+          autoRetry: true,
+          client: admin,
+        });
+      } catch {
+        // The row already says delivery_failed / sent; the partner still
+        // gets its link.
+      }
     }
   }
 

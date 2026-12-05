@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -46,8 +47,11 @@ export type ServiceOfferingsLabels = {
   formCountryLabel: string;
   formCountryPlaceholder: string;
   formRemoteLabel: string;
+  formPublicLabel: string;
+  formPublicHint: string;
+  publicAudience: string;
+  memberAudience: string;
   formRateLabel: string;
-  formRatePlaceholder: string;
   formRateHint: string;
   save: string;
   saving: string;
@@ -68,6 +72,7 @@ type Draft = {
   locationCountry: string;
   remote: boolean;
   rateText: string;
+  publicSearchEnabled: boolean;
 };
 
 const EMPTY_DRAFT: Draft = {
@@ -77,6 +82,7 @@ const EMPTY_DRAFT: Draft = {
   locationCountry: "",
   remote: false,
   rateText: "",
+  publicSearchEnabled: false,
 };
 
 /** Test ids the walk specs already use, one per contract action. Publish,
@@ -94,12 +100,15 @@ export function ServiceOfferingsSection({
   initialRows,
   needsMigration,
   closedSupported = false,
+  publicSearchSupported = false,
   labels,
 }: {
   initialRows: ServiceOfferingRow[];
   needsMigration: boolean;
   /** The closed state is stored (lifecycle migration applied). */
   closedSupported?: boolean;
+  /** Explicit public visibility is available only after its migration. */
+  publicSearchSupported?: boolean;
   labels: ServiceOfferingsLabels;
 }) {
   // The ONE lifecycle contract's view of an offering (lib/market-lifecycle).
@@ -136,6 +145,7 @@ export function ServiceOfferingsSection({
       locationCountry: row.locationCountry ?? "",
       remote: row.remote,
       rateText: row.rateText ?? "",
+      publicSearchEnabled: row.publicSearchEnabled === true,
     });
     setMode({ kind: "edit", id: row.id });
   }
@@ -172,6 +182,7 @@ export function ServiceOfferingsSection({
       locationCountry: draft.locationCountry,
       remote: draft.remote,
       rateText: draft.rateText,
+      ...(publicSearchSupported ? { publicSearchEnabled: draft.publicSearchEnabled } : {}),
     };
     startTransition(async () => {
       const result =
@@ -229,24 +240,27 @@ export function ServiceOfferingsSection({
         <>
           {mode.kind === "idle" ? (
             <div className="flex flex-wrap gap-2">
-              <button
+              <Button
                 type="button"
                 onClick={openCreate}
+                size="sm"
                 data-testid="service-offering-add"
-                className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-brand-blue bg-brand-blue px-3 py-1.5 text-xs font-semibold text-text-on-brand transition-colors hover:bg-brand-champagne"
+                className="min-h-11 gap-1.5"
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
                 {labels.addButton}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={openCreatePartnership}
+                variant="secondary"
+                size="sm"
                 data-testid="service-offering-add-partnership"
-                className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-ink-500 px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:border-brand-blue hover:text-brand-blue"
+                className="min-h-11 gap-1.5"
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
                 {labels.addPartnership}
-              </button>
+              </Button>
             </div>
           ) : (
             <div
@@ -305,7 +319,6 @@ export function ServiceOfferingsSection({
                   value={draft.rateText}
                   data-testid="service-offering-rate"
                   onChange={(e) => setDraft({ ...draft, rateText: e.target.value })}
-                  placeholder={labels.formRatePlaceholder}
                   maxLength={120}
                 />
                 <span className="text-meta text-text-muted">{labels.formRateHint}</span>
@@ -319,28 +332,45 @@ export function ServiceOfferingsSection({
                 />
                 {labels.formRemoteLabel}
               </label>
+              {publicSearchSupported ? (
+                <label className="flex min-h-11 items-start gap-3 text-sm text-text-primary">
+                  <input
+                    type="checkbox"
+                    checked={draft.publicSearchEnabled}
+                    onChange={(e) => setDraft({ ...draft, publicSearchEnabled: e.target.checked })}
+                    disabled={pending}
+                    aria-describedby="service-offering-public-hint"
+                    data-testid="service-offering-public-search"
+                    className="mt-1 h-4 w-4 shrink-0 accent-brand-blue"
+                  />
+                  <span>
+                    {labels.formPublicLabel}
+                    <span id="service-offering-public-hint" className="mt-1 block text-xs leading-relaxed text-text-secondary">
+                      {labels.formPublicHint}
+                    </span>
+                  </span>
+                </label>
+              ) : null}
               {error && (
                 <p className="text-xs text-state-danger" role="alert" data-testid="service-offering-error">
                   {error}
                 </p>
               )}
               <div className="flex items-center gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={submit}
-                  disabled={pending}
+                  loading={pending}
+                  variant="secondary"
+                  size="sm"
                   data-testid="service-offering-save"
-                  className="min-h-11 rounded-md border border-brand-blue/50 bg-brand-blue/10 px-3 py-1.5 text-xs font-semibold text-brand-blue hover:border-brand-blue disabled:opacity-60"
+                  className="min-h-11"
                 >
                   {pending ? labels.saving : labels.save}
-                </button>
-                <button
-                  type="button"
-                  onClick={close}
-                  className="min-h-11 rounded-md border border-ink-500 px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary"
-                >
+                </Button>
+                <Button type="button" onClick={close} variant="ghost" size="sm" className="min-h-11 px-3">
                   {labels.cancel}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -389,6 +419,11 @@ export function ServiceOfferingsSection({
                   {/* The contract's actions in words; permanent deletion is
                       data erasure, apart, behind the strong-tier confirmation
                       (refused for an offering that has requests). */}
+                  {publicSearchSupported && row.status === "active" ? (
+                    <p className="text-xs text-text-secondary" data-testid={"service-offering-audience-" + row.id}>
+                      {row.publicSearchEnabled === true ? labels.publicAudience : labels.memberAudience}
+                    </p>
+                  ) : null}
                   <MarketEntryActions
                     support={adapter.support}
                     facts={adapter.facts(row)}

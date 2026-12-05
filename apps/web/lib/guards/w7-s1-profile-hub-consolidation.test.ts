@@ -76,7 +76,10 @@ describe("W7-S1 — exactly one canonical overview", () => {
   it("the three absorbed reads run as ONE parallel stage, not three awaits", () => {
     // Absorbing siblings into one component would otherwise serialise reads
     // React could previously start together — a measured TTFB regression.
-    expect(HUB).toMatch(/await Promise\.all\(\[\s*getWorkerPlayerCard\(\),/);
+    // The batch lives in `startProfileHubReads` so the page can start it as
+    // soon as it knows the worker (phone LCP 2026-12-02); the hub awaits it.
+    expect(HUB).toMatch(/return Promise\.all\(\[\s*getWorkerPlayerCard\(\),/);
+    expect(HUB).toMatch(/await \(reads \?\? startProfileHubReads\(/);
     expect(HUB).toMatch(/getProfileOpportunitySignal\(\),/);
     expect(HUB).toMatch(/countTodayJournalEntries\(workerId\)/);
     // Exactly one top-level await in the read path.
@@ -187,7 +190,9 @@ describe("W7-S1 — accessibility of the surface it introduced", () => {
   });
 
   it("semantic headings: the hub is an h2 with h3 subsections", () => {
-    expect(HUB).toMatch(/<h2 className="truncate font-display/);
+    // The level is the contract; the name WRAPS (design audit 2026-11-22: a
+    // truncated h2 cut "Audit Worker mw…" at 768 px).
+    expect(HUB).toMatch(/<h2 className="[^"]*font-display/);
     expect(HUB).toMatch(/<h3 className="font-mono text-meta/);
     // The page keeps exactly one h1 (PageTitle renders the h1).
     expect((PAGE.match(/<h1|<PageTitle/g) ?? []).length).toBe(1);

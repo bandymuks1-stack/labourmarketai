@@ -9,6 +9,7 @@ import {
   PASSWORD,
   publishNeed,
   SB_ANON,
+  SB_SERVICE,
   SB_URL,
   setUpCompany,
   signIn,
@@ -19,6 +20,16 @@ import {
   verifyCompanyAsLocalAdmin,
   onboardInvited,
 } from "./isolated-web-a-helpers";
+
+/** The profile's block that holds a section (decision 0034: one block per screen, `?tab=`). */
+function profileTabOf(hash: string): string {
+  if (hash === "profile-edit") return "edit";
+  if (hash === "capabilities" || hash === "candidate-skills") return "skills";
+  if (hash === "profile-about") return "about";
+  if (hash === "cv-languages" || hash === "cv-education" || hash === "cv-achievements") return "background";
+  return "details";
+}
+
 
 /**
  * A SIGNED-IN PERSON ON A PHONE, at 375 and at 390 px, on a THROWAWAY LOCAL Supabase stack
@@ -250,11 +261,24 @@ async function accountMenu(page: Page, link: "account-menu-profile-link" | "acco
   await target.tap();
 }
 
-/** The phone's area sheet (the desktop nav is hidden below md): open it and take one door. */
+/** Enter the phone Menu and follow the canonical admitted area. */
 async function sheetTo(page: Page, id: string): Promise<void> {
-  const item = page.getByTestId(`header-nav-sheet-${id}`);
-  await tapUntil(page.getByTestId("header-nav-sheet-trigger"), item);
-  await item.tap();
+  const menu = page.locator('[data-menu-pane="root"]');
+  await tapUntil(page.getByTestId("header-nav-sheet-trigger"), menu);
+  if (id === "area:need" || id === "area:clients" || id === "area:education") {
+    const organization = page.getByTestId("organization-areas-link");
+    await expect(organization).toBeInViewport({ ratio: 1 });
+    await organization.tap();
+    const card = id === "area:need" ? "needs" : id === "area:clients" ? "partners" : "education";
+    const door = page.getByTestId("organization-door-directory")
+      .locator(`a[data-card-id="${card}"]`);
+    await expect(door).toBeInViewport({ ratio: 1 });
+    await door.tap();
+    return;
+  }
+  const door = menu.getByTestId(`header-area-${id}`);
+  await expect(door).toBeInViewport({ ratio: 1 });
+  await door.tap();
 }
 
 /** A new organisation owner, set up at a desktop (setup, not the walk); the session is kept. */
@@ -350,7 +374,7 @@ for (const phone of PHONES) {
       await expect(page.getByTestId("profile-destinations")).toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the profile");
       // The public summary sits in the collapsed CV details; its hash opens them.
-      await page.goto(`${BASE}/en/dashboard/profile#profile-public-summary`);
+      await page.goto(`${BASE}/en/dashboard/profile?tab=details#profile-public-summary`);
       await page.reload();
       const section = page.getByTestId("profile-public-summary");
       await expect(section).toBeVisible({ timeout: 30_000 });
@@ -447,7 +471,7 @@ for (const phone of PHONES) {
 
       // The worker reaches messages through the phone's area sheet (the desktop nav is hidden) and reads it.
       const w2 = await signedInOnPhone(browser, phone, worker);
-      const sheetItem = w2.page.getByTestId("header-nav-sheet-communication");
+      const sheetItem = w2.page.getByTestId("header-area-communication");
       await tapUntil(w2.page.getByTestId("header-nav-sheet-trigger"), sheetItem);
       await sheetItem.tap();
       await w2.page.waitForURL(/\/en\/dashboard\/communication/, { timeout: 30_000 });
@@ -476,7 +500,7 @@ for (const phone of PHONES) {
       await tapUntil(vis.getByTestId("discoverability-open"), vis.getByTestId("discoverability-grant"));
       await vis.getByTestId("discoverability-grant").tap();
       await expect(vis.getByTestId("discoverability-granted"), "employers may now find them").toBeVisible({ timeout: 30_000 });
-      await w.page.goto(`${BASE}/en/dashboard/profile#work-card-editor-section`);
+      await w.page.goto(`${BASE}/en/dashboard/profile?tab=details#work-card-editor-section`);
       const toggle = w.page.getByRole("main").getByTestId("work-card-editor-toggle");
       await expect(toggle, "the work card editor is offered on the worker's profile").toBeVisible({ timeout: 60_000 });
       const editor = w.page.getByRole("main").getByTestId("work-card-editor");
@@ -620,6 +644,45 @@ for (const phone of PHONES) {
       const heardHere = [...(heard.get(od.page) ?? [])].filter((n) => n.startsWith("pageerror"));
       expect(heardHere, "no page error for the outsider").toEqual([]);
     });
+    test(`M-6c (${phone.name}). the experience records opened by their address stay open on the phone`, async ({ browser }) => {
+      // Twin of production profile-cv-history P-15, which failed at 375 × 667 on build 386f11a0:
+      // the result was rendered but hidden. A `?result=` address opens the phone's sheet by itself;
+      // the person asked to SEE it, so it must still be on screen once the page has settled.
+      const { page, done } = await signedInOnPhone(browser, phone, worker);
+      const main = page.getByRole("main");
+      const shown = main
+        .getByTestId("experiences-result")
+        .or(main.getByTestId("experiences-result-unavailable").first())
+        .or(main.getByTestId("experiences-result-error"))
+        .first();
+      const toggle = page.getByTestId("context-panel-toggle").filter({ visible: true }).first();
+      // The address must open the sheet without a tap on a cold load and reload.
+      // The final load still reproduces P-15's early tap when the chevron is collapsed.
+      const resultUrl = `${BASE}/en/dashboard?result=experiences`;
+      for (const pass of ["cold load", "reload", "conditional tap"]) {
+        if (pass === "reload") {
+          await page.reload({ waitUntil: "domcontentloaded" });
+        } else {
+          await page.goto(resultUrl, { waitUntil: "domcontentloaded" });
+        }
+        if (pass === "conditional tap") {
+          await toggle.waitFor({ state: "visible", timeout: 60_000 });
+          if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+        } else {
+          await expect(toggle, `${pass}: the sheet opens without a tap`).toHaveAttribute("aria-expanded", "true", {
+            timeout: 60_000,
+          });
+        }
+        await expect(shown, `${pass}: the experience records are on screen`).toBeVisible({ timeout: 60_000 });
+        await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+        await page.waitForTimeout(3_000);
+        await expect(toggle, `${pass}: the sheet stays open`).toHaveAttribute("aria-expanded", "true");
+        await expect(shown, `${pass}: the records stay visible once the page settles`).toBeVisible();
+        await expect(main.getByTestId("experiences-result-error"), `${pass}: the records loaded`).toHaveCount(0);
+      }
+      await fitsTheScreen(page, "the experiences result");
+      await done();
+    });
     test(`M-7 (${phone.name}). the worker's work journal fits the phone`, async ({ browser }) => {
       const { page, done } = await signedInOnPhone(browser, phone, worker);
       await page.goto(`${BASE}/en/dashboard/journal`);
@@ -742,7 +805,7 @@ for (const phone of PHONES) {
       // The experience form lives in the capabilities section, which the profile
       // opens only when the address names it (DetailsHashOpener; the
       // production walk P-7 opens it the same way).
-      await page.goto(`${BASE}/en/dashboard/profile#capabilities`);
+      await page.goto(`${BASE}/en/dashboard/profile?tab=skills#capabilities`);
       const profile = page.getByRole("main");
       await expect(profile.locator("details#capabilities").first(), "the capabilities section is open").toHaveAttribute("open", "", {
         timeout: 30_000,
@@ -756,7 +819,7 @@ for (const phone of PHONES) {
         "the current-job row",
       );
       // The licence toggles are in the CV-details section, opened the same way.
-      await page.goto(`${BASE}/en/dashboard/profile#cv-details`);
+      await page.goto(`${BASE}/en/dashboard/profile?tab=details#cv-details`);
       await expect(profile.locator("details#cv-details").first(), "the CV-details section is open").toHaveAttribute("open", "", {
         timeout: 30_000,
       });
@@ -774,7 +837,7 @@ for (const phone of PHONES) {
       // chip must show WITHOUT a reload, from the save's own answer, then persist on a real reload.
       // The same add at a desktop width follows, so a phone-only fault names itself.
       const addInPlace = async (page: Page, claim: string, where: string): Promise<void> => {
-        await page.goto(`${BASE}/en/dashboard/profile#capabilities`);
+        await page.goto(`${BASE}/en/dashboard/profile?tab=skills#capabilities`);
         const main = page.getByRole("main");
         await expect(main.locator("details#capabilities").first(), `${where}: the capabilities section is open`).toHaveAttribute("open", "", {
           timeout: 30_000,
@@ -810,7 +873,7 @@ for (const phone of PHONES) {
       const { page, done } = await signedInOnPhone(browser, phone, worker);
       await addInPlace(page, claim, `${phone.name} px`);
       await fitsTheScreen(page, "the profile with a new skill chip");
-      await page.goto(`${BASE}/en/cv`);
+      await page.goto(`${BASE}/en/cv?tab=experience`);
       await expect(
         page.getByRole("main").locator('[data-testid="cv-tier-declared"]', { hasText: claim }).first(),
         "a claim nobody has evidenced stays in the declared tier",
@@ -831,7 +894,7 @@ for (const phone of PHONES) {
       // `x-nextjs-action-not-found`, StaleBuildRecovery reloaded the page, and no answer ever showed
       // (the typed text was gone too). Here the third save meets the same answer, made locally.
       const { page, done } = await signedInOnPhone(browser, phone, worker);
-      await page.goto(`${BASE}/en/dashboard/profile#profile-public-summary`);
+      await page.goto(`${BASE}/en/dashboard/profile?tab=details#profile-public-summary`);
       await page.reload();
       const section = page.getByRole("main").getByTestId("profile-public-summary");
       await expect(section).toBeVisible({ timeout: 30_000 });
@@ -912,7 +975,7 @@ for (const phone of PHONES) {
     // edit again (change, or remove) → stored → a reload shows that. The summary is M-10, the
     // free-label skill M-9. One step per section, so one section's fault hides no other.
     const profileAt = async (page: Page, hash: string): Promise<Locator> => {
-      await page.goto(`${BASE}/en/dashboard/profile#${hash}`);
+      await page.goto(`${BASE}/en/dashboard/profile?tab=${profileTabOf(hash)}#${hash}`);
       await page.reload();
       const main = page.getByRole("main");
       const target = main.locator(`#${hash}`).first();
@@ -926,13 +989,9 @@ for (const phone of PHONES) {
       await page.getByRole("option", { name: option, exact: true }).first().tap();
     };
     const workerIdOf = () => sql<{ id: string }>(`select id from public.workers where profile_id = ${lit(s.profileId)}`)[0]!.id;
-    // The production walk runs at 375 px; at 390 the job's 45-minute budget ran out (run 45059964507).
-    const onlyAtTheWalksPhone = () => test.skip(phone.name !== "375", "the profile-cv-history walk's phone is 375 px");
     const proof = (section: string, what: string) => console.info(`[profile-loop] ${phone.name} px ${section}: ${what}`);
 
     test(`M-11a (${phone.name}). the work card: availability and countries saved, stored, back after a reload, changed again`, async ({ browser }) => {
-
-      onlyAtTheWalksPhone();
       const { page, done } = await signedInOnPhone(browser, phone, worker);
       const openCard = async (): Promise<Locator> => {
         const main = await profileAt(page, "cv-availability");
@@ -971,8 +1030,6 @@ for (const phone of PHONES) {
     });
 
     test(`M-11b (${phone.name}). a language: added, stored, back after a reload, its level changed, removed`, async ({ browser }) => {
-
-      onlyAtTheWalksPhone();
       const { page, done } = await signedInOnPhone(browser, phone, worker);
       const section = async () => {
         const main = await profileAt(page, "cv-languages");
@@ -1011,7 +1068,6 @@ for (const phone of PHONES) {
       { key: "d", name: "achievement", hash: "cv-achievements", prefix: "worker-achievements", field: "title", table: "worker_achievements", column: "title", type: null, remove: '[data-testid^="worker-achievements-remove-"]' },
     ] as const) {
       test(`M-11${c.key} (${phone.name}). ${c.name}: added, stored, back after a reload, edited, removed`, async ({ browser }) => {
-        onlyAtTheWalksPhone();
         const { page, done } = await signedInOnPhone(browser, phone, worker);
         const section = async () => {
           const sec = (await profileAt(page, c.hash)).getByTestId(c.prefix);
@@ -1059,8 +1115,6 @@ for (const phone of PHONES) {
     }
 
     test(`M-11e (${phone.name}). experience: added, stored, back after a reload, removed`, async ({ browser }) => {
-
-      onlyAtTheWalksPhone();
       const { page, done } = await signedInOnPhone(browser, phone, worker);
       const title = `QA-SYNTHETIC experience ${phone.name} ${RUN}`;
       const stored = () =>
@@ -1090,8 +1144,6 @@ for (const phone of PHONES) {
     });
 
     test(`M-11f (${phone.name}). an own profession: added, stored, back after a reload, removed`, async ({ browser }) => {
-
-      onlyAtTheWalksPhone();
       const { page, done } = await signedInOnPhone(browser, phone, worker);
       const profession = `QA-SYNTHETIC profession ${phone.name} ${RUN}`;
       const stored = () =>
@@ -1120,42 +1172,6 @@ for (const phone of PHONES) {
       await expect.poll(stored, { message: "removed from the store", timeout: 30_000 }).toEqual([]);
       await expect(chipIn(await own()), "stays removed after a reload").toHaveCount(0);
       proof("own profession", "removed: gone from the store and after a reload");
-      await done();
-    });
-
-    test(`M-12 (${phone.name}). the experiences result opens by itself on the phone and stays open (production walk P-15)`, async ({ browser }) => {
-
-      onlyAtTheWalksPhone();
-      // P-15, run 45051053618 at 375 px: `experiences-result` was on the page but its sheet stayed
-      // collapsed for 45 s. The walk reads the sheet's state once and taps the toggle if it reads
-      // "closed". This step taps nothing: it records whether the product itself opens the sheet for
-      // the requested result, and keeps it open, on a cold load and on a reload.
-      const { page, done } = await signedInOnPhone(browser, phone, worker);
-      for (const visit of ["cold load", "reload"]) {
-        const started = Date.now();
-        if (visit === "cold load") await page.goto(`${BASE}/en/dashboard?result=experiences`);
-        else await page.reload();
-        const toggle = page.getByTestId("context-panel-toggle").filter({ visible: true }).first();
-        await expect(toggle, `${visit}: the sheet opens by itself for the requested result`).toHaveAttribute("aria-expanded", "true", {
-          timeout: 30_000,
-        });
-        const main = page.getByRole("main");
-        const shown = main
-          .getByTestId("experiences-result")
-          .or(main.getByTestId("experiences-result-unavailable"))
-          .or(main.getByTestId("experiences-result-error"))
-          .first();
-        await expect(shown, `${visit}: the result is on screen`).toBeVisible({ timeout: 30_000 });
-        const opened = Date.now() - started;
-        await expect(main.getByTestId("experiences-result-error"), `${visit}: the records load`).toHaveCount(0);
-        // Nothing that arrives later (the opening brief, a thread question) closes it again.
-        await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
-        await page.waitForTimeout(3_000);
-        await expect(toggle, `${visit}: the sheet is still open once the page has settled`).toHaveAttribute("aria-expanded", "true");
-        await expect(shown, `${visit}: the result is still on screen`).toBeVisible();
-        console.info(`[experiences-sheet] ${phone.name} px ${visit}: opened by itself after ${opened} ms, still open after the page settled`);
-      }
-      await fitsTheScreen(page, "the experiences result");
       await done();
     });
 
@@ -1253,6 +1269,8 @@ for (const phone of PHONES) {
       await sheetTo(page, "area:people");
       await page.waitForURL(/\/en\/dashboard\/company\/people/, { timeout: 30_000 });
       const main = page.getByRole("main");
+      await expect(main.getByTestId("company-people-functions")).toBeVisible();
+      await main.getByTestId("company-people-team-card").tap();
       await expect(main.getByTestId("company-workers-invite-email")).toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the agency's people page");
       const rostered = email(`rostered${phone.name}`);
@@ -1412,9 +1430,6 @@ for (const phone of PHONES) {
       const { page, done } = await signedInOnPhone(browser, phone, CONFIRMER);
       await page.goto(`${BASE}/en/dashboard/company/people#org-members`);
       const main = page.getByRole("main");
-      const fold = main.getByTestId("people-more").first();
-      await expect(fold).toBeAttached({ timeout: 30_000 });
-      if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().tap();
       const toggle = main.getByTestId(`toggle-review-${c.engagementId}`);
       await expect(toggle, "journal review is offered for the worker").toBeVisible({ timeout: 30_000 });
       await thumbSized(toggle, "the journal review toggle");
@@ -1608,6 +1623,9 @@ for (const phone of PHONES) {
       const { page, done } = await signedInOnPhone(browser, phone, STUDENT);
       await accountMenu(page, "account-menu-cv-link");
       await page.waitForURL(/\/en\/cv/, { timeout: 30_000 });
+      // Study sits in the CV's Documents block (decision 0034): one tap.
+      await page.getByTestId("cv-tab-documents").tap();
+      await page.waitForURL(/tab=documents/, { timeout: 30_000 });
       await expect(page.getByTestId("cv-education-row").first(), "the study is on the CV").toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the student's CV");
       await done();
@@ -1656,11 +1674,16 @@ for (const phone of PHONES) {
     });
     test(`T-2 (${phone.name}). the education home opens on the phone`, async ({ browser }) => {
       const { page, done } = await signedInOnPhone(browser, phone, SCHOOL);
-      // No header or area-sheet door leads here (only the setup form and chat): reached by address.
-      test.info().annotations.push({ type: "education-home-door", description: "no header or area-sheet entry; reached by address" });
-      await page.goto(`${BASE}/en/dashboard/company/education`);
+      await page.goto(`${BASE}/en/dashboard`);
+      await sheetTo(page, "area:education");
       await expect(page.getByTestId("company-education")).toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the education home");
+      await page.locator('a[href$="?view=learners"]').tap();
+      await expect(page.getByTestId("institution-learners")).toBeVisible();
+      await expect(page.getByTestId("institution-programs")).toHaveCount(0);
+      await fitsTheScreen(page, "the institution's learner list");
+      await page.getByTestId("education-back").tap();
+      await expect(page.getByTestId("institution-learners-invite")).toBeVisible();
       await done();
     });
     test(`T-3 (${phone.name}). the institution invites a learner by link`, async ({ browser }) => {
@@ -1690,15 +1713,36 @@ for (const phone of PHONES) {
       expect(rows.length, "the invitation is stored").toBeGreaterThan(0);
       await done();
     });
-    test(`T-4 (${phone.name}). organisation management: the people page from the sheet, its members in the fold`, async ({ browser }) => {
+    test(`T-4 (${phone.name}). organisation management: the people page from the sheet and the members card`, async ({ browser }) => {
       const { page, done } = await signedInOnPhone(browser, phone, SCHOOL);
       await sheetTo(page, "area:people");
       await page.waitForURL(/\/en\/dashboard\/company\/people/, { timeout: 30_000 });
-      const fold = page.getByTestId("people-more");
-      await expect(fold).toBeAttached({ timeout: 30_000 });
-      if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().tap();
-      await expect(page.locator("#org-members"), "the members panel").toBeVisible({ timeout: 30_000 });
+      const main = page.getByRole("main");
+      const membersCard = main.getByTestId("company-people-members-card");
+      const teamView = main.getByTestId("company-people-team-view");
+      const members = main.locator("#org-members");
+      await expect(page).toHaveURL(/\/dashboard\/company\/people\?view=menu$/);
+      await expect(main.getByTestId("company-people-functions")).toBeVisible();
+      for (const card of await main.getByTestId("company-people-functions").locator("a").all()) {
+        await expect(card).toBeInViewport({ ratio: 1 });
+      }
+      await expect(teamView).toHaveCount(0);
+      await thumbSized(membersCard, "the members card");
+      await membersCard.tap();
+      await expect(page).toHaveURL(/\/dashboard\/company\/people\?view=members$/);
+      await expect(members).toBeVisible({ timeout: 30_000 });
+      await expect(main.getByTestId("company-people-back")).toHaveAttribute("href", "/en/dashboard/company/people?view=menu");
+      await expect(main.getByTestId("company-people-functions")).toHaveCount(0);
+      await expect(teamView).toHaveCount(0);
       await fitsTheScreen(page, "the institution's people page");
+      await page.reload();
+      await expect(members).toBeVisible({ timeout: 30_000 });
+      await page.goBack();
+      await expect(membersCard).toBeVisible({ timeout: 30_000 });
+      await expect(members).toHaveCount(0);
+      await main.getByTestId("company-people-team-card").tap();
+      await expect(teamView).toBeVisible();
+      await expect(main.getByTestId("company-people-functions")).toHaveCount(0);
       await done();
     });
     test(`T-5 (${phone.name}). messages from the area sheet`, async ({ browser }) => {
@@ -1866,6 +1910,89 @@ test.describe("popups on a short phone screen", () => {
       return el.getBoundingClientRect().bottom;
     });
     expect(bottom).toBeLessThanOrEqual(320);
+  });
+});
+
+// The organization directory keeps every eligible destination available on a phone.
+test.describe("organisation doors on a phone", () => {
+  test.describe.configure({ mode: "serial" });
+  const phone = PHONES.find((p) => p.viewport.width === 390) ?? PHONES[0]!;
+  const OWNER = email("doors-agency");
+
+  test("one compact entry opens the whole organization directory and every door is reachable", async ({ browser }) => {
+    await newOrganisation(browser, OWNER, "agency", `Synthetic Doors Owner ${RUN}`, `Synthetic Doors Staffing ${RUN}`);
+    const { page, done } = await signedInOnPhone(browser, phone, OWNER);
+    await page.goto(`${BASE}/en/dashboard/company`);
+    const entry = page.getByTestId("organization-areas-link");
+    await expect(entry).toBeVisible({ timeout: 60_000 });
+    const bounds = await entry.boundingBox();
+    expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    expect(bounds!.height).toBeLessThanOrEqual(60);
+    await entry.tap();
+    await expect(page).toHaveURL(/category=organization$/);
+    const nav = page.getByTestId("organization-door-directory");
+    await expect(nav).toBeVisible();
+    await expect(page.getByTestId("company-dashboard")).toHaveCount(0);
+    const links = nav.locator("a[data-rail-card]");
+    expect(await links.count()).toBeGreaterThan(5);
+    const fit = await links.evaluateAll(cards => cards.every(card => {
+      const box = card.getBoundingClientRect();
+      return box.width >= 44 && box.height >= 44 && box.left >= 0 &&
+        box.right <= document.documentElement.clientWidth + 1 && card.scrollWidth <= card.clientWidth + 1;
+    }));
+    expect(fit).toBe(true);
+    await fitsTheScreen(page, "the organization directory");
+    const last = links.last();
+    const href = await last.getAttribute("href");
+    await last.tap();
+    await page.waitForURL(u => !!href && u.pathname === href, { timeout: 30_000 });
+    await page.goBack();
+    await nav.getByTestId("navigation-back").click();
+    await expect(entry).toBeFocused();
+    await done();
+  });
+});
+
+// ── THE PEOPLE PAGE'S READINESS TABLE FOLDS AND FITS (2026-11-22) ────────────
+// Coordinator decision 2026-11-22, item 3: the readiness table repeated the
+// people listed just above (a second 600 px list at 390 px) and its third
+// column was cut. It now folds behind its title and fits the phone when open.
+test.describe("the people page's readiness signals on a phone", () => {
+  test.describe.configure({ mode: "serial" });
+  const phone = PHONES.find((p) => p.viewport.width === 390) ?? PHONES[0]!;
+  const OWNER = email("readiness-company");
+
+  test("folded behind its title; opened, no column runs past the card", async ({ browser }) => {
+    const org = await newOrganisation(browser, OWNER, "hire", `Synthetic Readiness Owner ${RUN}`, `Synthetic Readiness Co ${RUN}`);
+    // Three synthetic people on the roster (local stack only): the table shows when the roster has people.
+    for (let i = 1; i <= 3; i += 1) {
+      const res = await fetch(`${SB_URL}/auth/v1/admin/users`, {
+        method: "POST",
+        headers: { apikey: SB_SERVICE, Authorization: `Bearer ${SB_SERVICE}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email(`readiness-person${i}`), password: PASSWORD, email_confirm: true }),
+      });
+      expect(res.ok, "the synthetic person is created on the local stack").toBe(true);
+    }
+    const company = sql<{ id: string }>(`select legacy_company_id as id from public.organizations where id = ${lit(org.orgId)}`)[0]!.id;
+    sqlExec(
+      `insert into public.company_workers (company_id, worker_id, status)
+       select ${lit(company)}, w.id, 'active' from public.workers w join auth.users u on u.id = w.profile_id
+       where u.email like ${lit(`phone.readiness-person%.${RUN}@local.test`)}`,
+    );
+    const { page, done } = await signedInOnPhone(browser, phone, OWNER);
+    await page.goto(`${BASE}/en/dashboard/company/people`);
+    const card = page.getByTestId("worker-readiness-summary");
+    await expect(card).toBeVisible({ timeout: 60_000 });
+    await expect(card.getByTestId("worker-readiness-row").first()).toBeHidden();
+    await card.getByTestId("worker-readiness-fold").locator(":scope > summary").tap();
+    await expect(card.getByTestId("worker-readiness-row").first()).toBeVisible();
+    const fit = await card.evaluate((el) => {
+      const table = el.querySelector("table")!;
+      return { table: table.getBoundingClientRect().right, card: el.getBoundingClientRect().right };
+    });
+    expect(fit.table, "the table ends inside the card on a 390 px phone").toBeLessThanOrEqual(fit.card + 1);
+    await fitsTheScreen(page, "the people page with the readiness signals open");
+    await done();
   });
 });
 

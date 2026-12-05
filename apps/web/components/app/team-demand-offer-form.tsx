@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { Explain } from "@/components/app/premium/grammar";
 import { MessageSquare } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
@@ -46,6 +47,9 @@ export function TeamDemandOfferForm({
   defaultOpen?: boolean;
 }) {
   const t = useTranslations("teamDemandOffer");
+  const tStart = useTranslations("opportunities.urgency");
+  const tSkill = useTranslations("skillNames");
+  const tDisclosure = useTranslations("common.disclosure");
   const locale = useLocale();
   const router = useRouter();
   const uid = useId();
@@ -68,6 +72,11 @@ export function TeamDemandOfferForm({
     // Once, on mount: `load` reads nothing that changes before it runs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A stored start code reads as its label; anything else is the client's
+  // own words and is shown as written. Skill and tool slugs read as labels.
+  const startLabel = (v: string) => (tStart.has(v) ? tStart(v) : v);
+  const skillLabel = (slug: string) => (tSkill.has(slug) ? tSkill(slug) : slug);
 
   function refusalText(status: TeamOfferRefusal): string {
     return t(`refusal.${status}`);
@@ -120,8 +129,11 @@ export function TeamDemandOfferForm({
         {org ? t("orgHeading") : t("heading")}
       </summary>
       <div className="flex flex-col gap-3 pt-3">
-        <p className="text-xs text-text-secondary">{org ? t("orgIntro") : t("intro")}</p>
-        <p className="text-meta leading-relaxed text-text-muted">{org ? t("orgPrivacy") : t("privacy")}</p>
+        {/* One row, the detail one tap away (coordinator decision 2026-11-22, item 5). */}
+        <Explain summary={tDisclosure("details")} testId="team-demand-offer-explain">
+          <p>{org ? t("orgIntro") : t("intro")}</p>
+          <p>{org ? t("orgPrivacy") : t("privacy")}</p>
+        </Explain>
 
         {!org && memberCount < 2 ? (
           <p className="text-xs text-text-muted" data-testid={`team-offer-too-small-${teamId}`}>
@@ -156,12 +168,36 @@ export function TeamDemandOfferForm({
                   <option value="">{t("demandPlaceholder")}</option>
                   {data.demands.map((d) => (
                     <option key={d.requestId} value={d.requestId} disabled={d.openOfferId !== null}>
-                      {[d.roleText ?? "-", d.country ?? "-", d.companyName ?? "-"].join(" / ")}
+                      {[d.roleText ?? "-", d.country ?? "-", d.startPeriod ? startLabel(d.startPeriod) : null]
+                        .filter(Boolean)
+                        .join(" / ")}
                       {d.teamSize ? ` (${d.teamSize})` : ""}
                       {d.openOfferId ? ` - ${t("alreadyOffered")}` : ""}
                     </option>
                   ))}
                 </Select>
+                {(() => {
+                  // WHAT the chosen need asks for — never whose it is.
+                  const d = data.demands.find((x) => x.requestId === requestId);
+                  if (!d) return null;
+                  const rows: Array<[string, string]> = [];
+                  if (d.teamSize) rows.push([t("need.people"), String(d.teamSize)]);
+                  if (d.startPeriod) rows.push([t("need.start"), startLabel(d.startPeriod)]);
+                  if (d.duration) rows.push([t("need.duration"), d.duration]);
+                  if (d.languageRequirement) rows.push([t("need.language"), d.languageRequirement]);
+                  if (d.needSkillSlugs.length) rows.push([t("need.skills"), d.needSkillSlugs.map(skillLabel).join(", ")]);
+                  if (d.requiredTools.length) rows.push([t("need.tools"), d.requiredTools.map(skillLabel).join(", ")]);
+                  return rows.length ? (
+                    <dl className="grid gap-x-3 gap-y-1 text-xs sm:grid-cols-[auto_1fr]" data-testid={`team-offer-need-facts-${teamId}`}>
+                      {rows.map(([k, v]) => (
+                        <div key={k} className="contents">
+                          <dt className="text-text-muted">{k}</dt>
+                          <dd className="text-text-primary">{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null;
+                })()}
                 <label className="text-xs text-text-secondary" htmlFor={`${uid}-note`}>
                   {t("noteLabel")}
                 </label>
@@ -185,7 +221,7 @@ export function TeamDemandOfferForm({
                   </label>
                   <label className="flex flex-col gap-1 text-meta text-text-muted" htmlFor={`${uid}-rate`}>
                     {t("terms.rate")}
-                    <Input id={`${uid}-rate`} type="text" maxLength={200} value={terms.rateText} placeholder={t("terms.ratePlaceholder")}
+                    <Input id={`${uid}-rate`} type="text" maxLength={200} value={terms.rateText}
                       onChange={(e) => setTerms((v) => ({ ...v, rateText: e.target.value }))}
                       className="min-h-11 sm:min-h-9 max-sm:text-base" />
                   </label>
@@ -214,6 +250,10 @@ export function TeamDemandOfferForm({
                     {pending ? t("submitting") : org ? t("orgSubmit") : t("submit")}
                   </Button>
                 </div>
+                {/* What the need's owner will see of this offer (owner request 2026-12-03). */}
+                <p className="text-meta text-text-secondary" data-testid={`team-offer-profile-disclosure-${teamId}`}>
+                  {t("profileDisclosure")}
+                </p>
               </div>
             )}
 
@@ -226,7 +266,8 @@ export function TeamDemandOfferForm({
                   {data.sent.map((o) => (
                     <li key={o.offerId} className="flex flex-col gap-2 text-xs text-text-primary">
                       <div className="flex flex-wrap items-center gap-2">
-                      <span>{[o.roleText ?? "-", o.country ?? "-", o.companyName ?? "-"].join(" / ")}</span>
+                      {/* The client is named only once it answered yes (the database decides). */}
+                      <span>{[o.roleText ?? "-", o.country ?? "-", o.companyName].filter(Boolean).join(" / ")}</span>
                       <span className="rounded-full border border-ink-500 bg-ink-800 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-muted">
                         {t(`status.${o.status}`)}
                       </span>
@@ -252,6 +293,14 @@ export function TeamDemandOfferForm({
                         </Button>
                       ) : null}
                       </div>
+                      {org && o.status === "accepted" ? (
+                        // Owner P0 2026-11-23: what is not built says so. A company
+                        // offer cannot yet be handed off to a project (a crew is
+                        // needed: #3649, RED, not applied) — never imply it can.
+                        <p className="text-text-secondary" data-testid={`team-offer-sent-org-next-${o.offerId}`}>
+                          {t("sent.orgNext")}
+                        </p>
+                      ) : null}
                       {o.status === "offered" || o.status === "accepted" || o.status === "assigned" ? (
                         <TeamOfferTerms offerId={o.offerId} offerOpen={o.status === "offered"} canAgree />
                       ) : null}
