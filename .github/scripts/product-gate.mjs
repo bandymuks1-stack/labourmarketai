@@ -26,20 +26,33 @@
 //   node .github/scripts/product-gate.mjs --protected-paths
 //        # owner order 2026-12-05 (§1.14 P11): protected paths need the
 //        # "Foundational principles" PR section; protection mechanisms also
-//        # need the owner-gate label. Env: BASE_SHA, HEAD_REF (default HEAD),
-//        # PR_NUMBER, PR_BODY, PR_LABELS (JSON array of names). Run by
-//        # .github/workflows/architecture-protection.yml from the BASE branch.
+//        # need the owner-gate label, added after the latest push. Env: BASE_SHA,
+//        # HEAD_REF (default HEAD), PR_NUMBER; in CI PR_JSON_FILE + PR_EVENTS_FILE
+//        # (the PR and its issue events read at run time), EVENT_HEAD_SHA,
+//        # HEAD_COMMIT_DATE, HEAD_FIRST_RUN_AT; locally PR_BODY + PR_LABELS (JSON
+//        # array of names). Run by .github/workflows/architecture-protection.yml
+//        # from the BASE branch.
 //
 // Env: BASE_SHA (or BASE_REF) = base to diff against (default origin/main).
 // No network, no env secrets, no writes outside PRODUCT_ARCHITECTURE_DIFF.md.
 
 import { execFileSync } from "node:child_process";
-import { evaluateFindings, waiverContextFromEnv, waiverValidUntil } from "./owner-waivers.mjs";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  SCOPED_OWNER_WAIVERS,
+  WAIVER_FILE,
+  evaluateFindings,
+  waiverContextFromEnv,
+  waiverValidUntil,
+  waiversOnBase,
+} from "./owner-waivers.mjs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import {
   PROTECTED_LIST_FILE,
   evaluateProtectedChange,
+  headPushedAt,
   matchesPattern,
+  ownerGateFreshness,
   parsePrinciplesSection,
 } from "./protected-paths.mjs";
 
@@ -71,24 +84,31 @@ const SPATIAL_KINDS_FILE = "apps/web/lib/market-map/spatial-entities.ts";
 
 // ── git helpers ─────────────────────────────────────────────────────────────
 
+// core.quotepath=off: by default git prints a non-ASCII path as a quoted octal
+// escape ("\304\205..."), which no path pattern matches. File LISTS go through
+// gitNames(), which also passes -z, so tabs, quotes and newlines in a path
+// arrive verbatim too (owner order 2026-12-05, §1.14 P11).
 function git(args) {
-  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8" });
+  return execFileSync("git", ["-c", "core.quotepath=off", ...args], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+  });
+}
+
+/** A git file list, NUL-separated (-z) and unquoted: the exact repository paths. */
+function gitNames(args) {
+  const [cmd, ...rest] = args;
+  return git([cmd, "-z", ...rest])
+    .split("\0")
+    .filter(Boolean);
 }
 
 function changedFiles(base) {
   const range = `${base}...HEAD`;
-  const added = git(["diff", "--diff-filter=A", "--name-only", range])
-    .split("\n")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const modified = git(["diff", "--diff-filter=M", "--name-only", range])
-    .split("\n")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const deleted = git(["diff", "--diff-filter=D", "--name-only", range])
-    .split("\n")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const added = gitNames(["diff", "--diff-filter=A", "--name-only", range]);
+  const modified = gitNames(["diff", "--diff-filter=M", "--name-only", range]);
+  const deleted = gitNames(["diff", "--diff-filter=D", "--name-only", range]);
   return { added, modified, deleted };
 }
 
@@ -811,6 +831,23 @@ function selfTest() {
         "- (B) Did we make impossible something the architecture allowed? No, verified.\n",
       labels: [],
     }).pass],
+    // Only base-branch waivers count (§1.14 P11).
+    ["waiver_added_in_pr_ignored", waiversOnBase([{ id: "w", files: ["x"] }], []).length === 0],
+    ["waiver_edited_in_pr_ignored", waiversOnBase([{ id: "w", files: ["y"] }], [{ id: "w", files: ["x"] }]).length === 0],
+    ["waiver_unchanged_on_base_kept", waiversOnBase([{ id: "w", files: ["x"] }], [{ files: ["x"], id: "w" }]).length === 1],
+    ["waiver_unreadable_base_fails_closed", waiversOnBase([{ id: "w" }], null).length === 0],
+    // A new push invalidates the owner gate.
+    ["owner_gate_stale_after_push", !ownerGateFreshness({
+      label: "owner-gate",
+      events: [{ event: "labeled", label: { name: "owner-gate" }, created_at: "2026-12-05T10:00:00Z" }],
+      headPushedAt: headPushedAt({ firstRunAt: "2026-12-05T11:00:00Z", commitDate: "2026-12-05T09:00:00Z", events: [] }),
+    }).fresh],
+    ["owner_gate_fresh_after_push", ownerGateFreshness({
+      label: "owner-gate",
+      events: [{ event: "labeled", label: { name: "owner-gate" }, created_at: "2026-12-05T12:00:00Z" }],
+      headPushedAt: headPushedAt({ firstRunAt: "2026-12-05T11:00:00Z", events: [] }),
+    }).fresh],
+    ["owner_gate_no_push_time_fails_closed", headPushedAt({ commitDate: "2026-12-05T09:00:00Z", events: [] }) === null],
   ];
   const failed = cases.filter(([, ok]) => !ok).map(([n]) => n);
   if (failed.length > 0) {
@@ -850,14 +887,64 @@ function protectedPathsGate() {
   }
   const base = process.env.BASE_SHA || process.env.BASE_REF || "origin/main";
   const head = process.env.HEAD_REF || "HEAD";
+
+  // In CI the workflow re-reads the PR from the API at run time (PR_JSON_FILE):
+  // the CURRENT body and labels, never the event's copy, plus the label history
+  // and the push time of the head, so a new push invalidates the owner gate.
+  // In Actions that data is mandatory — fail closed without it.
+  const prJsonFile = process.env.PR_JSON_FILE || "";
+  if (!prJsonFile && process.env.GITHUB_ACTIONS === "true") {
+    console.error("::error::protected-paths: PR_JSON_FILE is not set — the gate needs the PR read at run time; fail closed.");
+    process.exit(1);
+  }
+  let body = process.env.PR_BODY || "";
+  let labels = [];
+  let freshness;
+  if (prJsonFile) {
+    let pr;
+    let events;
+    try {
+      pr = JSON.parse(readFileSync(prJsonFile, "utf8"));
+      events = JSON.parse(readFileSync(process.env.PR_EVENTS_FILE || "", "utf8"));
+    } catch (e) {
+      console.error(`::error::protected-paths could not read the PR at run time: ${e.message} — fail closed.`);
+      process.exit(1);
+    }
+    const eventHead = process.env.EVENT_HEAD_SHA || "";
+    if (eventHead && pr?.head?.sha !== eventHead) {
+      console.error(
+        `::error::protected-paths: the PR head moved from ${eventHead} to ${pr?.head?.sha}; the run for the new head decides.`,
+      );
+      process.exit(1);
+    }
+    body = String(pr?.body ?? "");
+    labels = (pr?.labels ?? []).map((l) => String(l?.name ?? ""));
+    const pushedAt = headPushedAt({
+      commitDate: process.env.HEAD_COMMIT_DATE || null,
+      firstRunAt: process.env.HEAD_FIRST_RUN_AT || null,
+      events: Array.isArray(events) ? events : [],
+    });
+    const list = readListAt(base) ?? readListAt(head) ?? {};
+    freshness = ownerGateFreshness({
+      label: list.ownerGateLabel ?? "owner-gate",
+      events: Array.isArray(events) ? events : [],
+      headPushedAt: pushedAt,
+    });
+  } else {
+    try {
+      const parsed = JSON.parse(process.env.PR_LABELS || "[]");
+      labels = Array.isArray(parsed) ? parsed.map(String) : [];
+    } catch {
+      labels = [];
+    }
+  }
+
   let changedFiles;
   try {
     // --no-renames: a rename is a delete plus an add, so moving a protected
-    // file out of its protected path still counts as touching it.
-    changedFiles = git(["diff", "--no-renames", "--name-only", `${base}...${head}`])
-      .split("\n")
-      .map((s) => s.trim())
-      .filter(Boolean);
+    // file out of its protected path still counts as touching it. gitNames()
+    // lists exact, unquoted paths (-z, core.quotepath=off).
+    changedFiles = gitNames(["diff", "--no-renames", "--name-only", `${base}...${head}`]);
   } catch (e) {
     console.error(`::error::protected-paths could not diff ${base}...${head}: ${e.message}`);
     process.exit(1);
@@ -868,23 +955,19 @@ function protectedPathsGate() {
     console.error(`::error::${PROTECTED_LIST_FILE} is missing at both ${base} and ${head} — fail closed.`);
     process.exit(1);
   }
-  let labels = [];
-  try {
-    labels = JSON.parse(process.env.PR_LABELS || "[]");
-  } catch {
-    labels = [];
-  }
   const v = evaluateProtectedChange({
     changedFiles,
     baseList,
     headList,
-    body: process.env.PR_BODY || "",
-    labels: Array.isArray(labels) ? labels.map(String) : [],
+    body,
+    labels,
+    ownerGateFreshness: freshness,
   });
   console.log(`protected-paths: PR #${pr}, ${changedFiles.length} changed file(s), ${v.hits.length} protected.`);
   for (const h of v.hits) console.log(`  • ${h.tier.padEnd(9)} ${h.file}  (${h.pattern})`);
   if (v.requiresOwnerGate) {
-    console.log(`protected-paths: protection mechanism changed — owner gate label "${v.ownerGateLabel}" ${v.ownerGatePresent ? "present" : "MISSING"}.`);
+    const state = v.ownerGatePresent ? "present" : v.ownerGateStale ? "STALE (added before the latest push)" : "MISSING";
+    console.log(`protected-paths: protection mechanism changed — owner gate label "${v.ownerGateLabel}" ${state}.`);
   }
   if (v.pass) {
     console.log("protected-paths: PASS");
@@ -893,6 +976,37 @@ function protectedPathsGate() {
   for (const p of v.problems) console.log(`::error::${p}`);
   console.log("protected-paths: BLOCKED — fill the Foundational principles (§1.14) section; a protection-mechanism change also waits for the owner.");
   process.exit(1);
+}
+
+/**
+ * BASE-BRANCH WAIVERS ONLY (owner order 2026-12-05, §1.14 P11).
+ *
+ * The waiver list as it stands on the BASE commit. The base copy is imported
+ * from a temporary file next to the real one, so its own relative imports
+ * resolve; the file is removed again at once. Unreadable → `null`, which
+ * `waiversOnBase` turns into "no waivers" (fail closed).
+ */
+async function loadBaseWaivers(ref) {
+  let src;
+  try {
+    src = execFileSync("git", ["show", `${ref}:${WAIVER_FILE}`], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  } catch {
+    return null;
+  }
+  const tmp = `${REPO_ROOT}/.github/scripts/.owner-waivers.base-${process.pid}.mjs`;
+  try {
+    writeFileSync(tmp, src);
+    const mod = await import(pathToFileURL(tmp).href);
+    return Array.isArray(mod.SCOPED_OWNER_WAIVERS) ? mod.SCOPED_OWNER_WAIVERS : null;
+  } catch {
+    return null;
+  } finally {
+    rmSync(tmp, { force: true });
+  }
 }
 
 const base = process.env.BASE_SHA || process.env.BASE_REF || "origin/main";
@@ -925,9 +1039,20 @@ const waiverCtx = {
     ...result.changed.deleted,
   ],
 };
+// Only waivers that already exist, unchanged, on the base commit count: one
+// added or edited in this PR waives nothing here (§1.14 P11). Read only when
+// there is something to waive.
+const effectiveWaivers =
+  findings.length === 0 ? [] : waiversOnBase(SCOPED_OWNER_WAIVERS, await loadBaseWaivers(base));
+for (const w of SCOPED_OWNER_WAIVERS) {
+  if (findings.length > 0 && !effectiveWaivers.includes(w)) {
+    console.log(`::notice::waiver ${w.id} is not on the base commit unchanged — ignored for this run.`);
+  }
+}
 const verdict = evaluateFindings(
   findings.map((f) => ({ code: f.code, axiom: f.axiom, what: f.what })),
   waiverCtx,
+  effectiveWaivers,
 );
 const waivedAll = findings.length > 0 && verdict.pass;
 

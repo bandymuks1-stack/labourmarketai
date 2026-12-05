@@ -14,12 +14,18 @@
  *       file itself is a protected mechanism;
  *   (d) self-protection: the protection's own files stay mechanism-tier,
  *       dropping a path from the list or weakening the gate still needs the
- *       owner gate, and the workflow judges a PR with the BASE branch's gate.
+ *       owner gate, and the workflow judges a PR with the BASE branch's gate;
+ *   (e) only waivers already on the BASE branch count — one added or edited
+ *       in the PR waives nothing, not even through the unrelated-PR branch;
+ *   (f) the gate lists exact paths: a non-ASCII path under .github/ is caught;
+ *   (g) a new push invalidates the owner gate (label must postdate the push).
  *
  * This guard is itself a protected mechanism. STRENGTHENED, never disabled.
  */
 import { describe, it, expect } from "vitest";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { spawnSync, execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,11 +33,14 @@ import {
   PRINCIPLE_IDS,
   PROTECTED_LIST_FILE,
   evaluateProtectedChange,
+  headPushedAt,
   matchesPattern,
+  ownerGateFreshness,
   parsePrinciplesSection,
+  type PrIssueEvent,
   type ProtectedList,
 } from "../../../../.github/scripts/protected-paths.mjs";
-import { WAIVER_FILE, evaluateFindings } from "../../../../.github/scripts/owner-waivers.mjs";
+import { WAIVER_FILE, evaluateFindings, waiversOnBase } from "../../../../.github/scripts/owner-waivers.mjs";
 
 const here = resolve(fileURLToPath(import.meta.url), "..");
 const repoRoot = resolve(here, "..", "..", "..", "..");
@@ -281,6 +290,15 @@ describe("(d) the protection protects itself", () => {
     "apps/web/lib/guards/architecture-protection.test.ts",
     "apps/web/lib/guards/scoped-owner-waiver.test.ts",
     "apps/web/lib/guards/product-gate.test.ts",
+    // The waiver expiry runs through the ONE internal validity rule.
+    "apps/web/lib/authority/internal-authority-validity.mjs",
+    "apps/web/lib/authority/internal-authority-validity.d.mts",
+    // Binding guards AGENTS.md / CLAUDE.md name.
+    "apps/web/lib/guards/living-cv-potential-inference.test.ts",
+    "apps/web/lib/guards/memory-architecture-0024.test.ts",
+    "apps/web/lib/guards/public-claims-registry.test.ts",
+    "apps/web/lib/guards/public-content-status-labels.test.ts",
+    "apps/web/lib/guards/product-copy-forbidden-terms.test.ts",
   ];
 
   it("every protection file is mechanism-tier in the live list", () => {
@@ -352,7 +370,26 @@ describe("(d) the protection protects itself", () => {
     expect(wf).not.toMatch(/ref:\s*\$\{\{\s*github\.event\.pull_request\.head/);
     expect(wf).not.toMatch(/\b(pnpm|npm|yarn)\s+(install|i|ci|run|exec)\b/);
     expect(wf).not.toMatch(/secrets\./);
-    expect(wf).toMatch(/permissions:\s*\n\s*contents:\s*read\s*\n/);
+    // Read-only token, every scope read-only.
+    const perms = /^permissions:\n((?:[ \t]+.*\n)+)/m.exec(wf)?.[1] ?? "";
+    expect(perms).toMatch(/contents:\s*read/);
+    for (const line of perms.trim().split("\n")) expect(line.trim(), line).toMatch(/^[a-z-]+:\s*read$/);
+  });
+
+  it("the run judges the event's exact head SHA and re-reads body + labels at run time", () => {
+    const wf = read(".github/workflows/architecture-protection.yml");
+    expect(wf).toContain("HEAD_REF: ${{ github.event.pull_request.head.sha }}");
+    expect(wf).toContain("EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}");
+    // The event's frozen copies of the body and labels are never used.
+    expect(wf).not.toContain("github.event.pull_request.body");
+    expect(wf).not.toContain("github.event.pull_request.labels");
+    expect(wf).toMatch(/gh api "repos\/\$\{REPO\}\/pulls\/\$\{PR_NUMBER\}"/);
+    expect(wf).toMatch(/issues\/\$\{PR_NUMBER\}\/events/);
+    expect(wf).toContain("HEAD_FIRST_RUN_AT=");
+    expect(wf).toContain("PR_JSON_FILE:");
+    const gate = read(".github/scripts/product-gate.mjs");
+    expect(gate).toContain('process.env.GITHUB_ACTIONS === "true"');
+    expect(gate).toContain("ownerGateFreshness(");
   });
 
   it("the gate entry wires the protected-paths mode and its self-tests", () => {
@@ -363,5 +400,188 @@ describe("(d) the protection protects itself", () => {
     for (const c of ["protected_glob_deep", "principles_section_filled", "mechanism_needs_owner_gate"]) {
       expect(gate).toContain(`["${c}"`);
     }
+  });
+});
+
+// ── (e) only base-branch waivers count ────────────────────────────────────
+
+describe("(e) a waiver counts only if it already exists on the base branch", () => {
+  const finding = { code: "not_reflected_on_map", axiom: "A-01", what: "components/app/old.tsx" };
+  // Names ANOTHER PR and a file this PR never touches: the unrelated-PR branch.
+  const smuggled = {
+    id: "fixture-smuggled",
+    axioms: ["A-01"],
+    scope: "fixture",
+    pullRequests: [9999],
+    approvedHeadShas: [] as string[],
+    files: ["components/app/old.tsx"],
+    expectedFindings: [{ code: "not_reflected_on_map", file: "components/app/old.tsx" }],
+    reason: "fixture",
+    resolvedBy: "E.7",
+    approvedAt: "2026-12-05",
+    owner: "fixture owner ruling",
+  };
+  const ctx = { pullRequest: 5000, headSha: null, today: "2026-12-06", changedFiles: ["apps/web/components/app/new.tsx"] };
+
+  it("without the base filter the unrelated-PR branch would excuse it (the hole)", () => {
+    expect(evaluateFindings([finding], ctx, [smuggled]).pass).toBe(true);
+  });
+
+  it("a waiver added in the PR is ignored: base has none", () => {
+    expect(evaluateFindings([finding], ctx, waiversOnBase([smuggled], [])).pass).toBe(false);
+  });
+
+  it("a waiver edited in the PR is ignored: the base record differs", () => {
+    const onBase = { ...smuggled, files: ["components/app/other.tsx"] };
+    expect(waiversOnBase([smuggled], [onBase])).toEqual([]);
+  });
+
+  it("the same record on the base still counts (key order is irrelevant)", () => {
+    const reordered = Object.fromEntries(Object.entries(smuggled).reverse()) as typeof smuggled;
+    expect(waiversOnBase([smuggled], [reordered])).toEqual([smuggled]);
+    expect(evaluateFindings([finding], ctx, waiversOnBase([smuggled], [reordered])).pass).toBe(true);
+  });
+
+  it("an unreadable base list yields no waivers (fail closed)", () => {
+    expect(waiversOnBase([smuggled], null)).toEqual([]);
+  });
+
+  it("the gate filters the live list through the base copy", () => {
+    const gate = read(".github/scripts/product-gate.mjs");
+    expect(gate).toContain("waiversOnBase(SCOPED_OWNER_WAIVERS, await loadBaseWaivers(base))");
+    expect(gate).toMatch(/evaluateFindings\([\s\S]*?waiverCtx,\s*effectiveWaivers,?\s*\)/);
+  });
+});
+
+// ── (f) exact paths: non-ASCII ────────────────────────────────────────────
+
+describe("(f) the gate sees a non-ASCII protected path exactly", () => {
+  it("a .github/ file with a non-ASCII name blocks without the owner gate", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lm-protected-paths-"));
+    try {
+      const g = (...args: string[]) =>
+        execFileSync("git", ["-c", "core.quotepath=true", ...args], { cwd: dir, encoding: "utf8" });
+      g("init", "-q", "-b", "main");
+      g("config", "user.email", "fixture@example.invalid");
+      g("config", "user.name", "fixture");
+      g("config", "core.quotepath", "true");
+      g("config", "core.autocrlf", "false");
+      mkdirSync(join(dir, ".github", "workflows"), { recursive: true });
+      writeFileSync(join(dir, PROTECTED_LIST_FILE), JSON.stringify(LIST));
+      g("add", "-A");
+      g("commit", "-q", "-m", "base");
+      g("checkout", "-q", "-b", "pr");
+      const name = ".github/workflows/ąžuolas-šaka.yml";
+      writeFileSync(join(dir, name), "name: x\n");
+      g("add", "-A");
+      g("commit", "-q", "-m", "head");
+      // Without core.quotepath=off git would print "\304\205..." in quotes.
+      expect(g("diff", "--name-only", "main...pr")).toContain('"');
+
+      const res = spawnSync("node", [join(repoRoot, ".github/scripts/product-gate.mjs"), "--protected-paths"], {
+        cwd: dir,
+        encoding: "utf8",
+        env: { ...process.env, GITHUB_ACTIONS: "", PR_NUMBER: "1", BASE_SHA: "main", HEAD_REF: "pr", PR_BODY: FILLED_BODY, PR_LABELS: "[]" },
+      });
+      expect(res.stdout).toContain(name);
+      expect(res.stdout).toMatch(/1 protected/);
+      expect(res.status).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// ── (g) a new push invalidates the owner gate ─────────────────────────────
+
+describe("(g) the owner-gate label must postdate the latest push", () => {
+  const label = (event: "labeled" | "unlabeled", at: string, name = "owner-gate"): PrIssueEvent => ({
+    event,
+    created_at: at,
+    label: { name },
+  });
+  const mechanismChange = (freshness: { fresh: boolean; reason: string | null }) =>
+    evaluateProtectedChange({
+      changedFiles: [".github/workflows/quality.yml"],
+      baseList: LIST,
+      headList: LIST,
+      body: FILLED_BODY,
+      labels: ["owner-gate"],
+      ownerGateFreshness: freshness,
+    });
+
+  it("the push time is the latest of the first run, a force-push and the commit date", () => {
+    expect(
+      headPushedAt({
+        firstRunAt: "2026-12-05T10:00:00Z",
+        commitDate: "2026-12-05T09:00:00Z",
+        events: [{ event: "head_ref_force_pushed", created_at: "2026-12-05T11:00:00Z" }],
+      }),
+    ).toBe("2026-12-05T11:00:00.000Z");
+    // A backdated commit cannot move the push time earlier than the server time.
+    expect(headPushedAt({ firstRunAt: "2026-12-05T10:00:00Z", commitDate: "2020-01-01T00:00:00Z", events: [] })).toBe(
+      "2026-12-05T10:00:00.000Z",
+    );
+  });
+
+  it("without a server-side push time the gate fails closed", () => {
+    expect(headPushedAt({ commitDate: "2026-12-05T09:00:00Z", firstRunAt: "", events: [] })).toBeNull();
+    const f = ownerGateFreshness({ label: "owner-gate", events: [label("labeled", "2026-12-06T00:00:00Z")], headPushedAt: null });
+    expect(f.fresh).toBe(false);
+    expect(mechanismChange(f).pass).toBe(false);
+  });
+
+  it("a label added after the latest push passes", () => {
+    const f = ownerGateFreshness({
+      label: "owner-gate",
+      events: [label("labeled", "2026-12-05T12:00:00Z")],
+      headPushedAt: "2026-12-05T11:00:00Z",
+    });
+    expect(f.fresh).toBe(true);
+    expect(mechanismChange(f).pass).toBe(true);
+  });
+
+  it("a push after the label invalidates it", () => {
+    const f = ownerGateFreshness({
+      label: "owner-gate",
+      events: [label("labeled", "2026-12-05T10:00:00Z")],
+      headPushedAt: "2026-12-05T11:00:00Z",
+    });
+    expect(f.fresh).toBe(false);
+    const v = mechanismChange(f);
+    expect(v.pass).toBe(false);
+    expect(v.ownerGateStale).toBe(true);
+    expect(v.problems.join()).toMatch(/latest push/);
+  });
+
+  it("the same second as the push is not after it", () => {
+    const at = "2026-12-05T11:00:00Z";
+    expect(ownerGateFreshness({ label: "owner-gate", events: [label("labeled", at)], headPushedAt: at }).fresh).toBe(false);
+  });
+
+  it("re-adding the label after the push restores it; removing it last does not", () => {
+    const pushed = "2026-12-05T11:00:00Z";
+    const readded = [label("labeled", "2026-12-05T10:00:00Z"), label("unlabeled", "2026-12-05T11:30:00Z"), label("labeled", "2026-12-05T12:00:00Z")];
+    expect(ownerGateFreshness({ label: "owner-gate", events: readded, headPushedAt: pushed }).fresh).toBe(true);
+    const removed = [label("labeled", "2026-12-05T12:00:00Z"), label("unlabeled", "2026-12-05T12:30:00Z")];
+    expect(ownerGateFreshness({ label: "owner-gate", events: removed, headPushedAt: pushed }).fresh).toBe(false);
+  });
+
+  it("another label's events never count", () => {
+    const f = ownerGateFreshness({
+      label: "owner-gate",
+      events: [label("labeled", "2026-12-05T12:00:00Z", "needs-human-gate")],
+      headPushedAt: "2026-12-05T11:00:00Z",
+    });
+    expect(f.fresh).toBe(false);
+  });
+
+  it("a force-push back to an older commit after the label invalidates it", () => {
+    const events: PrIssueEvent[] = [
+      label("labeled", "2026-12-05T12:00:00Z"),
+      { event: "head_ref_force_pushed", created_at: "2026-12-05T13:00:00Z" },
+    ];
+    const pushed = headPushedAt({ firstRunAt: "2026-12-05T09:00:00Z", commitDate: "2026-12-05T08:00:00Z", events });
+    expect(ownerGateFreshness({ label: "owner-gate", events, headPushedAt: pushed }).fresh).toBe(false);
   });
 });

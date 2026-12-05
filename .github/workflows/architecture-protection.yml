@@ -17,6 +17,18 @@ name: Architecture protection
 # `edited`, `labeled` and `unlabeled` re-run the check when the body is filled
 # in or the owner adds the label.
 #
+# What is judged: the EXACT head commit of the triggering event
+# (pull_request.head.sha), fetched by SHA. The body and labels are NOT taken
+# from the event payload (a copy frozen when the event fired): they are re-read
+# from the API at run time with the read-only token, together with the label
+# history. A new push invalidates the owner gate: the label counts only when
+# its last `labeled` event is later than the latest push of the head (earliest
+# workflow run created for that SHA, any force-push event, and the commit date;
+# see headPushedAt/ownerGateFreshness in .github/scripts/protected-paths.mjs).
+# GitHub exposes no push timestamp for an ordinary push; the earliest run
+# GitHub created for the SHA is the closest server-side time, and a run with no
+# such time fails closed.
+#
 # Honour system until agents use their own GitHub identity: an agent session
 # acts through the owner's account, so GitHub cannot tell who added the label.
 # The hard control is CODEOWNERS + "Require review from Code Owners".
@@ -27,6 +39,9 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
+  issues: read
+  actions: read
 
 concurrency:
   group: architecture-protection-${{ github.event.pull_request.number }}
@@ -50,18 +65,37 @@ jobs:
         with:
           node-version: 20
 
-      - name: Fetch the PR head as git objects only (never executed)
+      - name: Fetch the event's exact head commit as git objects only (never executed)
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
+          git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null || git fetch --no-tags origin "${HEAD_SHA}"
+          git cat-file -e "${HEAD_SHA}^{commit}"
 
-      - name: Protected paths need §1.14; protection mechanisms need the owner gate
+      - name: Read the PR's current body, labels and label history (read-only API)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh api "repos/${REPO}/pulls/${PR_NUMBER}" > "${RUNNER_TEMP}/pr.json"
+          gh api --paginate "repos/${REPO}/issues/${PR_NUMBER}/events?per_page=100" --jq '.[]' | jq -s '.' > "${RUNNER_TEMP}/pr-events.json"
+          {
+            echo "HEAD_COMMIT_DATE=$(gh api "repos/${REPO}/commits/${HEAD_SHA}" --jq '.commit.committer.date')"
+            echo "HEAD_FIRST_RUN_AT=$(gh api --paginate "repos/${REPO}/actions/runs?head_sha=${HEAD_SHA}&per_page=100" --jq '.workflow_runs[].created_at' | sort | head -n 1)"
+          } >> "${GITHUB_ENV}"
+
+      - name: Protected paths need §1.14; protection mechanisms need a fresh owner gate
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_REF: refs/remotes/pr/head
+          HEAD_REF: ${{ github.event.pull_request.head.sha }}
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_JSON_FILE: ${{ runner.temp }}/pr.json
+          PR_EVENTS_FILE: ${{ runner.temp }}/pr-events.json
         run: node .github/scripts/product-gate.mjs --protected-paths
 
       - name: Gate self-test (detectors must fire)

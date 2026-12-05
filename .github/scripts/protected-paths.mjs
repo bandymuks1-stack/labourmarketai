@@ -124,12 +124,70 @@ export function parsePrinciplesSection(body) {
   return { present: true, ticked, answerA: answerOf(section, "A"), answerB: answerOf(section, "B") };
 }
 
+// ── owner-gate freshness: a new push invalidates the label ──────────────────
+//
+// The owner gate approves a specific head. A push after the label was added
+// brings code the owner has not seen, so the label only counts when its LAST
+// `labeled` event is strictly later than the latest push of the head.
+//
+// The push time is not a field GitHub exposes for an ordinary push, so the
+// gate takes the LATEST of three times and fails closed without the server one:
+//   - firstRunAt: the earliest workflow run GitHub created for the head SHA —
+//     server time, set when the head was pushed (REQUIRED);
+//   - head_ref_force_pushed issue events — server time of a force-push, which
+//     covers rewinding the branch to an older, earlier-run commit;
+//   - commitDate: the head commit's committer date — author-controlled, so it
+//     can only make the rule stricter (a future date), never looser.
+
+const toTime = (t) => (t == null || t === "" ? NaN : Date.parse(String(t)));
+
+/** The latest push time of the head (ISO), or `null` when unknown (fail closed). */
+export function headPushedAt({ commitDate, firstRunAt, events }) {
+  const server = toTime(firstRunAt);
+  if (!Number.isFinite(server)) return null;
+  const forcePushes = (events ?? [])
+    .filter((e) => e?.event === "head_ref_force_pushed")
+    .map((e) => toTime(e.created_at));
+  const times = [server, toTime(commitDate), ...forcePushes].filter(Number.isFinite);
+  return new Date(Math.max(...times)).toISOString();
+}
+
+/**
+ * Is the owner-gate label fresh, i.e. added after the latest push?
+ * `events` are the PR's issue events (`labeled` / `unlabeled` with
+ * `label.name` and `created_at`), as GitHub returns them.
+ */
+export function ownerGateFreshness({ label, events, headPushedAt: pushedAt }) {
+  if (!pushedAt || !Number.isFinite(toTime(pushedAt))) {
+    return { fresh: false, labeledAt: null, reason: "the time of the latest push is unknown — fail closed" };
+  }
+  const own = (events ?? [])
+    .map((e, i) => ({ e, i, t: toTime(e?.created_at) }))
+    .filter(({ e, t }) => (e?.event === "labeled" || e?.event === "unlabeled") && e?.label?.name === label && Number.isFinite(t))
+    .sort((a, b) => a.t - b.t || a.i - b.i);
+  const last = own.at(-1);
+  if (!last || last.e.event !== "labeled") {
+    return { fresh: false, labeledAt: null, reason: `no current "${label}" label event` };
+  }
+  if (last.t <= toTime(pushedAt)) {
+    return {
+      fresh: false,
+      labeledAt: last.e.created_at,
+      reason: `"${label}" was added at ${last.e.created_at}, not after the latest push (${pushedAt}); a new push needs the owner gate again`,
+    };
+  }
+  return { fresh: true, labeledAt: last.e.created_at, reason: null };
+}
+
 /**
  * Decide one pull request.
  * @param {{ changedFiles: string[], baseList: object|null, headList: object|null,
- *           body: string, labels: string[] }} input
+ *           body: string, labels: string[],
+ *           ownerGateFreshness?: { fresh: boolean, reason: string|null } }} input
+ * `ownerGateFreshness` is supplied by the CI run (mandatory there); without it
+ * only the label's presence is checked (unit tests, local runs).
  */
-export function evaluateProtectedChange({ changedFiles, baseList, headList, body, labels }) {
+export function evaluateProtectedChange({ changedFiles, baseList, headList, body, labels, ownerGateFreshness: freshness }) {
   const list = mergeLists(baseList, headList);
   const hits = protectedHits(changedFiles, list);
   const mechanism = hits.filter((h) => h.tier === "mechanism");
@@ -149,10 +207,14 @@ export function evaluateProtectedChange({ changedFiles, baseList, headList, body
         problems.push("review question (B) did we make impossible something the architecture allowed? is not answered");
     }
   }
-  const ownerGatePresent = (labels ?? []).includes(list.ownerGateLabel);
+  const labelPresent = (labels ?? []).includes(list.ownerGateLabel);
+  const ownerGateStale = labelPresent && freshness != null && !freshness.fresh;
+  const ownerGatePresent = labelPresent && !ownerGateStale;
   if (mechanism.length > 0 && !ownerGatePresent) {
     problems.push(
-      `a protection mechanism changed (${mechanism.map((h) => h.file).join(", ")}); only the owner may add the "${list.ownerGateLabel}" label`,
+      ownerGateStale
+        ? `a protection mechanism changed (${mechanism.map((h) => h.file).join(", ")}); the "${list.ownerGateLabel}" label does not cover the latest push: ${freshness.reason}`
+        : `a protection mechanism changed (${mechanism.map((h) => h.file).join(", ")}); only the owner may add the "${list.ownerGateLabel}" label`,
     );
   }
   return {
@@ -160,6 +222,7 @@ export function evaluateProtectedChange({ changedFiles, baseList, headList, body
     requiresSection: hits.length > 0,
     requiresOwnerGate: mechanism.length > 0,
     ownerGatePresent,
+    ownerGateStale,
     ownerGateLabel: list.ownerGateLabel,
     problems,
     pass: problems.length === 0,

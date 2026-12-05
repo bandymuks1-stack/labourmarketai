@@ -31,7 +31,10 @@ export interface ProtectedVerdict {
   hits: ProtectedHit[];
   requiresSection: boolean;
   requiresOwnerGate: boolean;
+  /** Present AND (when freshness was checked) added after the latest push. */
   ownerGatePresent: boolean;
+  /** The label is on the PR but predates the latest push. */
+  ownerGateStale: boolean;
   ownerGateLabel: string;
   problems: string[];
   pass: boolean;
@@ -48,10 +51,31 @@ export declare function mergeLists(
 ): Required<Pick<ProtectedList, "ownerGateLabel">> & ProtectedList;
 export declare function protectedHits(changedFiles: readonly string[], list: ProtectedList): ProtectedHit[];
 export declare function parsePrinciplesSection(body: string | null | undefined): PrinciplesSection;
+export interface PrIssueEvent {
+  event: string;
+  created_at: string;
+  label?: { name: string } | null;
+}
+export interface OwnerGateFreshness {
+  fresh: boolean;
+  labeledAt: string | null;
+  reason: string | null;
+}
+export declare function headPushedAt(input: {
+  commitDate?: string | null;
+  firstRunAt?: string | null;
+  events?: readonly PrIssueEvent[];
+}): string | null;
+export declare function ownerGateFreshness(input: {
+  label: string;
+  events: readonly PrIssueEvent[];
+  headPushedAt: string | null;
+}): OwnerGateFreshness;
 export declare function evaluateProtectedChange(input: {
   changedFiles: readonly string[];
   baseList: ProtectedList | null;
   headList: ProtectedList | null;
   body: string;
   labels: readonly string[];
+  ownerGateFreshness?: Pick<OwnerGateFreshness, "fresh" | "reason">;
 }): ProtectedVerdict;

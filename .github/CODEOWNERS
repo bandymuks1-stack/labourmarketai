@@ -30,3 +30,12 @@
 /apps/web/lib/guards/product-gate.test.ts @bandymuks1-stack
 /apps/web/lib/guards/scoped-owner-waiver.test.ts @bandymuks1-stack
 /apps/web/lib/guards/architecture-protection.test.ts @bandymuks1-stack
+/apps/web/lib/authority/internal-authority-validity.mjs @bandymuks1-stack
+/apps/web/lib/authority/internal-authority-validity.d.mts @bandymuks1-stack
+/apps/web/lib/authority/internal-authority-validity.test.ts @bandymuks1-stack
+/apps/web/lib/guards/living-cv-potential-inference.test.ts @bandymuks1-stack
+/apps/web/lib/guards/memory-architecture-0024.test.ts @bandymuks1-stack
+/apps/web/lib/guards/public-claims-registry.test.ts @bandymuks1-stack
+/apps/web/lib/guards/public-content-status-labels.test.ts @bandymuks1-stack
+/apps/web/lib/guards/product-copy-forbidden-terms.test.ts @bandymuks1-stack
+/apps/web/lib/guards/product-copy-forbidden-terms.ts @bandymuks1-stack

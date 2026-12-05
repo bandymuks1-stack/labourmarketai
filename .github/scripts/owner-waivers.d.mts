@@ -86,6 +86,14 @@ export declare const WAIVER_FILE: string;
 
 export declare const SCOPED_OWNER_WAIVERS: readonly ScopedOwnerWaiver[];
 
+/** The waivers of `headWaivers` that exist unchanged in `baseWaivers` (the
+ *  list on the PR's base commit). Added or edited records are dropped; a
+ *  `null` base list yields `[]` (fail closed). Owner order 2026-12-05. */
+export declare function waiversOnBase(
+  headWaivers: readonly ScopedOwnerWaiver[],
+  baseWaivers: readonly ScopedOwnerWaiver[] | null,
+): ScopedOwnerWaiver[];
+
 export declare function decideWaiver(
   finding: GateFinding,
   ctx: WaiverContext,

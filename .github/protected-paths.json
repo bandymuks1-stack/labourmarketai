@@ -24,6 +24,15 @@
     { "pattern": "apps/web/lib/guards/product-graph-journeys.test.ts", "tier": "mechanism", "why": "principle guard (canonical journeys)" },
     { "pattern": "apps/web/lib/guards/product-gate.test.ts", "tier": "mechanism", "why": "tests of the product gate itself" },
     { "pattern": "apps/web/lib/guards/scoped-owner-waiver.test.ts", "tier": "mechanism", "why": "tests of the owner-waiver rules (P11)" },
-    { "pattern": "apps/web/lib/guards/architecture-protection.test.ts", "tier": "mechanism", "why": "tests of this protection itself (P11)" }
+    { "pattern": "apps/web/lib/guards/architecture-protection.test.ts", "tier": "mechanism", "why": "tests of this protection itself (P11)" },
+    { "pattern": "apps/web/lib/authority/internal-authority-validity.mjs", "tier": "mechanism", "why": "the ONE 12-month internal validity rule; owner-waiver expiry runs through it (P11)" },
+    { "pattern": "apps/web/lib/authority/internal-authority-validity.d.mts", "tier": "mechanism", "why": "types of the internal validity rule that owner-waiver expiry runs through (P11)" },
+    { "pattern": "apps/web/lib/authority/internal-authority-validity.test.ts", "tier": "mechanism", "why": "tests of the internal validity rule (P11)" },
+    { "pattern": "apps/web/lib/guards/living-cv-potential-inference.test.ts", "tier": "mechanism", "why": "principle guard (P6/P7, decision 0023; named binding in AGENTS.md)" },
+    { "pattern": "apps/web/lib/guards/memory-architecture-0024.test.ts", "tier": "mechanism", "why": "principle guard (decision 0024 one memory, one context)" },
+    { "pattern": "apps/web/lib/guards/public-claims-registry.test.ts", "tier": "mechanism", "why": "binding guard named in AGENTS.md (public claims registry)" },
+    { "pattern": "apps/web/lib/guards/public-content-status-labels.test.ts", "tier": "mechanism", "why": "binding guard named in CLAUDE.md (public content is final content)" },
+    { "pattern": "apps/web/lib/guards/product-copy-forbidden-terms.test.ts", "tier": "mechanism", "why": "binding guard named in CLAUDE.md and AGENTS.md (doctrine §18)" },
+    { "pattern": "apps/web/lib/guards/product-copy-forbidden-terms.ts", "tier": "mechanism", "why": "the forbidden-terms list that guard enforces (doctrine §18)" }
   ]
 }
