@@ -38,6 +38,7 @@ export async function HomeEmployerVisibility({ locale }: { readonly locale: stri
           <Link
             href={EMPLOYER_VISIBILITY_HREF as "/dashboard"}
             className="inline-flex min-h-11 items-center text-sm font-medium text-text-primary underline underline-offset-4 hover:no-underline"
+            prefetch={false}
           >
             {visibility.chipLabel} →
           </Link>

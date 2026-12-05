@@ -80,6 +80,7 @@ interface Recorded {
   table: string;
   kind: "insert" | "update" | "select" | "eq" | "limit";
   payload?: unknown;
+  opts?: unknown;
 }
 
 function fakeDb(options: {
@@ -87,6 +88,8 @@ function fakeDb(options: {
   rows?: Record<string, unknown>[];
   /** What the head count of unread rows answers (`count`), when given. */
   unreadTotal?: number;
+  /** The dedupe key already exists: ON CONFLICT DO NOTHING returns no row. */
+  duplicate?: boolean;
 } = {}) {
   const ops: Recorded[] = [];
   const result =
@@ -109,13 +112,18 @@ function fakeDb(options: {
     ops.push({ table: "notification_events", kind: "eq", payload: args });
     return chain;
   };
-  chain.insert = (payload: unknown) => {
-    ops.push({ table: "notification_events", kind: "insert", payload });
-    return Promise.resolve(
-      options.errorCode != null
-        ? { error: { code: options.errorCode } }
-        : { error: null },
-    );
+  // The emit is an upsert with ON CONFLICT DO NOTHING, then `.select("id")`:
+  // one returned row = written, none = the event already existed.
+  chain.upsert = (payload: unknown, opts?: unknown) => {
+    ops.push({ table: "notification_events", kind: "insert", payload: payload, opts });
+    return {
+      select: () =>
+        Promise.resolve(
+          options.errorCode != null
+            ? { data: null, error: { code: options.errorCode } }
+            : { data: options.duplicate ? [] : [{ id: "33333333-3333-4333-8333-333333333333" }], error: null },
+        ),
+    };
   };
   chain.update = (payload: unknown) => {
     ops.push({ table: "notification_events", kind: "update", payload });
@@ -148,6 +156,15 @@ describe("emitNotificationEvent", () => {
       notificationDedupeKey("booking_proposed", INPUT.entityId),
     );
     expect(insert.recipient_profile_id).toBe(INPUT.recipientProfileId);
+  });
+
+  it("a repeat is skipped by ON CONFLICT DO NOTHING on the dedupe key, not answered with 409", async () => {
+    const { client, ops } = fakeDb({ duplicate: true });
+    expect(await emitNotificationEvent(client, INPUT)).toEqual({ kind: "duplicate" });
+    expect(ops.find((o) => o.kind === "insert")!.opts).toEqual({
+      onConflict: "recipient_profile_id,dedupe_key",
+      ignoreDuplicates: true,
+    });
   });
 
   it("a unique violation is a DUPLICATE — the retried action re-emitted harmlessly", async () => {

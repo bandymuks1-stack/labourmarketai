@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import { AnchoredOverlay } from "@/components/ui/anchored-overlay";
 import { activeLocales } from "@/lib/i18n/config";
-import { alternatePathFor } from "@/lib/i18n/alternate-path";
+import { localeSwitchPath } from "@/lib/i18n/alternate-path";
 import { persistLocalePreferenceAction } from "@/lib/i18n/locale-actions";
 import { cn } from "@/lib/utils";
 
@@ -213,7 +213,7 @@ export function LocaleSwitcher({
             return (
               <Link
                 key={l}
-                href={`${alternatePathFor(l, alternates) ?? pathname}${suffix}`}
+                href={`${localeSwitchPath(l, alternates, pathname)}${suffix}`}
                 locale={l}
                 role="menuitem"
                 aria-current={isActive ? "true" : undefined}
