@@ -11,7 +11,12 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
 vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
-vi.mock("@/components/app/google-button", () => ({ GoogleButton: () => null }));
+vi.mock("@/components/app/google-button", () => {
+  function ProviderButton({ disabled, label }: { disabled?: boolean; label: string }) {
+    return createElement("button", { type: "button", disabled }, label);
+  }
+  return { GoogleButton: ProviderButton, LinkedInButton: ProviderButton, FacebookButton: ProviderButton };
+});
 vi.mock("@/components/app/auth-legal-notice", () => ({ AuthLegalNotice: () => null }));
 vi.mock("@/components/app/in-app-browser-notice", () => ({ InAppBrowserNotice: () => null }));
 vi.mock("@/lib/invitations/signup-accept-action", () => ({}));
@@ -27,12 +32,18 @@ describe("the login form is part of the server HTML", () => {
   const root = join(__dirname, "..", "..");
   const form = readFileSync(join(root, "components", "app", "login-form.tsx"), "utf8");
   const page = readFileSync(join(root, "app", "[locale]", "auth", "login", "page.tsx"), "utf8");
+  const submitTag = /<button[^>]*\stype="submit"[^>]*>/;
 
-  it("renders the POST form and sign-up label without a target until the URL is known", () => {
-    const html = renderToStaticMarkup(createElement(LoginForm));
+  it("renders the POST form and waits for the URL before enabling sign-in or sign-up", () => {
+    const providers = { linkedinEnabled: true, facebookEnabled: true };
+    const html = renderToStaticMarkup(createElement<typeof providers>(LoginForm, providers));
     expect(html).toMatch(/<form[^>]*method="post"/);
     expect(html).toContain('type="email"');
     expect(html).toContain('type="password"');
+    expect(html.match(submitTag)?.[0]).toContain(' disabled=""');
+    for (const label of ["google_label", "continueWithLinkedIn", "continueWithFacebook"]) {
+      expect(html).toContain('<button type="button" disabled="">' + label + "</button>");
+    }
     expect(html).toContain("signup_link");
     expect(html).not.toContain("/auth/signup");
   });
@@ -58,7 +69,12 @@ describe("the login form is part of the server HTML", () => {
       ready: true,
     });
     try {
-      expect(renderToStaticMarkup(createElement(LoginForm))).toContain(`href="${href}"`);
+      const html = renderToStaticMarkup(createElement(LoginForm));
+      expect(html).toContain('href="' + href + '"');
+      const submit = html.match(submitTag)?.[0];
+      expect(submit).toBeDefined();
+      expect(submit).not.toContain(' disabled=""');
+      expect(html).toContain('<button type="button">google_label</button>');
     } finally {
       snapshot.mockRestore();
     }

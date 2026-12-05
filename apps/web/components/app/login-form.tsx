@@ -15,7 +15,7 @@ import {
 } from "@/components/app/google-button";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { mapAuthError } from "@/lib/auth-errors";
+import { authErrorMessage, mapAuthError } from "@/lib/auth-errors";
 import { bindWorkerIntakeDraft } from "@/lib/staffing/worker-intake-draft";
 import { isWorkerProfileDoorNext } from "@/lib/marketing/worker-profile-door";
 import { getSafeReturnPath } from "@/lib/auth/redirect";
@@ -29,6 +29,7 @@ import { isVercelPreviewHost } from "@/lib/auth/oauth-trace";
 import { clearSignupPending, trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
+import { pruneExpiredSends } from "@/lib/auth/mail-link-guard";
 
 /** Map of callback-route `?error=…` codes to a translation key under
  *  `auth.errors.oauth.*`. Any code not listed here falls through to the
@@ -118,6 +119,9 @@ export function LoginForm({
     "idle" | "sending" | "sent" | "error"
   >("idle");
   const [resendError, setResendError] = useState<string | null>(null);
+  // Sent-link records this browser kept (lib/auth/mail-link-guard.ts) whose
+  // window is over go on every auth page, this one included.
+  useEffect(() => pruneExpiredSends(), []);
 
   // The form is in the server HTML, so a person (or a password manager) can
   // fill it before React attaches. React keeps that text in the field but its
@@ -156,6 +160,7 @@ export function LoginForm({
     needsConfirmation || oauthErrorCode === "link_expired" || oauthErrorCode === "confirm_link_opened";
 
   async function resendConfirmation() {
+    if (!queryReady) return;
     if (!isValidEmail(email)) {
       setResendError(t("error_email"));
       setResendState("error");
@@ -183,7 +188,7 @@ export function LoginForm({
     } catch (e) {
       console.error("[login] resend confirmation failed:", e);
       const info = mapAuthError(e);
-      setResendError(tErr(info.key, info.params));
+      setResendError(authErrorMessage(tErr, info));
       setResendState("error");
     }
   }
@@ -199,6 +204,8 @@ export function LoginForm({
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // A replayed submit must use the same return target as the enabled controls.
+    if (!queryReady) return;
     setError(null);
     setPasswordFailed(false);
     setNeedsConfirmation(false);
@@ -258,7 +265,7 @@ export function LoginForm({
       console.error("[login] signInWithPassword failed:", e);
       setStatus("error");
       const info = mapAuthError(e);
-      setError(tErr(info.key, info.params));
+      setError(authErrorMessage(tErr, info));
       if (info.key === "emailNotConfirmed") {
         // Not a wrong password and not a Google account: the person simply
         // has not opened the confirmation link yet. Offer a fresh one.
@@ -273,7 +280,8 @@ export function LoginForm({
     }
   }
 
-  const disabled = status === "signing";
+  const signing = status === "signing";
+  const actionsDisabled = !queryReady || signing;
 
   return (
     /* `method="post"` is the PRE-HYDRATION fallback, not a real endpoint.
@@ -376,7 +384,7 @@ export function LoginForm({
           label={t("google_label")}
           redirectingLabel={t("google_redirecting")}
           errorLabel={t("error_generic")}
-          disabled={disabled}
+          disabled={actionsDisabled}
           nextPath={nextPath}
           context="signup"
           registrationStep="login_page"
@@ -390,7 +398,7 @@ export function LoginForm({
             label={tSocial("continueWithLinkedIn")}
             redirectingLabel={t("google_redirecting")}
             errorLabel={t("error_generic")}
-            disabled={disabled}
+            disabled={actionsDisabled}
             nextPath={nextPath}
             context="signup"
             registrationStep="login_page"
@@ -401,7 +409,7 @@ export function LoginForm({
             label={tSocial("continueWithFacebook")}
             redirectingLabel={t("google_redirecting")}
             errorLabel={t("error_generic")}
-            disabled={disabled}
+            disabled={actionsDisabled}
             nextPath={nextPath}
             context="signup"
             registrationStep="login_page"
@@ -478,7 +486,7 @@ export function LoginForm({
               <button
                 type="button"
                 onClick={resendConfirmation}
-                disabled={resendState === "sending" || !isValidEmail(email)}
+                disabled={!queryReady || resendState === "sending" || !isValidEmail(email)}
                 className="self-start rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t("resend_confirmation")}
@@ -509,8 +517,8 @@ export function LoginForm({
       {/* One primary action: full width on a phone (the sign-in/sign-up
           link drops beneath it instead of squeezing it), inline from sm up. */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Button type="submit" className="w-full sm:w-auto" loading={disabled}>
-          {disabled ? t("signing") : t("submit_label")}
+        <Button type="submit" className="w-full sm:w-auto" disabled={actionsDisabled} loading={signing}>
+          {signing ? t("signing") : t("submit_label")}
         </Button>
         <span className="text-xs text-text-muted">
           {t("no_account")}{" "}

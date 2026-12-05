@@ -1,8 +1,8 @@
 # LabourMarket.ai — 12 valandų būklės ataskaita
 
-<!-- generated-at: 2026-12-03T19:42:24.342Z -->
+<!-- generated-at: 2026-12-05T07:42:02.496Z -->
 
-Sugeneruota 2026-12-03 21:42 (Lietuvos laiku). Laikotarpis: nuo 2026-12-03 09:39.
+Sugeneruota 2026-12-05 09:42 (Lietuvos laiku). Laikotarpis: nuo 2026-12-04 21:39.
 
 **Ataskaitos būsena: COMPLETE** — visos užklausos pavyko, registras ir migracijų žurnalas perskaityti, prieštaravimų nėra.
 
@@ -10,13 +10,13 @@ Privalomos CI patikros: quality, migration-safety (šaltinis: repository policy 
 
 Kanoninis dokumentas (savininko nurodymas 2026-11-14, P0). Kiekviena ataskaita perrašo šį failą; ankstesnės ataskaitos — šio failo git istorijoje. Funkcijų būsenos imamos tik iš [`FUNCTION_REGISTER.md`](FUNCTION_REGISTER.md) eilučių: funkcija laikoma veikiančia tik tada, kai jos eilutė turi produkcijos įrodymą (`LIVE_VERIFIED`). Kodas ar žalias CI veikimo neįrodo. Generatorius: `.github/scripts/status-report.mjs`.
 
-**Produkcija:** versija `4995a52c`, sveikata gera, patikrinta 2026-12-03 21:42.
+**Produkcija:** versija `49fd8676`, sveikata gera, patikrinta 2026-12-05 09:42.
 
 **Funkcijos:** 294 privalomos apimties funkcijų; veikia produkcijoje (įrodyta) 208 (70.7 %).
 
 Ką matuoja šis skaičius: kiek registro funkcijų turi produkcijos įrodymą (`LIVE_VERIFIED` — paleidimo ar patikros ID produkcijoje). Tai nėra užbaigimo procentas ir nereiškia, kad likusios 86 neveikia. Jos skirstomos taip: TIK KODE 18, TIK CI PATIKRINTA 4, NEPATIKRINTA 0, NEVEIKIA 3, NEĮGYVENDINTA 28, BLOKUOTA 33. Neveikiančiomis laikomos tik NEVEIKIA eilutės; NEPATIKRINTA, TIK KODE ir TIK CI PATIKRINTA reiškia „neįrodyta produkcijoje“, ne „sugedę“.
 
-**Migracijos produkcijoje:** 511 pritaikyta, 7 repozitorijos failų nepritaikyta (gyvas žurnalo patikrinimas, quality run 47100561743, main 4995a52c).
+**Migracijos produkcijoje:** 512 pritaikyta, 7 repozitorijos failų nepritaikyta (gyvas žurnalo patikrinimas, quality run 47430440474, main 49fd8676).
 **Neatitikimai:** nerasta.
 
 ## Patvirtinta naujausia būsena
@@ -27,7 +27,7 @@ Paskutinis užbaigtas produkcijos bandymas kiekvienam scenarijui ir ekranui, nep
 |---|---|---|---|---|---|
 | admin-console | telefonas 390 px | sėkmingas | `ba27f1f3` | 2026-11-29 02:17 | [46205371181](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46205371181) |
 | agency-chain | kompiuteris | sėkmingas | `9351c8f2` | 2026-11-25 01:13 | [45507268730](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45507268730) |
-| agency-chain | telefonas 390 px | sėkmingas | `9351c8f2` | 2026-11-25 01:22 | [45508473265](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45508473265) |
+| agency-chain | telefonas 390 px | sėkmingas | `a095cdff` | 2026-12-04 03:40 | [47244035440](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47244035440) |
 | agency-chain | telefonas 375 px | sėkmingas | `9351c8f2` | 2026-11-25 01:30 | [45509792010](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45509792010) |
 | ai-off-honesty | kompiuteris | sėkmingas | `d909afd7` | 2026-11-26 05:20 | [45747654933](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45747654933) |
 | brigade-formation | kompiuteris | sėkmingas | `ca03976a` | 2026-11-26 15:19 | [45826631016](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45826631016) |
@@ -49,49 +49,66 @@ Paskutinis užbaigtas produkcijos bandymas kiekvienam scenarijui ir ekranui, nep
 | experience-dispute-prepare | kompiuteris | sėkmingas | `5f87fcde` | 2026-11-28 18:05 | [46162581020](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46162581020) |
 | experience-dispute-verify | kompiuteris | sėkmingas | `1a883d70` | 2026-11-28 20:03 | [46172892805](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46172892805) |
 | fresh-activation | kompiuteris | sėkmingas | `9351c8f2` | 2026-11-25 02:31 | [45518118789](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45518118789) |
+| fresh-activation | telefonas 390 px | nepavyko | `48f2ab7b` | 2026-12-04 16:00 | [47348900311](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47348900311) |
 | invited-worker | kompiuteris | nepavyko | `2ab54154` | 2026-12-02 15:18 | [46889472482](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46889472482) |
 | invited-worker | telefonas 390 px | nepavyko | `397710f1` | 2026-11-22 10:14 | [45001807853](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45001807853) |
-| jobs-search | kompiuteris | sėkmingas | `8758a581` | 2026-11-28 08:55 | [46118634337](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46118634337) |
-| jobs-search | telefonas 390 px | sėkmingas | `9351c8f2` | 2026-11-25 02:41 | [45519709774](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45519709774) |
+| jobs-search | kompiuteris | sėkmingas | `7d13d3c2` | 2026-12-04 13:45 | [47325070824](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47325070824) |
+| jobs-search | telefonas 390 px | sėkmingas | `7d13d3c2` | 2026-12-04 14:03 | [47328160150](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47328160150) |
 | journal-confirm | kompiuteris | sėkmingas | `9351c8f2` | 2026-11-25 02:47 | [45520355524](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45520355524) |
 | journal-confirm | telefonas 390 px | sėkmingas | `9351c8f2` | 2026-11-25 02:53 | [45521176371](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45521176371) |
 | lcp-locale-probe | telefonas 390 px | sėkmingas | `f2c94d16` | 2026-12-02 18:52 | [46927878162](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46927878162) |
 | learning-practice | kompiuteris | sėkmingas | `9351c8f2` | 2026-11-25 01:37 | [45510927904](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45510927904) |
 | learning-practice | telefonas 390 px | sėkmingas | `7fe307e8` | 2026-11-28 23:01 | [46188862722](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46188862722) |
 | learning-practice | telefonas 375 px | sėkmingas | `9351c8f2` | 2026-11-25 01:57 | [45513709123](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45513709123) |
-| living-cv-screens | kompiuteris | nepavyko | `879e9e02` | 2026-12-03 06:46 | [47033624726](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47033624726) |
+| living-cv-growth | telefonas 390 px | sėkmingas | `a095cdff` | 2026-12-04 06:53 | [47269390869](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47269390869) |
+| living-cv-screens | kompiuteris | nepavyko | `7d13d3c2` | 2026-12-04 14:50 | [47334236258](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47334236258) |
+| lmc-csrf | kompiuteris | sėkmingas | `7d13d3c2` | 2026-12-04 14:09 | [47328863243](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47328863243) |
+| mail-reset | kompiuteris | nepavyko | `7d13d3c2` | 2026-12-04 14:56 | [47338129140](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47338129140) |
 | manager-chat | kompiuteris | sėkmingas | `c75970a0` | 2026-11-29 22:20 | [46305099595](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46305099595) |
 | manager-chat | telefonas 390 px | sėkmingas | `f02177a6` | 2026-12-02 13:40 | [46871436220](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46871436220) |
 | manager-chat | telefonas 375 px | sėkmingas | `f02177a6` | 2026-12-02 13:51 | [46873735241](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46873735241) |
-| marketplace | kompiuteris | sėkmingas | `9351c8f2` | 2026-11-25 05:07 | [45537444854](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45537444854) |
+| marketplace | kompiuteris | sėkmingas | `a095cdff` | 2026-12-04 01:08 | [47222142784](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47222142784) |
 | marketplace-goods-services | kompiuteris | sėkmingas | `9351c8f2` | 2026-11-25 04:21 | [45531679246](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45531679246) |
 | marketplace-goods-services | telefonas 390 px | sėkmingas | `9351c8f2` | 2026-11-25 04:29 | [45532726069](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45532726069) |
 | mcp-agents | kompiuteris | sėkmingas | `ebef2a02` | 2026-11-30 12:31 | [46399436485](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46399436485) |
 | mcp-chain | kompiuteris | sėkmingas | `9381e405` | 2026-11-30 11:09 | [46386474411](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46386474411) |
-| mobile-surfaces | telefonas 390 px | sėkmingas | `a2f146a7` | 2026-11-29 00:26 | [46195336038](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46195336038) |
+| mobile-surfaces | kompiuteris | nepavyko | `fb32d1ba` | 2026-12-04 19:19 | [47383648062](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47383648062) |
+| mobile-surfaces | telefonas 390 px | nepavyko | `de2f9a10` | 2026-12-04 19:00 | [47380735049](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47380735049) |
 | need-intake | kompiuteris | sėkmingas | `9351c8f2` | 2026-11-25 00:57 | [45505329056](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45505329056) |
 | need-intake | telefonas 390 px | sėkmingas | `9351c8f2` | 2026-11-25 01:01 | [45505865228](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45505865228) |
 | need-intake | telefonas 375 px | sėkmingas | `9351c8f2` | 2026-11-25 01:05 | [45506567771](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45506567771) |
+| notifications-inapp | kompiuteris | sėkmingas | `a095cdff` | 2026-12-04 00:45 | [47218185147](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47218185147) |
 | notifications-inapp | telefonas 390 px | sėkmingas | `d909afd7` | 2026-11-26 04:53 | [45744852320](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45744852320) |
 | orders-bookings | kompiuteris | sėkmingas | `39c6563d` | 2026-11-28 12:45 | [46135163159](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46135163159) |
 | orders-bookings | telefonas 390 px | sėkmingas | `f71dda71` | 2026-12-03 02:42 | [47002862804](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47002862804) |
+| orders-bookings | planšetė 768 px | sėkmingas | `7d13d3c2` | 2026-12-04 14:26 | [47331654817](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47331654817) |
 | org-roster | kompiuteris | sėkmingas | `9351c8f2` | 2026-11-25 03:17 | [45524151968](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45524151968) |
 | org-roster | telefonas 390 px | sėkmingas | `9351c8f2` | 2026-11-25 03:23 | [45524956787](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45524956787) |
 | profile-cv-history | kompiuteris | sėkmingas | `9351c8f2` | 2026-11-24 23:51 | [45493286279](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45493286279) |
 | profile-cv-history | telefonas 390 px | sėkmingas | `9351c8f2` | 2026-11-25 00:09 | [45495693706](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45495693706) |
 | profile-cv-history | telefonas 375 px | sėkmingas | `9351c8f2` | 2026-11-25 00:27 | [45498621415](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45498621415) |
+| profile-cv-history | planšetė 768 px | sėkmingas | `bbf49af9` | 2026-12-04 09:37 | [47278226329](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47278226329) |
 | project-context | kompiuteris | sėkmingas | `9351c8f2` | 2026-11-25 03:54 | [45528500098](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45528500098) |
-| project-execution | kompiuteris | sėkmingas | `bb753c56` | 2026-11-27 21:20 | [46053808125](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46053808125) |
+| project-execution | kompiuteris | sėkmingas | `a095cdff` | 2026-12-04 02:48 | [47229192098](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47229192098) |
+| public-market-direction | kompiuteris | sėkmingas | `7d13d3c2` | 2026-12-04 13:49 | [47325620019](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47325620019) |
 | public-org-locales | telefonas 390 px | sėkmingas | `d909afd7` | 2026-11-26 04:11 | [45740082641](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45740082641) |
+| recognition-chain | kompiuteris | sėkmingas | `a095cdff` | 2026-12-04 03:51 | [47246408192](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47246408192) |
+| register-gaps | kompiuteris | nepavyko | `b6caa829` | 2026-12-04 06:57 | [47269923751](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47269923751) |
 | register-gaps | telefonas 390 px | sėkmingas | `62903b2d` | 2026-11-18 07:05 | [44241539906](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/44241539906) |
-| role-routes | kompiuteris | sėkmingas | `f2c94d16` | 2026-12-02 18:40 | [46922652093](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46922652093) |
+| register-walk-gaps | kompiuteris | sėkmingas | `fb32d1ba` | 2026-12-04 19:06 | [47382470213](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47382470213) |
+| requirements-countries | kompiuteris | nepavyko | `a095cdff` | 2026-12-04 03:56 | [47247159800](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47247159800) |
+| role-routes | kompiuteris | sėkmingas | `a095cdff` | 2026-12-04 01:26 | [47224683453](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47224683453) |
 | role-routes | telefonas 390 px | sėkmingas | `9351c8f2` | 2026-11-25 02:24 | [45516263167](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45516263167) |
 | rota-repeat | kompiuteris | sėkmingas | `9351c8f2` | 2026-11-25 04:12 | [45530906637](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45530906637) |
 | search-support-privacy | kompiuteris | sėkmingas | `d909afd7` | 2026-11-26 04:20 | [45741064892](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45741064892) |
+| sectors-languages | telefonas 390 px | sėkmingas | `a095cdff` | 2026-12-04 03:46 | [47245501473](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47245501473) |
+| service-request-proposal | kompiuteris | sėkmingas | `a095cdff` | 2026-12-04 00:53 | [47220888912](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47220888912) |
 | service-request-proposal | kompiuteris 1440 px | sėkmingas | `32a4e78e` | 2026-11-28 14:54 | [46145748625](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46145748625) |
+| signup-form | kompiuteris | nepavyko | `4933fbcf` | 2026-12-04 17:29 | [47364931287](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47364931287) |
 | staff-review-notice | kompiuteris | sėkmingas | `d909afd7` | 2026-11-26 04:45 | [45744184535](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45744184535) |
 | timesheet-schedule | kompiuteris | sėkmingas | `bb753c56` | 2026-11-27 21:10 | [46053302501](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46053302501) |
 | timesheet-schedule | telefonas 390 px | sėkmingas | `ba27f1f3` | 2026-11-29 02:12 | [46204765495](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46204765495) |
+| utilisation-planned-actual | kompiuteris | sėkmingas | `b6caa829` | 2026-12-04 07:07 | [47270434144](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47270434144) |
 | ux-metrics | kompiuteris | sėkmingas | `f71dda71` | 2026-12-03 03:04 | [47006249024](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47006249024) |
 | ux-metrics | telefonas 390 px | nepavyko | `f2c94d16` | 2026-12-02 18:24 | [46922586504](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/46922586504) |
 | worker-identity-split | kompiuteris | sėkmingas | `d909afd7` | 2026-11-26 04:38 | [45743513557](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/45743513557) |
@@ -100,32 +117,29 @@ Paskutinis užbaigtas produkcijos bandymas kiekvienam scenarijui ir ekranui, nep
 
 ## Pokyčiai nuo ankstesnės ataskaitos
 
-Lyginama su ataskaita, sugeneruota 2026-12-03 09:42.
+Lyginama su ataskaita, sugeneruota 2026-12-04 21:42.
 
 - Veikia produkcijoje: 208 → 208.
-- Atvirų PR: 161 → 154; sujungta per laikotarpį 9.
-- Produkcijos diegimų per laikotarpį: 3 sėkmingi, 0 nepavykę.
+- Atvirų PR: 154 → 158; sujungta per laikotarpį 2.
+- Produkcijos diegimų per laikotarpį: 2 sėkmingi, 0 nepavykę.
 
 Funkcijų būsenų pokyčių registre nėra.
 
 ## B. Trumpa vadovo suvestinė
 
-**12 valandų ataskaita, 2026-12-03 21:38.** Ankstesnė ataskaita – 2026-12-03 09:42, nepraleista.
+**12 valandų ataskaita, 2026-12-05 09:38.** Ankstesnė ataskaita – 2026-12-04 21:42, nepraleista.
 
-- **Produkcija ir main:** produkcijoje `4995a52c` = `main` HEAD, sveikata gera. Quality Gates ir diegimas `4995a52c` sėkmingi. Per laikotarpį 3 sėkmingi diegimai, 0 nepavykusių. Neįdiegtų commit'ų ir įšaldymo nėra. Migracijų patikra sėkminga (`47100561743`): visi 511 failų produkcijos žurnale.
-- **Pokyčiai:** sujungti 9 PR:
-  - #3993 – užklausos siuntėjui parodoma, ką matys gavėjas;
-  - #3985, #3988, #3990 – nepavykęs duomenų nuskaitymas nebėra rodomas kaip „nieko nėra“ (projektai, išsaugoti skelbimai, neperskaitytos žinutės);
-  - #3986, #3989 – telefono programėlė: atnaujintas užsakymas rodo sutartas datas, sutrumpintas projektų sąrašas praneša apie nerodomus baigtus projektus;
-  - #3983, #3984 – projekto ir užduočių puslapiai skaito duomenis greičiau;
-  - #3994 – ankstesnė ataskaita.
+- **Produkcija ir main:** produkcijoje `49fd8676` = `main` HEAD, sveikata gera. Quality Gates ir diegimas `49fd8676` sėkmingi. Per laikotarpį 2 sėkmingi diegimai, 0 nepavykusių. Neįdiegtų commit'ų ir įšaldymo nėra. Migracijų patikra sėkminga (`47430440474`): visi 512 failų produkcijos žurnale.
+- **Pokyčiai:** sujungti 2 PR:
+  - #3814 – savininko 2026-11-24 sprendimai viešiems puslapiams: trumpesnis teiginys, registracijos mygtukas, kainų skyrių suskleidimas, pirmieji žingsniai, aukso spalvos akcentai; kainos, planai ir funkcijos nekeisti;
+  - #4013 – ankstesnė ataskaita.
 - **Užbaigta su produkcijos įrodymu:** per laikotarpį naujų produkcijos bandymų nebuvo.
 - **Nepavyko (paskutinis rezultatas, vėliau nekartota):**
-  - living-cv-screens kompiuteriu – `47033624726`;
-  - invited-worker kompiuteriu – `46889472482`;
-  - ux-metrics telefonu – `46922586504`.
+  - mobile-surfaces – kompiuteriu `47383648062`, telefonu `47380735049`;
+  - signup-form kompiuteriu `47364931287`; fresh-activation telefonu `47348900311`; mail-reset kompiuteriu `47338129140`;
+  - living-cv-screens kompiuteriu `47334236258`; invited-worker kompiuteriu `46889472482`.
 - **Nepatikrinta:**
-  - šio laikotarpio pataisos (#3983–#3993) produkcijoje;
+  - #3814 viešų puslapių pakeitimai produkcijoje;
   - partnerių kvietimų eiga produkcijoje (#3885, #3887);
   - plano bandymai naujausioje versijoje.
 - **Kiti neveikiantys dalykai:**
@@ -138,10 +152,9 @@ Funkcijų būsenų pokyčių registre nėra.
   - #3292 – nejungti;
   - #3252 – atviras.
 - **Artimiausi darbai:**
-  - ištirti living-cv-screens kompiuteriu;
-  - ištirti invited-worker kompiuteriu ir ux-metrics telefonu;
-  - plano bandymai naujausioje versijoje.
-- **#3354:** naujų komentarų nėra. Per laikotarpį Living CV pakeitimų nebuvo; living-cv-screens vis dar nepavyksta.
+  - ištirti mobile-surfaces, signup-form, fresh-activation, mail-reset;
+  - ištirti living-cv-screens, invited-worker.
+- **#3354:** naujų komentarų nėra. Per laikotarpį Living CV pakeitimų nebuvo.
 - **#3345:** naujų komentarų nėra. Naujausi telefono rezultatai nepasikeitė.
 
 ## A1. Būsenos pagal registro grupes
@@ -172,12 +185,12 @@ Pasirengimo plano bandymai, naujausias rezultatas:
 | Darbuotojas | profile-cv-history | sėkmingas `45493286279` (`9351c8f2`) | sėkmingas `45495693706` (`9351c8f2`) | sėkmingas `45498621415` (`9351c8f2`) |
 | Darbdavys | company-chain | sėkmingas `46371704120` (`2f5acb92`) | sėkmingas `45502819504` (`9351c8f2`) | sėkmingas `45503995400` (`9351c8f2`) |
 | Įmonė be paskyros | need-intake | sėkmingas `45505329056` (`9351c8f2`) | sėkmingas `45505865228` (`9351c8f2`) | sėkmingas `45506567771` (`9351c8f2`) |
-| Agentūra | agency-chain | sėkmingas `45507268730` (`9351c8f2`) | sėkmingas `45508473265` (`9351c8f2`) | sėkmingas `45509792010` (`9351c8f2`) |
+| Agentūra | agency-chain | sėkmingas `45507268730` (`9351c8f2`) | sėkmingas `47244035440` (`a095cdff`) | sėkmingas `45509792010` (`9351c8f2`) |
 | Studentas / mokymo įstaiga | learning-practice | sėkmingas `45510927904` (`9351c8f2`) | sėkmingas `46188862722` (`7fe307e8`) | sėkmingas `45513709123` (`9351c8f2`) |
 
 Nepatikrinta:
-- plano bandymai naujausioje versijoje;
-- living-cv-screens, invited-worker kompiuteriu ir ux-metrics telefonu po nesėkmių.
+- plano bandymai naujausioje versijoje `49fd8676`;
+- mobile-surfaces, signup-form, fresh-activation, mail-reset, living-cv-screens, invited-worker po nesėkmių.
 
 | Sritis | Iš viso | VEIKIA PRODUKCIJOJE | TIK KODE | TIK CI PATIKRINTA | NEPATIKRINTA | NEVEIKIA | NEĮGYVENDINTA | BLOKUOTA |
 |---|---|---|---|---|---|---|---|---|
@@ -226,7 +239,7 @@ Funkcija priskiriama grupei pagal registro stulpelį „Kam“; viena funkcija g
 **Šio laikotarpio darbai:** Living CV pakeitimų nebuvo.
 
 **Laukia:**
-- sėkmingas living-cv-screens bandymas kompiuteriu;
+- sėkmingas living-cv-screens bandymas;
 - istorinių darbuotojų priskyrimas (RED);
 - #3292 – nejungti.
 
@@ -285,9 +298,8 @@ Registro eilutės, kurios sudaro CV sistemą:
 
 | Versija | Rezultatas | Laikas | Įrašas |
 |---|---|---|---|
-| `4995a52c` | success | 2026-12-03 14:39 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47104498025) |
-| `4995a52c` | success | 2026-12-03 14:22 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47102312326) |
-| `e03e9dae` | success | 2026-12-03 10:10 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47064061764) |
+| `49fd8676` | success | 2026-12-05 00:08 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47432882824) |
+| `26760286` | success | 2026-12-04 22:11 | [run](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47416049426) |
 
 Nepavykę diegimai: nėra.
 
@@ -295,34 +307,20 @@ Nepavykę diegimai: nėra.
 
 | Bandymas | Ekranas | Versija | Rezultatas | Laikas |
 |---|---|---|---|---|
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100561636) | kompiuteris | `4995a52c` | success | 2026-12-03 16:17 |
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100546672) | kompiuteris | `6f8a7e84` | cancelled | 2026-12-03 13:55 |
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100530958) | kompiuteris | `bf01464c` | cancelled | 2026-12-03 13:55 |
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100514941) | kompiuteris | `cf19140f` | cancelled | 2026-12-03 13:55 |
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100500721) | kompiuteris | `ca24c357` | cancelled | 2026-12-03 13:55 |
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100486906) | kompiuteris | `33fc2321` | cancelled | 2026-12-03 13:55 |
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100476138) | kompiuteris | `91eed33d` | cancelled | 2026-12-03 13:55 |
-| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47100464267) | kompiuteris | `207c0741` | cancelled | 2026-12-03 13:54 |
+| [prod-qa-walk push](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47430440444) | kompiuteris | `49fd8676` | success | 2026-12-05 01:50 |
 
-### Sujungti per laikotarpį (9)
+### Sujungti per laikotarpį (2)
 
-- #3994 docs(program): 12h status report 2026-12-03 09:45
-- #3993 feat(requests): tell the initiator what the recipient will see
-- #3990 fix(communication): a failed unread read is not "nothing new"
-- #3989 fix(mobile): a capped project list says when ended projects are left out
-- #3988 fix(opportunities): saved job ads that could not be read are not "none"
-- #3986 fix(mobile): a reopened booking says which dates were agreed
-- #3985 fix(projects): a failed own-projects read is not "no projects"
-- #3984 perf(tasks): the task page's independent reads start in one wave
-- #3983 perf(projects): a manager's project page reads in two waves, not six
+- #4013 docs(program): 12h status report 2026-12-04 21:45
+- #3814 fix(public): owner decisions 11-24 — short claim, Sign up button, pricing folds, onboarding, gold accents
 
-### Atviri PR (154)
+### Atviri PR (158)
 
-Kandidatai jungti 0 (prieš jungimą tikrinama iš naujo); konfliktuoja 46; CI nepraėjo 48; laukia peržiūros 55; RED (migracijos, RLS, saugumas) 67.
+Kandidatai jungti 0 (prieš jungimą tikrinama iš naujo); konfliktuoja 58; CI nepraėjo 62; laukia peržiūros 53; RED (migracijos, RLS, saugumas) 73.
 
 PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruošti, tada kiti. Blokatorius — pirmoji iš eilės priežastis (konfliktas, CI, peržiūra).
 
-#### 1. Paskyra, registracija ir organizacijos (19)
+#### 1. Paskyra, registracija ir organizacijos (22)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
@@ -334,17 +332,20 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#2923](https://github.com/bandymuks1-stack/labourmarketai/pull/2923) | feat(mcp): curated assistant toolset for OAuth clients (10.4, RED draft, X-2) (juodraštis) | RED | success | untrusted / none | peržiūra tik nepatikimo autoriaus (botas / išorinis) |
 | [#3226](https://github.com/bandymuks1-stack/labourmarketai/pull/3226) | feat(chat): new-message e-mail on by default, with opt-out (juodraštis) | RED | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3292](https://github.com/bandymuks1-stack/labourmarketai/pull/3292) | feat(invitations): decline an invitation from your own list (RED draft, not applied) (juodraštis) | RED | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
-| [#3296](https://github.com/bandymuks1-stack/labourmarketai/pull/3296) | perf(auth): the login form is in the server HTML [needs-human-gate] (juodraštis) | RED | success | none / none | laukia peržiūros |
+| [#3296](https://github.com/bandymuks1-stack/labourmarketai/pull/3296) | perf(auth): the login form is in the server HTML [needs-human-gate] (juodraštis) | RED | success | untrusted / none | peržiūra tik nepatikimo autoriaus (botas / išorinis) |
 | [#3320](https://github.com/bandymuks1-stack/labourmarketai/pull/3320) | RED draft: company registration e-mails, request alerts and delivery control (Lane N) (juodraštis) | RED | success | none / no-block | konfliktas su main (reikia atnaujinti šaką) |
 | [#3626](https://github.com/bandymuks1-stack/labourmarketai/pull/3626) | fix(privacy): respectful address in the consent strings and the sign-up legal notice (lt jūs, nl u, pl Państwo) (juodraštis) | RED | success | stale / unclear | R peržiūra ne dabartinei versijai (reikia naujos) |
 | [#3935](https://github.com/bandymuks1-stack/labourmarketai/pull/3935) | perf(auth): one client and one user check per request, also in server actions [needs-human-gate] (juodraštis) | RED | failure | none / none | CI nepraėjo: CodeQL, core-journeys, signup-isolated (shard 1/2), signup-isolated (shard 2/2), quality |
-| [#3958](https://github.com/bandymuks1-stack/labourmarketai/pull/3958) | perf(db): the employer review queue checks authority on candidates only [needs-human-gate] (juodraštis) | RED | failure | none / none | CI nepraėjo: quality |
+| [#3958](https://github.com/bandymuks1-stack/labourmarketai/pull/3958) | perf(db): the employer review queue checks authority on candidates only [needs-human-gate] (juodraštis) | RED | failure | none / none | konfliktas su main (reikia atnaujinti šaką) |
+| [#4001](https://github.com/bandymuks1-stack/labourmarketai/pull/4001) | fix(telemetry): record signup_completed once per account on the server (juodraštis) | RED | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2), signup-isolated (shard 1/2), migration-safety |
+| [#4003](https://github.com/bandymuks1-stack/labourmarketai/pull/4003) | fix(invitations): keep a referral for people who registered in time (juodraštis) | RED | pending | none / none | CI nebaigtas: signup-isolated (shard 2/2), signup-isolated (shard 1/2) |
+| [#4007](https://github.com/bandymuks1-stack/labourmarketai/pull/4007) | fix(auth): token_hash callback (recovery, rt flow) + signup mailbox proof [RED] (juodraštis) | RED | failure | none / none | CI nepraėjo: quality, migration-safety |
+| [#4015](https://github.com/bandymuks1-stack/labourmarketai/pull/4015) | docs(legal): storage notice names the sign-up markers of #4001 (juodraštis) | RED | success | none / none | laukia peržiūros |
 | [#1835](https://github.com/bandymuks1-stack/labourmarketai/pull/1835) | test(global-access): production walk + local spec for LT SE DE IE VN US SA GE PH — draft keeps the picked country, onboarding offers every ISO country | GREEN | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#2924](https://github.com/bandymuks1-stack/labourmarketai/pull/2924) | fix(oauth): consent screen names each permission in plain words + revoke path (juodraštis) | GREEN | failure | untrusted / none | CI nepraėjo: quality |
 | [#3289](https://github.com/bandymuks1-stack/labourmarketai/pull/3289) | feat(teams): team structure views on the shared StructureTree; name search when inviting (Lane H, PR 3) | GREEN | failure | stale / none | CI nepraėjo: core-journeys, signup-isolated (shard 1/2) |
-| [#3916](https://github.com/bandymuks1-stack/labourmarketai/pull/3916) | docs(register): COM-7, E-5 and 4.30 notes match the code | GREEN | success | none / none | laukia peržiūros |
-| [#3931](https://github.com/bandymuks1-stack/labourmarketai/pull/3931) | perf(invitations): one invitation-inbox read per render | GREEN | success | none / none | laukia peržiūros |
-| [#3995](https://github.com/bandymuks1-stack/labourmarketai/pull/3995) | docs(program): record the 2026-12-03 merges in the register | GREEN | success | none / none | laukia peržiūros |
+| [#4009](https://github.com/bandymuks1-stack/labourmarketai/pull/4009) | fix(e2e): team-invite polls read the link without waiting (CR-0a flake) | GREEN | success | none / none | laukia peržiūros |
+| [#4012](https://github.com/bandymuks1-stack/labourmarketai/pull/4012) | docs(program): record 2026-12-04 production results in the registers | GREEN | success | none / none | laukia peržiūros |
 
 #### 2. Darbuotojo profilis, darbo žurnalas ir gyvas CV (25)
 
@@ -356,14 +357,13 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3311](https://github.com/bandymuks1-stack/labourmarketai/pull/3311) | RED draft: a former worker can claim the history an organization holds (Lane H) (juodraštis) | RED | success | none / none | laukia peržiūros |
 | [#3324](https://github.com/bandymuks1-stack/labourmarketai/pull/3324) | feat(db): a moderator who is a party to an experience is refused in the database (2.24) [RED] (juodraštis) | RED | success | stale / no-block | konfliktas su main (reikia atnaujinti šaką) |
 | [#3464](https://github.com/bandymuks1-stack/labourmarketai/pull/3464) | feat(organization-cv): public company CV via one k>=5 database function (RED) (juodraštis) | RED | failure | stale / stale | konfliktas su main (reikia atnaujinti šaką) |
-| [#3991](https://github.com/bandymuks1-stack/labourmarketai/pull/3991) | feat(communication): request initiator's professional view read [RED] (juodraštis) | RED | success | none / none | laukia peržiūros |
-| [#3254](https://github.com/bandymuks1-stack/labourmarketai/pull/3254) | feat(chat): work history, plan and search reads for assistants | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
+| [#3991](https://github.com/bandymuks1-stack/labourmarketai/pull/3991) | feat(communication): request initiator's professional view read [RED] (juodraštis) | RED | failure | none / none | konfliktas su main (reikia atnaujinti šaką) |
+| [#3254](https://github.com/bandymuks1-stack/labourmarketai/pull/3254) | feat(chat): work history, plan and search reads for assistants | GREEN | success | untrusted / none | peržiūra tik nepatikimo autoriaus (botas / išorinis) |
 | [#3654](https://github.com/bandymuks1-stack/labourmarketai/pull/3654) | ci(signup-isolated): fit the job budget; P-15 evidence and profile loops at 375 (juodraštis) | GREEN | failure | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3825](https://github.com/bandymuks1-stack/labourmarketai/pull/3825) | fix(cv): keep graph labels short and distinguish contexts (juodraštis) | GREEN | success | untrusted / none | peržiūra tik nepatikimo autoriaus (botas / išorinis) |
-| [#3905](https://github.com/bandymuks1-stack/labourmarketai/pull/3905) | fix(workforce): an unread worker source is unknown, never a miss (CAL-4) | GREEN | success | none / none | laukia peržiūros |
-| [#3914](https://github.com/bandymuks1-stack/labourmarketai/pull/3914) | feat(journal): download your own hours as an Excel workbook (2.34) | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
-| [#3927](https://github.com/bandymuks1-stack/labourmarketai/pull/3927) | perf(profile): log which of the worker profile's 20 reads holds the page | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
-| [#3936](https://github.com/bandymuks1-stack/labourmarketai/pull/3936) | refactor(journal): the hours CSV uses the one shared export cell rule | GREEN | success | none / none | laukia peržiūros |
+| [#3905](https://github.com/bandymuks1-stack/labourmarketai/pull/3905) | fix(workforce): an unread worker source is unknown, never a miss (CAL-4) | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2) |
+| [#3914](https://github.com/bandymuks1-stack/labourmarketai/pull/3914) | feat(journal): download your own hours as an Excel workbook (2.34) | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 1/2) |
+| [#3927](https://github.com/bandymuks1-stack/labourmarketai/pull/3927) | perf(profile): log which of the worker profile's 20 reads holds the page | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2), signup-isolated (shard 1/2), quality, e2e-smoke |
 | [#3940](https://github.com/bandymuks1-stack/labourmarketai/pull/3940) | perf(journal): the person's one professional history is read once per render | GREEN | success | none / none | laukia peržiūros |
 | [#3944](https://github.com/bandymuks1-stack/labourmarketai/pull/3944) | perf(journal): stream the jobs context block behind its own boundary | GREEN | success | none / none | laukia peržiūros |
 | [#3946](https://github.com/bandymuks1-stack/labourmarketai/pull/3946) | perf(journal): start each read when its own input lands | GREEN | success | none / none | laukia peržiūros |
@@ -375,6 +375,7 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3975](https://github.com/bandymuks1-stack/labourmarketai/pull/3975) | fix(player-card): an unread evidence count is unknown, never 0 or complete | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2) |
 | [#3976](https://github.com/bandymuks1-stack/labourmarketai/pull/3976) | fix(reports): log a thrown worker evidence read server-side, kind only | GREEN | success | none / none | laukia peržiūros |
 | [#3992](https://github.com/bandymuks1-stack/labourmarketai/pull/3992) | feat(communication): open the request initiator's profile from the thread | GREEN | failure | none / none | CI nepraėjo: quality |
+| [#4010](https://github.com/bandymuks1-stack/labourmarketai/pull/4010) | fix(prod-qa): Living CV ciphertext artifact no longer clashes with result | GREEN | success | none / none | laukia peržiūros |
 
 #### 3. Įmonės darbai ir projektai (13)
 
@@ -383,18 +384,18 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#2418](https://github.com/bandymuks1-stack/labourmarketai/pull/2418) | perf(spine): team-offer badge counts in one read [RED, not applied] (juodraštis) | RED | failure | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3230](https://github.com/bandymuks1-stack/labourmarketai/pull/3230) | feat(ops): operator alerts for waiting company applications (RED draft) (juodraštis) | RED | failure | untrusted / unclear | konfliktas su main (reikia atnaujinti šaką) |
 | [#3295](https://github.com/bandymuks1-stack/labourmarketai/pull/3295) | RED draft: a team's company, a role in a team (team-lead label), a role on a project (Lane H design note) (juodraštis) | RED | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
-| [#3912](https://github.com/bandymuks1-stack/labourmarketai/pull/3912) | feat(db): team-lead label and a person's role on a project (RED, not applied; owner #12) (juodraštis) | RED | success | none / none | laukia peržiūros |
+| [#3912](https://github.com/bandymuks1-stack/labourmarketai/pull/3912) | feat(db): team-lead label and a person's role on a project (RED, not applied; owner #12) (juodraštis) | RED | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3980](https://github.com/bandymuks1-stack/labourmarketai/pull/3980) | feat(db): booking propose v3 refuses a worker who withdrew [RED] (juodraštis) | RED | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 1/2), signup-isolated (shard 2/2) |
 | [#3907](https://github.com/bandymuks1-stack/labourmarketai/pull/3907) | feat(timesheets): download a timesheet as an Excel workbook (GOV-7) | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2) |
-| [#3909](https://github.com/bandymuks1-stack/labourmarketai/pull/3909) | feat(bookings): a booking clash offers the calendar and decline beside the override | GREEN | success | none / none | laukia peržiūros |
-| [#3925](https://github.com/bandymuks1-stack/labourmarketai/pull/3925) | feat(seo): the public business page describes its organization (ORG-9) | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
+| [#3925](https://github.com/bandymuks1-stack/labourmarketai/pull/3925) | feat(seo): the public business page describes its organization (ORG-9) | GREEN | success | none / none | laukia peržiūros |
 | [#3938](https://github.com/bandymuks1-stack/labourmarketai/pull/3938) | perf(people): the team's recorded work streams after the roster | GREEN | success | none / none | laukia peržiūros |
 | [#3948](https://github.com/bandymuks1-stack/labourmarketai/pull/3948) | perf(settings): the org context starts alongside the company read | GREEN | success | none / none | laukia peržiūros |
 | [#3952](https://github.com/bandymuks1-stack/labourmarketai/pull/3952) | perf(bookings): the responses badge reads only the caller's own proposals | GREEN | success | none / none | laukia peržiūros |
 | [#3963](https://github.com/bandymuks1-stack/labourmarketai/pull/3963) | fix(chat): a team-offer read that did not answer is not "nobody offered" | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2) |
-| [#3979](https://github.com/bandymuks1-stack/labourmarketai/pull/3979) | fix(scouting): contact and booking re-check the worker's raised hand | GREEN | success | none / none | laukia peržiūros |
+| [#3979](https://github.com/bandymuks1-stack/labourmarketai/pull/3979) | fix(scouting): contact and booking re-check the worker's raised hand | GREEN | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
+| [#4014](https://github.com/bandymuks1-stack/labourmarketai/pull/4014) | fix(workspace): links keep the workspace they were made in | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2), signup-isolated (shard 1/2) |
 
-#### 4. Poreikiai, darbo skelbimai ir atranka (26)
+#### 4. Poreikiai, darbo skelbimai ir atranka (28)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
@@ -402,7 +403,7 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#2235](https://github.com/bandymuks1-stack/labourmarketai/pull/2235) | feat(db): RED draft — service_role-only expiry sweeps (needs-human-gate, NOT applied) (juodraštis) | RED | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#2693](https://github.com/bandymuks1-stack/labourmarketai/pull/2693) | feat(db): vacancy retention reads protected ids; pin sentinel search_path [RED] (juodraštis) | RED | failure | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#2993](https://github.com/bandymuks1-stack/labourmarketai/pull/2993) | feat(jobs): country + city for signed-out visitors [RED, not applied] (juodraštis) | RED | failure | none / unclear | konfliktas su main (reikia atnaujinti šaką) |
-| [#2996](https://github.com/bandymuks1-stack/labourmarketai/pull/2996) | feat(seo): keyset sitemap paging [RED, not applied] (juodraštis) | RED | failure | none / none | konfliktas su main (reikia atnaujinti šaką) |
+| [#2996](https://github.com/bandymuks1-stack/labourmarketai/pull/2996) | feat(seo): keyset sitemap paging [RED, not applied] (juodraštis) | RED | failure | untrusted / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3021](https://github.com/bandymuks1-stack/labourmarketai/pull/3021) | chore(db): drop the exact-duplicate vacancy board index [RED, not applied] (juodraštis) | RED | failure | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3173](https://github.com/bandymuks1-stack/labourmarketai/pull/3173) | feat(jobs): country filter on the one public search [needs-human-gate] (juodraštis) | RED | failure | none / unclear | CI nepraėjo: quality |
 | [#3208](https://github.com/bandymuks1-stack/labourmarketai/pull/3208) | fix(company-need): an answer the company did not give is stored as unknown (RED) (juodraštis) | RED | failure | none / none | CI nepraėjo: quality |
@@ -412,11 +413,13 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3353](https://github.com/bandymuks1-stack/labourmarketai/pull/3353) | RED draft: an agency's placement term, accepted at the hire decision; opt-in to a suggested agency (Lane H) (juodraštis) | RED | success | none / stale | konfliktas su main (reikia atnaujinti šaką) |
 | [#3651](https://github.com/bandymuks1-stack/labourmarketai/pull/3651) | feat(offers): agencies propose named candidates on open needs, anonymised (juodraštis) | RED | failure | stale / stale | konfliktas su main (reikia atnaujinti šaką) |
 | [#3657](https://github.com/bandymuks1-stack/labourmarketai/pull/3657) | feat(privacy): providers see only order pseudonyms, never a need id [needs-human-gate] (juodraštis) | RED | failure | stale / blocks | CI nepraėjo: migration-safety |
-| [#3906](https://github.com/bandymuks1-stack/labourmarketai/pull/3906) | perf(db): agency offer progress checks ownership once per offer [needs-human-gate] (juodraštis) | RED | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
-| [#3956](https://github.com/bandymuks1-stack/labourmarketai/pull/3956) | perf(rls): workers_select reads the caller's own row first [needs-human-gate] (juodraštis) | RED | success | none / none | laukia peržiūros |
-| [#3959](https://github.com/bandymuks1-stack/labourmarketai/pull/3959) | perf(db): one batch read of a company's received team offers [needs-human-gate] (juodraštis) | RED | failure | none / none | CI nepraėjo: quality |
+| [#3906](https://github.com/bandymuks1-stack/labourmarketai/pull/3906) | perf(db): agency offer progress checks ownership once per offer [needs-human-gate] (juodraštis) | RED | missing | none / none | konfliktas su main (reikia atnaujinti šaką) |
+| [#3956](https://github.com/bandymuks1-stack/labourmarketai/pull/3956) | perf(rls): workers_select reads the caller's own row first [needs-human-gate] (juodraštis) | RED | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
+| [#3959](https://github.com/bandymuks1-stack/labourmarketai/pull/3959) | perf(db): one batch read of a company's received team offers [needs-human-gate] (juodraštis) | RED | failure | none / none | konfliktas su main (reikia atnaujinti šaką) |
+| [#4017](https://github.com/bandymuks1-stack/labourmarketai/pull/4017) | fix(db): a removed manager loses the governance membership too [RED, needs-human-gate] (juodraštis) | RED | failure | none / none | CI nepraėjo: migration-safety |
+| [#4018](https://github.com/bandymuks1-stack/labourmarketai/pull/4018) | chore(ci): owner-gated architecture protection — CODEOWNERS, protected paths, no self-granted waivers (§1.14 P11) [needs-human-gate] (juodraštis) | RED | failure | none / none | CI nepraėjo: CodeQL |
 | [#3222](https://github.com/bandymuks1-stack/labourmarketai/pull/3222) | feat(mcp): job-list widget for the ChatGPT door (Apps SDK) (juodraštis) | GREEN | success | blocks / none | konfliktas su main (reikia atnaujinti šaką) |
-| [#3924](https://github.com/bandymuks1-stack/labourmarketai/pull/3924) | perf(jobs): share the anonymous job preview across requests for 5 minutes | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
+| [#3924](https://github.com/bandymuks1-stack/labourmarketai/pull/3924) | perf(jobs): share the anonymous job preview across requests for 5 minutes | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 1/2) |
 | [#3941](https://github.com/bandymuks1-stack/labourmarketai/pull/3941) | perf(market-map): one open-demand read per render | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 1/2) |
 | [#3951](https://github.com/bandymuks1-stack/labourmarketai/pull/3951) | perf(needs): the org context and the page's own reads overlap | GREEN | success | none / none | laukia peržiūros |
 | [#3957](https://github.com/bandymuks1-stack/labourmarketai/pull/3957) | perf(candidates): the drafts and the held roles in one round trip | GREEN | success | none / none | laukia peržiūros |
@@ -429,7 +432,7 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
-| [#2440](https://github.com/bandymuks1-stack/labourmarketai/pull/2440) | fix(db): null-safe owner check in append_assistant_message [RED, NOT applied] (juodraštis) | RED | failure | none / none | CI nepraėjo: orphans |
+| [#2440](https://github.com/bandymuks1-stack/labourmarketai/pull/2440) | fix(db): null-safe owner check in append_assistant_message [RED, NOT applied] (juodraštis) | RED | failure | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3977](https://github.com/bandymuks1-stack/labourmarketai/pull/3977) | fix(scouting): unknown states reach the chat and MCP; no contact while unknown | GREEN | success | none / none | laukia peržiūros |
 
 #### 6. Prekyvietė (5)
@@ -442,7 +445,7 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3911](https://github.com/bandymuks1-stack/labourmarketai/pull/3911) | perf(network,services): independent reads run in one round trip | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2), signup-isolated (shard 1/2) |
 | [#3953](https://github.com/bandymuks1-stack/labourmarketai/pull/3953) | perf(market-map): run the map's reads beside the owner reads | GREEN | success | none / none | laukia peržiūros |
 
-#### 7. Planai ir mokėjimai (22)
+#### 7. Planai ir mokėjimai (19)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
@@ -457,19 +460,16 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3047](https://github.com/bandymuks1-stack/labourmarketai/pull/3047) | fix(billing): checkout route refuses a recurring order during the pilot pass [RED] (juodraštis) | RED | success | none / none | laukia peržiūros |
 | [#3252](https://github.com/bandymuks1-stack/labourmarketai/pull/3252) | fix(billing): paused grants no grace; prove the test-mode lifecycle (juodraštis) | RED | success | untrusted / no-block | peržiūra tik nepatikimo autoriaus (botas / išorinis) |
 | [#3305](https://github.com/bandymuks1-stack/labourmarketai/pull/3305) | test(billing): pin the FREE-limit transition rules (juodraštis) | RED | success | none / none | laukia peržiūros |
-| [#3604](https://github.com/bandymuks1-stack/labourmarketai/pull/3604) | perf(rls): let 18 worker-lookup policies use the workers index [needs-human-gate] (juodraštis) | RED | missing | stale / stale | trūksta privalomų patikrų: quality, migration-safety |
+| [#3604](https://github.com/bandymuks1-stack/labourmarketai/pull/3604) | perf(rls): let 18 worker-lookup policies use the workers index [needs-human-gate] (juodraštis) | RED | failure | stale / stale | konfliktas su main (reikia atnaujinti šaką) |
 | [#3614](https://github.com/bandymuks1-stack/labourmarketai/pull/3614) | fix(pricing): the paid card names only what the paid plan adds (juodraštis) | RED | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3893](https://github.com/bandymuks1-stack/labourmarketai/pull/3893) | feat(db): intake admits 'uk' for Ukrainian activation [RED, not applied] (juodraštis) | RED | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
-| [#3939](https://github.com/bandymuks1-stack/labourmarketai/pull/3939) | perf(db): the roster's photos in one call over the one photo rule [needs-human-gate] (juodraštis) | RED | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 1/2), migration-safety |
-| [#3814](https://github.com/bandymuks1-stack/labourmarketai/pull/3814) | fix(public): owner decisions 11-24 — short claim, Sign up button, pricing folds, onboarding, gold accents | GREEN | missing | stale / none | trūksta privalomų patikrų: quality, migration-safety |
-| [#3884](https://github.com/bandymuks1-stack/labourmarketai/pull/3884) | chore(ci): Bump actions/checkout from 4 to 7 | GREEN | success | none / none | laukia peržiūros |
+| [#3939](https://github.com/bandymuks1-stack/labourmarketai/pull/3939) | perf(db): the roster's photos in one call over the one photo rule [needs-human-gate] (juodraštis) | RED | failure | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3910](https://github.com/bandymuks1-stack/labourmarketai/pull/3910) | feat(agency): warn when an offered worker is already held on the need's days (CAL-7) | GREEN | failure | none / none | CI nepraėjo: quality |
-| [#3918](https://github.com/bandymuks1-stack/labourmarketai/pull/3918) | feat(i18n): Danish legal texts, pending legal review (da not activated) | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
-| [#3922](https://github.com/bandymuks1-stack/labourmarketai/pull/3922) | feat(plans): a plan limit links to the plan (7.2, 7.13) | GREEN | success | none / none | laukia peržiūros |
-| [#3923](https://github.com/bandymuks1-stack/labourmarketai/pull/3923) | fix(push): signing out releases this device's push subscription | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
+| [#3918](https://github.com/bandymuks1-stack/labourmarketai/pull/3918) | feat(i18n): Danish legal texts, pending legal review (da not activated) | GREEN | success | none / none | laukia peržiūros |
+| [#3923](https://github.com/bandymuks1-stack/labourmarketai/pull/3923) | fix(push): signing out releases this device's push subscription | GREEN | success | none / none | laukia peržiūros |
 | [#3937](https://github.com/bandymuks1-stack/labourmarketai/pull/3937) | perf(planning): one roster-commitments read per render | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 1/2) |
 
-#### 8. Kalbos ir rinkos (10)
+#### 8. Kalbos ir rinkos (11)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
@@ -479,34 +479,35 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3904](https://github.com/bandymuks1-stack/labourmarketai/pull/3904) | feat(db): worker spoken languages ISO 639-1 + save_worker_card partial stamp (RED) (juodraštis) | RED | failure | none / none | CI nepraėjo: quality |
 | [#3913](https://github.com/bandymuks1-stack/labourmarketai/pull/3913) | fix(mobile): a clashed offer accept is named and never re-sent; decline offered | GREEN | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3915](https://github.com/bandymuks1-stack/labourmarketai/pull/3915) | fix(i18n): ICU arguments kept in uk/lv/et/no; English left in da translated | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2) |
-| [#3917](https://github.com/bandymuks1-stack/labourmarketai/pull/3917) | perf(nav): phone card-rail groups navigate in the app, not by page reload | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
-| [#3926](https://github.com/bandymuks1-stack/labourmarketai/pull/3926) | feat(mobile): My calendar on the phone, from calendar.agenda.get | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
-| [#3930](https://github.com/bandymuks1-stack/labourmarketai/pull/3930) | test(prod-qa): walk steps that prove 3.35, 3.39, 3.43 and the phone calendar (juodraštis) | GREEN | success | none / none | laukia peržiūros |
+| [#3917](https://github.com/bandymuks1-stack/labourmarketai/pull/3917) | perf(nav): phone card-rail groups navigate in the app, not by page reload | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2) |
+| [#3926](https://github.com/bandymuks1-stack/labourmarketai/pull/3926) | feat(mobile): My calendar on the phone, from calendar.agenda.get | GREEN | success | none / none | laukia peržiūros |
+| [#3930](https://github.com/bandymuks1-stack/labourmarketai/pull/3930) | test(prod-qa): walk steps that prove 3.35, 3.39, 3.43 and the phone calendar (juodraštis) | GREEN | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3968](https://github.com/bandymuks1-stack/labourmarketai/pull/3968) | fix(mobile): agency offers say "could not be read", never "nobody offered" | GREEN | success | none / none | laukia peržiūros |
+| [#4011](https://github.com/bandymuks1-stack/labourmarketai/pull/4011) | test(prod-qa): M-6 taps the goal Close once hydrated, checks the commit | GREEN | success | none / none | laukia peržiūros |
 
 #### 9. Administravimas, privatumas ir saugumas (1)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
-| [#2747](https://github.com/bandymuks1-stack/labourmarketai/pull/2747) | feat(privacy): free workers discoverable by default — one ledger, notice first, one-tap objection [RED] (juodraštis) | RED | success | none / none | laukia peržiūros |
+| [#2747](https://github.com/bandymuks1-stack/labourmarketai/pull/2747) | feat(privacy): free workers discoverable by default — one ledger, notice first, one-tap objection [RED] (juodraštis) | RED | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
 
-#### 10. Pagalbininkai ir dirbtinis intelektas (1)
+#### 10. Pagalbininkai ir dirbtinis intelektas (2)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
 | [#3920](https://github.com/bandymuks1-stack/labourmarketai/pull/3920) | test(prod-qa): ux-metrics click run names where the header and AI steps stopped | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2) |
+| [#4004](https://github.com/bandymuks1-stack/labourmarketai/pull/4004) | fix(ai): grant Cloudflare the country requirements reading only | GREEN | success | none / none | laukia peržiūros |
 
-#### 11. Mokymasis (5)
+#### 11. Mokymasis (4)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
 | [#3307](https://github.com/bandymuks1-stack/labourmarketai/pull/3307) | feat(marketing): audience pages for education and service providers (juodraštis) | GREEN | success | none / none | konfliktas su main (reikia atnaujinti šaką) |
 | [#3347](https://github.com/bandymuks1-stack/labourmarketai/pull/3347) | docs(education): design for the public programme catalogue and institution↔employer cooperation (Lane L) (juodraštis) | GREEN | success | none / stale | laukia peržiūros |
-| [#3919](https://github.com/bandymuks1-stack/labourmarketai/pull/3919) | test(prod-qa): walk steps for 3.35 alternatives and 11.9 learning review | GREEN | pending | none / none | CI nebaigtas: core-journeys |
-| [#3928](https://github.com/bandymuks1-stack/labourmarketai/pull/3928) | feat(education): the institution's brief names waiting join requests (11.2) | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
+| [#3928](https://github.com/bandymuks1-stack/labourmarketai/pull/3928) | feat(education): the institution's brief names waiting join requests (11.2) | GREEN | success | none / none | laukia peržiūros |
 | [#3929](https://github.com/bandymuks1-stack/labourmarketai/pull/3929) | test(prod-qa): cohort-join-request reads the institution's brief line (11.2) | GREEN | success | none / none | laukia peržiūros |
 
-#### 13. Infrastruktūra ir veikimas (25)
+#### 13. Infrastruktūra ir veikimas (26)
 
 | PR | Pavadinimas | Klasė | CI | R / R2 | Blokatorius |
 |---|---|---|---|---|---|
@@ -515,14 +516,12 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#1620](https://github.com/bandymuks1-stack/labourmarketai/pull/1620) | chore(ci): bump actions/upload-artifact from 4 to 7 | GREEN | failure | stale / none | CI nepraėjo: crawl (nl), crawl (sv), crawl (en), crawl (ru), crawl (pl), lighthouse (en), crawl (de), crawl (lt), lighthouse (lt) |
 | [#2198](https://github.com/bandymuks1-stack/labourmarketai/pull/2198) | feat(voice): transcription production deploy bundle + runbook (COM-6) | GREEN | success | none / none | laukia peržiūros |
 | [#3270](https://github.com/bandymuks1-stack/labourmarketai/pull/3270) | feat(nav): signed-in home on the shared goal navigator (Lane A2 on Lane A's components) (juodraštis) | GREEN | success | blocks / none | R peržiūra: blokuoja |
-| [#3801](https://github.com/bandymuks1-stack/labourmarketai/pull/3801) | ci: heavy non-required checks wait for a PR to be ready | GREEN | missing | stale / none | trūksta privalomų patikrų: quality, migration-safety |
-| [#3883](https://github.com/bandymuks1-stack/labourmarketai/pull/3883) | chore(ci): Bump github/codeql-action/init from 4.37.9 to 4.39.5 | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
+| [#3801](https://github.com/bandymuks1-stack/labourmarketai/pull/3801) | ci: heavy non-required checks wait for a PR to be ready | GREEN | success | stale / none | R peržiūra ne dabartinei versijai (reikia naujos) |
+| [#3883](https://github.com/bandymuks1-stack/labourmarketai/pull/3883) | chore(ci): Bump github/codeql-action/init from 4.37.9 to 4.39.5 | GREEN | success | none / none | laukia peržiūros |
 | [#3903](https://github.com/bandymuks1-stack/labourmarketai/pull/3903) | fix(referral): owner decisions 2026-12-02 for the partner review | GREEN | missing | none / none | konfliktas su main (reikia atnaujinti šaką) |
-| [#3908](https://github.com/bandymuks1-stack/labourmarketai/pull/3908) | perf(nav): dashboard menu entries are client navigations, not page reloads | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
-| [#3921](https://github.com/bandymuks1-stack/labourmarketai/pull/3921) | test(ux-metrics): name every source of the largest layout shift | GREEN | missing | none / none | trūksta privalomų patikrų: quality, migration-safety |
+| [#3908](https://github.com/bandymuks1-stack/labourmarketai/pull/3908) | perf(nav): dashboard menu entries are client navigations, not page reloads | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 2/2) |
+| [#3921](https://github.com/bandymuks1-stack/labourmarketai/pull/3921) | test(ux-metrics): name every source of the largest layout shift | GREEN | success | none / none | laukia peržiūros |
 | [#3932](https://github.com/bandymuks1-stack/labourmarketai/pull/3932) | perf(worker): three subset reads use the request-cached own worker row | GREEN | success | none / none | laukia peržiūros |
-| [#3933](https://github.com/bandymuks1-stack/labourmarketai/pull/3933) | perf(home): the home's links are never prefetched | GREEN | success | none / none | laukia peržiūros |
-| [#3934](https://github.com/bandymuks1-stack/labourmarketai/pull/3934) | fix(documents): a renewed document is reminded again before its new end | GREEN | success | none / none | laukia peržiūros |
 | [#3945](https://github.com/bandymuks1-stack/labourmarketai/pull/3945) | perf(home): reserve the employer-visibility line at its measured height | GREEN | failure | none / none | CI nepraėjo: quality |
 | [#3947](https://github.com/bandymuks1-stack/labourmarketai/pull/3947) | perf(partners): independent read chains run together | GREEN | success | none / none | laukia peržiūros |
 | [#3950](https://github.com/bandymuks1-stack/labourmarketai/pull/3950) | perf(thermometer): read the profession and assignment together | GREEN | success | none / none | laukia peržiūros |
@@ -535,6 +534,9 @@ PR sugrupuoti pagal funkcinę sritį; srities viduje pirmiausia RED, tada paruo�
 | [#3966](https://github.com/bandymuks1-stack/labourmarketai/pull/3966) | perf(documents): inventory-only readers skip the work-proof counts | GREEN | success | none / none | laukia peržiūros |
 | [#3971](https://github.com/bandymuks1-stack/labourmarketai/pull/3971) | fix(ops): a failed readiness read is "not known", never 0 or "not ready" | GREEN | success | none / none | laukia peržiūros |
 | [#3978](https://github.com/bandymuks1-stack/labourmarketai/pull/3978) | fix(player-card): provenance, charts, prompt count and latest date honest | GREEN | success | none / none | laukia peržiūros |
+| [#4002](https://github.com/bandymuks1-stack/labourmarketai/pull/4002) | test(prod-qa): the waitlist walk expects no list-membership oracle | GREEN | success | none / none | laukia peržiūros |
+| [#4006](https://github.com/bandymuks1-stack/labourmarketai/pull/4006) | fix(deploy): a cut-off public smoke is NOT RUN, not a regression (juodraštis) | GREEN | failure | none / none | CI nepraėjo: core-journeys, signup-isolated (shard 1/2), signup-isolated (shard 2/2) |
+| [#4016](https://github.com/bandymuks1-stack/labourmarketai/pull/4016) | docs(architecture): foundational principles P1–P11, one hierarchy, merge by owner approval | GREEN | success | none / none | laukia peržiūros |
 
 ## A5. Realus produkto veikimas pagal sritis
 
@@ -616,7 +618,7 @@ Papildomos patikros, matuotos ne funkcijų eilutėse (paskutinis matavimas regis
 | 4.9 | Išsaugotos paieškos ir pranešimai | VEIKIA PRODUKCIJOJE (dalinai) | not walked in production | A / C (paieška, atranka) | Pašalinti likusį trūkumą |
 | 4.18 | Duomenų atskleidimas darbdaviui | BLOKUOTA | Nėra produkcijos įrodymo | A / C (paieška, atranka) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 4.22 | Trys nemokami profilių peržiūrėjimai | NEĮGYVENDINTA | owner approval + figures | A / C (paieška, atranka) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
-| 4.30 | Kandidatas, sprendimas, poreikio uždarymas | TIK KODE | agency commissions (RED #3353, not merged) and agency-to-agency are not built/proven, so the whole row stays unverified | A / C (paieška, atranka) | GREEN executor: decision and history UI. Coordinator: walk |
+| 4.30 | Kandidatas, sprendimas, poreikio uždarymas | TIK KODE | agency commissions (RED #3353, not merged) and agency-to-agency are not built/proven, so the whole row stays unverified | A / C (paieška, atranka) | Decision and history UI exists (#3446); walked on the agency-supplied path only (agency-chain A-8, run 44241546296). Open: the direct-employer path (not walked), agency commissions (owner, RED #3353) and agency-to-agency (not built) |
 | 5.4 | Žinutės ir gijos | VEIKIA PRODUKCIJOJE (dalinai) | adding / removing people in a thread (owner approval 2026-11-30): #3878 merged 2026-11-30, migration in the production ledger (migration-parity 46487840339, 506/506); db-proof chat-participant-revocation 69/69 on PG16; add/remove proven on desktop by chat-revocation 46709549655 (2026-12-01, on 307f68b6); phone not yet walked; security item OI-137 CLOSED 2026-12-02; fix verified in production: #3897 (`aaa519f1`), walk 46851188581, 15/15 without the KNOWN LIMIT annotation (the earlier walk 46709549655 on `307f68b6`, with #3891, had passed 15/15 with a KNOWN LIMIT). The app door and the database refuse a removed participant at once, the remaining participant keeps access, and files are kept. Detail in the private record | E (pranešimai) | Pašalinti likusį trūkumą |
 | 5.5 | Žinučių vertimas | BLOKUOTA | AI provider keys (owner) — honest off-state proven, the AI function itself not | E (pranešimai) | Owner: the decision in the Reason column. Then the coordinator applies or walks |
 | 5.7 | Pranešimai el. paštu | VEIKIA PRODUKCIJOJE (dalinai) | not walked in production | E (pranešimai) | Pašalinti likusį trūkumą |
@@ -713,7 +715,7 @@ Papildomos patikros, matuotos ne funkcijų eilutėse (paskutinis matavimas regis
 ### Naujai aptiktos ar patvirtintos funkcijos ir prognozė
 
 **Prognozė (sąlyginė, negarantuota):** pagrindinis produktas viešai – 2026 m. gruodžio vidurys; pilna istorinė apimtis – 2027 m. vasaris. Prognozė nepakeista. Liko:
-- living-cv-screens, invited-worker, ux-metrics telefonu;
+- mobile-surfaces, signup-form, fresh-activation, mail-reset, living-cv-screens, invited-worker;
 - partnerių kvietimų patikra produkcijoje.
 
 ## A7. Pilnas vardinis funkcijų registras
@@ -842,7 +844,7 @@ Stulpeliai: Apimtyje · Kode · Sujungta su main · Įdiegta · CI · Patikrinta
 | 4.26 | Viešas tinkamumo peržiūrėjimas | Be registracijos pamatai, ar tinki darbui. — ieškantis darbo, darbuotojas | taip | taip | taip | taip | taip | taip | taip | VEIKIA PRODUKCIJOJE | — | run 40191899327 (tikrinta 2026-10-25) | A / C (paieška, atranka) | Nereikia; kartoti tik po susijusio pakeitimo |
 | 4.28 | Pasiūlos pareiškimas | Įmonė ar žmogus pasako, ką gali pasiūlyti. — savarankiškas specialistas, įmonė | taip | taip | taip | taip | taip | taip | taip | VEIKIA PRODUKCIJOJE | — | run 41283989921, run 40215640433, build 38bfb9d93 (tikrinta 2026-11-01) | A / C (paieška, atranka) | Nereikia; kartoti tik po susijusio pakeitimo |
 | 4.29 | Susidomėjimas virsta laisva vieta | Žmogaus susidomėjimas paverčiamas darbo vieta įmonėje. — įmonė, agentūra | taip | taip | taip | taip | taip | taip | taip | VEIKIA PRODUKCIJOJE | — |  (tikrinta 2026-10-23) | A / C (paieška, atranka) | Coordinator: name a production job run or Chrome check for it; the production data stays true |
-| 4.30 | Kandidatas, sprendimas, poreikio uždarymas | Nuo kandidato iki priėmimo sprendimo ir poreikio uždarymo. — įmonė, agentūra, vadovas | taip | taip | taip | nenustatyta | nenustatyta | ne | ne | TIK KODE | agency commissions (RED #3353, not merged) and agency-to-agency are not built/proven, so the whole row stays unverified | #3446, #3479, run 44241546296, build 62903b2d (tikrinta 2026-11-18) | A / C (paieška, atranka) | GREEN executor: decision and history UI. Coordinator: walk |
+| 4.30 | Kandidatas, sprendimas, poreikio uždarymas | Nuo kandidato iki priėmimo sprendimo ir poreikio uždarymo. — įmonė, agentūra, vadovas | taip | taip | taip | nenustatyta | nenustatyta | ne | ne | TIK KODE | agency commissions (RED #3353, not merged) and agency-to-agency are not built/proven, so the whole row stays unverified | #3446, #3479, run 44241546296, build 62903b2d (tikrinta 2026-11-18) | A / C (paieška, atranka) | Decision and history UI exists (#3446); walked on the agency-supplied path only (agency-chain A-8, run 44241546296). Open: the direct-employer path (not walked), agency commissions (owner, RED #3353) and agency-to-agency (not built) |
 | 5.1 | Pokalbio pradžia | Pradedi nuo pokalbio ir paprašai, ko reikia. — darbuotojas, ieškantis darbo, įmonė, vadovas | taip | taip | taip | taip | taip | taip | taip | VEIKIA PRODUKCIJOJE | — | run 40191899327 (tikrinta 2026-10-25) | E (pranešimai) | Nereikia; kartoti tik po susijusio pakeitimo |
 | 5.2 | Pokalbio istorija | Pokalbis išlieka ir gali grįžti prie jo vėliau. — darbuotojas, įmonė | taip | taip | taip | taip | taip | taip | taip | VEIKIA PRODUKCIJOJE | — | run 41322286924, run 40662743591, run 40042455002, build 4a5b45828 (tikrinta 2026-11-01) | E (pranešimai) | Nereikia; kartoti tik po susijusio pakeitimo |
 | 5.3 | Vienkartiniai patvirtinimai | Svarbų veiksmą patvirtini vieną kartą. — darbuotojas, įmonė, vadovas | taip | taip | taip | taip | taip | taip | taip | VEIKIA PRODUKCIJOJE | — |  (tikrinta 2026-10-21) | E (pranešimai) | Nereikia; kartoti tik po susijusio pakeitimo |
@@ -1020,5 +1022,5 @@ Stulpeliai: Apimtyje · Kode · Sujungta su main · Įdiegta · CI · Patikrinta
 
 
 <!-- status-evidence-json
-{"schema":1,"walks":{"profile-cv-history|phone":{"spec":"profile-cv-history","device":"phone","run":45495693706,"result":"success","build":"9351c8f2","at":"2026-11-24T22:09:45Z"},"profile-cv-history|phone-375":{"spec":"profile-cv-history","device":"phone-375","run":45498621415,"result":"success","build":"9351c8f2","at":"2026-11-24T22:27:05Z"},"company-chain|phone":{"spec":"company-chain","device":"phone","run":45502819504,"result":"success","build":"9351c8f2","at":"2026-11-24T22:44:15Z"},"company-chain|phone-375":{"spec":"company-chain","device":"phone-375","run":45503995400,"result":"success","build":"9351c8f2","at":"2026-11-24T22:52:33Z"},"agency-chain|phone":{"spec":"agency-chain","device":"phone","run":45508473265,"result":"success","build":"9351c8f2","at":"2026-11-24T23:22:28Z"},"agency-chain|phone-375":{"spec":"agency-chain","device":"phone-375","run":45509792010,"result":"success","build":"9351c8f2","at":"2026-11-24T23:30:39Z"},"learning-practice|phone":{"spec":"learning-practice","device":"phone","run":46188862722,"result":"success","build":"7fe307e8","at":"2026-11-28T21:01:13Z"},"learning-practice|phone-375":{"spec":"learning-practice","device":"phone-375","run":45513709123,"result":"success","build":"9351c8f2","at":"2026-11-24T23:57:14Z"},"cv-readonly|desktop":{"spec":"cv-readonly","device":"desktop","run":43833613507,"result":"success","build":"a8dfb015","at":"2026-11-16T08:46:45Z"},"company-governance|phone":{"spec":"company-governance","device":"phone","run":46308096848,"result":"success","build":"c75970a0","at":"2026-11-29T20:49:52Z"},"register-gaps|phone":{"spec":"register-gaps","device":"phone","run":44241539906,"result":"success","build":"62903b2d","at":"2026-11-18T05:05:47Z"},"agency-chain|desktop":{"spec":"agency-chain","device":"desktop","run":45507268730,"result":"success","build":"9351c8f2","at":"2026-11-24T23:13:34Z"},"need-intake|phone-375":{"spec":"need-intake","device":"phone-375","run":45506567771,"result":"success","build":"9351c8f2","at":"2026-11-24T23:05:43Z"},"need-intake|phone":{"spec":"need-intake","device":"phone","run":45505865228,"result":"success","build":"9351c8f2","at":"2026-11-24T23:01:28Z"},"need-intake|desktop":{"spec":"need-intake","device":"desktop","run":45505329056,"result":"success","build":"9351c8f2","at":"2026-11-24T22:57:11Z"},"company-chain|desktop":{"spec":"company-chain","device":"desktop","run":46371704120,"result":"success","build":"2f5acb92","at":"2026-11-30T07:22:40Z"},"profile-cv-history|desktop":{"spec":"profile-cv-history","device":"desktop","run":45493286279,"result":"success","build":"9351c8f2","at":"2026-11-24T21:51:51Z"},"learning-practice|desktop":{"spec":"learning-practice","device":"desktop","run":45510927904,"result":"success","build":"9351c8f2","at":"2026-11-24T23:37:24Z"},"company-governance|desktop":{"spec":"company-governance","device":"desktop","run":45491824828,"result":"success","build":"9351c8f2","at":"2026-11-24T21:37:41Z"},"mobile-surfaces|phone":{"spec":"mobile-surfaces","device":"phone","run":46195336038,"result":"success","build":"a2f146a7","at":"2026-11-28T22:26:00Z"},"public-org-locales|phone":{"spec":"public-org-locales","device":"phone","run":45740082641,"result":"success","build":"d909afd7","at":"2026-11-26T02:11:42Z"},"staff-review-notice|desktop":{"spec":"staff-review-notice","device":"desktop","run":45744184535,"result":"success","build":"d909afd7","at":"2026-11-26T02:45:17Z"},"worker-identity-split|desktop":{"spec":"worker-identity-split","device":"desktop","run":45743513557,"result":"success","build":"d909afd7","at":"2026-11-26T02:38:27Z"},"company-talent-history|desktop":{"spec":"company-talent-history","device":"desktop","run":45742162302,"result":"success","build":"d909afd7","at":"2026-11-26T02:33:04Z"},"search-support-privacy|desktop":{"spec":"search-support-privacy","device":"desktop","run":45741064892,"result":"success","build":"d909afd7","at":"2026-11-26T02:20:33Z"},"documents-approvals|desktop":{"spec":"documents-approvals","device":"desktop","run":46317004521,"result":"success","build":"b943541d","at":"2026-11-29T22:26:51Z"},"ai-off-honesty|desktop":{"spec":"ai-off-honesty","device":"desktop","run":45747654933,"result":"success","build":"d909afd7","at":"2026-11-26T03:20:27Z"},"mcp-agents|desktop":{"spec":"mcp-agents","device":"desktop","run":46399436485,"result":"success","build":"ebef2a02","at":"2026-11-30T10:31:37Z"},"mcp-chain|desktop":{"spec":"mcp-chain","device":"desktop","run":46386474411,"result":"success","build":"9381e405","at":"2026-11-30T09:09:33Z"},"manager-chat|desktop":{"spec":"manager-chat","device":"desktop","run":46305099595,"result":"success","build":"c75970a0","at":"2026-11-29T20:20:13Z"},"chat-confirm-once|desktop":{"spec":"chat-confirm-once","device":"desktop","run":45538764036,"result":"success","build":"9351c8f2","at":"2026-11-25T03:19:01Z"},"buyer-workspace|desktop":{"spec":"buyer-workspace","device":"desktop","run":45538119070,"result":"success","build":"9351c8f2","at":"2026-11-25T03:13:42Z"},"marketplace|desktop":{"spec":"marketplace","device":"desktop","run":45537444854,"result":"success","build":"9351c8f2","at":"2026-11-25T03:07:52Z"},"orders-bookings|phone":{"spec":"orders-bookings","device":"phone","run":47002862804,"result":"success","build":"f71dda71","at":"2026-12-03T00:42:05Z"},"orders-bookings|desktop":{"spec":"orders-bookings","device":"desktop","run":46135163159,"result":"success","build":"39c6563d","at":"2026-11-28T10:45:17Z"},"marketplace-goods-services|phone":{"spec":"marketplace-goods-services","device":"phone","run":45532726069,"result":"success","build":"9351c8f2","at":"2026-11-25T02:29:29Z"},"marketplace-goods-services|desktop":{"spec":"marketplace-goods-services","device":"desktop","run":45531679246,"result":"success","build":"9351c8f2","at":"2026-11-25T02:21:47Z"},"rota-repeat|desktop":{"spec":"rota-repeat","device":"desktop","run":45530906637,"result":"success","build":"9351c8f2","at":"2026-11-25T02:12:54Z"},"calendar-planning|desktop":{"spec":"calendar-planning","device":"desktop","run":45530125520,"result":"success","build":"9351c8f2","at":"2026-11-25T02:06:28Z"},"project-context|desktop":{"spec":"project-context","device":"desktop","run":45528500098,"result":"success","build":"9351c8f2","at":"2026-11-25T01:54:07Z"},"project-execution|desktop":{"spec":"project-execution","device":"desktop","run":46053808125,"result":"success","build":"bb753c56","at":"2026-11-27T19:20:53Z"},"brigade-formation|desktop":{"spec":"brigade-formation","device":"desktop","run":45826631016,"result":"success","build":"ca03976a","at":"2026-11-26T13:19:34Z"},"org-roster|phone":{"spec":"org-roster","device":"phone","run":45524956787,"result":"success","build":"9351c8f2","at":"2026-11-25T01:23:06Z"},"org-roster|desktop":{"spec":"org-roster","device":"desktop","run":45524151968,"result":"success","build":"9351c8f2","at":"2026-11-25T01:17:26Z"},"notifications-inapp|phone":{"spec":"notifications-inapp","device":"phone","run":45744852320,"result":"success","build":"d909afd7","at":"2026-11-26T02:53:13Z"},"worker-records-exports|desktop":{"spec":"worker-records-exports","device":"desktop","run":45745709335,"result":"success","build":"d909afd7","at":"2026-11-26T03:00:23Z"},"chat-continuity|phone":{"spec":"chat-continuity","device":"phone","run":45521939136,"result":"success","build":"9351c8f2","at":"2026-11-25T01:00:01Z"},"journal-confirm|phone":{"spec":"journal-confirm","device":"phone","run":45521176371,"result":"success","build":"9351c8f2","at":"2026-11-25T00:53:51Z"},"journal-confirm|desktop":{"spec":"journal-confirm","device":"desktop","run":45520355524,"result":"success","build":"9351c8f2","at":"2026-11-25T00:47:22Z"},"jobs-search|phone":{"spec":"jobs-search","device":"phone","run":45519709774,"result":"success","build":"9351c8f2","at":"2026-11-25T00:41:23Z"},"jobs-search|desktop":{"spec":"jobs-search","device":"desktop","run":46118634337,"result":"success","build":"8758a581","at":"2026-11-28T06:55:40Z"},"invited-worker|phone":{"spec":"invited-worker","device":"phone","run":45001807853,"result":"failure","build":"397710f1","at":"2026-11-22T08:14:34Z"},"fresh-activation|desktop":{"spec":"fresh-activation","device":"desktop","run":45518118789,"result":"success","build":"9351c8f2","at":"2026-11-25T00:31:16Z"},"role-routes|phone":{"spec":"role-routes","device":"phone","run":45516263167,"result":"success","build":"9351c8f2","at":"2026-11-25T00:24:27Z"},"role-routes|desktop":{"spec":"role-routes","device":"desktop","run":46922652093,"result":"success","build":"f2c94d16","at":"2026-12-02T16:40:20Z"},"living-cv-screens|desktop":{"spec":"living-cv-screens","device":"desktop","run":47033624726,"result":"failure","build":"879e9e02","at":"2026-12-03T04:46:55Z"},"calendar-planning|phone":{"spec":"calendar-planning","device":"phone","run":46207551562,"result":"success","build":"89717642","at":"2026-11-29T00:45:28Z"},"admin-console|phone":{"spec":"admin-console","device":"phone","run":46205371181,"result":"success","build":"ba27f1f3","at":"2026-11-29T00:17:37Z"},"timesheet-schedule|phone":{"spec":"timesheet-schedule","device":"phone","run":46204765495,"result":"success","build":"ba27f1f3","at":"2026-11-29T00:12:30Z"},"worker-records-exports|phone":{"spec":"worker-records-exports","device":"phone","run":46188492326,"result":"success","build":"7fe307e8","at":"2026-11-28T20:54:36Z"},"experience-dispute-verify|desktop":{"spec":"experience-dispute-verify","device":"desktop","run":46172892805,"result":"success","build":"1a883d70","at":"2026-11-28T18:03:19Z"},"experience-dispute-prepare|desktop":{"spec":"experience-dispute-prepare","device":"desktop","run":46162581020,"result":"success","build":"5f87fcde","at":"2026-11-28T16:05:55Z"},"service-request-proposal|desktop-1440":{"spec":"service-request-proposal","device":"desktop-1440","run":46145748625,"result":"success","build":"32a4e78e","at":"2026-11-28T12:54:58Z"},"cv-import-duplicates|desktop":{"spec":"cv-import-duplicates","device":"desktop","run":46067486489,"result":"success","build":"9e2f2d0d","at":"2026-11-27T21:06:25Z"},"timesheet-schedule|desktop":{"spec":"timesheet-schedule","device":"desktop","run":46053302501,"result":"success","build":"bb753c56","at":"2026-11-27T19:10:22Z"},"manager-chat|phone-375":{"spec":"manager-chat","device":"phone-375","run":46873735241,"result":"success","build":"f02177a6","at":"2026-12-02T11:51:26Z"},"manager-chat|phone":{"spec":"manager-chat","device":"phone","run":46871436220,"result":"success","build":"f02177a6","at":"2026-12-02T11:40:48Z"},"chat-revocation|desktop":{"spec":"chat-revocation","device":"desktop","run":46851188581,"result":"success","build":"aaa519f1","at":"2026-12-02T09:36:41Z"},"invited-worker|desktop":{"spec":"invited-worker","device":"desktop","run":46889472482,"result":"failure","build":"2ab54154","at":"2026-12-02T13:18:24Z"},"lcp-locale-probe|phone":{"spec":"lcp-locale-probe","device":"phone","run":46927878162,"result":"success","build":"f2c94d16","at":"2026-12-02T16:52:48Z"},"ux-metrics|phone":{"spec":"ux-metrics","device":"phone","run":46922586504,"result":"failure","build":"f2c94d16","at":"2026-12-02T16:24:03Z"},"ux-metrics|desktop":{"spec":"ux-metrics","device":"desktop","run":47006249024,"result":"success","build":"f71dda71","at":"2026-12-03T01:04:59Z"}}}
+{"schema":1,"walks":{"profile-cv-history|phone":{"spec":"profile-cv-history","device":"phone","run":45495693706,"result":"success","build":"9351c8f2","at":"2026-11-24T22:09:45Z"},"profile-cv-history|phone-375":{"spec":"profile-cv-history","device":"phone-375","run":45498621415,"result":"success","build":"9351c8f2","at":"2026-11-24T22:27:05Z"},"company-chain|phone":{"spec":"company-chain","device":"phone","run":45502819504,"result":"success","build":"9351c8f2","at":"2026-11-24T22:44:15Z"},"company-chain|phone-375":{"spec":"company-chain","device":"phone-375","run":45503995400,"result":"success","build":"9351c8f2","at":"2026-11-24T22:52:33Z"},"agency-chain|phone":{"spec":"agency-chain","device":"phone","run":47244035440,"result":"success","build":"a095cdff","at":"2026-12-04T01:40:02Z"},"agency-chain|phone-375":{"spec":"agency-chain","device":"phone-375","run":45509792010,"result":"success","build":"9351c8f2","at":"2026-11-24T23:30:39Z"},"learning-practice|phone":{"spec":"learning-practice","device":"phone","run":46188862722,"result":"success","build":"7fe307e8","at":"2026-11-28T21:01:13Z"},"learning-practice|phone-375":{"spec":"learning-practice","device":"phone-375","run":45513709123,"result":"success","build":"9351c8f2","at":"2026-11-24T23:57:14Z"},"cv-readonly|desktop":{"spec":"cv-readonly","device":"desktop","run":43833613507,"result":"success","build":"a8dfb015","at":"2026-11-16T08:46:45Z"},"company-governance|phone":{"spec":"company-governance","device":"phone","run":46308096848,"result":"success","build":"c75970a0","at":"2026-11-29T20:49:52Z"},"register-gaps|phone":{"spec":"register-gaps","device":"phone","run":44241539906,"result":"success","build":"62903b2d","at":"2026-11-18T05:05:47Z"},"agency-chain|desktop":{"spec":"agency-chain","device":"desktop","run":45507268730,"result":"success","build":"9351c8f2","at":"2026-11-24T23:13:34Z"},"need-intake|phone-375":{"spec":"need-intake","device":"phone-375","run":45506567771,"result":"success","build":"9351c8f2","at":"2026-11-24T23:05:43Z"},"need-intake|phone":{"spec":"need-intake","device":"phone","run":45505865228,"result":"success","build":"9351c8f2","at":"2026-11-24T23:01:28Z"},"need-intake|desktop":{"spec":"need-intake","device":"desktop","run":45505329056,"result":"success","build":"9351c8f2","at":"2026-11-24T22:57:11Z"},"company-chain|desktop":{"spec":"company-chain","device":"desktop","run":46371704120,"result":"success","build":"2f5acb92","at":"2026-11-30T07:22:40Z"},"profile-cv-history|desktop":{"spec":"profile-cv-history","device":"desktop","run":45493286279,"result":"success","build":"9351c8f2","at":"2026-11-24T21:51:51Z"},"learning-practice|desktop":{"spec":"learning-practice","device":"desktop","run":45510927904,"result":"success","build":"9351c8f2","at":"2026-11-24T23:37:24Z"},"company-governance|desktop":{"spec":"company-governance","device":"desktop","run":45491824828,"result":"success","build":"9351c8f2","at":"2026-11-24T21:37:41Z"},"mobile-surfaces|phone":{"spec":"mobile-surfaces","device":"phone","run":47380735049,"result":"failure","build":"de2f9a10","at":"2026-12-04T17:00:49Z"},"public-org-locales|phone":{"spec":"public-org-locales","device":"phone","run":45740082641,"result":"success","build":"d909afd7","at":"2026-11-26T02:11:42Z"},"staff-review-notice|desktop":{"spec":"staff-review-notice","device":"desktop","run":45744184535,"result":"success","build":"d909afd7","at":"2026-11-26T02:45:17Z"},"worker-identity-split|desktop":{"spec":"worker-identity-split","device":"desktop","run":45743513557,"result":"success","build":"d909afd7","at":"2026-11-26T02:38:27Z"},"company-talent-history|desktop":{"spec":"company-talent-history","device":"desktop","run":45742162302,"result":"success","build":"d909afd7","at":"2026-11-26T02:33:04Z"},"search-support-privacy|desktop":{"spec":"search-support-privacy","device":"desktop","run":45741064892,"result":"success","build":"d909afd7","at":"2026-11-26T02:20:33Z"},"documents-approvals|desktop":{"spec":"documents-approvals","device":"desktop","run":46317004521,"result":"success","build":"b943541d","at":"2026-11-29T22:26:51Z"},"ai-off-honesty|desktop":{"spec":"ai-off-honesty","device":"desktop","run":45747654933,"result":"success","build":"d909afd7","at":"2026-11-26T03:20:27Z"},"mcp-agents|desktop":{"spec":"mcp-agents","device":"desktop","run":46399436485,"result":"success","build":"ebef2a02","at":"2026-11-30T10:31:37Z"},"mcp-chain|desktop":{"spec":"mcp-chain","device":"desktop","run":46386474411,"result":"success","build":"9381e405","at":"2026-11-30T09:09:33Z"},"manager-chat|desktop":{"spec":"manager-chat","device":"desktop","run":46305099595,"result":"success","build":"c75970a0","at":"2026-11-29T20:20:13Z"},"chat-confirm-once|desktop":{"spec":"chat-confirm-once","device":"desktop","run":45538764036,"result":"success","build":"9351c8f2","at":"2026-11-25T03:19:01Z"},"buyer-workspace|desktop":{"spec":"buyer-workspace","device":"desktop","run":45538119070,"result":"success","build":"9351c8f2","at":"2026-11-25T03:13:42Z"},"marketplace|desktop":{"spec":"marketplace","device":"desktop","run":47222142784,"result":"success","build":"a095cdff","at":"2026-12-03T23:08:57Z"},"orders-bookings|phone":{"spec":"orders-bookings","device":"phone","run":47002862804,"result":"success","build":"f71dda71","at":"2026-12-03T00:42:05Z"},"orders-bookings|desktop":{"spec":"orders-bookings","device":"desktop","run":46135163159,"result":"success","build":"39c6563d","at":"2026-11-28T10:45:17Z"},"marketplace-goods-services|phone":{"spec":"marketplace-goods-services","device":"phone","run":45532726069,"result":"success","build":"9351c8f2","at":"2026-11-25T02:29:29Z"},"marketplace-goods-services|desktop":{"spec":"marketplace-goods-services","device":"desktop","run":45531679246,"result":"success","build":"9351c8f2","at":"2026-11-25T02:21:47Z"},"rota-repeat|desktop":{"spec":"rota-repeat","device":"desktop","run":45530906637,"result":"success","build":"9351c8f2","at":"2026-11-25T02:12:54Z"},"calendar-planning|desktop":{"spec":"calendar-planning","device":"desktop","run":45530125520,"result":"success","build":"9351c8f2","at":"2026-11-25T02:06:28Z"},"project-context|desktop":{"spec":"project-context","device":"desktop","run":45528500098,"result":"success","build":"9351c8f2","at":"2026-11-25T01:54:07Z"},"project-execution|desktop":{"spec":"project-execution","device":"desktop","run":47229192098,"result":"success","build":"a095cdff","at":"2026-12-04T00:48:25Z"},"brigade-formation|desktop":{"spec":"brigade-formation","device":"desktop","run":45826631016,"result":"success","build":"ca03976a","at":"2026-11-26T13:19:34Z"},"org-roster|phone":{"spec":"org-roster","device":"phone","run":45524956787,"result":"success","build":"9351c8f2","at":"2026-11-25T01:23:06Z"},"org-roster|desktop":{"spec":"org-roster","device":"desktop","run":45524151968,"result":"success","build":"9351c8f2","at":"2026-11-25T01:17:26Z"},"notifications-inapp|phone":{"spec":"notifications-inapp","device":"phone","run":45744852320,"result":"success","build":"d909afd7","at":"2026-11-26T02:53:13Z"},"worker-records-exports|desktop":{"spec":"worker-records-exports","device":"desktop","run":45745709335,"result":"success","build":"d909afd7","at":"2026-11-26T03:00:23Z"},"chat-continuity|phone":{"spec":"chat-continuity","device":"phone","run":45521939136,"result":"success","build":"9351c8f2","at":"2026-11-25T01:00:01Z"},"journal-confirm|phone":{"spec":"journal-confirm","device":"phone","run":45521176371,"result":"success","build":"9351c8f2","at":"2026-11-25T00:53:51Z"},"journal-confirm|desktop":{"spec":"journal-confirm","device":"desktop","run":45520355524,"result":"success","build":"9351c8f2","at":"2026-11-25T00:47:22Z"},"jobs-search|phone":{"spec":"jobs-search","device":"phone","run":47328160150,"result":"success","build":"7d13d3c2","at":"2026-12-04T12:03:54Z"},"jobs-search|desktop":{"spec":"jobs-search","device":"desktop","run":47325070824,"result":"success","build":"7d13d3c2","at":"2026-12-04T11:45:25Z"},"invited-worker|phone":{"spec":"invited-worker","device":"phone","run":45001807853,"result":"failure","build":"397710f1","at":"2026-11-22T08:14:34Z"},"fresh-activation|desktop":{"spec":"fresh-activation","device":"desktop","run":45518118789,"result":"success","build":"9351c8f2","at":"2026-11-25T00:31:16Z"},"role-routes|phone":{"spec":"role-routes","device":"phone","run":45516263167,"result":"success","build":"9351c8f2","at":"2026-11-25T00:24:27Z"},"role-routes|desktop":{"spec":"role-routes","device":"desktop","run":47224683453,"result":"success","build":"a095cdff","at":"2026-12-03T23:26:33Z"},"living-cv-screens|desktop":{"spec":"living-cv-screens","device":"desktop","run":47334236258,"result":"failure","build":"7d13d3c2","at":"2026-12-04T12:50:36Z"},"calendar-planning|phone":{"spec":"calendar-planning","device":"phone","run":46207551562,"result":"success","build":"89717642","at":"2026-11-29T00:45:28Z"},"admin-console|phone":{"spec":"admin-console","device":"phone","run":46205371181,"result":"success","build":"ba27f1f3","at":"2026-11-29T00:17:37Z"},"timesheet-schedule|phone":{"spec":"timesheet-schedule","device":"phone","run":46204765495,"result":"success","build":"ba27f1f3","at":"2026-11-29T00:12:30Z"},"worker-records-exports|phone":{"spec":"worker-records-exports","device":"phone","run":46188492326,"result":"success","build":"7fe307e8","at":"2026-11-28T20:54:36Z"},"experience-dispute-verify|desktop":{"spec":"experience-dispute-verify","device":"desktop","run":46172892805,"result":"success","build":"1a883d70","at":"2026-11-28T18:03:19Z"},"experience-dispute-prepare|desktop":{"spec":"experience-dispute-prepare","device":"desktop","run":46162581020,"result":"success","build":"5f87fcde","at":"2026-11-28T16:05:55Z"},"service-request-proposal|desktop-1440":{"spec":"service-request-proposal","device":"desktop-1440","run":46145748625,"result":"success","build":"32a4e78e","at":"2026-11-28T12:54:58Z"},"cv-import-duplicates|desktop":{"spec":"cv-import-duplicates","device":"desktop","run":46067486489,"result":"success","build":"9e2f2d0d","at":"2026-11-27T21:06:25Z"},"timesheet-schedule|desktop":{"spec":"timesheet-schedule","device":"desktop","run":46053302501,"result":"success","build":"bb753c56","at":"2026-11-27T19:10:22Z"},"manager-chat|phone-375":{"spec":"manager-chat","device":"phone-375","run":46873735241,"result":"success","build":"f02177a6","at":"2026-12-02T11:51:26Z"},"manager-chat|phone":{"spec":"manager-chat","device":"phone","run":46871436220,"result":"success","build":"f02177a6","at":"2026-12-02T11:40:48Z"},"chat-revocation|desktop":{"spec":"chat-revocation","device":"desktop","run":46851188581,"result":"success","build":"aaa519f1","at":"2026-12-02T09:36:41Z"},"invited-worker|desktop":{"spec":"invited-worker","device":"desktop","run":46889472482,"result":"failure","build":"2ab54154","at":"2026-12-02T13:18:24Z"},"lcp-locale-probe|phone":{"spec":"lcp-locale-probe","device":"phone","run":46927878162,"result":"success","build":"f2c94d16","at":"2026-12-02T16:52:48Z"},"ux-metrics|phone":{"spec":"ux-metrics","device":"phone","run":46922586504,"result":"failure","build":"f2c94d16","at":"2026-12-02T16:24:03Z"},"ux-metrics|desktop":{"spec":"ux-metrics","device":"desktop","run":47006249024,"result":"success","build":"f71dda71","at":"2026-12-03T01:04:59Z"},"profile-cv-history|tablet-768":{"spec":"profile-cv-history","device":"tablet-768","run":47278226329,"result":"success","build":"bbf49af9","at":"2026-12-04T07:37:29Z"},"utilisation-planned-actual|desktop":{"spec":"utilisation-planned-actual","device":"desktop","run":47270434144,"result":"success","build":"b6caa829","at":"2026-12-04T05:07:35Z"},"register-gaps|desktop":{"spec":"register-gaps","device":"desktop","run":47269923751,"result":"failure","build":"b6caa829","at":"2026-12-04T04:57:46Z"},"living-cv-growth|phone":{"spec":"living-cv-growth","device":"phone","run":47269390869,"result":"success","build":"a095cdff","at":"2026-12-04T04:53:29Z"},"register-walk-gaps|desktop":{"spec":"register-walk-gaps","device":"desktop","run":47382470213,"result":"success","build":"fb32d1ba","at":"2026-12-04T17:06:58Z"},"requirements-countries|desktop":{"spec":"requirements-countries","device":"desktop","run":47247159800,"result":"failure","build":"a095cdff","at":"2026-12-04T01:56:56Z"},"recognition-chain|desktop":{"spec":"recognition-chain","device":"desktop","run":47246408192,"result":"success","build":"a095cdff","at":"2026-12-04T01:51:51Z"},"sectors-languages|phone":{"spec":"sectors-languages","device":"phone","run":47245501473,"result":"success","build":"a095cdff","at":"2026-12-04T01:46:47Z"},"service-request-proposal|desktop":{"spec":"service-request-proposal","device":"desktop","run":47220888912,"result":"success","build":"a095cdff","at":"2026-12-03T22:53:05Z"},"notifications-inapp|desktop":{"spec":"notifications-inapp","device":"desktop","run":47218185147,"result":"success","build":"a095cdff","at":"2026-12-03T22:45:59Z"},"mobile-surfaces|desktop":{"spec":"mobile-surfaces","device":"desktop","run":47383648062,"result":"failure","build":"fb32d1ba","at":"2026-12-04T17:19:10Z"},"signup-form|desktop":{"spec":"signup-form","device":"desktop","run":47364931287,"result":"failure","build":"4933fbcf","at":"2026-12-04T15:29:11Z"},"fresh-activation|phone":{"spec":"fresh-activation","device":"phone","run":47348900311,"result":"failure","build":"48f2ab7b","at":"2026-12-04T14:00:57Z"},"mail-reset|desktop":{"spec":"mail-reset","device":"desktop","run":47338129140,"result":"failure","build":"7d13d3c2","at":"2026-12-04T12:56:26Z"},"orders-bookings|tablet-768":{"spec":"orders-bookings","device":"tablet-768","run":47331654817,"result":"success","build":"7d13d3c2","at":"2026-12-04T12:26:04Z"},"lmc-csrf|desktop":{"spec":"lmc-csrf","device":"desktop","run":47328863243,"result":"success","build":"7d13d3c2","at":"2026-12-04T12:09:08Z"},"public-market-direction|desktop":{"spec":"public-market-direction","device":"desktop","run":47325620019,"result":"success","build":"7d13d3c2","at":"2026-12-04T11:49:56Z"}}}
 -->

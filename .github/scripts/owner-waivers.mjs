@@ -32,6 +32,21 @@
 // therefore recorded for audit and enforced only when a run supplies a SHA to
 // check (`PR_HEAD_SHA`), while the PR number is the always-on binding.
 //
+// ── NO SELF-GRANT (owner order 2026-12-05, §1.14 P11) ──────────────────────
+// Since 2026-12-05 a waiver may no longer ride in the PR it waives: a listed PR
+// that also changes this file is rejected ("self-granted"). The record lands
+// on the base branch first, in its own PR that carries the owner gate (this
+// file is a protected mechanism), and the waived PR then picks it up from the
+// base. Agents never write a waiver for their own PR.
+//
+// ── BASE-BRANCH WAIVERS ONLY (owner order 2026-12-05, §1.14 P11) ───────────
+// The gate honours a waiver only if the SAME record already exists on the
+// pull request's BASE commit (`waiversOnBase`, the gate reads this file at the
+// base). A waiver the PR adds, or a record it edits, is ignored for that PR on
+// every branch of `decideWaiver` — including the unrelated-PR branch, where a
+// freshly added record naming another PR could otherwise excuse a finding on
+// a surface this PR never touched.
+//
 // ── VALIDITY (owner P0 2026-10-22, supersedes per-record calendar dates) ───
 // A waiver is an internal owner decision. It is valid for 12 months from
 // `approvedAt` and renews automatically, term after term, through the ONE
@@ -1247,6 +1262,36 @@ export function waiverValidUntil(w, today) {
   return new Date(new Date(end).getTime() - 86_400_000).toISOString().slice(0, 10);
 }
 
+/** This file's repository path — the self-grant rule below checks it. */
+export const WAIVER_FILE = ".github/scripts/owner-waivers.mjs";
+
+/** Canonical JSON (object keys sorted) — two records are the same record only if every field is. */
+function canonicalJson(v) {
+  if (Array.isArray(v)) return `[${v.map(canonicalJson).join(",")}]`;
+  if (v && typeof v === "object") {
+    return `{${Object.keys(v)
+      .filter((k) => v[k] !== undefined)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${canonicalJson(v[k])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(v ?? null);
+}
+
+/**
+ * BASE-BRANCH WAIVERS ONLY (owner order 2026-12-05, §1.14 P11).
+ *
+ * The waivers of `headWaivers` that exist, record for record, in `baseWaivers`
+ * (the list read from the pull request's base commit). A waiver the PR adds or
+ * edits is dropped; a waiver the PR removes stays removed. An unreadable base
+ * list (`null`) yields no waivers at all — fail closed.
+ */
+export function waiversOnBase(headWaivers, baseWaivers) {
+  if (!Array.isArray(baseWaivers) || !Array.isArray(headWaivers)) return [];
+  const onBase = new Set(baseWaivers.map(canonicalJson));
+  return headWaivers.filter((w) => onBase.has(canonicalJson(w)));
+}
+
 /** Is this ONE finding excused? Every constraint must hold. */
 export function decideWaiver(finding, ctx, waivers = SCOPED_OWNER_WAIVERS) {
   const no = (rejection, detail) => ({ waived: false, waiver: null, rejection, detail });
@@ -1296,6 +1341,20 @@ export function decideWaiver(finding, ctx, waivers = SCOPED_OWNER_WAIVERS) {
       ctx.changedFiles === null ||
       w.files.some((f) => ctx.changedFiles.some((c) => c.endsWith(f)));
     const isUnrelatedPr = ctx.pullRequest !== null && !isListedPr && !touchesWaivedFile;
+
+    // SELF-GRANT (owner order 2026-12-05, §1.14 P11): a waiver may never be
+    // added or edited in the same pull request it waives. The record must
+    // reach the base branch first, through its own owner-gated PR (this file
+    // is a protected mechanism in .github/protected-paths.json). Unknown
+    // changed files are treated as touching this file — the cautious direction.
+    const editsWaiverFile =
+      ctx.changedFiles == null || ctx.changedFiles.some((c) => c.endsWith(WAIVER_FILE));
+    if (isListedPr && editsWaiverFile) {
+      return no(
+        "self-granted",
+        `${w.id} lists PR ${ctx.pullRequest}, and that PR changes ${WAIVER_FILE}: a waiver cannot be added or edited in the PR it waives — merge it first through its own owner-gated PR`,
+      );
+    }
 
     if (!isListedPr && !isPostMergeBranch && !isUnrelatedPr) {
       return no(

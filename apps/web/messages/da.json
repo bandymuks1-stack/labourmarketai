@@ -1737,7 +1737,8 @@
       "today": "Seneste registrering — i dag",
       "yesterday": "Seneste registrering — i går",
       "onDate": "Seneste registrering — {date}",
-      "none": "Ingen registreringer endnu"
+      "none": "Ingen registreringer endnu",
+      "unread": "Seneste post — kunne ikke læses lige nu"
     },
     "activity": {
       "label": "Aktivitet i dag",
@@ -2204,6 +2205,8 @@
         },
         "requestFrom": "Anmoder om at deltage: {name}",
         "requestUnverified": "Navnet er indtastet af eleven — ikke kontrolleret af nogen.",
+        "noPendingRequests": "Ingen anmodninger om at deltage venter.",
+        "groupUnavailable": "Denne gruppe er ikke længere tilgængelig.",
         "membersNotForRole": "Gruppemedlemmer er ikke tilgængelige for din rolle. Kun institutionens egen ejer, administrator eller leder ser og ændrer medlemskab."
       },
       "learners": {
@@ -4282,6 +4285,15 @@
     "errors": {
       "userAlreadyRegistered": "Denne e-mail er allerede registreret. Log ind i stedet.",
       "passwordTooShort": "Adgangskoden er for kort (mindst {min} tegn).",
+      "passwordRules": "Adgangskoden skal indeholde mindst ét af hver: {classes}.",
+      "passwordRulesWithLength": "Adgangskoden skal være på mindst {min} tegn og indeholde mindst ét af hver: {classes}.",
+      "passwordPwned": "Denne adgangskode er kendt fra et datalæk. Vælg en anden.",
+      "passwordWeak": "Adgangskoden er for svag. Vælg en længere eller mindre forudsigelig.",
+      "passwordClassLower": "lille bogstav",
+      "passwordClassUpper": "stort bogstav",
+      "passwordClassLetter": "bogstav",
+      "passwordClassDigit": "tal",
+      "passwordClassSymbol": "specialtegn (!@#$%)",
       "invalidCredentials": "Forkert e-mail eller adgangskode.",
       "invalidEmail": "Ugyldigt e-mailformat.",
       "rateLimited": "For mange forsøg. Prøv igen senere.",
@@ -4322,7 +4334,7 @@
       "email_label": "E-mail",
       "email_placeholder": "navn@eksempel.dk",
       "password_label": "Adgangskode",
-      "password_help": "Mindst 8 tegn, 1 stort bogstav, 1 tal, 1 specialtegn (!@#$%).",
+      "password_help": "Mindst 8 tegn.",
       "confirm_password_label": "Bekræft adgangskode",
       "submit_label": "Tilmeld dig",
       "signing": "Opretter...",
@@ -4332,14 +4344,13 @@
       "error_email": "Indtast en gyldig e-mailadresse.",
       "error_password_short": "Adgangskoden skal være på mindst {min} tegn.",
       "error_password_mismatch": "Adgangskoderne stemmer ikke overens.",
-      "error_password_uppercase": "Adgangskoden skal indeholde et stort bogstav.",
-      "error_password_number": "Adgangskoden skal indeholde et tal.",
-      "error_password_special": "Adgangskoden skal indeholde et specialtegn.",
       "check_email_title": "Bekræft din e-mail",
       "check_email_body": "Vi har sendt et bekræftelseslink til {email}. Åbn det for at færdiggøre oprettelsen af din konto. Hvis du ikke kan se det, så tjek din spammappe — du kan bede om et nyt link her.",
+      "check_email_body_unresolved": "Hvis et link blev sendt, ligger det i din indbakke. Du kan sende et nyt.",
       "resend_label": "Send linket igen",
       "resend_sent": "Sendt igen. Tjek din indbakke og spammappe.",
       "resend_wait": "Du kan bede om et nyt link om {seconds} s.",
+      "throttled_body": "Der blev for et øjeblik siden allerede sendt et link til denne adresse, muligvis til et andet næste trin. Tjek din indbakke.",
       "invited_email_note": "Det er den adresse, din invitation blev sendt til.",
       "show_password": "Vis adgangskode"
     },
@@ -4390,9 +4401,8 @@
       "submit_label": "Gem adgangskode",
       "saving": "Gemmer...",
       "invalid_title": "Linket er ikke gyldigt",
-      "invalid_body": "Dette link til nulstilling af adgangskode er ugyldigt eller udløbet.",
+      "invalid_body": "Dette link er ugyldigt eller udløbet, eller det blev åbnet i en anden browser end den, hvor du bad om det. Åbn det i den browser, eller bed om et nyt link her.",
       "request_new": "Anmod om et nyt link",
-      "error_password_short": "Adgangskoden skal være på mindst {min} tegn.",
       "error_password_mismatch": "Adgangskoderne stemmer ikke overens.",
       "error_generic": "Noget gik galt. Prøv igen om lidt."
     },
@@ -5562,7 +5572,7 @@
       "eyebrow": "For arbejdstagere",
       "title": "Find arbejde",
       "titleAccent": "med én gratis profil.",
-      "subcopy": "Opbyg én profil, angiv din tilgængelighed, og lad reel efterspørgsel finde dig på tværs af grænser.",
+      "subcopy": "Én profil — reel efterspørgsel finder dig på tværs af grænser.",
       "benefits": [
         {
           "title": "Én profil, alle markeder",
@@ -5782,7 +5792,7 @@
         "features": [
           "Ingen fast grænse for aktive stillinger",
           "Alt fra Gratis, i driftsskala",
-          "Én plan til alle slags organisationer",
+          "Til alle slags organisationer",
           "Projektdrift, rapporter og CSV-eksport"
         ]
       },
@@ -5810,7 +5820,7 @@
     "faqTitle": "FAQ om priser",
     "faq": [
       {
-        "q": "Hvorfor kun én betalt plan?",
+        "q": "Hvorfor kun én betalt plan lige nu?",
         "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Det, der ændrer sig, er omfanget: 1 aktiv stilling gratis og ingen fast grænse for aktive stillinger for 95 €/måned."
       },
       {
@@ -5843,7 +5853,7 @@
     "ctaStartFree": "Start gratis på din organisationskonto",
     "ctaSubscribe": "Aktivér i din organisationskonto",
     "faqClosed": [
-      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt og det samme ene betalte abonnement. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
+      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt og det samme betalte abonnement, der tilbydes lige nu. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
       "Ja. Personer forbliver gratis, og det er gratis at registrere en organisation og angive dens behov for arbejdskraft.",
       "Onlinebetaling er endnu ikke åben for offentligheden, så intet kan købes her. Registrering og angivelse af behov for arbejdskraft er gratis.",
       "START-abonnementet har ingen fast grænse for aktive stillinger. Onlinebetaling er ikke åben endnu; en grænse for det gratis abonnement gælder kun for en organisation, hvis konto viser fakturering som aktiv, og den konto viser så grænsen. Normal beskyttelse mod misbrug, såsom grænser for antal forespørgsler, gælder stadig."
@@ -6295,6 +6305,7 @@
       "needsFollowUp": "Kræver opfølgning",
       "openReviewItems": "Åbne punkter til gennemgang",
       "instructionsSent": "Sendte instruktioner",
+      "readinessUnknownNote": "Færdigheder eller arbejdsregistreringer kunne ikke læses for nogle personer, så deres parathed er ikke kendt",
       "openHint": "Vis liste"
     },
     "actionsTitle": "Handlinger",
@@ -6310,6 +6321,7 @@
     "worker": {
       "readyChip": "Klar: færdigheder og dokumentation af arbejde",
       "notReadyChip": "Ikke klar endnu",
+      "readinessUnknownChip": "Ikke kendt",
       "declaredSkills": "Selvangivne færdigheder",
       "confirmedSkills": "Bekræftede færdigheder",
       "evidence": "Dokumentation af arbejde",
@@ -8150,6 +8162,7 @@
       "empty": "Ingen læsbar tekst fundet i dette dokument.",
       "failed": "Dokumentet kunne ikke læses.",
       "noEngagement": "Du skal først have en arbejdskontekst — åbn dashboardet og opret en.",
+      "engagementsUnavailable": "Dine arbejdsforhold kunne ikke læses lige nu. Prøv igen.",
       "workDateHint": "Dokumentet oplyser ikke, hvilken dag arbejdet blev udført. Vælg datoen selv — intet udfyldes for dig."
     },
     "currentVersion": "Version {n}",
@@ -8351,6 +8364,7 @@
     "proofEmpty": "Ingen bekræftede registreringer endnu.",
     "generatedAt": "Genereret",
     "notWorker": "CV-eksport er tilgængelig for medarbejderprofiler — det opbygges af arbejdsjournalen og bekræftede færdigheder.",
+    "unavailable": "Dit CV kunne ikke læses lige nu. Prøv igen om et øjeblik.",
     "summaryTitle": "Faglig sammenfatning",
     "facts": {
       "recorded": "Arbejdsjournalen registrerer {hours} t fordelt på {count, plural, one {# journalpost} other {# journalposter}}.",
@@ -8899,6 +8913,7 @@
       "eligible": "Denne arbejdstager har åben tilgængelighed — du kan kontakte vedkommende på platformen.",
       "inConversation": "Du har allerede en samtale med denne arbejdstager — fortsæt den i Beskeder.",
       "blocked": "Kommunikation bliver mulig, når arbejdstageren har åben tilgængelighed eller en dato for, hvornår vedkommende er tilgængelig.",
+      "pausedUnread": "Kontakt er sat på pause: rakte hænder kunne ikke læses lige nu, og nogen kan have trukket sig.",
       "interestDoor": "Denne person har rakt hånden op for dette behov — du kan skrive til vedkommende nu med “Kontakt på platformen”."
     },
     "request": {
@@ -8995,6 +9010,7 @@
     },
     "pool": {
       "factsUnreadable": "Noget af det, disse personer har registreret, kunne ikke læses lige nu, så denne rækkefølge er ikke pålidelig. Ingen vises her med mindre, end de har — det er fakta bag sammenligningen, der mangler. Genindlæs om et øjeblik.",
+      "statesUnreadable": "Nogle kandidattilstande (rakte hænder, udvalgsliste, bookinger, samtaler) kunne ikke læses lige nu. En manglende markering nedenfor betyder ikke, at det ikke er sket.",
       "historyUnavailable": "Historik leveret af organisationer kunne ikke læses lige nu, så den vises ikke. Det betyder ikke, at der ingen er, og rækkefølgen ovenfor afhænger ikke af den.",
       "capped": "Ikke alle blev sammenlignet. Flere synlige arbejdere passer til dette behov, end én liste kan rumme, så de {count}, hvis kompetencer, fag og land passer mest direkte, blev hentet først — aldrig de nyeste registreringer. Indsnævr behovet for at være sikker på, at de rette personer sammenlignes.",
       "complete": "Alle {count} synlige arbejdere blev sammenlignet med dette behov."
@@ -9284,6 +9300,8 @@
       "againModeNote": "Dette genåbner det samme forslag til den samme arbejdstager med nye datoer — arbejdstageren beslutter igen. Intet er booket, før arbejdstageren accepterer.",
       "afterSent": "Arbejdstageren har modtaget dit forslag og vil acceptere eller afvise det. Du ser svaret under Bookinger; indtil da kan du trække forslaget tilbage.",
       "rateLimited": "Grænsen for bookingforslag er nået (10 åbne, 30 pr. dag). Prøv igen senere.",
+      "seePlan": "Dit abonnement",
+      "opensInNewTab": "(åbner i en ny fane)",
       "alreadyAccepted": "Medarbejderen har allerede accepteret dette forslag — aftalte vilkår overskrives ikke her. Aftal ændringer i samtalen.",
       "refusedNotReachable": "Denne person kan ikke få et bookingforslag herfra — profilen er ikke synlig for arbejdsgivere, og der er ingen arbejdsrelation med dig.",
       "refusedNeedClosed": "Dette behov er lukket — genåbn det, før du foreslår en booking.",
@@ -9336,6 +9354,7 @@
     },
     "clash": {
       "acceptAnyway": "Jeg ved, det overlapper — accepter alligevel",
+      "opensInNewTab": "(åbner i en ny fane)",
       "stillStands": "Accept fjerner ikke overlappet. Begge bookinger beholder deres datoer, konflikten forbliver synlig i din kalender, og dit valg registreres.",
       "acknowledged": "Accepteret med et kendt overlap. {count} eksisterende booking(er) overlapper stadig — intet blev aflyst eller skjult, og dit valg er registreret.",
       "notRecordable": "Disse datoer overlapper en booking, du allerede har accepteret, og overlappet kan endnu ikke registreres, så du kan afvise dette tilbud eller lade det stå åbent, så virksomheden kan ændre datoerne."
@@ -10801,6 +10820,7 @@
     "print": "Udskriv / gem PDF",
     "back": "Profil",
     "notWorker": "Denne rapport bygges ud fra en arbejdstagerprofils journal og færdigheder. Opret din arbejdstagerprofil for at generere den.",
+    "unavailable": "Rapporten kunne ikke laves lige nu. Prøv igen om et øjeblik.",
     "ladderNote": "Registreringsstigen: afventer gennemgang → understøttet af en journalpost → gennemgået. Dette er ikke en score; gennemgang er en menneskelig beslutning.",
     "s": {
       "profileEvidence": "Profilregistreringer",
@@ -11442,7 +11462,9 @@
       }
     },
     "day": {
-      "empty": "Intet på denne dag."
+      "empty": "Intet på denne dag.",
+      "focusMissing": "Den booking, du åbnede, optager ikke længere denne dag.",
+      "focusUnread": "Bookingerne kunne ikke indlæses lige nu, så den booking, du åbnede, kan ikke vises."
     },
     "year": {
       "hint": "Tallet viser, hvor mange elementer der falder i den måned: bookinger, projekter, opgaver, journalposter, fravær og andet. Et element, der strækker sig over flere måneder, tælles med i hver af dem.",
@@ -12862,6 +12884,7 @@
       "openBookings": "Åbn bookinger"
     },
     "title": "Kandidater foreslået af bureauer",
+    "unavailable": "Kandidater tilbudt af bureauer til dette behov kunne ikke læses lige nu.",
     "subtitle": "Et forbundet bemandingsbureau har foreslået disse arbejdstagere til denne anmodning. Gennemgå, kontakt eller book dem med de samme funktioner nedenfor.",
     "via": "Via",
     "worker": {
@@ -14235,6 +14258,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# kundebehov mangler} other {# kundebehov mangler}} igen en arbejdstager: den tidligere kandidat startede ikke, eller placeringen sluttede.",
       "briefAgencyClientsPending": "{count, plural, one {# kunde har} other {# kunder har}} endnu ikke bekræftet forbindelsen.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# elevinvitation er} other {# elevinvitationer er}} stadig ikke accepteret.",
+      "briefEduJoinRequests": "{count, plural, one {# anmodning om at komme på et hold venter} other {# anmodninger om at komme på et hold venter}} på dit svar.",
       "briefDocumentsExpiring": "{count, plural, one {# dokument er ved at udløbe} other {# dokumenter er ved at udløbe}}.",
       "briefDocumentsMissing": "{count, plural, one {Reglerne i dine angivne lande kan kræve # dokument} other {Reglerne i dine angivne lande kan kræve # dokumenter}}: {list}. Intet skal uploades — du aftaler dem med arbejdsgiveren før en aftale.",
       "briefEmployerInterestWaiting": "{count, plural, one {# kandidat venter på dit svar} other {# kandidater venter på dit svar}}.",
@@ -14607,6 +14631,7 @@
       "projectCreateIntro": "Et nyt projekt. Navn og by — så kan du tildele folk lige her.",
       "projectCreatedNext": "Projekt oprettet. Tildel folk lige her — eller vend tilbage til det senere fra “Mine projekter”.",
       "clientOffersIntro": "Kandidater, som bureauer har tilbudt til jeres behov:",
+      "clientOffersUnavailable": "Kandidater tilbudt af bureauer kunne ikke læses fuldt ud lige nu.",
       "clientOffersNone": "Ingen har endnu tilbudt kandidater, et hold eller en virksomhed til dine åbne behov.",
       "clientBridgeInvitesIntro": "Bureauer, der inviterer dig til samarbejde:",
       "clientBridgeShareIntro": "Behov, du kan dele med et forbundet bureau:",
@@ -14876,6 +14901,7 @@
       "voiceOpen": "Tal",
       "voiceBareYes": "Et udtalt “ja” er ikke en bekræftelse. Tryk på knappen på kortet for at bekræfte, eller sig, hvad du vil gøre.",
       "teamOffersIntro": "Hold og virksomheder, der har tilbudt sig til dine behov:",
+      "teamOffersUnavailable": "Tilbud fra brigader og virksomheder kunne ikke læses fuldt ud lige nu.",
       "teamOfferStatusAgreed": "aftalt i princippet",
       "chipTeamOfferAgree": "Aftal i princippet",
       "chipTeamOfferThread": "Skriv",
@@ -15176,6 +15202,7 @@
       "handRaisersNotAssessed": "Faglig match ikke vurderet: dette behov angiver intet fag. De har selv rakt hånden op; ingen færdighed, kvalifikation eller egnethed antydes.",
       "handRaiserBadge": "Faglig match ikke vurderet",
       "candidatesRetrievalCapped": "Flere personer var tilgængelige, end vi kunne se på denne gang, så listen er ikke hele udbuddet.",
+      "candidatesStatesUnreadable": "Nogle kandidattilstande (rakte hænder, udvalgsliste, bookinger, samtaler) kunne ikke læses lige nu. En manglende markering nedenfor betyder ikke, at det ikke er sket.",
       "candidatesEmpty": "Ingen i det synlige udbud matcher dette behov lige nu.",
       "candidatesCapped": "Viser {shown} af {total}.",
       "demandStatus": {
@@ -15203,6 +15230,7 @@
       "candidateNoteLabel": "Din note",
       "candidateNotEligible": "En påkrævet betingelse er ikke opfyldt, så dette er ikke en gyldig match.",
       "candidateCannotContact": "En samtale eller en booking kan ikke starte endnu: denne person har ikke angivet en tilgængelighed, der tillader det.",
+      "candidateContactPaused": "Kontakt er sat på pause: rakte hænder kunne ikke læses lige nu, og nogen kan have trukket sig.",
       "candidateGap": {
         "skills_missing": "Nogle krævede færdigheder mangler",
         "language_missing": "Et krævet sprog mangler",
@@ -15221,6 +15249,7 @@
       "actionNothingToConfirm": "Der er intet at bekræfte for dette behov.",
       "actionReasonRequired": "En kort begrundelse er påkrævet.",
       "actionNotAuthorized": "Du kan ikke gøre dette herfra.",
+      "actionPlanLimit": "Booking indgår ikke i dit abonnement. Se dit abonnement i kontoindstillingerne.",
       "bookingStart": "Start",
       "bookingEnd": "Forventet slut",
       "bookingEndHint": "Lad feltet være tomt for at booke en enkelt dag — en tom slutdato binder ikke arbejdstageren ud over startdatoen.",
