@@ -140,7 +140,7 @@ describe("every function that ends an engagement is classified", () => {
         const close = sql.indexOf(tag[0], open);
         if (close < 0) continue;
         const body = sql.slice(open, close);
-        if (/update\s+(?:public\.)?engagement_contexts\b[^;]*?\bstatus\s*=\s*'ended'/is.test(body)) {
+        if (/update\s+(?:public\.)?engagement_contexts\b[^;]*?\bstatus\s*=\s*'ended'/i.test(body)) {
           found.add(m[1].toLowerCase());
         }
       }

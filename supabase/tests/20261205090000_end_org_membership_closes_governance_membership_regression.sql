@@ -83,7 +83,7 @@ select ('d15c0000-0000-4000-8000-00000000e' || p || n)::uuid,
     ('03', '1', 'a', 'manager'),            -- C: engagement only
     ('04', '1', 'a', 'manager'),            -- D: engagement + ADMIN membership
     ('05', '1', 'a', 'manager'),            -- E: two governance engagements
-    ('05', '2', 'a', 'external_manager'),
+    ('05', '2', 'a', 'owner'),            -- (no 'external_manager' relationship type exists)
     ('06', '1', 'a', 'manager'),            -- F: leaves by itself
     ('07', '1', 'a', 'manager'),            -- G: end_engagement_lifecycle_v1 door
     ('08', '1', 'a', 'manager'),            -- H: ended before the fix, membership left behind
