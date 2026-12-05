@@ -23,7 +23,7 @@
 import { hasAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import { createClient } from "@/lib/supabase/client";
 import { boundCampaignRecord } from "@/lib/telemetry/first-touch-user-metadata";
-import { onboardingFirstTouchPayload } from "@/lib/telemetry/attribution";
+import { onboardingFirstTouchPayload, signupRepairFirstTouchPayload } from "@/lib/telemetry/attribution";
 
 /** The retired device-wide marker (one marker for every account). */
 export const LEGACY_SIGNUP_REPAIR_KEY = "lm.funnel.signup_repair";
@@ -373,6 +373,7 @@ export async function submitOnboardingWithSignupConsent(
   const choice = steps.readChoice();
   form.set("analytics_consent", choice === "granted" || choice === "refused" ? choice : "none");
   form.delete("analytics_first_touch");
+  form.delete("analytics_first_touch_captured_at");
   if (choice === "granted") {
     // The repair's templating and allowlist (Codex P2, round 15): only the
     // six recorder keys survive and `landing_path` is its route template (no
@@ -382,9 +383,17 @@ export async function submitOnboardingWithSignupConsent(
     // repair needs the capture time. Then bounded by bytes (Codex P2,
     // 2026-12-05): a record stored before the byte cap may hold 120
     // multibyte characters per value.
-    const validated = onboardingFirstTouchPayload(steps.readFirstTouch());
+    const stored = steps.readFirstTouch();
+    const validated = onboardingFirstTouchPayload(stored);
     const firstTouch = boundCampaignRecord(validated ?? {});
-    if (Object.keys(firstTouch).length > 0) form.set("analytics_first_touch", JSON.stringify(firstTouch));
+    if (Object.keys(firstTouch).length > 0) {
+      form.set("analytics_first_touch", JSON.stringify(firstTouch));
+      // Its capture time, when the record has a valid one (Codex P2,
+      // 2026-12-05): if the server's call becomes a repair, the recorder
+      // judges the campaign by it instead of discarding it.
+      const { capturedAt } = signupRepairFirstTouchPayload(stored);
+      if (capturedAt) form.set("analytics_first_touch_captured_at", capturedAt);
+    }
   }
   await steps.submit(form);
 }

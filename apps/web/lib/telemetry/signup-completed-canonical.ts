@@ -259,8 +259,11 @@ function isEarlier(a: SignupCompletedRowLike, b: SignupCompletedRowLike): boolea
 
 /**
  * Pure: the stored route of a `signup_completed` row (Codex P2: a full
- * invitation URL must not leak its token). Path only: an absolute URL loses
- * its scheme and host, the query string and the fragment are cut; the
+ * invitation URL must not leak its token). Path only: a URL loses its
+ * scheme and its authority (user info, host, port), also when it is
+ * scheme-relative ("//user:pass@host/..."; a backslash counts as a slash),
+ * the query string and the fragment are cut; a segment holding "@" becomes
+ * "[token]" and ends the path; the
  * segment after /invite/ (and anything after it) and a token-looking segment
  * under /auth/ (not a route word: lowercase letters and hyphens) become
  * "[token]". Bounded to 240. The database applies the same rule
@@ -269,7 +272,14 @@ function isEarlier(a: SignupCompletedRowLike, b: SignupCompletedRowLike): boolea
  */
 export function signupRouteTemplate(route: string | null | undefined): string {
   let path = (route ?? "").split("#")[0]!.split("?")[0]!;
-  path = path.replace(/^[A-Za-z][A-Za-z0-9+.-]*:\/\/[^/]*/, "");
+  // A browser reads "\" as "/" in a URL: "/\\host" is scheme-relative.
+  path = path.replace(/\\/g, "/");
+  // No scheme and no authority (Codex P2, 2026-12-05): after a scheme, the
+  // authority (user info, host, port) follows any number of slashes; without
+  // one, "//authority" is scheme-relative. Only the path is kept.
+  path = /^[A-Za-z][A-Za-z0-9+.-]*:/.test(path)
+    ? path.replace(/^[A-Za-z][A-Za-z0-9+.-]*:\/*[^/]*/, "")
+    : path.replace(/^\/\/+[^/]*/, "");
   const out: string[] = [];
   let prev = "";
   let underAuth = false;
@@ -283,6 +293,11 @@ export function signupRouteTemplate(route: string | null | undefined): string {
       out.push("[token]");
       break;
     }
+    // A segment with "@" may be user info or an address: never stored.
+    if (seg.includes("@")) {
+      out.push("[token]");
+      break;
+    }
     out.push(seg);
     underAuth = underAuth || seg === "auth";
     prev = seg;
@@ -292,13 +307,14 @@ export function signupRouteTemplate(route: string | null | undefined): string {
 
 /**
  * Pure: the stored route of ANY event (owner verification 2026-12-05). A
- * route that could carry a secret (an absolute URL, a query string or
- * fragment, an /invite/ or /auth/ segment) is reduced to its
+ * route that could carry a secret (a scheme or "//" authority, a query
+ * string or fragment, "@" or a backslash, an /invite/ or /auth/ segment)
+ * is reduced to its
  * {@link signupRouteTemplate}; every other route is kept exactly as given,
  * so ordinary routes and their readers are unchanged.
  */
 export function redactRouteTokens(route: string): string {
-  if (!/[?#]|(^|\/)(invite|auth)(\/|$)|^[A-Za-z][A-Za-z0-9+.-]*:\/\/|^\/\//.test(route)) return route;
+  if (!/[?#@\\]|(^|\/)(invite|auth)(\/|$)|^[A-Za-z][A-Za-z0-9+.-]*:|^\/\//.test(route)) return route;
   return signupRouteTemplate(route);
 }
 

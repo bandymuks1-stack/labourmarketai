@@ -760,7 +760,14 @@ begin
       ('/auth/confirm', '/auth/confirm'),
       ('/onboarding?next=%2Finvite%2Ftok#x', '/onboarding'),
       ('/lt/dashboard/cv', '/lt/dashboard/cv'),
-      ('//evil.example/invite/tok', '/evil.example/invite/[token]'),
+      ('//evil.example/invite/tok', '/invite/[token]'),
+      ('//user:pass@evil.example/lt/dashboard', '/lt/dashboard'),
+      ('https://user:pass@labourmarket.ai/lt/onboarding', '/lt/onboarding'),
+      ('https:/\user:pass@host/lt/cv', '/lt/cv'),
+      ('/\user:pass@host/lt/cv', '/lt/cv'),
+      ('///user:pass@host/x', '/x'),
+      ('mailto:someone@example.test', '/'),
+      ('/lt/u/someone@example.test/cv', '/lt/u/[token]'),
       ('', '/'),
       (null, '/')
     ) as t(route_in, route_out)

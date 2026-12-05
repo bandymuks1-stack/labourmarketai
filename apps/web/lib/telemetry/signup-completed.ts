@@ -355,6 +355,41 @@ export function parseFirstTouchField(value: unknown): Record<string, unknown> | 
   return v as Record<string, unknown>;
 }
 
+/** Pure: the device's capture time of the first-touch record, as the
+ *  onboarding form sends it (`analytics_first_touch_captured_at`). Only a
+ *  string of at most 64 characters that parses as a date; anything else is
+ *  null. */
+export function parseFirstTouchCapturedAtField(value: unknown): string | null {
+  if (typeof value !== "string" || value.length === 0 || value.length > 64) return null;
+  return Number.isFinite(Date.parse(value)) ? value : null;
+}
+
+/** Pure (Codex P2, 2026-12-05): the recorder options of the onboarding
+ *  action's after() step. When THIS request completed the onboarding the
+ *  call carries `completed_now`. Otherwise, INCLUDING when the post-write
+ *  `onboarded_at` read failed, it is a repair, and the repair keeps the
+ *  device's campaign WITH its capture time from the form, so the recorder
+ *  judges it by the same [created_at, onboarded_at] window instead of
+ *  discarding it. `campaignWithoutCaptureTime` is true when a campaign goes
+ *  on a repair without a capture time (a legacy record): the recorder will
+ *  not credit it, and the caller logs that instead of dropping it silently. */
+export function onboardingSignupRecordOptions(input: {
+  completedNow: boolean;
+  firstTouch: Record<string, unknown> | null;
+  firstTouchCapturedAt: string | null;
+}): { options: RecordSignupCompletedOptions; campaignWithoutCaptureTime: boolean } {
+  const { completedNow, firstTouch, firstTouchCapturedAt } = input;
+  if (completedNow) return { options: { firstTouch, completedNow: true }, campaignWithoutCaptureTime: false };
+  return {
+    options: {
+      firstTouch,
+      repaired: true,
+      ...(firstTouch && firstTouchCapturedAt ? { firstTouchCapturedAt } : {}),
+    },
+    campaignWithoutCaptureTime: firstTouch !== null && !firstTouchCapturedAt,
+  };
+}
+
 export type RecordSignupCompletedOptions = {
   /** The browser's first-touch record (consent already checked there). */
   firstTouch?: Record<string, unknown> | null;

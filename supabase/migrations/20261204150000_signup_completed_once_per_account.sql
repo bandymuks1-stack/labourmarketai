@@ -272,8 +272,10 @@
 --      no client role: the app's synthetic QA identity rule in SQL.
 --   8. `pilot_event_route_template_v1(route)` — IMMUTABLE, pure, no client
 --      role: the stored route of the event (Codex P2: a full invitation URL
---      must not leak its token). Keeps only the path (an absolute URL loses
---      its scheme and host; the query string and the fragment are cut), and
+--      must not leak its token). Keeps only the path (a URL loses its scheme
+--      and its authority: user info, host, port, also scheme-relative
+--      '//user:pass@host/'; the query string and the fragment are cut; a
+--      segment holding '@' becomes '[token]'), and
 --      replaces the segment after /invite/ (and anything after it) and a
 --      token-looking segment under /auth/ with '[token]'. The app applies the
 --      same rule before sending (lib/telemetry/signup-completed-canonical.ts
@@ -468,9 +470,16 @@ declare
   v_auth boolean := false;
   v_out  text[] := '{}';
 begin
-  -- Path only: no fragment, no query string, no scheme and host.
+  -- Path only: no fragment, no query string, no scheme and no authority
+  -- (user info, host, port), also when scheme-relative ('//user:pass@host/';
+  -- a backslash counts as a slash, as in a browser; Codex P2, 2026-12-05).
   v_path := split_part(split_part(coalesce(p_route, ''), '#', 1), '?', 1);
-  v_path := regexp_replace(v_path, '^[A-Za-z][A-Za-z0-9+.-]*://[^/]*', '');
+  v_path := replace(v_path, chr(92), '/');
+  if v_path ~ '^[A-Za-z][A-Za-z0-9+.-]*:' then
+    v_path := regexp_replace(v_path, '^[A-Za-z][A-Za-z0-9+.-]*:/*[^/]*', '');
+  else
+    v_path := regexp_replace(v_path, '^//+[^/]*', '');
+  end if;
   foreach v_seg in array string_to_array(v_path, '/') loop
     continue when v_seg = '';
     if v_prev = 'invite' then
@@ -483,6 +492,11 @@ begin
       v_out := v_out || '[token]'::text;
       exit;
     end if;
+    if strpos(v_seg, '@') > 0 then
+      -- User info or an address: never stored.
+      v_out := v_out || '[token]'::text;
+      exit;
+    end if;
     v_out := v_out || v_seg;
     v_auth := v_auth or v_seg = 'auth';
     v_prev := v_seg;
@@ -492,7 +506,7 @@ end
 $$;
 
 comment on function public.pilot_event_route_template_v1(text) is
-  'The stored route of a signup_completed row: path only (no query string, fragment, scheme or host); an /invite/ or /auth/ token segment replaced by [token]. 20261204150000.';
+  'The stored route of a signup_completed row: path only (no query string, fragment, scheme, host or user info); an /invite/ or /auth/ token segment replaced by [token]. 20261204150000.';
 
 revoke all on function public.pilot_event_route_template_v1(text) from public;
 revoke all on function public.pilot_event_route_template_v1(text) from anon;

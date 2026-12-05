@@ -269,6 +269,6 @@ describe("redactRouteTokens: any event's route", () => {
     expect(redactRouteTokens(`/lt/auth/reset-password/${TOKEN}`)).toBe("/lt/auth/reset-password/[token]");
     expect(redactRouteTokens("/onboarding?next=%2Finvite%2Ftok")).toBe("/onboarding");
     expect(redactRouteTokens(`https://labourmarket.ai/en/invite/${TOKEN}`)).toBe("/en/invite/[token]");
-    expect(redactRouteTokens(`//evil.example/invite/${TOKEN}`)).toBe("/evil.example/invite/[token]");
+    expect(redactRouteTokens(`//evil.example/invite/${TOKEN}`)).toBe("/invite/[token]");
   });
 });

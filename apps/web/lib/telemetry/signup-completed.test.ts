@@ -24,6 +24,8 @@ import {
   isSignupRepairTooEarly,
   isWithinSignupRecordWindow,
   onboardingCompletedInWindow,
+  onboardingSignupRecordOptions,
+  parseFirstTouchCapturedAtField,
   SIGNUP_COMPLETION_CLOCK_SKEW_MS,
   parseAnalyticsConsent,
   parseFirstTouchField,
@@ -94,7 +96,14 @@ const ROUTE_CASES: ReadonlyArray<readonly [string | null, string]> = [
   ["/auth/confirm", "/auth/confirm"],
   ["/onboarding?next=%2Finvite%2Ftok#x", "/onboarding"],
   ["/lt/dashboard/cv", "/lt/dashboard/cv"],
-  ["//evil.example/invite/tok", "/evil.example/invite/[token]"],
+  ["//evil.example/invite/tok", "/invite/[token]"],
+  ["//user:pass@evil.example/lt/dashboard", "/lt/dashboard"],
+  ["https://user:pass@labourmarket.ai/lt/onboarding", "/lt/onboarding"],
+  ["https:/\\user:pass@host/lt/cv", "/lt/cv"],
+  ["/\\user:pass@host/lt/cv", "/lt/cv"],
+  ["///user:pass@host/x", "/x"],
+  ["mailto:someone@example.test", "/"],
+  ["/lt/u/someone@example.test/cv", "/lt/u/[token]"],
   ["", "/"],
   [null, "/"],
 ];
@@ -1567,7 +1576,10 @@ describe("only the request that completed onboarding prefers the account campaig
       /onboardingCompletedInWindow\(\s+\(onboardedRead\.data as \{ onboarded_at\?: string \| null \} \| null\)\?\.onboarded_at,\s+completionWindowStart,\s+completionWindowEnd,\s+\)/,
     );
     expect(code).not.toMatch(/formData\.get\("(completed_now|completes_onboarding|onboarded)"\)/);
-    expect(code).toContain("completedNow ? { firstTouch, completedNow: true } : { firstTouch, repaired: true },");
+    expect(code).toMatch(
+      /onboardingSignupRecordOptions\(\{\s+completedNow,\s+firstTouch,\s+firstTouchCapturedAt,\s+\}\);/,
+    );
+    expect(code).toContain("await recordSignupCompleted(user, null, analyticsConsent, options);");
   });
   it("onboardingCompletedInWindow: only the request whose window holds onboarded_at is the completion", () => {
     const start = Date.parse("2026-12-05T10:00:00.000Z");
@@ -1618,6 +1630,89 @@ describe("only the request that completed onboarding prefers the account campaig
     // `completed_now` is never stored: not in the allowlist.
     const allow = /v_allowed_keys constant text\[\] := array\[([\s\S]*?)\];/.exec(sql)![1]!;
     expect(allow).not.toContain("completed_now");
+  });
+});
+
+describe("a failed post-write read keeps the campaign with its capture time (Codex P2, 2026-12-05)", () => {
+  const onboarding = read(join(WEB, "lib", "auth", "actions.ts"));
+  const campaign = { utm_campaign: "welder-w1" };
+  const at = "2026-12-01T10:00:00.000Z";
+  it("parseFirstTouchCapturedAtField: only a parseable date string of at most 64 characters", () => {
+    expect(parseFirstTouchCapturedAtField(at)).toBe(at);
+    for (const bad of [null, undefined, "", "not a date", 42, "2".repeat(65), {}]) {
+      expect(parseFirstTouchCapturedAtField(bad), String(bad)).toBeNull();
+    }
+  });
+  it("a repair (the read failed, or not this request) carries the capture time; completed_now does not need it", () => {
+    expect(onboardingSignupRecordOptions({ completedNow: false, firstTouch: campaign, firstTouchCapturedAt: at })).toEqual({
+      options: { firstTouch: campaign, repaired: true, firstTouchCapturedAt: at },
+      campaignWithoutCaptureTime: false,
+    });
+    expect(onboardingSignupRecordOptions({ completedNow: true, firstTouch: campaign, firstTouchCapturedAt: at })).toEqual({
+      options: { firstTouch: campaign, completedNow: true },
+      campaignWithoutCaptureTime: false,
+    });
+    // A legacy record without a capture time is flagged, never dropped silently.
+    expect(
+      onboardingSignupRecordOptions({ completedNow: false, firstTouch: campaign, firstTouchCapturedAt: null }),
+    ).toEqual({ options: { firstTouch: campaign, repaired: true }, campaignWithoutCaptureTime: true });
+    // No campaign: nothing to flag.
+    expect(
+      onboardingSignupRecordOptions({ completedNow: false, firstTouch: null, firstTouchCapturedAt: at }).campaignWithoutCaptureTime,
+    ).toBe(false);
+  });
+  it("the repair options reach the recorder WITH the capture time (not discarded)", async () => {
+    const record = vi.fn().mockResolvedValue(ok);
+    const { options } = onboardingSignupRecordOptions({ completedNow: false, firstTouch: campaign, firstTouchCapturedAt: at });
+    await expect(recordSignupCompleted(person, null, "granted", { ...options, record })).resolves.toBe("recorded");
+    expect(record.mock.calls[0]![1]).toMatchObject({
+      signupRepaired: true,
+      firstTouchFallback: campaign,
+      firstTouchCapturedAt: at,
+    });
+  });
+  it("the action reads the capture time from the form and logs a campaign it cannot credit", () => {
+    const fn = onboarding.slice(onboarding.indexOf("export async function completeOnboarding"));
+    const code = fn.slice(0, fn.indexOf("\n}\n")).replace(/^\s*\/\/.*$/gm, "");
+    expect(code).toContain(
+      'const firstTouchCapturedAt = parseFirstTouchCapturedAtField(formData.get("analytics_first_touch_captured_at"));',
+    );
+    expect(code).toMatch(/if \(campaignWithoutCaptureTime\) \{\s+console\.warn\(/);
+    // A failed read is "not this request": completedNow stays false, so the
+    // capture-time branch applies.
+    expect(code).toMatch(/completedNow =\s+!onboardedRead\.error &&/);
+  });
+  it("the onboarding submit sends the stored record's capture time beside its campaign", async () => {
+    const form = new FormData();
+    const submit = vi.fn(async () => undefined);
+    await submitOnboardingWithSignupConsent(form, {
+      readChoice: () => "granted",
+      readFirstTouch: () => ({ ...campaign, captured_at: at }),
+      markPending: async () => undefined,
+      submit,
+    });
+    expect(form.get("analytics_first_touch")).toBe(JSON.stringify(campaign));
+    expect(form.get("analytics_first_touch_captured_at")).toBe(at);
+    // No valid capture time, or no yes: no capture-time field.
+    const legacy = new FormData();
+    legacy.set("analytics_first_touch_captured_at", at);
+    await submitOnboardingWithSignupConsent(legacy, {
+      readChoice: () => "granted",
+      readFirstTouch: () => ({ ...campaign }),
+      markPending: async () => undefined,
+      submit,
+    });
+    expect(legacy.get("analytics_first_touch")).toBe(JSON.stringify(campaign));
+    expect(legacy.get("analytics_first_touch_captured_at")).toBeNull();
+    const refused = new FormData();
+    refused.set("analytics_first_touch_captured_at", at);
+    await submitOnboardingWithSignupConsent(refused, {
+      readChoice: () => "refused",
+      readFirstTouch: () => ({ ...campaign, captured_at: at }),
+      markPending: async () => undefined,
+      submit,
+    });
+    expect(refused.get("analytics_first_touch_captured_at")).toBeNull();
   });
 });
 

@@ -10165,7 +10165,7 @@
     },
     "rules": {
       "signupCompletedAccounts": "konta, których pierwsza ukończona rejestracja (signup_completed) mieści się w okresie, każde liczone raz",
-      "onboardingCompleted": "konta, których onboarding zakończył się w okresie (onboarded_at; zapisywane na serwerze, niezależne od zgody; syntetyczne konta QA wyłączone)",
+      "onboardingCompleted": "konta, których onboarding zakończył się w okresie (onboarded_at; zapisywane na serwerze, niezależne od zgody; syntetyczne konta testowe wyłączone)",
       "signupUnknownLegacy": "NIEZNANE do czasu zastosowania migracji 20261204150000: obecny odczyt liczy surowe zdarzenia, a nie ukończone rejestracje",
       "signupUnknownDefinition": "NIEZNANE: odpowiedź wskazuje nieznaną definicję signup_completed",
       "signupArrivalsLegacy": "Stary odczyt: surowe zdarzenia signup_completed (wejścia do onboardingu, z powtórzeniami), a nie ukończone rejestracje"

@@ -61,7 +61,9 @@ import {
 import { validateEducationInput } from "@/lib/worker/worker-education-model";
 import {
   onboardingCompletedInWindow,
+  onboardingSignupRecordOptions,
   parseAnalyticsConsent,
+  parseFirstTouchCapturedAtField,
   parseFirstTouchField,
   recordSignupCompleted,
 } from "@/lib/telemetry/signup-completed";
@@ -452,6 +454,11 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   const analyticsConsent = parseAnalyticsConsent(formData.get("analytics_consent"));
   if (analyticsConsent === "granted") {
     const firstTouch = parseFirstTouchField(formData.get("analytics_first_touch"));
+    // The capture time travels with the campaign (Codex P2, 2026-12-05): if
+    // the call below becomes a repair (the onboarded_at read failed, or this
+    // request was not the completion), the recorder judges the campaign by
+    // its window instead of discarding it.
+    const firstTouchCapturedAt = parseFirstTouchCapturedAtField(formData.get("analytics_first_touch_captured_at"));
     after(async () => {
       let completedNow = false;
       try {
@@ -470,12 +477,15 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
       } catch {
         completedNow = false;
       }
-      const signupOutcome = await recordSignupCompleted(
-        user,
-        null,
-        analyticsConsent,
-        completedNow ? { firstTouch, completedNow: true } : { firstTouch, repaired: true },
-      );
+      const { options, campaignWithoutCaptureTime } = onboardingSignupRecordOptions({
+        completedNow,
+        firstTouch,
+        firstTouchCapturedAt,
+      });
+      if (campaignWithoutCaptureTime) {
+        console.warn("[completeOnboarding] signup_completed repair: campaign has no capture time; not credited");
+      }
+      const signupOutcome = await recordSignupCompleted(user, null, analyticsConsent, options);
       if (signupOutcome === "failed") {
         console.warn("[completeOnboarding] signup_completed pending: the later-visit repair records it");
       }

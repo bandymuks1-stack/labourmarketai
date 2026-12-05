@@ -10165,7 +10165,7 @@
     },
     "rules": {
       "signupCompletedAccounts": "paskyros, kurių pirmoji užbaigta registracija (signup_completed) patenka į laikotarpį; kiekviena skaičiuojama vieną kartą",
-      "onboardingCompleted": "paskyros, kurių pradinė sąranka užbaigta per laikotarpį (onboarded_at; fiksuojama serveryje, nepriklauso nuo sutikimo; sintetinės QA paskyros neįtraukiamos)",
+      "onboardingCompleted": "paskyros, kurių pradinė sąranka užbaigta per laikotarpį (onboarded_at; fiksuojama serveryje, nepriklauso nuo sutikimo; sintetinės testinės paskyros neįtraukiamos)",
       "signupUnknownLegacy": "NEŽINOMA, kol nepritaikyta migracija 20261204150000: dabartinis skaitytuvas skaičiuoja neapdorotus įvykius, o ne užbaigtas registracijas",
       "signupUnknownDefinition": "NEŽINOMA: atsakyme nurodytas nežinomas signup_completed apibrėžimas",
       "signupArrivalsLegacy": "Senasis skaitytuvas: neapdoroti signup_completed įvykiai (atėjimai į pradinę sąranką, su pasikartojimais), o ne užbaigtos registracijos"

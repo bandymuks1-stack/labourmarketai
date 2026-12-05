@@ -8517,5 +8517,14 @@
         "registrationCompleted": "Pabeigtās reģistrācijas"
       }
     }
+  },
+  "adminMetrics": {
+    "rules": {
+      "signupCompletedAccounts": "konti, kuru pirmā pabeigtā reģistrācija (signup_completed) ietilpst periodā; katrs konts tiek skaitīts vienu reizi",
+      "onboardingCompleted": "konti, kuru sākotnējā iestatīšana pabeigta periodā (onboarded_at; reģistrē serverī, nav atkarīgs no piekrišanas; sintētiskie testa konti izslēgti)",
+      "signupUnknownLegacy": "NEZINĀMS, līdz tiek piemērota migrācija 20261204150000: pašreizējais lasītājs skaita neapstrādātus notikumus, nevis pabeigtas reģistrācijas",
+      "signupUnknownDefinition": "NEZINĀMS: atbildē norādīta nezināma signup_completed definīcija",
+      "signupArrivalsLegacy": "Vecais lasītājs: neapstrādāti signup_completed notikumi (ierašanās sākotnējā iestatīšanā, ieskaitot atkārtojumus), nevis pabeigtas reģistrācijas"
+    }
   }
 }
