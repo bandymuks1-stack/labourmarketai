@@ -21,6 +21,7 @@ import {
   DEMAND_INVITATION_TYPES,
   INVITATION_TYPES,
   invitationTypeHasContext,
+  invitePanelPresetKey,
   MAX_CAMPAIGN_USES_WITH_CONTEXT,
   MAX_CAMPAIGN_USES_WITHOUT_CONTEXT,
   MAX_EMAILS_PER_ACTION,
@@ -43,7 +44,15 @@ import {
  *    never cancels the batch; the per-action cap is stated, not silent;
  *  - the link is shown once to the inviter who minted it.
  */
-export function InvitePanel({
+// Keyed by its address: a query-only navigation is a new form (round 6,
+// `invitePanelPresetKey`), so what it shows is what it sends.
+export function InvitePanel(props: InvitePanelProps) {
+  return <InvitePanelForm key={invitePanelPresetKey(props)} {...props} />;
+}
+
+type InvitePanelProps = Parameters<typeof InvitePanelForm>[0];
+
+function InvitePanelForm({
   locale,
   organizations,
   projects,
@@ -161,8 +170,9 @@ export function InvitePanel({
     (ORG_INVITATION_TYPES as readonly string[]).includes(defaultType ?? "") &&
     organizations.some((o) => o.id === defaultOrganizationId) &&
     RELATIONSHIP_INVITE_CHOICES.some((c) => c.slug === defaultRelationshipSlug);
+  // The name shown is the organization the form SENDS (`organizationId`).
   const presetOrganizationName = preset
-    ? (organizations.find((o) => o.id === defaultOrganizationId)?.name ?? "")
+    ? (organizations.find((o) => o.id === organizationId)?.name ?? "")
     : "";
   /** Field height: 44 px when preset (I-4), the panel's own size otherwise. */
   const fieldHeight = preset ? "min-h-11" : "min-h-9";

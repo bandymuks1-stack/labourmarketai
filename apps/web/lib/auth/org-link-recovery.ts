@@ -26,13 +26,32 @@ import { WORKSPACE_PARAM, workspaceLinkGateApplies } from "@/lib/navigation/work
  *
  * It opens nothing: the switch it leads to is the existing membership-checked
  * one, and the page's data is never rendered under it. Pure.
+ *
+ * UNKNOWN IS NOT A NO (PR #4014 round 6, decision 0022): when the membership
+ * list could not be read in full (`membershipsComplete === false`) and the
+ * named organization is not in it, governance is unknown — the layout must
+ * not refuse before the page's gate can say "try again". Such a request is
+ * admitted to the same replacing gate, which renders the read-failed notice
+ * and nothing of the page. A COMPLETE list that does not show the person
+ * governing the organization is refused exactly as before, and an
+ * organization listed with an employee-only membership never qualifies.
  */
+export function linkedOrganizationAdmissible(
+  workspace: ActiveWorkspaceLike & { readonly membershipsComplete?: boolean },
+  named: string,
+): boolean {
+  if (workspaceGovernsOrganization(workspace, named)) return true;
+  if (workspace.membershipsComplete !== false) return false;
+  const wanted = named.toLowerCase();
+  return !workspace.workspaces.some((w) => w.kind === "organization" && w.id.toLowerCase() === wanted);
+}
+
 export function orgLinkRecoveryOrganization(input: {
   /** Locale-stripped dashboard path (the middleware's path header). */
   readonly path: string | null | undefined;
   /** The request's query string, with or without the leading `?`. */
   readonly search: string | null | undefined;
-  readonly workspace: ActiveWorkspaceLike;
+  readonly workspace: ActiveWorkspaceLike & { readonly membershipsComplete?: boolean };
 }): string | null {
   const { path, search, workspace } = input;
   if (!path || !search) return null;
@@ -41,7 +60,7 @@ export function orgLinkRecoveryOrganization(input: {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const named = params.get(WORKSPACE_PARAM)?.trim();
   if (!named) return null;
-  if (!workspaceGovernsOrganization(workspace, named)) return null;
+  if (!linkedOrganizationAdmissible(workspace, named)) return null;
   if (named.toLowerCase() === workspace.activeWorkspaceId.toLowerCase()) return null;
   const replaced = ORG_LINK_RECOVERY_PATHS.includes(path) || workspaceLinkGateApplies(path, params);
   return replaced ? named : null;

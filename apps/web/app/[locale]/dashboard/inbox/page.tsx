@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
 import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import {
   JournalInboxEntry,
   type InboxEntry,
@@ -38,6 +39,8 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/inbox", "journ
 // Structured-field slugs that have a localized label; others fall back to slug.
 const FIELD_LABEL_SLUGS = new Set(["site_name", "tile_type", "area_done"]);
 const PENDING_EVIDENCE_ANCHOR = "inbox-pending-entries";
+/** PostgREST `max_rows` (supabase/config.toml): a read this long may be cut. */
+const CONFIRMATION_READ_CAP = 1000;
 
 /** Manager review inbox (§13.2 + slice manager-review-evidence-result-v1).
  *  Lists ONLY the real reviewable entries: the gated set from the SECURITY
@@ -308,12 +311,26 @@ export default async function InboxPage({
   // `?org=X` (PR #4014 round 5): the totals follow the SAME filter as the
   // pending list above (inboxKeepsEntry), so "confirmed" and "automatic"
   // count X's entries only, never every organization's under X's list.
+  // THE FILTER RUNS BEFORE THE CAP (round 6): the read returns at most
+  // CONFIRMATION_READ_CAP rows (PostgREST `max_rows`), so `?org=X` narrows IN
+  // THE QUERY (inner join on the entry's engagement organization) — never
+  // after a capped page of every organization's rows. A read that still
+  // reaches the cap is an incomplete count: UNKNOWN ("—"), never a number.
   let confirmedCount: number | null = null;
   let autoConfirmedCount = 0;
-  const { data: confRows, error: confError } = await supabase
-    .from("journal_entry_confirmations")
-    .select("entry_id, confirmation_scope, created_at, confirmer_id, journal_entries(workers(profile_id), engagement_contexts(organization_id))");
-  if (!confError && Array.isArray(confRows)) {
+  const boundOrganization = !focused && typeof filters?.org === "string" && filters.org.trim() !== ""
+    ? filters.org.trim()
+    : null;
+  const confirmationsQuery = supabase.from("journal_entry_confirmations");
+  const { data: confRows, error: confError } = boundOrganization
+    ? await confirmationsQuery
+      .select("entry_id, confirmation_scope, created_at, confirmer_id, journal_entries!inner(workers(profile_id), engagement_contexts!inner(organization_id))")
+      .eq("journal_entries.engagement_contexts.organization_id", boundOrganization)
+      .limit(CONFIRMATION_READ_CAP)
+    : await confirmationsQuery
+      .select("entry_id, confirmation_scope, created_at, confirmer_id, journal_entries(workers(profile_id), engagement_contexts(organization_id))")
+      .limit(CONFIRMATION_READ_CAP);
+  if (!confError && Array.isArray(confRows) && confRows.length < CONFIRMATION_READ_CAP) {
     // Only a decision by someone else confirms an entry (EVID-2), so each row names its entry's author.
     const counted = countConfirmedEntriesFromRows(
       (confRows as unknown as (ConfirmationRow & {
@@ -375,9 +392,11 @@ export default async function InboxPage({
         >
           {t("inbox.reviewClarity.lead")}
         </p>
+        {/* The filtered inbox's own links keep its `org` (round 6): the
+            anchor reloads THIS organization's list, never every one. */}
         <EvidenceStatusStrip
           active={reviewLegend}
-          awaitingHref={!loadFailed && pending.length > 0 ? `/dashboard/inbox#${PENDING_EVIDENCE_ANCHOR}` : undefined}
+          awaitingHref={!loadFailed && pending.length > 0 ? workspaceHref(`/dashboard/inbox#${PENDING_EVIDENCE_ANCHOR}`, boundOrganization) : undefined}
           data-testid="inbox-evidence-status-strip"
         />
         {autoConfirmedCount > 0 ? (

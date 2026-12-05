@@ -592,3 +592,23 @@ export function pickAddressedJoinPlatform<
   const candidates = items.filter((i) => i.invitationType === "join_platform");
   return candidates.length === 1 ? candidates[0] : null;
 }
+
+/**
+ * THE FORM IS THE ADDRESS IT WAS OPENED FOR (PR #4014 round 6). The address
+ * presets (`?type=&org=&project=&relationship=`) seed client state once; a
+ * query-only navigation (`?org=A` → `?org=B`) re-rendered the client panel
+ * (components/app/invite-panel.tsx) with new props but kept that state, so
+ * the form displayed B and submitted A. Keyed by the preset, a new address is a new form: what it shows
+ * is what it sends. `create_invitation_v1/v2` still re-check the organization
+ * server-side (owner, admin or `invitation_org_authority_v1`).
+ */
+export function invitePanelPresetKey(props: {
+  readonly defaultType?: string;
+  readonly defaultOrganizationId?: string;
+  readonly defaultProjectId?: string;
+  readonly defaultRelationshipSlug?: string;
+}): string {
+  return [props.defaultType, props.defaultOrganizationId, props.defaultProjectId, props.defaultRelationshipSlug]
+    .map((value) => value ?? "")
+    .join("|");
+}

@@ -65,10 +65,15 @@ export default async function QuickConfirmPage({
   const named = sp.org ?? sp.organization;
   if (named !== undefined && (scope.kind !== "organization" || scope.organizationId !== named)) {
     const [review, labels] = await Promise.all([getTranslations("companyModel.today"), workspaceNoticeLabels()]);
-    const target = (await getWorkspaceContext()).workspaces.find((w) => w.kind === "organization" && w.id === named);
+    const workspace = await getWorkspaceContext();
+    const target = workspace.workspaces.find((w) => w.kind === "organization" && w.id === named);
+    // Not in an INCOMPLETE membership list: unknown, so try again, never
+    // "unavailable" (decision 0022, PR #4014 round 6).
     return target
       ? <WorkspaceChangedNotice state="changed" organizationId={target.id} labels={labels}
           title={<h1>{review("reviewTitle")}</h1>} />
+      : workspace.membershipsComplete === false
+        ? <WorkspaceChangedNotice state="read-failed" labels={labels} title={<h1>{review("reviewTitle")}</h1>} />
       : <WorkspaceChangedNotice state="unavailable" labels={labels} title={<h1>{review("reviewTitle")}</h1>}
           unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;
   }

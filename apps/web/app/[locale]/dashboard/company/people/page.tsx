@@ -79,12 +79,20 @@ const MEMBERS_LINK = "?view=members#org-members";
 
 async function ReviewWorkspaceRecovery({ organizationId, title }: { organizationId: string | null; title: string }) {
   const [review, labels] = await Promise.all([getTranslations("companyModel.today"), workspaceNoticeLabels()]);
-  const workspaces = organizationId ? (await getWorkspaceContext()).workspaces : [];
+  const context = organizationId ? await getWorkspaceContext() : null;
+  const workspaces = context?.workspaces ?? [];
   const target = workspaces.find((workspace) => workspace.kind === "organization"
     && workspace.companyBound === true && workspace.id === organizationId);
+  // Not in an INCOMPLETE membership list: unknown, so try again, never
+  // "unavailable" (decision 0022, PR #4014 round 6).
+  const unknown = context?.membershipsComplete === false
+    && !workspaces.some((workspace) => workspace.kind === "organization" && workspace.id === organizationId);
   return target
     ? <WorkspaceChangedNotice state="changed" organizationId={target.id} labels={labels}
         title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-changed" />
+    : unknown
+    ? <WorkspaceChangedNotice state="read-failed" labels={labels} title={<PageTitle>{title}</PageTitle>}
+        testId="member-review-workspace-read-failed" />
     : <WorkspaceChangedNotice state="unavailable" labels={labels} title={<PageTitle>{title}</PageTitle>}
         testId="member-review-workspace-unavailable"
         unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;

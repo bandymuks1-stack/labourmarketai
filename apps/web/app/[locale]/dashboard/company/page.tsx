@@ -7,6 +7,7 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import { actsAsAgency, resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import {
@@ -225,21 +226,10 @@ export default async function CompanyDashboardPage({
     },
     // Planning conflicts (owner programme 2026-10-12, manager clarity in three
     // seconds): who is committed twice on the same days, straight to the list.
-    {
-      key: "conflicts",
-      count: rosterConflicts,
-      href: `/${locale}/dashboard/company/planning#roster-timeline`,
-    },
-    {
-      key: "invitations",
-      count: pendingCount,
-      href: `/${locale}/dashboard/company/people?view=team#company-invitations`,
-    },
-    {
-      key: "claims",
-      count: claimableIntakes.length,
-      href: `/${locale}/dashboard/company/needs#company-claims`,
-    },
+    // This organization's counts name it (`org`, PR #4014 round 6): its page's gate says when the workspace moved.
+    { key: "conflicts", count: rosterConflicts, href: `/${locale}${workspaceLinkHref("/dashboard/company/planning#roster-timeline", capabilityOrgId)}` },
+    { key: "invitations", count: pendingCount, href: `/${locale}${workspaceLinkHref("/dashboard/company/people?view=team#company-invitations", capabilityOrgId)}` },
+    { key: "claims", count: claimableIntakes.length, href: `/${locale}${workspaceLinkHref("/dashboard/company/needs#company-claims", capabilityOrgId)}` },
   ];
   // UNKNOWN IS NOT ZERO (SEP-7): an entry whose read failed is never dropped as
   // "nothing waiting" - it is listed apart as "could not be read".

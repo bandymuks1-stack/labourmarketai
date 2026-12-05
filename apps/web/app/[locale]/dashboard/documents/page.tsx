@@ -268,6 +268,13 @@ export default async function WorkerDocumentsPage({
           <WorkspaceChangedNotice state="changed" organizationId={owning.id}
             labels={await workspaceNoticeLabels()} testId="documents-notice-workspace-changed" />
         );
+      } else if (!owning && workspace.membershipsComplete === false) {
+        // Not in an INCOMPLETE membership list: unknown, so try again, never
+        // "unavailable" (decision 0022, PR #4014 round 6).
+        panel = (
+          <WorkspaceChangedNotice state="read-failed"
+            labels={await workspaceNoticeLabels()} testId="documents-notice-workspace-read-failed" />
+        );
       }
     }
     if (panel) {

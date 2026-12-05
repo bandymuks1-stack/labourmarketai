@@ -9,7 +9,7 @@ import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-co
 import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
-import { workspaceGovernsOrganization } from "@/lib/company/organization-authority";
+import { linkedOrganizationAdmissible } from "@/lib/auth/org-link-recovery";
 import { readOrganizationCapabilitiesState } from "@/lib/organizations/capability-read";
 import { EmployerContextNotice } from "@/components/app/employer-context-notice";
 import { NeedDoorLink } from "@/components/app/need-door-link";
@@ -196,13 +196,15 @@ export default async function CompanyScoutingPage({
   // naming an organization the person governs while another workspace is
   // active answers "open <org>" here — a manager whose access is that
   // membership (no `profile_roles.company`) is never redirected by the role
-  // gate first, and nothing of the active workspace renders. Anyone else, and
+  // gate first, and nothing of the active workspace renders. A membership list
+  // that could not be read in full answers "try again" here the same way
+  // (`linkedOrganizationAdmissible`, round 6). Anyone else, and
   // any link without `?org=`, meets the unchanged role gate.
   const requestedOrg = Array.isArray(org) ? org[0] : org;
   const recoveryWorkspace = requestedOrg ? await getWorkspaceContext() : null;
   if (
     recoveryWorkspace && requestedOrg
-    && workspaceGovernsOrganization(recoveryWorkspace, requestedOrg)
+    && linkedOrganizationAdmissible(recoveryWorkspace, requestedOrg)
     && requestedOrg.toLowerCase() !== recoveryWorkspace.activeWorkspaceId.toLowerCase()
   ) {
     const elsewhere = await linkedWorkspaceNotice(requestedOrg);
