@@ -133,7 +133,7 @@ describe("JOB A → REGISTER → JOB A is exact and measurable", () => {
   });
 
   it("an unexpected member read error renders the anonymous half, not the error boundary", () => {
-    expect(page).toMatch(/getPublicVacancyById\(supabase, id\)[\s\S]*?\.catch\(\(\) => null\)/);
+    expect(page).toMatch(/getPublicVacancyById\(supabase, id\)[\s\S]*?\.catch\(\(\): MemberVacancyRead => \(\{ status: "unavailable" \}\)\)/);
   });
 });
 

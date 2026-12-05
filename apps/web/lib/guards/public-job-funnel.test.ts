@@ -39,7 +39,7 @@ describe("the public job page unlocks for a member", () => {
 
   it("reads the member projection only when a user exists", () => {
     // The ternary is the contract: no session → no member read at all.
-    expect(page).toMatch(/const member = user\s*\n?\s*\?\s*await getPublicVacancyById/);
+    expect(page).toMatch(/const memberRead: MemberVacancyRead = user\s*\n?\s*\?\s*await getPublicVacancyById/);
   });
 
   it("offers a real next action instead of a second signup prompt", () => {
