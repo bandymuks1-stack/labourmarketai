@@ -124,14 +124,16 @@ begin
   perform set_config('request.jwt.claim.sub', 'd15c0000-0000-4000-8000-0000000000' || p, true);
 end $$;
 
--- What a person can still reach in org A, read UNDER RLS as that person.
+-- What a person can still reach in org A. The authority helpers are evaluated
+-- for that person's session (some are internal, with no client EXECUTE grant);
+-- the rows are read UNDER RLS as that person.
 create function pg_temp.rm_reach(p text) returns jsonb language plpgsql as $$
 declare
   v_org uuid := 'd15c0000-0000-4000-8000-00000000a000';
+  h jsonb;
   r jsonb;
 begin
   perform pg_temp.rm_as(p);
-  set local role authenticated;
   select jsonb_build_object(
     'manages',        public.manages_organization(v_org),
     'profile_manages', public.profile_manages_organization_v1(('d15c0000-0000-4000-8000-0000000000' || p)::uuid, v_org),
@@ -141,7 +143,10 @@ begin
     'belongs',        public.belongs_to_organization(v_org),
     'co_manage_owner', public.profiles_co_manage_organization_v1(
                         ('d15c0000-0000-4000-8000-0000000000' || p)::uuid,
-                        'd15c0000-0000-4000-8000-00000000000e'),
+                        'd15c0000-0000-4000-8000-00000000000e'))
+    into h;
+  set local role authenticated;
+  select h || jsonb_build_object(
     'worker_engagement_rows', (select count(*) from public.engagement_contexts
                                 where id = 'd15c0000-0000-4000-8000-00000000e0f1'),
     'others_memberships', (select count(*) from public.company_memberships
