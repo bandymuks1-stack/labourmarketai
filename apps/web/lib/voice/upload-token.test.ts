@@ -223,4 +223,12 @@ describe("service helpers - replay, byte cap, CORS, rate limit, cache TTL", () =
     expect(svc.cacheTtlSeconds("120")).toBe(120);
     expect(svc.cacheTtlSeconds("99999999")).toBe(3600);
   });
+
+  it("the idempotency-cache key separates recognition languages for the same audio and client key", () => {
+    const k = (lang: string) => svc.idempotencyCacheKey("client-key", lang, "a".repeat(64));
+    expect(k("lt")).not.toBe(k("en"));
+    expect(k("auto")).not.toBe(k("lt"));
+    expect(k("lt")).toBe(k("lt"));
+    expect(k("lt")).toMatch(/^[0-9a-f]{64}$/);
+  });
 });

@@ -25,7 +25,10 @@ export interface VoiceUploadInput {
   readonly mime: string;
   /** A service-accepted language code or "auto". */
   readonly language: string;
+  /** Budget for the service's work AFTER the upload completed. */
   readonly timeoutMs?: number;
+  /** Budget for sending the bytes (the upload phase only). */
+  readonly sendTimeoutMs?: number;
   /** 0..1 of bytes sent; only called from real progress events. */
   readonly onProgress?: (fraction: number) => void;
   /** The service now has the whole upload and is transcribing. */
@@ -34,15 +37,26 @@ export interface VoiceUploadInput {
 }
 
 /**
- * Must outlast the service's own engine budget (WHISPER_TIMEOUT_MS = 300 s) plus
- * upload time, otherwise the browser gives up on a recording the service is
- * still legitimately transcribing and shows a false failure. A real 600 s
- * recording on the production image exceeded 300 s on a loaded dev machine
- * (engine_failed from the SERVICE'S timeout), so the honest numbers are: client
- * 330 s, service 300 s, and a measured realtime factor on the target host
- * before the 10-minute limit is advertised (services/transcribe/README.md).
+ * The wait AFTER the upload completed (the clock restarts at `upload.load`, so
+ * a slow connection never eats into it). Must outlast the service's own worst
+ * case after the upload (ffmpeg 60 s + ffprobe 20 s + WHISPER_TIMEOUT_MS 300 s
+ * = 380 s), otherwise the browser gives up on a recording the service is still legitimately
+ * transcribing and shows a false failure. The proxies in front of the service
+ * wait 400 s (services/transcribe/deploy). A real 600 s recording on the
+ * production image exceeded 300 s on a loaded dev machine (engine_failed from
+ * the SERVICE'S timeout), so a measured realtime factor on the target host is
+ * still required before the 10-minute limit is advertised
+ * (services/transcribe/README.md).
  */
-export const VOICE_UPLOAD_TIMEOUT_MS = 330_000;
+export const VOICE_UPLOAD_TIMEOUT_MS = 420_000;
+
+/**
+ * The upload phase alone: 25 MiB in 600 s needs about 350 kbit/s upstream, so
+ * only a stalled or extremely slow connection reaches it. The service accepts a
+ * request body for longer (UPLOAD_RECEIVE_TIMEOUT_MS in services/transcribe/server.mjs),
+ * so the browser, not the server, is the one that gives up on a slow upload.
+ */
+export const VOICE_UPLOAD_SEND_TIMEOUT_MS = 600_000;
 
 export function uploadForTranscription(
   input: VoiceUploadInput,
@@ -67,7 +81,11 @@ export function uploadForTranscription(
       "POST",
       `${input.url}${sep}language=${encodeURIComponent(input.language)}`,
     );
-    xhr.timeout = input.timeoutMs ?? VOICE_UPLOAD_TIMEOUT_MS;
+    // XHR measures `timeout` from the start of the request, so the deadline is
+    // first the send budget and, once the bytes are all sent, moved to
+    // "time spent uploading + the processing budget".
+    const startedAt = Date.now();
+    xhr.timeout = input.sendTimeoutMs ?? VOICE_UPLOAD_SEND_TIMEOUT_MS;
     xhr.setRequestHeader("authorization", `Bearer ${input.token}`);
     xhr.setRequestHeader("content-type", input.mime);
     xhr.responseType = "text";
@@ -77,6 +95,8 @@ export function uploadForTranscription(
         input.onProgress?.(Math.min(1, e.loaded / e.total));
     };
     xhr.upload.onload = () => {
+      xhr.timeout =
+        Date.now() - startedAt + (input.timeoutMs ?? VOICE_UPLOAD_TIMEOUT_MS);
       input.onProgress?.(1);
       input.onUploaded?.();
     };

@@ -199,6 +199,8 @@ export function classifyUploadFailure(input: {
   const c = (input.code ?? "") as VoiceFailureCode;
   if (KNOWN_SERVICE_CODES.includes(c)) return c;
   if (input.code === "token_used") return "token_expired";
+  // The service runs one job at a time; "busy" (503) means retry shortly, not an engine fault.
+  if (input.code === "busy") return "rate_limited";
   if (input.status === 401) return "unauthorized";
   if (input.status === 403) return "service_unreachable"; // origin not allowed = deployment misconfiguration
   if (input.status === 413) return "too_large";

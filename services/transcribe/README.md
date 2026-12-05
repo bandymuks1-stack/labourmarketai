@@ -92,14 +92,15 @@ Recognition cost is hardware- and model-dependent. On the production image
 and 600 s of audio exceeded the 300 s engine budget (`502 engine_failed`). The
 numbers are not representative of a dedicated host, so before relying on the
 10-minute limit: run a ~10-minute real-speech file through the deployed host,
-record the realtime factor, and either raise `WHISPER_TIMEOUT_MS` (the browser
-waits up to 330 s: keep it below that, or raise both) / use more threads / a
+record the realtime factor, and either raise `WHISPER_TIMEOUT_MS` (ffmpeg 60 s + ffprobe 20 s + whisper
+must stay under the proxies' 400 s and the browser's 420 s: raise them together) / use more threads / a
 smaller model, or lower `VOICE_MAX_SECONDS`. The 413 `too_long` check and the
 25 MB check are decided before the engine and are exact.
 
 ### Web app wiring (after deploy)
 
-Set in the web app environment (Vercel):
+Set in the production web app environment on the VPS, one variable per owner-approved
+step, with `ops/vps/lm-env-set.sh` (never in chat, argv or Vercel):
 - `VOICE_TRANSCRIBE_URL=https://transcribe.<host>` (server-only, no NEXT_PUBLIC)
 - `VOICE_TRANSCRIBE_TOKEN=<same secret>` (server-only)
 
