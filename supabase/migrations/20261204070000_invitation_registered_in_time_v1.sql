@@ -200,6 +200,7 @@
 --     renewal's 'link_retired' audit rows (the rule's retired-link check).
 -- Plain CREATE INDEX IF NOT EXISTS (inside the migration's transaction); the
 -- rollback drops both.
+-- @plan-cache-proof: scripts/db-proof/plan-cache-probe.sql, auto + force_generic_plan, scratch PG16, 10 calls per address on one connection through list_invitations_for_me_v1 + list_my_referral_context_v1 (no rows, few rows, a 300-row stress address), worst call in the PR description
 --
 -- PRIVILEGES: authenticated EXECUTE on the two new read-only predicates;
 -- anon/public none.
