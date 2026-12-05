@@ -8327,9 +8327,9 @@
     },
     "control": {
       "title": "Lietošanas mērīšana un kampaņas piesaiste",
-      "granted": "Jūs atļāvāt. Jūs varat jebkurā laikā atsaukt piekrišanu; tad ieraksti tiek noņemti no šīs ierīces.",
-      "refused": "Jūs atteicāties. Šajā ierīcē mērīšanai nekas netiek glabāts.",
-      "undecided": "Jūs vēl neesat izvēlējušies, tāpēc mērīšanai nekas netiek glabāts.",
+      "granted": "Jūs atļāvāt mērīšanu. Piekrišanu varat atsaukt jebkurā laikā.",
+      "refused": "Jūs atteicāties no mērīšanas šajā pārlūkprogrammā.",
+      "undecided": "Pašlaik nav spēkā esošas izvēles. Mērīšana šajā pārlūkprogrammā ir izslēgta.",
       "allow": "Atļaut",
       "refuse": "Atteikties"
     }
