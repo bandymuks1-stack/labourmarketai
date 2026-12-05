@@ -6,7 +6,8 @@
 --
 -- RED tier (needs-human-gate): adds two SECURITY DEFINER predicates, one
 -- SECURITY DEFINER decline door by id (review round 19), two internal
--- revival steps (accept and decline; no client grant), re-creates six SECURITY DEFINER
+-- revival steps (accept and decline; no client grant), one internal
+-- row-state check (review round 24; no client grant), re-creates six SECURITY DEFINER
 -- functions (same grants; the same signatures except three that gain defaulted
 -- parameters - the inbox, the onboarding suggestions and the by-id door,
 -- review rounds 20, 22 and 23; each guarded by its production md5 before it
@@ -200,6 +201,16 @@
 --     row (review round 6). An acceptance of THIS row ('already_accepted' from
 --     the revival step or the shared core) never carries that field. The new
 --     app reads the pair as its own notice, same_partner_already_accepted.
+--     THE ROW'S OWN STATE FIRST (review round 24): the sibling answer is
+--     given only for a row this call could still accept. A row that answers
+--     for itself - withdrawn (revoked), declined, used up (accepted), its
+--     organization archived, or lapsed and not revivable in this call (past
+--     the 90-day window, not a personal partner referral, a retired link, or
+--     the by-id door without p_allow_revival) - goes straight to the shared
+--     core, which gives the row's own answer (revoked / declined /
+--     already_accepted or exhausted / expired), exactly as without a sibling.
+--     One internal check, invitation_closed_for_acceptance_v1(uuid, boolean)
+--     (no client grant), shared by both doors.
 --     No signature changes for it (the token door keeps its one argument). Two concurrent acceptances of two referrals
 --     from the same partner therefore run one after the other, and the second
 --     sees the first one's committed acceptance.
@@ -719,6 +730,59 @@ begin
   return jsonb_build_object('items', v_items, 'next', v_next);
 end $$;
 
+-- THE ROW ANSWERS FOR ITSELF (review round 24), shared by both acceptance
+-- doors: true when the row is closed to an acceptance by this call whatever
+-- the caller accepted elsewhere - withdrawn (revoked), declined, used up
+-- (accepted), its organization archived, or lapsed and not revivable in this
+-- call. Revivable here means the intrinsic shape the revival step needs
+-- (personal partner referral: join_platform, partner slug, no organization,
+-- max_uses 1, unspent, never accepted/revoked/declined, not a retired link)
+-- within the 90-day window, and only when the call allows revival (the token
+-- door always; the by-id door with p_allow_revival). The caller-specific
+-- proof of invitation_registered_in_time_v1 is not asked here: a person who
+-- already accepted another referral from the partner is told so (the sibling
+-- answer) rather than "expired" for a referral that was otherwise still
+-- open to them. Read-only; called by the two doors after they lock the row.
+-- NOT callable by any client role (no grant).
+create or replace function public.invitation_closed_for_acceptance_v1(
+  p_invitation_id uuid,
+  p_allow_revival boolean)
+returns boolean
+language sql
+stable
+set search_path = public, pg_temp
+as $$
+  select coalesce((
+    select i.status in ('revoked', 'declined', 'accepted')
+        or i.revoked_at is not null
+        or i.declined_at is not null
+        or coalesce(i.use_count >= i.max_uses, false)
+        or (i.organization_id is not null and exists (
+              select 1 from public.organizations o
+               where o.id = i.organization_id and o.archived_at is not null))
+        or ((i.status = 'expired' or coalesce(i.expires_at <= now(), false))
+            and not (coalesce(p_allow_revival, false)
+                     and i.invitation_type = 'join_platform'
+                     and i.external_source_slug is not null
+                     and i.organization_id is null
+                     and i.max_uses = 1
+                     and i.accepted_at is null
+                     and i.expires_at is not null
+                     and now() < i.expires_at + interval '90 days'
+                     and not exists (
+                           select 1
+                             from public.audit_logs al
+                            where al.entity = 'invitations'
+                              and al.entity_id = i.id
+                              and al.action = 'resend_invitation_v1'
+                              and al.payload ->> 'result' = 'link_retired')))
+      from public.invitations i
+     where i.id = p_invitation_id
+  ), true);
+$$;
+
+revoke all on function public.invitation_closed_for_acceptance_v1(uuid, boolean) from public, anon, authenticated;
+
 -- THE REVIVAL STEP, shared by both acceptance doors (review round 6): the
 -- by-id door (the Network list, onboarding, the sign-in retry) and the token
 -- door (the lapsed link itself). For a registered-in-time row it locks the
@@ -862,13 +926,21 @@ begin
   if v_type = 'join_platform' and v_slug is not null then
     perform pg_advisory_xact_lock(
       hashtextextended('invitation_partner_accept:' || uid::text || ':' || v_slug, 0));
+    -- THE ROW'S OWN STATE FIRST (review round 24): lock the row (the lock
+    -- order is unchanged: the advisory lock, THEN the row lock the shared
+    -- core takes again) and read its state before the sibling rule. A row
+    -- that answers for itself - withdrawn, declined, used up, lapsed and not
+    -- revivable in this call - is answered by the shared core below, never
+    -- masked by the partner notice.
+    select * into v_row from public.invitations where id = p_invitation_id for update;
     -- The caller already accepted ANOTHER referral from this partner: one
     -- partner referring one person is one referral. Its own answer
     -- (review rounds 6 and 23): 'already_accepted' WITH same_source_accepted
     -- true - the code every deployed app understands; the field says it was
     -- ANOTHER referral (THIS row was never accepted and stays as it is;
     -- nothing written). The new app reads the pair as its own notice.
-    if exists (
+    if not public.invitation_closed_for_acceptance_v1(p_invitation_id, p_allow_revival)
+       and exists (
          select 1
            from public.invitation_acceptances a
            join public.invitations s on s.id = a.invitation_id
@@ -880,7 +952,6 @@ begin
          select 1 from public.invitation_acceptances a
           where a.invitation_id = p_invitation_id and a.profile_id = uid
             and a.decision = 'accepted') then
-      select * into v_row from public.invitations where id = p_invitation_id;
       return jsonb_build_object('outcome', 'already_accepted',
         'relationship', 'none', 'relationship_id', null,
         'invitation_type', v_row.invitation_type,
@@ -972,7 +1043,12 @@ begin
   -- token re-check: another referral from this partner already accepted by
   -- the caller -> 'already_accepted' with same_source_accepted true (review
   -- round 23: the code every deployed app understands), nothing written.
+  -- THE ROW'S OWN STATE FIRST (review round 24): only for a row this link
+  -- could still accept (the link always allows revival); a withdrawn,
+  -- declined, used-up or no-longer-revivable row gets its own answer from
+  -- the shared core, never the partner notice.
   if v_addressee
+     and not public.invitation_closed_for_acceptance_v1(v_id, true)
      and exists (
          select 1
            from public.invitation_acceptances a

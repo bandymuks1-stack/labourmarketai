@@ -13,11 +13,13 @@ import {
   projectFinanceItem,
   projectIncomingInvitationItem,
   focusedIncomingInvitationId,
+  incomingInvitationsReturnPath,
   projectSentInvitationItem,
   type FinancePlanningInput,
   type IncomingInvitationPlanningInput,
   type SentInvitationPlanningInput,
 } from "@/lib/planning/planning-model";
+import { getSafeReturnPath } from "@/lib/auth/redirect";
 
 /**
  * Timeline Source Expansion v1 guard — finance_records + invitations join
@@ -380,12 +382,31 @@ describe("invitation status/date semantics", () => {
     );
     // Decided by the one helper: a full (capped) list asks by id first
     // (review round 22; behaviour in deploy-order-safety.test.ts).
+    expect(page).toMatch(/const focusedId = focusedIncomingInvitationId\(invitation\);/);
     expect(page).toMatch(
-      /resolveFocusedIncomingInvitation\(\s+focusedIncomingInvitationId\(invitation\),\s+incoming\.items,\s+readIncomingInvitationById,\s+\)/,
+      /resolveFocusedIncomingInvitation\(\s+focusedId,\s+incoming\.items,\s+readIncomingInvitationById,\s+\)/,
     );
     expect(page).toMatch(/const focusedGone = focused\.gone;/);
     // The existing localized "not found" notice of the same list: no new key.
     expect(page).toMatch(/\{focusedGone && \([\s\S]{0,200}?\{t\("incoming\.notices\.not_found"\)\}/);
+  });
+
+  it("the mailbox proof returns to the SAME focused invitation (review round 24)", () => {
+    const id = "11111111-2222-3333-4444-555555555555";
+    expect(incomingInvitationsReturnPath(id)).toBe(
+      `/dashboard/network?view=pending-invitations&invitation=${id}#incoming-invitation-${id}`,
+    );
+    expect(incomingInvitationsReturnPath(null)).toBe("/dashboard/network?view=pending-invitations");
+    // The proof mail's return sanitiser keeps the id AND the anchor.
+    expect(getSafeReturnPath(incomingInvitationsReturnPath(id), "lt")).toBe(
+      `/lt/dashboard/network?view=pending-invitations&invitation=${id}#incoming-invitation-${id}`,
+    );
+    const page = readFileSync(
+      join(ROOT, "app", "[locale]", "dashboard", "network", "page.tsx"),
+      "utf8",
+    );
+    expect(page).toMatch(/<VerifyEmailPrompt[\s\S]{0,120}?next=\{incomingInvitationsReturnPath\(focusedId\)\}/);
+    expect(page).not.toMatch(/next="\/dashboard\/network\?view=pending-invitations"/);
   });
 });
 

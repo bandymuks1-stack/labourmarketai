@@ -12,7 +12,8 @@
 -- signatures, volatility, SECURITY DEFINER, search_path and grants), then
 -- drops the onboarded_at trigger and its function (onboarded_at is then
 -- writable on the own row again, as before), the two internal revival steps
--- (accept and decline), the decline door by id, the two predicates, and the
+-- (accept and decline), the row-state check (review round 24), the decline
+-- door by id, the two predicates, and the
 -- two additive indexes.
 -- No rows were written by the forward migration; acceptances made through the
 -- registered-in-time branch stay valid acceptances (audit marker
@@ -337,6 +338,7 @@ drop function if exists public.decline_invitation_by_id_v1(uuid);
 drop function if exists public.decline_invitation_revival_v1(uuid);
 drop function if exists public.invitation_registered_in_time_v1(uuid);
 drop function if exists public.invitation_same_source_accepted_v1(uuid);
+drop function if exists public.invitation_closed_for_acceptance_v1(uuid, boolean);
 drop index if exists public.audit_logs_invitation_link_retired_idx;
 drop index if exists public.invitations_invited_email_open_idx;
 

@@ -54,7 +54,7 @@ import { EndedEngagementNotice } from "./ended-engagement-notice";
 import { parseEndedEngagementId } from "@/lib/engagements/engagements-result-contract";
 import { RequestsSection } from "./requests-section";
 import { PageTitle } from "@/components/app/premium/page-title";
-import { focusedIncomingInvitationId } from "@/lib/planning/planning-model";
+import { focusedIncomingInvitationId, incomingInvitationsReturnPath } from "@/lib/planning/planning-model";
 import { resolveFocusedIncomingInvitation } from "@/lib/invitations/model";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { NEW_ORGANIZATION_HREF } from "@/lib/navigation/work-areas";
@@ -251,9 +251,10 @@ export default async function NetworkPage({
     // that silently lacks it (review round 21). A FULL list (the 50-row cap)
     // proves nothing: the row is asked for by id first, and shown when it is
     // still the caller's (review round 22).
+    const focusedId = focusedIncomingInvitationId(invitation);
     const focused = incoming.status === "ok"
       ? await resolveFocusedIncomingInvitation(
-          focusedIncomingInvitationId(invitation),
+          focusedId,
           incoming.items,
           readIncomingInvitationById,
         )
@@ -274,7 +275,7 @@ export default async function NetworkPage({
         {incoming.status === "email_unverified" ? (
           <VerifyEmailPrompt
             locale={locale}
-            next="/dashboard/network?view=pending-invitations"
+            next={incomingInvitationsReturnPath(focusedId)}
             result={email_verify ?? null}
           />
         ) : incoming.status !== "ok" ? (

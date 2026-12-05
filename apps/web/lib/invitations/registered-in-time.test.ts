@@ -433,7 +433,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
 
 describe("both doors give the same sibling answer (review round 5)", () => {
   const sibling =
-    /if (?:v_addressee\s+and )?exists \(\s+select 1\s+from public\.invitation_acceptances a\s+join public\.invitations s on s\.id = a\.invitation_id\s+where a\.profile_id = uid\s+and a\.decision = 'accepted'\s+and s\.id <> (p_invitation_id|v_id)\s+and s\.external_source_slug = v_slug\)/;
+    /if (?:v_addressee\s+and )?not public\.invitation_closed_for_acceptance_v1\((?:p_invitation_id, p_allow_revival|v_id, true)\)\s+and exists \(\s+select 1\s+from public\.invitation_acceptances a\s+join public\.invitations s on s\.id = a\.invitation_id\s+where a\.profile_id = uid\s+and a\.decision = 'accepted'\s+and s\.id <> (p_invitation_id|v_id)\s+and s\.external_source_slug = v_slug\)/;
   it("by id and by token: another accepted referral from the partner -> already_accepted + same_source_accepted, nothing written", () => {
     const byId = MIGRATION.slice(
       MIGRATION.indexOf("create or replace function public.accept_invitation_by_id_v2"),
@@ -460,6 +460,52 @@ describe("both doors give the same sibling answer (review round 5)", () => {
     expect(byId.indexOf("'same_source_accepted', true")).toBeLessThan(
       byId.indexOf("v_revived := public.accept_invitation_revival_v1(p_invitation_id);"),
     );
+  });
+});
+
+describe("the row's own state answers before the same-partner rule (review round 24)", () => {
+  const check = MIGRATION.slice(
+    MIGRATION.indexOf("create or replace function public.invitation_closed_for_acceptance_v1"),
+    MIGRATION.indexOf("revoke all on function public.invitation_closed_for_acceptance_v1"),
+  );
+  it("one internal check: withdrawn, declined, used up, archived, or lapsed and not revivable in this call", () => {
+    expect(check).toMatch(/i\.status in \('revoked', 'declined', 'accepted'\)/);
+    expect(check).toMatch(/i\.revoked_at is not null/);
+    expect(check).toMatch(/i\.declined_at is not null/);
+    expect(check).toMatch(/coalesce\(i\.use_count >= i\.max_uses, false\)/);
+    expect(check).toMatch(/o\.archived_at is not null/);
+    expect(check).toMatch(/coalesce\(p_allow_revival, false\)/);
+    expect(check).toMatch(/now\(\) < i\.expires_at \+ interval '90 days'/);
+    expect(check).toMatch(/'link_retired'/);
+    // Read-only, and no client may call it.
+    expect(check).not.toMatch(/security definer/i);
+    expect(check).not.toMatch(/insert into|update public|delete from/i);
+    expect(MIGRATION).toContain(
+      "revoke all on function public.invitation_closed_for_acceptance_v1(uuid, boolean) from public, anon, authenticated;",
+    );
+    expect(ROLLBACK).toContain("drop function if exists public.invitation_closed_for_acceptance_v1(uuid, boolean);");
+  });
+  it("the by-id door locks the row after the partner lock and before the check", () => {
+    const byId = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.accept_invitation_by_id_v2"),
+      MIGRATION.indexOf("create or replace function public.accept_invitation_v2"),
+    );
+    const lock = byId.indexOf("pg_advisory_xact_lock");
+    const rowLock = byId.indexOf("select * into v_row from public.invitations where id = p_invitation_id for update;");
+    const checkAt = byId.indexOf("if not public.invitation_closed_for_acceptance_v1(p_invitation_id, p_allow_revival)");
+    expect(lock).toBeGreaterThan(-1);
+    expect(rowLock).toBeGreaterThan(lock);
+    expect(checkAt).toBeGreaterThan(rowLock);
+  });
+  it("the token door asks the check after the token re-check, with revival allowed", () => {
+    const byToken = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.accept_invitation_v2"),
+      MIGRATION.indexOf("create or replace function public.revoke_invitation_v1"),
+    );
+    const recheck = byToken.indexOf("v_row.token_hash is distinct from v_hash");
+    const checkAt = byToken.indexOf("not public.invitation_closed_for_acceptance_v1(v_id, true)");
+    expect(recheck).toBeGreaterThan(-1);
+    expect(checkAt).toBeGreaterThan(recheck);
   });
 });
 
@@ -979,11 +1025,11 @@ describe("review round 16", () => {
     );
     // The lock and the sibling answer still hang on the same flag.
     expect(door).toMatch(/if v_addressee then\s+perform pg_advisory_xact_lock\(/);
-    expect(door).toMatch(/if v_addressee\s+and exists \(/);
+    expect(door).toMatch(/if v_addressee\s+and not public\.invitation_closed_for_acceptance_v1\(v_id, true\)\s+and exists \(/);
     // The by-id door's sibling check reads ANY accepted row of the partner,
     // addressed or not (symmetric).
     const byId = fn("accept_invitation_by_id_v2");
-    const sibling = byId.slice(byId.indexOf("if exists ("), byId.indexOf("'same_source_accepted', true"));
+    const sibling = byId.slice(byId.indexOf("if not public.invitation_closed_for_acceptance_v1("), byId.indexOf("'same_source_accepted', true"));
     expect(sibling).not.toMatch(/invited_email/);
   });
 

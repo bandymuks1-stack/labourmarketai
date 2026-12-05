@@ -1192,6 +1192,13 @@ export function incomingInvitationHref(invitationId: string): string {
   return `/dashboard/network?view=pending-invitations&invitation=${id}#incoming-invitation-${id}`;
 }
 
+/** Where the incoming list sends a person back to after the mailbox proof
+ *  (review round 24): the SAME focused row when one was asked for (query id
+ *  and anchor, as incomingInvitationHref), else the plain incoming list. */
+export function incomingInvitationsReturnPath(focusedId: string | null): string {
+  return focusedId ? incomingInvitationHref(focusedId) : "/dashboard/network?view=pending-invitations";
+}
+
 /** The `invitation` query value of the incoming list, or null when absent or
  *  not one id (an array, empty). Only compared with listed ids, never shown. */
 export function focusedIncomingInvitationId(value: string | string[] | undefined): string | null {
