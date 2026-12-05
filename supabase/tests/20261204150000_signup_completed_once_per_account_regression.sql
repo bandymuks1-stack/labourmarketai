@@ -44,8 +44,10 @@ update public.signup_completed_cutover set cutover_at = now() - interval '25 day
 --   …c7 e-mail, a platform admin (active_role), for the admin-only reader
 --   …c8 e-mail, a legacy ARRIVAL row 2 days ago, onboarded now (AFTER the
 --       cutover) with analytics refused: no canonical row (C28)
---   …e2 e-mail, onboarded now                   (caller campaign replaced
---       by the account's own, C30)
+--   …e2 e-mail, onboarded now                   (a caller campaign is
+--       never replaced by account metadata added later, C30)
+--   …e3 e-mail, onboarded now                   (account campaign A kept
+--       when the account metadata later changes to B, C39)
 --   …f1 e-mail, onboarded 25 days 1 hour ago (BEFORE the cutover, inside
 --       the 2-hour gap window), only a PREVIEW legacy row: no countable
 --       production legacy row (C29b)
@@ -76,7 +78,7 @@ select '00000000-0000-0000-0000-000000000000',
        'authenticated', 'authenticated', 'signup-once.' || n || '@local.test', '',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d3','e2','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa']) as n;
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d3','e2','e3','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa']) as n;
 -- The two synthetic QA identities, by marker and by address (isSyntheticViewer).
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
@@ -99,7 +101,7 @@ values
 -- The sign-up trigger creates the profile shells; make sure they exist.
 insert into public.profiles (id, email)
 select ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid, 'signup-once.' || n || '@local.test'
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d1','d3','e2','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa']) as n
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d1','d3','e2','e3','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa']) as n
 on conflict (id) do nothing;
 insert into public.profiles (id, email)
 values ('5c0e0000-0000-4000-8000-0000000000d2', 'qa.walk-d2@labourmarket.ai')
@@ -110,7 +112,7 @@ insert into auth.identities (id, user_id, provider_id, provider, identity_data, 
 select gen_random_uuid(), ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
        '5c0e0000-0000-4000-8000-0000000000' || n, 'email',
        jsonb_build_object('sub', '5c0e0000-0000-4000-8000-0000000000' || n), now(), now(), now()
-  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c8','d1','d2','d3','e2','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa']) as n;
+  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c8','d1','d2','d3','e2','e3','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa']) as n;
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at, last_sign_in_at)
 values
   (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a1', 'g-1', 'google',
@@ -128,7 +130,8 @@ update public.profiles set onboarded_at = now()
               '5c0e0000-0000-4000-8000-0000000000c2', '5c0e0000-0000-4000-8000-0000000000c3',
               '5c0e0000-0000-4000-8000-0000000000d1', '5c0e0000-0000-4000-8000-0000000000d3',
               '5c0e0000-0000-4000-8000-0000000000c5', '5c0e0000-0000-4000-8000-0000000000c8',
-              '5c0e0000-0000-4000-8000-0000000000e2', '5c0e0000-0000-4000-8000-0000000000f2',
+              '5c0e0000-0000-4000-8000-0000000000e2', '5c0e0000-0000-4000-8000-0000000000e3',
+              '5c0e0000-0000-4000-8000-0000000000f2',
               '5c0e0000-0000-4000-8000-0000000000f3', '5c0e0000-0000-4000-8000-0000000000f5',
               '5c0e0000-0000-4000-8000-0000000000f6', '5c0e0000-0000-4000-8000-0000000000f7',
               '5c0e0000-0000-4000-8000-0000000000f8', '5c0e0000-0000-4000-8000-0000000000f9');
@@ -526,7 +529,8 @@ begin
      or v_meta ?| array['utm_content', 'utm_medium', 'utm_term'] then
     raise exception 'FAIL C14: metadata %', v_meta;
   end if;
-  -- A later call with another caller campaign changes nothing.
+  -- A later call with another caller campaign changes nothing (an existing
+  -- campaign is never replaced, Codex P2 round 17; C39 for the account's own).
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a8', 'granted',
                              '{"utm_source":"later"}'::jsonb, '{"utm_campaign":"later"}'::jsonb);
   if v_res <> 'exists' then raise exception 'FAIL C14: a later caller campaign answered %', v_res; end if;
@@ -1059,8 +1063,10 @@ begin
   raise notice 'PASS C29c the deploy-gap exception is bounded to 2 hours before the cutover; older onboardings are skipped';
 end $$;
 
--- ── C30. A CALLER campaign is REPLACED by the account's own once the
---        account has one (Codex P5); campaign_source records the origin.
+-- ── C30. A CALLER campaign on the canonical row is NEVER REPLACED, also
+--        not by account metadata added after onboarding (Codex P2, round
+--        17: the account metadata is user-editable, so it is no evidence
+--        of the historical campaign). campaign_source keeps its origin.
 do $$
 declare v_res text; v_meta jsonb;
 begin
@@ -1075,26 +1081,24 @@ begin
   -- Another caller campaign never replaces a caller campaign.
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000e2', 'granted', '{"utm_source":"third"}'::jsonb);
   if v_res <> 'exists' then raise exception 'FAIL C30: caller over caller answered %', v_res; end if;
-  -- The account's own record now carries a campaign: it replaces the caller's
-  -- (every campaign key of the old one removed), source 'account'.
+  -- The account's own record carries a campaign only AFTER onboarding: a
+  -- later call and a later-visit repair both answer exists, the row keeps
+  -- the campaign it was written with.
   update auth.users set raw_user_meta_data = raw_user_meta_data || '{"utm_source":"own-ad"}'::jsonb
    where id = '5c0e0000-0000-4000-8000-0000000000e2';
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000e2', 'granted', '{"utm_medium":"caller"}'::jsonb);
-  if v_res <> 'attribution_filled' then raise exception 'FAIL C30: replacement answered %', v_res; end if;
+  if v_res <> 'exists' then raise exception 'FAIL C30: later account campaign answered %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000e2', 'granted', '{"repaired":true}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C30: a repair with a later account campaign answered %', v_res; end if;
   select metadata into v_meta from public.pilot_events
    where profile_id = '5c0e0000-0000-4000-8000-0000000000e2' and event_name = 'signup_completed';
-  if v_meta ->> 'utm_source' is distinct from 'own-ad' or v_meta ->> 'campaign_source' is distinct from 'account'
-     or v_meta ?| array['utm_campaign', 'utm_medium'] or v_meta -> 'recorder' is distinct from '"v1"'::jsonb then
-    raise exception 'FAIL C30: replaced metadata %', v_meta;
-  end if;
-  -- Once 'account', never replaced again.
-  update auth.users set raw_user_meta_data = raw_user_meta_data || '{"utm_source":"changed"}'::jsonb
-   where id = '5c0e0000-0000-4000-8000-0000000000e2';
-  if pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000e2', 'granted', '{}'::jsonb) <> 'exists' then
-    raise exception 'FAIL C30: an account campaign was replaced';
+  if v_meta ->> 'utm_source' is distinct from 'shared-browser' or v_meta ->> 'utm_campaign' is distinct from 'someone-else'
+     or v_meta ->> 'campaign_source' is distinct from 'first_touch'
+     or v_meta ? 'utm_medium' or v_meta -> 'recorder' is distinct from '"v1"'::jsonb then
+    raise exception 'FAIL C30: a historical campaign was replaced %', v_meta;
   end if;
   if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000e2') <> 1 then raise exception 'FAIL C30: row count'; end if;
-  raise notice 'PASS C30 a caller campaign (first_touch) is replaced by the account''s own (account), never the reverse';
+  raise notice 'PASS C30 a caller campaign (first_touch) on the row is never replaced, not by later account metadata either';
 end $$;
 
 -- ── C31. STORED ROWS ARE NOT EVIDENCE OF THE ENVIRONMENT (coordinator
@@ -1455,6 +1459,33 @@ begin
     raise exception 'FAIL C38: a value over 240 bytes or 120 characters: %', v_meta;
   end if;
   raise notice 'PASS C38 the account campaign is capped at 120 characters and 240 bytes per value (cut on a character, trimmed), so it is kept';
+end $$;
+
+-- ── C39. AN ACCOUNT CAMPAIGN A ON THE ROW STAYS A when the account
+--        metadata is later changed to B (Codex P2, round 17): neither a
+--        later call nor a later-visit repair replaces it.
+do $$
+declare v_res text; v_meta jsonb;
+begin
+  update auth.users set raw_user_meta_data = raw_user_meta_data || '{"utm_source":"camp-a","utm_campaign":"a"}'::jsonb
+   where id = '5c0e0000-0000-4000-8000-0000000000e3';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000e3', 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C39: %', v_res; end if;
+  update auth.users
+     set raw_user_meta_data = (raw_user_meta_data - 'utm_campaign') || '{"utm_source":"camp-b","utm_medium":"b"}'::jsonb
+   where id = '5c0e0000-0000-4000-8000-0000000000e3';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000e3', 'granted', '{"repaired":true}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C39: a repair after the change answered %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000e3', 'granted', '{}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C39: a later call after the change answered %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000e3' and event_name = 'signup_completed';
+  if v_meta ->> 'utm_source' is distinct from 'camp-a' or v_meta ->> 'utm_campaign' is distinct from 'a'
+     or v_meta ->> 'campaign_source' is distinct from 'account' or v_meta ? 'utm_medium' then
+    raise exception 'FAIL C39: campaign A was replaced %', v_meta;
+  end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000e3') <> 1 then raise exception 'FAIL C39: row count'; end if;
+  raise notice 'PASS C39 an account campaign A on the row is kept when the account metadata later changes to B';
 end $$;
 
 -- ── C19. Apply order (Codex P2 #1): the precondition is in the file ───

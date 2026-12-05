@@ -69,8 +69,8 @@
  * metadata copy was lost) is the caller's first-touch record, sent only after
  * an explicit yes, the fallback. The row stores where its campaign came from
  * (`campaign_source`: `account` | `first_touch`). A later write may add a
- * campaign to a canonical row that has none, and may REPLACE a `first_touch`
- * campaign with the account's own; an `account` campaign is never replaced.
+ * campaign to a canonical row that has none; a campaign already on the row
+ * (`account` or `first_touch`) is never replaced.
  * RESIDUAL (stated, Codex P2): the onboarding submit sends the device's
  * first-touch record as it stands at submit; on a SHARED browser that may be
  * another person's earlier click. It is used only when the account record

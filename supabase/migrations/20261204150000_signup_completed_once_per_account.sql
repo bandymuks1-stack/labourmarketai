@@ -209,10 +209,11 @@
 --          'account' | 'first_touch';
 --        - an existing canonical row (any environment) → 'exists'; only when
 --          that row is in THIS request's environment and carries NO campaign
---          key does this call's campaign fill it,
---          and a row whose campaign is not 'account' is REPLACED by the
---          account's own ('attribution_filled'). An 'account' campaign is
---          never changed;
+--          key does this call's campaign fill it ('attribution_filled'). A
+--          campaign already on the row (account or first_touch) is NEVER
+--          replaced (Codex P2, round 17): the account metadata is
+--          user-editable after onboarding, so it is no evidence of the
+--          historical campaign;
 --        - a LEGACY row never answers 'exists' (it is not canonical);
 --        - otherwise ONE row: created_at = profiles.onboarded_at (the
 --          completion, also for the later-visit repair; never later than
@@ -236,8 +237,8 @@
 --      A concurrent second call waits on the account's advisory lock (at
 --      most 2 s, then a retryable failure; or, as a
 --      backstop, loses on the unique index) and then takes the
---      'exists' path above (Codex P2): it fills or replaces the winner's
---      campaign by the same rule as the repair.
+--      'exists' path above (Codex P2): it may only fill a winner's row that
+--      has no campaign, by the same rule as the repair.
 --   5. A BEFORE INSERT trigger on `signup_completed` rows (SECURITY INVOKER):
 --      ANY insert that does not come from the recorder is refused with one
 --      generic error (P0001 'signup_completed_refused'): a client insert, an
@@ -347,7 +348,7 @@
 -- The recorder's mark (`recorder` = 'v1') is a constant, not a datum about
 -- the person, and a provenance label only, never a trust signal (step 2a).
 -- The cutover row holds a timestamp and row ids, no datum about a person. Updates: only the relabel / dedupe of step 2 and the
--- campaign fill / replacement of the caller's own canonical row.
+-- campaign fill of the caller's own canonical row when it has none.
 --
 -- Carries NO human-gate annotation: RED class (SECURITY DEFINER + trigger +
 -- function replace + REVOKE + a guarded UPDATE), awaiting the owner's
@@ -987,15 +988,16 @@ begin
        and public.pilot_event_environment_v1(e.metadata) = v_env
      limit 1;
     if v_row_id is not null then
-      -- A row without any campaign key may receive one; a row whose campaign
-      -- did not come from the account ('first_touch', or unmarked) is
-      -- REPLACED by the account's own campaign (Codex P5). An 'account'
-      -- campaign is never overwritten. The same rule for a later repair and
-      -- a raced call.
+      -- ONLY A ROW WITHOUT ANY CAMPAIGN KEY may receive one (Codex P2,
+      -- round 17). A campaign already on the canonical row is the one known
+      -- at the completion and is NEVER replaced: the account metadata is
+      -- user-editable after onboarding, so a later repair or raced call must
+      -- not rewrite the historical campaign with values added afterwards.
+      -- The account-preferred choice applies only when the row is written
+      -- the first time (v_campaign above). The same rule for a later repair
+      -- and a raced call.
       if v_campaign_src is not null
-         and (not (v_row_meta ?| v_campaign_keys)
-              or (v_campaign_src = 'account'
-                  and v_row_meta ->> 'campaign_source' is distinct from 'account')) then
+         and not (v_row_meta ?| v_campaign_keys) then
         begin
           update public.pilot_events e
              set metadata = (e.metadata - v_campaign_keys - 'campaign_source') || v_campaign
@@ -1004,9 +1006,7 @@ begin
              -- that would take the merged metadata over 2048 bytes is
              -- dropped ('exists'), the row is never pushed over it.
              and octet_length(((e.metadata - v_campaign_keys - 'campaign_source') || v_campaign)::text) <= 2048
-             and (not (e.metadata ?| v_campaign_keys)
-                  or (v_campaign_src = 'account'
-                      and e.metadata ->> 'campaign_source' is distinct from 'account'));
+             and not (e.metadata ?| v_campaign_keys);
           if found then
             return 'attribution_filled';
           end if;
@@ -1047,7 +1047,7 @@ end
 $$;
 
 comment on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) is
-  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per account (unique index on the account; a canonical row in any environment answers exists to every other); dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment of the request (server setting, a caller may only downgrade; no stored row is read as evidence); a later-visit repair from a non-production request is skipped; skipped for an onboarding before the cutover that has a legacy row in the same environment (one without is recorded only within 2 hours before the cutover); the final metadata (server fields and recorder mark included) and a campaign fill never exceed 2048 bytes; a later-visit repair stores repaired=true, locale unknown, app_version null; the account''s stored campaign wins over the caller''s (campaign_source account | first_touch), filled into a row without one or replacing a first_touch one (also after a lost race). 20261204150000.';
+  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per account (unique index on the account; a canonical row in any environment answers exists to every other); dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment of the request (server setting, a caller may only downgrade; no stored row is read as evidence); a later-visit repair from a non-production request is skipped; skipped for an onboarding before the cutover that has a legacy row in the same environment (one without is recorded only within 2 hours before the cutover); the final metadata (server fields and recorder mark included) and a campaign fill never exceed 2048 bytes; a later-visit repair stores repaired=true, locale unknown, app_version null; the account''s stored campaign wins over the caller''s when the row is first written (campaign_source account | first_touch); a later repair or lost race only fills a row without any campaign and never replaces an existing one. 20261204150000.';
 
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from public;
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from anon;

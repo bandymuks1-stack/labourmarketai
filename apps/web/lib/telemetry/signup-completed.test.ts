@@ -649,11 +649,11 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(recorder).toMatch(/length\(p_attribution ->> v_key\) between 1 and 120/);
     // The browser's record is read only when the caller's metadata has no campaign.
     expect(recorder).toMatch(/if v_caller = '\{\}'::jsonb and jsonb_typeof\(p_attribution\) = 'object' then/);
-    // A canonical row WITH an 'account' campaign is never changed; one without
-    // a campaign is filled; a non-account one is replaced by the account's.
-    expect(recorder).toMatch(
-      /and \(not \(e\.metadata \?\| v_campaign_keys\)\s+or \(v_campaign_src = 'account'\s+and e\.metadata ->> 'campaign_source' is distinct from 'account'\)\);/,
-    );
+    // A canonical row WITH any campaign (account or first_touch) is never
+    // changed; only one without a campaign is filled (Codex P2, round 17).
+    expect(recorder).toMatch(/and not \(e\.metadata \?\| v_campaign_keys\);/);
+    expect(recorder).toMatch(/if v_campaign_src is not null\s+and not \(v_row_meta \?\| v_campaign_keys\) then/);
+    expect(recorder).not.toMatch(/campaign_source' is distinct from 'account'/);
     expect(recorder).toMatch(/v_provider in \('email', 'google', 'linkedin_oidc', 'facebook'\)/);
     expect(recorder).not.toMatch(/\bexecute\s+(format|'|\w+\s*;)/i);
   });
@@ -800,7 +800,8 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(recorder).toContain("v_campaign := v_campaign || jsonb_build_object('campaign_source', v_campaign_src);");
     const reg = read(REGRESSION);
     expect(reg).toMatch(/C14\. The ACCOUNT's stored campaign wins/);
-    expect(reg).toMatch(/C30\. A CALLER campaign is REPLACED/);
+    expect(reg).toMatch(/C30\. A CALLER campaign on the canonical row is NEVER REPLACED/);
+    expect(reg).toContain("PASS C39");
     // Same six keys as the app's account read-back.
     const keys = /v_campaign_keys constant text\[\] :=\s+array\[([^\]]*)\]/.exec(recorder);
     expect([...keys![1]!.matchAll(/'([a-z_]+)'/g)].map((k) => k[1])).toEqual([
