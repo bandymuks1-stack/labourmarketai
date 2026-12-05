@@ -350,10 +350,15 @@ test("C-4 (8.6). REFUSED: a signed-out visitor is sent to sign in, never shown a
   await ctx.close();
 });
 
-test("C-5 (10.11). the plain-language reading answers honestly while AI is off, and the requirements stay the answer", async ({ browser }) => {
+test("C-5 (10.11). the plain-language reading answers honestly, with cited steps when on, and the requirements stay the answer", async ({ browser }) => {
   // #2765 integrated `country_readiness` as a labelled AI reading AFTER the
-  // sourced matrix. Production AI is off, so a signed-in reader must get the
-  // named off-state — never a made-up explanation — with every scope intact.
+  // sourced matrix. Decision 0035 grants Cloudflare Workers AI this task on
+  // non-personal matrix rows only, behind AI_COUNTRY_READING_ENABLED (off by
+  // default until the owner decides the path). The default walk REQUIRES the
+  // named `ai_off` state: a shown reading fails it. Once the owner enables it,
+  // the walk is run with PROD_QA_EXPECT_COUNTRY_READING=1 and then only a
+  // reading whose every step cites a matrix row passes. Any off-state fails.
+  const expectReading = process.env.PROD_QA_EXPECT_COUNTRY_READING === "1";
   const { ctx, page } = await as(browser, "worker");
   await page.goto("/lt/labour-market/nl");
   const matrix = inMain(page).locator('[data-testid="country-readiness-NL"]');
@@ -366,10 +371,31 @@ test("C-5 (10.11). the plain-language reading answers honestly while AI is off, 
   await reading.getByRole("button").first().click();
   const off = inMain(page).getByTestId("country-readiness-reading-off");
   const result = inMain(page).getByTestId("country-readiness-reading-result");
-  await expect(off.or(result)).toBeVisible({ timeout: 30_000 });
+  await expect(off.or(result)).toBeVisible({ timeout: 60_000 });
   const reason = (await off.count()) ? await off.getAttribute("data-reason") : "result";
-  console.info(`[C-5] reading with AI off: ${reason}`);
-  expect(reason, "with AI off the reading names its state instead of inventing one").toBe("ai_off");
+  console.info(`[C-5] reading: ${reason}`);
+  if (!expectReading) {
+    // The feature stays off until the owner enables it: a reading shown in the
+    // default walk means the switch was turned on without the owner's walk.
+    expect(reason, "with the switch off the reading names its ai_off state, never a reading").toBe("ai_off");
+  } else {
+    expect(reason, "with the reading enabled it answers instead of an off-state").toBe("result");
+  }
+  if (reason !== "result") {
+    expect(await scopes.count(), "the requirements are unchanged by the reading").toBe(before);
+    await ctx.close();
+    return;
+  }
+  // Cited: every step names a matrix row and links its official source.
+  const steps = result.locator("li[data-cites]");
+  const stepCount = await steps.count();
+  expect(stepCount, "the reading has cited steps").toBeGreaterThan(0);
+  for (let i = 0; i < stepCount; i++) {
+    const step = steps.nth(i);
+    expect(await step.getAttribute("data-cites"), `step ${i} cites a row`).toBeTruthy();
+    await expect(step.locator("a[href^='http']"), `step ${i} links its source`).toHaveCount(1);
+  }
+  console.info(`[C-5] cited steps=${stepCount}`);
   expect(await scopes.count(), "the requirements are unchanged by the reading").toBe(before);
   await ctx.close();
 });

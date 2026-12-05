@@ -20,7 +20,9 @@ import type { CountryReading } from "@/lib/country-readiness/readiness-reading";
  *   1. WHICH SENTENCES ARE GENERATED. The reading is enclosed, labelled as a
  *      suggestion, attributed to the provider and model that wrote it, and
  *      every step shows the official source of the matrix row it cites —
- *      resolved from the matrix, not from the model.
+ *      resolved from the matrix, not from the model. Only per-row steps that
+ *      closely restate their row are shown; the model's free-text summary and
+ *      limitations never are (strict mode, decision 0035).
  *   2. THAT NOTHING WAS LOST WHEN IT IS ABSENT. Every `off` reason is its own
  *      honest sentence — AI switched off, sign in, asked too often, a cited
  *      requirement that does not exist — and the matrix stays on screen.
@@ -48,7 +50,6 @@ export function CountryReadinessReading({
     stepSource: string;
     stepLegalCheck: string;
     legalCheck: string;
-    limitationsTitle: string;
     reviewNote: string;
     off: Record<CountryReadingOffReason, string>;
   };
@@ -157,10 +158,6 @@ export function CountryReadinessReading({
             <p className="text-meta text-text-secondary">{result.attribution}</p>
           </header>
 
-          <p className="text-sm leading-relaxed text-text-primary">
-            {result.reading.summary}
-          </p>
-
           {result.reading.needsLegalCheck ? (
             <p className="rounded-md border border-dashed border-border-subtle p-3 text-xs leading-relaxed text-text-secondary">
               {labels.legalCheck}
@@ -190,18 +187,6 @@ export function CountryReadinessReading({
                 </li>
               ))}
             </ol>
-          </section>
-
-          {/* Limitations are not optional: the schema requires at least one. */}
-          <section className="flex flex-col gap-1">
-            <h5 className="font-mono text-meta uppercase tracking-label text-text-secondary">
-              {labels.limitationsTitle}
-            </h5>
-            <ul className="flex list-disc flex-col gap-1 pl-5 text-sm leading-relaxed text-text-primary">
-              {result.reading.limitations.map((l) => (
-                <li key={l}>{l}</li>
-              ))}
-            </ul>
           </section>
 
           {result.needsReview ? (

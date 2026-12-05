@@ -158,10 +158,12 @@ describe("the router stays vendor-neutral", () => {
     // egress grant; the grant table names exactly one provider, by owner act.
     // 2026-09-17 (RED-2): two rows, both Gemini, both task-scoped.
     // 2026-11-22 (owner decision): a third row, Cloudflare, the intent task only.
-    expect(AI_EGRESS_GRANTS).toHaveLength(3);
+    // 2026-12-04 (owner decision): a fourth row, Cloudflare, the country requirements reading only.
+    expect(AI_EGRESS_GRANTS).toHaveLength(4);
     expect(AI_EGRESS_GRANTS[0].tasks).toEqual(["propose_conversation_intent"]);
     expect(AI_EGRESS_GRANTS[1].tasks).toEqual(["translate_message"]);
     expect(AI_EGRESS_GRANTS[2]).toMatchObject({ provider: "cloudflare", tasks: ["propose_conversation_intent"] });
+    expect(AI_EGRESS_GRANTS[3]).toMatchObject({ provider: "cloudflare", tasks: ["derive_workforce_requirements"], maxSensitivity: "LOW_RISK_PROJECT_DATA" });
     const granted = new Set(AI_EGRESS_GRANTS.map((g) => g.provider));
     const cloudWithoutGrant = AI_PROVIDER_PROFILES.filter(
       (p) => p.locality === "cloud" && !granted.has(p.id),

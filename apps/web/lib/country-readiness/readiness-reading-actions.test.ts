@@ -32,6 +32,8 @@ import { buildCountryReadingPayload } from "./readiness-reading";
 function validEnvelope() {
   const p = buildCountryReadingPayload("NL", "worker_posted", (k) => `t:explanation.${k}`)!;
   const refs = p.sourceRecords.map((r) => r.ref);
+  // Strict mode: each step closely restates its one row.
+  const statements = new Map(p.sourceRecords.map((r) => [r.ref, r.statement] as const));
   return {
     suggestion: true,
     agent: "country_readiness",
@@ -42,7 +44,7 @@ function validEnvelope() {
     blocked_claims: [],
     data: {
       summary: "Posted to the Netherlands: the A1 comes first.",
-      steps: refs.map((ref) => ({ ref, step: `do ${ref}` })),
+      steps: refs.map((ref) => ({ ref, step: statements.get(ref)! })),
       needs_legal_review: false,
       limitations: ["Not legal advice."],
     },
@@ -55,6 +57,18 @@ beforeEach(() => {
   limitedMock.mockReturnValue({ limited: false });
   getUserMock.mockReset();
   getUserMock.mockResolvedValue({ data: { user: { id: "u-1" } }, error: null });
+  vi.stubEnv("AI_COUNTRY_READING_ENABLED", "true");
+});
+
+describe("the kill switch (decision 0035)", () => {
+  it("off by default: ai_off, and neither the runtime nor auth is touched", async () => {
+    for (const value of ["", "false", "1"]) {
+      vi.stubEnv("AI_COUNTRY_READING_ENABLED", value);
+      expect(await explainCountryReadiness("NL", "worker_posted", "en"), value).toEqual({ status: "off", reason: "ai_off" });
+    }
+    expect(runAiAgentMock).not.toHaveBeenCalled();
+    expect(getUserMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("the runtime outcome → what the reader sees", () => {
@@ -113,6 +127,8 @@ describe("the runtime outcome → what the reader sees", () => {
     expect(out.provider).toBe("local");
     expect(out.model).toBe("qwen");
     expect(out.reading.steps.length).toBeGreaterThan(0);
+    // Strict mode: no free-form AI text reaches the surface.
+    expect(Object.keys(out.reading).sort()).toEqual(["needsLegalCheck", "steps"]);
     // The matrix flags national detail for NL; the reading carries it.
     expect(out.reading.needsLegalCheck).toBe(true);
   });

@@ -17,6 +17,7 @@ import {
 } from "@/lib/ai/runtime/data-sensitivity";
 import { AI_TASK_TYPES } from "@/lib/ai/runtime/task-routing";
 import { AI_PROVIDER_PROFILES } from "@/lib/ai/runtime/provider-chain";
+import { failClosedFlagSchema } from "@/lib/env";
 
 /**
  * AI DATA BOUNDARY (owner decision 2026-08-19), as executable rules.
@@ -46,8 +47,13 @@ describe("the gate is closed by default", () => {
     // 2026-11-22 (owner decision, CLOUDFLARE WORKERS AI): a THIRD task-scoped
     // row — Cloudflare, `propose_conversation_intent` only, on a redacted
     // sentence; pinned in free-tier-chain.test.ts.
-    expect(AI_EGRESS_GRANTS).toHaveLength(3);
+    // 2026-12-04 (owner decision, CLOUDFLARE AI: COUNTRY REQUIREMENTS
+    // READING): a FOURTH task-scoped row — Cloudflare,
+    // `derive_workforce_requirements` only, up to LOW_RISK_PROJECT_DATA, on
+    // non-personal matrix rows; pinned in the last section of this file.
+    expect(AI_EGRESS_GRANTS).toHaveLength(4);
     expect(AI_EGRESS_GRANTS[2]).toMatchObject({ provider: "cloudflare", tasks: ["propose_conversation_intent"], grantedOn: "2026-11-22" });
+    expect(AI_EGRESS_GRANTS[3]).toMatchObject({ provider: "cloudflare", tasks: ["derive_workforce_requirements"], maxSensitivity: "LOW_RISK_PROJECT_DATA", grantedOn: "2026-12-04" });
     expect(AI_EGRESS_GRANTS[0]).toMatchObject({ provider: "gemini", tasks: ["propose_conversation_intent"], grantedOn: "2026-09-05" });
     expect(AI_EGRESS_GRANTS[1]).toMatchObject({ provider: "gemini", tasks: ["translate_message"], maxSensitivity: "SENSITIVE_FREE_TEXT", grantedOn: "2026-09-17" });
     expect(new Set(AI_EGRESS_GRANTS.map((g) => g.provider))).toEqual(new Set(["gemini", "cloudflare"]));
@@ -398,7 +404,7 @@ describe("RED-2 (owner approval 2026-09-17, option 1): translate_message may lea
 
   it("revocation: remove the row and translation is refused again — no data to unwind", () => {
     const revoked = AI_EGRESS_GRANTS.filter((g) => !g.tasks?.includes(task));
-    expect(revoked).toHaveLength(2);
+    expect(revoked).toHaveLength(AI_EGRESS_GRANTS.length - 1);
     expect(egressPermitted(cloud("gemini"), s, revoked, task).permitted).toBe(false);
     // the intent grant is unaffected by revoking translation
     expect(egressPermitted(cloud("gemini"), "SENSITIVE_FREE_TEXT", revoked, "propose_conversation_intent").permitted).toBe(true);
@@ -426,5 +432,117 @@ describe("Gemini grants need the owner's paid-tier confirmation (owner 2026-10-1
   it("only the exact value '1' confirms", () => {
     expect(egressGrantFor("gemini", AI_EGRESS_GRANTS, "translate_message", { AI_GEMINI_PAID_TIER_CONFIRMED: "true" })).toBeNull();
     expect(egressGrantFor("gemini", AI_EGRESS_GRANTS, "translate_message", { AI_GEMINI_PAID_TIER_CONFIRMED: "1" })).not.toBeNull();
+  });
+});
+
+describe("owner decision 2026-12-04: Cloudflare AI for the country requirements reading ONLY", () => {
+  // Decision 0035 (owner chat 2026-12-04): non-personal requirement rows for
+  // the country reading only; not extended to any other AI task; off until the
+  // owner sets AI_COUNTRY_READING_ENABLED=true after the legal confirmation.
+  // Asserted against the SHIPPED table and the SHIPPED Cloudflare profile.
+  beforeAll(() => {
+    process.env.AI_COUNTRY_READING_ENABLED = "true";
+  });
+  afterAll(() => {
+    delete process.env.AI_COUNTRY_READING_ENABLED;
+  });
+  const task = "derive_workforce_requirements";
+  const s = sensitivityForTask(task);
+  const profile = (id: string) => AI_PROVIDER_PROFILES.find((p) => p.id === id)!;
+  const cloudflare = profile("cloudflare");
+
+  it("the row is dated, sourced, task-scoped and no higher than the task's own class", () => {
+    const rows = AI_EGRESS_GRANTS.filter((g) => g.tasks?.includes(task));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      provider: "cloudflare",
+      tasks: [task],
+      maxSensitivity: "LOW_RISK_PROJECT_DATA",
+      grantedOn: "2026-12-04",
+    });
+    expect(rows[0].basis).toMatch(/owner decision 2026-12-04/i);
+    expect(rows[0].basis).toMatch(/revocable/i);
+    // No free-tier terms override is claimed: LOW_RISK is already the cap.
+    expect(rows[0].freeTierTermsVerified).toBeUndefined();
+    expect(rows[0].maxSensitivity).toBe(MAX_GRANTABLE_FOR_FREE_TIER);
+    expect(s).toBe("LOW_RISK_PROJECT_DATA");
+  });
+
+  it("opens the gate for Cloudflare on the country reading task", () => {
+    expect(cloudflare.costClass).toBe("free_tier");
+    expect(egressPermitted(cloudflare, s, AI_EGRESS_GRANTS, task).permitted).toBe(true);
+    expect(maxPermittedSensitivity(cloudflare, AI_EGRESS_GRANTS, task)).toBe("LOW_RISK_PROJECT_DATA");
+    // Never above the granted class, even for this task.
+    for (const higher of ["PERSONAL", "SENSITIVE_FREE_TEXT"] as const) {
+      expect(egressPermitted(cloudflare, higher, AI_EGRESS_GRANTS, task).permitted, higher).toBe(false);
+    }
+  });
+
+  it("REGRESSION: the permission is NOT extended to any other AI task — CV, personal data and work-scope normalization stay refused for Cloudflare", () => {
+    for (const other of [
+      "extract_cv",
+      "normalize_work_scope",
+      "normalize_external_profile",
+      "explain_match",
+      "draft_follow_up",
+      "translate_message",
+      "translate_vacancy",
+      "structure_future_work",
+    ] as const) {
+      const os = sensitivityForTask(other);
+      expect(egressPermitted(cloudflare, os, AI_EGRESS_GRANTS, other).permitted, other).toBe(false);
+      // Not even at the class this row grants.
+      expect(egressPermitted(cloudflare, "LOW_RISK_PROJECT_DATA", AI_EGRESS_GRANTS, other).permitted, other).toBe(false);
+      expect(maxPermittedSensitivity(cloudflare, AI_EGRESS_GRANTS, other), other).toBe("PUBLIC");
+    }
+    // Every task other than the two Cloudflare rows: PUBLIC ceiling.
+    for (const other of AI_TASK_TYPES) {
+      if (other === task || other === "propose_conversation_intent") continue;
+      expect(maxPermittedSensitivity(cloudflare, AI_EGRESS_GRANTS, other), other).toBe("PUBLIC");
+    }
+    // A call that names no task cannot use a task-scoped row.
+    expect(egressPermitted(cloudflare, s, AI_EGRESS_GRANTS).permitted).toBe(false);
+  });
+
+  it("no other external provider gains the country reading task", () => {
+    for (const p of AI_PROVIDER_PROFILES) {
+      if (p.locality === "local" || p.id === "cloudflare") continue;
+      expect(egressPermitted(p, s, AI_EGRESS_GRANTS, task).permitted, p.id).toBe(false);
+    }
+  });
+
+  it("revocable: without the row Cloudflare is refused again", () => {
+    const revoked = AI_EGRESS_GRANTS.filter((g) => !g.tasks?.includes(task));
+    expect(egressPermitted(cloudflare, s, revoked, task).permitted).toBe(false);
+  });
+
+  it("KILL SWITCH, default off: the row answers only while AI_COUNTRY_READING_ENABLED is exactly \"true\"", () => {
+    const row = AI_EGRESS_GRANTS.find((g) => g.tasks?.includes(task))!;
+    expect(row.requiresEnvFlag).toBe("AI_COUNTRY_READING_ENABLED");
+    expect(egressGrantFor("cloudflare", AI_EGRESS_GRANTS, task, {})).toBeNull();
+    expect(egressGrantFor("cloudflare", AI_EGRESS_GRANTS, task, { AI_COUNTRY_READING_ENABLED: "1" })).toBeNull();
+    expect(egressGrantFor("cloudflare", AI_EGRESS_GRANTS, task, { AI_COUNTRY_READING_ENABLED: "false" })).toBeNull();
+    expect(egressGrantFor("cloudflare", AI_EGRESS_GRANTS, task, { AI_COUNTRY_READING_ENABLED: "true" })).toBe(row);
+    // The switch never touches the other Cloudflare row.
+    expect(egressGrantFor("cloudflare", AI_EGRESS_GRANTS, "propose_conversation_intent", {})).not.toBeNull();
+    delete process.env.AI_COUNTRY_READING_ENABLED;
+    try {
+      expect(egressPermitted(cloudflare, s, AI_EGRESS_GRANTS, task).permitted).toBe(false);
+    } finally {
+      process.env.AI_COUNTRY_READING_ENABLED = "true";
+    }
+  });
+
+  it("the env schema fails CLOSED and never throws at boot: only exactly \"true\" is on", () => {
+    for (const value of ["1", "TRUE", "", " true", "yes", "false", undefined]) {
+      const parsed = failClosedFlagSchema.safeParse(value);
+      expect(parsed.success, String(value)).toBe(true);
+      expect(parsed.success && parsed.data, String(value)).toBe("false");
+    }
+    expect(failClosedFlagSchema.safeParse("true")).toEqual({ success: true, data: "true" });
+    const src = readFileSync(join(__dirname, "..", "env.ts"), "utf8");
+    expect(src).toMatch(/AI_COUNTRY_READING_ENABLED: failClosedFlagSchema,/);
+    const action = readFileSync(join(__dirname, "..", "country-readiness", "readiness-reading-actions.ts"), "utf8");
+    expect(action).toMatch(/if \(!grantEnvFlagOn\(COUNTRY_READING_FLAG\)\) return \{ status: "off", reason: "ai_off" \}/);
   });
 });

@@ -377,7 +377,8 @@ describe("egress: free tiers receive PUBLIC payloads only", () => {
     { task: "translate_vacancy", agentKey: "vacancy_translation" },
     // LOW_RISK company data is refused too: no grant names a free tier.
     { task: "structure_future_work", agentKey: "company_need" },
-    { task: "derive_workforce_requirements", agentKey: "country_readiness" },
+    // derive_workforce_requirements left this list on 2026-12-04: the owner
+    // granted Cloudflare (only) the country reading — pinned below.
   ];
 
   it.each(PERSONAL_OR_PRIVATE)("$task never reaches a free-tier vendor", async ({ task, agentKey }) => {
@@ -406,6 +407,41 @@ describe("egress: free tiers receive PUBLIC payloads only", () => {
     expect(egressPermitted(p("cloudflare"), "SENSITIVE_FREE_TEXT", revoked, task).permitted).toBe(false);
   });
 
+  it("the country reading is refused everywhere while its switch is off (the default)", async () => {
+    const task = "derive_workforce_requirements";
+    vi.stubEnv("AI_COUNTRY_READING_ENABLED", "");
+    const r = await dispatchAiCompletion(
+      { ...marketRequest(), agentKey: "country_readiness" },
+      cfg(),
+      chainFor(task),
+    );
+    expect(r.status).not.toBe("ok");
+    expect(calls).toEqual([]);
+  });
+
+  it("the country reading (owner decision 2026-12-04) reaches Cloudflare ONLY, never Mistral or Groq", async () => {
+    const task = "derive_workforce_requirements";
+    vi.stubEnv("AI_COUNTRY_READING_ENABLED", "true");
+    const r = await dispatchAiCompletion(
+      { ...marketRequest(), agentKey: "country_readiness" },
+      cfg(),
+      chainFor(task),
+    );
+    expect(r.status === "ok" && r.provider).toBe("cloudflare");
+    expect(calls.map((c) => c.id)).toEqual(["cloudflare"]);
+
+    // Cloudflare down: no sideways fallback to another free vendor.
+    calls = [];
+    behaviour.cloudflare = "500";
+    const down = await dispatchAiCompletion(
+      { ...marketRequest(), agentKey: "country_readiness" },
+      cfg(),
+      chainFor(task),
+    );
+    expect(down.status).toBe("error");
+    expect(calls.map((c) => c.id)).toEqual(["cloudflare"]);
+  });
+
   it("the free-tier ceiling caps any grant at LOW_RISK_PROJECT_DATA, and no shipped grant names a free tier beyond the one intent row", () => {
     for (const id of ["cloudflare", "mistral", "groq"]) {
       const p = AI_PROVIDER_PROFILES.find((x) => x.id === id)!;
@@ -413,7 +449,11 @@ describe("egress: free tiers receive PUBLIC payloads only", () => {
       expect(
         AI_EGRESS_GRANTS.filter((g) => g.provider === id).map((g) => g.tasks),
         id,
-      ).toEqual(id === "cloudflare" ? [["propose_conversation_intent"]] : []);
+      ).toEqual(
+        id === "cloudflare"
+          ? [["propose_conversation_intent"], ["derive_workforce_requirements"]]
+          : [],
+      );
       const generous = [{ provider: id, maxSensitivity: "SENSITIVE_FREE_TEXT" as const, basis: "t", grantedOn: "2026-10-25" }];
       // Free-tier cap LOW_RISK; Mistral's free mode trains by default, so its
       // own terms cap it lower still (provider-catalogue.ts).

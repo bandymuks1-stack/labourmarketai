@@ -18594,7 +18594,6 @@
       "stepSource": "Kilde:",
       "stepLegalCheck": "kræver juridisk kontrol",
       "legalCheck": "En del af dette er nationalt snarere end EU-dækkende og er ikke verificeret for dette land. Bekræft det hos den nationale myndighed, før du stoler på det.",
-      "limitationsTitle": "Hvad denne fortolkning ikke kan fortælle dig",
       "reviewNote": "Sammenhold denne fortolkning med kravene ovenfor, før du handler ud fra den.",
       "off": {
         "not_authenticated": "Log ind for at bede om en forklaring i et enkelt sprog. Kravene ovenfor er komplette uden den.",
@@ -18602,7 +18601,7 @@
         "no_research": "Der er ingen undersøgte krav for denne situation her, så der er intet at forklare.",
         "ai_off": "AI er slået fra i denne tjeneste lige nu, så der er ingen forklaring i et enkelt sprog. Kravene ovenfor er komplette uden den.",
         "ai_unavailable": "Fortolkningen kunne ikke laves lige nu. Kravene ovenfor påvirkes ikke.",
-        "unsourced": "Fortolkningen henviste til et krav, der ikke er på listen ovenfor, så den blev kasseret i stedet for at blive vist. Kravene ovenfor påvirkes ikke."
+        "unsourced": "Fortolkningen svarede ikke præcist nok til kravene ovenfor, så den blev kasseret i stedet for at blive vist. Kravene ovenfor påvirkes ikke."
       }
     }
   },

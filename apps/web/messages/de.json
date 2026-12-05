@@ -19060,7 +19060,6 @@
       "stepSource": "Quelle:",
       "stepLegalCheck": "rechtliche Prüfung nötig",
       "legalCheck": "Ein Teil davon ist national und nicht EU-weit geregelt und wurde für dieses Land nicht geprüft. Klären Sie es bei der nationalen Behörde, bevor Sie sich darauf verlassen.",
-      "limitationsTitle": "Was diese Lesart nicht sagen kann",
       "reviewNote": "Gleichen Sie diese Lesart mit den Anforderungen oben ab, bevor Sie handeln.",
       "off": {
         "not_authenticated": "Melden Sie sich an, um eine Erklärung in einfachen Worten anzufordern. Die Anforderungen oben sind auch ohne sie vollständig.",
@@ -19068,7 +19067,7 @@
         "no_research": "Für diese Situation gibt es hier keine recherchierten Anforderungen, daher gibt es nichts zu erklären.",
         "ai_off": "KI ist in diesem Dienst derzeit ausgeschaltet, daher gibt es keine Erklärung in einfachen Worten. Die Anforderungen oben sind auch ohne sie vollständig.",
         "ai_unavailable": "Die Erklärung konnte gerade nicht erstellt werden. Die Anforderungen oben bleiben unverändert.",
-        "unsourced": "Die Erklärung nannte eine Anforderung, die nicht in der Liste oben steht, und wurde deshalb verworfen statt angezeigt. Die Anforderungen oben bleiben unverändert."
+        "unsourced": "Die Erklärung entsprach den Anforderungen oben nicht genau genug und wurde deshalb verworfen statt angezeigt. Die Anforderungen oben bleiben unverändert."
       }
     }
   },
