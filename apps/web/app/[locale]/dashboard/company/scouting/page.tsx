@@ -335,12 +335,12 @@ export default async function CompanyScoutingPage({
   // lib/guards/scouting-read-stages.test.ts.
   //
   // Stage 1 — needs only the selected need.
-  const [result, offeredCandidates, contactRequests] = await Promise.all([
+  const [result, offeredRead, contactRequests] = await Promise.all([
     selected ? runScouting(selected, requestedFilters) : null,
     // Agency-proposed candidates for THIS demand (the caller owns it; the RPC
-    // returns rows only to the request owner). Empty until the owner-gated
-    // bridge migration is applied.
-    selected ? listOfferedCandidatesForRequest(selected) : [],
+    // returns rows only to the request owner). A read that does not answer is
+    // "unavailable" and is shown as such, never as "no agency offered".
+    selected ? listOfferedCandidatesForRequest(selected) : null,
     // Contact-detail ask states for THIS demand (Wagon 1) — owner-scoped read;
     // applied:false while the draft-gated model is not applied (honest note,
     // no dead button).
@@ -348,6 +348,8 @@ export default async function CompanyScoutingPage({
       ? getScoutingContactRequestStates(selected)
       : Promise.resolve<ScoutingContactRequestStates>({ applied: false, byWorker: {} }),
   ]);
+  const offeredCandidates = offeredRead?.status === "ok" ? offeredRead.rows : [];
+  const offeredUnreadable = offeredRead !== null && offeredRead.status !== "ok";
   // An AGENCY working on a need its client SHARED (owner decision 2026-09-28
   // B): it may read the need and see who fits, and it presents candidates from
   // its OWN roster (partners page). The client-owner actions — contact,
@@ -1258,6 +1260,15 @@ export default async function CompanyScoutingPage({
             {t("editNeedCta")} →
           </Link>
         </div>
+      ) : null}
+
+      {selected && offeredUnreadable ? (
+        <p
+          className="rounded-md border border-border-subtle bg-surface-1/50 px-4 py-3 text-xs leading-relaxed text-text-secondary"
+          data-testid="scouting-agency-offers-unavailable"
+        >
+          {tOffered("unavailable")}
+        </p>
       ) : null}
 
       {selected && offeredCandidates.length > 0 ? (

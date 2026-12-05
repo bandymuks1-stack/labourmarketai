@@ -299,7 +299,16 @@
       "generic": "[EN] Something went wrong. Please try again.",
       "invalidCredentials": "[EN] Incorrect email or password.",
       "invalidEmail": "[EN] Invalid email format.",
-      "passwordTooShort": "[EN] Password too short (at least {min} characters).",
+      "passwordTooShort": "Parole ir pārāk īsa (vismaz {min} rakstzīmes).",
+      "passwordRules": "Parolē jābūt vismaz vienai rakstzīmei no katras grupas: {classes}.",
+      "passwordRulesWithLength": "Parolē jābūt vismaz {min} rakstzīmēm un vismaz vienai rakstzīmei no katras grupas: {classes}.",
+      "passwordPwned": "Šī parole ir atrasta datu noplūdē. Lūdzu, izvēlieties citu.",
+      "passwordWeak": "Parole ir pārāk vāja. Lūdzu, izvēlieties garāku vai grūtāk uzminamu paroli.",
+      "passwordClassLower": "mazais burts",
+      "passwordClassUpper": "lielais burts",
+      "passwordClassLetter": "burts",
+      "passwordClassDigit": "cipars",
+      "passwordClassSymbol": "speciālā rakstzīme (!@#$%)",
       "rateLimited": "[EN] Too many attempts. Please try again later.",
       "userAlreadyRegistered": "[EN] This email is already registered. Sign in instead.",
       "oauth": {
@@ -506,9 +515,8 @@
       "confirm_password_label": "[EN] Confirm password",
       "error_generic": "[EN] Something went wrong. Please try again shortly.",
       "error_password_mismatch": "[EN] Passwords don't match.",
-      "error_password_short": "[EN] Password must be at least {min} characters.",
       "headline": "[EN] New password",
-      "invalid_body": "[EN] This password reset link is invalid or has expired.",
+      "invalid_body": "Šī saite nav derīga vai tai ir beidzies termiņš, vai arī tā tika atvērta citā pārlūkā, nevis tajā, kurā tā tika pieprasīta. Atveriet to tajā pārlūkā vai pieprasiet jaunu saiti šeit.",
       "invalid_title": "[EN] Link not valid",
       "password_label": "[EN] New password",
       "request_new": "[EN] Request a new link",
@@ -535,16 +543,13 @@
       "error_email": "[EN] Please enter a valid email address.",
       "error_generic": "[EN] Something went wrong. Please try again shortly.",
       "error_password_mismatch": "[EN] Passwords don't match.",
-      "error_password_number": "[EN] Password must include a number.",
       "error_password_short": "[EN] Password must be at least {min} characters.",
-      "error_password_special": "[EN] Password must include a special character.",
-      "error_password_uppercase": "[EN] Password must include an uppercase letter.",
       "google_label": "[EN] Continue with Google",
       "google_redirecting": "[EN] Redirecting...",
       "has_account": "[EN] Already have an account?",
       "headline": "[EN] Create your account",
       "login_link": "[EN] Sign in",
-      "password_help": "[EN] Min. 8 characters, 1 uppercase, 1 number, 1 special (!@#$%).",
+      "password_help": "Vismaz 8 rakstzīmes.",
       "password_label": "[EN] Password",
       "role": {
         "agency": "[EN] Agency",
@@ -559,9 +564,11 @@
       "inviteTo": "Jūs esat aicināti pievienoties {organization}.",
       "inviteNext": "Reģistrējoties jūs pievienosieties {organization}.",
       "submit_label": "[EN] Sign up",
+      "check_email_body_unresolved": "Ja saite tika nosūtīta, tā ir jūsu iesūtnē. Varat nosūtīt vēl vienu.",
       "resend_label": "Sūtīt saiti vēlreiz",
       "resend_sent": "Nosūtīts vēlreiz. Pārbaudiet iesūtni un mēstuļu mapi.",
-      "resend_wait": "Jaunu saiti varēsiet pieprasīt pēc {seconds} s."
+      "resend_wait": "Jaunu saiti varēsiet pieprasīt pēc {seconds} s.",
+      "throttled_body": "Uz šo adresi tikko jau tika nosūtīta saite, iespējams, citam nākamajam solim. Pārbaudiet savu pastkastīti."
     }
   },
   "common": {
@@ -935,7 +942,7 @@
       "cta": "[EN] Start now",
       "eyebrow": "[EN] For workers",
       "screenshot": "[EN] Worker avatar flow",
-      "subcopy": "[EN] Build one profile, set your availability, and let real demand find you across borders — no recruiters in the middle.",
+      "subcopy": "[EN] One profile — real demand finds you across borders.",
       "title": "[EN] Your skills,",
       "titleAccent": "[EN] discoverable."
     },
@@ -1001,7 +1008,7 @@
     "eyebrow": "Cenas",
     "faq": [
       {
-        "q": "Kāpēc tikai viens maksas plāns?",
+        "q": "Kāpēc pašlaik tikai viens maksas plāns?",
         "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Atšķiras tikai mērogs: 1 aktīva pozīcija bez maksas, bet par 95 €/mēn. — bez noteikta aktīvo pozīciju ierobežojuma."
       },
       {
@@ -1037,7 +1044,7 @@
         "features": [
           "Bez noteikta aktīvo pozīciju ierobežojuma",
           "Viss no bezmaksas plāna — darbības mērogā",
-          "Viens plāns jebkura veida organizācijai",
+          "Jebkura veida organizācijai",
           "Projektu vadība, atskaites un CSV eksports"
         ]
       },
@@ -1827,6 +1834,7 @@
     "generatedAt": "Izveidots",
     "verifyNote": "Apstiprinājumus var pārbaudīt platformā.",
     "notWorker": "CV eksports ir pieejams darbinieka profilam — to veido no darba žurnāla un apstiprinātām prasmēm.",
+    "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
     "claimFromJournal": "[EN] from work journal",
     "blocks": {
       "overview": "Pārskats",
@@ -2969,6 +2977,8 @@
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
       "againModeNote": "[EN] This re-opens the same proposal to the same worker with new dates — the worker decides again. Nothing is booked until the worker accepts.",
       "afterSent": "[EN] The worker received your proposal and will accept or decline it. You'll see the answer under Bookings, and you can withdraw the proposal until then.",
+      "seePlan": "Jūsu plāns",
+      "opensInNewTab": "(atveras jaunā cilnē)",
       "alreadyAccepted": "Darbinieks šo piedāvājumu jau ir pieņēmis — saskaņotie nosacījumi šeit netiek pārrakstīti. Izmaiņas saskaņojiet sarunā.",
       "refusedNotReachable": "Šai personai no šejienes nevar piedāvāt rezervāciju — profils nav redzams darba devējiem, un jums nav darba attiecību.",
       "refusedNeedClosed": "Šī vajadzība ir slēgta — atver to no jauna, pirms piedāvā rezervāciju.",
@@ -3021,6 +3031,7 @@
     },
     "clash": {
       "acceptAnyway": "Zinu, ka pārklājas — tomēr pieņemt",
+      "opensInNewTab": "(atveras jaunā cilnē)",
       "stillStands": "Pieņemšana pārklāšanos nenovērsīs. Abas rezervācijas saglabā savus datumus, konflikts paliek redzams kalendārā, un jūsu lēmums tiek reģistrēts.",
       "acknowledged": "Pieņemts ar zināmu pārklāšanos. Joprojām pārklājas rezervācijas: {count}. Nekas nav atcelts vai paslēpts, un jūsu lēmums ir reģistrēts.",
       "notRecordable": "Šie datumi pārklājas ar jau pieņemtu rezervāciju, un šo pārklāšanos vēl nevar reģistrēt, tāpēc varat šo piedāvājumu noraidīt vai atstāt to atvērtu, lai uzņēmums varētu mainīt datumus."
@@ -3700,7 +3711,8 @@
       "today": "Pēdējais ieraksts — šodien",
       "yesterday": "Pēdējais ieraksts — vakar",
       "onDate": "Pēdējais ieraksts — {date}",
-      "none": "Ierakstu vēl nav"
+      "none": "Ierakstu vēl nav",
+      "unread": "[EN] Last entry — could not be read right now"
     },
     "activity": {
       "label": "Šodienas aktivitāte",
@@ -4406,6 +4418,7 @@
       "projectCreateIntro": "Jauns projekts. Nosaukums un pilsēta — tad cilvēkus varēsiet piesaistīt tepat.",
       "projectCreatedNext": "Projekts izveidots. Piesaistiet cilvēkus tepat — vai atgriezieties pie tā vēlāk no “Mani projekti”.",
       "clientOffersIntro": "Aģentūru piedāvātie kandidāti jūsu vajadzībām:",
+      "clientOffersUnavailable": "[EN] Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Jūsu atvērtajām vajadzībām vēl neviens nav piedāvājis kandidātus, brigādi vai uzņēmumu.",
       "chipOfferAccept": "Pieņemt",
       "chipOfferDecline": "Noraidīt",
@@ -4563,6 +4576,7 @@
       "visibilityUnavailable": "Neizdevās pārbaudīt redzamību darba devējiem. Tas nenozīmē, ka tā ir izslēgta — atveriet iestatījumus.",
       "chipVisibility": "Redzamība darba devējiem",
       "teamOffersIntro": "Brigādes un uzņēmumi, kas piedāvājuši sevi jūsu vajadzībām:",
+      "teamOffersUnavailable": "[EN] Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "principā vienojušies",
       "chipTeamOfferAgree": "Vienoties principā",
       "chipTeamOfferThread": "Rakstīt",
@@ -4698,6 +4712,7 @@
       "sent": "[EN] Reply sent."
     },
     "results": {
+      "actionPlanLimit": "Rezervēšana nav iekļauta jūsu plānā. Skatiet savu plānu konta iestatījumos.",
       "openFull": "Atvērt pilnekrānu",
       "station": {
         "profile": "Atvērt profilu",
@@ -5806,6 +5821,7 @@
       "empty": "Šajā dokumentā nav atrasts lasāms teksts.",
       "failed": "Dokumentu neizdevās nolasīt.",
       "noEngagement": "Vispirms vajadzīgs darba konteksts — atveriet paneli un izveidojiet to.",
+      "engagementsUnavailable": "[EN] Your work relationships could not be read right now. Try again.",
       "workDateHint": "Dokumentā nav norādīts, kurā dienā darbs paveikts. Izvēlieties datumu pats — nekas netiek aizpildīts jūsu vietā."
     },
     "currentVersion": "[EN] Version {n}",
@@ -7095,7 +7111,11 @@
   "agencyBridge": {
     "deliveryAccepted": "[EN] Delivered — the client accepted the invitation and now confirms the connection on their Partners page."
   },
+  "evidenceReport": {
+    "unavailable": "Pašlaik neizdevās sagatavot šo pārskatu. Pēc brīža mēģiniet vēlreiz."
+  },
   "scoutingAgencyOffers": {
+    "unavailable": "Pašlaik neizdevās ielādēt kandidātus, kurus aģentūras piedāvāja šai vajadzībai.",
     "decision": {
       "limitOpen": "[EN] You already have 10 booking proposals waiting for workers' answers — the most that can be open at once. Withdraw the ones you no longer need, then accept this candidate. The agency's offer stays open.",
       "limitDaily": "[EN] You have sent 30 booking proposals in the last 24 hours — the daily limit. Accept this candidate later; nothing was sent and the agency's offer stays open.",
@@ -8488,6 +8508,19 @@
     "createProject": {
       "countryLabel": "Valsts",
       "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
+    }
+  },
+  "companyModel": {
+    "today": {
+      "workspaceChanged": "Jūsu aktīvā darbvieta ir mainījusies. Izvēlieties organizāciju, kurā atvērāt šo paziņojumu.",
+      "openWorkspace": "Atvērt šo darbvietu",
+      "workspaceUnavailable": "Šī darbvieta jūsu kontam nav pieejama."
+    }
+  },
+  "planning": {
+    "day": {
+      "focusMissing": "Atvērtā rezervācija vairs neaizņem šo dienu.",
+      "focusUnread": "Rezervācijas pašlaik neizdevās ielādēt, tāpēc atvērto rezervāciju nevar parādīt."
     }
   }
 }

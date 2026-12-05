@@ -406,8 +406,16 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const { listAgencyOfferProgress, listSharedRequestsForAgency } = await import("@/lib/agency/bridge-read");
       const { listAgencyPlacements } = await import("@/lib/agency/delegation-read");
       const { sharedNeedsAwaitingWorker } = await import("@/lib/agency/bridge-model");
+      // The starter context above already ran both bridge reads for this
+      // request. This is a server action, where React cache() does not
+      // dedupe, so asking again ran the slowest RPC a second time. An `ok`
+      // answer is reused; anything else is read again, exactly as before.
+      const reads = ws.agencyBridgeReads;
       const [[progress, shared], placements] = await Promise.all([
-        Promise.all([listAgencyOfferProgress(), listSharedRequestsForAgency()]),
+        Promise.all([
+          reads?.progress?.kind === "ok" ? reads.progress : listAgencyOfferProgress(),
+          reads?.shared?.kind === "ok" ? reads.shared : listSharedRequestsForAgency(),
+        ]),
         listAgencyPlacements(),
       ]);
       if (progress.kind === "ok") {

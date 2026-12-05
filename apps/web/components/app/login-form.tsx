@@ -15,7 +15,7 @@ import {
 } from "@/components/app/google-button";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { mapAuthError } from "@/lib/auth-errors";
+import { authErrorMessage, mapAuthError } from "@/lib/auth-errors";
 import { bindWorkerIntakeDraft } from "@/lib/staffing/worker-intake-draft";
 import { isWorkerProfileDoorNext } from "@/lib/marketing/worker-profile-door";
 import { getSafeReturnPath } from "@/lib/auth/redirect";
@@ -29,6 +29,7 @@ import { isVercelPreviewHost } from "@/lib/auth/oauth-trace";
 import { clearSignupPending, trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
+import { pruneExpiredSends } from "@/lib/auth/mail-link-guard";
 
 /** Map of callback-route `?error=…` codes to a translation key under
  *  `auth.errors.oauth.*`. Any code not listed here falls through to the
@@ -116,6 +117,9 @@ export function LoginForm({
     "idle" | "sending" | "sent" | "error"
   >("idle");
   const [resendError, setResendError] = useState<string | null>(null);
+  // Sent-link records this browser kept (lib/auth/mail-link-guard.ts) whose
+  // window is over go on every auth page, this one included.
+  useEffect(() => pruneExpiredSends(), []);
 
   // Detect Vercel preview host (e.g. labourmarketai-<sha>.vercel.app)
   // client-side only — the host is window-bound. Production
@@ -168,7 +172,7 @@ export function LoginForm({
     } catch (e) {
       console.error("[login] resend confirmation failed:", e);
       const info = mapAuthError(e);
-      setResendError(tErr(info.key, info.params));
+      setResendError(authErrorMessage(tErr, info));
       setResendState("error");
     }
   }
@@ -243,7 +247,7 @@ export function LoginForm({
       console.error("[login] signInWithPassword failed:", e);
       setStatus("error");
       const info = mapAuthError(e);
-      setError(tErr(info.key, info.params));
+      setError(authErrorMessage(tErr, info));
       if (info.key === "emailNotConfirmed") {
         // Not a wrong password and not a Google account: the person simply
         // has not opened the confirmation link yet. Offer a fresh one.
