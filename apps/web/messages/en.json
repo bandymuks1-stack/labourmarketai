@@ -9,6 +9,14 @@
     "unavailable": "This setting is not available yet — messages follow the interface language until it is."
   },
   "companyModel": {
+    "quickAccess": {
+      "title": "Pick up where you left off",
+      "projects": "Active projects",
+      "needs": "Open needs",
+      "allProjects": "All projects",
+      "allNeeds": "All needs",
+      "untitledProject": "Project without a name"
+    },
     "today": {
       "unknownOrganization": "The organization could not be identified for some pending entries.",
       "unassignedAction": "Review entries with an unknown organization",

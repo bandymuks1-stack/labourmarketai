@@ -8517,6 +8517,14 @@
     }
   },
   "companyModel": {
+    "quickAccess": {
+      "title": "Fortsett der du slapp",
+      "projects": "Aktive prosjekter",
+      "needs": "Åpne behov",
+      "allProjects": "Alle prosjekter",
+      "allNeeds": "Alle behov",
+      "untitledProject": "Prosjekt uten navn"
+    },
     "today": {
       "workspaceChanged": "Det aktive arbeidsområdet ditt er endret. Velg organisasjonen der du åpnet dette varselet.",
       "openWorkspace": "Åpne dette arbeidsområdet",

@@ -9,6 +9,14 @@
     "unavailable": "Den här inställningen är inte tillgänglig än — tills dess följer meddelandena gränssnittets språk."
   },
   "companyModel": {
+    "quickAccess": {
+      "title": "Fortsätt där du slutade",
+      "projects": "Pågående projekt",
+      "needs": "Öppna behov",
+      "allProjects": "Alla projekt",
+      "allNeeds": "Alla behov",
+      "untitledProject": "Projekt utan namn"
+    },
     "today": {
       "unknownOrganization": "Organisationen kunde inte fastställas för vissa väntande poster.",
       "unassignedAction": "Visa poster med okänd organisation",
