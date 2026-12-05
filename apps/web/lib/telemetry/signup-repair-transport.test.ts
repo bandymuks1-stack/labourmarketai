@@ -60,8 +60,21 @@ describe("the repair is never mounted or run on a registration / onboarding / au
     }
   });
 
-  it("only the dashboard layout turns the repair on; the onboarding page and auth pages never do", () => {
-    expect(read("app", "[locale]", "dashboard", "layout.tsx")).toContain("<SessionTelemetry signupRepair />");
+  it("every signed-in product layout turns the repair on (Codex P2, round 23), not only the dashboard", () => {
+    // The signed-in trees are the middleware's REQUIRES_AUTH list; each one
+    // that is not a registration route mounts the repair in its layout.
+    const middleware = read("middleware.ts");
+    const list = middleware.match(/const REQUIRES_AUTH = \[([^\]]*)\]/)?.[1] ?? "";
+    const trees = [...list.matchAll(/"\/([a-z-]+)"/g)].map((m) => m[1]!);
+    expect(trees).toEqual(expect.arrayContaining(["dashboard", "cv", "onboarding"]));
+    const product = trees.filter((t) => !isRegistrationRoute(`/${t}`));
+    expect(product).toEqual(expect.arrayContaining(["dashboard", "cv"]));
+    for (const tree of product) {
+      expect(read("app", "[locale]", tree, "layout.tsx"), `${tree}/layout.tsx`).toContain("<SessionTelemetry signupRepair />");
+    }
+  });
+
+  it("the onboarding page and auth pages never turn the repair on", () => {
     const onboarding = read("app", "[locale]", "onboarding", "page.tsx");
     expect(onboarding).toContain("<SessionTelemetry />");
     expect(onboarding).not.toMatch(/<SessionTelemetry[^>]*signupRepair/);
@@ -115,6 +128,13 @@ describe("askSignupRepairOverHttp: a plain fetch with a closed answer", () => {
       consent: "granted",
       firstTouch: { utm_campaign: "w1" },
       capturedAt: "2026-12-01T10:00:00.000Z",
+    });
+  });
+  it("retry_later (inside the grace after onboarding) passes through with its account", async () => {
+    const later = vi.fn(async () => new Response(JSON.stringify({ result: "retry_later", account: "c".repeat(24) }), { status: 200 }));
+    await expect(askSignupRepairOverHttp({ consent: "granted", firstTouch: null, capturedAt: null }, later as unknown as typeof fetch)).resolves.toEqual({
+      result: "retry_later",
+      account: "c".repeat(24),
     });
   });
   it("a refused or odd answer is retry with no account (never a settled marker)", async () => {

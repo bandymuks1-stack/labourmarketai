@@ -64,7 +64,7 @@ export function signupRepairKeyFromAnswer(account: unknown): string | null {
 }
 
 /** The repair's answer (lib/telemetry/signup-completed-actions.ts). */
-export type SignupRepairAnswerShape = { result: "done" | "retry"; account: string | null };
+export type SignupRepairAnswerShape = { result: "done" | "retry" | "retry_later"; account: string | null };
 
 /** What {@link repairSignupOncePerAccount} needs; injected so the account
  *  rule is pinned by a behaviour test. */
@@ -114,7 +114,23 @@ export async function repairSignupOncePerAccount(steps: SignupRepairSteps): Prom
     return;
   }
   // Re-checked AFTER the response: a refusal given meanwhile wins.
-  if (answer?.result !== "done" || !steps.consent()) return;
+  if (!steps.consent()) return;
+  // "retry_later" (Codex P2, round 23): onboarding completed moments ago and
+  // its own write may not have run yet; the server wrote nothing. The marker
+  // stays PENDING (written so for the account the server named), never
+  // settled, so a later visit asks again.
+  if (answer?.result === "retry_later") {
+    const pending = signupRepairKeyFromAnswer(answer.account);
+    try {
+      if (pending && !isSignupRepairSettled(storage?.getItem(pending))) {
+        storage?.setItem(pending, SIGNUP_REPAIR_PENDING);
+      }
+    } catch {
+      /* localStorage unavailable */
+    }
+    return;
+  }
+  if (answer?.result !== "done") return;
   const settled = signupRepairKeyFromAnswer(answer.account);
   if (!settled) return;
   try {
@@ -155,7 +171,7 @@ export async function askSignupRepairOverHttp(
   });
   if (!res.ok) return { result: "retry", account: null };
   const json = (await res.json()) as Partial<SignupRepairAnswerShape> | null;
-  const result = json?.result === "done" ? "done" : "retry";
+  const result = json?.result === "done" || json?.result === "retry_later" ? json.result : "retry";
   const account = typeof json?.account === "string" ? json.account : null;
   return { result, account };
 }

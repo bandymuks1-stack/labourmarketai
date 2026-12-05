@@ -13,11 +13,13 @@ import {
 } from "./signup-completed-canonical";
 import {
   SIGNUP_COMPLETED_SOURCE,
+  SIGNUP_REPAIR_GRACE_MS,
   SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS,
   SIGNUP_RECORD_TOTAL_BUDGET_MS,
   SIGNUP_RECORD_WINDOW_DAYS,
   firstTouchWithinSignupWindow,
   isRetryableSignupCompletedFailure,
+  isSignupRepairTooEarly,
   isWithinSignupRecordWindow,
   parseAnalyticsConsent,
   parseFirstTouchField,
@@ -518,11 +520,15 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
   it("writes the SETTLED marker only if consent still holds when the answer arrives (Codex P2)", () => {
     const fn = marker.slice(marker.indexOf("export async function repairSignupOncePerAccount"));
     const answer = fn.indexOf("answer = await steps.ask();");
-    const recheck = fn.indexOf('if (answer?.result !== "done" || !steps.consent()) return;');
+    const recheck = fn.indexOf("if (!steps.consent()) return;", answer);
+    const pending = fn.indexOf("storage?.setItem(pending, SIGNUP_REPAIR_PENDING);");
+    const notDone = fn.indexOf('if (answer?.result !== "done") return;');
     const write = fn.indexOf("storage?.setItem(settled, SIGNUP_REPAIR_SETTLED);");
     expect(answer).toBeGreaterThan(0);
     expect(recheck).toBeGreaterThan(answer);
-    expect(write).toBeGreaterThan(recheck);
+    expect(pending).toBeGreaterThan(recheck);
+    expect(notDone).toBeGreaterThan(recheck);
+    expect(write).toBeGreaterThan(notDone);
   });
   it("only a SETTLED marker stops the repair; a pending or absent one asks (Codex P1)", () => {
     expect(isSignupRepairSettled("1")).toBe(true);
@@ -1689,6 +1695,66 @@ describe("the settled marker goes to the account the server settled (Codex P2 ro
     await repairSignupOncePerAccount({ readKey: async () => key, consent: () => true, storage: () => storage, ask });
     expect(ask).not.toHaveBeenCalled();
     expect(map.has("lm.funnel.signup_repair")).toBe(false);
+  });
+});
+
+describe("the repair never runs ahead of the completing request's own write (Codex P2, round 23)", () => {
+  it("isSignupRepairTooEarly: less than five minutes after onboarding (or a future time) is too early", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    expect(SIGNUP_REPAIR_GRACE_MS).toBe(5 * 60_000);
+    expect(SIGNUP_REPAIR_GRACE_MS).toBeGreaterThan(SIGNUP_RECORD_TOTAL_BUDGET_MS);
+    expect(isSignupRepairTooEarly("2026-12-10T12:00:00Z", now)).toBe(true);
+    expect(isSignupRepairTooEarly("2026-12-10T11:55:00.001Z", now)).toBe(true);
+    expect(isSignupRepairTooEarly("2026-12-10T12:00:30Z", now)).toBe(true);
+    expect(isSignupRepairTooEarly("2026-12-10T11:55:00Z", now)).toBe(false);
+    expect(isSignupRepairTooEarly("2026-12-09T12:00:00Z", now)).toBe(false);
+    expect(isSignupRepairTooEarly(null, now)).toBe(false);
+    expect(isSignupRepairTooEarly("not a date", now)).toBe(false);
+  });
+  it("inside the grace the repair answers retry_later and the recorder is never called", async () => {
+    const { repairSignupCompleted } = await import("./signup-completed-actions");
+    const recorder = vi.fn().mockResolvedValue(ok);
+    repairIo.recorder = recorder;
+    repairIo.onboardedAt = new Date(Date.now() - 60_000).toISOString();
+    await expect(repairSignupCompleted("granted")).resolves.toEqual({
+      result: "retry_later",
+      account: signupRepairAccountKey("acct-r"),
+    });
+    expect(recorder).not.toHaveBeenCalled();
+    // Past the grace the same call writes.
+    repairIo.onboardedAt = new Date(Date.now() - SIGNUP_REPAIR_GRACE_MS - 1000).toISOString();
+    await expect(repairSignupCompleted("granted")).resolves.toMatchObject({ result: "done" });
+    expect(recorder).toHaveBeenCalledTimes(1);
+  });
+  it("retry_later keeps the device marker PENDING, never settled; a later done settles it", async () => {
+    const map = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+    };
+    const key = `${SIGNUP_REPAIR_KEY_PREFIX}${signupRepairAccountKey("acct-a")}`;
+    const later = vi.fn().mockResolvedValue({ result: "retry_later", account: signupRepairAccountKey("acct-a") });
+    await repairSignupOncePerAccount({ readKey: async () => key, consent: () => true, storage: () => storage, ask: later });
+    expect(map.get(key)).toBe(SIGNUP_REPAIR_PENDING);
+    // The next visit asks again (pending never stops it) and settles on done.
+    const done = vi.fn().mockResolvedValue({ result: "done", account: signupRepairAccountKey("acct-a") });
+    await repairSignupOncePerAccount({ readKey: async () => key, consent: () => true, storage: () => storage, ask: done });
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(map.get(key)).toBe(SIGNUP_REPAIR_SETTLED);
+    // A refusal given while the call ran: no marker at all.
+    map.clear();
+    let yes = true;
+    await repairSignupOncePerAccount({
+      readKey: async () => null,
+      consent: () => yes,
+      storage: () => storage,
+      ask: async () => {
+        yes = false;
+        return { result: "retry_later", account: signupRepairAccountKey("acct-a") };
+      },
+    });
+    expect(map.size).toBe(0);
   });
 });
 

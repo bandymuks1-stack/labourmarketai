@@ -4,8 +4,8 @@
  * Onboarding records the row once, right after `complete_onboarding`
  * (lib/auth/actions.ts). If both of its attempts failed, or the person gave
  * analytics consent only after onboarding, nothing would ever record it: a
- * re-submit is (correctly) not a new registration. SessionTelemetry on the
- * DASHBOARD (after onboarding is complete, never on the onboarding or auth
+ * re-submit is (correctly) not a new registration. SessionTelemetry in every
+ * SIGNED-IN product layout (after onboarding is complete, never on the onboarding or auth
  * pages), only after an explicit yes, asks for this once per account on each
  * device until it is settled (on mount, and when consent is given later),
  * with the device's first-touch record as the attribution fallback.
@@ -35,7 +35,10 @@
  * Returns `result` "done" when there is nothing more to do on this device
  * (recorded, refused, outside the window, no consent, synthetic), "retry"
  * when a later visit should ask again (not onboarded yet, or a transport
- * failure); and `account`, the marker key part of the account THIS call
+ * failure), "retry_later" inside the grace after onboarding
+ * (SIGNUP_REPAIR_GRACE_MS: the completing request's own write may not have
+ * run yet; nothing is written and the device keeps its marker pending); and
+ * `account`, the marker key part of the account THIS call
  * authenticated and settled (signupRepairAccountKey; null when no account
  * was read). The browser marks THAT account, never the one it derived
  * before the call: the session may switch in another tab meanwhile (Codex
@@ -51,6 +54,7 @@ import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import {
   firstTouchWithinSignupWindow,
+  isSignupRepairTooEarly,
   isWithinSignupRecordWindow,
   parseAnalyticsConsent,
   parseFirstTouchField,
@@ -58,7 +62,7 @@ import {
   signupRepairAccountKey,
 } from "./signup-completed";
 
-export type SignupRepairResult = "done" | "retry";
+export type SignupRepairResult = "done" | "retry" | "retry_later";
 export type SignupRepairAnswer = { result: SignupRepairResult; account: string | null };
 
 /** The session the route handler already authenticated (Codex P2, round
@@ -93,6 +97,10 @@ export async function repairSignupCompleted(
     if (error) return answer("retry");
     const onboardedAt = (data as { onboarded_at?: string | null } | null)?.onboarded_at ?? null;
     if (!onboardedAt) return answer("retry");
+    // The completing request's own write runs after its response (Codex P2,
+    // round 23): inside the grace the repair never competes with it. Nothing
+    // is written; the device keeps its marker pending and asks again later.
+    if (isSignupRepairTooEarly(onboardedAt)) return answer("retry_later");
     if (!isWithinSignupRecordWindow(onboardedAt)) return answer("done");
     // The device's first-touch record is only a fallback: the recorder adds
     // it to a new row without a campaign, or to an existing canonical row

@@ -23,7 +23,9 @@ import {
  * body (an unauthenticated request is never buffered), refuses a declared
  * length over the cap, reads the stream with a byte cap, and answers its
  * closed shape
- * ({ result: "done" | "retry", account }). Anything unusable answers "retry"
+ * ({ result: "done" | "retry" | "retry_later", account }; "retry_later" =
+ * onboarding completed less than SIGNUP_REPAIR_GRACE_MS ago, the completing
+ * request's own write may still be running). Anything unusable answers "retry"
  * with no account, so the browser simply asks again on a later visit.
  */
 

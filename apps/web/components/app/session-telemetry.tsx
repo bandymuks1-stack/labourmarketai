@@ -52,8 +52,9 @@ function runSignupRepair(): void {
 }
 
 /**
- * Session-level activation beacon (P0-A). Mounted once in the dashboard
- * layout so it covers every authenticated surface. Renders nothing.
+ * Session-level activation beacon (P0-A). Mounted once in each signed-in
+ * product layout (dashboard, CV) so it covers every authenticated surface.
+ * Renders nothing.
  *
  * Fires two funnel events through the existing fire-and-forget pipe:
  *   - `login_succeeded` — once per browser tab session (the user reached an
@@ -72,8 +73,11 @@ function runSignupRepair(): void {
  * other analytics item on a refusal); the marker is written only if consent
  * still holds when the answer arrives.
  *
- * THE REPAIR RUNS ONLY WHERE `signupRepair` IS SET: the dashboard layout,
- * after onboarding is complete. The onboarding page mounts this WITHOUT it,
+ * THE REPAIR RUNS ONLY WHERE `signupRepair` IS SET: every signed-in product
+ * layout (the dashboard tree and the CV tree; Codex P2, round 23), after
+ * onboarding is complete. Inside the grace after onboarding the server
+ * answers `retry_later` (the completing request's own write may still be
+ * running) and the marker stays pending. The onboarding page mounts this WITHOUT it,
  * and a registration / onboarding / auth path never runs it whatever the
  * prop (Codex P2, round 15: the repair must never compete with the
  * registration's own form action). It goes over a plain fetch to its route

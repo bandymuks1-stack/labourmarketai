@@ -159,6 +159,28 @@ export function isWithinSignupRecordWindow(
   return age >= -60_000 && age <= SIGNUP_RECORD_WINDOW_DAYS * 86_400_000;
 }
 
+/** How long after onboarding the later-visit repair waits before it may write
+ *  (Codex P2, round 23): the completing request records the row AFTER its
+ *  response (next/server after()), so the first authenticated page can ask
+ *  for the repair before that write had its chance. Inside this grace the
+ *  repair answers `retry_later` and writes nothing; the device marker stays
+ *  pending and a later visit asks again. Well above the immediate write's
+ *  own budget ({@link SIGNUP_RECORD_TOTAL_BUDGET_MS}). */
+export const SIGNUP_REPAIR_GRACE_MS = 5 * 60_000;
+
+/** Pure: is it still too early for the repair to write? True while
+ *  onboarding completed less than {@link SIGNUP_REPAIR_GRACE_MS} ago (a
+ *  future time, from clock skew, also counts as too early). */
+export function isSignupRepairTooEarly(
+  onboardedAt: string | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!onboardedAt) return false;
+  const at = Date.parse(onboardedAt);
+  if (!Number.isFinite(at)) return false;
+  return now.getTime() - at < SIGNUP_REPAIR_GRACE_MS;
+}
+
 /** Pure (Codex P2): may the later-visit repair credit this device's
  *  first-touch campaign? Only when the device captured it INSIDE the
  *  account's own registration window: at or after the account was created
