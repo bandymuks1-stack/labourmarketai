@@ -7,7 +7,8 @@
 -- RED tier (needs-human-gate): adds two SECURITY DEFINER predicates, one
 -- SECURITY DEFINER decline door by id (review round 19), two internal
 -- revival steps (accept and decline; no client grant), one internal
--- row-state check (review round 24; no client grant), re-creates six SECURITY DEFINER
+-- row-state check (review round 24; no client grant), one internal
+-- current-address check (review round 29; no client grant), re-creates six SECURITY DEFINER
 -- functions (same grants; the same signatures except three that gain defaulted
 -- parameters - the inbox, the onboarding suggestions and the by-id door,
 -- review rounds 20, 22 and 23; each guarded by its production md5 before it
@@ -259,7 +260,10 @@
 --     expires_at + 90 days, the same bound as the rule; review round 8) - it
 --     is revivable then, so a mistaken referral must be withdrawable. Every
 --     other expired row, and this one after the window, keeps the old answer
---     (not_pending). The row is read FOR UPDATE before previous_status is
+--     (not_pending). ONLY A ROW THE RULE COULD REVIVE (review round 29): an
+--     ADDRESSED personal partner referral (invited_email set, no
+--     organization, never declined or revoked) - an expired ADDRESSLESS
+--     partner link is never revived, so it keeps not_pending too. The row is read FOR UPDATE before previous_status is
 --     taken for the audit (review round 8). The write is conditional on the same state, so a
 --     revoke never overwrites an acceptance that committed first. Same
 --     callers as before (inviter, admin, organization authority).
@@ -271,6 +275,15 @@
 --     its same-partner rule with (invitation_session_email_matches_v1; review
 --     round 20: the read and the acceptance agree on whom the rule covers);
 --     the list's field calls it (one definition).
+--   * invitation_account_email_current_v1() (new, internal, review round
+--     29; no client grant): the session e-mail is the account's CURRENT
+--     e-mail (auth.users.email, lower/trim). For an ADDRESSED partner row the
+--     same-partner read above, the by-id door and the token door ask it
+--     before any answer: a session issued before an e-mail change carries
+--     the old address in its JWT, and is never answered as that address
+--     (the read is false; the by-id door answers not_found, the token door
+--     email_mismatch; nothing is written) - the same current-address rule
+--     invitation_registered_in_time_v1 applies since review round 11.
 --
 -- INDEXES (additive, review round 17): the inbox and the onboarding
 -- suggestions now read expired rows too, so the pending-only address index
@@ -475,6 +488,32 @@ $$;
 revoke all on function public.invitation_registered_in_time_v1(uuid) from public, anon;
 grant execute on function public.invitation_registered_in_time_v1(uuid) to authenticated;
 
+-- THE SESSION E-MAIL IS THE ACCOUNT'S CURRENT E-MAIL (review round 29):
+-- auth.users.email equals the JWT e-mail (lower/trim, both non-empty). A
+-- session issued before an e-mail change still carries the OLD address; the
+-- same-partner read and both acceptance doors ask this before answering an
+-- ADDRESSED partner row, as invitation_registered_in_time_core_v1 does
+-- (review round 11). Internal: NOT callable by any client role (no grant).
+create or replace function public.invitation_account_email_current_v1()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce((
+    select true
+      from auth.users u
+     where u.id = auth.uid()
+       and nullif(lower(trim(coalesce(u.email, ''))), '') is not null
+       and lower(trim(coalesce(u.email, '')))
+           = lower(trim(coalesce(auth.jwt() ->> 'email', '')))
+     limit 1
+  ), false);
+$$;
+
+revoke all on function public.invitation_account_email_current_v1() from public, anon, authenticated;
+
 -- ANSWERED BY THE SAME PARTNER, FOR ONE ROW (review round 11): the caller
 -- already accepted ANOTHER referral from the partner of this invitation. The
 -- one definition behind list_invitations_for_me_v1 `same_source_accepted`,
@@ -487,6 +526,10 @@ grant execute on function public.invitation_registered_in_time_v1(uuid) to authe
 -- (review round 20: a verified-only read let a matching, not yet verified
 -- session be offered Accept the token door then refused). The by-id door
 -- answers an unverified session 'email_unverified' before any of this.
+-- THE CURRENT ADDRESS TOO (review round 29): an ADDRESSED row is answered
+-- only when the session e-mail is also the account's current e-mail
+-- (invitation_account_email_current_v1); a session from before an e-mail
+-- change reads false, as both doors refuse it.
 create or replace function public.invitation_same_source_accepted_v1(p_invitation_id uuid)
 returns boolean
 language sql
@@ -502,6 +545,8 @@ as $$
        and i.invitation_type = 'join_platform'
        and auth.uid() is not null
        and public.invitation_session_email_matches_v1(i.invited_email)
+       and (nullif(trim(coalesce(i.invited_email, '')), '') is null
+            or public.invitation_account_email_current_v1())
        and exists (
              select 1
                from public.invitation_acceptances a
@@ -940,6 +985,15 @@ begin
   if not found or v_invited is null or v_email = '' or v_invited <> v_email then
     return jsonb_build_object('outcome', 'not_found');
   end if;
+  -- THE ACCOUNT'S CURRENT ADDRESS (review round 29): a partner referral is
+  -- answered - the sibling notice included - only when the session e-mail is
+  -- also the account's current e-mail. A session from before an e-mail change
+  -- gets not_found, as for any address that is not the caller's; nothing is
+  -- written.
+  if v_type = 'join_platform' and v_slug is not null
+     and not public.invitation_account_email_current_v1() then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
   -- ONE PARTNER, ONE ACCEPTANCE (20261204070000, review rounds 3 and 5):
   -- every acceptance of a partner join_platform referral by this addressee
   -- (revived below, or live through the shared core) serializes on one
@@ -1065,6 +1119,17 @@ begin
   if not found or v_row.token_hash is distinct from v_hash then
     return jsonb_build_object('outcome', 'not_found');
   end if;
+  -- THE ACCOUNT'S CURRENT ADDRESS (review round 29): an ADDRESSED partner row
+  -- the session e-mail matches is answered - the sibling notice included -
+  -- only when that e-mail is also the account's current one. A session from
+  -- before an e-mail change gets the core's own answer for a session that is
+  -- not the addressee, email_mismatch; nothing is written. (After the token
+  -- re-check: a retired link still answers not_found first.)
+  if v_addressee
+     and nullif(trim(coalesce(v_invited, '')), '') is not null
+     and not public.invitation_account_email_current_v1() then
+    return jsonb_build_object('outcome', 'email_mismatch');
+  end if;
   -- The SAME answer as the by-id door, under the row lock and after the
   -- token re-check: another referral from this partner already accepted by
   -- the caller -> 'already_accepted' with same_source_accepted true (review
@@ -1123,6 +1188,11 @@ end $function$;
 -- status the revoke replaced (a concurrent acceptance or revoke commits
 -- first, and this one then reads its result). Lock order: the row only - the
 -- accept paths take the advisory lock, then the same row lock, so no cycle.
+-- ONLY A ROW THE RULE COULD REVIVE (review round 29): the expanded revoke
+-- covers an ADDRESSED personal partner referral (invited_email set, no
+-- organization, never declined or revoked); an expired addressless partner
+-- link can never be revived (the rule reads the caller's address), so it
+-- keeps the previous answer, not_pending.
 -- Otherwise the production body, unchanged.
 create or replace function public.revoke_invitation_v1(p_invitation_id uuid)
  returns text
@@ -1154,6 +1224,9 @@ begin
          (status = 'expired' and accepted_at is null
           and invitation_type = 'join_platform'
           and external_source_slug is not null
+          and nullif(trim(coalesce(invited_email, '')), '') is not null
+          and organization_id is null
+          and declined_at is null and revoked_at is null
           and max_uses = 1 and use_count = 0
           and expires_at is not null
           and now() < expires_at + interval '90 days')
@@ -1172,6 +1245,9 @@ begin
           or (status = 'expired' and accepted_at is null
               and invitation_type = 'join_platform'
               and external_source_slug is not null
+              and nullif(trim(coalesce(invited_email, '')), '') is not null
+              and organization_id is null
+              and declined_at is null and revoked_at is null
               and max_uses = 1 and use_count = 0
               and expires_at is not null
               and now() < expires_at + interval '90 days'));

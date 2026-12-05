@@ -4,6 +4,7 @@
  */
 
 import { findExternalReferralSource } from "@/lib/invitations/external-sources";
+import { focusedIncomingInvitationId } from "@/lib/planning/planning-model";
 
 export const INVITATION_TYPES = [
   "join_platform",
@@ -575,14 +576,6 @@ export function nextFocusesInvitation(next: string | null | undefined): boolean 
 }
 
 /**
- * THE ONE INVITATION ID a focused `next` names (review round 26): the
- * `invitation` query value and/or the `incoming-invitation-<id>` anchor, read
- * the same way as `nextFocusesInvitation` (raw and one decoding pass). Null
- * when nothing readable is named (the incoming list itself, an empty or
- * oversized value) or when the path names MORE THAN ONE id (query and anchor
- * disagree, a repeated key): an ambiguous focus settles nothing. Pure.
- */
-/**
  * WHERE THE SHELL SENDS A PERSON WITH UNFINISHED ONBOARDING (review round 28).
  * A focused invitation link (`/dashboard/network?view=pending-invitations&
  * invitation=<id>`) opened before onboarding is finished keeps that address as
@@ -596,6 +589,18 @@ export function onboardingPathFromDashboard(locale: string, requested: string | 
   return `${bare}?next=${encodeURIComponent(requested)}`;
 }
 
+/**
+ * THE ONE INVITATION ID a focused `next` names (review round 26): the
+ * `invitation` query value and/or the `incoming-invitation-<id>` anchor, read
+ * the same way as `nextFocusesInvitation` (raw and one decoding pass). Null
+ * when nothing readable is named (the incoming list itself, an empty or
+ * oversized value) or when the path names MORE THAN ONE id (query and anchor
+ * disagree). A REPEATED `invitation` key - even twice the same id - is
+ * ambiguous too (review round 29): the query value goes through the SAME
+ * parser the incoming list uses (`focusedIncomingInvitationId`, which gets an
+ * array for a repeated key and answers null), so onboarding settles nothing
+ * where the inbox focuses nothing. Pure.
+ */
 export function focusedInvitationIdFromNext(next: string | null | undefined): string | null {
   if (!next) return null;
   const raw = next.trim();
@@ -627,11 +632,16 @@ export function focusedInvitationIdFromNext(next: string | null | undefined): st
     if (anchor) note(anchor[1] ?? "");
     const qAt = beforeHash.indexOf("?");
     if (qAt < 0) continue;
+    const values: string[] = [];
     for (const pair of beforeHash.slice(qAt + 1).split("&")) {
       const eq = pair.indexOf("=");
       const key = (eq >= 0 ? pair.slice(0, eq) : pair).trim().toLowerCase();
-      if (key === "invitation") note(eq >= 0 ? pair.slice(eq + 1) : "");
+      if (key === "invitation") values.push(decodeOnce((eq >= 0 ? pair.slice(eq + 1) : "").trim()));
     }
+    if (values.length === 0) continue;
+    const one = focusedIncomingInvitationId(values.length === 1 ? values[0] : values);
+    if (one === null) unreadable = true;
+    else ids.add(one);
   }
   if (unreadable || ids.size !== 1) return null;
   return [...ids][0] ?? null;

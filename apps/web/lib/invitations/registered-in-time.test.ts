@@ -24,7 +24,7 @@ import {
   pickAddressedJoinPlatform,
   tokenInvitationLapsed,
 } from "./model";
-import { incomingInvitationHref } from "@/lib/planning/planning-model";
+import { focusedIncomingInvitationId, incomingInvitationHref } from "@/lib/planning/planning-model";
 
 /**
  * REGISTERED IN TIME (registration continuity, 2026-12-04).
@@ -394,7 +394,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
   it("only an expired personal partner referral can be revoked; an acceptance is never overwritten (review rounds 4 and 5)", () => {
     const revoke = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.revoke_invitation_v1"));
     const revivable =
-      /\(?status = 'expired' and accepted_at is null\s+and invitation_type = 'join_platform'\s+and external_source_slug is not null\s+and max_uses = 1 and use_count = 0\s+and expires_at is not null\s+and now\(\) < expires_at \+ interval '90 days'\)/g;
+      /\(?status = 'expired' and accepted_at is null\s+and invitation_type = 'join_platform'\s+and external_source_slug is not null\s+and nullif\(trim\(coalesce\(invited_email, ''\)\), ''\) is not null\s+and organization_id is null\s+and declined_at is null and revoked_at is null\s+and max_uses = 1 and use_count = 0\s+and expires_at is not null\s+and now\(\) < expires_at \+ interval '90 days'\)/g;
     // The same state decides the answer AND conditions the write.
     expect(revoke.match(revivable)).toHaveLength(2);
     expect(revoke).toMatch(/if not \(v_status = 'pending' or coalesce\(v_revivable, false\)\) then\s+return 'not_pending';/);
@@ -402,6 +402,32 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(revoke).toMatch(/interval '90 days'\)\);\s+if not found then return 'not_pending'; end if;/);
     // the same callers as before
     expect(revoke).toMatch(/and not public\.is_admin\(\)\s+and not public\.invitation_org_authority_v1\(v_org\) then\s+return 'not_authorized';/);
+  });
+
+  it("review round 29: the same-partner read and both doors ask the account's CURRENT address", () => {
+    const helper = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.invitation_account_email_current_v1"),
+      MIGRATION.indexOf("revoke all on function public.invitation_account_email_current_v1()"),
+    );
+    expect(helper).toMatch(/from auth\.users u\s+where u\.id = auth\.uid\(\)/);
+    expect(helper).toMatch(/= lower\(trim\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\)\)/);
+    expect(MIGRATION).toMatch(
+      /revoke all on function public\.invitation_account_email_current_v1\(\) from public, anon, authenticated;/,
+    );
+    expect(MIGRATION).not.toMatch(/grant execute on function public\.invitation_account_email_current_v1/);
+    const read = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.invitation_same_source_accepted_v1"),
+      MIGRATION.indexOf("revoke all on function public.invitation_same_source_accepted_v1"),
+    );
+    expect(read).toMatch(/or public\.invitation_account_email_current_v1\(\)\)\s+and exists \(/);
+    const byId = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.accept_invitation_by_id_v2"));
+    expect(byId.indexOf("invitation_account_email_current_v1()")).toBeGreaterThan(0);
+    expect(byId.indexOf("invitation_account_email_current_v1()")).toBeLessThan(byId.indexOf("pg_advisory_xact_lock"));
+    const tokenDoor = MIGRATION.slice(MIGRATION.indexOf("create or replace function public.accept_invitation_v2"));
+    const check = tokenDoor.indexOf("not public.invitation_account_email_current_v1()");
+    expect(check).toBeGreaterThan(tokenDoor.indexOf("v_row.token_hash is distinct from v_hash"));
+    expect(check).toBeLessThan(tokenDoor.indexOf("'same_source_accepted', true"));
+    expect(ROLLBACK).toMatch(/drop function if exists public\.invitation_account_email_current_v1\(\);/);
   });
 
   it("every replaced function is guarded by its production md5 before it is replaced", () => {
@@ -1012,6 +1038,20 @@ describe("review round 26: the one invitation id a focused next names", () => {
     expect(focusedInvitationIdFromNext(`/x?invitation=${A}&invitation=other`)).toBeNull();
     expect(focusedInvitationIdFromNext(null)).toBeNull();
     expect(focusedInvitationIdFromNext("/en/dashboard")).toBeNull();
+  });
+  it("review round 29: a repeated invitation key is ambiguous, identical or not - the inbox rule", () => {
+    expect(focusedInvitationIdFromNext(`/x?invitation=${A}&invitation=${A}`)).toBeNull();
+    expect(focusedInvitationIdFromNext(`/x?view=pending-invitations&invitation=${A}&INVITATION=${A}`)).toBeNull();
+    expect(focusedInvitationIdFromNext(encodeURIComponent(`/x?invitation=${A}&invitation=${A}`))).toBeNull();
+    expect(focusedInvitationIdFromNext(`/x?invitation=${A}%26invitation%3D${A}`)).toBeNull();
+    expect(focusedInvitationIdFromNext(`${incomingInvitationHref(A)}&invitation=${A}`)).toBeNull();
+    // The inbox reads the same key through the same parser: an array is unfocused.
+    expect(focusedIncomingInvitationId([A, A])).toBeNull();
+    // One key plus its matching anchor stays one focused id.
+    expect(focusedInvitationIdFromNext(`/x?invitation=${A}#incoming-invitation-${A}`)).toBe(A);
+    const model = read("lib/invitations/model.ts");
+    const fn = model.slice(model.indexOf("export function focusedInvitationIdFromNext"));
+    expect(fn).toMatch(/focusedIncomingInvitationId\(values\.length === 1 \? values\[0\] : values\)/);
   });
   it("onboarding never falls back to the generic picker for a focused next", () => {
     const resolver = read("lib/onboarding/invited-worker-context.ts");
