@@ -80,6 +80,9 @@ export function orgLinkRecoveryApplies(
   return named.toLowerCase() !== workspace.activeWorkspaceId.toLowerCase();
 }
 
+/** `/dashboard/company/people/<personId>` — the historical person card. */
+const HISTORICAL_PERSON_CARD = /^\/dashboard\/company\/people\/[^/]+$/;
+
 /** A param given exactly once (a repeated one reads as no value, as the page reads it). */
 function single(params: URLSearchParams, name: string): string | null {
   const all = params.getAll(name);
@@ -96,6 +99,10 @@ function single(params: URLSearchParams, name: string): string | null {
  */
 export function pageRecoversBeforeRoleGate(path: string, params: URLSearchParams): boolean {
   if (ORG_LINK_RECOVERY_PATHS.includes(path)) return true;
+  // The historical person card (round 12) answers its own `?org=` the way
+  // the history page does: its access gate admits the same link as
+  // "recovery" and renders ONLY the switch, never the card.
+  if (HISTORICAL_PERSON_CARD.test(path)) return true;
   return path === "/dashboard/company/people"
     && memberReviewModeOf(single(params, "view"), single(params, "review")) !== null;
 }

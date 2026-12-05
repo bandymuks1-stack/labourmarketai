@@ -257,7 +257,7 @@ describe("5. a failed booking read is said, and the calendar is never shown as f
     expect(page).toMatch(/\{bookingsUnread \? null : \(\s*<p className="text-sm text-text-secondary">\s*\{sourceFilter \? t\("emptyFiltered"\) : t\("empty"\)\}/);
     expect(page.match(/bookingsUnread=\{bookingsUnread\}/g)).toHaveLength(2);
     const planning = read("lib/planning/planning.ts");
-    expect(planning).toContain('booking: scoped && bookingOrganizations === null ? { status: "error", count: 0 } : booking.state,');
+    expect(planning).toContain('scoped && (bookingOrganizations === null || booking.state.mayBeCut === true)');
   });
 
   it("every locale that has the calendar's source notes says it", () => {

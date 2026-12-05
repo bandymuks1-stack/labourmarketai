@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "@/lib/i18n/navigation";
 import type { EvidenceImportActionState } from "@/lib/organization-evidence/import-actions";
 import { RenderedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 /**
  * The interactive shells of the evidence-import workspace.
@@ -128,11 +129,14 @@ export function EvidenceSourceForm({
   // with the colleague who has to resolve the names.
   useEffect(() => {
     if (state.kind === "ok" && state.sessionId) {
+      // The resume URL names the organization the source was staged in
+      // (round 12): reopened after a switch, the page compares it with the
+      // active workspace instead of showing the session under another one.
       router.replace(
-        `/dashboard/company/history?evidenceSession=${state.sessionId}#evidence-import`,
+        workspaceHref(`/dashboard/company/history?evidenceSession=${state.sessionId}#evidence-import`, workspaceId) as "/dashboard",
       );
     }
-  }, [state, router]);
+  }, [state, router, workspaceId]);
 
   // FILE FIRST (owner entry contract 2026-09-16 P0-B). Choosing a file IS the
   // request: the form submits itself and the server inspects the file — type,

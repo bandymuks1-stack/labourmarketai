@@ -10,6 +10,7 @@ import { orgLinkRecoveryApplies } from "@/lib/auth/org-link-recovery";
 import { createClient } from "@/lib/supabase/server";
 
 import { untypedClient } from "./evidence-store";
+import { chooseGrant } from "./history-read-grant";
 
 /**
  * Does the signed-in person hold a LIVE history read grant
@@ -23,6 +24,24 @@ export async function hasLiveHistoryReadGrant(): Promise<boolean> {
     const supabase = await createClient();
     const { data, error } = await untypedClient(supabase).rpc("my_history_read_grants_v1");
     return !error && Array.isArray(data) && data.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Does the signed-in person hold a LIVE read grant for THIS organization
+ * (PR #4014 round 12)? The same one-grant choice the read loaders make
+ * (`chooseGrant`: by id, or an exact unambiguous name). A manager of B
+ * holding a grant to A opens A's history read-only through it, although A is
+ * not one of their workspaces. Any error is "no": the gate fails closed.
+ */
+export async function hasLiveHistoryReadGrantFor(organizationId: string): Promise<boolean> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await untypedClient(supabase).rpc("my_history_read_grants_v1");
+    if (error || !Array.isArray(data)) return false;
+    return chooseGrant(data as Parameters<typeof chooseGrant>[0], organizationId) !== null;
   } catch {
     return false;
   }

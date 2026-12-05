@@ -180,7 +180,9 @@ export async function CompanyWorkHistory({
       <ul id="company-work-history-places" className="grid grid-cols-1 scroll-mt-20 gap-3 md:grid-cols-2" data-testid="company-work-history-places">
         {placed.map((p) => (
           <li key={p.key} className="min-w-0">
-            <PlaceTile p={p} t={t} locale={locale} maxHours={maxHours} organizationId={organizationId} />
+            {/* Bound to the organization this read RESOLVED (round 12): a page
+                opened without `org` still rendered one organization's places. */}
+            <PlaceTile p={p} t={t} locale={locale} maxHours={maxHours} organizationId={load.organizationId} />
           </li>
         ))}
       </ul>
@@ -573,7 +575,7 @@ export async function CompanyPlaceHistory({
                     that cannot open. */}
                 {load.ownPeople[pp.id] && cardsOpen ? (
                   <Link
-                    href={`/dashboard/company/people/${pp.id}${organizationId ? `?org=${encodeURIComponent(organizationId)}` : ""}` as "/dashboard"}
+                    href={`/dashboard/company/people/${pp.id}?org=${encodeURIComponent(load.organizationId)}` as "/dashboard"}
                     data-testid="company-place-person-history-link"
                     data-linked={load.linkedWorkers[pp.id] ? "confirmed" : "no"}
                   >

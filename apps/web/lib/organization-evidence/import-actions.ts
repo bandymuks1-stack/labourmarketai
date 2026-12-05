@@ -333,7 +333,12 @@ export async function resolveEvidenceRowAction(
   await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
-  const foreign = await refuseForeignTarget(c, form, { sessionId: text(form, "session_id"), rowId: text(form, "row_id"), personId: text(form, "person_id") });
+  const foreign = await refuseForeignTarget(c, form, {
+    sessionId: text(form, "session_id"),
+    rowId: text(form, "row_id"),
+    personId: text(form, "person_id"),
+    workObjectId: text(form, "work_object_id"),
+  });
   if (foreign) return foreign;
   const rowId = text(form, "row_id");
   if (rowId === "")
@@ -361,8 +366,6 @@ export async function resolveEvidenceLabelAction(
   await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
-  const foreign = await refuseForeignTarget(c, form, { sessionId: text(form, "session_id") });
-  if (foreign) return foreign;
   const sessionId = text(form, "session_id");
   const key = text(form, "label_key");
   if (sessionId === "" || key === "")
@@ -379,6 +382,12 @@ export async function resolveEvidenceLabelAction(
             ? ({ kind: "object", workObjectId: choice } as const)
             : null;
   if (!decision) return { kind: "refused", reason: "invalid", detail: "choice" };
+  // The chosen place belongs to the displayed organization too (round 12).
+  const foreign = await refuseForeignTarget(c, form, {
+    sessionId,
+    workObjectId: decision.kind === "object" ? decision.workObjectId : null,
+  });
+  if (foreign) return foreign;
   const res = await resolveContextLabel(c, { sessionId, key, decision });
   if (res.kind !== "ok") return refuse(res);
   revalidatePath(PATH, "page");

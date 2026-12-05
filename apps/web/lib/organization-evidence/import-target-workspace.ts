@@ -22,6 +22,10 @@ export interface ImportTarget {
   readonly rowId?: string | null;
   readonly recordId?: string | null;
   readonly personId?: string | null;
+  /** The place a row or label is settled to (round 12): it must belong to
+   *  the displayed organization too, or a manager of two could attach A's
+   *  rows to B's place. */
+  readonly workObjectId?: string | null;
 }
 
 export type ImportTargetVerdict = "ok" | "no-workspace" | "foreign";
@@ -40,6 +44,7 @@ const TABLES = {
   rowId: "evidence_import_rows",
   recordId: "organization_evidence_records",
   personId: "organization_people",
+  workObjectId: "work_objects",
 } as const;
 
 /**

@@ -2,7 +2,7 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { FileSpreadsheet, ClipboardList } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
-import { requireCompanyOrHistoryGrant } from "@/lib/organization-evidence/history-read-access";
+import { hasLiveHistoryReadGrantFor, requireCompanyOrHistoryGrant } from "@/lib/organization-evidence/history-read-access";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { EvidenceImportSection } from "@/components/app/evidence-import-section";
 import { CompanyWorkHistory, CompanyPlaceHistory } from "@/components/app/organization/company-work-history";
@@ -77,14 +77,26 @@ export default async function CompanyHistoryPage({
   // quality fixes, duplicate decisions, performing-company panel, import,
   // sessions, photo import or neighbour doors: those act or lead to pages the
   // grant does not open.
-  if (access === "grant") {
+  // A READ GRANT TO ANOTHER ORGANIZATION (round 12): a manager of B holding
+  // a live grant to A, opening `?org=A`. A is not one of their workspaces, so
+  // the membership notice below would say "unavailable"; the grant is
+  // resolved FIRST and opens A's history read-only — the same view as a
+  // grant-only reader: no write control, import or neighbour door.
+  const readThroughGrant =
+    access === "grant" ||
+    (access === "full" &&
+      org !== null &&
+      rowWorkspaceOf(org, (await getWorkspaceContext()).workspaces) === null &&
+      (await hasLiveHistoryReadGrantFor(org)));
+  if (readThroughGrant) {
     return (
       <div className="flex flex-col gap-6" data-testid="company-history" data-access="read-grant">
         <header className="flex flex-col gap-1">
           <PageTitle>{t("title")}</PageTitle>
           <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         </header>
-        <CompanyWorkHistory locale={locale} organizationId={org} />
+        {/* A grant opens no workspace: no "open the workspace" switch here. */}
+        <CompanyWorkHistory locale={locale} organizationId={org} workspaceNotice={false} />
         {place ? (
           <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
             <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />

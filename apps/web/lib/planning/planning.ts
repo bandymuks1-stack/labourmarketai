@@ -1137,7 +1137,9 @@ export async function getPlanning(
       readInvitationItems(),
       readAbsenceItems(),
       readTripItems(user.id),
-      readWorkPlanItems(rangeStart, rangeEnd),
+      // Scoped: the plans are read for that organization in the query, so
+      // the read cap counts its plans only (round 12).
+      readWorkPlanItems(rangeStart, rangeEnd, range?.organizationId ?? null),
     ]);
 
   // Merge project directions — assigned (personal commitment) wins on id
@@ -1198,7 +1200,14 @@ export async function getPlanning(
     status: "ok",
     items,
     sources: {
-      booking: scoped && bookingOrganizations === null ? { status: "error", count: 0 } : booking.state,
+      // The bookings are read account-wide under a row cap and only then
+      // narrowed to the organization (round 12): a capped read may have cut
+      // this organization's bookings, so the scoped calendar says it could
+      // not read them in full instead of showing the days as free.
+      booking:
+        scoped && (bookingOrganizations === null || booking.state.mayBeCut === true)
+          ? { status: "error", count: 0 }
+          : booking.state,
       project: projectState,
       task: projectOrganizationsFailed ? { status: "error", count: 0 } : task.state,
       journal: journal.state,

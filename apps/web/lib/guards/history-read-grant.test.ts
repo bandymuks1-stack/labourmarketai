@@ -169,7 +169,9 @@ describe("a history read grant opens exactly two pages", () => {
 
   it("the history page renders no write control for a grant", () => {
     const grantBranch = HISTORY_PAGE.slice(
-      HISTORY_PAGE.indexOf('if (access === "grant") {'),
+      // The grant branch also opens for a manager holding a grant to another
+      // organization (PR #4014 round 12): `readThroughGrant`.
+      HISTORY_PAGE.indexOf("if (readThroughGrant) {"),
       HISTORY_PAGE.indexOf('data-testid="company-history">'),
     );
     expect(grantBranch).toContain('data-access="read-grant"');

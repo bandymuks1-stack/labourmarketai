@@ -362,7 +362,9 @@ describe("every company page: `?org=` workspace recovery (round 3)", () => {
     expect(recover("/dashboard/admin", `?org=${ORG}`)).toBeNull();
     // History recovers before its access gate under the same rule (round 11).
     expect(recover("/dashboard/company/history", `?org=${ORG}`)).toBe(ORG);
-    expect(recover("/dashboard/company/people/abc", `?org=${ORG}`)).toBeNull();
+    // The historical person card recovers the same way (round 12).
+    expect(recover("/dashboard/company/people/abc", `?org=${ORG}`)).toBe(ORG);
+    expect(recover("/dashboard/company/people/abc", `?org=${STRANGER}`)).toBeNull();
     // People's member review recovers itself before its role gate (round 8).
     expect(recover("/dashboard/company/people", `?org=${ORG}&view=members&review=off`)).toBe(ORG);
     expect(recover("/dashboard/company/partners", `?org=${ORG}&offerNotice=team`)).toBeNull();

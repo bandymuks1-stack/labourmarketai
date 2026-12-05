@@ -144,6 +144,8 @@ export async function listWorkPlanEntries(opts: {
 export async function readWorkPlanItems(
   rangeStart: string,
   rangeEnd: string,
+  /** One organization's calendar (PR #4014 round 12): only its plans. */
+  organizationId: string | null = null,
 ): Promise<{
   state: { status: "ok" | "unavailable" | "error"; count: number };
   items: PlanningItem[];
@@ -153,7 +155,7 @@ export async function readWorkPlanItems(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { state: { status: "error", count: 0 }, items: [] };
-  const result = await listWorkPlanEntries({ rangeStart, rangeEnd });
+  const result = await listWorkPlanEntries({ rangeStart, rangeEnd, organizationId });
   if (!result.applied) return { state: { status: "unavailable", count: 0 }, items: [] };
   const { data: own } = await asAny(supabase)
     .from("workers")

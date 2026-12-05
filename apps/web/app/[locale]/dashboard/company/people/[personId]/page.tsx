@@ -5,6 +5,8 @@ import { ArrowLeft } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireCompanyOrHistoryGrant } from "@/lib/organization-evidence/history-read-access";
+import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
 import { Card } from "@/components/ui/Card";
 import { SemanticIcon } from "@/components/app/semantic-icon";
 import { PersonImportedHistory } from "@/components/app/people/person-imported-history";
@@ -52,9 +54,26 @@ export default async function CompanyPersonHistoryPage({
 }) {
   const { locale, personId } = await params;
   setRequestLocale(locale);
-  const access = await requireCompanyOrHistoryGrant(locale);
   const sp = (await searchParams) ?? {};
   const org = typeof sp.org === "string" && sp.org.trim() !== "" ? sp.org.trim() : null;
+  // A `?org=A` link from a workspace without the company space, naming an
+  // organization the person governs, is admitted as "recovery" (PR #4014
+  // round 12 — the same rule as the dashboard layout and the history page).
+  const access = await requireCompanyOrHistoryGrant(locale, { linkedOrganization: org });
+  if (access === "recovery") {
+    // ONLY the switch renders — nothing of the card. Opening it re-renders
+    // this page under that workspace, where the ordinary gate decides.
+    const recovery = org ? await linkedWorkspaceNotice(org, { testId: "company-person-workspace-notice" }) : null;
+    if (!recovery) {
+      await requireRoleOrRedirect(locale, "company");
+      return null;
+    }
+    return (
+      <div className="flex flex-col gap-4" data-testid="company-person" data-state="workspace-recovery">
+        {recovery}
+      </div>
+    );
+  }
   // A history READ grant (20261124053000) sees the recorded history only: no
   // link to the person's own profile, no photos, no documents, and the way
   // back is the company history, the one other page the grant opens.

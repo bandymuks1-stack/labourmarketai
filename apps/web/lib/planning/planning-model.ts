@@ -1373,9 +1373,11 @@ export function projectStageItem(
  * the loader's read of `projects.organization_id` for the rows' projects),
  * never inferred from whether a band of it happens to be on the calendar
  * (round 11: a task of another organization's project with no band in range
- * leaked through). A project whose organization is unknown is not A's. The
- * person's own rows that name no project (journal, absence, trips, plans)
- * stay — they are the person's day, not another organization's. Pure.
+ * leaked through). A project whose organization is unknown is not A's. Work
+ * plans are their planning organization's (round 12: the loader reads every
+ * organization's plans). The person's own rows that name no project
+ * (journal, absence, trips) stay — they are the person's day, not another
+ * organization's. Pure.
  */
 export function scopePlanningToOrganization(
   items: readonly PlanningItem[],
@@ -1391,7 +1393,9 @@ export function scopePlanningToOrganization(
     if (i.sourceType === "project" && i.organizationId) orgOfProject.set(i.projectId ?? i.sourceId, i.organizationId);
   }
   return items.filter((i) => {
-    if (i.sourceType === "project" || i.sourceType === "booking") return isScope(i.organizationId);
+    // A work plan is its planning organization's (round 12): carried on the
+    // item, never inferred; a plan without one is not this organization's.
+    if (i.sourceType === "project" || i.sourceType === "booking" || i.sourceType === "plan") return isScope(i.organizationId);
     if (!i.projectId) return true;
     return isScope(orgOfProject.get(i.projectId));
   });
