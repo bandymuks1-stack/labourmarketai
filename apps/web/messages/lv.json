@@ -8509,6 +8509,9 @@
     "day": {
       "focusMissing": "Atvērtā rezervācija vairs neaizņem šo dienu.",
       "focusUnread": "Rezervācijas pašlaik neizdevās ielādēt, tāpēc atvērto rezervāciju nevar parādīt."
+    },
+    "sourceNotes": {
+      "bookingError": "Rezervācijas pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
     }
   }
 }

@@ -6,7 +6,7 @@ import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-
 import { orgLinkRecoveryOrganization } from "@/lib/auth/org-link-recovery";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import {
-  linkedWorkspaceOf,
+  linkedWorkspaceParam,
   linkedWorkspaceState,
   renderedWorkspaceOf,
   workspaceLinkGateApplies,
@@ -60,8 +60,13 @@ export async function workspaceLinkGate(
   const params = searchParamsOf(await searchParams);
   if (!workspaceLinkGateApplies(path, params)) return null;
   const workspace = await getWorkspaceContext();
-  const state = linkedWorkspaceState(linkedWorkspaceOf(params), workspace.workspaces, workspace.activeWorkspaceId,
-    workspace.membershipsComplete);
+  // ONE parse (round 14): a repeated `org` names no workspace — "unavailable",
+  // never the first value over a page that would read unscoped.
+  const linked = linkedWorkspaceParam(params);
+  const state = linked.kind === "invalid"
+    ? { kind: "unavailable" as const }
+    : linkedWorkspaceState(linked.kind === "one" ? linked.id : null, workspace.workspaces,
+      workspace.activeWorkspaceId, workspace.membershipsComplete);
   if (state.kind === "none") return null;
   if (options?.roleGate && orgLinkRecoveryOrganization({ path, search: params.toString(), workspace }) === null) {
     await options.roleGate();

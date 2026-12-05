@@ -83,6 +83,9 @@ export function orgLinkRecoveryApplies(
 /** `/dashboard/company/people/<personId>` — the historical person card. */
 const HISTORICAL_PERSON_CARD = /^\/dashboard\/company\/people\/[^/]+$/;
 
+/** Company pages whose offer notice recovers before the role gate (round 14). */
+export const OFFER_NOTICE_RECOVERY_PATHS: readonly string[] = ["/dashboard/company/people", "/dashboard/company/partners"];
+
 /** A param given exactly once (a repeated one reads as no value, as the page reads it). */
 function single(params: URLSearchParams, name: string): string | null {
   const all = params.getAll(name);
@@ -103,6 +106,10 @@ export function pageRecoversBeforeRoleGate(path: string, params: URLSearchParams
   // the history page does: its access gate admits the same link as
   // "recovery" and renders ONLY the switch, never the card.
   if (HISTORICAL_PERSON_CARD.test(path)) return true;
+  // People and Partners answer an OFFER NOTICE link themselves (round 14):
+  // `offerNoticeWorkspaceRecovery` runs before their role gate and renders
+  // only the switch, keeping the offer link for after it.
+  if (OFFER_NOTICE_RECOVERY_PATHS.includes(path) && params.has("offerNotice")) return true;
   return path === "/dashboard/company/people"
     && memberReviewModeOf(single(params, "view"), single(params, "review")) !== null;
 }
@@ -119,7 +126,9 @@ export function orgLinkRecoveryOrganization(input: {
   const requirement = routeRequirement(path);
   if (requirement?.kind !== "role" || requirement.role !== "company") return null;
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const raw = params.get(WORKSPACE_PARAM)?.trim();
+  // One `org` value only (round 14): a repeated one names nothing, and the
+  // role refusal stays exactly as before.
+  const raw = single(params, WORKSPACE_PARAM)?.trim();
   if (!raw) return null;
   const named = linkedOrganizationOf(path, raw, workspace);
   if (!orgLinkRecoveryApplies(workspace, named)) return null;

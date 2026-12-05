@@ -150,7 +150,9 @@ describe("one destination guard", () => {
     expect(gate).not.toContain('"use client"');
     expect(gate).toContain("if (!workspaceLinkGateApplies(path, params)) return null;");
     expect(gate).toContain("const workspace = await getWorkspaceContext();");
-    expect(gate).toContain("linkedWorkspaceState(linkedWorkspaceOf(params), workspace.workspaces, workspace.activeWorkspaceId,");
+    // Round 14: one parse — a repeated `org` is "unavailable", never its first value.
+    expect(gate).toContain("const linked = linkedWorkspaceParam(params);");
+    expect(gate).toContain("linkedWorkspaceState(linked.kind === \"one\" ? linked.id : null, workspace.workspaces,");
     expect(gate).toContain('<WorkspaceChangedNotice state="changed" organizationId={state.organizationId} labels={labels} />');
     expect(gate).toContain('unavailableDestination={{ href: "/dashboard", label: labels.home }}');
     expect(read("lib/navigation/workspace-notice-labels.ts")).toContain('home: common("backHome")');
@@ -367,7 +369,10 @@ describe("every company page: `?org=` workspace recovery (round 3)", () => {
     expect(recover("/dashboard/company/people/abc", `?org=${STRANGER}`)).toBeNull();
     // People's member review recovers itself before its role gate (round 8).
     expect(recover("/dashboard/company/people", `?org=${ORG}&view=members&review=off`)).toBe(ORG);
-    expect(recover("/dashboard/company/partners", `?org=${ORG}&offerNotice=team`)).toBeNull();
+    // People and Partners recover an offer notice before their role gate (round 14).
+    expect(recover("/dashboard/company/partners", `?org=${ORG}&offerNotice=team`)).toBe(ORG);
+    expect(recover("/dashboard/company/people", `?org=${ORG}&offerNotice=team`)).toBe(ORG);
+    expect(recover("/dashboard/company/partners", `?org=${STRANGER}&offerNotice=team`)).toBeNull();
     // Scouting answers its notices itself, before its gate.
     expect(recover("/dashboard/company/scouting", `?org=${ORG}&offerNotice=team`)).toBe(ORG);
   });

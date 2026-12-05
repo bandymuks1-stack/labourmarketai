@@ -251,8 +251,9 @@ describe("4. a scoped calendar filters stages and tasks by their project's own o
 describe("5. a failed booking read is said, and the calendar is never shown as free", () => {
   it("source: the booking source note and no `nothing planned` line under it", () => {
     const page = read("app/[locale]/dashboard/planning/page.tsx");
-    expect(page).toMatch(/if \(sources\.booking\.status === "error"\) \{\s*notes\.push\(\{\s*key: "sourceNotes\.bookingError",\s*testid: "planning-source-note-booking-error",/);
-    expect(page).toContain('const bookingsUnread = result.sources.booking.status === "error";');
+    expect(page).toMatch(/if \(sources\.booking\.status === "error" \|\| sources\.booking\.mayBeCut === true\) \{\s*notes\.push\(\{\s*key: "sourceNotes\.bookingError",\s*testid: "planning-source-note-booking-error",/);
+    // Round 14: ANY failed or capped source (`planningSourcesIncomplete`).
+    expect(page).toContain("const bookingsUnread = planningSourcesIncomplete(result.sources);");
     expect(page).toContain(") : bookingsUnread ? null : (");
     expect(page).toMatch(/\{bookingsUnread \? null : \(\s*<p className="text-sm text-text-secondary">\s*\{sourceFilter \? t\("emptyFiltered"\) : t\("empty"\)\}/);
     expect(page.match(/bookingsUnread=\{bookingsUnread\}/g)).toHaveLength(2);
@@ -261,7 +262,8 @@ describe("5. a failed booking read is said, and the calendar is never shown as f
   });
 
   it("every locale that has the calendar's source notes says it", () => {
-    for (const locale of ["da", "de", "en", "lt", "nl", "pl", "ru", "sv", "uk"]) {
+    // Round 14: the partial locales (et, lv, no) carry it too.
+    for (const locale of ["da", "de", "en", "et", "lt", "lv", "nl", "no", "pl", "ru", "sv", "uk"]) {
       const messages = JSON.parse(read("messages", `${locale}.json`)) as { planning: { sourceNotes: Record<string, string> } };
       expect(messages.planning.sourceNotes.bookingError, locale).toMatch(/\S/);
     }

@@ -7,6 +7,7 @@ import { readActsAsAgency } from "@/lib/company/agency-capability-read";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { offerNoticeWorkspaceRecovery } from "@/lib/navigation/linked-workspace-notice";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
@@ -87,6 +88,17 @@ export default async function CompanyPartnersPage({
     roleGate: () => requireRoleOrRedirect(locale, "company"),
   });
   if (linkGate) return linkGate;
+  // OFFER NOTICE RECOVERY BEFORE THE ROLE GATE (round 14): an offer notice
+  // link naming another organization the person governs answers "open <org>"
+  // (the offer link kept for after the switch); anyone else meets the
+  // unchanged role gate below.
+  if (offerNotice !== undefined) {
+    const offerRecovery = await offerNoticeWorkspaceRecovery(org, {
+      title: <PageTitle>{(await getTranslations("organizationDoors.pages.partners"))("title")}</PageTitle>,
+      testId: "partners-offer-workspace-recovery",
+    });
+    if (offerRecovery) return offerRecovery;
+  }
   await requireRoleOrRedirect(locale, "company");
   // In-page links keep the workspace this page rendered for: its `org`, else
   // the active organization of this request (rounds 7–8).

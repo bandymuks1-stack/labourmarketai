@@ -18,6 +18,7 @@ import {
   itemsForDay,
   navAnchors,
   parseIsoDay,
+  planningSourcesIncomplete,
   rangesOverlapInclusive,
   visibleRange,
   PLANNING_SOURCE_TYPES,
@@ -48,7 +49,7 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
 import { PageBack } from "@/components/app/premium/page-back";
 import { PremiumActionCard } from "@/components/ui/premium-action-card";
-import { PLANNING_PATH, TIMESHEETS_PATH, planningOriginParams } from "@/lib/planning/timesheets-navigation";
+import { TIMESHEETS_PATH, calendarReturnHref, planningOriginParams } from "@/lib/planning/timesheets-navigation";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { planningFocusItemId, planningFocusNote } from "@/lib/booking/clash-calendar-href";
@@ -180,12 +181,15 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   const { source: rawSource, view: rawView, date: rawDate } = query;
   const t = await getTranslations("planning");
   const { selected, notice } = selectedTimesheets(query);
-  const calendarOrigin = planningOriginParams(query).toString();
+  // The calendar's view, date, source and organization scope (round 14:
+  // `calendarOrg`, never `org` — the timesheets stay the person's).
+  const calendarOriginParams = planningOriginParams(query);
+  const calendarOrigin = calendarOriginParams.toString();
   if (selected) {
     return (
       <div className="flex flex-col gap-6" id="timesheets" data-testid="planning-timesheets-view">
         <PageBack
-          href={keepWorkspaceParam(calendarOrigin ? PLANNING_PATH + "?" + calendarOrigin : PLANNING_PATH, currentOrg)}
+          href={calendarReturnHref(calendarOriginParams)}
           prefetch={false}
           data-testid="planning-timesheets-back"
         >
@@ -608,10 +612,11 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   const hasAnything = agenda
     ? agenda.days.length > 0 || agenda.later.length > 0 || agenda.undated.length > 0
     : visibleItems.length > 0;
-  // A bookings read that failed (or whose organizations could not be read for
-  // a scoped calendar — round 11) means the calendar is NOT known to be free:
-  // the source note says so and no "nothing planned" line claims otherwise.
-  const bookingsUnread = result.sources.booking.status === "error";
+  // A read that failed or hit its row cap — ANY source (round 14: bookings,
+  // projects, finance, plans, …) — means the calendar is NOT known to be
+  // free: the source note says so and no "nothing planned" line claims
+  // otherwise (`planningSourcesIncomplete`).
+  const bookingsUnread = planningSourcesIncomplete(result.sources);
 
   return (
     <div className="flex flex-col gap-6" data-testid="planning-page">
@@ -627,7 +632,8 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         {/* Timesheets are the PERSON's, across every organization (PR #4014
             round 13): the link is never bound to this calendar's `org` — a
             link from A's calendar must not name A over a list of every
-            organization's hours. */}
+            organization's hours. The way back keeps A's calendar (round 14:
+            `calendarOrg` in the origin, `calendarReturnHref`). */}
         <PremiumActionCard
           href={calendarOrigin ? TIMESHEETS_PATH + "&" + calendarOrigin : TIMESHEETS_PATH}
           label={tAll("timesheets.title")}
@@ -1236,7 +1242,7 @@ function SourceNotes({
   // not switched on here, or that only managers read, is simply absent from
   // the grid — "X will appear when Y is built" is backlog, not calendar
   // content (owner production walk 2026-09-28).
-  if (sources.booking.status === "error") {
+  if (sources.booking.status === "error" || sources.booking.mayBeCut === true) {
     notes.push({
       key: "sourceNotes.bookingError",
       testid: "planning-source-note-booking-error",
@@ -1248,7 +1254,7 @@ function SourceNotes({
       testid: "planning-source-note-task-error",
     });
   }
-  if (sources.project.status === "error") {
+  if (sources.project.status === "error" || sources.project.mayBeCut === true) {
     notes.push({
       key: "sourceNotes.projectError",
       testid: "planning-source-note-project-error",

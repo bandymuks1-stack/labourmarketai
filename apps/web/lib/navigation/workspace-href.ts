@@ -215,13 +215,34 @@ export function rowWorkspaceOf(
   return member ? member.id : null;
 }
 
-/** The workspace a destination was opened for: `org`, else an alias. */
-export function linkedWorkspaceOf(params: { get(name: string): string | null }): string | null {
+/**
+ * THE ONE PARSE OF A LINK'S WORKSPACE (PR #4014 round 14): `org`, else an
+ * older alias. A param given MORE THAN ONCE (`?org=A&org=B`, or `org=A&org=`)
+ * is `invalid` — never its first value: the page's own scope read
+ * ({@link workspaceParamOf}) reads a repeated value as no value, so a gate
+ * that took the first one would pass `A` while the page read unscoped. The
+ * destination gate answers `invalid` with "unavailable" and renders nothing.
+ */
+export type LinkedWorkspaceParam =
+  | { readonly kind: "none" }
+  | { readonly kind: "one"; readonly id: string }
+  | { readonly kind: "invalid" };
+
+export function linkedWorkspaceParam(params: { getAll(name: string): string[] }): LinkedWorkspaceParam {
   for (const name of [WORKSPACE_PARAM, ...WORKSPACE_PARAM_ALIASES]) {
-    const value = params.get(name)?.trim();
-    if (value) return value;
+    const all = params.getAll(name);
+    if (all.length > 1) return { kind: "invalid" };
+    const value = normalizeWorkspaceParam(all[0]);
+    if (value) return { kind: "one", id: value };
   }
-  return null;
+  return { kind: "none" };
+}
+
+/** The workspace a destination was opened for: `org`, else an alias (one
+ *  value only — a repeated one names nothing, {@link linkedWorkspaceParam}). */
+export function linkedWorkspaceOf(params: { getAll(name: string): string[] }): string | null {
+  const parsed = linkedWorkspaceParam(params);
+  return parsed.kind === "one" ? parsed.id : null;
 }
 
 /** `/lt/dashboard/x` → `/dashboard/x`; anything outside the dashboard → null. */
@@ -279,7 +300,10 @@ export function linkedWorkspaceState(
  */
 export function workspaceLinkGateApplies(pathname: string, params: ParamReader): boolean {
   const path = dashboardPathOf(pathname);
-  if (!path || !bindable(linkedWorkspaceOf(params))) return false;
+  if (!path) return false;
+  const linked = linkedWorkspaceParam(params);
+  // A repeated param is invalid and still gated: the page shows "unavailable".
+  if (linked.kind === "none" || (linked.kind === "one" && !bindable(linked.id))) return false;
   return isOrganizationScopedDestination(path) && !pageHandlesWorkspaceParam(path, params);
 }
 

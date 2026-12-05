@@ -66,6 +66,21 @@ export const PLANNING_WEEK_STRIP_DAYS = 7;
 /** Bounded reads everywhere — planning never streams unbounded rows. */
 export const PLANNING_PROJECT_READ_LIMIT = 100;
 
+/**
+ * IS THE PLAN KNOWN IN FULL? (PR #4014 round 14) A source whose read FAILED
+ * (`error`) or answered its row cap (`mayBeCut`) leaves the calendar unknown,
+ * not empty (SEP-7): no "nothing planned" line may then claim the days are
+ * free. Any source counts — bookings, projects, stages, tasks, finance,
+ * plans, every one. A source that is not switched on (`unavailable`) or is
+ * another role's (`managers-only` / `workers-only`) is not a failed read.
+ * Pure.
+ */
+type PlanningSourceLike = { readonly status: string; readonly mayBeCut?: boolean };
+export function planningSourcesIncomplete<T extends { readonly [K in keyof T]: PlanningSourceLike }>(sources: T): boolean {
+  return (Object.values(sources) as PlanningSourceLike[])
+    .some((source) => source.status === "error" || source.mayBeCut === true);
+}
+
 /** Whose plan-line an item is — display context, never a security signal. */
 export type PlanningRoleContext =
   | "incoming" /* booking proposed TO the caller (caller = worker) */
