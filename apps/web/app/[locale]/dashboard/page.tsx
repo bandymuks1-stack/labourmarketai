@@ -184,6 +184,7 @@ export default async function DashboardHomePage({
         <WorkspaceChip />
         <Link
           href="/dashboard"
+          prefetch={false}
           className="text-sm font-medium text-brand-blue underline-offset-4 hover:underline"
         >
           {tRead("retry")}
@@ -563,6 +564,7 @@ async function loadBookingOffers(
               ? [b.startDate, b.expectedEndDate].filter(Boolean).join(" — ")
               : null,
           proposerLine: b.proposerName ? tBookings("proposedBy", { name: b.proposerName }) : null,
+          startDate: b.startDate ?? null,
           changedLine: b.changedFrom
             ? tBookings("termsChanged", {
                 previous: [b.changedFrom.startDate, b.changedFrom.expectedEndDate].filter(Boolean).join(" — ") || "—",

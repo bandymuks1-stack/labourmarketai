@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import {
   DOCUMENT_COUNTRIES,
   DOCUMENT_EXPIRING_WINDOW_DAYS,
@@ -200,12 +201,12 @@ export async function listMyDocuments(documentId?: string): Promise<DocumentsLis
   } = await supabase.auth.getUser();
   if (!user) return { kind: "no-worker" };
 
-  const { data: worker, error: workerError } = await asAny(supabase)
-    .from("workers")
-    .select("id, availability_status, available_from, current_location_country")
-    .eq("profile_id", user.id)
-    .maybeSingle();
-  if (documentId && workerError) return { kind: "error", message: workerError.message };
+  // The ONE request-cached `workers` row (lib/data/worker-core) instead of a
+  // fourth select of the same row with fewer columns. Same outcomes: a failed
+  // read is an error for a focused document and "no worker" otherwise.
+  const workerRead = await readWorkerCoreRow({ supabase, userId: user.id });
+  if (documentId && !workerRead.ok) return { kind: "error", message: "worker read failed" };
+  const worker = workerRead.ok ? workerRead.value : null;
   if (!worker) return { kind: "no-worker" };
   const availabilitySet =
     worker.availability_status === "available" ||
