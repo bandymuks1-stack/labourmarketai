@@ -132,9 +132,14 @@ export async function ExperienceScale({
       : total
         ? hours(total.total)
         : "";
-  const totalSource =
-    total !== null && total.journalConfirmed > 0
-      ? t("experience.totalSourceConfirmed", { confirmed: fmtHours(total.journalConfirmed, locale) })
+  // A range makes no "counted once" claim: part of it may be counted twice.
+  const confirmedWords = total !== null && total.journalConfirmed > 0 ? fmtHours(total.journalConfirmed, locale) : null;
+  const totalSource = total?.range
+    ? confirmedWords !== null
+      ? t("experience.totalSourceRangeConfirmed", { confirmed: confirmedWords })
+      : t("experience.totalSourceRange")
+    : confirmedWords !== null
+      ? t("experience.totalSourceConfirmed", { confirmed: confirmedWords })
       : t("experience.totalSource");
 
   return (

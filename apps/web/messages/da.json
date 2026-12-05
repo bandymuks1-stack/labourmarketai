@@ -8470,7 +8470,7 @@
     "organizationRecordedHoursWithPeriods": "Organisationsregistreringer: {total} t i alt — {hours} t på {days, plural, one {# dag} other {# dage}} og {periodHours} t angivet som periodesummer ({from} – {to}) i timesedler eller importerede dokumenter ({approved} t godkendt). Holdes adskilt fra journalens tal og tilskrives ingen færdighed.",
     "professionalExperienceTotal": "Faglig aktivitetstid i alt: {total} t — {journal} t i arbejdsjournalen og {organization} t i organisationshistorik. Hver aktivitet tælles én gang; kilderne vises separat.",
     "professionalExperienceNotCounted": "Yderligere {hours} t vises, men lægges ikke til, fordi det samme arbejde allerede er talt med.",
-    "professionalExperienceMayOverlap": "Op til {hours} t kan være den samme aktivitet registreret to gange: {min}–{max} t.",
+    "professionalExperienceTotalRange": "Faglig aktivitetstid i alt: {min}–{max} t — {journal} t i arbejdsjournalen og {organization} t i organisationshistorik. Op til {hours} t kan være den samme aktivitet registreret to gange, så det samlede tal vises som et interval; kilderne vises separat.",
     "durationPending": "{organization} registrerede {records, plural, one {# arbejdsregistrering} other {# arbejdsregistreringer}} ({span}), hvis varighed ikke er angivet endnu — vises uden timer; tælles ikke med i nogen sum.",
     "durationPendingUnnamed": "en organisation",
     "durationPendingUndated": "datoer ikke registreret",

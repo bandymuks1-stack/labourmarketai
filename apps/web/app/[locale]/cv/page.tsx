@@ -1167,7 +1167,12 @@ export default async function VerifiedCvPage({
                 title={tPremium("analytics.evidenceTitle")}
                 locale={locale}
                 total={experience?.hours !== null ? experience?.ledger.total ?? 0 : 0}
-                totalValue={premiumHours(experience?.ledger.total ?? 0)}
+                // The same range every other surface shows (owner 2026-12-05).
+                totalValue={
+                  experience?.hours?.range
+                    ? `${premiumHours(experience.hours.range.min)} – ${premiumHours(experience.hours.range.max)}`
+                    : premiumHours(experience?.ledger.total ?? 0)
+                }
                 totalLabel={tPremium("facts.experienceTotal")}
                 slices={evidenceSlices}
                 scope={evidenceScope}
@@ -1616,23 +1621,26 @@ export default async function VerifiedCvPage({
                 data-journal-hours={experienceTotal.journal}
                 data-organization-hours={experienceTotal.organizationDays + experienceTotal.organizationPeriods}
                 data-not-counted-hours={experienceTotal.notCounted}
+                data-range-min={experienceTotal.range?.min ?? ""}
               >
-                {t("professionalExperienceTotal", {
-                  total: fmtHours(experienceTotal.total),
-                  journal: fmtHours(experienceTotal.journal),
-                  organization: fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
-                })}
-                {experienceTotal.notCounted > 0
-                  ? ` ${t("professionalExperienceNotCounted", { hours: fmtHours(experienceTotal.notCounted) })}`
-                  : ""}
-                {/* Same-day records that may be the same work: the range is
-                    said, never one falsely precise figure (owner 2026-12-05). */}
+                {/* Same-day records that may be the same work: the total is
+                    said as a range, never one falsely precise figure and never
+                    "counted once" (owner 2026-12-05). */}
                 {experienceTotal.range
-                  ? ` ${t("professionalExperienceMayOverlap", {
-                      hours: fmtHours(experienceTotal.mayOverlap),
+                  ? t("professionalExperienceTotalRange", {
                       min: fmtHours(experienceTotal.range.min),
                       max: fmtHours(experienceTotal.range.max),
-                    })}`
+                      hours: fmtHours(experienceTotal.mayOverlap),
+                      journal: fmtHours(experienceTotal.journal),
+                      organization: fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
+                    })
+                  : t("professionalExperienceTotal", {
+                      total: fmtHours(experienceTotal.total),
+                      journal: fmtHours(experienceTotal.journal),
+                      organization: fmtHours(experienceTotal.organizationDays + experienceTotal.organizationPeriods),
+                    })}
+                {experienceTotal.notCounted > 0
+                  ? ` ${t("professionalExperienceNotCounted", { hours: fmtHours(experienceTotal.notCounted) })}`
                   : ""}
               </p>
             )}

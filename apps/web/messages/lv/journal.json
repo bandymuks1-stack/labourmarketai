@@ -329,5 +329,21 @@
     "weekAgo": "Pirms nedēļas",
     "calendar": "Kalendārs",
     "earlier": "Iepriekšējie ieraksti"
+  },
+  "intelligence": {
+    "experience": {
+      "totalLabel": "Profesionālās darbības laiks kopā",
+      "categoryLearning": "Mācības {hours} h",
+      "categoryWork": "Darbs {hours} h",
+      "categoryOther": "Cita profesionālā darbība {hours} h",
+      "mayOverlap": "Līdz {hours} h var būt tā pati darbība, kas reģistrēta divreiz, tāpēc kopsumma parādīta kā diapazons.",
+      "rangeValue": "{min}–{max} h",
+      "totalSourceRange": "Avoti parādīti atsevišķi",
+      "totalSourceRangeConfirmed": "{confirmed} h apstiprinājis vadītājs · avoti parādīti atsevišķi",
+      "notCounted": {
+        "probable_same_work": "tā pati diena, projekts un līdzīgs ilgums kā jūsu žurnāla ierakstam — var aprakstīt to pašu darbu; parādīts, nav pieskaitīts",
+        "same_time_as_journal": "tā laiks iekļaujas jūsu žurnālā tajā dienā norādītajā laikā — tas pats laiks, jau ieskaitīts"
+      }
+    }
   }
 }

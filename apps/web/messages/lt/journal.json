@@ -930,6 +930,8 @@
       "totalSubJournalOnly": "Tik darbo žurnalas — organizacijų istorijos nepavyko perskaityti",
       "totalSource": "Kiekvienas darbas skaičiuojamas vieną kartą · šaltiniai rodomi atskirai",
       "totalSourceConfirmed": "Kiekvienas darbas skaičiuojamas vieną kartą · {confirmed} val. patvirtino vadovas",
+      "totalSourceRange": "Šaltiniai rodomi atskirai",
+      "totalSourceRangeConfirmed": "{confirmed} val. patvirtino vadovas · šaltiniai rodomi atskirai",
       "breakdownTitle": "Iš ko susideda",
       "personalRecords": "Asmeniniai įrašai (be organizacijos)",
       "orgUnnamed": "Organizacija be pavadinimo",

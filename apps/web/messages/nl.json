@@ -8930,7 +8930,7 @@
     "organizationRecordedHoursWithPeriods": "Registraties van organisaties: {total} u in totaal — {hours} u op {days, plural, one {# dag} other {# dagen}} en {periodHours} u vermeld als periodetotaal ({from} – {to}) in urenstaten of geïmporteerde documenten ({approved} u goedgekeurd). Apart gehouden van het journaalcijfer en aan geen vaardigheid toegekend.",
     "professionalExperienceTotal": "Beroepsactiviteit in totaal: {total} u — {journal} u in het werkjournaal en {organization} u in de organisatiehistorie. Elke activiteit één keer geteld; bronnen apart getoond.",
     "professionalExperienceNotCounted": "Nog {hours} u wordt getoond maar niet opgeteld, omdat hetzelfde werk al is geteld.",
-    "professionalExperienceMayOverlap": "Tot {hours} u kan dezelfde activiteit zijn die twee keer is vastgelegd: {min}–{max} u.",
+    "professionalExperienceTotalRange": "Beroepsactiviteit in totaal: {min}–{max} u — {journal} u in het werkjournaal en {organization} u in de organisatiehistorie. Tot {hours} u kan dezelfde activiteit zijn die twee keer is vastgelegd, daarom wordt het totaal als bereik getoond; bronnen apart getoond.",
     "durationPending": "{organization} legde {records, plural, one {# werkregistratie} other {# werkregistraties}} vast ({span}) waarvan de duur nog niet is vermeld — getoond zonder uren; in geen totaal geteld.",
     "durationPendingUnnamed": "een organisatie",
     "durationPendingUndated": "data niet vastgelegd",

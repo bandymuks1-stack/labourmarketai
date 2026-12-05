@@ -930,6 +930,8 @@
       "totalSubJournalOnly": "Endast arbetsjournal – organisationshistoriken kunde inte läsas",
       "totalSource": "Varje arbetsinsats räknas en gång · källorna visas separat",
       "totalSourceConfirmed": "Varje arbetsinsats räknas en gång · {confirmed} h bekräftade av en chef",
+      "totalSourceRange": "Källorna visas separat",
+      "totalSourceRangeConfirmed": "{confirmed} h bekräftade av en chef · källorna visas separat",
       "breakdownTitle": "Vad det består av",
       "personalRecords": "Personliga poster (ingen organisation)",
       "orgUnnamed": "Organisation utan namn",

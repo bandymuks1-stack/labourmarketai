@@ -8931,7 +8931,7 @@
     "organizationRecordedHoursWithPeriods": "Organization records: {total} h in total — {hours} h on {days, plural, one {# day} other {# days}} and {periodHours} h stated as period totals ({from} – {to}) in timesheets or imported documents ({approved} h approved). Kept apart from the journal figure and attributed to no skill.",
     "professionalExperienceTotal": "Professional activity time in total: {total} h — {journal} h in the work journal and {organization} h in organisation history. Every activity counted once; sources shown separately.",
     "professionalExperienceNotCounted": "A further {hours} h is shown but not added, because the same work is already counted.",
-    "professionalExperienceMayOverlap": "Up to {hours} h may be the same activity recorded twice: {min}–{max} h.",
+    "professionalExperienceTotalRange": "Professional activity time in total: {min}–{max} h — {journal} h in the work journal and {organization} h in organisation history. Up to {hours} h may be the same activity recorded twice, so the total is a range; sources shown separately.",
     "durationPending": "{organization} recorded {records, plural, one {# work record} other {# work records}} ({span}) whose duration is not stated yet — shown without hours; not counted in any total.",
     "durationPendingUnnamed": "an organization",
     "durationPendingUndated": "dates not recorded",

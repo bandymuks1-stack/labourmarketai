@@ -8931,7 +8931,7 @@
     "organizationRecordedHoursWithPeriods": "Organizacijų įrašai: iš viso {total} val. — {hours} val. per {days, plural, one {# dieną} few {# dienas} other {# dienų}} ir {periodHours} val., nurodytos kaip laikotarpio suma ({from} – {to}), darbo laiko žiniaraščiuose ar importuotuose dokumentuose ({approved} val. patvirtinta). Laikoma atskirai nuo žurnalo skaičiaus ir nepriskiriama jokiam gebėjimui.",
     "professionalExperienceTotal": "Profesinės veiklos laikas iš viso: {total} val. — darbo žurnale {journal} val. ir organizacijų istorijoje {organization} val. Kiekviena veikla skaičiuojama vieną kartą; šaltiniai rodomi atskirai.",
     "professionalExperienceNotCounted": "Dar {hours} val. rodoma, bet į sumą neįtraukta, nes tas pats darbas jau suskaičiuotas.",
-    "professionalExperienceMayOverlap": "Iki {hours} val. gali būti ta pati veikla, užrašyta du kartus: {min}–{max} val.",
+    "professionalExperienceTotalRange": "Profesinės veiklos laikas iš viso: {min}–{max} val. — darbo žurnale {journal} val. ir organizacijų istorijoje {organization} val. Iki {hours} val. gali būti ta pati veikla, užrašyta du kartus, todėl suma rodoma intervalu; šaltiniai rodomi atskirai.",
     "durationPending": "{organization} užrašė {records, plural, one {# darbo įrašą} few {# darbo įrašus} many {# darbo įrašo} other {# darbo įrašų}} ({span}), kurių trukmė dar nenurodyta — rodoma be valandų; neįskaičiuota į jokią sumą.",
     "durationPendingUnnamed": "organizacija",
     "durationPendingUndated": "datos neužrašytos",

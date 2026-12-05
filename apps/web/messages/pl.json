@@ -8931,7 +8931,7 @@
     "organizationRecordedHoursWithPeriods": "Zapisy organizacji: łącznie {total} godz. — {hours} godz. w {days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}} oraz {periodHours} godz. podane jako suma za okres ({from} – {to}) w ewidencjach czasu pracy lub zaimportowanych dokumentach ({approved} godz. zatwierdzonych). Liczone oddzielnie od dziennika i nieprzypisane do żadnej umiejętności.",
     "professionalExperienceTotal": "Czas aktywności zawodowej łącznie: {total} godz. — {journal} godz. w dzienniku pracy i {organization} godz. w historii organizacji. Każda aktywność liczona raz; źródła pokazane osobno.",
     "professionalExperienceNotCounted": "Kolejne {hours} godz. jest pokazane, ale nie dodane, ponieważ ta sama praca jest już policzona.",
-    "professionalExperienceMayOverlap": "Do {hours} godz. może być tą samą aktywnością zapisaną dwa razy: {min}–{max} godz.",
+    "professionalExperienceTotalRange": "Czas aktywności zawodowej łącznie: {min}–{max} godz. — {journal} godz. w dzienniku pracy i {organization} godz. w historii organizacji. Do {hours} godz. może być tą samą aktywnością zapisaną dwa razy, dlatego suma podana jest jako przedział; źródła pokazane osobno.",
     "durationPending": "{organization} zapisała {records, plural, one {# zapis pracy} few {# zapisy pracy} many {# zapisów pracy} other {# zapisu pracy}} ({span}), których czas trwania nie został jeszcze podany — pokazane bez godzin; nie wliczono do żadnej sumy.",
     "durationPendingUnnamed": "organizacja",
     "durationPendingUndated": "daty nie zapisane",

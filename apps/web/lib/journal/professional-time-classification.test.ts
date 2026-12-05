@@ -207,6 +207,134 @@ describe("classification matrix — journal entry vs organization day record, sa
   });
 });
 
+const period = (id: string, periodStart: string, periodEnd: string, hours: number, org = ORG): WorkIntelligenceOrganizationPeriodRecord => ({
+  id,
+  periodStart,
+  periodEnd,
+  hours,
+  source: "import",
+  organizationId: org,
+  provenance: "source",
+});
+
+describe("each journal hour is matched at most once (PR #4021 review)", () => {
+  it("an explicit link consumes its journal hours: another record of the same project is not discarded against them", () => {
+    // Journal: the morning shift only. Organization: morning (linked) + afternoon.
+    const e = exp(
+      [entry("j1", CTX, "2026-11-02", 4, { project: "p-roof" })],
+      [day("d1", "2026-11-02", 4, { project: "p-roof", journalEntryId: "j1" }), day("d2", "2026-11-02", 4, { project: "p-roof" })],
+    );
+    expect(orgLine(e).find((l) => l.sameDay === "linked_duplicate")).toMatchObject({ counted: false, hours: 4 });
+    expect(orgLine(e).find((l) => l.counted)).toMatchObject({ sameDay: "complementary", hours: 4, mayOverlapHours: 0 });
+    expect(e.hours).toMatchObject({ total: 8, notCounted: 4, mayOverlap: 0, range: null });
+  });
+
+  it("two journal shifts, one linked: the other record matches only the shift the link left", () => {
+    const e = exp(
+      [entry("j1", CTX, "2026-11-02", 4, { project: "p-roof" }), entry("j2", CTX, "2026-11-02", 4, { project: "p-roof" })],
+      [day("d1", "2026-11-02", 4, { project: "p-roof", journalEntryId: "j1" }), day("d2", "2026-11-02", 4, { project: "p-roof" })],
+    );
+    expect(orgLine(e).find((l) => l.sameDay === "probable_duplicate")).toMatchObject({ counted: false, hours: 4 });
+    expect(e.hours).toMatchObject({ total: 8, notCounted: 8, range: null });
+  });
+
+  it("clock time matched to one record is not matched to a second record again", () => {
+    const e = exp(
+      [entry("j1", CTX, "2026-11-02", 4, { clock: ["08:00", "12:00"] })],
+      [day("d1", "2026-11-02", 4, { clock: ["08:00", "12:00"] }), day("d2", "2026-11-02", 4, { clock: ["08:00", "12:00"] })],
+    );
+    const lines = orgLine(e);
+    expect(lines.find((l) => l.sameDay === "same_time")).toMatchObject({ counted: false, hours: 4, records: 1 });
+    expect(lines.find((l) => l.counted)).toMatchObject({ sameDay: "complementary", hours: 4 });
+    expect(e.hours).toMatchObject({ total: 8, range: null });
+  });
+
+  it("a probable match removes only the part the journal covers; the rest of the record counts", () => {
+    const e = exp([entry("j1", CTX, "2026-11-02", 8, { project: "p-roof" })], [day("d1", "2026-11-02", 10, { project: "p-roof" })]);
+    const lines = orgLine(e);
+    expect(lines.find((l) => l.sameDay === "probable_duplicate")).toMatchObject({ counted: false, hours: 8, notCountedReason: "probable_same_work" });
+    expect(lines.find((l) => l.counted)).toMatchObject({ sameDay: "complementary", hours: 2, mayOverlapHours: 0 });
+    // Both parts are listed: no record hour disappears.
+    expect(lines.reduce((s, l) => s + l.hours, 0)).toBe(10);
+    expect(e.hours).toMatchObject({ total: 10, notCounted: 8, range: null });
+  });
+
+  it("a record naming a project can overlap only that project's (and unprojected) journal hours", () => {
+    const e = exp(
+      [entry("j1", CTX, "2026-11-02", 2, { project: "p-a" }), entry("j2", CTX, "2026-11-02", 8, { project: "p-b" })],
+      [day("d1", "2026-11-02", 6, { project: "p-a" })],
+    );
+    expect(orgLine(e)[0]).toMatchObject({ counted: true, sameDay: "uncertain", mayOverlapHours: 2 });
+    expect(e.hours).toMatchObject({ total: 16, mayOverlap: 2, range: { min: 14, max: 16 } });
+  });
+});
+
+describe("the range is on the same basis as the capped total (PR #4021 review)", () => {
+  it("an overlap the 16-hour capacity check already removed is not removed again", () => {
+    const e = exp([entry("j1", null, "2026-11-02", 16)], [], [period("p1", "2026-11-02", "2026-11-02", 8)]);
+    // 16 + 8 on one day: the cap takes 8 from the reported period figure.
+    expect(e.hours?.capacityExcess).toBe(8);
+    expect(e.hours).toMatchObject({ total: 16, mayOverlap: 0, range: null });
+  });
+
+  it("min and max never exceed the capped total", () => {
+    const e = exp([entry("j1", null, "2026-11-02", 12)], [], [period("p1", "2026-11-02", "2026-11-02", 8)]);
+    // Raw 20 h on one day → capped 16; at most 8 h may be the same work → 12.
+    expect(e.hours).toMatchObject({ total: 16, range: { min: 12, max: 16 }, mayOverlap: 4 });
+    expect(e.hours!.range!.max).toBeLessThanOrEqual(e.hours!.total);
+  });
+});
+
+describe("the lower end does not depend on input order (PR #4021 review)", () => {
+  const entries = [
+    entry("j1", null, "2026-10-01", 8),
+    entry("j2", null, "2026-10-02", 8),
+    entry("j3", CTX, "2026-11-02", 5, { project: "p-a" }),
+    entry("j4", CTX, "2026-11-02", 3),
+    entry("j5", null, "2026-11-03", 4),
+  ];
+  const records = [
+    day("d1", "2026-11-02", 6, { project: "p-a" }),
+    day("d2", "2026-11-02", 4),
+    day("d3", "2026-11-03", 6),
+    day("d4", "2026-11-02", 2, { project: "p-b" }),
+  ];
+  const periods = [period("pa", "2026-10-01", "2026-10-02", 8), period("pb", "2026-10-01", "2026-10-01", 8)];
+
+  it("overlapping periods take the personal days so that the overlap is the largest possible", () => {
+    const e = exp(entries.slice(0, 2), [], periods);
+    // pb (ends first) takes 1 Oct, pa takes 2 Oct: 16 h may be shared.
+    expect(e.hours?.range?.min).toBe(16);
+    const reversed = exp(entries.slice(0, 2), [], [...periods].reverse());
+    expect(reversed.hours).toEqual(e.hours);
+  });
+
+  it("property: any order of entries, records and periods gives the same hours", () => {
+    let seed = 7;
+    const rand = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    const shuffle = <T,>(xs: readonly T[]): T[] => {
+      const a = [...xs];
+      for (let i = a.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(rand() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+    const base = exp(entries, records, periods);
+    expect(base.hours?.range).not.toBeNull();
+    const sortedLines = (x: ReturnType<typeof exp>) =>
+      x.lines.map((l) => `${l.key}:${l.hours}:${l.counted}:${l.mayOverlapHours}`).sort();
+    for (let i = 0; i < 25; i += 1) {
+      const e = exp(shuffle(entries), shuffle(records), shuffle(periods));
+      expect(e.hours).toEqual(base.hours);
+      expect(sortedLines(e)).toEqual(sortedLines(base));
+    }
+  });
+});
+
 describe("personal-context entries beside an organization's counted record (H2)", () => {
   it("a personal journal day with a counted organization record: not re-attributed, carried in the range", () => {
     const e = exp([entry("j1", null, "2026-11-02", 6)], [day("d1", "2026-11-02", 8)]);
@@ -277,24 +405,32 @@ describe("helpers", () => {
 });
 
 describe("labels: the total is professional activity time, never work hours (H3)", () => {
-  const LOCALES = ["da", "de", "en", "et", "fi", "lt", "lv", "nl", "no", "pl", "ru", "sv", "uk"];
+  // The twelve catalogs with a root file: every one carries the new labels
+  // (no locale exempted, no English fallback for them).
+  const LOCALES = ["da", "de", "en", "et", "lt", "lv", "nl", "no", "pl", "ru", "sv", "uk"];
   const read = (p: string) => JSON.parse(readFileSync(join(__dirname, "../../messages", p), "utf8"));
-  it("every locale that carries the experience block carries the total, range and category labels", () => {
-    // et / fi / lv / no carry no `intelligence` block yet: they fall back to
-    // English, which is pinned below.
-    const withBlock = LOCALES.filter((loc) => read(`${loc}/journal.json`).intelligence?.experience);
-    expect(withBlock).toEqual(["da", "de", "en", "lt", "nl", "pl", "ru", "sv", "uk"]);
-    for (const loc of withBlock) {
-      const exp = read(`${loc}/journal.json`).intelligence.experience;
-      for (const k of ["totalLabel", "categoryLearning", "categoryWork", "categoryOther", "mayOverlap", "rangeValue"]) {
+  it("every catalog carries the total, range, category and source labels", () => {
+    for (const loc of LOCALES) {
+      const exp = read(`${loc}/journal.json`).intelligence?.experience;
+      expect(exp, `${loc} journal.intelligence.experience`).toBeTruthy();
+      for (const k of ["totalLabel", "categoryLearning", "categoryWork", "categoryOther", "mayOverlap", "rangeValue", "totalSourceRange", "totalSourceRangeConfirmed"]) {
         expect(typeof exp[k] === "string" && exp[k].length > 0, `${loc} journal.intelligence.experience.${k}`).toBe(true);
       }
       expect(exp.rangeValue, `${loc} rangeValue`).toContain("{min}");
       expect(exp.rangeValue, `${loc} rangeValue`).toContain("{max}");
+      expect(exp.totalSourceRangeConfirmed, `${loc} totalSourceRangeConfirmed`).toContain("{confirmed}");
       expect(exp.notCounted.probable_same_work, `${loc} probable_same_work`).toBeTruthy();
       expect(exp.notCounted.same_time_as_journal, `${loc} same_time_as_journal`).toBeTruthy();
       const root = read(`${loc}.json`);
-      expect(root.cvExport.professionalExperienceMayOverlap, `${loc} cvExport.professionalExperienceMayOverlap`).toContain("{max}");
+      const range = root.cvExport.professionalExperienceTotalRange;
+      for (const v of ["{min}", "{max}", "{hours}", "{journal}", "{organization}"]) {
+        expect(range, `${loc} cvExport.professionalExperienceTotalRange ${v}`).toContain(v);
+      }
+      expect(root.cvExport.professionalExperienceMayOverlap, `${loc} old key removed`).toBeUndefined();
+      if (loc !== "en") {
+        const en = read("en.json").cvExport.professionalExperienceTotalRange;
+        expect(range, `${loc} translated, not English`).not.toBe(en);
+      }
     }
   });
   it("the English totals say professional activity, not work hours or experience", () => {
@@ -304,6 +440,32 @@ describe("labels: the total is professional activity time, never work hours (H3)
       expect(s.toLowerCase()).toContain("professional activity");
       expect(s.toLowerCase()).not.toContain("work hours");
     }
+  });
+  it("a range never claims that every activity was counted once", () => {
+    const en = read("en.json").cvExport.professionalExperienceTotalRange.toLowerCase();
+    const enJournal = read("en/journal.json").intelligence.experience;
+    for (const s of [en, enJournal.totalSourceRange.toLowerCase(), enJournal.totalSourceRangeConfirmed.toLowerCase()]) {
+      expect(s).not.toContain("counted once");
+    }
+  });
+});
+
+describe("every surface shows the same range (PR #4021 review)", () => {
+  const src = (p: string) => readFileSync(join(__dirname, "../..", p), "utf8");
+  it("the printable CV says the range sentence instead of the counted-once total, and its chart total is the range", () => {
+    const cv = src("app/[locale]/cv/page.tsx");
+    expect(cv).toContain('t("professionalExperienceTotalRange"');
+    expect(cv).not.toContain("professionalExperienceMayOverlap");
+    // The counted-once sentence is the branch WITHOUT a range.
+    expect(cv).toMatch(/experienceTotal\.range\s*\?\s*t\("professionalExperienceTotalRange"[\s\S]*?:\s*t\("professionalExperienceTotal"/);
+    // The evidence-mix chart total reads the same range.
+    expect(cv).toMatch(/totalValue=\{\s*experience\?\.hours\?\.range/);
+    // The premium fact reads the same range.
+    expect(cv).toContain("const range = experience.hours.range;");
+  });
+  it("the Work in numbers total drops the counted-once source line when it is a range", () => {
+    const scale = src("components/app/work-in-numbers/experience-scale.tsx");
+    expect(scale).toMatch(/total\?\.range\s*\?\s*confirmedWords !== null\s*\?\s*t\("experience\.totalSourceRangeConfirmed"/);
   });
 });
 

@@ -8930,7 +8930,7 @@
     "organizationRecordedHoursWithPeriods": "Aufzeichnungen von Organisationen: insgesamt {total} Std. — {hours} Std. an {days, plural, one {# Tag} other {# Tagen}} und {periodHours} Std. als Zeitraumsumme ({from} – {to}) in Stundenzetteln oder importierten Dokumenten ({approved} Std. bestätigt). Getrennt von der Journalzahl geführt und keiner Fähigkeit zugeordnet.",
     "professionalExperienceTotal": "Berufliche Tätigkeitszeit insgesamt: {total} Std. — {journal} Std. im Arbeitsjournal und {organization} Std. in der Organisationshistorie. Jede Tätigkeit einmal gezählt; Quellen getrennt ausgewiesen.",
     "professionalExperienceNotCounted": "Weitere {hours} Std. werden angezeigt, aber nicht addiert, weil dieselbe Arbeit bereits gezählt ist.",
-    "professionalExperienceMayOverlap": "Bis zu {hours} Std. können dieselbe Tätigkeit sein, die zweimal erfasst wurde: {min}–{max} Std.",
+    "professionalExperienceTotalRange": "Berufliche Tätigkeitszeit insgesamt: {min}–{max} Std. — {journal} Std. im Arbeitsjournal und {organization} Std. in der Organisationshistorie. Bis zu {hours} Std. können dieselbe Tätigkeit sein, die zweimal erfasst wurde, daher wird die Summe als Spanne angegeben; Quellen getrennt ausgewiesen.",
     "durationPending": "{organization} hat {records, plural, one {# Arbeitsnachweis} other {# Arbeitsnachweise}} ({span}) erfasst, deren Dauer noch nicht angegeben ist — ohne Stunden gezeigt; in keiner Summe gezählt.",
     "durationPendingUnnamed": "eine Organisation",
     "durationPendingUndated": "Daten nicht erfasst",

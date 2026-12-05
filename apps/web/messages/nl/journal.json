@@ -930,6 +930,8 @@
       "totalSubJournalOnly": "Alleen werkjournaal — de organisatiehistorie kon niet worden gelezen",
       "totalSource": "Elk stuk werk één keer geteld · bronnen apart getoond",
       "totalSourceConfirmed": "Elk stuk werk één keer geteld · {confirmed} u bevestigd door een leidinggevende",
+      "totalSourceRange": "Bronnen apart getoond",
+      "totalSourceRangeConfirmed": "{confirmed} u bevestigd door een leidinggevende · bronnen apart getoond",
       "breakdownTitle": "Waaruit het bestaat",
       "personalRecords": "Persoonlijke registraties (zonder organisatie)",
       "orgUnnamed": "Organisatie zonder naam",

@@ -930,6 +930,8 @@
       "totalSubJournalOnly": "Kun arbejdsjournal — organisationshistorikken kunne ikke læses",
       "totalSource": "Hvert stykke arbejde tælles én gang · kilder vises separat",
       "totalSourceConfirmed": "Hvert stykke arbejde tælles én gang · {confirmed} t bekræftet af en leder",
+      "totalSourceRange": "Kilder vises separat",
+      "totalSourceRangeConfirmed": "{confirmed} t bekræftet af en leder · kilder vises separat",
       "breakdownTitle": "Hvad det består af",
       "personalRecords": "Personlige registreringer (ingen organisation)",
       "orgUnnamed": "Organisation uden navn",

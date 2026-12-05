@@ -930,6 +930,8 @@
       "totalSubJournalOnly": "Work journal only — organisation history could not be read",
       "totalSource": "Every piece of work counted once · sources shown separately",
       "totalSourceConfirmed": "Every piece of work counted once · {confirmed} h confirmed by a manager",
+      "totalSourceRange": "Sources shown separately",
+      "totalSourceRangeConfirmed": "{confirmed} h confirmed by a manager · sources shown separately",
       "breakdownTitle": "What it is made of",
       "personalRecords": "Personal records (no organisation)",
       "orgUnnamed": "Organisation without a name",

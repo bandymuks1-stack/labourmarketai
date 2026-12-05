@@ -930,6 +930,8 @@
       "totalSubJournalOnly": "Nur Arbeitsjournal — die Organisationshistorie konnte nicht gelesen werden",
       "totalSource": "Jede Arbeit einmal gezählt · Quellen getrennt ausgewiesen",
       "totalSourceConfirmed": "Jede Arbeit einmal gezählt · {confirmed} Std. von einer Führungskraft bestätigt",
+      "totalSourceRange": "Quellen getrennt ausgewiesen",
+      "totalSourceRangeConfirmed": "{confirmed} Std. von einer Führungskraft bestätigt · Quellen getrennt ausgewiesen",
       "breakdownTitle": "Woraus sie besteht",
       "personalRecords": "Persönliche Einträge (ohne Organisation)",
       "orgUnnamed": "Organisation ohne Namen",
