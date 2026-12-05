@@ -110,9 +110,36 @@ export async function ExperienceScale({
             journal: fmtHours(total.journal, locale),
             org: fmtHours(total.organizationDays + total.organizationPeriods, locale),
           });
-  const totalSource =
-    total !== null && total.journalConfirmed > 0
-      ? t("experience.totalSourceConfirmed", { confirmed: fmtHours(total.journalConfirmed, locale) })
+  // Learning, work and other professional activity apart (owner 2026-12-05):
+  // the total is professional activity time, never "work hours".
+  const categoryWords =
+    total === null
+      ? []
+      : (
+          [
+            ["work", "experience.categoryWork"],
+            ["learning", "experience.categoryLearning"],
+            ["other", "experience.categoryOther"],
+          ] as const
+        )
+          .filter(([k]) => total.byCategory[k] > 0)
+          .map(([k, key]) => ({ k, text: t(key, { hours: fmtHours(total.byCategory[k], locale) }) }));
+  // Not enough to tell whether two same-day records are the same work: the
+  // total is a range, never a falsely precise figure.
+  const totalValue =
+    total?.range
+      ? t("experience.rangeValue", { min: fmtHours(total.range.min, locale), max: fmtHours(total.range.max, locale) })
+      : total
+        ? hours(total.total)
+        : "";
+  // A range makes no "counted once" claim: part of it may be counted twice.
+  const confirmedWords = total !== null && total.journalConfirmed > 0 ? fmtHours(total.journalConfirmed, locale) : null;
+  const totalSource = total?.range
+    ? confirmedWords !== null
+      ? t("experience.totalSourceRangeConfirmed", { confirmed: confirmedWords })
+      : t("experience.totalSourceRange")
+    : confirmedWords !== null
+      ? t("experience.totalSourceConfirmed", { confirmed: confirmedWords })
       : t("experience.totalSource");
 
   return (
@@ -123,7 +150,7 @@ export async function ExperienceScale({
       {hasTotal && total ? (
         <Figure
           label={t("experience.totalLabel")}
-          value={hours(total.total)}
+          value={totalValue}
           sub={totalSub}
           source={totalSource}
           level={total.journalConfirmed > 0 ? "confirmed" : "recorded"}
@@ -133,10 +160,27 @@ export async function ExperienceScale({
             "data-journal-hours": total.journal,
             "data-organization-hours": total.organizationDays + total.organizationPeriods,
             "data-not-counted-hours": total.notCounted,
+            "data-may-overlap-hours": total.mayOverlap,
+            "data-range-min": total.range?.min ?? "",
             "data-from": experience.from ?? "",
             "data-to": experience.to ?? "",
           }}
         />
+      ) : null}
+      {hasTotal && total && (categoryWords.length > 1 || categoryWords.some((c) => c.k !== "work")) ? (
+        <p className="text-meta text-text-secondary" data-testid="wi-experience-categories">
+          {categoryWords.map((c, i) => (
+            <span key={c.k} data-category={c.k} data-hours={total.byCategory[c.k]}>
+              {i > 0 ? " · " : ""}
+              {c.text}
+            </span>
+          ))}
+        </p>
+      ) : null}
+      {hasTotal && total?.range ? (
+        <p className="text-meta text-text-muted" data-testid="wi-experience-may-overlap" data-hours={total.mayOverlap}>
+          {t("experience.mayOverlap", { hours: fmtHours(total.mayOverlap, locale) })}
+        </p>
       ) : null}
       <FigurePair testId="wi-experience-figures">
         <Figure

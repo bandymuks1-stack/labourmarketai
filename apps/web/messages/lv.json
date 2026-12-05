@@ -1894,7 +1894,8 @@
       "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
       "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
       "untitled": "Work without a name in the source"
-    }
+    },
+    "professionalExperienceTotalRange": "Profesionālās darbības laiks kopā: {min}–{max} h — {journal} h darba žurnālā un {organization} h organizācijas vēsturē. Līdz {hours} h var būt tā pati darbība, kas reģistrēta divreiz, tāpēc kopsumma parādīta kā diapazons; avoti parādīti atsevišķi."
   },
   "todayScreen": {
     "eyebrow": "[EN] Today",
@@ -3093,7 +3094,7 @@
     "available": "Pieejams",
     "availableFrom": "No {date}",
     "experienceYears": "{n} g. pieredze",
-    "recordedExperienceHours": "Pieejamajos darba ierakstos: {hours} st.",
+    "recordedExperienceHours": "Profesionālā darbība pieejamajos ierakstos: {hours} st.",
     "skillsTitle": "Prasmes",
     "skillsEmpty": "Nav prasmju, ko drīkstat redzēt.",
     "skillVerified": "[EN] Confirmed by a manager's record",

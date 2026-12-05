@@ -329,5 +329,21 @@
     "weekAgo": "Nädal tagasi",
     "calendar": "Kalender",
     "earlier": "Varasemad kirjed"
+  },
+  "intelligence": {
+    "experience": {
+      "totalLabel": "Kutsetegevuse aeg kokku",
+      "categoryLearning": "Õpe {hours} h",
+      "categoryWork": "Töö {hours} h",
+      "categoryOther": "Muu kutsetegevus {hours} h",
+      "mayOverlap": "Kuni {hours} h võib olla sama tegevus, mis on kirja pandud kaks korda, seega on kogusumma esitatud vahemikuna.",
+      "rangeValue": "{min}–{max} h",
+      "totalSourceRange": "Allikad on näidatud eraldi",
+      "totalSourceRangeConfirmed": "{confirmed} h kinnitas juht · allikad on näidatud eraldi",
+      "notCounted": {
+        "probable_same_work": "sama päev, projekt ja sarnane kestus nagu sinu päevikukirjel — võib kirjeldada sama tööd; näidatud, mitte liidetud",
+        "same_time_as_journal": "selle kellaaeg jääb sinu päevikus sel päeval märgitud aja sisse — sama aeg, juba arvestatud"
+      }
+    }
   }
 }

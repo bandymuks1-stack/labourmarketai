@@ -920,11 +920,18 @@
       "rulePeriods": "Periodrutorna räknar endast journalposter. En period som en organisation har lämnat delas aldrig upp i dagar eller veckor.",
       "ruleRoles": "Ledarskap eller ägarskap är en del av din yrkeshistorik men tillför inga timmar: en organisations projekttimmar är dess personers arbete, inte dina personliga timmar. En bekräftelsestatus döljer aldrig erfarenhet – den del som en chef har bekräftat visas separat.",
       "periodsLabel": "Journalperioder",
-      "totalLabel": "Yrkeserfarenhet totalt",
+      "totalLabel": "Yrkesverksam tid totalt",
+      "categoryLearning": "Lärande {hours} h",
+      "categoryWork": "Arbete {hours} h",
+      "categoryOther": "Annan yrkesverksamhet {hours} h",
+      "mayOverlap": "Upp till {hours} h kan vara samma aktivitet registrerad två gånger, så summan visas som ett intervall.",
+      "rangeValue": "{min}–{max} h",
       "totalSub": "Arbetsjournal {journal} h · organisationshistorik {org} h",
       "totalSubJournalOnly": "Endast arbetsjournal – organisationshistoriken kunde inte läsas",
       "totalSource": "Varje arbetsinsats räknas en gång · källorna visas separat",
       "totalSourceConfirmed": "Varje arbetsinsats räknas en gång · {confirmed} h bekräftade av en chef",
+      "totalSourceRange": "Källorna visas separat",
+      "totalSourceRangeConfirmed": "{confirmed} h bekräftade av en chef · källorna visas separat",
       "breakdownTitle": "Vad det består av",
       "personalRecords": "Personliga poster (ingen organisation)",
       "orgUnnamed": "Organisation utan namn",
@@ -943,7 +950,9 @@
       "notCounted": {
         "describes_journal_entry": "organisationens post beskriver din journalpost – samma arbete är redan räknat",
         "period_spans_day_records": "periodtotalen omfattar samma organisations dagsposter – den kan vara deras sammanfattning",
-        "journal_within_organization_period": "journaldagarna ligger inom en period som samma organisation har angett – organisationens siffra gäller redan"
+        "journal_within_organization_period": "journaldagarna ligger inom en period som samma organisation har angett – organisationens siffra gäller redan",
+        "probable_same_work": "samma dag, projekt och liknande längd som din journalpost – kan beskriva samma arbete; visas, läggs inte till",
+        "same_time_as_journal": "klockslaget ligger inom din journals tid den dagen – samma tid är redan räknad"
       },
       "rolesUnknown": "Dina relationer till organisationer kunde inte läsas just nu – roller listas inte; timmarna är oförändrade.",
       "source": {

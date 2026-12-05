@@ -1894,7 +1894,8 @@
       "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
       "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
       "untitled": "Work without a name in the source"
-    }
+    },
+    "professionalExperienceTotalRange": "Faglig aktivitetstid totalt: {min}–{max} t — {journal} t i arbeidsjournalen og {organization} t i organisasjonshistorikken. Opptil {hours} t kan være den samme aktiviteten registrert to ganger, derfor vises totalen som et intervall; kildene vises hver for seg."
   },
   "todayScreen": {
     "eyebrow": "[EN] Today",
@@ -3093,7 +3094,7 @@
     "available": "Tilgjengelig",
     "availableFrom": "Fra {date}",
     "experienceYears": "{n} års erfaring",
-    "recordedExperienceHours": "Tilgjengelige arbeidsregistreringer: {hours} t",
+    "recordedExperienceHours": "Yrkesaktivitet i tilgjengelige registreringer: {hours} t",
     "skillsTitle": "Ferdigheter",
     "skillsEmpty": "Ingen ferdigheter du har lov til å se.",
     "skillVerified": "[EN] Confirmed by a manager's record",

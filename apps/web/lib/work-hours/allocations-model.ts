@@ -100,6 +100,9 @@ export type WorkHourAllocation = {
   readonly correctionOf: string | null;
   readonly supersededBy: string | null;
   readonly createdAt: string;
+  /** The work object's project, when the read resolved it (person-scoped
+   *  read only); absent / null = not known. */
+  readonly workObjectProjectId?: string | null;
 };
 
 export function isValidAllocationStatus(v: string): v is AllocationStatus {
