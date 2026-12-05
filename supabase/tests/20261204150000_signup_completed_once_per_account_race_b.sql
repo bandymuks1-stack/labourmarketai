@@ -7,7 +7,12 @@
 --     A commits. B must then take the 'exists' path and FILL its
 --     campaign into A's row, which has none ('attribution_filled').
 -- R2. Exactly one canonical row; it carries B's campaign.
--- The fixture account and its rows are removed at the end.
+-- R3. PHASE 2 (one row per ACCOUNT, Codex P3 round 13): A records from
+--     production; B calls from a PREVIEW request in a REPEATABLE READ
+--     transaction whose snapshot predates A's commit. B cannot see A's row;
+--     the unique index on the account refuses B's insert: B answers
+--     'exists', and the account has exactly one row, A's production one.
+-- The fixture accounts and their rows are removed at the end.
 -- =====================================================================
 
 \set ON_ERROR_STOP 1
@@ -69,8 +74,62 @@ begin
   raise notice 'PASS R2 one canonical row, carrying the raced call''s campaign';
 end $$;
 
+-- ── PHASE 2 ───────────────────────────────────────────────────────────
+set application_name = 'signup_race_b2';
+do $$
+declare i int := 0;
+begin
+  loop
+    exit when exists (
+      select 1 from pg_locks l
+       where l.locktype = 'advisory' and l.classid = 5204 and l.objid = 1502
+         and l.objsubid = 2 and l.granted and l.pid <> pg_backend_pid());
+    i := i + 1;
+    if i > 400 then raise exception 'FAIL R0: session A never took the second race gate'; end if;
+    perform pg_sleep(0.05);
+  end loop;
+end $$;
+select pg_advisory_lock(5204, 1502);
+select pg_advisory_unlock(5204, 1502);
+
+begin transaction isolation level repeatable read;
+-- The snapshot is taken by the first statement: A's row is uncommitted.
+do $$
+declare v text;
+begin
+  perform set_config('request.jwt.claims',
+    '{"sub":"5c0e0000-0000-4000-8000-0000000000e3","role":"authenticated"}', true);
+  execute 'set local role authenticated';
+  v := public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-b2',
+                                         '{"deploy_env":"preview"}'::jsonb, '{}'::jsonb);
+  execute 'reset role';
+  perform set_config('lm_race.answer2', v, false);
+end $$;
+commit;
+
+do $$
+declare v_answer text; v_n int; v_meta jsonb;
+begin
+  v_answer := current_setting('lm_race.answer2', true);
+  if v_answer is distinct from 'exists' then
+    raise exception 'FAIL R3: the preview call (repeatable read) answered % (want exists)', v_answer;
+  end if;
+  select count(*), max(metadata::text)::jsonb into v_n, v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000e3'
+     and event_name = 'signup_completed' and session_id = 'server:signup';
+  if v_n <> 1 then raise exception 'FAIL R3: % canonical rows (want 1)', v_n; end if;
+  if public.pilot_event_environment_v1(v_meta) <> 'production' then
+    raise exception 'FAIL R3: the one row is not A''s production row: %', v_meta;
+  end if;
+  raise notice 'PASS R3 production and preview raced under repeatable read: one row per account (the index decides)';
+end $$;
+
 -- Remove the fixture (the trigger only guards inserts).
 delete from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000e1';
 delete from auth.identities where user_id = '5c0e0000-0000-4000-8000-0000000000e1';
 delete from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000e1';
 delete from auth.users where id = '5c0e0000-0000-4000-8000-0000000000e1';
+delete from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000e3';
+delete from auth.identities where user_id = '5c0e0000-0000-4000-8000-0000000000e3';
+delete from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000e3';
+delete from auth.users where id = '5c0e0000-0000-4000-8000-0000000000e3';

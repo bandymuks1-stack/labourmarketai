@@ -176,4 +176,27 @@ begin
   raise notice 'PASS D6 cutover recorded once and kept; legacy rows count only for a pre-cutover onboarding';
 end $$;
 
+-- ── D8. ONE CANONICAL ROW PER ACCOUNT (coordinator decision 2026-12-05):
+--        b6's two trusted recorder rows (production, then preview) collide
+--        in the per-account index; the earliest (production) keeps
+--        'server:signup', the preview one is relabelled 'server:signup:dup'.
+--        Nothing is removed.
+do $$
+declare v_canon int; v_dup int; v_env text;
+begin
+  select count(*) filter (where session_id = 'server:signup'),
+         count(*) filter (where session_id = 'server:signup:dup')
+    into v_canon, v_dup
+    from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000b6' and event_name = 'signup_completed';
+  if v_canon <> 1 or v_dup <> 1 then
+    raise exception 'FAIL D8: canonical % / dup % (want 1 / 1)', v_canon, v_dup;
+  end if;
+  select public.pilot_event_environment_v1(metadata) into v_env from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000b6' and event_name = 'signup_completed'
+     and session_id = 'server:signup';
+  if v_env <> 'production' then raise exception 'FAIL D8: the kept row is the % one (want the earliest, production)', v_env; end if;
+  raise notice 'PASS D8 two environments of one account: the earliest row kept, the other relabelled dup';
+end $$;
+
 rollback;

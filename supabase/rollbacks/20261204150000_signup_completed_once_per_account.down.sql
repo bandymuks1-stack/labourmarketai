@@ -1,5 +1,7 @@
 -- Rollback for 20261204150000_signup_completed_once_per_account.sql
--- Removes the recorder, the insert guard, the unique index, the
+-- Removes the recorder, the insert guard, the unique index
+-- uq_pilot_events_signup_completed_once (ONE canonical row per ACCOUNT, on
+-- (profile_id) alone; dropped by name, whatever its shape), the
 -- environment helper, the synthetic-account helper, the route-template
 -- helper and the admin synthetic-id reader, and restores ops_product_metrics_v1 to the
 -- 20261013140000 body VERBATIM (md5 1c73da29de1863deefc64c1677afe098).
@@ -108,6 +110,7 @@ $keep_recorder_rows$;
 drop trigger if exists trg_pilot_events_signup_completed on public.pilot_events;
 drop function if exists public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb);
 drop function if exists public.pilot_events_signup_completed_guard();
+-- The per-account index (profile_id); by name, so any shape goes.
 drop index if exists public.uq_pilot_events_signup_completed_once;
 
 create or replace function public.ops_product_metrics_v1()

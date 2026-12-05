@@ -46,18 +46,20 @@ update public.signup_completed_cutover set cutover_at = now() - interval '25 day
 --       cutover) with analytics refused: no canonical row (C28)
 --   …e2 e-mail, onboarded now                   (caller campaign replaced
 --       by the account's own, C30)
---   …f1 e-mail, onboarded 25.5 days ago (BEFORE the cutover, inside the
---       1-day gap window), only a PREVIEW legacy row: no countable
+--   …f1 e-mail, onboarded 25 days 1 hour ago (BEFORE the cutover, inside
+--       the 2-hour gap window), only a PREVIEW legacy row: no countable
 --       production legacy row (C29b)
 --   …fa e-mail, onboarded 28 days ago (BEFORE the cutover, OUTSIDE the
---       1-day gap window), no row at all: skipped (C29c)
---   …f2 e-mail, onboarded now, onboarding evidence only from a preview (C31)
+--       2-hour gap window), no row at all: skipped (C29c)
+--   …f2 e-mail, onboarded now, wizard rows only from a preview: NOT
+--       evidence, the request's environment decides (C31)
 --   …f3 e-mail, onboarded now                   (campaign fill byte cap, C32)
 --   …f4 e-mail, onboarded 1 s before the cutover, no row at all (C29b)
---   …f5 e-mail, onboarded now, wizard started on PRODUCTION and finished on
---       a PREVIEW (C33)
---   …f6 e-mail, onboarded now, wizard started on a PREVIEW and finished on
---       PRODUCTION (C33)
+--   …f5 e-mail, onboarded now, wizard finished on a PREVIEW (its rows are
+--       not evidence): a preview repair is skipped, a production one
+--       records (C33)
+--   …f6 e-mail, onboarded now: the immediate write from a preview, then a
+--       production repair answers exists (C33)
 --   …f7 e-mail, onboarded now                   (later-visit repair row, C34)
 --   …f8 e-mail, onboarded now                   (final byte cap, campaign, C35)
 --   …f9 e-mail, onboarded now                   (final byte cap, server keys, C35)
@@ -130,7 +132,7 @@ update public.profiles set onboarded_at = now()
               '5c0e0000-0000-4000-8000-0000000000f3', '5c0e0000-0000-4000-8000-0000000000f5',
               '5c0e0000-0000-4000-8000-0000000000f6', '5c0e0000-0000-4000-8000-0000000000f7',
               '5c0e0000-0000-4000-8000-0000000000f8', '5c0e0000-0000-4000-8000-0000000000f9');
-update public.profiles set onboarded_at = now() - interval '25 days 12 hours'
+update public.profiles set onboarded_at = now() - interval '25 days 1 hour'
  where id = '5c0e0000-0000-4000-8000-0000000000f1';
 update public.profiles set onboarded_at = now() - interval '28 days'
  where id = '5c0e0000-0000-4000-8000-0000000000fa';
@@ -397,7 +399,23 @@ begin
   end;
   set local session_replication_role = origin;
   if not v_ok then raise exception 'FAIL C9: the unique index let a second canonical row in'; end if;
-  raise notice 'PASS C9 unique index rejects a raced second row';
+  -- ONE PER ACCOUNT (coordinator decision 2026-12-05): a canonical row of
+  -- ANOTHER environment is refused by the index too.
+  v_ok := false;
+  set local session_replication_role = replica;
+  begin
+    insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata)
+    values ('5c0e0000-0000-4000-8000-0000000000a1', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info',
+            '{"deploy_env":"preview","preview_host":true}'::jsonb);
+  exception when unique_violation then v_ok := true;
+  end;
+  set local session_replication_role = origin;
+  if not v_ok then raise exception 'FAIL C9: the unique index let a second canonical row of another environment in'; end if;
+  if (select indnatts from pg_index where indexrelid = 'public.uq_pilot_events_signup_completed_once'::regclass) <> 1
+     or (select indexprs from pg_index where indexrelid = 'public.uq_pilot_events_signup_completed_once'::regclass) is not null then
+    raise exception 'FAIL C9: the unique index is not on the account alone';
+  end if;
+  raise notice 'PASS C9 unique index on the account alone rejects a raced second row, in any environment';
 end $$;
 
 -- ── C10. Privileges ───────────────────────────────────────────────────
@@ -518,13 +536,24 @@ begin
   raise notice 'PASS C14 the account''s stored campaign wins over the caller''s metadata and the browser''s record';
 end $$;
 
--- ── C15. Environment (Codex P2 #3, round 12): ONE canonical row per
---        account in any environment. A preview row recorded first answers
---        'exists' to a production call (a later-visit repair included) and
+-- ── C15. Environment (Codex P2 #3, round 12; coordinator 2026-12-05): ONE
+--        canonical row per account in any environment. A later-visit REPAIR
+--        from a preview request writes nothing ('skipped'); the immediate
+--        write from a preview records a preview row, which then answers
+--        'exists' to a production call (a production repair included) and
 --        nothing is written; the same the other way round.
 do $$
 declare v_res text;
 begin
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a9', 'granted', '{"deploy_env":"preview","repaired":true}'::jsonb,
+                             '{"utm_source":"preview-repair"}'::jsonb);
+  if v_res <> 'skipped' then raise exception 'FAIL C15: a preview repair answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a9') <> 0 then raise exception 'FAIL C15: a preview repair wrote a row'; end if;
+  perform set_config('lm.deploy_env', 'preview', true);
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a9', 'granted', '{"repaired":true}'::jsonb);
+  perform set_config('lm.deploy_env', '', true);
+  if v_res <> 'skipped' then raise exception 'FAIL C15: a repair under the server preview setting answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a9') <> 0 then raise exception 'FAIL C15: a preview repair wrote a row'; end if;
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a9', 'granted', '{"deploy_env":"preview"}'::jsonb);
   if v_res <> 'recorded' then raise exception 'FAIL C15: preview %', v_res; end if;
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a9', 'granted', '{"deploy_env":"production","preview_host":true}'::jsonb);
@@ -542,8 +571,10 @@ begin
   -- The other way round: a1 has its production row (C1); a preview call writes nothing.
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a1', 'granted', '{"deploy_env":"preview"}'::jsonb);
   if v_res <> 'exists' then raise exception 'FAIL C15: preview after a production row answered %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a1', 'granted', '{"deploy_env":"preview","repaired":true}'::jsonb);
+  if v_res <> 'skipped' then raise exception 'FAIL C15: a preview repair after a production row answered %', v_res; end if;
   if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a1') <> 1 then raise exception 'FAIL C15: a1 row count'; end if;
-  raise notice 'PASS C15 one canonical row per account: another environment answers exists and writes nothing';
+  raise notice 'PASS C15 one canonical row per account: a preview repair is skipped; another environment answers exists and writes nothing';
 end $$;
 
 -- ── C17. METADATA IS REBUILT BY THE RECORDER (Codex P2 #2) ────────────
@@ -934,8 +965,8 @@ do $$
 declare v_res text; v_cut timestamptz; v_at timestamptz; v_ob timestamptz;
 begin
   select cutover_at into v_cut from public.signup_completed_cutover;
-  -- f1: onboarded 25.5 days ago (before the cutover, inside the 1-day gap
-  -- window), a preview legacy row only.
+  -- f1: onboarded 25 days 1 hour ago (before the cutover, inside the
+  -- 2-hour gap window), a preview legacy row only.
   select onboarded_at into v_ob from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000f1';
   if v_ob >= v_cut then raise exception 'FAIL C29b setup: f1 onboarded at/after the cutover'; end if;
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f1', 'granted', '{}'::jsonb);
@@ -966,31 +997,36 @@ begin
   raise notice 'PASS C29b a pre-cutover onboarding without a countable legacy row is recorded at onboarded_at (deploy gap kept)';
 end $$;
 
--- ── C29c. THE GAP WINDOW (Codex P2, round 12): the exception of C29b holds
---         only for an onboarding at most 1 day before the cutover. fa
---         (onboarded 28 days ago, 3 days before the cutover, no row at all:
---         finished under the old app with analytics off) is 'skipped' and
---         never counted; so is one 1 second outside the window. The window
---         edge itself (exactly 1 day before) is recorded.
+-- ── C29c. THE GAP WINDOW (Codex P2, rounds 12 and 13): the exception of
+--         C29b holds only for an onboarding at most 2 HOURS before the
+--         cutover. fa (onboarded 28 days ago, 3 days before the cutover, no
+--         row at all: finished under the old app with analytics off) is
+--         'skipped' and never counted; so is one 1 second outside the
+--         window (and one 1 day before, the old window). The window edge
+--         itself (exactly 2 hours before) is recorded.
 do $$
 declare v_res text; v_cut timestamptz;
 begin
   select cutover_at into v_cut from public.signup_completed_cutover;
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000fa', 'granted', '{"repaired":true}'::jsonb);
   if v_res <> 'skipped' then raise exception 'FAIL C29c: an onboarding 3 days before the cutover answered %', v_res; end if;
-  update public.profiles set onboarded_at = v_cut - interval '1 day' - interval '1 second'
+  update public.profiles set onboarded_at = v_cut - interval '1 day'
    where id = '5c0e0000-0000-4000-8000-0000000000fa';
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000fa', 'granted', '{}'::jsonb);
-  if v_res <> 'skipped' then raise exception 'FAIL C29c: 1 day + 1 s before the cutover answered %', v_res; end if;
+  if v_res <> 'skipped' then raise exception 'FAIL C29c: 1 day before the cutover answered %', v_res; end if;
+  update public.profiles set onboarded_at = v_cut - interval '2 hours' - interval '1 second'
+   where id = '5c0e0000-0000-4000-8000-0000000000fa';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000fa', 'granted', '{}'::jsonb);
+  if v_res <> 'skipped' then raise exception 'FAIL C29c: 2 hours + 1 s before the cutover answered %', v_res; end if;
   if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000fa') <> 0 then raise exception 'FAIL C29c: a row was written'; end if;
   if exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000fa') then
     raise exception 'FAIL C29c: an onboarding outside the gap window counts';
   end if;
-  update public.profiles set onboarded_at = v_cut - interval '1 day'
+  update public.profiles set onboarded_at = v_cut - interval '2 hours'
    where id = '5c0e0000-0000-4000-8000-0000000000fa';
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000fa', 'granted', '{}'::jsonb);
-  if v_res <> 'recorded' then raise exception 'FAIL C29c: exactly 1 day before the cutover answered %', v_res; end if;
-  raise notice 'PASS C29c the deploy-gap exception is bounded to 1 day before the cutover; older onboardings are skipped';
+  if v_res <> 'recorded' then raise exception 'FAIL C29c: exactly 2 hours before the cutover answered %', v_res; end if;
+  raise notice 'PASS C29c the deploy-gap exception is bounded to 2 hours before the cutover; older onboardings are skipped';
 end $$;
 
 -- ── C30. A CALLER campaign is REPLACED by the account's own once the
@@ -1031,33 +1067,29 @@ begin
   raise notice 'PASS C30 a caller campaign (first_touch) is replaced by the account''s own (account), never the reverse';
 end $$;
 
--- ── C31. PREVIEW-ONLY ONBOARDING EVIDENCE (Codex P2, round 10): f2's
---        onboarding rows all come from a preview deployment. A production
---        call (the later-visit repair on the production site) is 'skipped';
---        a preview call records the preview row; once production evidence
---        exists, a production call records.
+-- ── C31. STORED ROWS ARE NOT EVIDENCE OF THE ENVIRONMENT (coordinator
+--        decision 2026-12-05; Codex P2, round 13): f2's wizard rows all
+--        come from a preview deployment, but pilot_events rows are
+--        client-writable, so the recorder never reads them. The row takes
+--        the environment of THE REQUEST: a production call records a
+--        production row (counted); a later preview call answers 'exists'.
 do $$
 declare v_res text;
 begin
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f2', 'granted', '{}'::jsonb);
-  if v_res <> 'skipped' then raise exception 'FAIL C31: production over preview-only evidence answered %', v_res; end if;
-  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000f2') <> 0 then raise exception 'FAIL C31: a row was written'; end if;
-  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f2', 'granted', '{"deploy_env":"preview"}'::jsonb);
-  if v_res <> 'recorded' then raise exception 'FAIL C31: the preview call answered %', v_res; end if;
-  if exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000f2') then
-    raise exception 'FAIL C31: a preview onboarding counted in production';
+  if v_res <> 'recorded' then raise exception 'FAIL C31: a production call over preview wizard rows answered %', v_res; end if;
+  if not exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000f2') then
+    raise exception 'FAIL C31: the production row is not counted';
   end if;
-  -- Production evidence too (the wizard also ran on production): the preview
-  -- row already holds the one completion → 'exists', nothing written
-  -- (Codex P2, round 12).
-  insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata, created_at)
-  values ('5c0e0000-0000-4000-8000-0000000000f2', 'prod-wizard-f2', '/onboarding', 'en',
-          'onboarding_started', 'info', '{"deploy_env":"production"}'::jsonb, now());
-  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f2', 'granted', '{}'::jsonb);
-  if v_res <> 'exists' then raise exception 'FAIL C31: production after the preview row answered %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f2', 'granted', '{"deploy_env":"preview"}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C31: a preview call after the production row answered %', v_res; end if;
   if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000f2') <> 1 then raise exception 'FAIL C31: row count'; end if;
-  -- No evidence at all (a1, a6 …) stays recorded: C1 and C12.
-  raise notice 'PASS C31 preview-only onboarding evidence: production skipped, preview recorded; a later production call answers exists';
+  -- The recorder's body reads no onboarding row of the account.
+  if (select prosrc from pg_proc where oid = 'public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb)'::regprocedure)
+       ~ '(onboarding_completed|onboarding_started|registration_started)' then
+    raise exception 'FAIL C31: the recorder still reads onboarding rows as environment evidence';
+  end if;
+  raise notice 'PASS C31 the request decides the environment: preview wizard rows are not evidence; a later preview call answers exists';
 end $$;
 
 -- ── C32. CAMPAIGN FILL BYTE CAP (Codex P3, round 10): a fill that would
@@ -1096,23 +1128,34 @@ begin
   raise notice 'PASS C32 a campaign fill never takes the metadata over 2048 bytes; one that fits is applied';
 end $$;
 
--- ── C33. WHERE THE ONBOARDING FINISHED (Codex P2, round 11): the evidence
---        is the LATEST onboarding row, its onboarding_completed row first.
---        f5 started on production and finished on a preview → a production
---        call is 'skipped' (the old "any production row" rule recorded it);
---        f6 started on a preview and finished on production → 'recorded'.
+-- ── C33. THE REPAIR IS PRODUCTION-ONLY (coordinator decision 2026-12-05):
+--        f5 (wizard finished on a preview; its rows are not read): a
+--        preview repair is 'skipped' and writes nothing, a production repair
+--        then records a production row (the stated residual: a preview
+--        onboarding whose immediate write failed counts as production once
+--        repaired in production). f6: the immediate write from a preview
+--        records a preview row (never counted in production); a later
+--        production repair answers 'exists'.
 do $$
 declare v_res text;
 begin
-  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f5', 'granted', '{}'::jsonb);
-  if v_res <> 'skipped' then raise exception 'FAIL C33: production over a preview-finished onboarding answered %', v_res; end if;
-  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000f5') <> 0 then raise exception 'FAIL C33: a row was written'; end if;
-  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f6', 'granted', '{}'::jsonb);
-  if v_res <> 'recorded' then raise exception 'FAIL C33: production over a production-finished onboarding answered %', v_res; end if;
-  if not exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000f6') then
-    raise exception 'FAIL C33: the production-finished onboarding is not counted';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f5', 'granted', '{"deploy_env":"preview","repaired":true}'::jsonb);
+  if v_res <> 'skipped' then raise exception 'FAIL C33: a preview repair answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000f5') <> 0 then raise exception 'FAIL C33: a preview repair wrote a row'; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f5', 'granted', '{"repaired":true}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C33: a production repair answered %', v_res; end if;
+  if not exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000f5') then
+    raise exception 'FAIL C33: the production repair is not counted';
   end if;
-  raise notice 'PASS C33 the latest onboarding row (completion first) decides: production-started/preview-finished skipped, preview-started/production-finished recorded';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f6', 'granted', '{"deploy_env":"preview"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C33: the immediate preview write answered %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f6', 'granted', '{"repaired":true}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C33: a production repair after the preview row answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000f6') <> 1 then raise exception 'FAIL C33: f6 row count'; end if;
+  if exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000f6') then
+    raise exception 'FAIL C33: a preview row counted in production';
+  end if;
+  raise notice 'PASS C33 a preview repair writes nothing; a production repair records; a preview immediate write stays preview';
 end $$;
 
 -- ── C34. A LATER-VISIT REPAIR ROW (Codex P3, round 11): `repaired: true`
@@ -1129,9 +1172,10 @@ begin
   if v_row.locale <> 'unknown' or v_row.app_version is not null or v_row.metadata -> 'repaired' <> 'true'::jsonb then
     raise exception 'FAIL C34: repaired row % % %', v_row.locale, v_row.app_version, v_row.metadata;
   end if;
-  -- A non-boolean value is not the mark.
+  -- A non-boolean value is not the mark (f5's row is C33's production repair).
   if exists (select 1 from public.pilot_events where event_name = 'signup_completed'
-               and metadata ? 'repaired' and profile_id <> '5c0e0000-0000-4000-8000-0000000000f7') then
+               and metadata ? 'repaired'
+               and profile_id not in ('5c0e0000-0000-4000-8000-0000000000f7', '5c0e0000-0000-4000-8000-0000000000f5')) then
     raise exception 'FAIL C34: a non-repair row carries the mark';
   end if;
   raise notice 'PASS C34 a repaired row stores repaired=true, locale unknown, app_version null';

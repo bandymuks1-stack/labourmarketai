@@ -151,4 +151,38 @@ values
   ('5c0e0000-0000-4000-8000-0000000000b4', 'legacy-arrival-b4', '/onboarding', 'en', 'signup_completed', 'info', '{}', now() - interval '2 days'),
   ('5c0e0000-0000-4000-8000-0000000000b5', 'legacy-arrival-b5', '/onboarding', 'en', 'signup_completed', 'info', '{}', now() - interval '2 days');
 
+-- …b6 (coordinator decision 2026-12-05: ONE canonical row per ACCOUNT):
+--      two TRUSTED recorder rows of one onboarded account, a production one
+--      and a later preview one (what the earlier per-environment draft could
+--      have written; listed in the cutover row as the recorder's). The
+--      re-apply keeps the EARLIEST across environments and relabels the
+--      other 'server:signup:dup' before the per-account index is built.
+insert into auth.users
+  (instance_id, id, aud, role, email, encrypted_password,
+   email_confirmed_at, created_at, updated_at,
+   raw_app_meta_data, raw_user_meta_data,
+   confirmation_token, recovery_token, email_change,
+   email_change_token_new, email_change_token_current,
+   phone_change, phone_change_token, reauthentication_token,
+   email_change_confirm_status, is_sso_user)
+values ('00000000-0000-0000-0000-000000000000', '5c0e0000-0000-4000-8000-0000000000b6',
+        'authenticated', 'authenticated', 'signup-dedupe.6@local.test', '',
+        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
+        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false);
+insert into public.profiles (id, email)
+values ('5c0e0000-0000-4000-8000-0000000000b6', 'signup-dedupe.6@local.test')
+on conflict (id) do nothing;
+update public.profiles set onboarded_at = now() - interval '5 minutes'
+ where id = '5c0e0000-0000-4000-8000-0000000000b6';
+with ins as (
+  insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata, created_at)
+  values
+    ('5c0e0000-0000-4000-8000-0000000000b6', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info',
+     '{"deploy_env":"production","recorder":"v1"}', now() - interval '5 minutes'),
+    ('5c0e0000-0000-4000-8000-0000000000b6', 'server:signup', '/onboarding', 'en', 'signup_completed', 'info',
+     '{"deploy_env":"preview","preview_host":true,"recorder":"v1"}', now() - interval '4 minutes')
+  returning id)
+update public.signup_completed_cutover c
+   set recorder_row_ids = array(select unnest(c.recorder_row_ids) union select id from ins order by 1);
+
 -- (part 2: the migration file runs here)

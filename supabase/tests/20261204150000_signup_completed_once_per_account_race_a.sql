@@ -23,6 +23,14 @@
 --      waiting on A's lock of the account's profile row. B then reads A's
 --      committed row and takes the 'exists' / fill path.
 -- Every wait is bounded (lock_timeout, and 20 s loops that raise FAIL).
+--
+-- PHASE 2 (coordinator decision 2026-12-05: ONE canonical row per ACCOUNT,
+-- Codex P3 round 13): the same handshake on a second gate (5204, 1502) and
+-- a second account (…e3). A records from PRODUCTION; B calls from a PREVIEW
+-- request inside a REPEATABLE READ transaction whose snapshot is taken
+-- while A's row is still uncommitted, so B can never see A's row. Only the
+-- unique index on the account stops B's insert: B answers 'exists' and the
+-- account keeps exactly one row.
 -- =====================================================================
 
 \set ON_ERROR_STOP 1
@@ -31,6 +39,7 @@
 --    COMMIT, released explicitly in step 2).
 set lock_timeout = '30s';
 select pg_advisory_lock(5204, 1501);
+select pg_advisory_lock(5204, 1502);
 set application_name = 'signup_race_a';
 
 insert into auth.users
@@ -98,6 +107,73 @@ begin
     perform pg_stat_clear_snapshot();
   end loop;
   raise notice 'A: B is blocked by this transaction in the recorder; committing';
+end $$;
+commit;
+set application_name = 'signup_race_a_done';
+
+-- ── PHASE 2: production (A) and preview (B, REPEATABLE READ) race ─────
+insert into auth.users
+  (instance_id, id, aud, role, email, encrypted_password,
+   email_confirmed_at, created_at, updated_at,
+   raw_app_meta_data, raw_user_meta_data,
+   confirmation_token, recovery_token, email_change,
+   email_change_token_new, email_change_token_current,
+   phone_change, phone_change_token, reauthentication_token,
+   email_change_confirm_status, is_sso_user)
+values ('00000000-0000-0000-0000-000000000000', '5c0e0000-0000-4000-8000-0000000000e3',
+        'authenticated', 'authenticated', 'signup-race.e3@local.test', '',
+        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
+        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false);
+insert into public.profiles (id, email)
+values ('5c0e0000-0000-4000-8000-0000000000e3', 'signup-race.e3@local.test')
+on conflict (id) do nothing;
+update public.profiles set onboarded_at = now()
+ where id = '5c0e0000-0000-4000-8000-0000000000e3';
+
+begin;
+select set_config('request.jwt.claims',
+  '{"sub":"5c0e0000-0000-4000-8000-0000000000e3","role":"authenticated"}', true);
+set local role authenticated;
+select 'A2=' || public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-a2',
+                                                  '{"deploy_env":"production"}'::jsonb, '{}'::jsonb);
+reset role;
+do $$
+declare i int := 0;
+begin
+  loop
+    exit when exists (
+      select 1
+        from pg_stat_activity a
+       where a.application_name = 'signup_race_b2'
+         and a.wait_event_type = 'Lock'
+         and a.wait_event = 'advisory'
+         and pg_backend_pid() = any (pg_blocking_pids(a.pid)));
+    i := i + 1;
+    if i > 400 then raise exception 'FAIL R0: session B never queued on the second race gate'; end if;
+    perform pg_sleep(0.05);
+    perform pg_stat_clear_snapshot();
+  end loop;
+end $$;
+select pg_advisory_unlock(5204, 1502);
+do $$
+declare i int := 0;
+begin
+  loop
+    exit when exists (
+      select 1
+        from pg_stat_activity a
+       where a.application_name = 'signup_race_b2'
+         and a.wait_event_type = 'Lock'
+         and a.wait_event = 'transactionid'
+         and pg_backend_pid() = any (pg_blocking_pids(a.pid)));
+    i := i + 1;
+    if i > 400 then
+      raise exception 'FAIL R0: session B (preview, repeatable read) never waited on A''s transaction';
+    end if;
+    perform pg_sleep(0.05);
+    perform pg_stat_clear_snapshot();
+  end loop;
+  raise notice 'A2: the preview call is blocked by this transaction in the recorder; committing';
 end $$;
 commit;
 set application_name = 'signup_race_a_done';

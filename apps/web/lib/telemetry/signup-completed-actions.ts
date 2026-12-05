@@ -18,14 +18,15 @@
  * the same window and refuses any second row, so calling this again (another
  * device, consent withdrawn and given again) can never add a count.
  *
- * ENVIRONMENT (Codex P2, round 10). Every deployment shares one database, so
- * this server cannot know where the onboarding happened; the row takes the
- * environment of THIS request. The recorder checks the account's own
- * onboarding evidence (registration_started / onboarding_* rows, each
- * stamped with its request's environment): when it is preview-only, a
- * production call answers "skipped" and writes nothing. RESIDUAL: no
- * evidence (analytics refused in the wizard) → recorded as this request's
- * environment.
+ * ENVIRONMENT (coordinator decision 2026-12-05). Every deployment shares one
+ * database, so this server cannot know where the onboarding happened; the
+ * row takes the environment of THIS request, decided on the server. No
+ * stored pilot_events row (client-writable) is read as evidence. The
+ * recorder writes a repair only from a PRODUCTION request: from a preview
+ * or local one it answers "skipped" and writes nothing, so a preview visit
+ * can never create the account's one row. RESIDUAL: an onboarding finished
+ * on a preview whose immediate write failed, repaired later by a production
+ * request, is recorded as production.
  *
  * Returns `result` "done" when there is nothing more to do on this device
  * (recorded, refused, outside the window, no consent, synthetic), "retry"

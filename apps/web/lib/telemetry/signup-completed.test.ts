@@ -472,20 +472,24 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(g).toBeLessThan(code.indexOf("create or replace function public.pilot_event_environment_v1"));
     expect(g).toBeLessThan(code.indexOf("update public.pilot_events"));
   });
-  it("keys the unique index on (account, environment) of the canonical session (Codex P2)", () => {
+  it("keys the unique index on the ACCOUNT alone, any environment (coordinator 2026-12-05, Codex P3 round 13)", () => {
     expect(`server:${SIGNUP_COMPLETED_SOURCE}`).toBe("server:signup");
     expect(sql).toMatch(
-      /create unique index if not exists uq_pilot_events_signup_completed_once\s+on public\.pilot_events \(profile_id, public\.pilot_event_environment_v1\(metadata\)\)\s+where event_name = 'signup_completed' and session_id = 'server:signup';/,
+      /create unique index if not exists uq_pilot_events_signup_completed_once\s+on public\.pilot_events \(profile_id\)\s+where event_name = 'signup_completed' and session_id = 'server:signup';/,
     );
+    // An index of the same name with another shape is replaced first.
+    expect(code.indexOf("drop index public.uq_pilot_events_signup_completed_once;")).toBeGreaterThan(0);
+    expect(code.indexOf("drop index public.uq_pilot_events_signup_completed_once;")).toBeLessThan(code.indexOf("create unique index"));
+    expect(read(REGRESSION)).toContain("FAIL C9: the unique index let a second canonical row of another environment in");
     expect(sql).toMatch(/create or replace function public\.pilot_event_environment_v1\(p_metadata jsonb\)\s+returns text\s+language sql\s+immutable/);
   });
-  it("dedupes earlier server rows per (account, environment) BEFORE the index, non-destructively", () => {
+  it("dedupes earlier server rows per account BEFORE the index, non-destructively", () => {
     const dedupe = code.indexOf("set session_id = 'server:signup:dup'");
     expect(dedupe).toBeGreaterThan(0);
     expect(dedupe).toBeLessThan(code.indexOf("create unique index"));
     const stmt = code.slice(code.indexOf("update public.pilot_events"), code.indexOf("create unique index"));
     expect(stmt).toMatch(/where e\.event_name = 'signup_completed'\s+and e\.session_id = 'server:signup'/);
-    expect(stmt).toMatch(/partition by p\.profile_id, public\.pilot_event_environment_v1\(p\.metadata\)\s+order by p\.created_at asc, p\.id asc/);
+    expect(stmt).toMatch(/partition by p\.profile_id\s+order by p\.created_at asc, p\.id asc/);
     expect(stmt).toMatch(/where d\.rn > 1/);
     expect(code).not.toMatch(/\bdelete\s+from\b/i);
   });
@@ -541,13 +545,14 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(reg).toMatch(/C29b\. PRE-CUTOVER ONBOARDING WITHOUT A LEGACY ROW/);
     expect(reg).toContain("update public.signup_completed_cutover set cutover_at = now() - interval '25 days';");
   });
-  it("bounds the deploy-gap exception to 1 day before the cutover (Codex P2 round 12)", () => {
+  it("bounds the deploy-gap exception to 2 hours before the cutover (Codex P2 rounds 12, 13)", () => {
     const legacy = recorder.indexOf("if v_onboarded_at < v_cutover_at\n");
-    const gap = recorder.indexOf("if v_onboarded_at < v_cutover_at - interval '1 day' then\n    return 'skipped';\n  end if;");
+    const gap = recorder.indexOf("if v_onboarded_at < v_cutover_at - interval '2 hours' then\n    return 'skipped';\n  end if;");
     expect(legacy).toBeGreaterThan(0);
     expect(gap).toBeGreaterThan(legacy);
     expect(gap).toBeLessThan(recorder.indexOf("for v_round in 1 .. 2 loop"));
-    expect(sql).toMatch(/THE GAP WINDOW \(Codex P2, round 12\)/);
+    expect(recorder).not.toContain("interval '1 day'");
+    expect(sql).toMatch(/MUST be applied within 2 hours after the app deploy is healthy/);
     expect(read(REGRESSION)).toMatch(/C29c\. THE GAP WINDOW/);
   });
   it("one canonical row per account in ANY environment, checked under the account lock (Codex P2 round 12)", () => {
@@ -557,26 +562,30 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(cross).toBeGreaterThan(lock);
     // Before any write or fill; after every skip rule.
     expect(cross).toBeLessThan(recorder.indexOf("for v_round in 1 .. 2 loop"));
-    expect(lock).toBeGreaterThan(recorder.indexOf("if v_evidence_env <> 'production' then"));
-    expect(lock).toBeGreaterThan(recorder.indexOf("if v_onboarded_at < v_cutover_at - interval '1 day' then"));
+    expect(lock).toBeGreaterThan(recorder.indexOf("if v_onboarded_at < v_cutover_at - interval '2 hours' then"));
+    expect(lock).toBeGreaterThan(recorder.indexOf("if v_repaired and v_env_word <> 'production' then"));
     const reg = read(REGRESSION);
     expect(reg).toContain("FAIL C15: a production repair after a preview row answered %");
     expect(reg).toContain("FAIL C15: preview after a production row answered %");
   });
-  it("skips a production row when the LATEST onboarding evidence (completion first) is outside production (Codex P2 rounds 10, 11)", () => {
-    const at = recorder.indexOf("if v_env = 'production' then\n    select public.pilot_event_environment_v1(o.metadata) into v_evidence_env");
-    expect(at).toBeGreaterThan(0);
-    const stmt = recorder.slice(at, recorder.indexOf("end if;\n  end if;", at));
-    // Where the onboarding FINISHED: its latest onboarding_completed row first, else the latest step row.
-    expect(stmt).toMatch(/order by \(o\.event_name = 'onboarding_completed'\) desc, o\.created_at desc, o\.id desc\s+limit 1;/);
-    expect(stmt).toMatch(/if v_evidence_env <> 'production' then\s+return 'skipped';/);
-    // Not the old "any production row" rule.
-    expect(recorder).not.toMatch(/and not exists \(select 1 from public\.pilot_events o/);
-    for (const e of ["registration_started", "onboarding_started", "onboarding_completed"]) expect(stmt).toContain(`'${e}'`);
-    expect(at).toBeLessThan(recorder.indexOf("for v_round in 1 .. 2 loop"));
+  it("the environment is the REQUEST's; no stored pilot_events row is read as evidence (coordinator 2026-12-05)", () => {
+    expect(recorder).not.toMatch(/v_evidence_env/);
+    expect(recorder).not.toMatch(/'(registration_started|onboarding_started|onboarding_completed)'/);
+    // The only pilot_events reads: the legacy-row check, the canonical row lookups.
+    expect(recorder.match(/from public\.pilot_events\b/g)?.length).toBe(3);
+    expect(read(REGRESSION)).toMatch(/C31\. STORED ROWS ARE NOT EVIDENCE OF THE ENVIRONMENT/);
+  });
+  it("a later-visit repair writes only from a production request (coordinator 2026-12-05)", () => {
+    const at = recorder.indexOf("if v_repaired and v_env_word <> 'production' then\n    return 'skipped';\n  end if;");
+    expect(at).toBeGreaterThan(recorder.indexOf("v_env_word := case"));
+    // Before any write, any fill and any lock.
+    expect(at).toBeLessThan(recorder.indexOf("for no key update"));
+    expect(at).toBeLessThan(recorder.indexOf("update public.pilot_events"));
+    expect(at).toBeLessThan(recorder.indexOf("insert into public.pilot_events"));
     const reg = read(REGRESSION);
-    expect(reg).toMatch(/C31\. PREVIEW-ONLY ONBOARDING EVIDENCE/);
-    expect(reg).toMatch(/C33\. WHERE THE ONBOARDING FINISHED/);
+    expect(reg).toContain("FAIL C15: a preview repair answered %");
+    expect(reg).toMatch(/C33\. THE REPAIR IS PRODUCTION-ONLY/);
+    expect(read(RACE_B)).toContain("FAIL R3: % canonical rows (want 1)");
   });
   it("the byte cap is measured on the FINAL metadata, server fields and recorder mark included (Codex P3 round 11)", () => {
     const cap = recorder.indexOf("if octet_length((v_meta || jsonb_build_object('recorder', 'v1'))::text) > 2048 then");
@@ -709,10 +718,10 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(sql).toMatch(/PR #4003's migration 20261204070000 first/);
   });
   it("rollout order: the APP deploys first, then the migration; the gap stays pending for the repair (Codex P2)", () => {
-    expect(sql).toMatch(/2\. THE APP DEPLOY FIRST \(merge of this PR, deploy-vps\), THEN\s+--\s+3\. this migration, RIGHT AFTER/);
+    expect(sql).toMatch(/2\. THE APP DEPLOY FIRST \(merge of this PR, deploy-vps\), THEN\s+--\s+3\. this migration, WITHIN 2 HOURS AFTER THE APP DEPLOY IS HEALTHY/);
     expect(sql).toMatch(/PGRST202 \/ 42883/);
-    expect(sql).toMatch(/this migration, RIGHT AFTER the deploy is healthy \(minutes, not\s+--\s+days\)/);
-    expect(sql).toMatch(/RESIDUAL \(inherent, stated\)/);
+    expect(sql).toMatch(/this migration, WITHIN 2 HOURS AFTER THE APP DEPLOY IS HEALTHY\s+--\s+\(minutes is the plan\)/);
+    expect(sql).toMatch(/RESIDUALS \(inherent, stated\)/);
     expect(read(join(WEB, "lib", "telemetry", "signup-completed.ts"))).toMatch(/ROLLOUT \(Codex P2\)\. The app deploys FIRST/);
   });
   it("synthetic QA accounts: the SQL rule IS the app's isSyntheticViewer, used by the recorder and the reader (Codex P2)", () => {

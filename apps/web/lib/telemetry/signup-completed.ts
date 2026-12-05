@@ -42,9 +42,10 @@
  *     at the completion (`profiles.onboarded_at`), rebuilds the metadata
  *     from the app's allowlist, decides the environment one-way, and writes
  *     ONE row per account: a canonical row in any environment answers
- *     "exists" to a call from every other (Codex P2 round 12; the unique
- *     index per (account, environment) is the backstop); an old browser row
- *     never blocks it;
+ *     "exists" to a call from every other (the unique index on the account
+ *     is the backstop, under any isolation level); the row takes the
+ *     environment of the request that writes it, and a later-visit repair
+ *     writes only from production; an old browser row never blocks it;
  *   - every reader counts ONE completion per account
  *     (lib/telemetry/signup-completed-canonical.ts).
  * So the retry below and the later-visit repair are safe: a second attempt
