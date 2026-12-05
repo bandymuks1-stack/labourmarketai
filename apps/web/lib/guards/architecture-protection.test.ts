@@ -404,7 +404,9 @@ describe("(d) the protection protects itself", () => {
     expect(gate).toMatch(/branches: \[main\]/);
     expect(gate).toContain("needs: [pending-head-status, architecture-protection]");
     expect(gate).toContain("needs.architecture-protection.result == 'success'");
-    expect(writer).not.toMatch(/^[ \t]*(?:- )?uses:|secrets\.|git (fetch|checkout)/m);
+    expect(writer).not.toMatch(/^[ \t]*(?:- )?uses:/m);
+    expect(writer).not.toContain("secrets.");
+    expect(writer).not.toMatch(/\bgit (?:fetch|checkout)\b/);
     expect(writer).toContain("statuses: write");
     expect(writer).not.toMatch(/(contents|issues|pull-requests): write/);
     expect(writer).toContain('.head.sha == $head and .base.sha == $base');
