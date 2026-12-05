@@ -60,7 +60,7 @@ describe("capCampaignValue: the database's 120 characters AND a byte cap", () =>
     const bounded = firstTouchFromUserMetadata(record);
     expect(Object.keys(bounded)).toHaveLength(6);
     expect(bytes(JSON.stringify(bounded))).toBeLessThan(2048 - 200);
-    expect(boundCampaignRecord({ utm_campaign: huge, n: 3 })).toEqual({ utm_campaign: capCampaignValue(huge) });
+    expect(boundCampaignRecord({ utm_campaign: huge, n: 3, email: "a@b.test", __proto__x: "y" })).toEqual({ utm_campaign: capCampaignValue(huge) });
   });
 });
 
