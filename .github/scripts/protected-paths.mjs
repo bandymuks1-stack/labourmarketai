@@ -10,14 +10,17 @@
 //   principle  — the PR body needs a filled "Foundational principles (§1.14)"
 //                section: at least one ticked P-id and real answers to review
 //                questions (A) and (B).
-//   mechanism  — the same section AND the owner-gate label.
+//   mechanism  — the same section AND the owner's approval of the exact head:
+//                an unedited PR comment `owner-approve <full head sha>` by the
+//                owner login named in the list (see ownerApproval below).
 //
-// HONESTY ABOUT WHAT THIS ENFORCES. Until agents act through their own GitHub
-// identity, the label is an honour-system control: an agent session acts
-// through the owner's account and GitHub cannot tell who added the label.
-// Agents never add it (§1.14 P11). The hard enforcement is CODEOWNERS plus
-// branch protection's "Require review from Code Owners", which an agent
-// identity cannot satisfy.
+// HONESTY ABOUT WHAT THIS ENFORCES. The approval is bound to the owner's LOGIN
+// and to one SHA, so it cannot outlive a push. But while agent sessions act
+// through the owner's own GitHub account, GitHub cannot tell the owner's
+// comment from an agent's: until then this is an honour-system control, and
+// agents never post `owner-approve` (§1.14 P11). It becomes binding the day
+// agents use a separate GitHub identity. The hard enforcement meanwhile is
+// CODEOWNERS plus branch protection's "Require review from Code Owners".
 //
 // THIS FILE IS THE SINGLE IMPLEMENTATION: the gate imports it and the vitest
 // guard imports the same module. Pure functions only — no git, no env, no I/O.
@@ -33,7 +36,10 @@ export function patternToRegExp(pattern) {
   for (let i = 0; i < p.length; i++) {
     const c = p[i];
     if (c === "*" && p[i + 1] === "*") {
-      out += ".*";
+      // [\s\S], not ".": "." stops at a newline, so ".*" would let a path
+      // with a newline escape "**" (paths with control characters are also
+      // refused outright by evaluateProtectedChange).
+      out += "[\\s\\S]*";
       i++;
     } else if (c === "*") {
       out += "[^/]*";
@@ -42,7 +48,7 @@ export function patternToRegExp(pattern) {
     }
   }
   // A pattern naming a directory (trailing slash) covers everything under it.
-  if (p.endsWith("/")) out += ".*";
+  if (p.endsWith("/")) out += "[\\s\\S]*";
   return new RegExp(`^${out}$`);
 }
 
@@ -67,7 +73,6 @@ export function mergeLists(baseList, headList) {
   const primary = baseList ?? headList ?? {};
   return {
     owner: primary.owner,
-    ownerGateLabel: primary.ownerGateLabel ?? "owner-gate",
     paths: [...byPattern.values()],
   };
 }
@@ -124,74 +129,89 @@ export function parsePrinciplesSection(body) {
   return { present: true, ticked, answerA: answerOf(section, "A"), answerB: answerOf(section, "B") };
 }
 
-// ── owner-gate freshness: a new push invalidates the label ──────────────────
+// ── owner approval: bound to the exact head SHA and the owner's login ───────
 //
-// The owner gate approves a specific head. A push after the label was added
-// brings code the owner has not seen, so the label only counts when its LAST
-// `labeled` event is strictly later than the latest push of the head.
+// The owner approves ONE commit: an issue comment on the PR whose whole body is
 //
-// The push time is not a field GitHub exposes for an ordinary push, so the
-// gate takes the LATEST of three times and fails closed without the server one:
-//   - firstRunAt: the earliest workflow run GitHub created for the head SHA —
-//     server time, set when the head was pushed (REQUIRED);
-//   - head_ref_force_pushed issue events — server time of a force-push, which
-//     covers rewinding the branch to an older, earlier-run commit;
-//   - commitDate: the head commit's committer date — author-controlled, so it
-//     can only make the rule stricter (a future date), never looser.
+//     owner-approve <full 40-character head SHA>
+//
+// It counts only when ALL hold:
+//   - the comment author's login equals the list's `owner` (case-insensitive);
+//   - the SHA equals the head SHA being evaluated (any new head — a push, a
+//     fast-forward to a descendant that already ran CI, a force-push back to
+//     an older commit — has a different SHA and needs a new approval);
+//   - the comment was never edited (`updated_at === created_at`), so an old
+//     approval cannot be re-pointed at a new SHA.
+// No label, push time or event order is consulted: the SHA is the binding.
 
-const toTime = (t) => (t == null || t === "" ? NaN : Date.parse(String(t)));
+export const OWNER_APPROVE_COMMAND = "owner-approve";
+const SHA_RE = /^[0-9a-f]{40}$/;
+const APPROVE_RE = /^owner-approve[ \t]+([0-9a-fA-F]{40})$/;
 
-/** The latest push time of the head (ISO), or `null` when unknown (fail closed). */
-export function headPushedAt({ commitDate, firstRunAt, events }) {
-  const server = toTime(firstRunAt);
-  if (!Number.isFinite(server)) return null;
-  const forcePushes = (events ?? [])
-    .filter((e) => e?.event === "head_ref_force_pushed")
-    .map((e) => toTime(e.created_at));
-  const times = [server, toTime(commitDate), ...forcePushes].filter(Number.isFinite);
-  return new Date(Math.max(...times)).toISOString();
+/** `@login` / `login` → lower-case login, or "" when unusable. */
+export function ownerLogin(owner) {
+  const s = String(owner ?? "").trim().replace(/^@/, "").toLowerCase();
+  return /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(s) ? s : "";
 }
 
 /**
- * Is the owner-gate label fresh, i.e. added after the latest push?
- * `events` are the PR's issue events (`labeled` / `unlabeled` with
- * `label.name` and `created_at`), as GitHub returns them.
+ * Is the head approved by the owner?
+ * `comments` are the PR's issue comments as GitHub returns them
+ * (`user.login`, `body`, `created_at`, `updated_at`).
  */
-export function ownerGateFreshness({ label, events, headPushedAt: pushedAt }) {
-  if (!pushedAt || !Number.isFinite(toTime(pushedAt))) {
-    return { fresh: false, labeledAt: null, reason: "the time of the latest push is unknown — fail closed" };
+export function ownerApproval({ owner, headSha, comments }) {
+  const login = ownerLogin(owner);
+  const sha = String(headSha ?? "").trim().toLowerCase();
+  if (!login) return { approved: false, commentId: null, reason: "the protected list names no usable owner login — fail closed" };
+  if (!SHA_RE.test(sha)) return { approved: false, commentId: null, reason: "the evaluated head SHA is unknown — fail closed" };
+  let otherSha = null;
+  let edited = false;
+  for (const c of comments ?? []) {
+    if (ownerLogin(c?.user?.login) !== login) continue;
+    const m = APPROVE_RE.exec(String(c?.body ?? "").trim());
+    if (!m) continue;
+    const named = m[1].toLowerCase();
+    if (named !== sha) {
+      otherSha = named;
+      continue;
+    }
+    if (!c?.created_at || c?.updated_at !== c?.created_at) {
+      edited = true;
+      continue;
+    }
+    return { approved: true, commentId: c?.id ?? null, reason: null };
   }
-  const own = (events ?? [])
-    .map((e, i) => ({ e, i, t: toTime(e?.created_at) }))
-    .filter(({ e, t }) => (e?.event === "labeled" || e?.event === "unlabeled") && e?.label?.name === label && Number.isFinite(t))
-    .sort((a, b) => a.t - b.t || a.i - b.i);
-  const last = own.at(-1);
-  if (!last || last.e.event !== "labeled") {
-    return { fresh: false, labeledAt: null, reason: `no current "${label}" label event` };
-  }
-  if (last.t <= toTime(pushedAt)) {
-    return {
-      fresh: false,
-      labeledAt: last.e.created_at,
-      reason: `"${label}" was added at ${last.e.created_at}, not after the latest push (${pushedAt}); a new push needs the owner gate again`,
-    };
-  }
-  return { fresh: true, labeledAt: last.e.created_at, reason: null };
+  const why = edited
+    ? `an "${OWNER_APPROVE_COMMAND} ${sha}" comment by @${login} was edited after posting; an edited approval never counts — post a new one`
+    : otherSha
+      ? `@${login} approved ${otherSha}, not the current head ${sha}; every new head needs a new approval`
+      : `no "${OWNER_APPROVE_COMMAND} ${sha}" comment by @${login}`;
+  return { approved: false, commentId: null, reason: why };
 }
+
+/** A path with a control character (newline, tab, NUL, DEL …) is refused outright. */
+export const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
 
 /**
  * Decide one pull request.
  * @param {{ changedFiles: string[], baseList: object|null, headList: object|null,
- *           body: string, labels: string[],
- *           ownerGateFreshness?: { fresh: boolean, reason: string|null } }} input
- * `ownerGateFreshness` is supplied by the CI run (mandatory there); without it
- * only the label's presence is checked (unit tests, local runs).
+ *           body: string, headSha?: string|null, comments?: object[] }} input
+ * Without `headSha` + `comments` nothing is owner-approved (fail closed).
  */
-export function evaluateProtectedChange({ changedFiles, baseList, headList, body, labels, ownerGateFreshness: freshness }) {
+export function evaluateProtectedChange({ changedFiles, baseList, headList, body, headSha, comments }) {
   const list = mergeLists(baseList, headList);
-  const hits = protectedHits(changedFiles, list);
-  const mechanism = hits.filter((h) => h.tier === "mechanism");
   const problems = [];
+
+  // Fail closed on a path no pattern can be trusted to judge.
+  const unsafe = (changedFiles ?? []).filter((f) => CONTROL_CHAR_RE.test(String(f)));
+  if (unsafe.length > 0) {
+    problems.push(
+      `${unsafe.length} changed path(s) contain a control character (newline, tab, …): ${unsafe.map((f) => JSON.stringify(f)).join(", ")} — refused`,
+    );
+  }
+
+  const hits = protectedHits(changedFiles ?? [], list);
+  const mechanism = hits.filter((h) => h.tier === "mechanism");
 
   if (hits.length > 0) {
     const s = parsePrinciplesSection(body);
@@ -207,23 +227,19 @@ export function evaluateProtectedChange({ changedFiles, baseList, headList, body
         problems.push("review question (B) did we make impossible something the architecture allowed? is not answered");
     }
   }
-  const labelPresent = (labels ?? []).includes(list.ownerGateLabel);
-  const ownerGateStale = labelPresent && freshness != null && !freshness.fresh;
-  const ownerGatePresent = labelPresent && !ownerGateStale;
-  if (mechanism.length > 0 && !ownerGatePresent) {
+  const approval = ownerApproval({ owner: list.owner, headSha, comments });
+  if (mechanism.length > 0 && !approval.approved) {
     problems.push(
-      ownerGateStale
-        ? `a protection mechanism changed (${mechanism.map((h) => h.file).join(", ")}); the "${list.ownerGateLabel}" label does not cover the latest push: ${freshness.reason}`
-        : `a protection mechanism changed (${mechanism.map((h) => h.file).join(", ")}); only the owner may add the "${list.ownerGateLabel}" label`,
+      `a protection mechanism changed (${mechanism.map((h) => h.file).join(", ")}); it needs the owner's comment "${OWNER_APPROVE_COMMAND} <head sha>": ${approval.reason}`,
     );
   }
   return {
     hits,
+    unsafePaths: unsafe,
     requiresSection: hits.length > 0,
-    requiresOwnerGate: mechanism.length > 0,
-    ownerGatePresent,
-    ownerGateStale,
-    ownerGateLabel: list.ownerGateLabel,
+    requiresOwnerApproval: mechanism.length > 0,
+    ownerApproved: approval.approved,
+    ownerApprovalReason: approval.reason,
     problems,
     pass: problems.length === 0,
   };

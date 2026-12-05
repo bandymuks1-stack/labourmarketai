@@ -26,12 +26,12 @@
 //   node .github/scripts/product-gate.mjs --protected-paths
 //        # owner order 2026-12-05 (§1.14 P11): protected paths need the
 //        # "Foundational principles" PR section; protection mechanisms also
-//        # need the owner-gate label, added after the latest push. Env: BASE_SHA,
-//        # HEAD_REF (default HEAD), PR_NUMBER; in CI PR_JSON_FILE + PR_EVENTS_FILE
-//        # (the PR and its issue events read at run time), EVENT_HEAD_SHA,
-//        # HEAD_COMMIT_DATE, HEAD_FIRST_RUN_AT; locally PR_BODY + PR_LABELS (JSON
-//        # array of names). Run by .github/workflows/architecture-protection.yml
-//        # from the BASE branch.
+//        # need the owner's unedited comment `owner-approve <head sha>`. Env:
+//        # BASE_SHA, HEAD_REF (default HEAD), PR_NUMBER; in CI PR_JSON_FILE +
+//        # PR_COMMENTS_FILE (the PR and its issue comments read at run time) and
+//        # EVENT_HEAD_SHA; locally PR_BODY + PR_COMMENTS (JSON array of comments).
+//        # Run by .github/workflows/architecture-protection.yml from the BASE
+//        # branch.
 //
 // Env: BASE_SHA (or BASE_REF) = base to diff against (default origin/main).
 // No network, no env secrets, no writes outside PRODUCT_ARCHITECTURE_DIFF.md.
@@ -50,9 +50,8 @@ import { pathToFileURL } from "node:url";
 import {
   PROTECTED_LIST_FILE,
   evaluateProtectedChange,
-  headPushedAt,
   matchesPattern,
-  ownerGateFreshness,
+  ownerApproval,
   parsePrinciplesSection,
 } from "./protected-paths.mjs";
 
@@ -810,6 +809,14 @@ function selfTest() {
     ["protected_glob_segment_negative", !matchesPattern("apps/web/lib/journal/x/professional-experience.ts", "apps/web/lib/journal/professional-experience*")],
     ["protected_glob_deep", matchesPattern(".github/workflows/deploy-vps.yml", ".github/**")],
     ["protected_exact_negative", !matchesPattern("docs/CLAUDE.md", "CLAUDE.md")],
+    // "**" crosses a newline; a control character in a path is refused outright.
+    ["protected_glob_newline", matchesPattern(".github/a\nb.yml", ".github/**")],
+    ["protected_control_char_refused", !evaluateProtectedChange({
+      changedFiles: ["notes/a\nb.md"],
+      baseList: { owner: "@o", paths: [{ pattern: ".github/**", tier: "mechanism" }] },
+      headList: null,
+      body: "",
+    }).pass],
     ["principles_section_missing", !parsePrinciplesSection("## What and why\nx").present],
     ["principles_section_filled", (() => {
       const s = parsePrinciplesSection(
@@ -824,30 +831,36 @@ function selfTest() {
     ).answerA === ""],
     ["mechanism_needs_owner_gate", !evaluateProtectedChange({
       changedFiles: [".github/scripts/product-gate.mjs"],
-      baseList: { ownerGateLabel: "owner-gate", paths: [{ pattern: ".github/**", tier: "mechanism" }] },
-      headList: { ownerGateLabel: "owner-gate", paths: [] },
+      baseList: { owner: "@o", paths: [{ pattern: ".github/**", tier: "mechanism" }] },
+      headList: { owner: "@o", paths: [] },
       body:
         "## Foundational principles\n- [x] P11\n- (A) Did we break something that worked? No, verified.\n" +
         "- (B) Did we make impossible something the architecture allowed? No, verified.\n",
-      labels: [],
+      headSha: "a".repeat(40),
+      comments: [],
     }).pass],
     // Only base-branch waivers count (§1.14 P11).
     ["waiver_added_in_pr_ignored", waiversOnBase([{ id: "w", files: ["x"] }], []).length === 0],
     ["waiver_edited_in_pr_ignored", waiversOnBase([{ id: "w", files: ["y"] }], [{ id: "w", files: ["x"] }]).length === 0],
     ["waiver_unchanged_on_base_kept", waiversOnBase([{ id: "w", files: ["x"] }], [{ files: ["x"], id: "w" }]).length === 1],
     ["waiver_unreadable_base_fails_closed", waiversOnBase([{ id: "w" }], null).length === 0],
-    // A new push invalidates the owner gate.
-    ["owner_gate_stale_after_push", !ownerGateFreshness({
-      label: "owner-gate",
-      events: [{ event: "labeled", label: { name: "owner-gate" }, created_at: "2026-12-05T10:00:00Z" }],
-      headPushedAt: headPushedAt({ firstRunAt: "2026-12-05T11:00:00Z", commitDate: "2026-12-05T09:00:00Z", events: [] }),
-    }).fresh],
-    ["owner_gate_fresh_after_push", ownerGateFreshness({
-      label: "owner-gate",
-      events: [{ event: "labeled", label: { name: "owner-gate" }, created_at: "2026-12-05T12:00:00Z" }],
-      headPushedAt: headPushedAt({ firstRunAt: "2026-12-05T11:00:00Z", events: [] }),
-    }).fresh],
-    ["owner_gate_no_push_time_fails_closed", headPushedAt({ commitDate: "2026-12-05T09:00:00Z", events: [] }) === null],
+    // The owner approves ONE head SHA, by login, with an unedited comment.
+    ["owner_approve_exact_sha", ownerApproval({
+      owner: "@o", headSha: "a".repeat(40),
+      comments: [{ user: { login: "O" }, body: `owner-approve ${"a".repeat(40)}`, created_at: "t", updated_at: "t" }],
+    }).approved],
+    ["owner_approve_other_sha_refused", !ownerApproval({
+      owner: "@o", headSha: "b".repeat(40),
+      comments: [{ user: { login: "o" }, body: `owner-approve ${"a".repeat(40)}`, created_at: "t", updated_at: "t" }],
+    }).approved],
+    ["owner_approve_other_login_refused", !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40),
+      comments: [{ user: { login: "x" }, body: `owner-approve ${"a".repeat(40)}`, created_at: "t", updated_at: "t" }],
+    }).approved],
+    ["owner_approve_edited_refused", !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40),
+      comments: [{ user: { login: "o" }, body: `owner-approve ${"a".repeat(40)}`, created_at: "t", updated_at: "u" }],
+    }).approved],
   ];
   const failed = cases.filter(([, ok]) => !ok).map(([n]) => n);
   if (failed.length > 0) {
@@ -889,8 +902,9 @@ function protectedPathsGate() {
   const head = process.env.HEAD_REF || "HEAD";
 
   // In CI the workflow re-reads the PR from the API at run time (PR_JSON_FILE):
-  // the CURRENT body and labels, never the event's copy, plus the label history
-  // and the push time of the head, so a new push invalidates the owner gate.
+  // the CURRENT body, never the event's copy, plus the PR's issue comments,
+  // where the owner's `owner-approve <head sha>` lives. The approval binds to
+  // the exact head SHA, so any new head needs a new approval.
   // In Actions that data is mandatory — fail closed without it.
   const prJsonFile = process.env.PR_JSON_FILE || "";
   if (!prJsonFile && process.env.GITHUB_ACTIONS === "true") {
@@ -898,14 +912,12 @@ function protectedPathsGate() {
     process.exit(1);
   }
   let body = process.env.PR_BODY || "";
-  let labels = [];
-  let freshness;
+  let comments = [];
   if (prJsonFile) {
     let pr;
-    let events;
     try {
       pr = JSON.parse(readFileSync(prJsonFile, "utf8"));
-      events = JSON.parse(readFileSync(process.env.PR_EVENTS_FILE || "", "utf8"));
+      comments = JSON.parse(readFileSync(process.env.PR_COMMENTS_FILE || "", "utf8"));
     } catch (e) {
       console.error(`::error::protected-paths could not read the PR at run time: ${e.message} — fail closed.`);
       process.exit(1);
@@ -918,25 +930,26 @@ function protectedPathsGate() {
       process.exit(1);
     }
     body = String(pr?.body ?? "");
-    labels = (pr?.labels ?? []).map((l) => String(l?.name ?? ""));
-    const pushedAt = headPushedAt({
-      commitDate: process.env.HEAD_COMMIT_DATE || null,
-      firstRunAt: process.env.HEAD_FIRST_RUN_AT || null,
-      events: Array.isArray(events) ? events : [],
-    });
-    const list = readListAt(base) ?? readListAt(head) ?? {};
-    freshness = ownerGateFreshness({
-      label: list.ownerGateLabel ?? "owner-gate",
-      events: Array.isArray(events) ? events : [],
-      headPushedAt: pushedAt,
-    });
   } else {
     try {
-      const parsed = JSON.parse(process.env.PR_LABELS || "[]");
-      labels = Array.isArray(parsed) ? parsed.map(String) : [];
+      const parsed = JSON.parse(process.env.PR_COMMENTS || "[]");
+      comments = Array.isArray(parsed) ? parsed : [];
     } catch {
-      labels = [];
+      comments = [];
     }
+  }
+  if (!Array.isArray(comments)) comments = [];
+
+  // The approval binds to the exact commit judged: the resolved head SHA.
+  let headSha = "";
+  try {
+    headSha = execFileSync("git", ["rev-parse", "--verify", `${head}^{commit}`], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    headSha = "";
   }
 
   let changedFiles;
@@ -960,21 +973,21 @@ function protectedPathsGate() {
     baseList,
     headList,
     body,
-    labels,
-    ownerGateFreshness: freshness,
+    headSha,
+    comments,
   });
   console.log(`protected-paths: PR #${pr}, ${changedFiles.length} changed file(s), ${v.hits.length} protected.`);
   for (const h of v.hits) console.log(`  • ${h.tier.padEnd(9)} ${h.file}  (${h.pattern})`);
-  if (v.requiresOwnerGate) {
-    const state = v.ownerGatePresent ? "present" : v.ownerGateStale ? "STALE (added before the latest push)" : "MISSING";
-    console.log(`protected-paths: protection mechanism changed — owner gate label "${v.ownerGateLabel}" ${state}.`);
+  if (v.requiresOwnerApproval) {
+    const state = v.ownerApproved ? "APPROVED" : `MISSING (${v.ownerApprovalReason})`;
+    console.log(`protected-paths: protection mechanism changed — owner approval of ${headSha || "the head"}: ${state}.`);
   }
   if (v.pass) {
     console.log("protected-paths: PASS");
     process.exit(0);
   }
   for (const p of v.problems) console.log(`::error::${p}`);
-  console.log("protected-paths: BLOCKED — fill the Foundational principles (§1.14) section; a protection-mechanism change also waits for the owner.");
+  console.log("protected-paths: BLOCKED — fill the Foundational principles (§1.14) section; a protection-mechanism change also waits for the owner's comment `owner-approve <head sha>`.");
   process.exit(1);
 }
 

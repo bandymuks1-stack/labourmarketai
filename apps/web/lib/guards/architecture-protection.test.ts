@@ -17,8 +17,10 @@
  *       owner gate, and the workflow judges a PR with the BASE branch's gate;
  *   (e) only waivers already on the BASE branch count — one added or edited
  *       in the PR waives nothing, not even through the unrelated-PR branch;
- *   (f) the gate lists exact paths: a non-ASCII path under .github/ is caught;
- *   (g) a new push invalidates the owner gate (label must postdate the push).
+ *   (f) the gate lists exact paths: a non-ASCII path under .github/ is caught,
+ *       `**` crosses a newline and a path with a control character is refused;
+ *   (g) the owner approves one exact head SHA by login (unedited comment
+ *       `owner-approve <sha>`); any new head needs a new approval.
  *
  * This guard is itself a protected mechanism. STRENGTHENED, never disabled.
  */
@@ -32,12 +34,12 @@ import { fileURLToPath } from "node:url";
 import {
   PRINCIPLE_IDS,
   PROTECTED_LIST_FILE,
+  OWNER_APPROVE_COMMAND,
   evaluateProtectedChange,
-  headPushedAt,
   matchesPattern,
-  ownerGateFreshness,
+  ownerApproval,
   parsePrinciplesSection,
-  type PrIssueEvent,
+  type PrIssueComment,
   type ProtectedList,
 } from "../../../../.github/scripts/protected-paths.mjs";
 import { WAIVER_FILE, evaluateFindings, waiversOnBase } from "../../../../.github/scripts/owner-waivers.mjs";
@@ -46,10 +48,7 @@ const here = resolve(fileURLToPath(import.meta.url), "..");
 const repoRoot = resolve(here, "..", "..", "..", "..");
 const read = (p: string) => readFileSync(join(repoRoot, p), "utf8");
 
-const LIST = JSON.parse(read(PROTECTED_LIST_FILE)) as ProtectedList & {
-  owner: string;
-  ownerGateLabel: string;
-};
+const LIST = JSON.parse(read(PROTECTED_LIST_FILE)) as ProtectedList & { owner: string };
 
 const FILLED_BODY = [
   "## What and why",
@@ -99,9 +98,9 @@ const staticDir = (pattern: string) => {
 // ── (a) CODEOWNERS ↔ the one list ─────────────────────────────────────────
 
 describe("(a) CODEOWNERS covers exactly the protected list", () => {
-  it("the list names the owner and the owner-gate label", () => {
+  it("the list names the owner login (the only one whose approval counts)", () => {
     expect(LIST.owner).toMatch(/^@[A-Za-z0-9-]+$/);
-    expect(LIST.ownerGateLabel).toBe("owner-gate");
+    expect(LIST).not.toHaveProperty("ownerGateLabel");
     expect(LIST.paths.length).toBeGreaterThan(0);
     for (const e of LIST.paths) expect(["principle", "mechanism"]).toContain(e.tier);
   });
@@ -169,8 +168,8 @@ describe("(a) CODEOWNERS covers exactly the protected list", () => {
 // ── (b) the gate requires the §1.14 section ───────────────────────────────
 
 describe("(b) a protected-path change requires the Foundational principles section", () => {
-  const run = (changedFiles: string[], body: string, labels: string[] = []) =>
-    evaluateProtectedChange({ changedFiles, baseList: LIST, headList: LIST, body, labels });
+  const run = (changedFiles: string[], body: string) =>
+    evaluateProtectedChange({ changedFiles, baseList: LIST, headList: LIST, body });
 
   it("an unprotected change needs nothing", () => {
     const v = run(["apps/web/components/app/x.tsx"], "");
@@ -181,7 +180,7 @@ describe("(b) a protected-path change requires the Foundational principles secti
   it("a principle-tier change without the section is blocked", () => {
     const v = run(["apps/web/lib/journal/professional-experience.ts"], "## What and why\nfix");
     expect(v.requiresSection).toBe(true);
-    expect(v.requiresOwnerGate).toBe(false);
+    expect(v.requiresOwnerApproval).toBe(false);
     expect(v.pass).toBe(false);
     expect(v.problems.join()).toMatch(/Foundational principles/);
   });
@@ -256,15 +255,14 @@ describe("(c) a waiver cannot be added or edited in the PR it waives", () => {
     expect(evaluateFindings([finding], ctx(null), [waiver]).pass).toBe(false);
   });
 
-  it("the waiver file is a protected mechanism needing the owner gate", () => {
+  it("the waiver file is a protected mechanism needing the owner's approval", () => {
     const v = evaluateProtectedChange({
       changedFiles: [WAIVER_FILE],
       baseList: LIST,
       headList: LIST,
       body: FILLED_BODY,
-      labels: [],
     });
-    expect(v.requiresOwnerGate).toBe(true);
+    expect(v.requiresOwnerApproval).toBe(true);
     expect(v.pass).toBe(false);
   });
 });
@@ -308,24 +306,27 @@ describe("(d) the protection protects itself", () => {
     }
   });
 
-  it("weakening the gate without the owner gate is blocked, even with the section", () => {
+  it("weakening the gate without the owner's approval is blocked, even with the section", () => {
     const v = evaluateProtectedChange({
       changedFiles: [".github/scripts/product-gate.mjs"],
       baseList: LIST,
       headList: LIST,
       body: FILLED_BODY,
-      labels: ["needs-human-gate"],
+      headSha: "a".repeat(40),
+      comments: [],
     });
     expect(v.pass).toBe(false);
-    expect(v.problems.join()).toMatch(/owner-gate/);
+    expect(v.problems.join()).toMatch(/owner-approve/);
   });
 
-  it("with the owner gate AND the section it passes; the label alone does not", () => {
+  it("with the owner's approval AND the section it passes; the approval alone does not", () => {
     const changed = [".github/workflows/quality.yml"];
-    const both = evaluateProtectedChange({ changedFiles: changed, baseList: LIST, headList: LIST, body: FILLED_BODY, labels: ["owner-gate"] });
+    const sha = "a".repeat(40);
+    const comments = [{ user: { login: LIST.owner.slice(1) }, body: `owner-approve ${sha}`, created_at: "t", updated_at: "t" }];
+    const both = evaluateProtectedChange({ changedFiles: changed, baseList: LIST, headList: LIST, body: FILLED_BODY, headSha: sha, comments });
     expect(both.pass).toBe(true);
-    const labelOnly = evaluateProtectedChange({ changedFiles: changed, baseList: LIST, headList: LIST, body: "", labels: ["owner-gate"] });
-    expect(labelOnly.pass).toBe(false);
+    const approvalOnly = evaluateProtectedChange({ changedFiles: changed, baseList: LIST, headList: LIST, body: "", headSha: sha, comments });
+    expect(approvalOnly.pass).toBe(false);
   });
 
   it("removing a path from the list in the same PR does not unprotect it (base list binds)", () => {
@@ -338,10 +339,9 @@ describe("(d) the protection protects itself", () => {
       baseList: LIST,
       headList: weakened,
       body: "",
-      labels: [],
     });
     expect(v.hits.map((h) => h.file)).toEqual([PROTECTED_LIST_FILE, "supabase/migrations/20990101000000_x.sql"]);
-    expect(v.requiresOwnerGate).toBe(true);
+    expect(v.requiresOwnerApproval).toBe(true);
     expect(v.pass).toBe(false);
   });
 
@@ -355,15 +355,14 @@ describe("(d) the protection protects itself", () => {
       baseList: LIST,
       headList: downgraded,
       body: FILLED_BODY,
-      labels: [],
     });
-    expect(v.requiresOwnerGate).toBe(true);
+    expect(v.requiresOwnerApproval).toBe(true);
   });
 
-  it("the gate is run from the BASE branch on every body/label change, and never executes PR code", () => {
+  it("the gate is run from the BASE branch on every push and body change, and never executes PR code", () => {
     const wf = read(".github/workflows/architecture-protection.yml");
     expect(wf).toMatch(/pull_request_target:/);
-    for (const t of ["opened", "synchronize", "edited", "labeled", "unlabeled"]) expect(wf).toContain(t);
+    for (const t of ["opened", "synchronize", "reopened", "edited"]) expect(wf).toContain(t);
     expect(wf).toContain("ref: ${{ github.event.pull_request.base.sha }}");
     expect(wf).toContain("persist-credentials: false");
     expect(wf).toContain("node .github/scripts/product-gate.mjs --protected-paths");
@@ -376,7 +375,7 @@ describe("(d) the protection protects itself", () => {
     for (const line of perms.trim().split("\n")) expect(line.trim(), line).toMatch(/^[a-z-]+:\s*read$/);
   });
 
-  it("the run judges the event's exact head SHA and re-reads body + labels at run time", () => {
+  it("the run judges the event's exact head SHA and re-reads body + comments at run time", () => {
     const wf = read(".github/workflows/architecture-protection.yml");
     expect(wf).toContain("HEAD_REF: ${{ github.event.pull_request.head.sha }}");
     expect(wf).toContain("EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}");
@@ -384,12 +383,16 @@ describe("(d) the protection protects itself", () => {
     expect(wf).not.toContain("github.event.pull_request.body");
     expect(wf).not.toContain("github.event.pull_request.labels");
     expect(wf).toMatch(/gh api "repos\/\$\{REPO\}\/pulls\/\$\{PR_NUMBER\}"/);
-    expect(wf).toMatch(/issues\/\$\{PR_NUMBER\}\/events/);
-    expect(wf).toContain("HEAD_FIRST_RUN_AT=");
+    expect(wf).toMatch(/issues\/\$\{PR_NUMBER\}\/comments/);
     expect(wf).toContain("PR_JSON_FILE:");
+    expect(wf).toContain("PR_COMMENTS_FILE:");
+    // The push-time heuristics are gone: the SHA is the binding.
+    expect(wf).not.toMatch(/HEAD_FIRST_RUN_AT|HEAD_COMMIT_DATE|actions\/runs/);
+    expect(wf).toContain("owner-approve <full 40-character head sha>");
     const gate = read(".github/scripts/product-gate.mjs");
     expect(gate).toContain('process.env.GITHUB_ACTIONS === "true"');
-    expect(gate).toContain("ownerGateFreshness(");
+    expect(gate).toContain('"rev-parse", "--verify"');
+    expect(gate).toContain("headSha,\n    comments,");
   });
 
   it("the gate entry wires the protected-paths mode and its self-tests", () => {
@@ -397,7 +400,17 @@ describe("(d) the protection protects itself", () => {
     expect(gate).toContain('process.argv.includes("--protected-paths")');
     expect(gate).toContain("readListAt(base)");
     expect(gate).toContain('"--no-renames"');
-    for (const c of ["protected_glob_deep", "principles_section_filled", "mechanism_needs_owner_gate"]) {
+    for (const c of [
+      "protected_glob_deep",
+      "protected_glob_newline",
+      "protected_control_char_refused",
+      "principles_section_filled",
+      "mechanism_needs_owner_gate",
+      "owner_approve_exact_sha",
+      "owner_approve_other_sha_refused",
+      "owner_approve_other_login_refused",
+      "owner_approve_edited_refused",
+    ]) {
       expect(gate).toContain(`["${c}"`);
     }
   });
@@ -481,7 +494,7 @@ describe("(f) the gate sees a non-ASCII protected path exactly", () => {
       const res = spawnSync("node", [join(repoRoot, ".github/scripts/product-gate.mjs"), "--protected-paths"], {
         cwd: dir,
         encoding: "utf8",
-        env: { ...process.env, GITHUB_ACTIONS: "", PR_NUMBER: "1", BASE_SHA: "main", HEAD_REF: "pr", PR_BODY: FILLED_BODY, PR_LABELS: "[]" },
+        env: { ...process.env, GITHUB_ACTIONS: "", PR_NUMBER: "1", BASE_SHA: "main", HEAD_REF: "pr", PR_BODY: FILLED_BODY, PR_COMMENTS: "[]" },
       });
       expect(res.stdout).toContain(name);
       expect(res.stdout).toMatch(/1 protected/);
@@ -490,98 +503,138 @@ describe("(f) the gate sees a non-ASCII protected path exactly", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("'**' crosses a newline, and a changed path with a control character is refused outright", () => {
+    expect(matchesPattern(".github/a\nb.yml", ".github/**")).toBe(true);
+    expect(matchesPattern("docs/DECISIONS/x\ny.md", "docs/DECISIONS/**")).toBe(true);
+    for (const bad of ["notes/a\nb.md", "notes/a\tb.md", "notes/a\u0000b", "notes/a\u007fb"]) {
+      const v = evaluateProtectedChange({ changedFiles: [bad], baseList: LIST, headList: LIST, body: FILLED_BODY });
+      expect(v.unsafePaths, JSON.stringify(bad)).toEqual([bad]);
+      expect(v.pass).toBe(false);
+      expect(v.problems.join()).toMatch(/control character/);
+    }
+  });
+
+  it("the gate refuses a real commit whose path contains a newline (fail closed)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lm-protected-paths-nl-"));
+    try {
+      const g = (args: string[], input?: string) =>
+        execFileSync("git", args, { cwd: dir, encoding: "utf8", input });
+      g(["init", "-q", "-b", "main"]);
+      g(["config", "user.email", "fixture@example.invalid"]);
+      g(["config", "user.name", "fixture"]);
+      mkdirSync(join(dir, ".github"), { recursive: true });
+      writeFileSync(join(dir, PROTECTED_LIST_FILE), JSON.stringify(LIST));
+      g(["add", "-A"]);
+      g(["commit", "-q", "-m", "base"]);
+      g(["checkout", "-q", "-b", "pr"]);
+      // The file system may not allow the name; the index does (Git for
+      // Windows refuses it under core.protectNTFS, Linux CI accepts it as is).
+      const blob = g(["hash-object", "-w", "--stdin"], "x\n").trim();
+      g(["-c", "core.protectNTFS=false", "update-index", "--add", "--cacheinfo", `100644,${blob},notes/a\nb.md`]);
+      g(["commit", "-q", "-m", "head"]);
+
+      const res = spawnSync("node", [join(repoRoot, ".github/scripts/product-gate.mjs"), "--protected-paths"], {
+        cwd: dir,
+        encoding: "utf8",
+        env: { ...process.env, GITHUB_ACTIONS: "", PR_NUMBER: "1", BASE_SHA: "main", HEAD_REF: "pr", PR_BODY: "", PR_COMMENTS: "[]" },
+      });
+      expect(res.stdout).toMatch(/control character/);
+      expect(res.status).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
-// ── (g) a new push invalidates the owner gate ─────────────────────────────
+// ── (g) owner approval binds to the head SHA and the owner login ──────────
 
-describe("(g) the owner-gate label must postdate the latest push", () => {
-  const label = (event: "labeled" | "unlabeled", at: string, name = "owner-gate"): PrIssueEvent => ({
-    event,
+describe("(g) the owner approves one exact head SHA, by login, with an unedited comment", () => {
+  const SHA = "0123456789abcdef0123456789abcdef01234567";
+  const NEXT = "89abcdef0123456789abcdef0123456789abcdef";
+  const OWNER = LIST.owner.replace(/^@/, "");
+  const at = "2026-12-05T12:00:00Z";
+  const comment = (body: string, login = OWNER, updated = at): PrIssueComment => ({
+    id: 1,
+    user: { login, type: "User" },
+    body,
     created_at: at,
-    label: { name },
+    updated_at: updated,
   });
-  const mechanismChange = (freshness: { fresh: boolean; reason: string | null }) =>
+  const mechanismChange = (headSha: string, comments: PrIssueComment[], body = FILLED_BODY) =>
     evaluateProtectedChange({
       changedFiles: [".github/workflows/quality.yml"],
       baseList: LIST,
       headList: LIST,
-      body: FILLED_BODY,
-      labels: ["owner-gate"],
-      ownerGateFreshness: freshness,
+      body,
+      headSha,
+      comments,
     });
 
-  it("the push time is the latest of the first run, a force-push and the commit date", () => {
-    expect(
-      headPushedAt({
-        firstRunAt: "2026-12-05T10:00:00Z",
-        commitDate: "2026-12-05T09:00:00Z",
-        events: [{ event: "head_ref_force_pushed", created_at: "2026-12-05T11:00:00Z" }],
-      }),
-    ).toBe("2026-12-05T11:00:00.000Z");
-    // A backdated commit cannot move the push time earlier than the server time.
-    expect(headPushedAt({ firstRunAt: "2026-12-05T10:00:00Z", commitDate: "2020-01-01T00:00:00Z", events: [] })).toBe(
-      "2026-12-05T10:00:00.000Z",
-    );
+  it("the owner's unedited `owner-approve <head sha>` comment approves that head", () => {
+    expect(OWNER_APPROVE_COMMAND).toBe("owner-approve");
+    const v = mechanismChange(SHA, [comment(`owner-approve ${SHA}`)]);
+    expect(v.requiresOwnerApproval).toBe(true);
+    expect(v.ownerApproved).toBe(true);
+    expect(v.pass).toBe(true);
+    // Login comparison is case-insensitive; surrounding whitespace is ignored.
+    expect(mechanismChange(SHA, [comment(`  owner-approve ${SHA.toUpperCase()}\n`, OWNER.toUpperCase())]).pass).toBe(true);
   });
 
-  it("without a server-side push time the gate fails closed", () => {
-    expect(headPushedAt({ commitDate: "2026-12-05T09:00:00Z", firstRunAt: "", events: [] })).toBeNull();
-    const f = ownerGateFreshness({ label: "owner-gate", events: [label("labeled", "2026-12-06T00:00:00Z")], headPushedAt: null });
-    expect(f.fresh).toBe(false);
-    expect(mechanismChange(f).pass).toBe(false);
+  it("the approval does not replace the Foundational principles section", () => {
+    expect(mechanismChange(SHA, [comment(`owner-approve ${SHA}`)], "").pass).toBe(false);
   });
 
-  it("a label added after the latest push passes", () => {
-    const f = ownerGateFreshness({
-      label: "owner-gate",
-      events: [label("labeled", "2026-12-05T12:00:00Z")],
-      headPushedAt: "2026-12-05T11:00:00Z",
-    });
-    expect(f.fresh).toBe(true);
-    expect(mechanismChange(f).pass).toBe(true);
-  });
-
-  it("a push after the label invalidates it", () => {
-    const f = ownerGateFreshness({
-      label: "owner-gate",
-      events: [label("labeled", "2026-12-05T10:00:00Z")],
-      headPushedAt: "2026-12-05T11:00:00Z",
-    });
-    expect(f.fresh).toBe(false);
-    const v = mechanismChange(f);
+  it("any new head — a push or a fast-forward to an already-CI'd descendant — needs a new approval", () => {
+    const v = mechanismChange(NEXT, [comment(`owner-approve ${SHA}`)]);
+    expect(v.ownerApproved).toBe(false);
     expect(v.pass).toBe(false);
-    expect(v.ownerGateStale).toBe(true);
-    expect(v.problems.join()).toMatch(/latest push/);
+    expect(v.problems.join()).toMatch(/not the current head/);
+    expect(mechanismChange(NEXT, [comment(`owner-approve ${SHA}`), comment(`owner-approve ${NEXT}`)]).pass).toBe(true);
   });
 
-  it("the same second as the push is not after it", () => {
-    const at = "2026-12-05T11:00:00Z";
-    expect(ownerGateFreshness({ label: "owner-gate", events: [label("labeled", at)], headPushedAt: at }).fresh).toBe(false);
+  it("someone other than the owner login approves nothing", () => {
+    expect(mechanismChange(SHA, [comment(`owner-approve ${SHA}`, "someone-else")]).pass).toBe(false);
+    expect(mechanismChange(SHA, [comment(`owner-approve ${SHA}`, `${OWNER}-bot`)]).pass).toBe(false);
   });
 
-  it("re-adding the label after the push restores it; removing it last does not", () => {
-    const pushed = "2026-12-05T11:00:00Z";
-    const readded = [label("labeled", "2026-12-05T10:00:00Z"), label("unlabeled", "2026-12-05T11:30:00Z"), label("labeled", "2026-12-05T12:00:00Z")];
-    expect(ownerGateFreshness({ label: "owner-gate", events: readded, headPushedAt: pushed }).fresh).toBe(true);
-    const removed = [label("labeled", "2026-12-05T12:00:00Z"), label("unlabeled", "2026-12-05T12:30:00Z")];
-    expect(ownerGateFreshness({ label: "owner-gate", events: removed, headPushedAt: pushed }).fresh).toBe(false);
+  it("an edited comment never counts, even when it now names the head", () => {
+    const v = mechanismChange(SHA, [comment(`owner-approve ${SHA}`, OWNER, "2026-12-05T12:05:00Z")]);
+    expect(v.pass).toBe(false);
+    expect(v.problems.join()).toMatch(/edited/);
   });
 
-  it("another label's events never count", () => {
-    const f = ownerGateFreshness({
-      label: "owner-gate",
-      events: [label("labeled", "2026-12-05T12:00:00Z", "needs-human-gate")],
-      headPushedAt: "2026-12-05T11:00:00Z",
+  it("a short SHA, extra text or a quoted command is not an approval", () => {
+    for (const body of [
+      `owner-approve ${SHA.slice(0, 12)}`,
+      `owner-approve ${SHA} and the next one`,
+      `> owner-approve ${SHA}`,
+      `LGTM owner-approve ${SHA}`,
+    ]) {
+      expect(mechanismChange(SHA, [comment(body)]).pass, body).toBe(false);
+    }
+  });
+
+  it("a label approves nothing any more; no comments or no head SHA fails closed", () => {
+    expect(mechanismChange(SHA, []).pass).toBe(false);
+    expect(mechanismChange("", [comment(`owner-approve ${SHA}`)]).pass).toBe(false);
+    expect(ownerApproval({ owner: "", headSha: SHA, comments: [comment(`owner-approve ${SHA}`)] }).approved).toBe(false);
+    expect(
+      evaluateProtectedChange({ changedFiles: [".github/workflows/quality.yml"], baseList: LIST, headList: LIST, body: FILLED_BODY }).pass,
+    ).toBe(false);
+  });
+
+  it("the owner login comes from the BASE list: a PR cannot name itself the owner", () => {
+    const hijacked: ProtectedList = { ...LIST, owner: "@agent-account" };
+    const v = evaluateProtectedChange({
+      changedFiles: [PROTECTED_LIST_FILE],
+      baseList: LIST,
+      headList: hijacked,
+      body: FILLED_BODY,
+      headSha: SHA,
+      comments: [comment(`owner-approve ${SHA}`, "agent-account")],
     });
-    expect(f.fresh).toBe(false);
-  });
-
-  it("a force-push back to an older commit after the label invalidates it", () => {
-    const events: PrIssueEvent[] = [
-      label("labeled", "2026-12-05T12:00:00Z"),
-      { event: "head_ref_force_pushed", created_at: "2026-12-05T13:00:00Z" },
-    ];
-    const pushed = headPushedAt({ firstRunAt: "2026-12-05T09:00:00Z", commitDate: "2026-12-05T08:00:00Z", events });
-    expect(ownerGateFreshness({ label: "owner-gate", events, headPushedAt: pushed }).fresh).toBe(false);
+    expect(v.pass).toBe(false);
   });
 });
+

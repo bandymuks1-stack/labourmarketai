@@ -10,7 +10,6 @@ export interface ProtectedEntry {
 
 export interface ProtectedList {
   owner?: string;
-  ownerGateLabel?: string;
   paths: readonly ProtectedEntry[];
 }
 
@@ -29,13 +28,13 @@ export interface PrinciplesSection {
 
 export interface ProtectedVerdict {
   hits: ProtectedHit[];
+  /** Changed paths with a control character — refused outright (fail closed). */
+  unsafePaths: string[];
   requiresSection: boolean;
-  requiresOwnerGate: boolean;
-  /** Present AND (when freshness was checked) added after the latest push. */
-  ownerGatePresent: boolean;
-  /** The label is on the PR but predates the latest push. */
-  ownerGateStale: boolean;
-  ownerGateLabel: string;
+  requiresOwnerApproval: boolean;
+  /** An unedited `owner-approve <head sha>` comment by the owner login exists. */
+  ownerApproved: boolean;
+  ownerApprovalReason: string | null;
   problems: string[];
   pass: boolean;
 }
@@ -48,34 +47,34 @@ export declare function matchesPattern(file: string, pattern: string): boolean;
 export declare function mergeLists(
   baseList: ProtectedList | null,
   headList: ProtectedList | null,
-): Required<Pick<ProtectedList, "ownerGateLabel">> & ProtectedList;
+): ProtectedList;
 export declare function protectedHits(changedFiles: readonly string[], list: ProtectedList): ProtectedHit[];
 export declare function parsePrinciplesSection(body: string | null | undefined): PrinciplesSection;
-export interface PrIssueEvent {
-  event: string;
-  created_at: string;
-  label?: { name: string } | null;
+export interface PrIssueComment {
+  id?: number | string;
+  user?: { login?: string | null; type?: string | null } | null;
+  body?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
-export interface OwnerGateFreshness {
-  fresh: boolean;
-  labeledAt: string | null;
+export interface OwnerApproval {
+  approved: boolean;
+  commentId: number | string | null;
   reason: string | null;
 }
-export declare function headPushedAt(input: {
-  commitDate?: string | null;
-  firstRunAt?: string | null;
-  events?: readonly PrIssueEvent[];
-}): string | null;
-export declare function ownerGateFreshness(input: {
-  label: string;
-  events: readonly PrIssueEvent[];
-  headPushedAt: string | null;
-}): OwnerGateFreshness;
+export declare const OWNER_APPROVE_COMMAND: string;
+export declare const CONTROL_CHAR_RE: RegExp;
+export declare function ownerLogin(owner: string | null | undefined): string;
+export declare function ownerApproval(input: {
+  owner: string | null | undefined;
+  headSha: string | null | undefined;
+  comments: readonly PrIssueComment[] | null | undefined;
+}): OwnerApproval;
 export declare function evaluateProtectedChange(input: {
   changedFiles: readonly string[];
   baseList: ProtectedList | null;
   headList: ProtectedList | null;
   body: string;
-  labels: readonly string[];
-  ownerGateFreshness?: Pick<OwnerGateFreshness, "fresh" | "reason">;
+  headSha?: string | null;
+  comments?: readonly PrIssueComment[] | null;
 }): ProtectedVerdict;
