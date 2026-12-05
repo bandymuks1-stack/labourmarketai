@@ -35,6 +35,21 @@ async function settle(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
 }
 
+/** Playwright's Chromium has no back/forward cache, so a history step reloads
+ *  the page. `toHaveURL` also waits for `load`, which a full home reload may not
+ *  reach in 5 s. The contract is where the browser lands; focus checks follow. */
+async function expectReturnedTo(page: Page, where: (url: URL) => boolean): Promise<void> {
+  await page.waitForURL(where, { waitUntil: "commit", timeout: 15_000 });
+}
+
+/** After `goBack({ waitUntil: "commit" })` the server HTML shows before React
+ *  hydrates it. A history-aware Back is a plain link to its fallback until
+ *  then, so the walk taps it only once React owns it, as a person would. */
+async function expectHydrated(page: Page, testId: string): Promise<void> {
+  const target = page.getByTestId(testId);
+  await expect.poll(() => target.evaluate(el => Object.keys(el).some(key => key.startsWith("__reactProps")))).toBe(true);
+}
+
 /** The page fits the phone: no element pushes the document wider than the viewport. */
 async function expectNoSidewaysScroll(page: Page, where: string): Promise<void> {
   const { scroll, inner } = await page.evaluate(() => ({
@@ -450,8 +465,9 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
             await expect(numbers).toBeInViewport({ ratio: 1 });
             await expect(profile).toBeFocused();
           }
+          await expectHydrated(page, "goal-panel-close");
           await page.getByTestId("goal-panel-close").click();
-          await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" && !url.search);
+          await expectReturnedTo(page, url => url.pathname === "/lt/dashboard" && !url.search);
           await expect(entry).toBeFocused();
           if (slot === "worker" && categoryViewport.width === 375) {
             await entry.click();
@@ -459,7 +475,7 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
             await groups.last().click();
             await expect(groups.last()).toHaveAttribute("aria-current", "page");
             await page.keyboard.press("Escape");
-            await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" && !url.search);
+            await expectReturnedTo(page, url => url.pathname === "/lt/dashboard" && !url.search);
             await expect(entry).toBeFocused();
           }
         }
@@ -488,8 +504,9 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
         await expect(page).toHaveURL(url => url.pathname === href);
         await page.goBack({ waitUntil: "commit" });
         await expect(choice).toBeInViewport({ ratio: 1 });
+        await expectHydrated(page, "goal-panel-close");
         await page.getByTestId("goal-panel-close").click();
-        await expect(page).toHaveURL(url => url.searchParams.get("category") === "menu");
+        await expectReturnedTo(page, url => url.searchParams.get("category") === "menu");
         await expect(group).toBeFocused();
 
         if (slot === "owner") {
