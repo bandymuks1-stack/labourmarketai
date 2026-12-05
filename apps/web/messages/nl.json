@@ -1737,7 +1737,8 @@
       "today": "Laatste registratie — vandaag",
       "yesterday": "Laatste registratie — gisteren",
       "onDate": "Laatste registratie — {date}",
-      "none": "Nog geen registraties"
+      "none": "Nog geen registraties",
+      "unread": "Laatste invoer — kon nu niet worden gelezen"
     },
     "activity": {
       "label": "Activiteit vandaag",
@@ -4289,6 +4290,15 @@
     "errors": {
       "userAlreadyRegistered": "Dit e-mailadres is al geregistreerd. Log in plaats daarvan in.",
       "passwordTooShort": "Wachtwoord te kort (minimaal {min} tekens).",
+      "passwordRules": "Het wachtwoord moet minstens één van elk bevatten: {classes}.",
+      "passwordRulesWithLength": "Het wachtwoord moet minstens {min} tekens lang zijn en minstens één van elk bevatten: {classes}.",
+      "passwordPwned": "Dit wachtwoord komt voor in een datalek. Kies een ander wachtwoord.",
+      "passwordWeak": "Dit wachtwoord is te zwak. Kies een langer of minder voorspelbaar wachtwoord.",
+      "passwordClassLower": "kleine letter",
+      "passwordClassUpper": "hoofdletter",
+      "passwordClassLetter": "willekeurige letter",
+      "passwordClassDigit": "cijfer",
+      "passwordClassSymbol": "speciaal teken (!@#$%)",
       "invalidCredentials": "Onjuist e-mailadres of wachtwoord.",
       "invalidEmail": "Ongeldig e-mailformaat.",
       "rateLimited": "Te veel pogingen. Probeer het later opnieuw.",
@@ -4329,7 +4339,7 @@
       "email_label": "E-mailadres",
       "email_placeholder": "naam@example.com",
       "password_label": "Wachtwoord",
-      "password_help": "Min. 8 tekens, 1 hoofdletter, 1 cijfer, 1 speciaal teken (!@#$%).",
+      "password_help": "Min. 8 tekens.",
       "confirm_password_label": "Bevestig wachtwoord",
       "submit_label": "Registreren",
       "signing": "Aanmaken...",
@@ -4339,14 +4349,13 @@
       "error_email": "Voer een geldig e-mailadres in.",
       "error_password_short": "Wachtwoord moet minimaal {min} tekens lang zijn.",
       "error_password_mismatch": "Wachtwoorden komen niet overeen.",
-      "error_password_uppercase": "Wachtwoord moet een hoofdletter bevatten.",
-      "error_password_number": "Wachtwoord moet een cijfer bevatten.",
-      "error_password_special": "Wachtwoord moet een speciaal teken bevatten.",
       "check_email_title": "Bevestig uw e-mail",
       "check_email_body": "We hebben een bevestigingslink naar {email} gestuurd. Open deze om uw account te voltooien. Ziet u de e-mail niet? Kijk in uw spammap — hier kunt u een nieuwe link aanvragen.",
+      "check_email_body_unresolved": "Als er een link is verstuurd, staat die in uw inbox. U kunt er nog een sturen.",
       "resend_label": "Link opnieuw sturen",
       "resend_sent": "Opnieuw verstuurd. Controleer uw inbox en spammap.",
       "resend_wait": "U kunt over {seconds} s een nieuwe link aanvragen.",
+      "throttled_body": "Er is zojuist al een link naar dit adres gestuurd, mogelijk voor een andere volgende stap. Controleer uw inbox.",
       "invited_email_note": "Dit is het adres waarnaar uw uitnodiging is gestuurd.",
       "show_password": "Wachtwoord tonen"
     },
@@ -4397,9 +4406,8 @@
       "submit_label": "Wachtwoord opslaan",
       "saving": "Opslaan...",
       "invalid_title": "Link niet geldig",
-      "invalid_body": "Deze link om uw wachtwoord te resetten is ongeldig of verlopen.",
+      "invalid_body": "Deze link is ongeldig of verlopen, of hij is geopend in een andere browser dan de browser waarin u hem hebt aangevraagd. Open hem in die browser of vraag hier een nieuwe link aan.",
       "request_new": "Nieuwe link aanvragen",
-      "error_password_short": "Wachtwoord moet minimaal {min} tekens lang zijn.",
       "error_password_mismatch": "Wachtwoorden komen niet overeen.",
       "error_generic": "Er is iets misgegaan. Probeer het zo opnieuw."
     },
@@ -5569,7 +5577,7 @@
       "eyebrow": "Voor werknemers",
       "title": "Vind werk",
       "titleAccent": "met één gratis profiel.",
-      "subcopy": "Bouw één profiel, stel uw beschikbaarheid in en laat echte vraag u over de grens vinden.",
+      "subcopy": "Eén profiel – echte vraag vindt u over de grens.",
       "benefits": [
         {
           "title": "Eén profiel, elke markt",
@@ -5762,7 +5770,7 @@
     "titleAccent": "eerlijk vastgesteld.",
     "subcopyLive": "De prijzen gelden. Activering gebeurt in het organisatieaccount via een veilige Stripe-betaling; op deze pagina wordt niets afgeschreven.",
     "subcopy": "De prijzen zijn nog niet definitief en facturering wordt op deze pagina nooit voor je gestart. De niveaus hieronder beschrijven de omvang; activering gebeurt handmatig — neem contact op en we bevestigen prijs en omvang met je voordat er iets start.",
-    "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Er is één betaald plan, het staat hieronder. Het kan nog niet online worden gekocht, en op deze pagina wordt niets afgeschreven.",
+    "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Op dit moment wordt één betaald plan aangeboden, het staat hieronder. Het kan nog niet online worden gekocht, en op deze pagina wordt niets afgeschreven.",
     "trialNote": "Het eerste abonnement van een organisatie begint met een proefperiode van 14 dagen. Daarna wordt je kaart belast met de maandprijs; je kunt opzeggen voordat de proefperiode eindigt.",
     "planCta": "Zet je op de wachtlijst voor dit plan",
     "featuresLabel": "Inbegrepen",
@@ -5789,7 +5797,7 @@
         "features": [
           "Geen vaste limiet op actieve posities",
           "Alles uit Gratis, op werkschaal",
-          "Eén plan voor elke soort organisatie",
+          "Voor elke soort organisatie",
           "Projectbeheer, rapporten en CSV-export"
         ]
       },
@@ -5817,7 +5825,7 @@
     "faqTitle": "Prijzen-FAQ",
     "faq": [
       {
-        "q": "Waarom maar één betaald plan?",
+        "q": "Waarom op dit moment maar één betaald plan?",
         "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. Alleen de schaal verschilt: 1 actieve positie gratis, en voor €95/maand geen vaste limiet op actieve posities."
       },
       {
@@ -5850,7 +5858,7 @@
     "ctaStartFree": "Gratis starten in uw organisatieaccount",
     "ctaSubscribe": "Activeren in uw organisatieaccount",
     "faqClosed": [
-      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product en hetzelfde ene betaalde plan. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht.",
+      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product en hetzelfde betaalde plan dat op dit moment wordt aangeboden. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht.",
       "Ja. Personen blijven gratis, en een organisatie registreren en haar personeelsbehoeften plaatsen is gratis.",
       "Online betalen is nog niet open voor het publiek, dus hier kan niets worden gekocht. Registratie en het plaatsen van personeelsbehoeften zijn gratis.",
       "Het plan START kent geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
@@ -6758,6 +6766,7 @@
       "needsFollowUp": "Opvolging nodig",
       "openReviewItems": "Open beoordelingsitems",
       "instructionsSent": "Instructies verstuurd",
+      "readinessUnknownNote": "Voor sommige mensen konden vaardigheden of werkregistraties niet worden gelezen, dus hun gereedheid is niet bekend",
       "openHint": "Lijst tonen"
     },
     "actionsTitle": "Acties",
@@ -6773,6 +6782,7 @@
     "worker": {
       "readyChip": "Klaar: vaardigheden en werkbewijs",
       "notReadyChip": "Nog niet klaar",
+      "readinessUnknownChip": "Niet bekend",
       "declaredSkills": "Opgegeven vaardigheden",
       "confirmedSkills": "Bevestigde vaardigheden",
       "evidence": "Werkbewijs",
@@ -8613,6 +8623,7 @@
       "empty": "Geen leesbare tekst gevonden in dit document.",
       "failed": "Het document kon niet worden gelezen.",
       "noEngagement": "U heeft eerst een werkcontext nodig — open het dashboard om er een aan te maken.",
+      "engagementsUnavailable": "Uw werkrelaties konden nu niet worden gelezen. Probeer het opnieuw.",
       "workDateHint": "Het document vermeldt niet op welke dag dit werk is gedaan. Kies zelf de datum — er wordt niets voor u ingevuld."
     },
     "currentVersion": "Versie {n}",
@@ -8814,6 +8825,7 @@
     "proofEmpty": "Nog geen bevestigde registraties.",
     "generatedAt": "Gegenereerd",
     "notWorker": "CV-export is beschikbaar voor werknemersprofielen — het wordt opgebouwd uit het werkjournaal en bevestigde vaardigheden.",
+    "unavailable": "Uw cv kon nu niet worden gelezen. Probeer het zo opnieuw.",
     "summaryTitle": "Professionele samenvatting",
     "facts": {
       "recorded": "Het werkjournaal registreert {hours} u over {count, plural, one {# record} other {# records}}.",
@@ -9362,6 +9374,7 @@
       "eligible": "Deze werknemer heeft open beschikbaarheid — u kunt via het platform contact opnemen.",
       "inConversation": "U bent al in gesprek met deze werknemer — ga verder in Berichten.",
       "blocked": "Communicatie wordt beschikbaar wanneer de werknemer open beschikbaarheid of een beschikbaar-vanaf-datum heeft.",
+      "pausedUnread": "Contact gepauzeerd: opgestoken handen konden nu niet worden gelezen en iemand kan zich hebben teruggetrokken.",
       "interestDoor": "Deze persoon heeft zelf interesse getoond — u kunt nu al schrijven met ‘Contact opnemen in het platform’."
     },
     "request": {
@@ -9458,6 +9471,7 @@
     },
     "pool": {
       "factsUnreadable": "Een deel van wat deze mensen hebben vastgelegd kon zojuist niet worden gelezen, dus deze volgorde is niet betrouwbaar. Niemand wordt hier met minder getoond dan hij heeft — de feiten achter de vergelijking ontbreken simpelweg. Laad zo meteen opnieuw.",
+      "statesUnreadable": "Sommige kandidaatstatussen (opgestoken handen, shortlist, boekingen, gesprekken) konden nu niet worden gelezen. Een ontbrekende markering hieronder betekent niet dat het niet is gebeurd.",
       "historyUnavailable": "De door organisaties aangeleverde geschiedenis kon nu niet worden gelezen en wordt daarom niet getoond. Dat betekent niet dat er geen is, en de volgorde hierboven hangt er niet van af.",
       "capped": "Niet iedereen is vergeleken. Er passen meer zichtbare werknemers bij deze vraag dan in één lijst passen, dus zijn eerst de {count} opgehaald van wie vaardigheden, beroep en land het beste aansluiten, niet de nieuwste registraties. Maak de vraag specifieker zodat de juiste mensen worden vergeleken.",
       "complete": "Alle {count} zichtbare werknemers zijn met deze vraag vergeleken."
@@ -9747,6 +9761,8 @@
       "againModeNote": "Dit heropent hetzelfde voorstel aan dezelfde werknemer met nieuwe datums — de werknemer beslist opnieuw. Er is niets geboekt totdat de werknemer accepteert.",
       "afterSent": "De werknemer heeft uw voorstel ontvangen en zal het accepteren of weigeren. U ziet het antwoord onder Boekingen; tot die tijd kunt u het voorstel intrekken.",
       "rateLimited": "Limiet voor boekingsvoorstellen bereikt (10 open, 30 per dag). Probeer het later opnieuw.",
+      "seePlan": "Uw abonnement",
+      "opensInNewTab": "(opent in een nieuw tabblad)",
       "alreadyAccepted": "De werknemer heeft dit voorstel al geaccepteerd — afgesproken voorwaarden worden hier niet overschreven. Spreek wijzigingen af in het gesprek.",
       "refusedNotReachable": "Deze persoon kan hier geen boekingsvoorstel krijgen — het profiel is niet zichtbaar voor werkgevers en er is geen werkrelatie met u.",
       "refusedNeedClosed": "Deze behoefte is gesloten — heropen hem voordat u een boeking voorstelt.",
@@ -9799,6 +9815,7 @@
     },
     "clash": {
       "acceptAnyway": "Ik weet dat het overlapt — toch accepteren",
+      "opensInNewTab": "(opent in een nieuw tabblad)",
       "stillStands": "Accepteren heft de overlap niet op. Beide boekingen houden hun data, het conflict blijft zichtbaar in uw agenda, en uw keuze wordt vastgelegd.",
       "acknowledged": "Geaccepteerd met een bekende overlap. {count} bestaande boeking(en) overlappen nog steeds — er is niets geannuleerd of verborgen, en uw keuze staat geregistreerd.",
       "notRecordable": "Deze data overlappen met een boeking die u al heeft geaccepteerd en die overlap kan nog niet worden vastgelegd, dus u kunt dit aanbod weigeren of het open laten zodat het bedrijf de data kan wijzigen."
@@ -11264,6 +11281,7 @@
     "print": "Afdrukken / opslaan als PDF",
     "back": "Profiel",
     "notWorker": "Dit rapport wordt opgebouwd uit het journaal en de vaardigheden van een werknemersprofiel. Maak uw werknemersprofiel aan om het te genereren.",
+    "unavailable": "Dit rapport kon nu niet worden opgesteld. Probeer het zo opnieuw.",
     "ladderNote": "De registratieladder: wachtend op beoordeling → ondersteund door een werkvermelding → beoordeeld. Dit is geen score; beoordeling is een menselijke beslissing.",
     "s": {
       "profileEvidence": "Profielregistraties",
@@ -11905,7 +11923,9 @@
       }
     },
     "day": {
-      "empty": "Niets op deze dag."
+      "empty": "Niets op deze dag.",
+      "focusMissing": "De geopende boeking bezet deze dag niet meer.",
+      "focusUnread": "De boekingen konden nu niet worden geladen, dus de geopende boeking kan niet worden getoond."
     },
     "year": {
       "hint": "Het getal is hoeveel items in die maand vallen: reserveringen, projecten, taken, werkregistraties, verlof en andere. Een item over meerdere maanden telt in elk daarvan mee.",
@@ -13325,6 +13345,7 @@
       "openBookings": "Boekingen openen"
     },
     "title": "Door bureau voorgestelde kandidaten",
+    "unavailable": "Door bureaus voor deze behoefte aangeboden kandidaten konden nu niet worden gelezen.",
     "subtitle": "Een verbonden uitzendbureau stelde deze werknemers voor deze aanvraag voor. Beoordeel, contacteer of boek ze met dezelfde bedieningselementen hieronder.",
     "via": "Via",
     "worker": {
@@ -14972,6 +14993,10 @@
       "chipMyOwnInterest": "Mijn eigen interesse",
       "lmcHint": "Uw LMC-saldo en de volledige mutatiehistorie staan op één plek.",
       "chipLmc": "LMC openen",
+      "commercialHint": "Uw commerciële voorstellen en contracten staan op één plek, dienstaanvragen op een andere. Ik open ze alleen – vanaf hier wordt niets verzonden, geaccepteerd of ondertekend.",
+      "chipCommercial": "Voorstellen en contracten",
+      "billingPlanHint": "Uw plan, de abonnementsstatus en de betalingen staan op de accountpagina. Ik kan ze tonen; bestellen, betalen of opzeggen blijft altijd uw eigen klik daar.",
+      "chipBillingPlan": "Plan en abonnement openen",
       "briefLearner": "U bent ingeschreven bij {organization}. Praktijk en leren die u hier vastlegt, tellen als bewijs.",
       "briefLearnerUnnamed": "U bent ingeschreven als lerende. Praktijk en leren die u hier vastlegt, tellen als bewijs.",
       "chipLogLearning": "Leren of praktijk vastleggen",
@@ -15071,6 +15096,7 @@
       "projectCreateIntro": "Een nieuw project. Naam en stad — daarna wijst u hier meteen mensen toe.",
       "projectCreatedNext": "Project aangemaakt. Wijs hier meteen mensen toe — of kom er later op terug via “Mijn projecten”.",
       "clientOffersIntro": "Kandidaten die bureaus voor uw behoeften hebben aangeboden:",
+      "clientOffersUnavailable": "Door bureaus aangeboden kandidaten konden nu niet volledig worden gelezen.",
       "clientOffersNone": "Nog niemand heeft kandidaten, een ploeg of een bedrijf aangeboden voor uw open behoeften.",
       "clientBridgeInvitesIntro": "Bureaus die u uitnodigen om samen te werken:",
       "clientBridgeShareIntro": "Behoeften die u met een gekoppeld bureau kunt delen:",
@@ -15340,6 +15366,7 @@
       "voiceOpen": "Spreken",
       "voiceBareYes": "Een uitgesproken “ja” is geen bevestiging. Bevestig met de knop op de kaart, of zeg wat u wilt doen.",
       "teamOffersIntro": "Ploegen en bedrijven die zich voor uw behoeften hebben aangeboden:",
+      "teamOffersUnavailable": "De aanbiedingen van brigades en bedrijven konden nu niet volledig worden gelezen.",
       "teamOfferStatusAgreed": "in principe akkoord",
       "chipTeamOfferAgree": "In principe akkoord",
       "chipTeamOfferThread": "Schrijven",
@@ -15640,6 +15667,7 @@
       "handRaisersNotAssessed": "Beroepsmatch niet beoordeeld: deze behoefte noemt geen beroep. Ze hebben zich zelf gemeld; er worden geen vaardigheden, kwalificaties of match beweerd.",
       "handRaiserBadge": "Beroepsmatch niet beoordeeld",
       "candidatesRetrievalCapped": "Er waren meer mensen bereikbaar dan we deze keer konden bekijken, dus deze lijst is niet het hele aanbod.",
+      "candidatesStatesUnreadable": "Sommige kandidaatstatussen (opgestoken handen, shortlist, boekingen, gesprekken) konden nu niet worden gelezen. Een ontbrekende markering hieronder betekent niet dat het niet is gebeurd.",
       "candidatesEmpty": "Op dit moment past niemand in het zichtbare aanbod bij deze behoefte.",
       "candidatesCapped": "{shown} van {total} getoond.",
       "demandStatus": {
@@ -15667,6 +15695,7 @@
       "candidateNoteLabel": "Uw notitie",
       "candidateNotEligible": "Aan een noodzakelijke voorwaarde is niet voldaan, dus dit is geen geldige match.",
       "candidateCannotContact": "Een gesprek of boeking kan nog niet starten: deze persoon heeft geen beschikbaarheid opgegeven die dat toelaat.",
+      "candidateContactPaused": "Contact gepauzeerd: opgestoken handen konden nu niet worden gelezen en iemand kan zich hebben teruggetrokken.",
       "candidateGap": {
         "skills_missing": "Een deel van de gevraagde vaardigheden ontbreekt",
         "language_missing": "Een gevraagde taal ontbreekt",
@@ -15685,6 +15714,7 @@
       "actionNothingToConfirm": "Er valt bij deze behoefte niets te bevestigen.",
       "actionReasonRequired": "Een korte reden is verplicht.",
       "actionNotAuthorized": "Dit kunt u hier niet doen.",
+      "actionPlanLimit": "Boekingen zitten niet in uw plan. Uw plan vindt u in de accountinstellingen.",
       "bookingStart": "Start",
       "bookingEnd": "Verwacht einde",
       "bookingEndHint": "Leeg laten boekt één dag — een leeg einde houdt de persoon niet vast na de startdatum.",

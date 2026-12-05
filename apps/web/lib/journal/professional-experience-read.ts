@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -169,7 +170,17 @@ export async function readVisibleExperienceRelationships(
   return engagementRelationships(supabase, contexts.data ?? [], new Map());
 }
 
-export async function readOwnExperienceRelationships(
+/**
+ * REQUEST-SCOPED (DB load, 2026-12-02): the journal, the player card, the
+ * work-history card and the CV each ask for the person's ONE professional
+ * history in the same render; production edge logs show its engagement,
+ * historical-name and worked-period reads 2–4 times in one /dashboard/journal
+ * load. React `cache()` answers every ask of one render from the first —
+ * keyed on the same client (same caller, same RLS) and the same user. A new
+ * render, and every server action, reads afresh. Do not re-read it after a
+ * write to the person's history in the same render.
+ */
+export const readOwnExperienceRelationships = cache(async function readOwnExperienceRelationships(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<ExperienceRelationship[] | null> {
@@ -278,7 +289,7 @@ export async function readOwnExperienceRelationships(
     }
   }
   return out;
-}
+});
 
 /**
  * ACCESS IS NOT A PROFESSIONAL ROLE (owner order 2026-10-24). A `manager`

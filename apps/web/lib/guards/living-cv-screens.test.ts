@@ -298,6 +298,15 @@ describe("the workflow publishes only ciphertext", () => {
     const paths = up.slice(up.indexOf("path: |")).split("\n").slice(1).map((l) => l.trim()).filter((l) => l.startsWith("${{"));
     expect(paths).toEqual(["${{ runner.temp }}/lcv-out/lcv.zip.enc", "${{ runner.temp }}/lcv-out/lcv.key.enc"]);
     expect(up).not.toMatch(/\.png|lcv\.zip\s*$|lcv\.key\s*$/m);
+    // Its artifact name never equals the result upload's `prod-qa-<spec>-<run_id>` for this
+    // spec: a duplicate name answers 409 and drops the result (runs 47033624726, 47334236258).
+    const name = /^\s*name: (.+)$/m.exec(up.slice(up.indexOf("with:")))?.[1]?.trim();
+    expect(name).toBe("prod-qa-living-cv-screens-encrypted-${{ github.run_id }}");
+    const resultNames = [...workflow.matchAll(/^\s*name: (prod-qa-\$\{\{ needs\.debounce\.outputs\.spec \}\}-.+)$/gm)].map((m) =>
+      m[1]!.trim().replace("${{ needs.debounce.outputs.spec }}", "living-cv-screens"),
+    );
+    expect(resultNames.length).toBeGreaterThan(0);
+    expect(resultNames).not.toContain(name);
   });
 
   it("the screens never reach the ordinary result upload", () => {

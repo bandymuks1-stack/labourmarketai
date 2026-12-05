@@ -15,6 +15,10 @@ export type ExecResult =
       existing?: string;
       /** Fields the caller must supply before retrying (e.g. ["country"]). */
       missing?: readonly string[];
+      /** A booking clash (code "conflict"): the first clashing day, when known. */
+      clashFrom?: string;
+      /** A booking clash: the accepted booking it collides with, when known. */
+      clashBookingId?: string;
     };
 
 /**
