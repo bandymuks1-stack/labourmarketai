@@ -1,0 +1,71 @@
+# Production stack for the transcription service. DEFERRED (owner decision
+# 2026-10-08): do not deploy or purchase anything until the owner decides.
+#
+# Default (production VPS, behind the existing nginx that already owns 80/443):
+# the container is published ONLY on the loopback interface; nginx terminates
+# TLS and proxies the two API paths to it (docs/VOICE_TRANSCRIBE_PRODUCTION_RUNBOOK_V1.md).
+#   cd services/transcribe/deploy && sh bootstrap.sh && docker compose -f docker-compose.prod.yml up -d --build
+#
+# Separate dedicated host ONLY (nothing else on 80/443): add the Caddy TLS front
+# with the profile below. NEVER enable this profile on the production VPS:
+# Caddy would try to bind 80/443, which nginx already holds.
+#   docker compose -f docker-compose.prod.yml --profile standalone-tls up -d --build
+services:
+  transcribe:
+    build:
+      context: ..
+      args:
+        WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    image: lmai-transcribe:latest
+    restart: unless-stopped
+    environment:
+      TRANSCRIBE_TOKEN: ${TRANSCRIBE_TOKEN:?run bootstrap.sh first}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://labourmarket.ai}
+      MAX_DURATION_SECONDS: ${MAX_DURATION_SECONDS:-600}
+      WHISPER_THREADS: ${WHISPER_THREADS:-2}
+      WHISPER_TIMEOUT_MS: ${WHISPER_TIMEOUT_MS:-300000}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-10}
+      # One whisper job at a time: `medium` needs ~2.8 GB, so two parallel jobs would
+      # be OOM-killed inside the memory cap below. A busy service answers 503 + Retry-After.
+      # Raise only together with TRANSCRIBE_MEMORY (about one model working set per job)
+      # and TRANSCRIBE_TMPFS_SIZE (64m per job, below).
+      MAX_CONCURRENT_JOBS: ${MAX_CONCURRENT_JOBS:-1}
+      IDEMPOTENCY_CACHE_TTL_SECONDS: ${IDEMPOTENCY_CACHE_TTL_SECONDS:-600}
+      # The root filesystem is read-only; the cache lives on the private tmpfs.
+      IDEMPOTENCY_CACHE_DIR: /tmp/idem
+    ports:
+      # Loopback only: reachable from the host's nginx, never from the internet.
+      - "127.0.0.1:${TRANSCRIBE_HOST_PORT:-8085}:8085"
+    deploy:
+      resources:
+        limits:
+          memory: ${TRANSCRIBE_MEMORY:-3g}
+    read_only: true
+    tmpfs:
+      # uid 10001 is the image's non-root `transcribe` user. tmpfs is RAM charged to
+      # the memory cap, so it is sized PER JOB: one job holds the upload (<= 25 MiB)
+      # plus its decoded 16 kHz mono PCM, which ffmpeg caps at MAX_DURATION_SECONDS + 1
+      # (<= ~19 MB at 600 s), plus the small transcript-only idempotency cache.
+      # Formula: TRANSCRIBE_TMPFS_SIZE = 64m x MAX_CONCURRENT_JOBS (e.g. 128m for 2 jobs).
+      # The service refuses to start when /tmp is smaller than the jobs need (server.mjs).
+      - /tmp:uid=10001,gid=10001,mode=0700,size=${TRANSCRIBE_TMPFS_SIZE:-64m}
+
+  caddy:
+    profiles: ["standalone-tls"]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - transcribe
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      TRANSCRIBE_HOSTNAME: ${TRANSCRIBE_HOSTNAME:?set the public hostname in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

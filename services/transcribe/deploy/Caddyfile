@@ -1,0 +1,20 @@
+# Only the transcription API is proxied; everything else is a 404.
+{$TRANSCRIBE_HOSTNAME} {
+	request_body {
+		# MiB, not MB: 26MB is 26,000,000 bytes, below the service's 25 MiB (26,214,400) cap.
+		# Same headroom as nginx `client_max_body_size 26m`, so the service gives the JSON 413.
+		max_size 26MiB
+	}
+	@api path /healthz /v1/transcribe
+	handle @api {
+		reverse_proxy transcribe:8085 {
+			transport http {
+				# ffmpeg 60 s + ffprobe 20 s + whisper 300 s after the upload, browser waits 420 s
+				response_header_timeout 400s
+			}
+		}
+	}
+	handle {
+		respond 404
+	}
+}
