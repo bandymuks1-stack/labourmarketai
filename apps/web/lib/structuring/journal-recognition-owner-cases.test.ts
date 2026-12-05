@@ -3,7 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { classifyEntryRecognition } from "./recognition-tiers";
 import { extractJournalSuggestions } from "./extract-journal-suggestions";
-import { CONSTRUCTION_SKILL_HINT_SLUGS } from "./keywords";
+import { COMPETENCE_DIRECTION_SLUGS, CONSTRUCTION_SKILL_HINT_SLUGS } from "./keywords";
+import { recognizeSkills } from "./skill-recognition";
+import { extractProfileSuggestions } from "./extract-profile-suggestions";
+import { mapClaimLabelsToCatalogSlugs } from "../profile/claim-catalog-promotion";
+import { deriveJournalRecognition } from "../journal/journal-recognition";
 import {
   buildEntryDetectedSignals,
   detectedSectionState,
@@ -761,5 +765,160 @@ describe("owner smoke P0 2026-07-02 — picker close control is not a skill chip
       expect(messages.journalSkillLinks.linkDone).not.toBe("Baigta");
       expect(messages.journalSkillLinks.pickerHint).toBeTruthy();
     }
+  });
+});
+
+/**
+ * OWNER COMPETENCE DIRECTIONS 2026-12-05 — the registry extension, through the
+ * ONE recogniser, with realistic LT/EN sentences per direction and negative
+ * controls. Precision first: a building's architecture, physical work and
+ * ordinary words that merely end in "-ai" must never become these skills.
+ * Recognition is a SUGGESTION the person confirms (doctrine §7) — never an
+ * assignment.
+ */
+describe("owner competence directions 2026-12-05 — recognised from real activity", () => {
+  const slugsOf = (text: string): string[] => recognizeSkills(text, 12).map((s) => s.slug);
+  const firm = (text: string): string[] =>
+    recognizeSkills(text, 12)
+      .filter((s) => s.via !== "fuzzy")
+      .map((s) => s.slug);
+
+  const POSITIVE: ReadonlyArray<[string, readonly string[]]> = [
+    // software development → programming (existing slug, synonym)
+    ["Užsiėmiau programinės įrangos kūrimu", ["programming"]],
+    ["Worked on software development for the booking module", ["programming"]],
+    // architecture / systems design
+    ["Suprojektavau sistemos architektūrą naujam moduliui", ["software-architecture"]],
+    ["Projektavau architektūrą ir dirbau su DI agentais prie kodo", ["software-architecture"]],
+    ["Designed the system architecture for the payments service", ["software-architecture"]],
+    // database design
+    ["Suprojektavau duomenų bazės schemą ir lentelių ryšius", ["database-design"]],
+    ["Designed the database schema for invoices", ["database-design"]],
+    // AI-agent programming
+    ["Programavau su DI agentais, naudojau Claude Code", ["ai-agent-programming"]],
+    ["Kodavau programą su chat gpt ir claude code", ["ai-agent-programming"]],
+    ["Built the feature with a coding agent and reviewed its output", ["ai-agent-programming"]],
+    // AI-agent coordination
+    ["Koordinavau kelis DI agentus ir paskirsčiau jiems užduotis", ["ai-agent-orchestration"]],
+    ["Coordinated AI agents working on three branches", ["ai-agent-orchestration"]],
+    // AI systems integration
+    ["Diegiau AI integracijas klientų aptarnavimui", ["ai-systems-integration"]],
+    ["Integrated the AI model into the support inbox via the OpenAI API", ["ai-systems-integration"]],
+    // technical specification
+    ["Parašiau techninę užduotį naujam moduliui", ["technical-specification"]],
+    ["Wrote the spec and the functional requirements for the release", ["technical-specification"]],
+    // code review
+    ["Atlikau kodo peržiūrą ir peržiūrėjau pull request", ["code-review"]],
+    ["Did a code review of two pull requests", ["code-review"]],
+    // testing / QA → qa-testing (existing slug, synonym)
+    ["Parašiau testus ir paleidau e2e testus", ["qa-testing"]],
+    ["Wrote unit tests and fixed a regression test", ["qa-testing"]],
+    // information security
+    ["Tvarkiau IT saugumo spragas ir RLS politikas", ["information-security"]],
+    ["Ran a penetration test and fixed security vulnerabilities", ["information-security"]],
+    // technology project management
+    ["Vedžiau sprinto planavimą ir tvarkiau backlog", ["technology-project-management"]],
+    ["Handled IT project management for the CRM rollout", ["technology-project-management"]],
+    // digital product development
+    ["Kūriau skaitmeninio produkto planą ir paleidau programėlę", ["digital-product-development"]],
+    ["Owned the product roadmap of our digital product", ["digital-product-development"]],
+    // business process automation
+    ["Automatizavau sąskaitų išrašymą per n8n", ["business-process-automation"]],
+    ["Set up workflow automation for onboarding in Zapier", ["business-process-automation"]],
+    // strategic management
+    ["Parengiau įmonės strategiją kitiems metams", ["strategic-management"]],
+    ["Led strategic planning for the next year", ["strategic-management"]],
+    // business development
+    ["Rūpinausi verslo plėtra Latvijoje", ["business-development"]],
+    ["Worked on business development in the Nordics", ["business-development"]],
+    // B2B sales + commercial negotiation (negotiation stays the existing slug)
+    ["Vedžiau B2B derybas su tiekėju dėl kainų", ["b2b-sales", "negotiation"]],
+    ["Closed two B2B sales deals and negotiated payment terms", ["b2b-sales", "negotiation"]],
+    // international business
+    ["Organizavau tarptautinio verslo sandorius su užsienio partneriais", ["international-business"]],
+    ["Set up international trade with foreign partners", ["international-business"]],
+    // estimates & pricing
+    ["Paruošiau sąmatą ir kainos pasiūlymą klientui", ["cost-estimation"]],
+    ["Prepared a quote and a cost estimate for the project", ["cost-estimation"]],
+    // commercial risk
+    ["Vertinau komercinę riziką ir kredito riziką prieš sandorį", ["commercial-risk-management"]],
+    ["Assessed counterparty risk before signing", ["commercial-risk-management"]],
+  ];
+
+  for (const [text, expected] of POSITIVE) {
+    it(`"${text}" → ${expected.join(" + ")}`, () => {
+      const got = firm(text);
+      for (const slug of expected) expect(got, text).toContain(slug);
+    });
+  }
+
+  const NEGATIVE: ReadonlyArray<[string, readonly string[]]> = [
+    // construction architecture keeps its construction meaning
+    ["Aptarėme pastato architektūrą su architektu objekte", ["software-architecture"]],
+    ["Studied the architecture of the old church facade", ["software-architecture"]],
+    ["Projektavau vėdinimo sistemą biurui", ["software-architecture", "database-design"]],
+    // physical work never reads as these competences
+    ["Klojau plyteles vonioje ir glaisčiau sienas", [...COMPETENCE_DIRECTION_SLUGS]],
+    ["Krausčiau paletes sandėlyje ir vairavau krautuvą", [...COMPETENCE_DIRECTION_SLUGS]],
+    // a word ending in "-ai" is not "AI"; "user diagram" is not an ER diagram
+    ["Naujai integracijai paruošiau vamzdžius", ["ai-systems-integration"]],
+    ["Sketched a user diagram for the leaflet", ["database-design"]],
+    // a plain AI tool mention is tool use, not agent coordination or integration
+    ["Paklausiau ChatGPT, kaip parašyti laišką", ["ai-agent-orchestration", "ai-systems-integration"]],
+    // insurance / travel agents are not AI agents
+    ["Koordinavau draudimo agentų susitikimus", ["ai-agent-orchestration"]],
+    // industrial automation is equipment work, not business process automation
+    ["Prižiūrėjau gamybos linijos automatiką", ["business-process-automation"]],
+    // sour cream is not an estimate
+    ["Купил сметану и хлеб", ["cost-estimation"]],
+  ];
+
+  for (const [text, forbidden] of NEGATIVE) {
+    it(`negative control: "${text}"`, () => {
+      const got = slugsOf(text);
+      for (const slug of forbidden) expect(got, `${text} → ${slug}`).not.toContain(slug);
+    });
+  }
+
+  it("a confirmed claim label reaches its catalogue skill (claim → catalogue promotion)", () => {
+    const map = mapClaimLabelsToCatalogSlugs(["AI integracijos", "Derybos", "Projektų valdymas"]);
+    expect(map.get("AI integracijos")).toContain("ai-systems-integration");
+    expect(map.get("Derybos")).toContain("negotiation");
+    expect(map.get("Projektų valdymas")).toContain("project-coordination");
+  });
+
+  it("the profile extractor applies the same building-architecture rule", () => {
+    expect(extractProfileSuggestions("Studijavau pastatų architektūrą").skillSlugs).not.toContain(
+      "software-architecture",
+    );
+    expect(
+      extractProfileSuggestions("Kuriu sistemos architektūrą ir duomenų bazės schemas").skillSlugs,
+    ).toEqual(expect.arrayContaining(["software-architecture", "database-design"]));
+  });
+});
+
+describe("open registry — an unmatched professional phrase is never dropped", () => {
+  const derive = (text: string) =>
+    deriveJournalRecognition(text, {
+      declaredSlugs: new Set(),
+      entryRejections: { slugs: new Set(), claimLabels: new Set() },
+    });
+
+  it("a competence nobody seeded yet lands in the unresolved lane, not nowhere", () => {
+    const r = derive("Atlikau kvantinių algoritmų auditą reguliuotojui");
+    expect(r.coverage.silentlyLostFragmentCount).toBe(0);
+    const surfaced =
+      r.recognizedSkills.length + r.candidates.length + r.claims.length + r.unresolvedFragments.length;
+    expect(surfaced).toBeGreaterThan(0);
+    // honest: nothing is invented for it
+    expect(r.recognizedSkills.map((s) => s.slug)).toEqual([]);
+    expect(r.unresolvedFragments.map((u) => u.text).join(" ")).toMatch(/kvantini/i);
+  });
+
+  it("a mixed entry keeps both the recognised direction and the unknown phrase", () => {
+    const r = derive("Peržiūrėjau kodą. Atlikau kvantinių algoritmų auditą");
+    expect(r.coverage.silentlyLostFragmentCount).toBe(0);
+    expect(r.recognizedSkills.map((s) => s.slug)).toContain("code-review");
+    expect(r.unresolvedFragments.map((u) => u.text).join(" ")).toMatch(/kvantini/i);
   });
 });

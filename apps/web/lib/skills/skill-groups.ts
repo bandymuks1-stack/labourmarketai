@@ -59,6 +59,10 @@ const ADMINISTRATIVE_SLUGS = new Set<string>([
   "procurement", "logistics-planning",
   // universal catalogue (20260704120000):
   "administration", "bookkeeping",
+  // owner competence directions (20261205130000):
+  "strategic-management", "business-development", "b2b-sales",
+  "international-business", "cost-estimation", "commercial-risk-management",
+  "technology-project-management",
 ]);
 
 /** Transferable, non-trade-specific abilities. */

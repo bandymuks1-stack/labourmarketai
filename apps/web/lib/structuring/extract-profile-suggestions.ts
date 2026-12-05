@@ -1,10 +1,11 @@
 import {
+  COMPETENCE_DIRECTION_SLUGS,
   PROFESSION_HINTS_LT,
   SKILL_HINTS_LT,
   WORK_DIRECTION_HINTS_LT,
 } from "./keywords";
 import { foldText } from "./normalize";
-import { isCleaningFloorContext } from "./skill-recognition";
+import { isCleaningFloorContext, recognizeSkills } from "./skill-recognition";
 
 /**
  * RULE-BASED suggestion extractor for free-text career narratives or pasted
@@ -70,6 +71,15 @@ export function extractProfileSuggestions(text: string): ProfileSuggestions {
   // a laying verb / material and is never suppressed.
   if (skillSlugs.includes("flooring") && isCleaningFloorContext(foldText(lower))) {
     skillSlugs = skillSlugs.filter((s) => s !== "flooring");
+  }
+  // Competence directions (owner 2026-12-05): their short-lead phrases ("ai
+  // integracij", "b2b …") and the bare architecture word carry the journal
+  // recogniser's word-start and building-context rules. Ask that recogniser,
+  // so "Studijavau pastatų architektūrą" never reads as software architecture
+  // here either.
+  if (skillSlugs.some((s) => COMPETENCE_DIRECTION_SLUGS.has(s))) {
+    const agreed = new Set(recognizeSkills(text, Number.MAX_SAFE_INTEGER).map((s) => s.slug));
+    skillSlugs = skillSlugs.filter((s) => !COMPETENCE_DIRECTION_SLUGS.has(s) || agreed.has(s));
   }
   const workDirectionSlugs = pickSlug(lower, WORK_DIRECTION_HINTS_LT);
   const professionSlugs = pickSlug(lower, PROFESSION_HINTS_LT);

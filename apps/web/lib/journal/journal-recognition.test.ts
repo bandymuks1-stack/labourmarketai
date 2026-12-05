@@ -657,7 +657,11 @@ describe("INCIDENT PIN — full derivation of the production text", () => {
       unresolvedFragmentCount: 0,
       silentlyLostFragmentCount: 0,
     });
+    // "claude code" is coding WITH an AI agent: since the owner competence
+    // directions (2026-12-05) it is also ai-agent-programming, still a
+    // suggestion the worker confirms.
     expect(r.recognizedSkills.map((s) => s.slug).sort()).toEqual([
+      "ai-agent-programming",
       "programming",
       "vehicle-cleaning",
     ]);

@@ -33,6 +33,13 @@ const CONSTRUCTION_DEPTH = deferred(
   "specialist construction sub-trade — full LT/EN/RU needles kept; other-language needles tracked in runtime/audits/offline-multilingual-skill-recognition-audit-2026-07-04.md",
 );
 
+/** Owner competence directions (2026-12-05): LT/EN/RU needles in the base
+ *  lexicon; the nine pack languages arrive with the lexicon-to-registry move
+ *  (Doctrine §10, tracked as OI-167) rather than as ~170 hand-written rows. */
+const COMPETENCE_DIRECTION = deferred(
+  "owner competence direction 2026-12-05 — LT/EN/RU needles in keywords.ts; pack-language needles tracked as OI-167 (lexicon to DB registry)",
+);
+
 export const SKILL_RECOGNITION_STATUS: Readonly<Record<string, SkillRecognitionStatus>> = {
   // ── Core cross-language set (must exist in EVERY pack — see core-slugs) ──
   "data-entry": CORE,
@@ -264,4 +271,22 @@ export const SKILL_RECOGNITION_STATUS: Readonly<Record<string, SkillRecognitionS
   "report-writing": CORE,
   teamwork: CORE,
   research: CORE,
+  // ── Owner competence directions 2026-12-05 (migration 20261205130000) ──
+  "software-architecture": COMPETENCE_DIRECTION,
+  "database-design": COMPETENCE_DIRECTION,
+  "code-review": COMPETENCE_DIRECTION,
+  "ai-agent-programming": COMPETENCE_DIRECTION,
+  "ai-agent-orchestration": COMPETENCE_DIRECTION,
+  "ai-systems-integration": COMPETENCE_DIRECTION,
+  "information-security": COMPETENCE_DIRECTION,
+  "technology-project-management": COMPETENCE_DIRECTION,
+  "digital-product-development": COMPETENCE_DIRECTION,
+  "business-process-automation": COMPETENCE_DIRECTION,
+  "technical-specification": COMPETENCE_DIRECTION,
+  "strategic-management": COMPETENCE_DIRECTION,
+  "business-development": COMPETENCE_DIRECTION,
+  "b2b-sales": COMPETENCE_DIRECTION,
+  "international-business": COMPETENCE_DIRECTION,
+  "cost-estimation": COMPETENCE_DIRECTION,
+  "commercial-risk-management": COMPETENCE_DIRECTION,
 };

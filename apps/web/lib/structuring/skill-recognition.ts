@@ -137,7 +137,34 @@ type Term = {
    *  would multiply cross-language 1-edit collisions ("packade"→"packag" was
    *  the measured SV accident). Fuzzy stays base-lexicon (LT/EN/RU) only. */
   fuzzySource: boolean;
+  /** Must begin at a word start (see isStartBoundedTerm). */
+  startBounded: boolean;
 };
+
+/**
+ * START-BOUNDED TERMS (competence registry, owner 2026-12-05). A phrase whose
+ * first word is a short token ("ai integracij", "di agent", "it saugum", "b2b
+ * pardav", "er diagram", "im lager") matches only where that token starts a
+ * word. As a bare substring it sat inside ordinary words: LT adverbs end in
+ * "-ai" ("naujai integracijai"), "user diagram" ends in "er diagram". The rest
+ * of the phrase still matches inflected forms ("ai agentais", "it saugumo").
+ * Declared before TERMS, which is built at module load.
+ */
+const START_BOUNDED_MAX_LEAD = 3;
+const START_BOUNDED_SINGLE: ReadonlySet<string> = new Set(["b2b"]);
+function isStartBoundedTerm(foldedTerm: string): boolean {
+  if (START_BOUNDED_SINGLE.has(foldedTerm)) return true;
+  const space = foldedTerm.indexOf(" ");
+  return space > 0 && space <= START_BOUNDED_MAX_LEAD;
+}
+const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
+/** True when some occurrence of `term` in `folded` starts a word. */
+function occursAtWordStart(folded: string, term: string): boolean {
+  for (let i = folded.indexOf(term); i !== -1; i = folded.indexOf(term, i + 1)) {
+    if (i === 0 || !WORD_CHAR_RE.test(folded[i - 1])) return true;
+  }
+  return false;
+}
 
 /** Folded dictionary terms (built once). Exact terms come from the base
  *  needles and the offline language packs; synonym terms from the curated
@@ -161,6 +188,7 @@ const TERMS: readonly Term[] = (() => {
       via: t.tier,
       len: folded.length,
       fuzzySource: t.fuzzyEligible,
+      startBounded: isStartBoundedTerm(folded),
     });
   }
   return out;
@@ -265,6 +293,30 @@ const WHOLE_WORD_MAX_LEN = 3;
 const WHOLE_WORD_TERMS: ReadonlySet<string> = new Set(["kochte"].map((t) => foldText(t).trim()));
 
 /**
+ * A BUILDING'S ARCHITECTURE STAYS A BUILDING'S (owner 2026-12-05, precision
+ * first). The bare words "architektūra" / "architecture" / "архитектура" are
+ * how a person writes "projektavau architektūrą", so they are needles of
+ * software-architecture; in construction they mean the building. A
+ * software-architecture reading whose ONLY evidence is a bare architecture
+ * word (or a fuzzy hit) is kept only when the text is about software.
+ * Anchored phrases ("sistemos architektūra", "software architecture") never
+ * need this.
+ */
+const BARE_ARCHITECTURE_TERMS: ReadonlySet<string> = new Set(
+  ["architektūr", "architecture", "архитектур"].map((t) => foldText(t)),
+);
+const SOFTWARE_CONTEXT_RE =
+  /programin|programav|programuo|\bkod[oa]\b|\bkodas\b|kodav|software|duomenu baz|database|\bapi\b|backend|frontend|aplikacij|\bapp\b|debesij|\bcloud\b|\bserver|serveri|microservice|mikroservis|\bdi agent|\bai agent|postgres|\bsql\b|typescript|javascript|\breact\b|github|repozitor|repository|\bsaas\b|\bit sistem|informacin|программ|бэкенд|сервер|баз[аыу] данных/;
+export function isBuildingArchitectureContext(
+  foldedText: string,
+  architectureTerms: Iterable<string>,
+): boolean {
+  const terms = [...architectureTerms];
+  if (!terms.every((t) => BARE_ARCHITECTURE_TERMS.has(t))) return false;
+  return !SOFTWARE_CONTEXT_RE.test(foldedText);
+}
+
+/**
  * A KITCHEN NAMED ON CONSTRUCTION WORK IS THE ROOM, NOT COOKING (owner P0
  * 2026-11-24, decision 0023: fix the wrong label, never disable inference).
  * "Dirbau virtuvėje" stays cooking — the owner's mandatory phrase lists pin it
@@ -343,6 +395,7 @@ export function recognizeSkills(
       !foldedTokens.includes(t.term)
     )
       continue;
+    if (t.startBounded && !occursAtWordStart(folded, t.term)) continue;
     (matchedTerms.get(t.slug) ?? matchedTerms.set(t.slug, new Set()).get(t.slug)!).add(t.term);
     const prior = best.get(t.slug);
     const better =
@@ -412,6 +465,14 @@ export function recognizeSkills(
     .map(([slug]) => slug);
   if (best.has("warehouse-operations") && isWarehousePlaceOnlyContext(folded, firm)) {
     best.delete("warehouse-operations");
+  }
+
+  // Building-architecture guard (see isBuildingArchitectureContext).
+  if (
+    best.has("software-architecture") &&
+    isBuildingArchitectureContext(folded, matchedTerms.get("software-architecture") ?? [])
+  ) {
+    best.delete("software-architecture");
   }
 
   // Kitchen-place guard (see isKitchenPlaceOnlyCooking). It runs AFTER the

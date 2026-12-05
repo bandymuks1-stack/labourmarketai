@@ -12,7 +12,7 @@
  * the existing ladder speaks for it.
  *
  * Cross-sector by construction (construction, warehousing, hospitality,
- * accounting, education, retail, electrical). Only catalogue slugs
+ * accounting, education, retail, electrical, software, business). Only catalogue slugs
  * (messages/en/skill-names.json); extend by adding pairs, never by a second
  * profession map (PROFESSION_SKILLS stays the one profession→skill truth).
  */
@@ -59,6 +59,26 @@ export const POTENTIAL_SKILLS: Readonly<Record<string, readonly string[]>> = {
   // site leadership
   "site-supervision": ["team-coordination", "work-scheduling"],
   "site-management": ["team-coordination", "work-scheduling"],
+  // estimating: a quantity take-off is the first half of an estimate
+  "quantity-takeoff": ["cost-estimation"],
+  // software & AI work (owner competence directions 2026-12-05). Potential
+  // only — never a confirmed skill: writing code points at reviewing it.
+  programming: ["code-review", "qa-testing"],
+  "code-review": ["qa-testing"],
+  "software-architecture": ["database-design", "technical-specification"],
+  "ai-agent-programming": ["code-review", "technical-specification"],
+  "ai-agent-orchestration": ["software-architecture", "qa-testing", "technical-specification"],
+  "ai-systems-integration": ["software-architecture", "business-process-automation"],
+  "technology-project-management": ["technical-specification", "cost-estimation"],
+  // business
+  negotiation: ["business-development"],
+  "partnership-development": ["business-development"],
+  "b2b-sales": ["negotiation", "business-development"],
+  "strategic-management": ["business-development"],
+  "international-business": ["commercial-risk-management"],
+  "cost-estimation": ["commercial-risk-management"],
+  // coordinating projects in any sector is a path into technology projects
+  "project-coordination": ["technology-project-management", "cost-estimation"],
 };
 
 export type PotentialSkill = {
