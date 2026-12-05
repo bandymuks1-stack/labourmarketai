@@ -1,0 +1,68 @@
+name: Architecture protection
+
+# Owner order 2026-12-05 (OWNER_TARGET_ARCHITECTURE_V1 §1.14 P11).
+#
+# A pull request that touches a path in .github/protected-paths.json must carry
+# a filled "Foundational principles (§1.14)" section in its body. A change to a
+# protection mechanism (CI, workflows, CODEOWNERS, gate scripts, owner waivers,
+# deploy gates, agent rules, principle guards) additionally waits for the
+# `owner-gate` label, which only the owner adds.
+#
+# pull_request_target, not pull_request: the gate script and this workflow are
+# read from the BASE branch, so a pull request cannot weaken the gate that
+# judges it. That is safe here because PR code is never executed: the PR head is
+# only fetched as git objects and diffed. No secrets, read-only token,
+# credentials not persisted.
+#
+# `edited`, `labeled` and `unlabeled` re-run the check when the body is filled
+# in or the owner adds the label.
+#
+# Honour system until agents use their own GitHub identity: an agent session
+# acts through the owner's account, so GitHub cannot tell who added the label.
+# The hard control is CODEOWNERS + "Require review from Code Owners".
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-protection-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  architecture-protection:
+    name: architecture-protection
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the BASE branch (the gate that judges the PR)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+
+      - name: Fetch the PR head as git objects only (never executed)
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
+
+      - name: Protected paths need §1.14; protection mechanisms need the owner gate
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_REF: refs/remotes/pr/head
+        run: node .github/scripts/product-gate.mjs --protected-paths
+
+      - name: Gate self-test (detectors must fire)
+        run: node .github/scripts/product-gate.mjs --self-test

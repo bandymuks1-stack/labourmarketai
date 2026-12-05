@@ -13,6 +13,25 @@ Required when this PR adds a function, page, route, component, navigation, store
 - Class: CONNECT / FIX / EXTEND / REPLACE / NEW
 - If NEW: why nothing existing can be extended, and the register entry added in this PR:
 
+## Foundational principles (§1.14)
+
+Required when the PR touches a path in `.github/protected-paths.json` (the `architecture-protection` check enforces it). Tick every principle the change touches and answer both questions on the same line. A change to a protection mechanism (CI, workflows, CODEOWNERS, gate scripts, owner waivers, deploy gates, agent rules, principle guards) also waits for the `owner-gate` label, which only the owner adds. Otherwise write "No protected path".
+
+- [ ] P1 One person, one lifelong identity
+- [ ] P2 Roles are context and access attributes, not identities
+- [ ] P3 Organizations, workspaces and projects do not split history
+- [ ] P4 Organization isolation never costs the person their history
+- [ ] P5 The journal records actual activity
+- [ ] P6 The Living CV is all accumulated experience
+- [ ] P7 Competences are not limited by profession, role or a closed list
+- [ ] P8 Nothing is counted twice
+- [ ] P9 Declarations, organization confirmations and verified facts stay apart
+- [ ] P10 No parallel systems
+- [ ] P11 Owner approval gates, including over the gates themselves
+
+- (A) Did we break something that worked?
+- (B) Did we make impossible something the architecture allowed?
+
 ## Class
 
 GREEN / RED (RED: draft + `needs-human-gate`, exact SQL and RLS diff below)

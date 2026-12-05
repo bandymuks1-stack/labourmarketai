@@ -23,6 +23,12 @@
 // Usage:
 //   node .github/scripts/product-gate.mjs              # analyse the PR diff
 //   node .github/scripts/product-gate.mjs --self-test  # prove the rules fire
+//   node .github/scripts/product-gate.mjs --protected-paths
+//        # owner order 2026-12-05 (§1.14 P11): protected paths need the
+//        # "Foundational principles" PR section; protection mechanisms also
+//        # need the owner-gate label. Env: BASE_SHA, HEAD_REF (default HEAD),
+//        # PR_NUMBER, PR_BODY, PR_LABELS (JSON array of names). Run by
+//        # .github/workflows/architecture-protection.yml from the BASE branch.
 //
 // Env: BASE_SHA (or BASE_REF) = base to diff against (default origin/main).
 // No network, no env secrets, no writes outside PRODUCT_ARCHITECTURE_DIFF.md.
@@ -30,6 +36,12 @@
 import { execFileSync } from "node:child_process";
 import { evaluateFindings, waiverContextFromEnv, waiverValidUntil } from "./owner-waivers.mjs";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  PROTECTED_LIST_FILE,
+  evaluateProtectedChange,
+  matchesPattern,
+  parsePrinciplesSection,
+} from "./protected-paths.mjs";
 
 const REPO_ROOT = process.cwd();
 const REGISTRY = "apps/web/lib/product-gate/surface-registry.ts";
@@ -773,6 +785,32 @@ function selfTest() {
     ["second_ai_agent", ASSISTANT_FILE_RE.test("apps/web/components/app/agent-chat.tsx")],
     ["second_ai_agent_negative", !ASSISTANT_FILE_RE.test("apps/web/components/app/reagent-panel.tsx")],
     ["second_ai_no_control_char", ![...ASSISTANT_FILE_RE.source].some((c) => c.charCodeAt(0) < 0x20)],
+    // Protected paths (owner order 2026-12-05, §1.14 P11).
+    ["protected_glob_segment", matchesPattern("apps/web/lib/journal/professional-experience-read.ts", "apps/web/lib/journal/professional-experience*")],
+    ["protected_glob_segment_negative", !matchesPattern("apps/web/lib/journal/x/professional-experience.ts", "apps/web/lib/journal/professional-experience*")],
+    ["protected_glob_deep", matchesPattern(".github/workflows/deploy-vps.yml", ".github/**")],
+    ["protected_exact_negative", !matchesPattern("docs/CLAUDE.md", "CLAUDE.md")],
+    ["principles_section_missing", !parsePrinciplesSection("## What and why\nx").present],
+    ["principles_section_filled", (() => {
+      const s = parsePrinciplesSection(
+        "## Foundational principles (§1.14)\n- [x] P3 history\n" +
+          "- (A) Did we break something that worked? No: tests X and Y pass.\n" +
+          "- (B) Did we make impossible something the architecture allowed? No, nothing is narrowed.\n## Class\n",
+      );
+      return s.ticked.join() === "P3" && s.answerA.length >= 10 && s.answerB.length >= 10;
+    })()],
+    ["principles_placeholder_not_an_answer", parsePrinciplesSection(
+      "## Foundational principles\n- [ ] P1\n- (A) Did we break something that worked? <!-- answer -->\n",
+    ).answerA === ""],
+    ["mechanism_needs_owner_gate", !evaluateProtectedChange({
+      changedFiles: [".github/scripts/product-gate.mjs"],
+      baseList: { ownerGateLabel: "owner-gate", paths: [{ pattern: ".github/**", tier: "mechanism" }] },
+      headList: { ownerGateLabel: "owner-gate", paths: [] },
+      body:
+        "## Foundational principles\n- [x] P11\n- (A) Did we break something that worked? No, verified.\n" +
+        "- (B) Did we make impossible something the architecture allowed? No, verified.\n",
+      labels: [],
+    }).pass],
   ];
   const failed = cases.filter(([, ok]) => !ok).map(([n]) => n);
   if (failed.length > 0) {
@@ -786,6 +824,70 @@ function selfTest() {
 // ── main ────────────────────────────────────────────────────────────────────
 
 if (process.argv.includes("--self-test")) selfTest();
+if (process.argv.includes("--protected-paths")) protectedPathsGate();
+
+// ── protected paths (owner order 2026-12-05, §1.14 P11) ─────────────────────
+
+function readListAt(ref) {
+  try {
+    return JSON.parse(git(["show", `${ref}:${PROTECTED_LIST_FILE}`]));
+  } catch {
+    return null;
+  }
+}
+
+function protectedPathsGate() {
+  const pr = process.env.PR_NUMBER || "";
+  if (!pr) {
+    console.log("protected-paths: not a pull request — nothing to gate.");
+    process.exit(0);
+  }
+  const base = process.env.BASE_SHA || process.env.BASE_REF || "origin/main";
+  const head = process.env.HEAD_REF || "HEAD";
+  let changedFiles;
+  try {
+    // --no-renames: a rename is a delete plus an add, so moving a protected
+    // file out of its protected path still counts as touching it.
+    changedFiles = git(["diff", "--no-renames", "--name-only", `${base}...${head}`])
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } catch (e) {
+    console.error(`::error::protected-paths could not diff ${base}...${head}: ${e.message}`);
+    process.exit(1);
+  }
+  const baseList = readListAt(base);
+  const headList = readListAt(head);
+  if (!baseList && !headList) {
+    console.error(`::error::${PROTECTED_LIST_FILE} is missing at both ${base} and ${head} — fail closed.`);
+    process.exit(1);
+  }
+  let labels = [];
+  try {
+    labels = JSON.parse(process.env.PR_LABELS || "[]");
+  } catch {
+    labels = [];
+  }
+  const v = evaluateProtectedChange({
+    changedFiles,
+    baseList,
+    headList,
+    body: process.env.PR_BODY || "",
+    labels: Array.isArray(labels) ? labels.map(String) : [],
+  });
+  console.log(`protected-paths: PR #${pr}, ${changedFiles.length} changed file(s), ${v.hits.length} protected.`);
+  for (const h of v.hits) console.log(`  • ${h.tier.padEnd(9)} ${h.file}  (${h.pattern})`);
+  if (v.requiresOwnerGate) {
+    console.log(`protected-paths: protection mechanism changed — owner gate label "${v.ownerGateLabel}" ${v.ownerGatePresent ? "present" : "MISSING"}.`);
+  }
+  if (v.pass) {
+    console.log("protected-paths: PASS");
+    process.exit(0);
+  }
+  for (const p of v.problems) console.log(`::error::${p}`);
+  console.log("protected-paths: BLOCKED — fill the Foundational principles (§1.14) section; a protection-mechanism change also waits for the owner.");
+  process.exit(1);
+}
 
 const base = process.env.BASE_SHA || process.env.BASE_REF || "origin/main";
 let result;

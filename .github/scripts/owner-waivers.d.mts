@@ -16,7 +16,10 @@ export type WaiverRejection =
   | "sha-not-covered"
   | "expired"
   | "axiom-not-waivable"
-  | "file-not-covered";
+  | "file-not-covered"
+  /** The run's PR is listed in the waiver AND changes owner-waivers.mjs
+   *  (owner order 2026-12-05, §1.14 P11). */
+  | "self-granted";
 
 export interface ExpectedFinding {
   code: string;
@@ -78,6 +81,8 @@ export interface WaiverVerdict {
   waivedFindings: { finding: GateFinding; decision: WaiverDecision }[];
   blockingFindings: { finding: GateFinding; decision: WaiverDecision }[];
 }
+
+export declare const WAIVER_FILE: string;
 
 export declare const SCOPED_OWNER_WAIVERS: readonly ScopedOwnerWaiver[];
 
