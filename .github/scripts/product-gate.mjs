@@ -830,7 +830,13 @@ if (process.argv.includes("--protected-paths")) protectedPathsGate();
 
 function readListAt(ref) {
   try {
-    return JSON.parse(git(["show", `${ref}:${PROTECTED_LIST_FILE}`]));
+    // stderr ignored: a base that predates the list is an expected case.
+    const src = execFileSync("git", ["show", `${ref}:${PROTECTED_LIST_FILE}`], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return JSON.parse(src);
   } catch {
     return null;
   }
