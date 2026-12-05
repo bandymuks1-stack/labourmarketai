@@ -358,6 +358,9 @@ const en = {
     "An approval round passed its deadline",
   "notifications.type.event_workflow_step_pending":
     "An approval request is waiting for your decision",
+  "today.openCalendar": "My calendar",
+  "calendar.title": "My calendar",
+  "calendar.openOnWeb": "Open the full calendar on the website",
   "today.openProjects":
     "My projects",
   "projects.title":
@@ -1148,6 +1151,9 @@ const lt: Catalogue = {
     "Tvirtinimo etapas viršijo terminą",
   "notifications.type.event_workflow_step_pending":
     "Tvirtinimo prašymas laukia jūsų sprendimo",
+  "today.openCalendar": "Mano kalendorius",
+  "calendar.title": "Mano kalendorius",
+  "calendar.openOnWeb": "Atidaryti visą kalendorių svetainėje",
   "today.openProjects":
     "Mano projektai",
   "projects.title":
@@ -1934,6 +1940,9 @@ const ru: Catalogue = {
     "Этап согласования превысил срок",
   "notifications.type.event_workflow_step_pending":
     "Запрос на согласование ждёт вашего решения",
+  "today.openCalendar": "Мой календарь",
+  "calendar.title": "Мой календарь",
+  "calendar.openOnWeb": "Открыть весь календарь на сайте",
   "today.openProjects":
     "Мои проекты",
   "projects.title":
@@ -2720,6 +2729,9 @@ const nl: Catalogue = {
     "Een goedkeuringsronde heeft haar termijn overschreden",
   "notifications.type.event_workflow_step_pending":
     "Een goedkeuringsverzoek wacht op uw beslissing",
+  "today.openCalendar": "Mijn agenda",
+  "calendar.title": "Mijn agenda",
+  "calendar.openOnWeb": "Open de volledige agenda op de website",
   "today.openProjects":
     "Mijn projecten",
   "projects.title":
@@ -3509,6 +3521,9 @@ const de: Catalogue = {
     "Eine Freigaberunde hat ihre Frist überschritten",
   "notifications.type.event_workflow_step_pending":
     "Eine Freigabeanfrage wartet auf Ihre Entscheidung",
+  "today.openCalendar": "Mein Kalender",
+  "calendar.title": "Mein Kalender",
+  "calendar.openOnWeb": "Den ganzen Kalender auf der Website öffnen",
   "today.openProjects":
     "Meine Projekte",
   "projects.title":
@@ -4285,6 +4300,9 @@ const pl: Catalogue = {
     "Etap zatwierdzania przekroczył termin",
   "notifications.type.event_workflow_step_pending":
     "Wniosek o zatwierdzenie czeka na Państwa decyzję",
+  "today.openCalendar": "Mój kalendarz",
+  "calendar.title": "Mój kalendarz",
+  "calendar.openOnWeb": "Otwórz pełny kalendarz na stronie",
   "today.openProjects":
     "Moje projekty",
   "projects.title":
@@ -5081,6 +5099,9 @@ const sv: Catalogue = {
     "En godkännanderunda har passerat sin frist",
   "notifications.type.event_workflow_step_pending":
     "En godkännandeförfrågan väntar på ditt beslut",
+  "today.openCalendar": "Min kalender",
+  "calendar.title": "Min kalender",
+  "calendar.openOnWeb": "Öppna hela kalendern på webbplatsen",
   "today.openProjects":
     "Mina projekt",
   "projects.title":
