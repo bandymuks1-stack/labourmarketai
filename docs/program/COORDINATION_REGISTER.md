@@ -651,17 +651,17 @@ entry in place. Use ACTIVE while working, WAITING during a gate or dependency,
 and DONE when released. When admission passes, link the PR number and its
 current opening or reopening timestamp from GitHub. A link from an older
 opening cannot admit a reopened PR. Before granting a slot, run
-`node .github/scripts/work-in-progress.mjs reserve-check <register-id> <branch>`
+`node .github/scripts/work-in-progress.mjs reserve-check <register-id> <branch> <session-id>`
 and re-read all open PRs and claims. Count reservations without a PR, and
 check both limits and duplicate register IDs and branches. One coordinator
 handles reservations at a time. Transfer the existing lane when handing over.
 
-After reservation, run `node .github/scripts/work-in-progress.mjs preflight <register-id> <branch>`
+After reservation, run `node .github/scripts/work-in-progress.mjs preflight <register-id> <branch> <session-id>`
 from current main before creating the branch. Add one
 `Work item: <register-id>` line to the PR description and update the §3 row.
 Existing PRs keep receiving fixes, tests and reviews through the usual gates.
 When adopting this policy, seed the lane with the work items actively being
-handled. For an existing PR run `node .github/scripts/work-in-progress.mjs resume-check <PR> [<register-id>]`
+handled. For an existing PR run `node .github/scripts/work-in-progress.mjs resume-check <PR> <session-id> [<register-id>]`
 before taking an active slot. Supply an existing register ID for older PRs
 without the field. For a new or reopened PR, resume only after the current
 opening period has passed admission and been linked in the lane. The
@@ -678,9 +678,24 @@ owner approval command. Distinguishing an owner's authorization
 from an agent's requires separate identities.
 
 GitHub Actions receives the open event after GitHub has created the PR.
-The coordinator and preflight guard normal agent intake. The workflow
-flags conflicting direct UI or API use. A mandatory GitHub status gate
-requires owner configuration and verification on the PR head.
+The coordinator serializes reservations and preflight checks agent intake.
+An active reservation counts toward the open-PR limit until its matching
+PR opens. Issue comment edits do not provide an atomic transaction. Keep
+one coordinator writing the lane and verify the snapshot after each update.
+
+The read-only gate verifies the latest main-based PR. A separate job publishes
+`architecture-protection/head` on the exact same-repository head without
+checking out code. The run stays pending or fails if the evidence changes.
+After #4018 lands, verify this context on an existing open PR on both
+a successful evaluation and a refused evaluation. Then the owner adds it
+to the main ruleset, sourced from GitHub Actions, alongside the existing
+required checks and Code Owners reviews. Require branches to be up to date.
+If main moved, refresh the PR event before asking GitHub to evaluate the new
+base. Editing or deleting an owner approval invalidates the current status.
+Check that the selected merge mode
+and fork policy match the rule. Protect the owner identity and restrict who
+can write workflow and status permissions. The status rule controls merge
+eligibility. Direct PR opening in GitHub is still possible.
 
 Record open PRs, merges, justified closures, approval-ready PRs and blockers
 in this register. The baseline is 160 open, 84 drafts on 2026-12-05. Reduce

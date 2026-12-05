@@ -1,0 +1,105 @@
+name: Architecture head status
+
+on:
+  workflow_call:
+    inputs:
+      phase:
+        type: string
+        required: true
+      verified-attempt:
+        type: string
+        default: ""
+      evidence:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: architecture-head-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+      # No checkout or PR-supplied code in the job with a write token.
+      - name: Publish to the current PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PHASE: ${{ inputs.phase }}
+          VERIFIED_ATTEMPT: ${{ inputs.verified-attempt }}
+          EVIDENCE: ${{ inputs.evidence }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          default_branch=$(jq -er '.repository.default_branch' "$GITHUB_EVENT_PATH")
+          # Only evaluate the workflow from the default-branch context.
+          [[ "$GITHUB_WORKFLOW_REF" == "$repo/.github/workflows/architecture-protection.yml@refs/heads/$default_branch" ]]
+          if [[ "$PHASE" == revoke ]]; then
+            [[ "$GITHUB_EVENT_NAME" == issue_comment ]]
+            jq -e '(.action == "edited" or .action == "deleted") and .issue.pull_request and
+              (.comment.user.login == .repository.owner.login)' "$GITHUB_EVENT_PATH" >/dev/null
+            if ! jq -e '[.comment.body, .changes.body.from] |
+              any(.[] | strings; test("^[[:space:]]*owner-(approve|wip-incident)[[:space:]]"))' \
+              "$GITHUB_EVENT_PATH" >/dev/null; then
+              exit 0
+            fi
+            number=$(jq -er '.issue.number' "$GITHUB_EVENT_PATH")
+            [[ "$number" =~ ^[0-9]+$ ]]
+            live=$(gh api "repos/$repo/pulls/$number")
+            head_sha=$(jq -er '.head.sha' <<< "$live")
+            base_sha=$(jq -er '.base.sha' <<< "$live")
+          else
+            [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]
+            number=$(jq -er '.pull_request.number' "$GITHUB_EVENT_PATH")
+            [[ "$number" =~ ^[0-9]+$ ]]
+            head_sha=$(jq -er '.pull_request.head.sha' "$GITHUB_EVENT_PATH")
+            base_sha=$(jq -er '.pull_request.base.sha' "$GITHUB_EVENT_PATH")
+            live=$(gh api "repos/$repo/pulls/$number")
+          fi
+          [[ "$head_sha" =~ ^[0-9a-f]{40}$ && "$base_sha" =~ ^[0-9a-f]{40}$ ]]
+          live_base=$(gh api "repos/$repo/git/ref/heads/$default_branch" --jq '.object.sha')
+          jq -e --arg repo "$repo" --arg head "$head_sha" --arg base "$base_sha" --arg ref "$default_branch" \
+            '.state == "open" and .head.repo.full_name == $repo and .base.repo.full_name == $repo and
+             .head.sha == $head and .base.sha == $base and .base.ref == $ref' <<< "$live" >/dev/null
+          [[ "$live_base" == "$base_sha" ]]
+
+          state=failure
+          description="Protection or PR admission failed; see workflow"
+          case "$PHASE" in
+            pending)
+              state=pending
+              description="Checking this exact PR head"
+              ;;
+            final)
+              if [[ "$VERIFIED_ATTEMPT" == "$GITHUB_RUN_ATTEMPT" && "$EVIDENCE" =~ ^[0-9a-f]{64}$ ]]; then
+                comments=$(gh api --paginate "repos/$repo/issues/$number/comments?per_page=100" \
+                  --jq '.[] | {id, user: {login: .user.login, type: .user.type}, body, created_at, updated_at}' | jq -s '.')
+                snapshot=$(printf '%s\n%s\n' "$live" "$comments" | jq -cS -s '[.[0].body, .[1]]' | sha256sum | cut -d' ' -f1)
+                # A commit status is SHA-wide. Only one same-repository open PR
+                # targeting this branch may reuse this verified result.
+                same_head=$(gh api --paginate "repos/$repo/pulls?state=open&per_page=100" \
+                  | jq -s --arg repo "$repo" --arg head "$head_sha" --arg ref "$default_branch" \
+                    '[.[][] | select(.head.repo.full_name == $repo and .head.sha == $head and .base.ref == $ref)] | length')
+                if [[ "$snapshot" == "$EVIDENCE" && "$same_head" == 1 ]]; then
+                  state=success
+                  description="Architecture protection and PR admission passed"
+                fi
+              fi
+              ;;
+            revoke)
+              description="Owner approval changed; reevaluate the current PR"
+              ;;
+            *) exit 1 ;;
+          esac
+
+          gh api --method POST "repos/$repo/statuses/$head_sha" \
+            -f "context=architecture-protection/head" -f "state=$state" \
+            -f "description=$description" -f "target_url=$GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID" \
+            --jq '{context, state}'

@@ -11,7 +11,7 @@ const openLimit = 10;
 const activeLimit = 5;
 const itemPattern = /^(?:OI-\d+|FN-\d+(?:\.\d+)+)$/;
 const branchPattern = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
-const claimPattern = /^WIP: (\S+) (\S+) (\S+) (ACTIVE|WAITING|DONE)(?: #(\d+)(?:@(\S+))?)?$/gm;
+const claimPattern = /^WIP: (\S+) (\S+) (\S+) (ACTIVE|WAITING|DONE)(?: #(\d+)(?:@(\S+))?)?$/;
 
 function trustedUser(user, login) {
   return user?.type === "User" && ownerLogin(user.login) === login;
@@ -21,9 +21,14 @@ export function readClaims(comments, owner) {
   const claims = [];
   for (const comment of comments) {
     if (!trustedUser(comment.user, ownerLogin(owner))) continue;
-    const body = String(comment.body).replace(/\r\n/g, "\n");
-    for (const [, item, branch, session, state, pull, openedAt] of body.matchAll(claimPattern)) {
-      if (!itemPattern.test(item) || !branchPattern.test(branch)) continue;
+    for (const line of String(comment.body).split(/\r?\n/)) {
+      if (!line.startsWith("WIP:")) continue;
+      const match = claimPattern.exec(line);
+      if (!match) throw new Error("Malformed claim in the coordination issue.");
+      const [, item, branch, session, state, pull, openedAt] = match;
+      if (!itemPattern.test(item) || !branchPattern.test(branch)) {
+        throw new Error("Invalid register item or branch in the coordination claim.");
+      }
       if (state !== "DONE") claims.push({ item, branch, session, state, pull: Number(pull) || null, openedAt: openedAt ?? null });
     }
   }
@@ -62,7 +67,7 @@ export function evaluateAdmission({
   pull = null, action = "", reserving = false, resuming = false,
   item = readItem(pull?.body), branch = pull?.head.ref,
   openedAt = pull?.created_at, reopened = action === "reopened",
-  pulls, claims, coordination, functions, owner, comments = [], now = Date.now(),
+  session, pulls, claims, coordination, functions, owner, comments = [], now = Date.now(),
 }) {
   if (pull && pull.number <= lastLegacyPull && !reopened && !resuming) return [];
   if (pull && pull.head.repo?.full_name !== repo) return ["Admission requires a branch in the project repository."];
@@ -81,6 +86,9 @@ export function evaluateAdmission({
       own.length === 1 && own[0].pull === pull.number &&
       openedAt && own[0].openedAt === openedAt) return problems;
   if (reserving && own.length > 0) problems.push("This item already has a reservation.");
+  if (session && own.some((claim) => claim.session !== session)) {
+    problems.push("This coordination claim belongs to a different session.");
+  }
   if (resuming && (own.length > 1 || (own[0]?.pull && own[0].pull !== pull.number))) {
     problems.push("The existing PR has a conflicting coordination claim.");
   }
@@ -94,7 +102,14 @@ export function evaluateAdmission({
   }
 
   const exception = hasIncidentApproval({ pull, item, branch, comments, owner, now });
-  if (!exception && !resuming && others.length >= openLimit) problems.push("All 10 open PR slots are in use, including drafts.");
+  const unfinishedReservations = claims.filter((claim) =>
+    claim.state === "ACTIVE" && !own.includes(claim) && !pulls.some((candidate) =>
+      candidate.head.repo?.full_name === repo && candidate.head.ref === claim.branch &&
+      (claim.pull ? candidate.number === claim.pull : readItem(candidate.body) === claim.item)),
+  );
+  if (!exception && !resuming && others.length + unfinishedReservations.length >= openLimit) {
+    problems.push("All 10 open PR slots are in use, including drafts and reserved branches.");
+  }
   const usingNewSlot = reserving || (resuming && own[0]?.state !== "ACTIVE");
   const active = claims.filter((claim) => claim.state === "ACTIVE").length + Number(usingNewSlot);
   if (!exception && active > activeLimit && (!resuming || usingNewSlot)) {
@@ -142,10 +157,11 @@ function openingPeriod(pull, action) {
 }
 
 function main() {
-  const [mode, item, branch] = process.argv.slice(2);
+  const [mode, item, branch, session] = process.argv.slice(2);
   if (mode === "preflight" || mode === "reserve-check") {
     const snapshot = loadSnapshot();
-    const problems = evaluateAdmission({ item, branch, reserving: mode === "reserve-check", ...snapshot });
+    if (!session) throw new Error("Supply this agent's native session ID.");
+    const problems = evaluateAdmission({ item, branch, session, reserving: mode === "reserve-check", ...snapshot });
     if (branchPattern.test(String(branch))) {
       const existing = execFileSync("git", [
         "ls-remote", "--heads", "https://github.com/" + repo + ".git", "refs/heads/" + branch,
@@ -155,7 +171,8 @@ function main() {
     return problems;
   }
   if (mode === "resume-check") {
-    const [number, workItem] = [Number(item), branch];
+    if (!branch) throw new Error("Supply this agent's native session ID.");
+    const [number, executor, workItem] = [Number(item), branch, session];
     const snapshot = loadSnapshot();
     const pull = snapshot.pulls.find((candidate) => candidate.number === number);
     if (!pull) throw new Error("Resume-check requires an existing open PR in this repository.");
@@ -163,9 +180,9 @@ function main() {
     if (declaredItem && workItem && declaredItem !== workItem) throw new Error("Use the existing PR work item.");
     const opening = openingPeriod(pull);
     return evaluateAdmission({ ...snapshot, ...opening, pull, item: declaredItem ?? workItem,
-      resuming: true, comments: [] });
+      resuming: true, session: executor, comments: [] });
   }
-  if (mode !== "check-pr") throw new Error("Use reserve-check <id> <branch>, preflight <id> <branch>, resume-check <PR> [<id>], or check-pr.");
+  if (mode !== "check-pr") throw new Error("Use reserve-check <id> <branch> <session>, preflight <id> <branch> <session>, resume-check <PR> <session> [<id>], or check-pr.");
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
   if (event.repository.full_name !== repo) throw new Error("Wrong project repository.");
   const number = event.pull_request.number;

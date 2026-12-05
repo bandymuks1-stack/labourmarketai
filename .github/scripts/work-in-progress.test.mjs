@@ -94,3 +94,14 @@ test("resuming work keeps the open backlog unblocked and uses the next active sl
   assert.deepEqual(check({ pull: pr, resuming: true, claims: [{ ...waiting, pull: pr.number }] }), []);
 });
 
+
+test("unopened reservations consume capacity once and only their session can use them", () => {
+  const reserved = { ...active[0], branch: "fix/reserved" };
+  assert.match(check({ pulls: backlog.slice(0, 9), claims: [reserved], reserving: true }).join(), /10 open/);
+  const ownPull = { number: 22, head: { ref: reserved.branch, repo: headRepo }, body: "Work item: " + reserved.item };
+  assert.deepEqual(check({ pulls: [...backlog.slice(0, 8), ownPull], claims: [reserved], reserving: true }), []);
+  assert.match(check({ session: "unrelated" }).join(), /different session/);
+  assert.deepEqual(check({ session: claim.session }), []);
+  assert.throws(() => readClaims([comment("WIP: invalid")], owner), /Malformed claim/);
+});
+

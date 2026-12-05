@@ -395,6 +395,26 @@ describe("(d) the protection protects itself", () => {
     expect(gate).toContain("headSha,\n    comments,");
   });
 
+  it("isolates status writes and requires the same evidence in the current run attempt", () => {
+    const gate = read(".github/workflows/architecture-protection.yml");
+    const writer = read(".github/workflows/architecture-status.yml");
+    const verifier = gate.split("\n  architecture-protection:\n")[1]?.split("\n  publish-head-status:\n")[0];
+    expect(verifier).toBeTruthy();
+    expect(verifier).not.toContain("statuses: write");
+    expect(gate).toMatch(/branches: \[main\]/);
+    expect(gate).toContain("needs: [pending-head-status, architecture-protection]");
+    expect(gate).toContain("needs.architecture-protection.result == 'success'");
+    expect(writer).not.toMatch(/^[ \t]*(?:- )?uses:|secrets\.|git (fetch|checkout)/m);
+    expect(writer).toContain("statuses: write");
+    expect(writer).not.toMatch(/(contents|issues|pull-requests): write/);
+    expect(writer).toContain('.head.sha == $head and .base.sha == $base');
+    expect(writer).toContain('[[ "$live_base" == "$base_sha" ]]');
+    expect(writer).toContain('[[ "$VERIFIED_ATTEMPT" == "$GITHUB_RUN_ATTEMPT"');
+    expect(writer).toContain('[[ "$snapshot" == "$EVIDENCE" && "$same_head" == 1 ]]');
+    expect(writer).toContain('gh api --method POST "repos/$repo/statuses/$head_sha"');
+    expect(writer).toContain("context=architecture-protection/head");
+  });
+
   it("the gate entry wires the protected-paths mode and its self-tests", () => {
     const gate = read(".github/scripts/product-gate.mjs");
     expect(gate).toContain('process.argv.includes("--protected-paths")');
