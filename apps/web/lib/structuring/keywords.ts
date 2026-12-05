@@ -757,6 +757,8 @@ export const SKILL_HINTS_LT: SkillHintRow[] = [
         "architecture",
         "архитектур",
         "software architecture",
+        // The singular, like the plural, needs software context
+        // (skill-recognition: lacksRequiredContext, Codex P2 round 3).
         "system architecture",
         "systems architecture",
         "solution architecture",
@@ -901,6 +903,9 @@ export const SKILL_HINTS_LT: SkillHintRow[] = [
         "integravau ai model",
         "integravau di model",
         "llm integr",
+        // An API NAME alone ("read the OpenAI API documentation") is not an
+        // integration: these five need an integration verb in the text
+        // (skill-recognition: lacksRequiredContext, Codex P2 round 3).
         "llm api",
         "openai api",
         "anthropic api",

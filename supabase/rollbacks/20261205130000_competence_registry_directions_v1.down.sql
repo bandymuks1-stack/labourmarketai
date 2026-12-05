@@ -25,7 +25,25 @@
 --      skills is not handled and REFUSES (fail closed). Every `uuid[]` column
 --      in schema public whose name contains "skill" (FK-less id arrays, e.g.
 --      a demand's required skills) is checked too.
---   3. Only then are the locked, marked, unreferenced rows deleted, by id.
+--   3. SLUGS STORED AS TEXT (Codex P2, 2026-12-05): skills are also saved by
+--      SLUG, without an FK, so step 2 cannot see them. Under the same lock
+--      (each checked table additionally locked SHARE, so no row can be
+--      written to it until this transaction ends), the slugs of the marked
+--      rows are looked for in:
+--        a. customer_requests.payload: `structured_need.skill_slugs` (the
+--           company's confirmed requirement set, lib/demand/demand-lifecycle.ts)
+--           and `need_skills.slugs` (the stored derivation at intake,
+--           lib/market/need-skills-payload.ts);
+--        b. every text / varchar column in schema public whose name contains
+--           "skill" and "slug" (e.g. organization_evidence_competency_signals
+--           .skill_slug);
+--        c. every text[] / varchar[] column whose name contains "skill"
+--           (e.g. public_vacancies.skill_slugs);
+--        d. every json / jsonb column whose name contains "skill": any string
+--           value anywhere in the document equal to one of the slugs.
+--      Columns are read from the catalogue at run time, so a table added
+--      later is covered. Any hit REFUSES.
+--   4. Only then are the locked, marked, unreferenced rows deleted, by id.
 -- If it refuses, retire the slug instead
 -- (`update public.skills set is_active = false where slug = ...`), the
 -- taxonomy's supported way to stop offering a skill without losing evidence.
@@ -49,6 +67,8 @@ declare
   v_ids uuid[];
   v_fk record;
   v_arr record;
+  v_txt record;
+  v_marked_slugs text[];
   v_refs bigint;
   v_deleted bigint;
 begin
@@ -121,6 +141,89 @@ begin
       raise exception
         'competence registry rollback refused: % row(s) in public.%.% list these skills; retire them with is_active = false instead',
         v_refs, v_arr.table_name, v_arr.column_name;
+    end if;
+  end loop;
+
+  -- 3. Slugs stored as text (no FK): JSON requirement sets, text, arrays.
+  select coalesce(array_agg(s.slug order by s.slug), '{}'::text[])
+    into v_marked_slugs
+    from public.skills s
+   where s.id = any (v_ids);
+
+  -- 3a. The demand's requirement sets (customer_requests.payload).
+  if to_regclass('public.customer_requests') is not null
+     and exists (
+       select 1 from pg_attribute a
+        where a.attrelid = 'public.customer_requests'::regclass
+          and a.attname = 'payload' and not a.attisdropped
+          and a.atttypid = 'jsonb'::regtype
+     ) then
+    lock table public.customer_requests in share mode;
+    execute
+      'select count(*) from public.customer_requests r
+        where (jsonb_typeof(r.payload #> ''{structured_need,skill_slugs}'') = ''array''
+               and (r.payload #> ''{structured_need,skill_slugs}'') ?| $1)
+           or (jsonb_typeof(r.payload #> ''{need_skills,slugs}'') = ''array''
+               and (r.payload #> ''{need_skills,slugs}'') ?| $1)'
+      into v_refs using v_marked_slugs;
+    if v_refs > 0 then
+      raise exception
+        'competence registry rollback refused: % demand(s) in public.customer_requests require these skills; retire them with is_active = false instead',
+        v_refs;
+    end if;
+  end if;
+
+  -- 3b-d. Every other column that may hold a slug, read from the catalogue.
+  for v_txt in
+    select c.relname::text as table_name, a.attname::text as column_name,
+           case
+             when a.atttypid in ('text'::regtype, 'varchar'::regtype) then 'scalar'
+             when a.atttypid in ('text[]'::regtype, 'varchar[]'::regtype) then 'array'
+             else 'json'
+           end as kind
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      join pg_attribute a on a.attrelid = c.oid
+     where n.nspname = 'public'
+       and c.relkind in ('r', 'p')
+       and a.attnum > 0
+       and not a.attisdropped
+       and c.oid <> 'public.skills'::regclass
+       and (
+         (a.atttypid in ('text'::regtype, 'varchar'::regtype)
+            and a.attname ilike '%skill%' and a.attname ilike '%slug%')
+         or (a.atttypid in ('text[]'::regtype, 'varchar[]'::regtype)
+            and a.attname ilike '%skill%')
+         or (a.atttypid in ('json'::regtype, 'jsonb'::regtype)
+            and a.attname ilike '%skill%')
+       )
+     order by c.relname, a.attname
+  loop
+    execute format('lock table public.%I in share mode', v_txt.table_name);
+    if v_txt.kind = 'scalar' then
+      execute format(
+        'select count(*) from public.%I t where t.%I::text = any ($1)',
+        v_txt.table_name, v_txt.column_name)
+        into v_refs using v_marked_slugs;
+    elsif v_txt.kind = 'array' then
+      execute format(
+        'select count(*) from public.%I t where t.%I::text[] && $1',
+        v_txt.table_name, v_txt.column_name)
+        into v_refs using v_marked_slugs;
+    else
+      execute format(
+        'select count(*) from public.%I t
+          where exists (
+            select 1 from jsonb_path_query(t.%I::jsonb, ''strict $.**'') v
+             where jsonb_typeof(v) = ''string'' and (v #>> ''{}'') = any ($1)
+          )',
+        v_txt.table_name, v_txt.column_name)
+        into v_refs using v_marked_slugs;
+    end if;
+    if v_refs > 0 then
+      raise exception
+        'competence registry rollback refused: % row(s) in public.%.% name these skills; retire them with is_active = false instead',
+        v_refs, v_txt.table_name, v_txt.column_name;
     end if;
   end loop;
 

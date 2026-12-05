@@ -169,9 +169,15 @@ describe("semantic dedup — claims vs taxonomy", () => {
     expect(labels).not.toContain("AI integracijos");
   });
 
-  it("real integration context lets the AI-integrations claim through", () => {
+  it("real integration context lets the AI integration through", () => {
+    // Since the competence directions (2026-12-05) it comes through as the
+    // catalogue skill ai-systems-integration ("ChatGPT API" holds "gpt api";
+    // only the short tokens ai/di/it/b2b/er are start-bounded, Codex P3
+    // round 3), so the "AI integracijos" claim is its duplicate and is
+    // suppressed (claim -> catalogue promotion), never lost.
     const r = derive("Integravau ChatGPT API į mūsų sistemą");
-    expect(r.claims.map((c) => c.label)).toContain("AI integracijos");
+    expect(r.recognizedSkills.map((s) => s.slug)).toContain("ai-systems-integration");
+    expect(r.claims.map((c) => c.label)).not.toContain("AI integracijos");
   });
 
   it("a claim spelling a recognised slug's name is suppressed globally", () => {

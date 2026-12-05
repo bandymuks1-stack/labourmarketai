@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { classifyEntryRecognition } from "./recognition-tiers";
 import { extractJournalSuggestions } from "./extract-journal-suggestions";
 import { COMPETENCE_DIRECTION_SLUGS, CONSTRUCTION_SKILL_HINT_SLUGS } from "./keywords";
-import { recognizeSkills } from "./skill-recognition";
+import { isStartBoundedTerm, recognizeSkills } from "./skill-recognition";
 import { extractProfileSuggestions } from "./extract-profile-suggestions";
 import { mapClaimLabelsToCatalogSlugs } from "../profile/claim-catalog-promotion";
 import { deriveJournalRecognition } from "../journal/journal-recognition";
@@ -788,9 +788,9 @@ describe("owner competence directions 2026-12-05 — recognised from real activi
     ["Užsiėmiau programinės įrangos kūrimu", ["programming"]],
     ["Worked on software development for the booking module", ["programming"]],
     // architecture / systems design
-    ["Suprojektavau sistemos architektūrą naujam moduliui", ["software-architecture"]],
+    ["Suprojektavau sistemos architektūrą naujam aplikacijos moduliui", ["software-architecture"]],
     ["Projektavau architektūrą ir dirbau su DI agentais prie kodo", ["software-architecture"]],
-    ["Designed the system architecture for the payments service", ["software-architecture"]],
+    ["Designed the system architecture for the payments backend", ["software-architecture"]],
     // database design
     ["Suprojektavau duomenų bazės schemą ir lentelių ryšius", ["database-design"]],
     ["Designed the database schema for invoices", ["database-design"]],
@@ -879,6 +879,15 @@ describe("owner competence directions 2026-12-05 — recognised from real activi
     ["Sutvarkiau sąskaitų backlog", ["technology-project-management"]],
     ["Projektavau pastato vėdinimo sistemų architektūrą", ["software-architecture"]],
     ["Designed the systems architecture of the building's HVAC", ["software-architecture"]],
+    // Codex P2 round 3: the SINGULAR without software context is a building's too
+    ["Designed the system architecture of the building's HVAC", ["software-architecture"]],
+    ["Suprojektavau pastato vėdinimo sistemos architektūrą", ["software-architecture"]],
+    // ...an API name alone is reading, not integrating
+    ["Read the OpenAI API documentation", ["ai-systems-integration"]],
+    ["Studied the Claude API pricing page", ["ai-systems-integration"]],
+    // ...a bare "implemented" is not coding: a policy is not code
+    ["Implemented a new leave policy and installed Copilot for the team", ["ai-agent-programming"]],
+    ["Implemented a new leave policy … installed GitHub Copilot", ["ai-agent-programming"]],
   ];
 
   // ...and with the context they need, the same words still count.
@@ -888,6 +897,10 @@ describe("owner competence directions 2026-12-05 — recognised from real activi
     ["Groomed the sprint backlog and the Jira tickets", "technology-project-management"],
     ["Tvarkiau programinės įrangos backlog", "technology-project-management"],
     ["Projektavau informacinės sistemos sistemų architektūrą su duomenų baze", "software-architecture"],
+    ["Designed the system architecture of the SaaS backend", "software-architecture"],
+    ["Connected the OpenAI API with our CRM", "ai-systems-integration"],
+    ["Integravau OpenAI API į klientų aptarnavimą", "ai-systems-integration"],
+    ["Implemented the export feature with GitHub Copilot", "ai-agent-programming"],
   ];
   for (const [text, slug] of WITH_CONTEXT) {
     it(`with its context: "${text}" → ${slug}`, () => {
@@ -901,6 +914,25 @@ describe("owner competence directions 2026-12-05 — recognised from real activi
       for (const slug of forbidden) expect(got, `${text} → ${slug}`).not.toContain(slug);
     });
   }
+
+  it("a rejected weak reading never competes: warehouse work and a backlog keeps warehouse-operations (Codex P2 round 3)", () => {
+    const got = firm("Worked in a warehouse and cleared the backlog");
+    expect(got).toContain("warehouse-operations");
+    expect(got).not.toContain("technology-project-management");
+  });
+
+  it("the start-bounded rule covers only the new short tokens; German 'im lager' inside 'beim' keeps matching (Codex P3 round 3)", () => {
+    expect(firm("Ich arbeite beim Lager und kommissioniere Waren")).toContain("warehouse-operations");
+    expect(isStartBoundedTerm("warehouse-operations", "im lager")).toBe(false);
+    expect(isStartBoundedTerm("it-support", "it support")).toBe(false);
+    expect(isStartBoundedTerm("ai-systems-integration", "ai integracij")).toBe(true);
+    expect(isStartBoundedTerm("database-design", "er diagram")).toBe(true);
+    expect(isStartBoundedTerm("b2b-sales", "b2b pardav")).toBe(true);
+    expect(isStartBoundedTerm("information-security", "it saugum")).toBe(true);
+    expect(isStartBoundedTerm("database-design", "data model")).toBe(false);
+    // still: a word ending in "-ai" is not "AI"
+    expect(slugsOf("Naujai integracijai paruošiau vamzdžius")).not.toContain("ai-systems-integration");
+  });
 
   it("a confirmed claim label reaches its catalogue skill (claim → catalogue promotion)", () => {
     const map = mapClaimLabelsToCatalogSlugs(["AI integracijos", "Derybos", "Projektų valdymas"]);
