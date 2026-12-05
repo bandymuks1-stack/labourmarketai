@@ -51,6 +51,16 @@ The owner ordered Codex to take over every open task without duplicating work. T
 | #4021 professional time classification | 61083b814 | GREEN, draft | 2 rounds; proposed rules await owner approval (not an owner decision) | Codex review of 61083b814; owner decisions listed in PR body. |
 | #4002, #4009, #4010, #4011, #4012, #4004, #4007, #3928, #3929, #3905, #2198 | see PRs | as labelled | ready or waiting on owner decisions recorded in their bodies | Owner approval by PR number; do not reopen finished work. |
 
+- #4020 verification (Codex, source head `3c374eb2c`): 4,030 recognition,
+  journal, skill, profile and related guard tests passed across 167 files.
+  ESLint on changed files and migration-safety passed. The broad Windows run
+  has unrelated shared-install failures. GitHub isolated journeys and
+  independent review still need to pass.
+- **OI-167 remains open.** Its canonical row is in #4016. Organization-supplied
+  competence evidence to the Living CV is a separate task under decisions
+  0023 and 0030. #4020 covers the registry and recognition work for OI-165
+  and OI-166.
+
 #### Work not yet started (from the owner's 2026-12-05 orders; tracked in #4016 register rows)
 - Manager relationship in history, governance-role history (I1/I2) — RED, prepare only.
 - Organization must not detach a person's confirmed history (S2) — RED, prepare only.
