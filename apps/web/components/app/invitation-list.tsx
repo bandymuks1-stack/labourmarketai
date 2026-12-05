@@ -18,7 +18,11 @@ import type {
   SentInvitationRow,
 } from "@/lib/invitations/network";
 import { formatUtcDate } from "@/lib/time/display";
-import { answeredBySamePartner, incomingRowRevived } from "@/lib/invitations/model";
+import {
+  answeredBySamePartner,
+  focusedInvitationGoneNoteShown,
+  incomingRowRevived,
+} from "@/lib/invitations/model";
 // The ONE list that says "this happened and it was a placement, not a job".
 import { PRACTICE_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
 
@@ -234,9 +238,15 @@ function rowShowsReviewNotice(row: IncomingInvitationRow): boolean {
 export function IncomingInvitationList({
   items,
   locale,
+  focusedId = null,
+  focusedGone = false,
 }: {
   items: IncomingInvitationRow[];
   locale: string;
+  /** The invitation the URL opened the list on (`invitation=`), if any. */
+  focusedId?: string | null;
+  /** The server no longer lists that invitation (review round 21). */
+  focusedGone?: boolean;
 }) {
   const t = useTranslations("network.incoming");
   const tTypes = useTranslations("network.invite.types");
@@ -249,6 +259,10 @@ export function IncomingInvitationList({
   // Partner -> the referral accepted on this page a moment ago (before the
   // refreshed read marks its siblings `sameSourceAccepted`).
   const [acceptedSources, setAcceptedSources] = useState<ReadonlyMap<string, string>>(new Map());
+  // Rows answered on this page: the refreshed focused URL no longer lists
+  // such a row, and its success notice - not "not found" - says why
+  // (review round 27).
+  const [answeredIds, setAnsweredIds] = useState<ReadonlySet<string>>(new Set());
 
   async function onAccept(row: IncomingInvitationRow) {
     const id = row.id;
@@ -267,6 +281,7 @@ export function IncomingInvitationList({
       setNotice(
         r.status === "ok" ? t(`notices.${r.outcome}`) : t("notices.error"),
       );
+      if (r.status === "ok") setAnsweredIds((s) => new Set(s).add(id));
       const slug = row.externalSourceSlug;
       if (r.status === "ok" && slug && (r.outcome === "accepted" || r.outcome === "already_accepted")) {
         setAcceptedSources((m) => new Map(m).set(slug, id));
@@ -285,21 +300,29 @@ export function IncomingInvitationList({
     try {
       const r = await declineInvitationByIdAction({ invitationId: row.id, locale });
       setNotice(r.status === "ok" ? t(`notices.${r.outcome}`) : t("notices.error"));
+      if (r.status === "ok") setAnsweredIds((s) => new Set(s).add(row.id));
       router.refresh();
     } finally {
       setBusyId(null);
     }
   }
 
-  if (items.length === 0) return null;
+  const goneNote = focusedInvitationGoneNoteShown(focusedGone, focusedId, answeredIds);
+  if (items.length === 0 && !notice && !goneNote) return null;
 
   return (
     <div className="flex flex-col gap-2">
+      {goneNote && (
+        <p role="status" className="text-sm text-text-secondary" data-testid="network-invitation-gone">
+          {t("notices.not_found")}
+        </p>
+      )}
       {notice && (
         <p role="status" className="text-xs text-text-secondary" data-testid="incoming-invitations-notice">
           {notice}
         </p>
       )}
+      {items.length > 0 && (
       <ul className="flex flex-col gap-2" data-testid="incoming-invitations">
         {items.map((row) => (
           <li
@@ -402,6 +425,7 @@ export function IncomingInvitationList({
           </li>
         ))}
       </ul>
+      )}
     </div>
   );
 }

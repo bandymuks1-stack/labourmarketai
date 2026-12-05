@@ -222,7 +222,7 @@ describe("a lapsed link is not tried", () => {
 
 describe("migration 20261204070000 — the registered-in-time rule", () => {
   const helper = MIGRATION.slice(
-    MIGRATION.indexOf("create or replace function public.invitation_registered_in_time_v1"),
+    MIGRATION.indexOf("create or replace function public.invitation_registered_in_time_core_v1"),
     MIGRATION.indexOf("revoke all on function public.invitation_registered_in_time_v1"),
   );
 
@@ -368,7 +368,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
 
   it("live first: never while a live same-partner referral is pending, never a retired link (review round 4)", () => {
     expect(helper).toMatch(
-      /and not exists \(\s+select 1\s+from public\.invitations o\s+where o\.id <> i\.id\s+and o\.status = 'pending'\s+and o\.expires_at > now\(\)\s+and lower\(o\.invited_email\) = lower\(i\.invited_email\)\s+and o\.external_source_slug = i\.external_source_slug\)/,
+      /and \(not coalesce\(p_partner_rule, true\) or not exists \(\s+select 1\s+from public\.invitations o\s+where o\.id <> i\.id\s+and o\.status = 'pending'\s+and o\.expires_at > now\(\)\s+and lower\(o\.invited_email\) = lower\(i\.invited_email\)\s+and o\.external_source_slug = i\.external_source_slug\)\)/,
     );
     expect(helper).toMatch(/and al\.action = 'resend_invitation_v1'\s+and al\.payload ->> 'result' = 'link_retired'\)/);
   });
@@ -509,6 +509,54 @@ describe("the row's own state answers before the same-partner rule (review round
     const checkAt = byToken.indexOf("not public.invitation_closed_for_acceptance_v1(v_id, true)");
     expect(recheck).toBeGreaterThan(-1);
     expect(checkAt).toBeGreaterThan(recheck);
+  });
+});
+
+describe("only THIS caller's registration keeps a lapsed row open (review round 27)", () => {
+  const core = MIGRATION.slice(
+    MIGRATION.indexOf("create or replace function public.invitation_registered_in_time_core_v1"),
+    MIGRATION.indexOf("revoke all on function public.invitation_registered_in_time_core_v1"),
+  );
+  const wrapper = MIGRATION.slice(
+    MIGRATION.indexOf("create or replace function public.invitation_registered_in_time_v1"),
+    MIGRATION.indexOf("revoke all on function public.invitation_registered_in_time_v1"),
+  );
+  const check = MIGRATION.slice(
+    MIGRATION.indexOf("create or replace function public.invitation_closed_for_acceptance_v1"),
+    MIGRATION.indexOf("revoke all on function public.invitation_closed_for_acceptance_v1"),
+  );
+  it("the client rule is the one body with every clause; the body is not client-callable", () => {
+    expect(wrapper).toMatch(/select public\.invitation_registered_in_time_core_v1\(p_invitation_id, true\);/);
+    expect(MIGRATION).toContain(
+      "revoke all on function public.invitation_registered_in_time_core_v1(uuid, boolean) from public, anon, authenticated;",
+    );
+    expect(MIGRATION).not.toMatch(/grant execute on function public\.invitation_registered_in_time_core_v1/);
+    expect(ROLLBACK).toContain("drop function if exists public.invitation_registered_in_time_core_v1(uuid, boolean);");
+  });
+  it("only the two clauses about the partner's OTHER referrals can be left out", () => {
+    expect(core.match(/not coalesce\(p_partner_rule, true\) or not exists/g)).toHaveLength(2);
+    expect(core).toMatch(/not coalesce\(p_partner_rule, true\) or not exists \(\s+select 1\s+from public\.invitations o/);
+    expect(core).toMatch(
+      /not coalesce\(p_partner_rule, true\) or not exists \(\s+select 1\s+from public\.invitation_acceptances a/,
+    );
+  });
+  it("a lapsed row is open for the sibling answer only when this caller registered in time", () => {
+    expect(check).toMatch(/and public\.invitation_registered_in_time_core_v1\(i\.id, false\)\)\)/);
+  });
+});
+
+describe("decline by id tells no status to a stale session (review round 27)", () => {
+  it("the account's CURRENT address must be the row's before any answer", () => {
+    const door = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.decline_invitation_by_id_v1"),
+      MIGRATION.indexOf("-- The re-created door: exactly"),
+    );
+    const guard = door.search(
+      /or not exists \(select 1 from auth\.users u\s+where u\.id = uid\s+and lower\(trim\(coalesce\(u\.email, ''\)\)\) = lower\(trim\(v_row\.invited_email\)\)\) then\s+return jsonb_build_object\('outcome', 'not_found'\);/,
+    );
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(door.indexOf("'already_accepted'"));
+    expect(guard).toBeLessThan(door.indexOf("when v_row.status in ('declined', 'revoked', 'expired')"));
   });
 });
 
@@ -875,7 +923,7 @@ describe("a capped inbox is not the whole candidate set (review round 11)", () =
 
 describe("the revival matches the account's CURRENT e-mail too (review round 11)", () => {
   const helper = MIGRATION.slice(
-    MIGRATION.indexOf("create or replace function public.invitation_registered_in_time_v1"),
+    MIGRATION.indexOf("create or replace function public.invitation_registered_in_time_core_v1"),
     MIGRATION.indexOf("revoke all on function public.invitation_registered_in_time_v1"),
   );
 
@@ -1120,7 +1168,7 @@ describe("review round 16", () => {
     expect(decline.indexOf("email_mismatch")).toBeLessThan(decline.indexOf("REGISTERED IN TIME"));
     expect(decline.indexOf("'already_accepted'")).toBeLessThan(decline.indexOf("REGISTERED IN TIME"));
     // A declined row is never revivable again.
-    expect(fn("invitation_registered_in_time_v1").replace("end $function$;", "")).toMatch(/and i\.declined_at is null/);
+    expect(fn("invitation_registered_in_time_core_v1").replace("end $function$;", "")).toMatch(/and i\.declined_at is null/);
   });
 
   it("the decline door is guarded by its production body, and the rollback restores it exactly", () => {

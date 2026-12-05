@@ -20,6 +20,7 @@ import {
   type SentInvitationPlanningInput,
 } from "@/lib/planning/planning-model";
 import { getSafeReturnPath } from "@/lib/auth/redirect";
+import { focusedInvitationGoneNoteShown } from "@/lib/invitations/model";
 
 /**
  * Timeline Source Expansion v1 guard — finance_records + invitations join
@@ -387,8 +388,39 @@ describe("invitation status/date semantics", () => {
       /resolveFocusedIncomingInvitation\(\s+focusedId,\s+incoming\.items,\s+readIncomingInvitationById,\s+\)/,
     );
     expect(page).toMatch(/const focusedGone = focused\.gone;/);
+    // The list renders the note (review round 27), from the server's answer.
+    expect(page).toMatch(
+      /<IncomingInvitationList\s+items=\{focused\.items\}\s+locale=\{locale\}\s+focusedId=\{focusedId\}\s+focusedGone=\{focusedGone\}\s+\/>/,
+    );
+    const list = readFileSync(join(ROOT, "components", "app", "invitation-list.tsx"), "utf8");
     // The existing localized "not found" notice of the same list: no new key.
-    expect(page).toMatch(/\{focusedGone && \([\s\S]{0,200}?\{t\("incoming\.notices\.not_found"\)\}/);
+    expect(list).toMatch(
+      /\{goneNote && \([\s\S]{0,200}?data-testid="network-invitation-gone"[\s\S]{0,80}?\{t\("notices\.not_found"\)\}/,
+    );
+  });
+
+  it("a row answered on the focused list keeps its notice, not 'not found' (review round 27)", () => {
+    const id = "11111111-2222-3333-4444-555555555555";
+    // Gone and never answered here: the note.
+    expect(focusedInvitationGoneNoteShown(true, id, new Set())).toBe(true);
+    // Answered on this page a moment ago: its success notice says why.
+    expect(focusedInvitationGoneNoteShown(true, id, new Set([id]))).toBe(false);
+    // Another row answered: the focused one is still unexplained.
+    expect(focusedInvitationGoneNoteShown(true, id, new Set(["other"]))).toBe(true);
+    // Still listed, or no focus: no note.
+    expect(focusedInvitationGoneNoteShown(false, id, new Set())).toBe(false);
+    expect(focusedInvitationGoneNoteShown(true, null, new Set())).toBe(false);
+    const list = readFileSync(join(ROOT, "components", "app", "invitation-list.tsx"), "utf8");
+    // Every successful decision (accept AND decline) records the row.
+    expect(list.match(/if \(r\.status === "ok"\) setAnsweredIds\(/g)?.length).toBe(2);
+    // The notice survives the refresh that empties the list.
+    expect(list).toMatch(/if \(items\.length === 0 && !notice && !goneNote\) return null;/);
+    const page = readFileSync(
+      join(ROOT, "app", "[locale]", "dashboard", "network", "page.tsx"),
+      "utf8",
+    );
+    // One place whatever the list holds: never swapped out for the "0" state.
+    expect(page).not.toMatch(/focused\.items\.length > 0 && <IncomingInvitationList/);
   });
 
   it("the mailbox proof returns to the SAME focused invitation (review round 24)", () => {

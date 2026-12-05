@@ -842,6 +842,21 @@ export function answeredBySamePartner(
 }
 
 /**
+ * THE FOCUSED ROW IS GONE (review round 27): the incoming list opened on one
+ * invitation (`invitation=` in the URL) says "not found" when the server no
+ * longer lists it - unless the person answered that very row on this page a
+ * moment ago: then its own success notice explains why it left the list.
+ */
+export function focusedInvitationGoneNoteShown(
+  focusedGone: boolean,
+  focusedId: string | null | undefined,
+  answeredIds: ReadonlySet<string>,
+): boolean {
+  if (!focusedGone || !focusedId) return false;
+  return !answeredIds.has(focusedId);
+}
+
+/**
  * A REVIVED ROW ON MY LIST (review round 19): past its own date, listed only
  * because the database found the person registered for it in time. Decided
  * from the SERVER's fields, never the browser clock: `accept_until` is the

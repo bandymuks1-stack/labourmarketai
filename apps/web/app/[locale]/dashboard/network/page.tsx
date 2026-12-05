@@ -267,11 +267,6 @@ export default async function NetworkPage({
     return (
       <div className="flex flex-col gap-4" data-testid="network-pending-invitations">
         <PageTitle>{t("incoming.title")}</PageTitle>
-        {focusedGone && (
-          <p role="status" className="text-sm text-text-secondary" data-testid="network-invitation-gone">
-            {t("incoming.notices.not_found")}
-          </p>
-        )}
         {incoming.status === "email_unverified" ? (
           <VerifyEmailPrompt
             locale={locale}
@@ -280,11 +275,20 @@ export default async function NetworkPage({
           />
         ) : incoming.status !== "ok" ? (
           <p role="status" className="text-sm text-text-secondary">{t("incoming.notices.error")}</p>
-        ) : focused.items.length === 0 && !roster ? (
-          <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>
         ) : (
           <>
-            {focused.items.length > 0 && <IncomingInvitationList items={focused.items} locale={locale} />}
+            {/* Always in this one place, so a decision's notice survives the
+                refresh that empties the list, and "not found" is not said
+                for the row answered here a moment ago (review round 27). */}
+            <IncomingInvitationList
+              items={focused.items}
+              locale={locale}
+              focusedId={focusedId}
+              focusedGone={focusedGone}
+            />
+            {focused.items.length === 0 && !roster && (
+              <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>
+            )}
             {roster && <WorkerInvitations invitations={roster.rows} labels={roster.labels} />}
           </>
         )}

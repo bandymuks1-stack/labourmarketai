@@ -205,8 +205,9 @@
 --     given only for a row this call could still accept. A row that answers
 --     for itself - withdrawn (revoked), declined, used up (accepted), its
 --     organization archived, or lapsed and not revivable in this call (past
---     the 90-day window, not a personal partner referral, a retired link, or
---     the by-id door without p_allow_revival) - goes straight to the shared
+--     the 90-day window, not a personal partner referral, a retired link,
+--     the by-id door without p_allow_revival, or - review round 27 - a row
+--     THIS caller did not register in time for) - goes straight to the shared
 --     core, which gives the row's own answer (revoked / declined /
 --     already_accepted or exhausted / expired), exactly as without a sibling.
 --     One internal check, invitation_closed_for_acceptance_v1(uuid, boolean)
@@ -345,7 +346,16 @@ create index if not exists audit_logs_invitation_link_retired_idx
     and action = 'resend_invitation_v1'
     and (payload ->> 'result') = 'link_retired';
 
-create or replace function public.invitation_registered_in_time_v1(p_invitation_id uuid)
+-- THE RULE'S ONE BODY (review round 27): invitation_registered_in_time_v1
+-- below is this with p_partner_rule true. With p_partner_rule false the two
+-- clauses about the partner's OTHER referrals (one still live, one already
+-- accepted) are left out, so invitation_closed_for_acceptance_v1 can ask
+-- "did THIS caller register in time for this lapsed row" and still give the
+-- sibling answer instead of "expired". NOT callable by any client role (no
+-- grant).
+create or replace function public.invitation_registered_in_time_core_v1(
+  p_invitation_id uuid,
+  p_partner_rule boolean)
 returns boolean
 language sql
 stable
@@ -418,14 +428,14 @@ as $$
        -- LIVE FIRST (review round 4): never while a LIVE referral from the
        -- same partner to the same address is pending - that one is the
        -- person's referral and is accepted through its own link.
-       and not exists (
+       and (not coalesce(p_partner_rule, true) or not exists (
              select 1
                from public.invitations o
               where o.id <> i.id
                 and o.status = 'pending'
                 and o.expires_at > now()
                 and lower(o.invited_email) = lower(i.invited_email)
-                and o.external_source_slug = i.external_source_slug)
+                and o.external_source_slug = i.external_source_slug))
        -- A link the partner renewal RETIRED (resend_invitation_v1 replaced its
        -- token with one nobody holds because another mailed referral to the
        -- address was live: audit result 'link_retired') is never revived.
@@ -436,18 +446,30 @@ as $$
                 and al.entity_id = i.id
                 and al.action = 'resend_invitation_v1'
                 and al.payload ->> 'result' = 'link_retired')
-       and not exists (
+       and (not coalesce(p_partner_rule, true) or not exists (
              select 1
                from public.invitation_acceptances a
                join public.invitations s on s.id = a.invitation_id
               where a.profile_id = u.id
                 and a.decision = 'accepted'
                 and s.id <> i.id
-                and s.external_source_slug = i.external_source_slug)
+                and s.external_source_slug = i.external_source_slug))
        -- REVIVAL WINDOW (90 days; owner-approved 2026-12-04).
        and now() < i.expires_at + interval '90 days'
      limit 1
   ), false);
+$$;
+
+revoke all on function public.invitation_registered_in_time_core_v1(uuid, boolean) from public, anon, authenticated;
+
+create or replace function public.invitation_registered_in_time_v1(p_invitation_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select public.invitation_registered_in_time_core_v1(p_invitation_id, true);
 $$;
 
 revoke all on function public.invitation_registered_in_time_v1(uuid) from public, anon;
@@ -739,10 +761,13 @@ end $$;
 -- max_uses 1, unspent, never accepted/revoked/declined, not a retired link)
 -- within the 90-day window, and only when the call allows revival (the token
 -- door always; the by-id door with p_allow_revival). The caller-specific
--- proof of invitation_registered_in_time_v1 is not asked here: a person who
--- already accepted another referral from the partner is told so (the sibling
--- answer) rather than "expired" for a referral that was otherwise still
--- open to them. Read-only; called by the two doors after they lock the row.
+-- proof IS asked here (review round 27): a lapsed row is open only when THIS
+-- caller registered in time for it (invitation_registered_in_time_core_v1
+-- without its two clauses about the partner's other referrals); otherwise it
+-- answers 'expired'. Only those clauses are left out, so a person who
+-- registered in time and already accepted another referral from the partner
+-- is told so (the sibling answer) rather than "expired". Read-only; called by the two doors after
+-- they lock the row.
 -- NOT callable by any client role (no grant).
 create or replace function public.invitation_closed_for_acceptance_v1(
   p_invitation_id uuid,
@@ -775,7 +800,8 @@ as $$
                             where al.entity = 'invitations'
                               and al.entity_id = i.id
                               and al.action = 'resend_invitation_v1'
-                              and al.payload ->> 'result' = 'link_retired')))
+                              and al.payload ->> 'result' = 'link_retired')
+                     and public.invitation_registered_in_time_core_v1(i.id, false)))
       from public.invitations i
      where i.id = p_invitation_id
   ), true);
@@ -1316,9 +1342,16 @@ begin
   select * into v_row from public.invitations
    where id = p_invitation_id
    for update;
+  -- THE CURRENT ADDRESSEE ONLY (review round 27): a session issued before an
+  -- e-mail change still carries the old address in its JWT; no status of the
+  -- row is told unless the account's CURRENT auth.users e-mail is the row's
+  -- address too (the same two-address check the revival rule makes).
   if not found
      or nullif(trim(coalesce(v_row.invited_email, '')), '') is null
-     or not public.invitation_session_email_matches_v1(v_row.invited_email) then
+     or not public.invitation_session_email_matches_v1(v_row.invited_email)
+     or not exists (select 1 from auth.users u
+                     where u.id = uid
+                       and lower(trim(coalesce(u.email, ''))) = lower(trim(v_row.invited_email))) then
     return jsonb_build_object('outcome', 'not_found');
   end if;
   if exists (select 1 from public.invitation_acceptances
