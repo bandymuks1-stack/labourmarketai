@@ -19,6 +19,7 @@ import { OrganizationTodayPanel } from "@/components/app/organization-today-pane
 import { TimeReality } from "@/components/app/work-world/primitives";
 import {
   buildPlanningZoneView,
+  planningActionEmptyState,
   type PlanningZoneEntry,
   type ZoneAction,
 } from "@/lib/workforce/planning-zone-view";
@@ -116,6 +117,11 @@ export default async function CompanyWorkforcePlanningPage({
   await requireRoleOrRedirect(locale, "company");
 
   const t = await getTranslations("workforcePlanning");
+  // Skill chips show the locale label; a slug the catalogue does not name
+  // stays as written (same lookup as the CV page).
+  const tSkill = await getTranslations("skillNames");
+  const skillLabel = (slug: string) =>
+    tSkill.has(slug as never) ? tSkill(slug as never) : slug;
 
   const header = (
     <header className="flex flex-col gap-1">
@@ -955,18 +961,23 @@ export default async function CompanyWorkforcePlanningPage({
             label={`${t("summary.capacityLabel")}: ${view.totals.coveragePct}%`}
           />
         ) : null}
-        {/* Risk date — text label + tone, never colour-only. */}
-        <p
-          className="flex flex-wrap items-center gap-2 text-sm text-text-secondary"
-          data-testid="planning-zone-risk"
-        >
-          <RiskChip level={view.risk.level} />
-          <span>
-            {view.risk.riskDate
-              ? t("risk.onDate", { date: fmtDay(view.risk.riskDate) })
-              : t("risk.none")}
-          </span>
-        </p>
+        {/* Risk date — text label + tone, never colour-only. Severity and
+            date come from the proven shortfall only; with no proven risk
+            but unknown capacity, the summary's unknown line is the answer
+            and no all-clear is shown (SEP-7). */}
+        {view.risk.riskDate || view.totals.unknownCapacityWorkers === 0 ? (
+          <p
+            className="flex flex-wrap items-center gap-2 text-sm text-text-secondary"
+            data-testid="planning-zone-risk"
+          >
+            <RiskChip level={view.risk.level} />
+            <span>
+              {view.risk.riskDate
+                ? t("risk.onDate", { date: fmtDay(view.risk.riskDate) })
+                : t("risk.none")}
+            </span>
+          </p>
+        ) : null}
       </section>
 
       {intelContextCard}
@@ -986,12 +997,40 @@ export default async function CompanyWorkforcePlanningPage({
                 key={skill}
                 className={`${CHIP_BASE} border-state-warning/50 text-text-primary`}
               >
-                {skill}
+                {skillLabel(skill)}
               </span>
             ))}
             {view.missingSkills.length > 12 ? (
               <span className={`${CHIP_BASE} border-ink-500 text-text-muted`}>
                 +{view.missingSkills.length - 12}
+              </span>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Skills whose coverage could not be determined — unknown, never
+          shown as missing (SEP-7). */}
+      {view.unknownSkills.length > 0 ? (
+        <section
+          className="flex flex-col gap-2"
+          data-testid="planning-zone-skills-unknown"
+        >
+          <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
+            {t("skills.unknownTitle")}
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {view.unknownSkills.slice(0, 12).map((skill) => (
+              <span
+                key={skill}
+                className={`${CHIP_BASE} border-ink-500 text-text-muted`}
+              >
+                {skillLabel(skill)}
+              </span>
+            ))}
+            {view.unknownSkills.length > 12 ? (
+              <span className={`${CHIP_BASE} border-ink-500 text-text-muted`}>
+                +{view.unknownSkills.length - 12}
               </span>
             ) : null}
           </div>
@@ -1062,9 +1101,11 @@ export default async function CompanyWorkforcePlanningPage({
               </div>
             ) : null}
           </>
-        ) : (
+        ) : planningActionEmptyState(view) === "none" ? (
           <p className="text-sm text-text-secondary">{t("action.none")}</p>
-        )}
+        ) : null}
+        {/* Unknown capacity with no recommendation: the summary above already
+            says so; no all-clear here and no repeat (decision 0032). */}
         {/* Other legitimate starting points — always available, no gating. */}
         <div className="flex flex-col gap-1 pt-2">
           <p className="text-meta uppercase tracking-label text-text-muted">
@@ -1086,7 +1127,9 @@ export default async function CompanyWorkforcePlanningPage({
           <div key={m.monthIso} className="flex flex-col gap-2">
             <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold capitalize text-text-primary">
               {fmtMonth(m.monthIso)}
-              {m.shortfall > 0 ? <RiskChip level={m.riskLevel} /> : null}
+              {m.shortfall > 0 && m.riskLevel !== "ok" ? (
+                <RiskChip level={m.riskLevel} />
+              ) : null}
             </h3>
             {m.requiredHeadcount > 0 ? (
               <div className="flex items-center gap-3">
