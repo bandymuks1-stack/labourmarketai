@@ -96,9 +96,10 @@ export async function grantOrgManager(
  * (20260806180000). Ending only the engagement therefore did NOT remove a
  * manager who also held a membership. Since 20261205090000, ending a governance
  * engagement also revokes the person's live governance membership when no other
- * live governance engagement remains (refused as `last_owner` when it is the
- * organization's last owner membership); repeating the call on an engagement
- * ended earlier closes a membership that survived it. The reverse direction is
+ * ACTIVE governance engagement remains (a paused one is not access and ends with
+ * it; refused as `last_owner` when it is the organization's last owner
+ * membership); repeating the call on an engagement ended earlier closes the
+ * membership it was granted on, if that survived it. The reverse direction is
  * the membership commands' (`membership_revoke_v1`, `membership_leave_v1`,
  * `membership_change_role_v1`), which end the governance engagements.
  * A 'member' membership is not governance and is not touched.

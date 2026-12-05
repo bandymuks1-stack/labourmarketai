@@ -14,11 +14,18 @@
 #      memberships.
 #   C  membership_accept_v1 vs revocation / cancellation: 'accepted' and its
 #      audit row only when the accept changed the row.
+#   Z  account erasure (erase_user_account_v3, whose cascade deletes the person's
+#      owner membership and fires the last-owner trigger) vs a revocation of that
+#      membership: one lock order (organization lock, then rows) on both sides, so
+#      neither deadlocks; Z1 interleaves them the way that deadlocked before.
 #
 # "Must wait" is measured: the second session takes at least HOLD-1 seconds,
 # proving it blocked on the first one's lock instead of slipping past it.
-# Synthetic rows only (fixed test ids, @local.test); deleted on exit. Never
-# point this at production.
+# Synthetic rows only (@local.test); every run uses fresh ids (a random run
+# prefix), so a rerun never meets an earlier run's rows or audit trail. Removed on
+# exit: the last-owner trigger refuses to delete an organization's last owner
+# membership, so the cleanup turns it off for its own delete only, inside one
+# transaction. Never point this at production.
 # =====================================================================
 set -euo pipefail
 
@@ -30,19 +37,26 @@ psql_q() {
   else docker exec -i "$DB_CONTAINER" psql -U postgres -X -q -v ON_ERROR_STOP=1 -tA "$@"; fi
 }
 
-X='d15c0000-0000-4000-8000-0000000c'   # + 4 hex: synthetic ids of this test
+RUN=$(printf '%04x' $(( (RANDOM << 1 ^ RANDOM ^ $$) & 65535 )))
+X="d15c${RUN}-0000-4000-8000-0000000c"  # + 4 hex: this run's synthetic ids
 P="${X}00e0"                            # owner pointer of every organization
 R="${X}a000"                            # main organization
 fail() { echo "::error::$*"; exit 1; }
 
 cleanup() {
-  psql_q -c "delete from public.company_memberships where organization_id::text like '${X}%' or profile_id::text like '${X}%';
-             delete from public.engagement_contexts where organization_id::text like '${X}%' or profile_id::text like '${X}%';
-             delete from public.organizations where id::text like '${X}%';
-             delete from auth.users where id::text like '${X}%';" >/dev/null 2>&1 || true
+  psql_q >/dev/null <<SQL || echo "::warning::governance race cleanup failed (run ${RUN})"
+begin;
+alter table public.company_memberships disable trigger protect_last_owner;
+delete from public.company_memberships where organization_id::text like '${X}%' or profile_id::text like '${X}%';
+alter table public.company_memberships enable trigger protect_last_owner;
+delete from public.engagement_contexts where organization_id::text like '${X}%' or profile_id::text like '${X}%';
+delete from public.customer_requests where id::text like '${X}%' or profile_id::text like '${X}%';
+delete from public.organizations where id::text like '${X}%';
+delete from auth.users where id::text like '${X}%';
+commit;
+SQL
 }
 trap cleanup EXIT
-cleanup
 
 # ── Fixtures ────────────────────────────────────────────────────────────
 psql_q >/dev/null <<SQL
@@ -52,13 +66,13 @@ insert into auth.users
    email_change_token_new, email_change_token_current, phone_change, phone_change_token,
    reauthentication_token, email_change_confirm_status, is_sso_user)
 select '00000000-0000-0000-0000-000000000000', ('${X}' || s)::uuid, 'authenticated', 'authenticated',
-       'governance-race.' || s || '@local.test', '', now(), now(), now(),
+       'governance-race.${RUN}.' || s || '@local.test', '', now(), now(), now(),
        '{"provider":"email","providers":["email"]}'::jsonb,
        jsonb_build_object('role', case when s like '00b%' then 'worker' else 'company' end, 'locale', 'en'),
        '', '', '', '', '', '', '', '', 0, false
   from unnest(array['00e0','0001','0002','0003','0004','00a1','00a2','00b1','00b2',
                     '0102','0103','0202','0203','0302','0303','0402','0403',
-                    '0501','0502','0503']) as s;
+                    '0501','0502','0503','0601','0602']) as s;
 insert into public.profiles (id, email)
 select u.id, u.email from auth.users u where u.id::text like '${X}%'
 on conflict (id) do nothing;
@@ -66,7 +80,7 @@ on conflict (id) do nothing;
 -- R: the main organization; L1..L4: an organization per last-owner race.
 insert into public.organizations (id, organization_type, owner_profile_id, display_name)
 select ('${X}' || o)::uuid, 'company', '${P}'::uuid, 'Governance race ' || o
-  from unnest(array['a000','a100','a200','a300','a400']) as o;
+  from unnest(array['a000','a100','a200','a300','a400','a600','a700']) as o;
 insert into public.engagement_contexts (profile_id, organization_id, relationship_slug, status, hash_self)
 select o.owner_profile_id, o.id, 'owner', 'active', md5(o.id::text || ':owner')
   from public.organizations o
@@ -92,12 +106,24 @@ select ('${X}' || i)::uuid, '${R}', ('${X}' || p)::uuid, r, s,
                ('f0a1','00a1','owner','active'),   ('f0a2','00a2','owner','active'),
                ('f501','0501','manager','invited'),
                ('f502','0502','manager','invited'), ('f503','0503','manager','invited')) as v(i, p, r, s);
+-- Z: an owner member of a600 / a700 (beside the pointer), owner engagement too.
+insert into public.company_memberships (id, organization_id, profile_id, role, status, accepted_at, source)
+values ('${X}f601', '${X}a600', '${X}0601', 'owner', 'active', now(), 'test'),
+       ('${X}f602', '${X}a700', '${X}0602', 'owner', 'active', now(), 'test');
 insert into public.engagement_contexts (id, profile_id, organization_id, relationship_slug, status, hash_self)
-select ('${X}' || i)::uuid, ('${X}' || p)::uuid, ('${X}' || o)::uuid, slug, 'active', md5(i || slug)
+select ('${X}' || i)::uuid, ('${X}' || p)::uuid, ('${X}' || o)::uuid, slug, 'active', md5('${X}' || i || slug)
   from (values ('e004','0004','a000','manager'), ('e0a1','00a1','a000','owner'),
                ('e0a2','00a2','a000','owner'),
                ('e0b1','00b1','a000','employee'), ('e0b2','00b2','a000','employee'),
-               ('e302','0302','a300','owner'),    ('e402','0402','a400','owner')) as v(i, p, o, slug);
+               ('e302','0302','a300','owner'),    ('e402','0402','a400','owner'),
+               ('e601','0601','a600','owner'),    ('e602','0602','a700','owner')) as v(i, p, o, slug);
+-- Z: each erased person's confirmed, approved account-deletion request.
+insert into public.customer_requests (id, profile_id, title, status, payload)
+values ('${X}c601', '${X}0601', 'Account deletion', 'approved', '{"privacy_request_type":"account_deletion"}'),
+       ('${X}c602', '${X}0602', 'Account deletion', 'approved', '{"privacy_request_type":"account_deletion"}');
+insert into public.privacy_erasure_confirmations_v1 (request_id, profile_id, method, note)
+values ('${X}c601', '${X}0601', 'owner_written_approval', 'governance race test'),
+       ('${X}c602', '${X}0602', 'owner_written_approval', 'governance race test');
 
 -- L1..L4: two owner memberships each; the pointer holds 'admin', so those two
 -- are the organization's only owner memberships.
@@ -210,6 +236,90 @@ race C3 "$P" "public.membership_cancel_invite_v1('${X}f503')" "${X}0503" "public
 [ "$FIRST" = cancelled ] && [ "$SECOND" = not_invited ] || fail "C3: $FIRST / $SECOND"
 [ "$(mstatus f503)" = manager:revoked ] && [ "$(accepts f503)" = 0 ] || fail "C3: accept audited or row changed"
 echo "PASS C3 cancel first: accept waited on the row, answered not_invited, no accept audit"
+
+# ── Z. account erasure vs revocation: one lock order, never a deadlock ───
+# The erasure runs as the database owner (the service runner's path); the token
+# comes from the real authorization step.
+authorize() {  # authorize <request suffix> -> prints the one-time token
+  local out; out=$(psql_q -c "select public.privacy_erasure_authorize_v3('${X}$1', null,
+                              '{\"notice\":\"sent\"}'::jsonb, interval '1 hour')")
+  local token; token=$(printf '%s' "$out" | sed -n 's/.*"token": "\([0-9a-f]\{64\}\)".*/\1/p')
+  [ -n "$token" ] || fail "Z: erasure not authorized for $1: $out"
+  printf '%s' "$token"
+}
+erase_expr() {  # erase_expr <request suffix> <token>: erased|reason|sqlstate
+  printf "%s" "(select coalesce(v ->> 'erased', '?') || '|' || coalesce(v -> 'refusals' -> 0 ->> 'reason', '')
+                  || '|' || coalesce(v -> 'refusals' -> 0 ->> 'sqlstate', '')
+                from (select public.erase_user_account_v3('${X}$1', '$2', null) as v) e)"
+}
+run_pg() {  # run_pg <expression> <hold>: as the database owner, then hold for <hold> s
+  psql_q <<SQL
+begin;
+select 'OUT ' || $1;
+select pg_sleep($2) is null;
+commit;
+SQL
+}
+# The governance command's own order, stretched: the organization lock first,
+# HOLD seconds later the membership row (membership_revoke_v1 re-takes the lock).
+locked_revoke() {  # locked_revoke <profile> <organization> <membership>
+  psql_q <<SQL
+select set_config('request.jwt.claims', json_build_object('sub', '$1', 'role', 'authenticated')::text, false) is null;
+select set_config('request.jwt.claim.sub', '$1', false) is null;
+set role authenticated;
+begin;
+select pg_advisory_xact_lock(hashtextextended('org_governance:' || '$2', 0)) is null;
+select pg_sleep($HOLD) is null;
+select 'OUT ' || public.membership_revoke_v1('$3');
+commit;
+SQL
+}
+memberships_of() { q "select count(*) from public.company_memberships where profile_id = '${X}$1'"; }
+erased() { q "select count(*) from auth.users where id = '${X}$1'"; }
+
+# Z1: the revocation holds the lock and then wants the row; the erasure starts
+# meanwhile. Before 20261205090000 the erasure's cascade locked that row and then
+# waited for the lock in the last-owner trigger: a deadlock. Now the erasure takes
+# the lock before any row, waits, and decides on the state after the revocation.
+T601=$(authorize c601)
+locked_revoke "$P" "${X}a600" "${X}f601" > "$TMP/1" 2>&1 & pid=$!
+sleep 1
+start=$(date +%s)
+run_pg "$(erase_expr c601 "$T601")" 0 > "$TMP/2" 2>&1 || { cat "$TMP/2"; fail "Z1: erasure session failed"; }
+WAITED=$(( $(date +%s) - start ))
+wait "$pid" || { cat "$TMP/1"; fail "Z1: revocation session failed"; }
+FIRST=$(out_of "$TMP/1"); SECOND=$(out_of "$TMP/2")
+echo "Z1: revoke=$FIRST erase=$SECOND waited=${WAITED}s"
+[ "$FIRST" = revoked ] || { cat "$TMP/1"; fail "Z1: revocation answered '$FIRST'"; }
+case "$SECOND" in
+  "true|"*) ;;
+  "false|the plan changed since authorization"*) ;;   # the revocation changed the person's rows: re-authorize
+  *) fail "Z1: erasure answered '$SECOND' (a deadlock or failure, not an erasure or a clean refusal)" ;;
+esac
+[ "$WAITED" -ge $((HOLD - 2)) ] || fail "Z1: the erasure did not wait for the organization lock (${WAITED}s)"
+if [ "$(erased 0601)" != 0 ]; then
+  SECOND=$(run_pg "$(erase_expr c601 "$(authorize c601)")" 0 | sed -n 's/^OUT //p')
+  case "$SECOND" in "true|"*) ;; *) fail "Z1: erasure after the revocation answered '$SECOND'" ;; esac
+fi
+[ "$(erased 0601)" = 0 ] && [ "$(memberships_of 0601)" = 0 ] && [ "$(owners a600)" = 1 ] \
+  || fail "Z1: erased $(erased 0601), memberships $(memberships_of 0601), owners $(owners a600)"
+echo "PASS Z1 revocation holds the lock, erasure waits: no deadlock, person erased, one owner stays"
+
+# Z2: the erasure holds every lock it needs; the revocation waits, then finds nothing.
+T602=$(authorize c602)
+run_pg "$(erase_expr c602 "$T602")" "$HOLD" > "$TMP/1" 2>&1 & pid=$!
+sleep 1
+start=$(date +%s)
+call_as "$P" "public.membership_revoke_v1('${X}f602')" 0 > "$TMP/2" 2>&1 || { cat "$TMP/2"; fail "Z2: revocation session failed"; }
+WAITED=$(( $(date +%s) - start ))
+wait "$pid" || { cat "$TMP/1"; fail "Z2: erasure session failed"; }
+FIRST=$(out_of "$TMP/1"); SECOND=$(out_of "$TMP/2")
+echo "Z2: erase=$FIRST revoke=$SECOND waited=${WAITED}s"
+case "$FIRST" in "true|"*) ;; *) fail "Z2: erasure answered '$FIRST'" ;; esac
+[ "$SECOND" = not_found ] || fail "Z2: revocation answered '$SECOND'"
+[ "$WAITED" -ge $((HOLD - 1)) ] || fail "Z2: the revocation did not wait for the erasure (${WAITED}s)"
+[ "$(erased 0602)" = 0 ] && [ "$(owners a700)" = 1 ] || fail "Z2: erased $(erased 0602), owners $(owners a700)"
+echo "PASS Z2 erasure holds the lock, revocation waits: no deadlock, answered not_found"
 
 rm -rf "$TMP"
 echo "PASS governance races"

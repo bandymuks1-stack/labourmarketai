@@ -34,12 +34,17 @@ const migration = read(`supabase/migrations/${NAME}.sql`);
 const rollback = read(`supabase/rollbacks/${NAME}.down.sql`);
 const code = codeOf(migration);
 
-/** One function's definition, from `create or replace function public.<name>` to `end $$;`. */
+/** One function's definition, from `create or replace function public.<name>` to its closing `$$;`. */
 function bodyOf(sql: string, name = "end_org_membership_v1"): string {
   const c = codeOf(sql);
   const start = c.indexOf(`create or replace function public.${name}(`);
   expect(start).toBeGreaterThanOrEqual(0);
-  return c.slice(start, c.indexOf("end $$;", start) + "end $$;".length);
+  const rest = c.slice(start);
+  const as = /\bas\s+(\$[a-z_]*\$)/.exec(rest);
+  expect(as).not.toBeNull();
+  const tag = (as as RegExpExecArray)[1];
+  const close = rest.indexOf(`${tag};`, (as as RegExpExecArray).index + (as as RegExpExecArray)[0].length);
+  return rest.slice(0, close + tag.length + 1);
 }
 
 /** The functions the migration replaces, each guarded by md5 and restored by the rollback. */
@@ -51,6 +56,7 @@ const REPLACED = [
   "membership_leave_v1",
   "membership_change_role_v1",
   "company_memberships_protect_last_owner",
+  "erase_user_account_v3",
 ] as const;
 const LOCK = "pg_advisory_xact_lock(hashtextextended('org_governance:' ||";
 
@@ -74,6 +80,7 @@ describe("20261205090000 — the engagement door closes the governance membershi
     expect(migration).toContain("'36f409cc774e68f3563e5f82f1178958'"); // membership_close_governance_v1
     expect(migration).toContain("'4ed5f32659405877ccde5dea175688ae'"); // membership_demote_governance_v1
     expect(migration).toContain("'c83ad90600e14a89ce13da1609fb988c'"); // membership_actor_role_v1
+    expect(migration).toContain("'e8ddba9621a9142def58c59ed00fbe65'"); // erase_user_account_v3
     expect(code.match(/security definer/g) ?? []).toHaveLength(REPLACED.length);
     expect(code).not.toMatch(/\bsecurity invoker\b/);
   });
@@ -108,14 +115,23 @@ describe("20261205090000 — the engagement door closes the governance membershi
     expect(body).toMatch(/get diagnostics v_rows = row_count;\s+if v_rows = 0 then[\s\S]*?return 'not_invited';\s+end if;\s+insert into public\.audit_logs/);
   });
 
-  it("a repeat on an ended engagement heals only the membership that engagement left behind", () => {
+  it("a repeat on an ended engagement heals only the membership that engagement was granted on", () => {
     const body = bodyOf(migration);
     expect(body).toMatch(/when 'owner'\s+then array\['owner'\]/);
     expect(body).toMatch(/when 'manager' then array\['manager', 'admin'\]/);
     expect(body).toMatch(/else\s+array\['external_manager'\]/);
     expect(body).toContain("and a.action = 'end_org_membership';");
+    // A manager engagement grant_org_manager created rests on any governance membership:
+    // the one its 'granted' audit row names, else one accepted no later than the grant.
+    expect(body).toContain("and a.action = 'grant_org_manager'");
+    expect(body).toMatch(/if v_granted_at is not null then\s+v_roles := array\['owner', 'admin', 'manager', 'external_manager'\];/);
     expect(body.match(/greatest\(m\.created_at, m\.updated_at, m\.accepted_at\) <= v_since/g) ?? []).toHaveLength(2);
     expect(body.match(/m\.role = any \(v_roles\)/g) ?? []).toHaveLength(2);
+    expect(body.match(/\(v_granted_at is null or coalesce\(m\.accepted_at, m\.created_at\) <= v_granted_at\)/g) ?? []).toHaveLength(2);
+    expect(body.match(/\(v_granted_from is null or m\.id = v_granted_from\)/g) ?? []).toHaveLength(2);
+    // grant_org_manager records the membership the grant rests on.
+    const grant = bodyOf(migration, "grant_org_manager");
+    expect(grant).toContain("'membership_id', v_membership, 'result', 'granted'");
   });
 
   it("keeps the grants: authenticated only, never anon or public", () => {
@@ -135,9 +151,15 @@ describe("20261205090000 — the engagement door closes the governance membershi
     expect(body).toContain("m.status in ('invited', 'active')");
     expect(body).toContain("'membership_revoke', 'company_memberships'");
     expect(body).toContain("'source',             'end_org_membership'");
-    // Only when no other live governance engagement remains.
+    // Only when no other ACTIVE governance engagement remains: pausing is not access.
+    const close = body.slice(body.indexOf("v_close := not exists ("), body.indexOf("if v_close"));
+    expect(close).toMatch(
+      /ec\.id <> p_engagement_id[\s\S]*ec\.status = 'active'[\s\S]*ec\.relationship_slug in \('owner', 'manager', 'external_manager'\)\)/,
+    );
+    expect(close).not.toContain("paused");
+    // The paused governance engagements end with the membership (the membership commands' closing step).
     expect(body).toMatch(
-      /v_close := not exists \([\s\S]*ec\.id <> p_engagement_id[\s\S]*ec\.status in \('active', 'paused'\)[\s\S]*ec\.relationship_slug in \('owner', 'manager', 'external_manager'\)\)/,
+      /v_revoked := v_revoked \+ 1;\s+end loop;\s+if coalesce\(public\.membership_close_governance_v1\(\s+v_org, v_profile, uid,/,
     );
     // The person's own engagement is ended by status only (decision 0025).
     expect(body).toMatch(/update public\.engagement_contexts\s+set status\s+= 'ended'/);
@@ -157,7 +179,7 @@ describe("20261205090000 — the engagement door closes the governance membershi
 
   it("refuses the last owner membership before writing and inside the subtransaction", () => {
     const body = bodyOf(migration);
-    expect(body).toMatch(/and m\.role = 'owner'\s+and m\.role = any \(v_roles\)[^;]*?<= v_since\)\s+and not exists \(/);
+    expect(body).toMatch(/and m\.role = 'owner'\s+and m\.role = any \(v_roles\)[^;]*?<= v_since[^;]*?m\.id = v_granted_from\)\)\s+and not exists \(/);
     expect(body).toContain("exception when check_violation then");
     expect(body).toContain("if sqlerrm = 'last_owner_membership' then");
   });
@@ -165,6 +187,8 @@ describe("20261205090000 — the engagement door closes the governance membershi
   it("the rollback restores every replaced function, guarded on the new md5s", () => {
     const original = read("supabase/migrations/20260802160000_org_membership_revocation_v1.sql");
     expect(bodyOf(rollback)).toBe(bodyOf(original));
+    const erasure = read("supabase/migrations/20261109120000_privacy_cancel_account_deletion.sql");
+    expect(bodyOf(rollback, "erase_user_account_v3")).toBe(bodyOf(erasure, "erase_user_account_v3"));
     const rb = codeOf(rollback);
     expect(rb.match(/create or replace function/g) ?? []).toHaveLength(REPLACED.length);
     for (const name of REPLACED) {
@@ -173,7 +197,27 @@ describe("20261205090000 — the engagement door closes the governance membershi
     }
     // The restored bodies take no governance lock: they are the production revisions.
     expect(rb).not.toContain("org_governance:");
-    expect(rb).not.toMatch(/\bdelete\s+from\b/);
+    expect(rb.replace(bodyOf(rollback, "erase_user_account_v3"), "")).not.toMatch(/\bdelete\s+from\b/);
+  });
+
+  it("account erasure takes every governance lock it can need, sorted, before any row", () => {
+    const body = bodyOf(migration, "erase_user_account_v3");
+    const lock = body.indexOf(LOCK);
+    expect(lock).toBeGreaterThan(body.indexOf("for update;")); // after the request row (9.0)
+    for (const later of [
+      "update public.privacy_erasure_authorizations_v3 a",
+      "v_plan := public.privacy_erasure_plan_v3(",
+      "delete from auth.users where id = v_user;",
+    ]) {
+      expect(body.indexOf(later), later).toBeGreaterThan(lock);
+    }
+    expect(body).toMatch(/for v_lock_org in[\s\S]*from public\.company_memberships m[\s\S]*from public\.engagement_contexts ec[\s\S]*from public\.organizations o[\s\S]*order by s\.org\s+loop/);
+    // Otherwise the production body, unchanged.
+    const previous = bodyOf(read("supabase/migrations/20261109120000_privacy_cancel_account_deletion.sql"), "erase_user_account_v3");
+    const without = body
+      .replace(/\n  v_lock_org uuid;/, "")
+      .replace(/for v_lock_org in[\s\S]*?end loop;/, "");
+    expect(without.replace(/\n\s*\n/g, "\n")).toBe(previous.replace(/\n\s*\n/g, "\n"));
   });
 
   it("the regression test and the concurrency test run in the isolated CI job", () => {
@@ -185,6 +229,17 @@ describe("20261205090000 — the engagement door closes the governance membershi
     const race = read("supabase/tests/20261205090000_end_org_membership_governance_race.sh");
     for (const c of ["G1", "G2", "G3", "G4", "A1", "A2", "L1", "L2", "L3", "L4", "C1", "C2", "C3"]) {
       expect(race).toContain(`race ${c} `);
+    }
+    for (const c of ["PASS Z1", "PASS Z2", "erase_user_account_v3", "locked_revoke"]) {
+      expect(race).toContain(c);
+    }
+    // Fresh ids per run; the cleanup removes the last owner membership too.
+    expect(race).toMatch(/X="d15c\$\{RUN\}-/);
+    expect(race).toContain("alter table public.company_memberships disable trigger protect_last_owner;");
+    expect(race).toContain("alter table public.company_memberships enable trigger protect_last_owner;");
+    const regression = read("supabase/tests/20261205090000_end_org_membership_closes_governance_membership_regression.sql");
+    for (const c of ["FAIL R1", "FAIL R2", "FAIL N4", "FAIL S"]) {
+      expect(regression).toContain(c);
     }
   });
 });
