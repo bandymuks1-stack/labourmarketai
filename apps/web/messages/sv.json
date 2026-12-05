@@ -17156,7 +17156,8 @@
       "refresh": "Uppdatera från journalen",
       "submit": "Lämna in för godkännande",
       "sync": "Uppdatera status",
-      "exportCsv": "Ladda ner CSV"
+      "exportCsv": "Ladda ner CSV",
+      "exportXlsx": "Ladda ner Excel"
     },
     "org": {
       "title": "Arbetslagets tidrapporter",
