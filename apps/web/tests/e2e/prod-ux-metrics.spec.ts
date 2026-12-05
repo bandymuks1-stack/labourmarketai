@@ -267,7 +267,7 @@ async function measureHere(
   if (axe) {
     kv.push(["axe_critical", n(axe.critical)], ["axe_serious", n(axe.serious)], ["axe_moderate", n(axe.moderate)], ["axe_minor", n(axe.minor)], ["axe_nodes", n(axe.nodes)]);
   } else kv.push(["axe", "na"]);
-  kv.push(["cls_top", clsTop], ["cls_grower", clsGrower], ["inp_ms", inp.ms], ["inp_target", inp.target], ["tap_small_top", tops.small], ["cta_ids", tops.cta]);
+  kv.push(["cls_top", clsTop], ["cls_grower", clsGrower], ["inp_ms", inp.ms === "na" ? inp.ms : n(Number(inp.ms))], ["inp_target", inp.target], ["tap_small_top", tops.small], ["cta_ids", tops.cta]);
   row(w, route, kv);
 
   const where = `${w.role} ${w.screen.label} ${route}`;
