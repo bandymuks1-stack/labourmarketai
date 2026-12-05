@@ -202,3 +202,44 @@ export function classifyMissingCode(emailConfirmFlow: boolean): MissingCodeOutco
  *  mirrors GoTrue's default per-address e-mail rate limit so the UI never
  *  offers an action the server would refuse. */
 export const RESEND_COOLDOWN_SECONDS = 60;
+
+/** The recovery form carries exactly one token and one type. Ignore unrelated
+ * signup / invitation hints. Ambiguous or malformed values never reach Auth. */
+export function recoveryToken(params: URLSearchParams | FormData): string | null {
+  if (params.has("code")) return null;
+  const hashes = params.getAll("token_hash");
+  const types = params.getAll("type");
+  if (hashes.length !== 1 || types.length !== 1 || types[0] !== "recovery") return null;
+  const hash = hashes[0];
+  if (typeof hash !== "string") return null;
+  return parseEmailVerification(new URLSearchParams({ token_hash: hash, type: "recovery" }))?.tokenHash ?? null;
+}
+
+export function confirmFormFields(
+  query: Record<string, string | string[] | undefined>,
+): Array<[string, string]> | null {
+  if (query.code !== undefined) return null;
+  const { token_hash, type } = query;
+  if (typeof token_hash !== "string" || typeof type !== "string") return null;
+  const hash = recoveryToken(new URLSearchParams({ token_hash, type }));
+  return hash ? [["token_hash", hash], ["type", "recovery"]] : null;
+}
+
+/** The confirm page's notice param; separate rate limits from temporary failures. */
+export const CONFIRM_PAGE_ERROR_PARAM = "error";
+export const CONFIRM_PAGE_RATE_LIMITED = "rate_limited";
+export const CONFIRM_PAGE_RETRY = "retry";
+
+/**
+ * GoTrue refused the verification for TOO MANY REQUESTS (HTTP 429,
+ * `over_request_rate_limit`). The token was not looked at, so it is still
+ * valid: the person goes back to the confirm page to press the button again
+ * shortly — never to the "link expired" path, which would send them for a
+ * new mail they do not need.
+ */
+export function isVerifyRateLimited(
+  error: { status?: number; code?: string } | null | undefined,
+): boolean {
+  if (!error) return false;
+  return error.status === 429 || error.code === "over_request_rate_limit";
+}

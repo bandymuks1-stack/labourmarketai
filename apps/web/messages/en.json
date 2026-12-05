@@ -4411,6 +4411,10 @@
       "error_password_mismatch": "Passwords don't match.",
       "error_generic": "Something went wrong. Please try again shortly."
     },
+    "confirm": {
+      "headline": "Confirm it’s you",
+      "submit_label": "Continue"
+    },
     "callback": {
       "verifying": "Verifying your sign-in link...",
       "error_title": "Sign-in failed",

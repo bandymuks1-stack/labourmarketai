@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   EMAIL_CONFIRM_FLOW,
+  confirmFormFields,
   buildEmailConfirmRedirectTo,
   classifyAuthRedirectError,
   classifyExchangeFailure,
@@ -151,5 +152,19 @@ describe("classifyMissingCode — a callback reached with nothing to verify", ()
   it("anywhere else it stays a failed sign-in", async () => {
     const { classifyMissingCode } = await import("./email-confirm");
     expect(classifyMissingCode(false)).toBe("missing_code");
+  });
+});
+
+describe("recovery confirmation fields", () => {
+  const token_hash = "ab".repeat(32);
+  it("carries the validated token and type only, never signup hints or a query CSRF value", () => {
+    expect(confirmFormFields({
+      token_hash, type: "recovery", next: "/signup", rt: ORIGIN, csrf: "untrusted", error: "rate_limited",
+    })).toEqual([["token_hash", token_hash], ["type", "recovery"]]);
+  });
+  it("renders no form for a different type, repeated token, or invalid hash", () => {
+    expect(confirmFormFields({ token_hash, type: "signup" })).toBeNull();
+    expect(confirmFormFields({ token_hash: [token_hash, token_hash], type: "recovery" })).toBeNull();
+    expect(confirmFormFields({ token_hash: "bad", type: "recovery" })).toBeNull();
   });
 });
