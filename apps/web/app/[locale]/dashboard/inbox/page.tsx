@@ -83,7 +83,13 @@ export default async function InboxPage({
     if (access.kind !== "active") {
       const labels = await workspaceNoticeLabels();
       const title = <h1>{review(focused ? "otherPending" : "reviewTitle")}</h1>;
-      // Not in an INCOMPLETE membership list: unknown, so try again (decision 0022).
+      // A member without review authority: "no approval rights here", never
+      // an empty queue (round 10). Not in an INCOMPLETE membership list:
+      // unknown, so try again (decision 0022).
+      if (access.kind === "no-review-access") {
+        return <Notice title={title} testId="inbox-no-review-access"
+          destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("notReviewer")}</Notice>;
+      }
       return access.kind === "changed"
         ? <WorkspaceChangedNotice state="changed" organizationId={access.organizationId} labels={labels} title={title} />
         : access.kind === "read-failed"

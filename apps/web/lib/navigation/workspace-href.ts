@@ -280,3 +280,23 @@ export function workspaceLinkGateApplies(pathname: string, params: ParamReader):
   if (!path || !bindable(linkedWorkspaceOf(params))) return false;
   return isOrganizationScopedDestination(path) && !pageHandlesWorkspaceParam(path, params);
 }
+
+const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * A LEGACY BOOKMARK THAT NAMES THE ORGANIZATION (PR #4014 round 10). Older
+ * history links carried the organization's NAME in `org`. Such a value is
+ * resolved ONLY among the viewer's own organization workspaces, by an exact
+ * (trimmed, case-insensitive) name that exactly one of them carries; the id is
+ * returned and the page then compares it like any other. A UUID-shaped value,
+ * no match, or an ambiguous name → null (the caller keeps what it had). Pure.
+ */
+export function workspaceIdByLegacyName(
+  value: string | null | undefined,
+  workspaces: readonly { readonly id: string; readonly kind: string; readonly name?: string | null }[],
+): string | null {
+  const needle = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (needle === "" || UUID_SHAPE.test(needle)) return null;
+  const matches = workspaces.filter((w) => w.kind === "organization" && (w.name ?? "").trim().toLowerCase() === needle);
+  return matches.length === 1 ? matches[0]!.id : null;
+}

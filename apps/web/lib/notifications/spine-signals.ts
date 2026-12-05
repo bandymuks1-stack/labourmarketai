@@ -213,8 +213,10 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // (state-derived; a withdrawn offer, or a placement the worker declined /
     // that ended, makes it wait again — `sharedNeedsAwaitingWorker`). No featureKey,
     // same reasoning as the connection invites above.
+    // NOT orgScoped (PR #4014 round 10): `listSharedRequestsForAgency` counts
+    // the shares of EVERY agency the person owns, so binding the active one
+    // would claim a scope the count was not read in (as the absences below).
     href: "/dashboard/company/partners?view=awaiting-offer#shared-requests-awaiting-offer",
-    orgScoped: true,
     count: (c) => c.sharedRequestsAwaitingOffer,
   },
   {

@@ -53,7 +53,7 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { planningFocusItemId, planningFocusNote } from "@/lib/booking/clash-calendar-href";
 import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
-import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { linkedReadScopeOf, pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 
 type PlanningPageProps = {
@@ -218,8 +218,13 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   // `view` alone. So they travel together instead of one after the other, and
   // the strip is still not fetched at all on the views that do not show it.
   const showWorkload = view === "week" || view === "agenda";
+  // A page opened with `?org=A` (A active — the gate above answered
+  // otherwise) is A's calendar: its project and booking reads are scoped to
+  // A, never every organization the caller manages (round 10). Without
+  // `org` the calendar stays the person's whole plan.
+  const calendarOrganization = await linkedReadScopeOf(searchParams);
   const [result, workloadActuals] = await Promise.all([
-    getPlanning({ rangeStart: range.start, rangeEnd: range.end }),
+    getPlanning({ rangeStart: range.start, rangeEnd: range.end, organizationId: calendarOrganization }),
     showWorkload ? getMyJournalWorkHours(range.start, range.end) : null,
   ]);
   const workloadWeeks =

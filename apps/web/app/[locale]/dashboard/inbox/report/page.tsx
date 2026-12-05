@@ -8,7 +8,8 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
-import { reviewOrganizationAccess } from "@/lib/journal/review-scope";
+import { REVIEW_ACCESS_HELP, reviewOrganizationAccess } from "@/lib/journal/review-scope";
+import { Notice } from "@/components/ui/Notice";
 import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
 import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 
@@ -58,7 +59,12 @@ export default async function ReviewReportPage({
       const title = <h1>{t("title")}</h1>;
       return (
         <div className="flex flex-col gap-4" data-testid="review-report-organization-notice">
-          {access.kind === "changed" ? (
+          {access.kind === "no-review-access" ? (
+            // A member without review authority (round 10): "no approval
+            // rights here", never an empty report.
+            <Notice title={title} testId="review-report-no-review-access"
+              destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("notReviewer")}</Notice>
+          ) : access.kind === "changed" ? (
             <WorkspaceChangedNotice state="changed" organizationId={access.organizationId} labels={labels} title={title} />
           ) : access.kind === "read-failed" ? (
             <WorkspaceChangedNotice state="read-failed" labels={labels} title={title} />

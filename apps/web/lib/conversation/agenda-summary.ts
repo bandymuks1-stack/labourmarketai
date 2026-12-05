@@ -12,16 +12,18 @@ import {
 } from "@/lib/planning/planning-model";
 import {
   buildWorkContext,
-  dayOrganizationOf,
+  dayWorkspaceOf,
   deriveNextBestActions,
   type NextBestAction,
 } from "@/lib/conversation/context-intelligence";
 import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 
 /**
  * A suggestion as the chat renders it. The day chip carries the planning
  * link the SERVER wrote (PR #4014 round 9): bound to the one organization the
- * day's deadlines belong to, bare when none or several.
+ * day's deadlines belong to when it is one of the viewer's workspaces (round
+ * 10), bare when none, several or not theirs.
  */
 export type AgendaSuggestion =
   | Exclude<NextBestAction, { kind: "reserve-tomorrow" }>
@@ -89,6 +91,10 @@ export async function loadContextBrief(
   ]);
 
   const agenda = buildAgenda(planning.items, new Date(), PLANNING_WINDOW_DAYS);
+  // The chip binds only an organization that is one of the viewer's own
+  // workspaces (round 10): a client organization the worker is not a
+  // member of stays unbound.
+  const workspace = await getWorkspaceContext();
   const conflictCount = agenda.conflicts.length;
 
   // Context Intelligence: derive the deterministic work context + at most
@@ -96,7 +102,7 @@ export async function loadContextBrief(
   const workContext = buildWorkContext(planning.items, todayIso);
   const suggestions: AgendaSuggestion[] = deriveNextBestActions(workContext, todayIso).map((s) =>
     s.kind === "reserve-tomorrow"
-      ? { ...s, href: workspaceLinkHref(`/dashboard/planning?view=day&date=${s.day}`, dayOrganizationOf(planning.items, s.day)) }
+      ? { ...s, href: workspaceLinkHref(`/dashboard/planning?view=day&date=${s.day}`, dayWorkspaceOf(planning.items, s.day, workspace.workspaces)) }
       : s,
   );
 

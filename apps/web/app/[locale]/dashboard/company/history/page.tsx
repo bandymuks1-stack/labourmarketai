@@ -15,6 +15,8 @@ import { HistoryQualitySection } from "@/components/app/organization/history-qua
 import { HistoryDuplicateReview } from "@/components/app/organization/history-duplicate-review";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
+import { workspaceIdByLegacyName } from "@/lib/navigation/workspace-href";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/history");
@@ -55,7 +57,12 @@ export default async function CompanyHistoryPage({
       : undefined;
   const place =
     typeof sp.place === "string" && sp.place.trim() !== "" ? sp.place : undefined;
-  const org = typeof sp.org === "string" && sp.org.trim() !== "" ? sp.org.trim() : null;
+  const rawOrg = typeof sp.org === "string" && sp.org.trim() !== "" ? sp.org.trim() : null;
+  // A legacy bookmark names the organization by NAME (round 10): resolved
+  // only among the viewer's own workspaces, by exact name, to its id — so the
+  // active organization's name opens the full page, never "unavailable".
+  const legacyId = rawOrg ? workspaceIdByLegacyName(rawOrg, (await getWorkspaceContext()).workspaces) : null;
+  const org = legacyId ?? rawOrg;
   const t = await getTranslations("organizationDoors.pages.history");
   const tQuality = await getTranslations("historyQuality");
   const tDup = await getTranslations("historyDuplicates");

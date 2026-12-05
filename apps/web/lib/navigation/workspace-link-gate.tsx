@@ -95,3 +95,18 @@ export async function pageWorkspaceOf(searchParams: SearchParamsInput): Promise<
   const workspace = await getWorkspaceContext();
   return renderedWorkspaceOf(null, workspace.activeWorkspaceId);
 }
+
+/**
+ * THE ORGANIZATION A PAGE'S READS ARE SCOPED TO (PR #4014 round 10): only
+ * when its link NAMED one (`org`) and that is the active organization
+ * workspace of this request (the gate above answered every other case) — the
+ * active id, as the resolver spells it. A bare link → null: the page keeps
+ * its unscoped reads (a personal calendar spans every organization).
+ */
+export async function linkedReadScopeOf(searchParams: SearchParamsInput): Promise<string | null> {
+  const fromUrl = workspaceParamOf(await searchParams);
+  if (!fromUrl) return null;
+  const workspace = await getWorkspaceContext();
+  const active = renderedWorkspaceOf(null, workspace.activeWorkspaceId);
+  return active && active.toLowerCase() === fromUrl.toLowerCase() ? active : null;
+}

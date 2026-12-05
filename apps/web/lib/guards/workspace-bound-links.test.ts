@@ -604,7 +604,10 @@ describe("one param name", () => {
     const emitters = SOURCES.filter((f) => /[?&](organization|outside)=/.test(code(f))).map(rel);
     expect(emitters).toEqual(["lib/journal/review-scope.ts"]);
     const scope = read("lib/journal/review-scope.ts");
-    expect(scope).toContain('params.set("organization", organizationId)');
+    // Round 10: the member-review list names its organization as `org` (the
+    // layout recovery reads it); only the quick queue keeps the older alias.
+    expect(scope).toContain('params.set("org", organizationId)');
+    expect(scope).not.toContain('params.set("organization", organizationId)');
   });
 
   it("no other workspace param name is introduced", () => {

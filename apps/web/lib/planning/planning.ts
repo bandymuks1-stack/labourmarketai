@@ -41,6 +41,7 @@ import {
   projectIncomingInvitationItem,
   projectSentInvitationItem,
   projectStageItem,
+  scopePlanningToOrganization,
   statusKeyForSource,
   toIsoDay,
   type PlanningItem,
@@ -621,7 +622,7 @@ async function readStageItems(
       actualStart: row.actual_start,
       actualEnd: row.actual_end,
     });
-    if (item) items.push(item);
+    if (item) items.push({ ...item, projectId: row.project_id });
   }
   return { state: { status: "ok", count: items.length }, items };
 }
@@ -1040,6 +1041,10 @@ export interface PlanningRange {
    *  bounded journal-fact read (plan sources stay bounded on their own). */
   readonly rangeStart: string;
   readonly rangeEnd: string;
+  /** Round 10: the ONE organization whose calendar this is (a page opened
+   *  with `?org=` naming the active workspace). Absent → every source the
+   *  caller reaches, as before. */
+  readonly organizationId?: string | null;
 }
 
 /**
@@ -1050,6 +1055,22 @@ export interface PlanningRange {
  * commitment that participates in conflict detection). Stages read over the
  * union of visible project ids (chained — never a wider scope).
  */
+/** Each booking's own organization (`booking_requests.organization_id`), read
+ *  under the caller's RLS; null when the read failed. */
+async function readBookingOrganizations(ids: readonly string[]): Promise<Map<string, string | null> | null> {
+  const out = new Map<string, string | null>();
+  if (ids.length === 0) return out;
+  const supabase = await createClient();
+  // Bounded chunks: the ids travel in the URL.
+  for (let at = 0; at < ids.length; at += 200) {
+    const chunk = ids.slice(at, at + 200);
+    const res = await asAny(supabase).from("booking_requests").select("id, organization_id").in("id", chunk);
+    if (res.error) return null;
+    for (const r of (res.data ?? []) as { id: string; organization_id: string | null }[]) out.set(r.id, r.organization_id ?? null);
+  }
+  return out;
+}
+
 export async function getPlanning(
   range?: PlanningRange,
 ): Promise<PlanningReadResult> {
@@ -1121,22 +1142,37 @@ export async function getPlanning(
           count: projectItems.length,
         };
 
+  const allItems: PlanningItem[] = [
+    ...booking.items,
+    ...projectItems,
+    ...stage.items,
+    ...task.items,
+    ...journal.items,
+    ...finance.items,
+    ...invitation.items,
+    ...absence.items,
+    ...trip.items,
+    ...plan.items,
+  ];
+  // ONE ORGANIZATION'S CALENDAR (round 10): the bookings' own organization
+  // is read only for this scope. An unreadable answer leaves them
+  // unattributed — not claimed for the organization — and says so.
+  const bookingOrganizations = range?.organizationId
+    ? await readBookingOrganizations(booking.items.map((i) => i.sourceId))
+    : null;
+  const items = range?.organizationId
+    ? scopePlanningToOrganization(
+        allItems.map((i) =>
+          i.sourceType === "booking" ? { ...i, organizationId: bookingOrganizations?.get(i.sourceId) ?? null } : i,
+        ),
+        range.organizationId,
+      )
+    : allItems;
   return {
     status: "ok",
-    items: [
-      ...booking.items,
-      ...projectItems,
-      ...stage.items,
-      ...task.items,
-      ...journal.items,
-      ...finance.items,
-      ...invitation.items,
-      ...absence.items,
-      ...trip.items,
-      ...plan.items,
-    ],
+    items,
     sources: {
-      booking: booking.state,
+      booking: range?.organizationId && bookingOrganizations === null ? { status: "error", count: 0 } : booking.state,
       project: projectState,
       task: task.state,
       journal: journal.state,

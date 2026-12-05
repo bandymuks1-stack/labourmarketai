@@ -180,8 +180,9 @@ describe("1b. every import action refuses a screen that displayed another worksp
     expect(exported.length).toBe(10);
     expect(actions.match(/^ {2}await refuseStaleWorkspace\(displayedWorkspaceOf\(form\)\);$/gm)).toHaveLength(exported.length);
     const forms = read("components/app/evidence-import-forms.tsx");
-    expect(forms.match(/<form\b/g)?.length).toBe(forms.match(/<DisplayedWorkspaceField \/>/g)?.length);
-    expect(read("components/app/organization/performing-company-form.tsx")).toContain("<DisplayedWorkspaceField />");
+    // Round 10: the page render's workspace, never the shell's.
+    expect(forms.match(/<form\b/g)?.length).toBe(forms.match(/<RenderedWorkspaceField workspaceId=\{workspaceId\} \/>/g)?.length);
+    expect(read("components/app/organization/performing-company-form.tsx")).toContain("<RenderedWorkspaceField workspaceId={workspaceId} />");
   });
 });
 
@@ -242,7 +243,13 @@ describe("4. the review report checks review access for `org`, like the inbox", 
     })) as ReactElement);
 
   it("the shared check: active / changed / read-failed / unavailable", () => {
-    const ws = { activeWorkspaceId: OTHER, workspaces: [{ id: ORG, kind: "organization" }, { id: OTHER, kind: "organization" }] };
+    const ws = {
+      activeWorkspaceId: OTHER,
+      workspaces: [
+        { id: ORG, kind: "organization" as const, relationship: "manager" as const },
+        { id: OTHER, kind: "organization" as const, relationship: "manager" as const },
+      ],
+    };
     expect(reviewOrganizationAccess(OTHER, ws)).toEqual({ kind: "active" });
     expect(reviewOrganizationAccess(ORG, ws)).toEqual({ kind: "changed", organizationId: ORG });
     expect(reviewOrganizationAccess(STRANGER, ws)).toEqual({ kind: "unavailable" });
@@ -312,7 +319,7 @@ describe("5. the agenda day chip is bound by the server to its deadlines' organi
 
   it("the server writes the chip's href; the chat opens it as written", () => {
     const agenda = read("lib/conversation/agenda-summary.ts");
-    expect(agenda).toContain("href: workspaceLinkHref(`/dashboard/planning?view=day&date=${s.day}`, dayOrganizationOf(planning.items, s.day))");
+    expect(agenda).toContain("href: workspaceLinkHref(`/dashboard/planning?view=day&date=${s.day}`, dayWorkspaceOf(planning.items, s.day, workspace.workspaces))");
     const chat = read("components/app/conversation/chat/conversation-chat.tsx");
     expect(chat).toContain("id: `link:${s.href}`,");
     expect(chat).not.toContain("id: `link:/dashboard/planning?view=day&date=${s.day}`");

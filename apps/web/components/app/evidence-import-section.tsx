@@ -288,6 +288,7 @@ export async function EvidenceImportSection({
           {t("nothingWrittenYet")}
         </p>
         <EvidenceSourceForm
+          workspaceId={org.organizationId}
           action={startEvidenceImportAction}
           labels={{
             dropzone: t("form.dropzone"),
@@ -537,6 +538,7 @@ export async function EvidenceImportSection({
         </p>
       )}
       <EvidenceCommitForm
+        workspaceId={org.organizationId}
         action={commitEvidenceImportAction}
         sessionId={sessionId}
         confirmationToken={commitToken}
@@ -596,6 +598,7 @@ export async function EvidenceImportSection({
       </p>
 
       <EvidenceImportReconstruction
+        workspaceId={org.organizationId}
         locale={locale}
         sessionId={sessionId}
         projection={projection}
@@ -759,6 +762,7 @@ export async function EvidenceImportSection({
                           {!row.ready && !row.readyWithPlan && row.duplicateState !== "duplicate" && (
                             <div className="mt-2">
                               <EvidenceRowResolve
+                                workspaceId={org.organizationId}
                                 resolveAction={resolveEvidenceRowAction}
                                 createAction={createEvidencePersonAction}
                                 sessionId={sessionId}
@@ -826,6 +830,7 @@ export async function EvidenceImportSection({
                 })}
               </p>
               <EvidenceAttestForm
+                workspaceId={org.organizationId}
                 action={attestSessionRecordsAction}
                 sessionId={sessionId}
                 // The organization attests in the capacity it supplied the
@@ -944,6 +949,7 @@ export async function EvidenceImportSection({
                   )}
                   {!rec.attestation && !rec.withdrawn && (
                     <EvidenceAttestForm
+                      workspaceId={org.organizationId}
                       action={attestEvidenceRecordAction}
                       recordId={rec.id}
                       sessionId={sessionId}
@@ -968,6 +974,7 @@ export async function EvidenceImportSection({
         <section className={SECTION}>
           <h2 className={HEADING}>{t("withdraw.title")}</h2>
           <EvidenceWithdrawForm
+            workspaceId={org.organizationId}
             action={withdrawEvidenceImportAction}
             sessionId={sessionId}
             labels={{

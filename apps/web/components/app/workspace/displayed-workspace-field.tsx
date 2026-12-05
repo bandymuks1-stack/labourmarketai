@@ -30,3 +30,14 @@ export function DisplayedWorkspaceField({ workspaceId: rendered }: { readonly wo
   if (!workspaceId) return null;
   return <input type="hidden" name={DISPLAYED_WORKSPACE_FIELD} value={workspaceId} />;
 }
+
+/**
+ * The displayed workspace for a form whose content is a PAGE render's data
+ * (the evidence import: a session, its rows, its records). The value is
+ * REQUIRED and has NO shell fallback: the dashboard layout can be a cached
+ * render from before a switch-and-back, so only the render that read the
+ * data may name the workspace the write is checked against.
+ */
+export function RenderedWorkspaceField({ workspaceId }: { readonly workspaceId: string }) {
+  return <input type="hidden" name={DISPLAYED_WORKSPACE_FIELD} value={workspaceId} />;
+}

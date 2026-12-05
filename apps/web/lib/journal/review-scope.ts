@@ -17,6 +17,9 @@
  * Rows with an unknown organization are kept separate from known outside rows.
  */
 
+import { authorityForWorkspace } from "@/lib/company/organization-authority";
+import type { WorkspaceInfo } from "@/lib/company/organization-switch";
+
 export type ReviewScope = { readonly kind: "organization"; readonly organizationId: string } | { readonly kind: "all" };
 
 export const REVIEW_ACCESS_HELP = "/dashboard/communication?support=work-review" as const;
@@ -45,9 +48,15 @@ export function memberReviewModeOf(view: unknown, review: unknown): MemberReview
     : null;
 }
 
+/**
+ * The People page's member-review list for one organization. It names the
+ * organization as `org` (round 10) — the parameter the dashboard layout's
+ * link recovery reads; the page itself still accepts the older
+ * `organization` alias.
+ */
 export function membersWithoutReviewHref(organizationId: string | null, review: MemberReviewMode) {
   const params = new URLSearchParams({ view: "members", review });
-  if (organizationId) params.set("organization", organizationId);
+  if (organizationId) params.set("org", organizationId);
   return `/dashboard/company/people?${params}#org-members`;
 }
 
@@ -137,18 +146,28 @@ export function inboxFocusOf(filters: { org?: InboxParam; outside?: InboxParam; 
  * active one (the review authority and the RLS reads act for the active
  * workspace). Another of their organizations → "your workspace changed, open
  * it"; not in a membership list known to be incomplete → unknown, try again
- * (decision 0022); otherwise → unavailable. Pure.
+ * (decision 0022); otherwise → unavailable.
+ *
+ * MEMBERSHIP IS NOT REVIEW AUTHORITY (round 10). The employer review basis
+ * (`journal_entry_review_authority_v1` → `profile_manages_organization_v1`)
+ * admits only the roles that manage the organization — the same set
+ * `authorityForWorkspace(...).canOperate` answers (owner, admin, manager,
+ * external_manager). A plain member or an employee-only relationship gets
+ * "no-review-access" — the "you have no approval rights here" answer, never
+ * an empty queue that reads as "nothing waiting" — and no switch is offered,
+ * because switching would not give them the right. Pure.
  */
 export type ReviewOrganizationAccess =
   | { readonly kind: "active" }
   | { readonly kind: "changed"; readonly organizationId: string }
+  | { readonly kind: "no-review-access" }
   | { readonly kind: "read-failed" }
   | { readonly kind: "unavailable" };
 
 export function reviewOrganizationAccess(
   bound: unknown,
   workspace: {
-    readonly workspaces: readonly { readonly id: string; readonly kind: string }[];
+    readonly workspaces: readonly Pick<WorkspaceInfo, "id" | "kind" | "relationship" | "governanceRole">[];
     readonly activeWorkspaceId: string | null | undefined;
     readonly membershipsComplete?: boolean;
   },
@@ -157,6 +176,7 @@ export function reviewOrganizationAccess(
   const target = named === ""
     ? undefined
     : workspace.workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === named);
+  if (target && !authorityForWorkspace(target).canOperate) return { kind: "no-review-access" };
   if (target && target.id === workspace.activeWorkspaceId) return { kind: "active" };
   if (target) return { kind: "changed", organizationId: target.id };
   return workspace.membershipsComplete === false ? { kind: "read-failed" } : { kind: "unavailable" };

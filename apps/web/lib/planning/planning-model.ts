@@ -1363,3 +1363,29 @@ export function projectStageItem(
     ...meta,
   };
 }
+
+/**
+ * THE CALENDAR OF ONE ORGANIZATION (PR #4014 round 10). A planning page
+ * opened with `?org=A` (A active — its gate answered otherwise) shows A's
+ * calendar: the project bands and bookings are A's only, and every row that
+ * belongs to a project of ANOTHER organization (its stages, its tasks) goes
+ * with it. The person's own rows that name no project (journal, absence,
+ * trips, plans) stay — they are the person's day, not another organization's.
+ * A booking or project whose organization is unknown is not A's. Pure.
+ */
+export function scopePlanningToOrganization(
+  items: readonly PlanningItem[],
+  organizationId: string,
+): PlanningItem[] {
+  const scope = organizationId.toLowerCase();
+  const ownOrg = (i: PlanningItem) => (i.organizationId ?? "").toLowerCase() === scope;
+  const foreignProjects = new Set(
+    items
+      .filter((i) => i.sourceType === "project" && !ownOrg(i))
+      .map((i) => i.projectId ?? i.sourceId),
+  );
+  return items.filter((i) => {
+    if (i.sourceType === "project" || i.sourceType === "booking") return ownOrg(i);
+    return !(i.projectId && foreignProjects.has(i.projectId));
+  });
+}

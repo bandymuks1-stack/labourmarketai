@@ -129,6 +129,7 @@ function useInView(ref: React.RefObject<HTMLElement | null>): boolean {
 }
 
 export function HistoricalWorkspace({
+  workspaceId,
   locale,
   sessionId,
   projection,
@@ -150,6 +151,8 @@ export function HistoricalWorkspace({
   readyCount: number;
   /** DOM id of the raw-rows disclosure the section renders below. */
   sourceRowsId: string;
+  /** The workspace the page render that read this session was in. */
+  workspaceId: string;
 }) {
   const t = useTranslations("evidenceImport.reconstruction");
   const tRecords = useTranslations("evidenceImport.records");
@@ -867,6 +870,7 @@ export function HistoricalWorkspace({
 
               {mode === "attention" && (
                 <HistoricalAttention
+                  workspaceId={workspaceId}
                   issues={projection.issues}
                   sessionId={sessionId}
                   locale={locale}

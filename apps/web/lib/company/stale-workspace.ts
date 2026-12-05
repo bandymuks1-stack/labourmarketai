@@ -39,6 +39,15 @@ export async function refuseStaleWorkspace(expected: unknown): Promise<void> {
   if (typeof expected !== "string" || expected.length === 0 || expected.length > 64) return;
   const workspace = await getWorkspaceContext();
   if (!isStaleWorkspaceContext(expected, workspace.activeWorkspaceId)) return;
+  await redirectStaleWorkspace();
+}
+
+/**
+ * The refusal itself: the home with the "your workspace changed in another
+ * window, nothing was saved" line. Shared with the checks that compare the
+ * displayed workspace with the organization a target belongs to.
+ */
+export async function redirectStaleWorkspace(): Promise<never> {
   const locale = toActiveLocale(await getLocale());
   redirect(`/${locale}/dashboard?notice=${STALE_CONTEXT_NOTICE}`);
 }
