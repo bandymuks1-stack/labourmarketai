@@ -44,7 +44,7 @@ import {
   readPublicJobForMember,
   type PublicJobReading,
 } from "@/lib/opportunities/public-job-reading";
-import type { StoredPublicVacancyV1 } from "@/lib/vacancy-store/vacancy-read";
+import { memberVacancyReadOf, type MemberVacancyRead } from "@/lib/vacancy-store/member-vacancy-read";
 
 /**
  * ONE PUBLIC JOB PAGE — the indexable unit of the acquisition funnel, and the
@@ -535,6 +535,29 @@ const CLOSED_TITLE: L = {
   sv: "Annonsen är inte längre öppen",
 };
 
+/** The member read did not answer (decision 0022): the ad is live, its details
+ *  could not be read right now. Distinct from CLOSED_*, which only a real
+ *  "not found" may show. */
+const MEMBER_UNAVAILABLE_TITLE: L = {
+  en: "The job details could not be loaded",
+  lt: "Nepavyko įkelti darbo informacijos",
+  ru: "Не удалось загрузить данные вакансии",
+  nl: "De details van de vacature konden niet worden geladen",
+  de: "Die Details der Stelle konnten nicht geladen werden",
+  pl: "Nie udało się wczytać szczegółów oferty",
+  sv: "Jobbets detaljer kunde inte läsas in",
+};
+
+const MEMBER_UNAVAILABLE_BODY: L = {
+  en: "The advertisement is still open. Reload the page to try again.",
+  lt: "Skelbimas vis dar galioja. Įkelkite puslapį iš naujo ir bandykite dar kartą.",
+  ru: "Объявление по-прежнему открыто. Обновите страницу, чтобы попробовать ещё раз.",
+  nl: "De advertentie staat nog open. Laad de pagina opnieuw om het opnieuw te proberen.",
+  de: "Die Anzeige ist weiterhin offen. Laden Sie die Seite neu, um es erneut zu versuchen.",
+  pl: "Ogłoszenie jest nadal otwarte. Proszę odświeżyć stronę, aby spróbować ponownie.",
+  sv: "Annonsen är fortfarande öppen. Ladda om sidan för att försöka igen.",
+};
+
 const CLOSED_BODY: L = {
   en: "The publisher withdrew it or its validity period ended. Your account is fine — the job is what changed.",
   lt: "Skelbėjas jį atšaukė arba baigėsi jo galiojimo laikas. Su tavo paskyra viskas gerai — pasikeitė skelbimas.",
@@ -612,14 +635,21 @@ export default async function JobDetailPage({
   // caller's own client so RLS is what authorises it. `null` here means the
   // reader declined — an expired ad, a missing table, or no policy match — and
   // the page then renders exactly the anonymous half rather than a broken one.
-  const member = user
+  //
+  // WHY the member read keeps its outcome (decision 0022: a failed read is
+  // "unavailable", never a fact): only `not_found` means the ad went inactive
+  // between the two reads. A thrown read or a missing table says nothing about
+  // the ad — the anonymous preview above has just found it live — so the page
+  // must not tell the member it "is no longer open".
+  const memberRead: MemberVacancyRead = user
     ? await getPublicVacancyById(supabase, id)
-        .then((r): StoredPublicVacancyV1 | null => (r.status === "ok" ? r.vacancy : null))
+        .then((r): MemberVacancyRead => memberVacancyReadOf(r))
         // An unexpected read error is the anonymous half, as the comment
         // above promises — not the route's error boundary. The reader
         // throws on codes other than "no table" / "bad uuid".
-        .catch(() => null)
-    : null;
+        .catch((): MemberVacancyRead => ({ status: "unavailable" }))
+    : { status: "unavailable" };
+  const member = memberRead.status === "ok" ? memberRead.vacancy : null;
 
   // The member's reading of THIS job: engine verdict, requirement tiers, the
   // existing interest state and same-profession alternatives. `null` for an
@@ -1169,6 +1199,18 @@ export default async function JobDetailPage({
             </div>
           </section>
         </>
+      ) : user && memberRead.status === "unavailable" ? (
+        /* A MEMBER whose member read did not answer: the ad is live (the
+           anonymous preview found it), only its member details could not be
+           read now. Never "closed" and never "create an account". */
+        <section
+          className="mt-8 rounded-lg border border-dashed p-5"
+          data-testid="public-job-member-unavailable"
+          role="status"
+        >
+          <h2 className="text-base font-medium">{MEMBER_UNAVAILABLE_TITLE[active]}</h2>
+          <p className="mt-1 text-sm text-text-muted">{MEMBER_UNAVAILABLE_BODY[active]}</p>
+        </section>
       ) : user ? (
         /* A MEMBER whose member read returned nothing: the ad went inactive or
            expired between the anonymous preview and the member read. Telling
