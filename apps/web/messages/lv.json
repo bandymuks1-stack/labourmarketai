@@ -5502,7 +5502,7 @@
       "label": "Darba gatavība",
       "known": "Jau norādīts:",
       "next": "Tagad svarīgākais:",
-      "complete": "Viss svarīgākais jau ir norādīts.",
+      "complete": "Visas {count} darba kartītes jomas ir norādītas. Dokumenti un gaidošie pieprasījumi tiek skaitīti atsevišķi.",
       "unavailable": "Darba gatavību pašlaik neizdevās parādīt. Saruna darbojas kā vienmēr."
     },
     "action": {
