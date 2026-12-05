@@ -509,17 +509,57 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(recorder).toMatch(/v_provider in \('email', 'google', 'linkedin_oidc', 'facebook'\)/);
     expect(recorder).not.toMatch(/\bexecute\s+(format|'|\w+\s*;)/i);
   });
-  it("skips an onboarding completed BEFORE the recorded cutover: its legacy row keeps its week (Codex P2, 2026-12-05)", () => {
+  it("skips a pre-cutover onboarding ONLY when it has a countable legacy row; one without is recorded (Codex P2 round 9, P1 round 10)", () => {
     expect(recorder).toMatch(
-      /select c\.cutover_at into v_cutover_at from public\.signup_completed_cutover c;\s+if v_cutover_at is null or v_onboarded_at < v_cutover_at then\s+return 'skipped';\s+end if;/,
+      /select c\.cutover_at into v_cutover_at from public\.signup_completed_cutover c;\s+if v_cutover_at is null then\s+return 'skipped';\s+end if;/,
     );
-    const skip = recorder.indexOf("if v_cutover_at is null or v_onboarded_at < v_cutover_at then");
-    // After the window check (an old onboarding stays 'refused'), before any write.
+    expect(recorder).not.toContain("if v_cutover_at is null or v_onboarded_at < v_cutover_at then");
+    const skip = recorder.indexOf("if v_onboarded_at < v_cutover_at");
+    expect(skip).toBeGreaterThan(0);
+    const stmt = recorder.slice(skip, recorder.indexOf("end if;", skip));
+    // The legacy row the readers count: not canonical, same environment.
+    expect(stmt).toMatch(/and l\.event_name = 'signup_completed'\s+and l\.session_id not like 'server:signup%'\s+and public\.pilot_event_environment_v1\(l\.metadata\) = v_env\)/);
+    expect(stmt).toMatch(/return 'skipped';/);
+    // After the window check and the environment decision, before any write.
     expect(skip).toBeGreaterThan(recorder.indexOf("v_onboarded_at < now() - interval '30 days'"));
+    expect(skip).toBeGreaterThan(recorder.indexOf("v_env := public.pilot_event_environment_v1(v_meta);"));
     expect(skip).toBeLessThan(recorder.indexOf("for v_round in 1 .. 2 loop"));
     const reg = read(REGRESSION);
     expect(reg).toMatch(/C29\. PRE-CUTOVER ONBOARDING/);
+    expect(reg).toMatch(/C29b\. PRE-CUTOVER ONBOARDING WITHOUT A LEGACY ROW/);
     expect(reg).toContain("update public.signup_completed_cutover set cutover_at = now() - interval '25 days';");
+  });
+  it("skips a production row when the account's onboarding evidence is preview-only (Codex P2 round 10)", () => {
+    const at = recorder.lastIndexOf(
+      "if v_env = 'production'",
+      recorder.indexOf("public.pilot_event_environment_v1(o.metadata) <> 'production')"),
+    );
+    expect(at).toBeGreaterThan(0);
+    const stmt = recorder.slice(at, recorder.indexOf("end if;", at));
+    expect(stmt).toMatch(/public\.pilot_event_environment_v1\(o\.metadata\) <> 'production'\)/);
+    expect(stmt).toMatch(/and not exists \(select 1 from public\.pilot_events o[\s\S]*public\.pilot_event_environment_v1\(o\.metadata\) = 'production'\)/);
+    expect(stmt).toMatch(/return 'skipped';/);
+    for (const e of ["registration_started", "onboarding_started", "onboarding_completed"]) expect(stmt).toContain(`'${e}'`);
+    expect(at).toBeLessThan(recorder.indexOf("for v_round in 1 .. 2 loop"));
+    expect(read(REGRESSION)).toMatch(/C31\. PREVIEW-ONLY ONBOARDING EVIDENCE/);
+  });
+  it("a campaign fill never takes the row's metadata over 2048 bytes (Codex P3 round 10)", () => {
+    expect(recorder).toMatch(
+      /where e\.id = v_row_id[\s\S]{0,300}and octet_length\(\(\(e\.metadata - v_campaign_keys - 'campaign_source'\) \|\| v_campaign\)::text\) <= 2048/,
+    );
+    expect(read(REGRESSION)).toMatch(/C32\. CAMPAIGN FILL BYTE CAP/);
+  });
+  it("the rollback refuses a drifted ops_product_metrics_v1 (md5 guard, Codex P2 round 10)", () => {
+    const body = read(ROLLBACK).replace(/^\s*--.*$/gm, "");
+    const g = body.indexOf("do $rb_guard$");
+    expect(g).toBeGreaterThan(0);
+    const block = body.slice(g, body.indexOf("$rb_guard$;", g));
+    expect(block).toContain("'2701c69b56c67b42116ac218d7ed96ed'");
+    expect(block).toMatch(/raise exception/);
+    // Before anything changes (after the lock).
+    expect(g).toBeLessThan(body.indexOf("do $keep_recorder_rows$"));
+    expect(g).toBeLessThan(body.indexOf("drop trigger if exists trg_pilot_events_signup_completed"));
+    expect(g).toBeLessThan(body.indexOf("create or replace function public.ops_product_metrics_v1"));
   });
   it("the ACCOUNT's stored campaign wins over the caller's; a caller campaign is replaced by it later (Codex P5)", () => {
     // Read from the account record by the recorder itself, never from the caller.
